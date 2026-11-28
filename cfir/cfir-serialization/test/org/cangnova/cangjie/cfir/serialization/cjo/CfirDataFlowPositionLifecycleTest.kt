@@ -236,7 +236,6 @@ class CfirDataFlowPositionLifecycleTest : SessionHolder {
         assertFalse(after.isDead)
         // 调用的成功结果只属于正常 continuation；异常边仍携带此前 seed 的实际写入。
         val exceptional = callExit.followingNodes.filterIsInstance<ExceptionTransferNode>().single()
-        assertNotNull(callExit.flow.getExpressionCompletionOrNull(call))
         assertNull(exceptional.flow.getExpressionCompletionOrNull(call))
         assertTrue(logic.isSameValueIn(before, exceptional.flow, real))
         assertEquals(setOf(intType), exceptional.flow.getTypeStatement(real)?.upperTypes)
@@ -363,6 +362,29 @@ class CfirDataFlowPositionLifecycleTest : SessionHolder {
         val fixture = LambdaFixture(LambdaArgumentKind.NAMED)
         fixture.driver.run { function.body!!.statements.forEach(::emit) }
         fixture.driver.assertOwnedRebuildAbortedAtSemanticTransferGate()
+    }
+
+    /** 完成的普通调用提交真实返回值；其异常 continuation 保留调用前写入但不带成功结果。 */
+    @Test
+    fun completedScalarCallKeepsSuccessfulResultOutOfExceptionalContinuation() {
+        val actors = Actors()
+        val symbol = functionSymbol("scalarCallExceptionalResult")
+        val receiver = variable("receiver", actors.type, rawCall(actors.constructor), false)
+        val value = variable("value", ConeAnyType, integer(0), true)
+        val seed = assignment(value, integer(1))
+        val call = rawCall(actors.scalar, access(receiver))
+        val tail = access(value)
+        val owner = function(symbol, block(receiver, value, seed, call, tail, unitLiteral()))
+        val graph = Driver(owner, actors).run { owner.body!!.statements.forEach(::emit) }
+        val before = graph.nodes.filterIsInstance<VariableAssignmentNode>().single { it.fir === seed }.flow
+        val real = known(before, value)
+        val exit = graph.nodes.filterIsInstance<FunctionCallExitNode>().single { it.fir === call }
+        val exceptional = exit.followingNodes.filterIsInstance<ExceptionTransferNode>().single()
+        assertNotNull(exit.flow.getExpressionCompletionOrNull(call))
+        assertNull(exceptional.flow.getExpressionCompletionOrNull(call))
+        assertTrue(logic.isSameValueIn(before, exceptional.flow, real))
+        assertEquals(setOf(intType), exceptional.flow.getTypeStatement(real)?.upperTypes)
+        assertFlowsCompleted(graph)
     }
 
     /** 连续 finally 的同一 break 输入只发布一次；两个 finally 的实际写入按顺序保留。 */
