@@ -679,7 +679,7 @@ class CfirDeclarationInheritanceSourceLifecycleTest {
             addCangJieSourceRoot(path.toString())
             configure()
         }
-        val artifact = CfirFrontendPipelinePhase.executePhase(ConfigurationPipelineArtifact(configuration, disposable))
+        val artifact = cfirFrontendPipeline().executePhase(ConfigurationPipelineArtifact(configuration, disposable))
         // 对位 two-phase helper：executePhase 不运行 postActions，完成状态调用生产错误判据。
         val completed = artifact != null && !CheckCompilationErrors.CheckDiagnosticCollector.checkHasErrors(configuration)
         return CompileResult(artifact, diagnostics.diagnosticsByFilePath.flatMap { (file, values) ->

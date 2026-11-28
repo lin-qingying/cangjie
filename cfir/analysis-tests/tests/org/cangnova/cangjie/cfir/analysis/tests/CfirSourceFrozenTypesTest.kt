@@ -22,7 +22,7 @@ import org.cangnova.cangjie.config.languageVersionSettings
 import org.cangnova.cangjie.config.messageCollector
 import org.cangnova.cangjie.config.moduleName
 import org.cangnova.cangjie.config.useLightTree
-import org.cangnova.cangjie.frontend.pipeline.CfirFrontendPipelinePhase
+import org.cangnova.cangjie.frontend.pipeline.cfirFrontendPipeline
 import org.cangnova.cangjie.frontend.pipeline.ConfigurationPipelineArtifact
 import org.cangnova.cangjie.messages.CompilerMessageSeverity
 import org.cangnova.cangjie.messages.CompilerMessageSourceLocation
@@ -197,7 +197,7 @@ private class FrozenTypesCjoHandler(
                 cjoOutputDirectory = root.toString()
             }
             assertEquals(CfirCjmpMode.NONE, configuration.cjmpMode)
-            val artifact = CfirFrontendPipelinePhase.executePhase(ConfigurationPipelineArtifact(configuration, disposable))
+            val artifact = cfirFrontendPipeline().executePhase(ConfigurationPipelineArtifact(configuration, disposable))
             assertTrue(diagnostics.diagnostics.isEmpty(), diagnostics.diagnostics.joinToString("\n") { "${it.factoryName}: ${it.renderMessage()}" })
             assertTrue(messages.entries.none { it.first.isWarning || it.first.isError }, messages.entries.joinToString("\n"))
             val output = checkNotNull(artifact) { "合法 SOURCE 必须完成正式 frontend 与 SAVE_CJO" }.frontendOutput.outputs.single()

@@ -46,7 +46,7 @@ import org.cangnova.cangjie.config.messageCollector
 import org.cangnova.cangjie.config.moduleName
 import org.cangnova.cangjie.config.useLightTree
 import org.cangnova.cangjie.descriptors.Visibilities
-import org.cangnova.cangjie.frontend.pipeline.CfirFrontendPipelinePhase
+import org.cangnova.cangjie.frontend.pipeline.cfirFrontendPipeline
 import org.cangnova.cangjie.frontend.pipeline.ConfigurationPipelineArtifact
 import org.cangnova.cangjie.frontend.pipeline.DefaultCfirFrontendPipelineArtifact
 import org.cangnova.cangjie.messages.CompilerMessageSeverity
@@ -820,7 +820,7 @@ private class StoredMemberInstantiationCjoHandler(
             configure()
         }
         return Compilation(
-            CfirFrontendPipelinePhase.executePhase(ConfigurationPipelineArtifact(configuration, disposable)),
+            cfirFrontendPipeline().executePhase(ConfigurationPipelineArtifact(configuration, disposable)),
             diagnostics,
             messages,
             sources,

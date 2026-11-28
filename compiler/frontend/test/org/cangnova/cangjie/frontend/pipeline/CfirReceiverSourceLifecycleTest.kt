@@ -163,7 +163,7 @@ class CfirReceiverSourceLifecycleTest {
                 addCangJieSourceRoot(sourcePath.toString())
                 if (output != null) cjoOutputDirectory = output.toString()
             }
-            val artifact = CfirFrontendPipelinePhase.executePhase(ConfigurationPipelineArtifact(configuration, disposable))
+            val artifact = cfirFrontendPipeline().executePhase(ConfigurationPipelineArtifact(configuration, disposable))
             val actual = diagnostics.diagnostics.filter { it.severity.isError }
                 .map { it.factoryName to it.renderMessage().trimEnd('.') }.sortedBy { it.toString() }
             val expected = ERRORS[id].orEmpty().sortedBy { it.toString() }
