@@ -17,11 +17,9 @@ sealed class FlowPath {
      *
      * @property label 边标签。
      * @property fir 产生该边语义的 CFIR 元素。
+     * @property enclosing 进入该 finally 时仍活动的外层完成路径；Default 表示没有外围完成原因。
      */
     data class CfgEdge(val label: EdgeLabel, val fir: CfirElement, val enclosing: FlowPath = Default) : FlowPath() {
-        /** 嵌套 finally 的完成原因与外层仍待恢复的完成原因共同决定实际执行流。 */
-        fun containsFinally(element: CfirElement): Boolean = fir === element ||
-            (enclosing as? CfgEdge)?.containsFinally(element) == true
     }
 
     /** context 复制须重绑每一层控制标签，不能只复制最内层 finally。 */

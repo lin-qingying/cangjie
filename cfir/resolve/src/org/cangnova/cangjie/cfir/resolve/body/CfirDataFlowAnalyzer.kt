@@ -91,7 +91,6 @@ class CfirDataFlowAnalyzer(
 ) : SessionHolder by sessionHolder {
     /** 合成异常程序点按依赖交付；普通语法节点仍只能由自己的正式分析事件发布。 */
     private val computingSyntheticFlows = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<CFGNode<*>, Boolean>())
-    private val completedExceptionalGraphs = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<ControlFlowGraph, Boolean>())
     private val logicSystem: LogicSystem by lazy(LazyThreadSafetyMode.NONE) {
         object : LogicSystem(session.typeContext) {}
     }
@@ -439,7 +438,7 @@ class CfirDataFlowAnalyzer(
         graphBuilder.withResourceInitializer(resource, action)
     fun finishResourceInitializer(resource: org.cangnova.cangjie.cfir.declarations.CfirResourceVariable): ControlFlowGraph {
         val graph = graphBuilder.finishResourceInitializer(resource)
-        if (graph !in completedExceptionalGraphs) {
+        if (!graph.exceptionalFlowsPublished) {
             graph.exitNode.mergeIncomingFlow()
             completeExceptionalGraphFlows(graph)
         }
@@ -1261,15 +1260,19 @@ class CfirDataFlowAnalyzer(
             return
         }
         check(computingSyntheticFlows.add(this)) { "Cyclic synthetic flow dependency: $this" }
-        mergeIncomingFlow(semanticTransferComplete = this !is ResourceCleanupNode)
-        check(computingSyntheticFlows.remove(this))
+        try {
+            mergeIncomingFlow(semanticTransferComplete = this !is ResourceCleanupNode)
+        } finally {
+            check(computingSyntheticFlows.remove(this))
+        }
     }
 
     /** 异常出口的所有输入只在所属函数结束后确定，不能提前发布不完整合流。 */
     private fun completeExceptionalGraphFlows(graph: ControlFlowGraph) {
-        check(completedExceptionalGraphs.add(graph)) { "Exceptional graph flows completed twice" }
+        check(!graph.exceptionalFlowsPublished) { "Exceptional graph flows completed twice" }
         graph.nodes.forEach { it.completeSyntheticFlow() }
         graph.exceptionExitNode?.mergeIncomingFlow()
+        graph.exceptionalFlowsPublished = true
     }
 
     /** 只有实际表达式出口产生值；guard/loop决策和逐元素捕获不能重复计算原表达式。 */

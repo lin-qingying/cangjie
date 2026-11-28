@@ -138,6 +138,10 @@ class ControlFlowGraph(
     @set:CfgInternals
     var exceptionExitNode: ExceptionExitNode? = null
 
+    /** 图关闭后的异常 flow 发布状态随 context snapshot 保留，不等同于全部语义已就绪。 */
+    @set:CfgInternals
+    var exceptionalFlowsPublished: Boolean = false
+
     /** 当前图是否作为其他图中的子图存在。 */
     val isSubGraph: Boolean
         get() = enterNode.previousNodes.isNotEmpty()
@@ -187,6 +191,7 @@ class ControlFlowGraph(
             exitNode = mapper[from.exitNode]
         }
         exceptionExitNode = from.exceptionExitNode?.let(mapper::get)
+        exceptionalFlowsPublished = from.exceptionalFlowsPublished
         functionCallNodes.clear()
         functionCallNodeAliases.clear()
         withdrawnFunctionCallNodes.clear()
