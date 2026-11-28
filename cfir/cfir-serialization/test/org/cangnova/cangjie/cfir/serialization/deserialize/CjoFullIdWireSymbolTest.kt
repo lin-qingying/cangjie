@@ -209,7 +209,9 @@ class CjoFullIdWireSymbolTest {
                     header
                 }
             }
-            assertTrue(entered.await(10, TimeUnit.SECONDS))
+            val enteredInTime = entered.await(10, TimeUnit.SECONDS)
+            if (!enteredInTime && first.isDone) first.get()
+            assertTrue(enteredInTime)
             val second = callers.submit<org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol<*>> {
                 secondStarted.countDown()
                 assertNotNull(f.context("wire.current").createDeclDeserializer().deserializeSymbol(1))

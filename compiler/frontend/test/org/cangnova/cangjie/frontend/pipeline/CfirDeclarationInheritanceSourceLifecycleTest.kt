@@ -676,6 +676,8 @@ class CfirDeclarationInheritanceSourceLifecycleTest {
             moduleName = "declaration_inheritance_source"
             useLightTree = lightTree
             assertTrue(configureLanguageVersionSettings("1.1.3"))
+            MacroSdkSelector.select(macroSdkHome).requireSelected()
+            addHostSdkStdlibRoot()
             addCangJieSourceRoot(path.toString())
             configure()
         }

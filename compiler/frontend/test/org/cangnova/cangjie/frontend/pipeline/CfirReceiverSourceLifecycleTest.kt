@@ -160,6 +160,8 @@ class CfirReceiverSourceLifecycleTest {
                 diagnosticsCollector = diagnostics
                 useLightTree = lightTree
                 assertTrue(configureLanguageVersionSettings("1.1.3"))
+                MacroSdkSelector.select(macroSdkHome).requireSelected()
+                addHostSdkStdlibRoot()
                 addCangJieSourceRoot(sourcePath.toString())
                 if (output != null) cjoOutputDirectory = output.toString()
             }
