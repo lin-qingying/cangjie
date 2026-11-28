@@ -1240,6 +1240,8 @@ class CfirDataFlowAnalyzer(
     /** try 的 DFG 排序边保留图结构，但不构成实际进入 catch/finally 的执行路径。 */
     private fun CFGNode<*>.usesRuntimeFlow(previous: CFGNode<*>, edge: Edge): Boolean {
         if (!usedInDfa(edge)) return false
+        // Kotlin 的赋值跟踪 DFG 边保留词法排序；仓颉显式分派只从真实 CFA 异常边进入处理块。
+        if ((this is CatchClauseEnterNode || this is FinallyBlockEnterNode) && !edge.kind.usedInCfa) return false
         if (this is CatchClauseEnterNode && (previous is TryExpressionEnterNode || previous is TryMainBlockExitNode)) return false
         if (this is FinallyBlockEnterNode && previous is TryExpressionEnterNode && edge.label == UncaughtExceptionPath) return false
         return true

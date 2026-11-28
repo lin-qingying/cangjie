@@ -555,6 +555,9 @@ class CfirDataFlowPositionLifecycleTest : SessionHolder {
         val enter = graph.nodes.filterIsInstance<FinallyBlockEnterNode>().single { it.fir === innerTry }
         val exit = graph.nodes.filterIsInstance<FinallyBlockExitNode>().single { it.fir === innerTry }
         listOf(enter, exit).forEach { node ->
+            val structuralPath = FlowPath.CfgEdge(UncaughtExceptionPath, innerTry, outerPath)
+            assertNull(node.getAlternateFlow(structuralPath))
+            assertFalse(structuralPath in node.requiredAlternateFlowPaths)
             val normal = assertNotNull(node.getAlternateFlow(normalPath))
             val breaking = assertNotNull(node.getAlternateFlow(breakPath))
             assertSame(binding.value, assertNotNull(normal.getValueBinding(real)).value)
