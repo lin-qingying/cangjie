@@ -2,6 +2,12 @@
 
 ## Draft PR #17 本地接续（2026-11-28）
 
+### 2026-11-29 全量窗口与 Draft 验证候选
+
+本地 `full-r1` 已从 `02321179ff37b04a9aea57d790e3380350bcab62` 执行完整 `test --rerun --continue`，原输入保持冻结；窗口尚在运行，不能报完整通过数。已遇到 Analysis API、LSP、low-level API、stubs 的旧测试 API 编译调用，后续候选迁移至当前 reference 诊断、公开 raw materialization、Source module owner、substitution 工厂、partial-state 游标和 declaration-cache 合同；没有开放 internal 实现或删除原断言。receiver 独立消费入口也保留真实 CJO 文件与所选 SDK 根的路径 owner。
+
+候选从本地最新提交快进推回同一 Draft 分支，Linux CI 与本地并行执行。后续记录必须区分 `full-r1` 的实际受测 SHA、候选及 CI 的实际 SHA，不能用新候选覆盖旧窗口结果。最终受测提交、完整原始日志与仍待处理失败继续待本轮终态归档；原70项/P0–P10和 H6 余额保持原边界。
+
 从远端 `c4fc448c575b7d96a5fe258639d96aa54aec8d64` 接续。主仓库仍为 `main@200142275d824efcb4d24f5f835e0376b0a357ad`，已有未跟踪产物及原 CJMP 实施树保留。本次实现树为 `C:/Users/lin17/.codex/worktrees/cjmp-pr17-regression/cangjie`，分支 `codex/cjmp-main-integration`。共同基线、已合入 main 和 332 个已解决冲突均沿用下节，不重新合并旧冲突。
 
 ### Wasm 编译修订
