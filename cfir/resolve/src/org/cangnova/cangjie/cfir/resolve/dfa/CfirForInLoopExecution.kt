@@ -1,6 +1,7 @@
 package org.cangnova.cangjie.cfir.resolve.dfa
 
 import org.cangnova.cangjie.cfir.declarations.CfirVariable
+import org.cangnova.cangjie.cfir.declarations.CfirPatternBindingVariable
 import org.cangnova.cangjie.cfir.expressions.*
 import org.cangnova.cangjie.cfir.patterns.CfirEnumPattern
 import org.cangnova.cangjie.cfir.patterns.CfirPattern
@@ -110,7 +111,7 @@ internal sealed class CfirForInLoopExecution(val loop: CfirForInExpression) {
             val slots = block.statements
             fun variable(index: Int): CfirVariable {
                 val declaration = slots[index]
-                check(declaration is CfirVariable && declaration.initializer != null) {
+                check(declaration is CfirVariable && (if (declaration is CfirPatternBindingVariable) declaration.ownedInitializer else declaration.initializer) != null) {
                     "Native For initializer slot must retain its actual initialized declaration"
                 }
                 checkNotNull(declaration.returnTypeRef.coneTypeOrNull) { "Native For declaration must retain its completed type" }

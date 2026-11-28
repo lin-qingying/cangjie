@@ -906,7 +906,9 @@ protected open fun transformFunctionContent(
         variable: CfirVariable,
         data: ResolutionMode,
     ): CfirVariable {
-        variable.replaceReturnTypeRef(resolveExplicitTypeRefIfNeeded(variable.returnTypeRef))
+        variable.replaceReturnTypeRef(if (variable is CfirPatternBindingVariable) {
+            resolveExplicitTypeRefIfNeeded(variable.returnTypeRef, variable.typeParameters)
+        } else resolveExplicitTypeRefIfNeeded(variable.returnTypeRef))
         resolveLocalVariableStatus(variable, data)
 
         val explicitTypeRef = variable.returnTypeRef
@@ -920,16 +922,16 @@ protected open fun transformFunctionContent(
         // 这样 exit 节点才是常量与初始化流事实的唯一写入点。
         dataFlowAnalyzer.enterVariableDeclaration(variable)
         context.withContainer(variable) {
-            if (!variable.isLocal) resolveDeclarationAnnotations(variable, data)
+            if (!variable.isLocal || variable is CfirPatternBindingVariable) resolveDeclarationAnnotations(variable, data)
             context.withVariableInitializer(variable) {
                 variable.initializer?.let { initializer ->
                     val expectedInitializerType = (explicitTypeRef as? CfirResolvedTypeRef)?.coneType
                     if (expectedInitializerType != null) {
                         context.withInitializerExpectedType(initializer, expectedInitializerType) {
-                            variable.transformInitializer(transformer, initializerMode)
+                            variable.transformPhysicalInitializer(initializerMode)
                         }
                     } else {
-                        variable.transformInitializer(transformer, initializerMode)
+                        variable.transformPhysicalInitializer(initializerMode)
                     }
                     variable.initializer?.applySingleQuoteStringConversion(
                         expectedInitializerType,
@@ -957,6 +959,14 @@ protected open fun transformFunctionContent(
             publishCompletedBodyRootPhases(variable)
         }
         return variable
+    }
+
+    /** 普通变量和独立 binding 共用声明流程，但只能变换各自真正拥有的初始化槽。 */
+    private fun CfirVariable.transformPhysicalInitializer(mode: ResolutionMode) {
+        when (this) {
+            is CfirPatternBindingVariable -> transformOwnedInitializer(transformer, mode)
+            else -> transformInitializer(transformer, mode)
+        }
     }
 
     // ── Value parameter ───────────────────────────────────────────────────
@@ -1204,6 +1214,10 @@ protected open fun transformFunctionContent(
         patternBindingVariable: CfirPatternBindingVariable,
         data: ResolutionMode,
     ): CfirPatternBindingVariable {
+        if (patternBindingVariable.patternTreeOwner == null) {
+            transformVariableContent(patternBindingVariable, data)
+            return patternBindingVariable
+        }
         patternBindingVariable.replaceReturnTypeRef(
             resolveExplicitTypeRefIfNeeded(patternBindingVariable.returnTypeRef, patternBindingVariable.typeParameters),
         )
@@ -1212,6 +1226,32 @@ protected open fun transformFunctionContent(
         }
         if (patternBindingVariable.isLocal) patternBindingVariable.transformStatus(this, patternBindingVariable.resolveStatus().mode())
         return patternBindingVariable
+    }
+
+    /** 本轮模式绑定在成功域中求值真实 ownedInitializer；宿主整值查询及 Some 投影不重复求值。 */
+    fun transformForInBindingInitializers(bindings: List<CfirPatternBindingVariable>) {
+        for (binding in bindings) {
+            dataFlowAnalyzer.enterVariableDeclaration(binding)
+            try {
+                context.withContainer(binding) {
+                    context.withVariableInitializer(bindings) {
+                        binding.ownedInitializer?.let { initializer ->
+                            val expected = binding.returnTypeRef as? CfirResolvedTypeRef
+                            val mode = expected?.let { ResolutionMode.WithExpectedType(it) } ?: ResolutionMode.ContextIndependent
+                            if (expected != null) {
+                                context.withInitializerExpectedType(initializer, expected.coneType) {
+                                    binding.transformOwnedInitializer(transformer, mode)
+                                }
+                            } else binding.transformOwnedInitializer(transformer, mode)
+                            binding.ownedInitializer?.applySingleQuoteStringConversion(expected?.coneType, session)
+                            reportInitializerMismatchToOverloadByLambdaCandidate(expected, binding.ownedInitializer)
+                        }
+                    }
+                }
+            } finally {
+                dataFlowAnalyzer.exitPatternBindingDeclaration(binding)
+            }
+        }
     }
 
     /**

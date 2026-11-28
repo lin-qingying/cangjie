@@ -5818,7 +5818,7 @@ open class CfirExpressionsResolveTransformer(
                 override fun initialize(variable: CfirVariable) {
                     withLoopJumpScope(LoopJumpScope.ConditionPart(forInExpression)) {
                         // 存储槽是局部初始化声明，即使 reader 使用了模式绑定变量的表示。
-                        transformer.declarationsTransformer.transformVariable(variable, ResolutionMode.ContextIndependent)
+                        variable.transform<CfirVariable, ResolutionMode>(transformer, ResolutionMode.ContextIndependent)
                     }
                 }
 
@@ -5870,13 +5870,7 @@ open class CfirExpressionsResolveTransformer(
                         transformer.declarationsTransformer.resolvePatternBindingStatuses(pattern, ResolutionMode.ContextIndependent)
                         // 只有成功取得元素才执行绑定。RANGE/STRING 保留原 initializer，
                         // ITERATOR 从本次 Some 的载荷绑定，声明仍进入同一 CFG。
-                        for (binding in pattern.visibleBindingVariables()) {
-                            analyzer.enterVariableDeclaration(binding)
-                            val mode = (binding.returnTypeRef as? CfirResolvedTypeRef)?.let(::withExpectedType)
-                                ?: ResolutionMode.ContextIndependent
-                            binding.transformOwnedInitializer(transformer, mode)
-                            analyzer.exitPatternBindingDeclaration(binding)
-                        }
+                        transformer.declarationsTransformer.transformForInBindingInitializers(pattern.visibleBindingVariables())
                         registerPatternBindings(pattern)
                         withLoopJumpScope(LoopJumpScope.ConditionPart(forInExpression)) {
                             forInExpression.transformPatternGuard(transformer, withExpectedType(builtinTypes.boolType))
