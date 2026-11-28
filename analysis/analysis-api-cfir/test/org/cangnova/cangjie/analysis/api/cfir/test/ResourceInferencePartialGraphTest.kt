@@ -20,7 +20,6 @@ import org.cangnova.cangjie.analysis.api.types.CaPrimitiveType
 import org.cangnova.cangjie.analysis.api.types.CaType
 import org.cangnova.cangjie.analysis.api.types.CaUsualClassType
 import org.cangnova.cangjie.analysis.low.level.api.cfir.LLCfirInternals
-import org.cangnova.cangjie.analysis.low.level.api.cfir.api.CfirDesignation
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getOrBuildCfir
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getOrBuildCfirFile
 import org.cangnova.cangjie.analysis.low.level.api.cfir.lazy.resolve.CfirLazyBodiesCalculator
@@ -258,7 +257,7 @@ class ResourceInferencePartialGraphTest : AbstractAnalysisApiExecutionTest(
         val cfirFile = file.getOrBuildCfirFile(resolutionFacade)
         val main = cfirFile.declarations.filterIsInstance<CfirMainFunction>().single()
         assertEquals(CfirResolvePhase.RAW_CFIR, main.resolvePhase)
-        CfirLazyBodiesCalculator.calculateBodies(CfirDesignation(listOf(cfirFile), main))
+        CfirLazyBodiesCalculator.calculateAllLazyExpressionsInFile(cfirFile)
         assertEquals(CfirResolvePhase.RAW_CFIR, main.resolvePhase, "重建 raw body 不得推进正文解析阶段。")
         val resources = mutableListOf<CfirResourceVariable>()
         main.accept(object : CfirVisitorVoid() {

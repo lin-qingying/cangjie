@@ -104,7 +104,7 @@ class EnumConstructorReferenceViewsTest : AbstractAnalysisApiExecutionTest("anal
         val reference = actual.constructorReference
         val nameMapping = name.getOrBuildCfir(session.resolutionFacade)
         println("ENUM_REFERENCE_VIEW pattern=" + actual::class.simpleName +
-            " reference=" + reference::class.simpleName + "@" + System.identityHashCode(reference).toString(16) +
+            " reference=" + reference?.javaClass?.simpleName + "@" + System.identityHashCode(reference).toString(16) +
             " nameMapping=" + nameMapping?.let { it::class.simpleName + "@" + System.identityHashCode(it).toString(16) })
         assertSame(reference, nameMapping)
         assertTrue(reference is CfirResolvedNamedReference && reference !is CfirDiagnosticHolder) {
@@ -122,7 +122,7 @@ class EnumConstructorReferenceViewsTest : AbstractAnalysisApiExecutionTest("anal
                     visitElement(match)
                 }
             })
-            "实际 constructor reference 尚未成功解析：${reference::class.simpleName}\n${subjects.joinToString("\n")}\n" +
+            "实际 constructor reference 尚未成功解析：${reference?.javaClass?.simpleName}\n${subjects.joinToString("\n")}\n" +
                 CfirRenderer.render(file)
         }
         val target = (reference as CfirResolvedNamedReference).resolvedSymbol
