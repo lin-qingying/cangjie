@@ -2,6 +2,12 @@ name: main-tests
 
 on:
   workflow_dispatch:
+    inputs:
+      sdk_version:
+        description: Exact discovered SDK version to validate; empty runs the complete SDK matrix.
+        required: false
+        default: ""
+        type: string
   pull_request:
     paths-ignore:
       - "intellij-ide/**"
@@ -22,12 +28,33 @@ jobs:
   discover_sdks:
     runs-on: ubuntu-24.04
     outputs:
-      matrix_json: ${{ steps.discover.outputs.matrix_json }}
+      matrix_json: ${{ steps.select.outputs.matrix_json }}
     steps:
       - uses: actions/checkout@v4
       - name: Discover Cangjie SDK versions
         id: discover
         uses: ./.github/actions/discover-cangjie-sdk-versions
+      - name: Select the requested SDK matrix
+        id: select
+        shell: bash
+        env:
+          SDK_VERSION: ${{ inputs.sdk_version }}
+          MATRIX_JSON: ${{ steps.discover.outputs.matrix_json }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+
+          matrix = json.loads(os.environ["MATRIX_JSON"])
+          requested = os.environ["SDK_VERSION"]
+          if requested:
+              selected = [entry for entry in matrix["include"] if entry["sdk_version"] == requested]
+              if len(selected) != 1:
+                  raise RuntimeError(f"Expected one discovered SDK for {requested!r}, found {len(selected)}")
+              matrix = {"include": selected}
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("matrix_json=" + json.dumps(matrix, separators=(",", ":")) + "\n")
+          PY
 
   build_llvm_jni:
     runs-on: ubuntu-22.04
