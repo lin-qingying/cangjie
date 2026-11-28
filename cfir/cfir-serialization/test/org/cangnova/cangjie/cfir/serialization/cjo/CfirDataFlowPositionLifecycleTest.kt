@@ -365,6 +365,56 @@ class CfirDataFlowPositionLifecycleTest : SessionHolder {
         fixture.driver.assertOwnedRebuildAbortedAtSemanticTransferGate()
     }
 
+    /** 连续 finally 的同一 break 输入只发布一次；两个 finally 的实际写入按顺序保留。 */
+    @Test
+    fun consecutiveFinallyEntriesPreserveSelectedBreakFlow() {
+        val symbol = functionSymbol("consecutiveFinallyBreak")
+        val value = variable("value", ConeAnyType, integer(0), true)
+        val target = CfirLoopTarget()
+        val seed = assignment(value, boolean(true))
+        val jump = buildBreakExpression {
+            source = source("consecutive-break"); this.target = target; coneTypeOrNull = ConePrimitiveType.NOTHING
+        }
+        val innerWrite = assignment(value, integer(9))
+        val outerRead = access(value)
+        val outerWrite = assignment(value, integer(10))
+        val inner = buildTryExpression {
+            source = source("inner-consecutive-finally"); coneTypeOrNull = ConePrimitiveType.NOTHING
+            tryBlock = block(seed, jump).also { it.replaceConeTypeOrNull(ConePrimitiveType.NOTHING) }
+            finallyBlock = block(innerWrite, unitLiteral())
+        }
+        val outer = buildTryExpression {
+            source = source("outer-consecutive-finally"); coneTypeOrNull = ConePrimitiveType.NOTHING
+            tryBlock = block(inner).also { it.replaceConeTypeOrNull(ConePrimitiveType.NOTHING) }
+            finallyBlock = block(outerRead, outerWrite, unitLiteral())
+        }
+        val loop = buildLoopExpression {
+            source = source("consecutive-finally-loop"); condition = boolean(true)
+            body = block(outer).also { it.replaceConeTypeOrNull(ConePrimitiveType.NOTHING) }
+            isDoWhile = false; coneTypeOrNull = unitType
+        }
+        target.bind(loop)
+        val tail = access(value)
+        val owner = function(symbol, block(value, loop, tail, unitLiteral()))
+        val graph = Driver(owner).run { owner.body!!.statements.forEach(::emit) }
+        val destination = graph.nodes.filterIsInstance<LoopExitNode>().single { it.fir === loop }
+        val innerExit = graph.nodes.filterIsInstance<FinallyBlockExitNode>().single { it.fir === inner }
+        val outerEnter = graph.nodes.filterIsInstance<FinallyBlockEnterNode>().single { it.fir === outer }
+        val selected = assertNotNull(innerExit.getAlternateFlow(FlowPath.CfgEdge(destination as EdgeLabel, inner)))
+        val entered = assertNotNull(outerEnter.getAlternateFlow(FlowPath.CfgEdge(destination, outer)))
+        val real = known(selected, value)
+        assertTrue(logic.isSameValueIn(selected, entered, real))
+        assertEquals(setOf(intType), entered.getTypeStatement(real)?.upperTypes)
+        val read = graph.nodes.filterIsInstance<QualifiedAccessNode>().single { it.fir === outerRead }
+        assertNotNull(assertNotNull(read.getAlternateFlow(FlowPath.CfgEdge(destination, outer))).getExpressionCompletionOrNull(outerRead))
+        val written = graph.nodes.filterIsInstance<VariableAssignmentNode>().single { it.fir === outerWrite }
+        val writeFlow = assertNotNull(written.getAlternateFlow(FlowPath.CfgEdge(destination, outer)))
+        assertFalse(logic.isSameValueIn(selected, writeFlow, real))
+        assertTrue(logic.isSameValueIn(writeFlow, destination.flow, real))
+        assertNotNull(graph.nodes.filterIsInstance<QualifiedAccessNode>().single { it.fir === tail }.flow.getExpressionCompletionOrNull(tail))
+        assertFlowsCompleted(graph)
+    }
+
     /** N 14276740：break 穿越 finally 后仍退出原循环；普通 if 的两个分支都执行实际写入。 */
     @Test
     fun ordinaryIfBranchesInFinallyPreservePendingBreakAlternate() {

@@ -1230,8 +1230,8 @@ class CfirDataFlowAnalyzer(
             updateImplicitTypes(positionBeforeTransfer, completed)
             currentSmartCastPosition = completed
         }
-        propagateAlternateFlows(transfer)
-        if (this is FinallyBlockEnterNode) createAlternateFlows(transfer)
+        val propagated = propagateAlternateFlows(transfer)
+        if (this is FinallyBlockEnterNode) createAlternateFlows(transfer, propagated)
         dataFlowAnalysisState = if (semanticTransferComplete && valuesReady && hasCompletedRequiredAlternateFlows() && previousNodes.all {
                 !usesRuntimeFlow(it, edgeFrom(it)) || it.dataFlowAnalysisState == DataFlowAnalysisState.SEMANTICS_READY
             }) DataFlowAnalysisState.SEMANTICS_READY else DataFlowAnalysisState.CONTROL_FLOW_READY
@@ -1376,7 +1376,7 @@ class CfirDataFlowAnalyzer(
         return null
     }
 
-    private fun CFGNode<*>.propagateAlternateFlows(builder: (FlowPath, MutableFlow) -> Unit) {
+    private fun CFGNode<*>.propagateAlternateFlows(builder: (FlowPath, MutableFlow) -> Unit): Set<FlowPath> {
         val propagated = mutableSetOf<FlowPath>()
         for (node in previousNodes) {
             val edge = edgeFrom(node)
@@ -1390,15 +1390,18 @@ class CfirDataFlowAnalyzer(
                 }
             }
         }
+        return propagated
     }
 
-    private fun CFGNode<*>.createAlternateFlows(builder: (FlowPath, MutableFlow) -> Unit = { _, _ -> }) {
+    private fun CFGNode<*>.createAlternateFlows(builder: (FlowPath, MutableFlow) -> Unit, propagated: Set<FlowPath>) {
         val labels = mutableSetOf<EdgeLabel>()
         for (node in previousNodes) {
             val edge = edgeFrom(node)
             if (edge.label == UncaughtExceptionPath || !usedInDfa(edge)) continue
             if (labels.add(edge.label)) {
                 val path = FlowPath.CfgEdge(edge.label, fir)
+                // 连续 finally 的入边可同时恢复上层 Default 并开始本层原因，同一事件只发布一次。
+                if (path in propagated) continue
                 requireAlternateFlow(path)
                 addAlternateFlow(path, buildAlternateFlow(path, builder).freeze())
             }
