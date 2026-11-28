@@ -84,7 +84,10 @@ class CfirDataFlowLifecycleTest : SessionHolder {
         val driver = Driver(function)
         val graph = driver.run()
         val root = graph.nodes.filterIsInstance<FunctionEnterNode>().single().flow
-        val conditionFlow = graph.nodes.filterIsInstance<QualifiedAccessNode>().single { it.fir === condition }.flow
+        val conditionReadFlow = graph.nodes.filterIsInstance<QualifiedAccessNode>().single { it.fir === condition }.flow
+        // 合并后的 if 在条件读取后有独立完成出口；固定 Kotlin 也从条件出口快照分叉。
+        val conditionFlow = graph.nodes.filterIsInstance<IfConditionExitNode>().single { it.fir === branch }.flow
+        assertSame(conditionReadFlow, conditionReadFlow.lowestCommonAncestor(conditionFlow))
         val leftFlow = graph.nodes.filterIsInstance<VariableAssignmentNode>().single { it.fir === left }.flow
         val rightFlow = graph.nodes.filterIsInstance<VariableAssignmentNode>().single { it.fir === right }.flow
         val join = graph.nodes.filterIsInstance<IfExitNode>().single().flow
