@@ -218,6 +218,7 @@ class CfirLazyBodyPublicationTest : AbstractAnalysisApiExecutionTest(
                 LLPartialBodyAnalysisResult(original.body.statements.take(1), listOf(originalDefault)),
                 CfirTowerDataContext(),
                 CfirDataFlowAnalyzerContext(),
+                smartCastPosition = null, // 本例只复用 raw 前缀，没有执行语义事件或建立 flow 游标。
             ),
         )
         target.partialBodyAnalysisState = partialState

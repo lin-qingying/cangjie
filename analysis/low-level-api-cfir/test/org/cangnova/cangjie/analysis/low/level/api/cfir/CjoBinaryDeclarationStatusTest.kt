@@ -114,10 +114,17 @@ class CjoBinaryDeclarationStatusTest : AbstractAnalysisApiBasedTest() {
         assertNull(first.dispatchReceiverType)
 
         val secondSymbol = CfirNamedFunctionSymbol(firstSymbol.callableId)
-        val second = CfirFakeOverrideGenerator.createCopyForCfirFunction(
-            secondSymbol, first, consumer, CfirDeclarationOrigin.SubstitutionOverride.CallSite, null,
-            first.valueParameters.map { it.returnTypeRef }, first.typeParameters, first.returnTypeRef, null,
-        )
+        val second = CfirFakeOverrideGenerator.createSubstitutionOverrideFunction(
+            session = consumer,
+            symbolForSubstitutionOverride = secondSymbol,
+            baseFunction = first,
+            derivedClassLookupTag = null,
+            newDispatchReceiverType = null,
+            origin = CfirDeclarationOrigin.SubstitutionOverride.CallSite,
+            newParameterTypes = first.valueParameters.map { it.returnTypeRef.coneTypeOrNull },
+            newTypeParameters = first.typeParameters,
+            newReturnType = first.returnTypeRef.coneTypeOrNull,
+        ).cfir
         assertTrue(second.status is CfirResolvedDeclarationStatus)
         assertEquals(facts(first.status), facts(second.status))
         assertNotSame(first.status, second.status)
