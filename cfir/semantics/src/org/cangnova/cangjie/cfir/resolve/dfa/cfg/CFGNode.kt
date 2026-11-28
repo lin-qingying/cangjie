@@ -264,6 +264,7 @@ sealed class CFGNode<out E : CfirElement>(val owner: ControlFlowGraph, val level
         }
         if (this is CFGNodeWithSubgraphs<*>) subGraphs.forEach(visitor::visitGraph)
         when (this) {
+            is CompletionOverrideNode -> { visitor.visitNode(sourceNode); visitor.visitNode(completionTarget) }
             is SplitPostponedLambdasNode -> lambdas.forEach(visitor::visitElement)
             is LoopConditionEnterNode -> visitor.visitElement(loop)
             is LoopConditionExitNode -> visitor.visitElement(loop)
