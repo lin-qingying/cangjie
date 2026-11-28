@@ -928,10 +928,10 @@ protected open fun transformFunctionContent(
                     val expectedInitializerType = (explicitTypeRef as? CfirResolvedTypeRef)?.coneType
                     if (expectedInitializerType != null) {
                         context.withInitializerExpectedType(initializer, expectedInitializerType) {
-                            variable.transformPhysicalInitializer(initializerMode)
+                            variable.transformOwnedInitializer(transformer, initializerMode)
                         }
                     } else {
-                        variable.transformPhysicalInitializer(initializerMode)
+                        variable.transformOwnedInitializer(transformer, initializerMode)
                     }
                     variable.initializer?.applySingleQuoteStringConversion(
                         expectedInitializerType,
@@ -959,14 +959,6 @@ protected open fun transformFunctionContent(
             publishCompletedBodyRootPhases(variable)
         }
         return variable
-    }
-
-    /** 普通变量和独立 binding 共用声明流程，但只能变换各自真正拥有的初始化槽。 */
-    private fun CfirVariable.transformPhysicalInitializer(mode: ResolutionMode) {
-        when (this) {
-            is CfirPatternBindingVariable -> transformOwnedInitializer(transformer, mode)
-            else -> transformInitializer(transformer, mode)
-        }
     }
 
     // ── Value parameter ───────────────────────────────────────────────────

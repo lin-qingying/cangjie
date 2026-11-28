@@ -6,6 +6,7 @@ import org.cangnova.cangjie.cfir.ScopeSession
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.declarations.CfirFunction
 import org.cangnova.cangjie.cfir.declarations.CfirVariable
+import org.cangnova.cangjie.cfir.declarations.transformOwnedInitializer
 import org.cangnova.cangjie.cfir.expressions.CfirAnonymousFunctionExpression
 import org.cangnova.cangjie.cfir.expressions.CfirArgumentList
 import org.cangnova.cangjie.cfir.expressions.CfirArrayLiteral
@@ -137,7 +138,7 @@ class IntegerLiteralAndOperatorApproximationTransformer(
                 is CfirReturnExpression -> statement.transformSingle(this, statement.target.labeledElement.returnTypeRef.coneTypeOrNull)
                 is CfirExpression -> statement.transformSingle(this, data.takeIf { index == block.statements.lastIndex })
                 is CfirVariable -> statement.apply {
-                    initializer?.let { replaceInitializer(it.transformSingle(this@IntegerLiteralAndOperatorApproximationTransformer, returnTypeRef.coneTypeOrNull)) }
+                    transformOwnedInitializer(this@IntegerLiteralAndOperatorApproximationTransformer, returnTypeRef.coneTypeOrNull)
                 }
                 // 局部函数由自己的 BODY / completion owner 近似，不继承外层函数返回目标。
                 is CfirFunction -> statement

@@ -1138,7 +1138,7 @@ class CfirDataFlowAnalyzer(
         val requiredResults = mutableListOf<Boolean>()
         for (node in previousNodes) {
             val edge = edgeFrom(node)
-            if (!usesRuntimeFlow(node, edge)) continue
+            if (!usesCompletionInput(node, edge)) continue
             node.completeSyntheticFlow()
             for (incomingPath in listOf(FlowPath.Default) + node.requiredAlternateFlowPaths) {
                 if (projectIncomingPath(node, edge, incomingPath) != path) continue
@@ -1246,6 +1246,13 @@ class CfirDataFlowAnalyzer(
         if (this is FinallyBlockEnterNode && previous is TryExpressionEnterNode && edge.label == UncaughtExceptionPath) return false
         return true
     }
+
+    /**
+     * 显式异常 continuation 也保留死亡 CFA 路径的分析产品；结构性 DFG 边不取得完成资格。
+     * 活的 finally 默认流只合流执行输入，逐完成路径另按其真实 CFA 来源构建，禁止借用默认流。
+     */
+    private fun CFGNode<*>.usesCompletionInput(previous: CFGNode<*>, edge: Edge): Boolean =
+        usesRuntimeFlow(previous, edge) || this is FinallyBlockEnterNode && edge.kind.usedInCfa && edge.kind.usedInDeadDfa
 
     /**
      * Builder 的异常、清理及 completion 节点没有独立语法 visitor；消费其输入时执行完整 transfer。
@@ -1382,7 +1389,8 @@ class CfirDataFlowAnalyzer(
         val propagated = mutableSetOf<FlowPath>()
         for (node in previousNodes) {
             val edge = edgeFrom(node)
-            if (!usesRuntimeFlow(node, edge)) continue
+            if (!usesCompletionInput(node, edge)) continue
+            node.completeSyntheticFlow()
             for (sourcePath in node.requiredAlternateFlowPaths) {
                 if (sourcePath !is FlowPath.CfgEdge) continue
                 val path = projectIncomingPath(node, edge, sourcePath) as? FlowPath.CfgEdge ?: continue
@@ -1399,7 +1407,8 @@ class CfirDataFlowAnalyzer(
         val labels = mutableSetOf<EdgeLabel>()
         for (node in previousNodes) {
             val edge = edgeFrom(node)
-            if (edge.label == UncaughtExceptionPath || !usedInDfa(edge)) continue
+            if (edge.label == UncaughtExceptionPath || !usesCompletionInput(node, edge)) continue
+            node.completeSyntheticFlow()
             if (labels.add(edge.label)) {
                 val path = FlowPath.CfgEdge(edge.label, fir)
                 // 连续 finally 的入边可同时恢复上层 Default 并开始本层原因，同一事件只发布一次。
