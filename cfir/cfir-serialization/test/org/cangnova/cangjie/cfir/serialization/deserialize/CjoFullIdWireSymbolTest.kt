@@ -335,6 +335,8 @@ class CjoFullIdWireSymbolTest {
     @Test
     fun genericTypeCacheHitCannotEscapeAnActiveOwnerCompletion() = fixture { f ->
         val context = f.context("wire.generic")
+        // typeCache 是完整事务提交后的公开产品；先通过正式类型读取完成上一代缓存，再测试活动事务的命中隔离。
+        val cachedType = assertIs<ConeTypeParameterType>(context.createTypeDeserializer().deserializeType(1))
         val entered = CountDownLatch(1)
         val release = CountDownLatch(1)
         val secondStarted = CountDownLatch(1)
@@ -345,6 +347,7 @@ class CjoFullIdWireSymbolTest {
                     val symbol = assertIs<CfirTypeParameterSymbol>(context.createDeclDeserializer().deserializeSymbolForReference(1))
                     // named/FullId header 查询不保证类型缓存已填；本例先通过真实类型入口建立待测 cache hit。
                     val type = assertIs<ConeTypeParameterType>(context.createTypeDeserializer().deserializeType(1))
+                    assertSame(cachedType, type)
                     assertSame(symbol, type.lookupTag.typeParameterSymbol)
                     assertNotNull(context.typeCache[1])
                     context.materialization.postCompute {
