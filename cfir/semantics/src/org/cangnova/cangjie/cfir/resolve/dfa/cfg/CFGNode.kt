@@ -1039,9 +1039,11 @@ class ExceptionExitNode(owner: ControlFlowGraph, override val fir: CfirElement, 
 }
 
 /** finally 内 abrupt completion 覆盖本层原 completion 的独立程序点。 */
-class CompletionOverrideNode(owner: ControlFlowGraph, val sourceNode: CFGNode<*>, level: Int) :
+class CompletionOverrideNode(owner: ControlFlowGraph, val sourceNode: CFGNode<*>, val completionTarget: CFGNode<*>, level: Int) :
     CFGNode<CfirElement>(owner, level) {
     override val fir: CfirElement get() = sourceNode.fir
+    /** 控制边标识被覆盖的 finally；读取输入 flow 仍按原 jump 的真实完成目标选择。 */
+    val incomingCompletionLabel: EdgeLabel get() = completionTarget as EdgeLabel
     override fun <R, D> accept(visitor: ControlFlowGraphVisitor<R, D>, data: D): R =
         visitor.visitCompletionOverrideNode(this, data)
 }

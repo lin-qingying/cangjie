@@ -1670,7 +1670,7 @@ internal class CfirImplicitTypeComputation(
             return
         }
         val owner = checkNotNull(privateInitializerOwner)
-        context.dataFlowAnalyzerContext.graphBuilder.finishResourceInitializer(owner)
+        checkNotNull(privateInitializerAnalyzer).finishResourceInitializer(owner)
     }
 
     internal fun bindFormalResourceSource(task: CfirResourceSourceCompletion) {

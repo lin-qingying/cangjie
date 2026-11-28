@@ -334,7 +334,7 @@ internal class ControlFlowGraphCopier : ControlFlowGraphVisitor<CFGNode<*>, Unit
 
     /** 异常出口和 continuation 均映射到复制后的图和真实源节点。 */
     override fun visitCompletionOverrideNode(node: CompletionOverrideNode, data: Unit): CFGNode<*> =
-        CompletionOverrideNode(get(node.owner), get(node.sourceNode), node.level)
+        CompletionOverrideNode(get(node.owner), get(node.sourceNode), get(node.completionTarget), node.level)
 
     override fun visitExceptionExitNode(node: ExceptionExitNode, data: Unit): CFGNode<*> =
         ExceptionExitNode(get(node.owner), node.fir, node.level)

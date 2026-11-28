@@ -2227,7 +2227,7 @@ class ControlFlowGraphBuilder private constructor(
         }
         val outer = scopes.drop(scopes.indexOf(scope) + 1)
         if (scope.phase == ExceptionPhase.Finally) {
-            val overridden = CompletionOverrideNode(from.owner, jump, from.level)
+            val overridden = CompletionOverrideNode(from.owner, jump, target, from.level)
             addEdge(from, overridden, propagateDeadness = false,
                 preferredKind = if (deadInput) EdgeKind.DeadForward else EdgeKind.Forward,
                 label = checkNotNull(scope.finallyEnter))
