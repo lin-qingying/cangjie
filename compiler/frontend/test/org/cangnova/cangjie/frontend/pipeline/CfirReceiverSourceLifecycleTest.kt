@@ -13,6 +13,8 @@ import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.common.CfirModuleData
 import org.cangnova.cangjie.cfir.common.CfirPlatform
+import org.cangnova.cangjie.cfir.common.LibraryPathFilter
+import org.cangnova.cangjie.cfir.common.MultipleModuleDataProvider
 import org.cangnova.cangjie.cfir.declarations.*
 import org.cangnova.cangjie.cfir.diagnostics.impl.DiagnosticsCollectorImpl
 import org.cangnova.cangjie.cfir.diagnostics.CjDiagnosticWithSource
@@ -326,7 +328,14 @@ class CfirReceiverSourceLifecycleTest {
             if (it == "CANGJIE_STDLIB_MODULE") checkNotNull(System.getenv(it)) else null
         }),
             CjoFormatVersionPolicy.Compilation(LanguageVersionSettingsImpl.DEFAULT))
-        val provider = CfirDeserializedSymbolProvider(module.session, manager, CfirCangJieScopeProvider(), module)
+        val roots = setOf(
+            cjo.toAbsolutePath().normalize(),
+            Path.of(checkNotNull(System.getenv("CANGJIE_STDLIB_MODULE"))).toAbsolutePath().normalize(),
+        )
+        val provider = CfirDeserializedSymbolProvider(
+            module.session, manager, CfirCangJieScopeProvider(), module,
+            moduleDataProvider = MultipleModuleDataProvider(mapOf(module to LibraryPathFilter.LibraryList(roots)), module),
+        )
         module.session.register(CfirSymbolProvider::class, provider)
         assertEquals(CfirSession.Kind.Library, module.session.kind)
         val wire = checkNotNull(manager.loadPackage("receiver_$id"))
