@@ -250,7 +250,10 @@ sealed class CFGNode<out E : CfirElement>(val owner: ControlFlowGraph, val level
         }
         if (flowInitialized) visitor.visitFlow(flow)
         alternateFlowPaths.forEach { path ->
-            path.forEachLevel { visitor.visitElement(it.fir) }
+            path.forEachLevel { level ->
+                visitor.visitElement(level.fir)
+                (level.label as? CFGNode<*>)?.let(visitor::visitNode)
+            }
             getAlternateFlow(path)?.let(visitor::visitFlow)
         }
         if (this is FunctionCallExitNode) {

@@ -37,4 +37,10 @@ sealed class FlowPath {
             enclosing.forEachLevel(action)
         }
     }
+
+    /** abrupt completion 只替换被覆盖层的原因，其仍活动的外层上下文继续保留。 */
+    fun withoutFinally(element: CfirElement): FlowPath = when (this) {
+        Default -> Default
+        is CfgEdge -> if (fir === element) enclosing else copy(enclosing = enclosing.withoutFinally(element))
+    }
 }

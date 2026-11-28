@@ -1,6 +1,7 @@
 package org.cangnova.cangjie.cfir.serialization.cjo
 
 import org.cangnova.cangjie.cfir.CfirElement
+import org.cangnova.cangjie.cfir.CfirLoopTarget
 import org.cangnova.cangjie.cfir.ScopeSession
 import org.cangnova.cangjie.cfir.SessionHolder
 import org.cangnova.cangjie.cfir.common.CfirBinaryDependenciesModuleData
@@ -28,6 +29,7 @@ import org.cangnova.cangjie.cfir.resolve.body.CfirDataFlowAnalyzerContext
 import org.cangnova.cangjie.cfir.resolve.body.CfirResolvedGraphAnalysisRebuilder
 import org.cangnova.cangjie.cfir.resolve.body.SnapshotCfirMapper
 import org.cangnova.cangjie.cfir.resolve.dfa.Flow
+import org.cangnova.cangjie.cfir.resolve.dfa.FlowPath
 import org.cangnova.cangjie.cfir.resolve.dfa.CfirControlFlowGraphReferenceImpl
 import org.cangnova.cangjie.cfir.resolve.dfa.LogicSystem
 import org.cangnova.cangjie.cfir.resolve.dfa.PersistentFlow
@@ -361,6 +363,179 @@ class CfirDataFlowPositionLifecycleTest : SessionHolder {
         val fixture = LambdaFixture(LambdaArgumentKind.NAMED)
         fixture.driver.run { function.body!!.statements.forEach(::emit) }
         fixture.driver.assertOwnedRebuildAbortedAtSemanticTransferGate()
+    }
+
+    /** N 14276740：break 穿越 finally 后仍退出原循环；普通 if 的两个分支都执行实际写入。 */
+    @Test
+    fun ordinaryIfBranchesInFinallyPreservePendingBreakAlternate() {
+        val symbol = functionSymbol("finallyIfBreak")
+        val flag = parameter("flag", boolType, symbol)
+        val value = variable("finallyValue", ConeAnyType, integer(0), true)
+        val beforeBreak = assignment(value, boolean(true))
+        val target = CfirLoopTarget()
+        val jump = buildBreakExpression {
+            source = source("break-before-finally-if"); this.target = target; coneTypeOrNull = ConePrimitiveType.NOTHING
+        }
+        val thenWrite = assignment(value, integer(9))
+        val elseWrite = assignment(value, integer(10))
+        val branch = buildIfExpression {
+            source = source("ordinary-finally-if"); condition = access(flag)
+            thenBranch = block(thenWrite); elseBranch = block(elseWrite); coneTypeOrNull = unitType
+        }
+        val finallyRead = access(value)
+        val attempt = buildTryExpression {
+            source = source("try-break-finally-if"); coneTypeOrNull = ConePrimitiveType.NOTHING
+            tryBlock = block(beforeBreak, jump).also { it.replaceConeTypeOrNull(ConePrimitiveType.NOTHING) }
+            finallyBlock = block(branch, finallyRead, unitLiteral())
+        }
+        val loop = buildLoopExpression {
+            source = source("while-break-finally-if"); condition = boolean(true)
+            body = block(attempt).also { it.replaceConeTypeOrNull(ConePrimitiveType.NOTHING) }
+            isDoWhile = false; coneTypeOrNull = unitType
+        }
+        target.bind(loop)
+        val tail = access(value)
+        val owner = function(symbol, block(value, loop, tail, unitLiteral()), listOf(flag))
+        val graph = Driver(owner).run { owner.body!!.statements.forEach(::emit) }
+        val enter = graph.nodes.filterIsInstance<FinallyBlockEnterNode>().single { it.fir === attempt }
+        val exit = graph.nodes.filterIsInstance<FinallyBlockExitNode>().single { it.fir === attempt }
+        val destination = graph.nodes.filterIsInstance<LoopExitNode>().single { it.fir === loop }
+        val path = FlowPath.CfgEdge(destination as EdgeLabel, attempt)
+        val incoming = assertNotNull(enter.getAlternateFlow(path))
+        val real = known(incoming, value)
+        assertEquals(setOf(boolType), incoming.getTypeStatement(real)?.upperTypes)
+        val branchEntries = graph.nodes.filterIsInstance<IfBranchResultEnterNode>().filter { it.fir === branch }
+        assertEquals(2, branchEntries.size)
+        branchEntries.forEach { node ->
+            assertFalse(node.isDead)
+            val flow = assertNotNull(node.getAlternateFlow(path))
+            assertTrue(logic.isSameValueIn(incoming, flow, real))
+        }
+        val writes = listOf(thenWrite, elseWrite).map { write ->
+            val node = graph.nodes.filterIsInstance<VariableAssignmentNode>().single { it.fir === write }
+            assertFalse(node.isDead)
+            assertNotNull(node.getAlternateFlow(path)).also { flow ->
+                assertFalse(logic.isSameValueIn(incoming, flow, real))
+                assertEquals(setOf(intType), flow.getTypeStatement(real)?.upperTypes)
+            }
+        }
+        assertFalse(logic.isSameValueIn(writes[0], writes[1], real))
+        val join = graph.nodes.filterIsInstance<IfExitNode>().single { it.fir === branch }
+        val joined = assertNotNull(join.getAlternateFlow(path))
+        assertEquals(setOf(intType), joined.getTypeStatement(real)?.upperTypes)
+        val read = graph.nodes.filterIsInstance<QualifiedAccessNode>().single { it.fir === finallyRead }
+        val readFlow = assertNotNull(read.getAlternateFlow(path))
+        assertNotNull(readFlow.getExpressionCompletionOrNull(finallyRead))
+        val outgoing = assertNotNull(exit.getAlternateFlow(path))
+        assertTrue(logic.isSameValueIn(joined, readFlow, real))
+        assertTrue(logic.isSameValueIn(readFlow, outgoing, real))
+        assertTrue(destination in exit.followingNodes)
+        assertSame(destination, exit.edgeTo(destination).label)
+        assertFalse(destination.isDead)
+        assertTrue(logic.isSameValueIn(outgoing, destination.flow, real))
+        val after = graph.nodes.filterIsInstance<QualifiedAccessNode>().single { it.fir === tail }
+        assertFalse(after.isDead)
+        assertTrue(logic.isSameValueIn(outgoing, after.flow, real))
+        assertEquals(setOf(intType), after.flow.getTypeStatement(real)?.upperTypes)
+        assertFlowsCompleted(graph)
+    }
+
+    /** N CheckInitInCondBlock 排除 break 终止分支；内层正常完成只恢复对应的外层 pending break。 */
+    @Test
+    fun innerFinallyNormalCompletionKeepsOuterPendingAlternateSeparateFromInnerBreak() {
+        val symbol = functionSymbol("nestedFinallyLocalRead")
+        val again = parameter("again", boolType, symbol)
+        val flag = parameter("flag", boolType, symbol)
+        val outerTarget = CfirLoopTarget()
+        val innerTarget = CfirLoopTarget()
+        val outerBreak = buildBreakExpression {
+            source = source("outer-pending-break"); target = outerTarget; coneTypeOrNull = ConePrimitiveType.NOTHING
+        }
+        val innerBreak = buildBreakExpression {
+            source = source("inner-break-before-x-initialization"); target = innerTarget; coneTypeOrNull = ConePrimitiveType.NOTHING
+        }
+        // 保留真正的循环局部 var x: Int64；不能用参数、外层变量或声明时初始化代替。
+        val x = variable("x", intType, null, true)
+        val initializeX = assignment(x, integer(1))
+        val branch = buildIfExpression {
+            source = source("inner-break-or-initialize-x"); condition = access(flag)
+            thenBranch = block(innerBreak).also { it.replaceConeTypeOrNull(ConePrimitiveType.NOTHING) }
+            elseBranch = block(initializeX); coneTypeOrNull = unitType
+        }
+        val innerTry = buildTryExpression {
+            source = source("inner-try-empty-finally"); tryBlock = block(branch)
+            finallyBlock = block(); coneTypeOrNull = unitType
+        }
+        val readX = access(x)
+        val innerLoop = buildLoopExpression {
+            source = source("loop-inside-outer-finally"); condition = access(again)
+            body = block(x, innerTry, readX, unitLiteral()); isDoWhile = false; coneTypeOrNull = unitType
+        }
+        innerTarget.bind(innerLoop)
+        val outerTry = buildTryExpression {
+            source = source("outer-break-with-nested-finally"); coneTypeOrNull = ConePrimitiveType.NOTHING
+            tryBlock = block(outerBreak).also { it.replaceConeTypeOrNull(ConePrimitiveType.NOTHING) }
+            finallyBlock = block(innerLoop, unitLiteral())
+        }
+        val outerLoop = buildLoopExpression {
+            source = source("outer-while-pending-break"); condition = boolean(true)
+            body = block(outerTry).also { it.replaceConeTypeOrNull(ConePrimitiveType.NOTHING) }
+            isDoWhile = false; coneTypeOrNull = unitType
+        }
+        outerTarget.bind(outerLoop)
+        val owner = function(symbol, block(outerLoop, unitLiteral()), listOf(again, flag))
+        val graph = Driver(owner).run { owner.body!!.statements.forEach(::emit) }
+        val outerExit = graph.nodes.filterIsInstance<LoopExitNode>().single { it.fir === outerLoop }
+        val innerExit = graph.nodes.filterIsInstance<LoopExitNode>().single { it.fir === innerLoop }
+        val outerPath = FlowPath.CfgEdge(outerExit as EdgeLabel, outerTry)
+        val normalPath = FlowPath.CfgEdge(NormalPath, innerTry, outerPath)
+        val breakPath = FlowPath.CfgEdge(innerExit as EdgeLabel, innerTry, outerPath)
+        val outerEnter = graph.nodes.filterIsInstance<FinallyBlockEnterNode>().single { it.fir === outerTry }
+        assertNotNull(outerEnter.getAlternateFlow(outerPath))
+        val declaration = graph.nodes.filterIsInstance<VariableDeclarationExitNode>().single { it.fir === x }
+        val declared = assertNotNull(declaration.getAlternateFlow(outerPath))
+        val real = known(declared, x)
+        assertTrue(x.isLocal)
+        assertTrue(x.isVar)
+        assertNull(x.initializer)
+        assertNull(declared.getValueBinding(real))
+        val initialization = graph.nodes.filterIsInstance<VariableAssignmentNode>().single { it.fir === initializeX }
+        val initialized = assertNotNull(initialization.getAlternateFlow(outerPath))
+        val binding = assertNotNull(initialized.getValueBinding(real))
+        val enter = graph.nodes.filterIsInstance<FinallyBlockEnterNode>().single { it.fir === innerTry }
+        val exit = graph.nodes.filterIsInstance<FinallyBlockExitNode>().single { it.fir === innerTry }
+        listOf(enter, exit).forEach { node ->
+            val normal = assertNotNull(node.getAlternateFlow(normalPath))
+            val breaking = assertNotNull(node.getAlternateFlow(breakPath))
+            assertSame(binding.value, assertNotNull(normal.getValueBinding(real)).value)
+            assertNull(breaking.getValueBinding(real))
+            assertNull(breaking.getExpressionCompletionOrNull(readX))
+        }
+        val tryExit = graph.nodes.filterIsInstance<TryExpressionExitNode>().single { it.fir === innerTry }
+        val resumed = assertNotNull(tryExit.getAlternateFlow(outerPath))
+        assertSame(binding.value, assertNotNull(resumed.getValueBinding(real)).value)
+        assertNull(tryExit.getAlternateFlow(normalPath))
+        assertNull(tryExit.getAlternateFlow(breakPath))
+        val read = graph.nodes.filterIsInstance<QualifiedAccessNode>().single { it.fir === readX }
+        assertSame(x.symbol, assertIs<CfirResolvedNamedReference>(read.fir.calleeReference).resolvedSymbol)
+        assertFalse(read.isDead)
+        val readFlow = assertNotNull(read.getAlternateFlow(outerPath))
+        assertSame(binding.value, assertNotNull(readFlow.getValueBinding(real)).value)
+        val completed = assertNotNull(readFlow.getExpressionCompletionOrNull(readX))
+        assertSame(readX, completed.event.expression)
+        assertEquals(intType, completed.type)
+        assertNull(read.getAlternateFlow(normalPath))
+        assertNull(read.getAlternateFlow(breakPath))
+        assertTrue(innerExit in exit.followingNodes)
+        assertSame(innerExit, exit.edgeTo(innerExit).label)
+        assertNotNull(innerExit.getAlternateFlow(outerPath))
+        val outerFinallyExit = graph.nodes.filterIsInstance<FinallyBlockExitNode>().single { it.fir === outerTry }
+        assertNotNull(outerFinallyExit.getAlternateFlow(outerPath))
+        assertTrue(outerExit in outerFinallyExit.followingNodes)
+        assertSame(outerExit, outerFinallyExit.edgeTo(outerExit).label)
+        assertFalse(outerExit.isDead)
+        assertFalse(graph.exitNode.isDead)
+        assertFlowsCompleted(graph)
     }
 
     private enum class LambdaArgumentKind { DIRECT, NAMED, INOUT_MODEL }
@@ -1012,6 +1187,48 @@ class CfirDataFlowPositionLifecycleTest : SessionHolder {
             when (statement) {
                 is CfirBlock -> {
                     analyzer.enterBlock(statement); statement.statements.forEach(::emit); analyzer.exitBlock(statement)
+                }
+                is CfirTryExpression -> {
+                    // 本 Driver 尚未支持资源和模式事件，必须明确拒绝，不能悄悄跳过真实正文。
+                    check(statement.resources.isEmpty() && statement.catches.isEmpty() && statement.handlers.isEmpty()) {
+                        "Position lifecycle Driver supports try/finally without resource or handler patterns"
+                    }
+                    analyzer.enterTryExpression(statement)
+                    emit(statement.tryBlock)
+                    analyzer.exitTryMainBlock()
+                    statement.finallyBlock?.let { body ->
+                        analyzer.enterFinallyBlock(); emit(body); analyzer.exitFinallyBlock()
+                    }
+                    analyzer.exitTryExpression(callCompleted = true)
+                }
+                is CfirIfExpression -> {
+                    analyzer.enterIfExpression(statement)
+                    emit(statement.condition)
+                    analyzer.exitIfCondition(statement)
+                    emit(statement.thenBranch)
+                    analyzer.exitIfThenBranch(statement)
+                    statement.elseBranch?.let(::emit)
+                    analyzer.exitIfExpression(statement, callCompleted = true)
+                }
+                is CfirLoopExpression -> {
+                    if (statement.isDoWhile) {
+                        analyzer.enterDoWhileLoop(statement)
+                        emit(statement.body)
+                        analyzer.enterDoWhileLoopCondition(statement)
+                        emit(statement.condition)
+                        analyzer.exitDoWhileLoop(statement)
+                    } else {
+                        analyzer.enterWhileLoop(statement)
+                        emit(statement.condition)
+                        analyzer.exitWhileLoopCondition(statement)
+                        emit(statement.body)
+                        analyzer.exitWhileLoop(statement)
+                    }
+                }
+                is CfirJump<*> -> {
+                    analyzer.enterJump(statement)
+                    if (statement is CfirReturnExpression) emit(statement.result)
+                    analyzer.exitJump(statement)
                 }
                 is CfirVariable -> {
                     analyzer.enterVariableDeclaration(statement); statement.initializer?.let(::emit)

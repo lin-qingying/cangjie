@@ -767,7 +767,11 @@ class ControlFlowGraphBuilder private constructor(
         }
         if (incoming != null) {
             addEdge(incoming, enter, preferredKind = EdgeKind.DfgForward, propagateDeadness = false)
-            if (incoming.flowInitialized) enter.flow = incoming.flow
+            if (incoming.flowInitialized) {
+                enter.flow = incoming.flow
+                enter.dataFlowAnalysisState = incoming.dataFlowAnalysisState
+            }
+            incoming.requiredAlternateFlowPaths.forEach(enter::requireAlternateFlow)
             incoming.alternateFlowPaths.forEach { path ->
                 enter.addAlternateFlow(path, checkNotNull(incoming.getAlternateFlow(path)))
             }
