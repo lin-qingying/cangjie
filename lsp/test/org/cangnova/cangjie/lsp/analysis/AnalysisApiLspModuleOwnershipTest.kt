@@ -3,6 +3,7 @@
 package org.cangnova.cangjie.lsp.analysis
 
 import org.cangnova.cangjie.lsp.framework.AbstractLspIntegrationTest
+import org.cangnova.cangjie.analysis.api.projectStructure.CaSourceModule
 import org.cangnova.cangjie.lsp.state.LspTextDocument
 import org.cangnova.cangjie.lsp.state.LspWorkspaceState
 import org.cangnova.cangjie.lsp.testkit.ServiceLoadedLspTestEnvironment
@@ -46,12 +47,12 @@ class AnalysisApiLspModuleOwnershipTest : AbstractLspIntegrationTest() {
                 }
                 val state = AnalysisApiLspProjectStructureState(environment.project)
                 state.configure(workspace)
-                val dependencyModule = state.allSourceLikeModules.single { it.name == "dependency" }
-                val consumerModule = state.allSourceLikeModules.single { it.name == "consumer" }
+                val dependencyModule = state.allSourceLikeModules.filterIsInstance<CaSourceModule>().single { it.name == "dependency" }
+                val consumerModule = state.allSourceLikeModules.filterIsInstance<CaSourceModule>().single { it.name == "consumer" }
                 val dependencyFile = state.allSourceFiles.single { it.name == "dependency.cj" }
                 val consumerFile = state.allSourceFiles.single { it.name == "consumer.cj" }
-                assertSame(dependencyModule, state.getModule(dependencyFile, consumerModule))
-                assertSame(consumerModule, state.getModule(consumerFile, dependencyModule))
+                assertSame(dependencyModule, state.getModule(dependencyFile))
+                assertSame(consumerModule, state.getModule(consumerFile))
 
                 val document = LspTextDocument(
                     dependencyPath.toUri().toString(), "cangjie", 2,
@@ -61,9 +62,10 @@ class AnalysisApiLspModuleOwnershipTest : AbstractLspIntegrationTest() {
                     .createFile("dependency.cj", document.analysisText)
                 state.upsertOpenDocumentSnapshot(document, overlay)
                 state.configure(workspace)
-                val currentDependencyModule = state.allSourceLikeModules.single { it.name == "dependency" }
-                val currentConsumerModule = state.allSourceLikeModules.single { it.name == "consumer" }
-                assertSame(currentDependencyModule, state.getModule(overlay.declarations.single(), currentConsumerModule))
+                val currentDependencyModule = state.allSourceLikeModules.filterIsInstance<CaSourceModule>().single { it.name == "dependency" }
+                val currentConsumerModule = state.allSourceLikeModules.filterIsInstance<CaSourceModule>().single { it.name == "consumer" }
+                assertSame(currentDependencyModule, state.getModule(overlay.declarations.single()))
+                assertEquals("consumer", currentConsumerModule.name)
                 assertEquals(listOf(overlay), state.allSourceFiles.filter { it.name == "dependency.cj" })
             }
         } finally {
