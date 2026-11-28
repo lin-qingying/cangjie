@@ -40,13 +40,15 @@ class LightTreeDeclarationRoleModifiersTest : AbstractLightTree2CfirConverterTes
     }
 
     fun testOrdinaryParameterDoesNotRequireRoleFact() {
-        val tree = parseLightTree("func f(value: Int64) {}")
+        val parsed = parseLightFile("func f(value: Int64) {}")
+        val tree = parsed.tree
         val parameter = findNode(tree, tree.root, CjNodeTypes.VALUE_PARAMETER)
         assertFalse(LightTreeModifierList.from(tree, parameter, emptyMap(), false).isVisibilityExplicit)
     }
 
     fun testRecoveredOrdinaryLetParameterDoesNotInventMemberRole() {
-        val tree = parseLightTree("func f(public let value: Int64) {}")
+        val parsed = parseLightFile("func f(public let value: Int64) {}")
+        val tree = parsed.tree
         val parameter = findNode(tree, tree.root, CjNodeTypes.VALUE_PARAMETER)
         assertFailsWith<IllegalArgumentException> { LightTreeModifierList.from(tree, parameter, emptyMap()) }
         assertTrue(LightTreeModifierList.from(tree, parameter, emptyMap(), false).isVisibilityExplicit)

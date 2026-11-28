@@ -2,6 +2,22 @@
 
 ## Draft PR #17 本地接续（2026-11-28）
 
+### 2026-11-29 候选 CI 超时归档与下一窗口
+
+`b4da5b1117f0a1484733233be8c867c48c9b3aad` 的单 SDK 1.1.0 [CI 46176237684](https://github.com/lin-qingying/cangjie/actions/runs/46176237684) 在原 120 分钟作业时限处取消；test job 为 `141076183902`，不是全量终态。479 份已发布原 XML 记录 3,654 项：3,477 通过、162 失败、15 跳过。运行中的 analysis/LLT 没有发布完整 XML，日志中的失败不能混入这个计数。
+
+其中 Wasm 生产编译已完成；DFA position lifecycle 17/17、FullId 37/37、限定 definition snapshot 11/11 通过，原异常 flow 检查及成功调用前快照、连续/嵌套 finally 回归均执行。CJO 整模块为 567 项，529 通过、32 失败、6 跳过；Core 原 `stdCoreProducerInjectsProviderBuiltinsAsPackageRoots()` 保持 `metadata.imports.isEmpty()` 失败。其余 CJO 失败覆盖只读快照 buffer、FullId header key、pattern 声明/绑定身份、SOURCE function value/owned closure、常量图、冷 lambda header registry 和 provider timing 夹具；逐 key 与原栈在本次 ledger 中保留，不用定向绿清除这些失败。
+
+前一轮 Analysis API、低级 API、stubs、LSP 的测试 API 迁移已经通过测试编译；Analysis API、stubs、LSP 已进入执行，低级 API 在取消前没有测试执行证据，不能据此宣称这些模块行为全绿。receiver 后续新增 import 错用了 `cfir.common`，已修为实际 `cfir.deserialization` owner；旧 raw builder 和反编译 fixture API 沿当前完整 `PreMacroCfirFile`、session family aggregate/provider load facts、Common checker 和 stub owner context 迁移，保持原正文、source/identity/错误断言。CHIR/链接器/JVM 后端测试 API 与 LLVM 行为失败保留为本次全量发现，不扩原 H6 后端实施余额。
+
+原 `c4fc448c` 中 `Missing analyzer flow` 断言位于 `CfirDataFlowPositionLifecycleTest`，该类原13项均保留，并在本次17/17窗口覆盖通过；新增4项为成功 scalar 结果隔离和连续/嵌套 finally。原7条逐 key 失败档尚未取得，不把另一类 `CfirDataFlowLifecycleTest` 的7项当成原7条错误清单。只读历史对照另存 `build/pr17-resume/ci-b4da5b1-historical-comparison.md` 与 `ci-b4da5b1-partial-ledger.json`；原 XML之外145条已执行失败日志与未报告 key 独立保存，不拼接为全量终态。
+
+raw API 静态迁移还发现独立宏生产合同差异：集成侧把 `MacroSurface*.hasParenthesis` 从实际 token 输入成功改成宏头出现左括号，缺闭括号/非法转义时不等价；固定 main 与官方 `14276740` 均以实际接受状态决定该标志。原宏正文和 `assertFalse` 保留，不能为入口编译删除。入口迁移不会修复这项生产差异，后续从 parser 输入成功、`MacroParsingJournal` 同次 occurrence/freeze 和两侧 raw 消费继续。证据与当前结构映射分别保存 `build/pr17-resume/raw-api-authority.md`、`raw-api-mapper.md`；catch/command 的旧快捷字段则按现有 `semanticTypeRef` 和真实 `nestedPattern` 读取，保留所有原类型、绑定、wildcard、owner/source 和零额外子节点检查。
+
+原 CI job 日志、run/jobs/artifacts 元数据、原 ZIP/XML、逐 case ledger 与 SHA-256 清单已保存到本地 `build/pr17-resume/ci-b4da5b1-r2/`。原 ZIP `main-test-results-1.1.0-15279529381.zip` SHA-256 为 `4d0a927d8eefb822602e26a5b2e64d4d92e4a55aa902253f43c541b1ccefe1b6`；test job 原日志 SHA-256 为 `340c3e429a71fb44fd2e22a1a7a3c18699ff24aa0269a59eacd19195fe1d2c62`。早期长路径归档未完成的目录不作为完成 ledger。r9 已另封存 `linux-r9-evidence.tar.gz`，SHA-256 `12537d377192540c3d8bffbeea492be0760d2a2aea696408d6de49927685de93`。
+
+下一单 SDK 手动 CI 先在同一实际 SHA 上运行原 SOURCE/FullId/Core/providers/词法/高亮/CFG/正式消费定向组，随后执行完整 `test --continue`。两组各自原日志和 XML 分开保存，不重复计数。单 SDK 手动窗口采用 max-workers=1 和 360 分钟作业时限；普通 PR/完整 SDK 矩阵的既有调度及时限保持原配置。本地 `full-r1@02321179ff37b04a9aea57d790e3380350bcab62` 仍保持旧输入运行，不能用它冒称后续候选整体验证。原70项/P0–P10、SOURCE 关闭清单和 Core 当前定义产品/逐 use CURRENT 授权继续开放。
+
 ### 2026-11-29 全量窗口与 Draft 验证候选
 
 本地 `full-r1` 已从 `02321179ff37b04a9aea57d790e3380350bcab62` 执行完整 `test --rerun --continue`，原输入保持冻结；窗口尚在运行，不能报完整通过数。已遇到 Analysis API、LSP、low-level API、stubs 的旧测试 API 编译调用，后续候选迁移至当前 reference 诊断、公开 raw materialization、Source module owner、substitution 工厂、partial-state 游标和 declaration-cache 合同；没有开放 internal 实现或删除原断言。receiver 独立消费入口也保留真实 CJO 文件与所选 SDK 根的路径 owner。

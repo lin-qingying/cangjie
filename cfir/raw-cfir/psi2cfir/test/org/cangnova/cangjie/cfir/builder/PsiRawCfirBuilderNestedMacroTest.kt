@@ -29,10 +29,10 @@ class PsiRawCfirBuilderNestedMacroTest : AbstractRawCfirBuilderTestCase() {
             }
             """.trimIndent(),
         )
-        val builder = PsiRawCfirBuilder(createTestSession(), BodyBuildingMode.NORMAL)
-        builder.buildCfirFile(file)
+        val builder = PsiRawCfirBuilder(createTestSession(), bodyBuildingMode = BodyBuildingMode.NORMAL)
+        val product = builder.buildPreMacroCfirFile(file)
 
-        val surface = builder.consumeCollectedMacroSurfaces()
+        val surface = product.surfaces
             .filterIsInstance<MacroSurfaceExpr>()
             .single()
 
@@ -63,10 +63,10 @@ class PsiRawCfirBuilderNestedMacroTest : AbstractRawCfirBuilderTestCase() {
             }
             """.trimIndent(),
         )
-        val builder = PsiRawCfirBuilder(createTestSession(), BodyBuildingMode.NORMAL)
-        builder.buildCfirFile(file)
+        val builder = PsiRawCfirBuilder(createTestSession(), bodyBuildingMode = BodyBuildingMode.NORMAL)
+        val product = builder.buildPreMacroCfirFile(file)
 
-        val surfaces = builder.consumeCollectedMacroSurfaces().filterIsInstance<MacroSurfaceExpr>()
+        val surfaces = product.surfaces.filterIsInstance<MacroSurfaceExpr>()
             .associateBy { it.qualifiedName?.shortName()?.asString() }
         val emptyInput = surfaces.getValue("EmptyInput")
         val emptyAttribute = surfaces.getValue("EmptyAttribute")
@@ -94,10 +94,10 @@ class PsiRawCfirBuilderNestedMacroTest : AbstractRawCfirBuilderTestCase() {
             }
             """.trimIndent(),
         )
-        val builder = PsiRawCfirBuilder(createTestSession(), BodyBuildingMode.NORMAL)
-        builder.buildCfirFile(file)
+        val builder = PsiRawCfirBuilder(createTestSession(), bodyBuildingMode = BodyBuildingMode.NORMAL)
+        val product = builder.buildPreMacroCfirFile(file)
 
-        val surface = builder.consumeCollectedMacroSurfaces().filterIsInstance<MacroSurfaceExpr>().single()
+        val surface = product.surfaces.filterIsInstance<MacroSurfaceExpr>().single()
 
         assertTrue(surface.hasAttr)
         assertEquals("  tag ", surface.attrTokens.joinToString(separator = "") { it.text })
@@ -118,10 +118,10 @@ class PsiRawCfirBuilderNestedMacroTest : AbstractRawCfirBuilderTestCase() {
             class OuterType {}
             """.trimIndent(),
         )
-        val builder = PsiRawCfirBuilder(createTestSession(), BodyBuildingMode.NORMAL)
-        builder.buildCfirFile(file)
+        val builder = PsiRawCfirBuilder(createTestSession(), bodyBuildingMode = BodyBuildingMode.NORMAL)
+        val product = builder.buildPreMacroCfirFile(file)
 
-        val surface = builder.consumeCollectedMacroSurfaces().filterIsInstance<MacroSurfaceDecl>().single()
+        val surface = product.surfaces.filterIsInstance<MacroSurfaceDecl>().single()
         val inputText = surface.inputTokens.joinToString(separator = "") { it.text }
 
         assertTrue(surface.hasAttr)
@@ -153,10 +153,10 @@ class PsiRawCfirBuilderNestedMacroTest : AbstractRawCfirBuilderTestCase() {
             func gated(): Unit { }
             """.trimIndent(),
         )
-        val builder = PsiRawCfirBuilder(createTestSession(), BodyBuildingMode.NORMAL)
-        builder.buildCfirFile(file)
+        val builder = PsiRawCfirBuilder(createTestSession(), bodyBuildingMode = BodyBuildingMode.NORMAL)
+        val product = builder.buildPreMacroCfirFile(file)
 
-        val surfaces = builder.consumeCollectedMacroSurfaces()
+        val surfaces = product.surfaces
         val surface = surfaces.filterIsInstance<IfAvailableSurface>().single()
 
         assertEquals("IfAvailable", surface.qualifiedName?.shortName()?.asString())
@@ -178,10 +178,10 @@ class PsiRawCfirBuilderNestedMacroTest : AbstractRawCfirBuilderTestCase() {
             class OuterType {}
             """.trimIndent(),
         )
-        val builder = PsiRawCfirBuilder(createTestSession(), BodyBuildingMode.NORMAL)
-        builder.buildCfirFile(file)
+        val builder = PsiRawCfirBuilder(createTestSession(), bodyBuildingMode = BodyBuildingMode.NORMAL)
+        val product = builder.buildPreMacroCfirFile(file)
 
-        val surface = builder.consumeCollectedMacroSurfaces().filterIsInstance<MacroSurfaceDecl>().single()
+        val surface = product.surfaces.filterIsInstance<MacroSurfaceDecl>().single()
         val attrText = surface.attrTokens.joinToString(separator = "") { it.text }
 
         assertTrue(surface.hasAttr)
@@ -202,10 +202,10 @@ class PsiRawCfirBuilderNestedMacroTest : AbstractRawCfirBuilderTestCase() {
             class OuterType {}
             """.trimIndent(),
         )
-        val builder = PsiRawCfirBuilder(createTestSession(), BodyBuildingMode.NORMAL)
-        builder.buildCfirFile(file)
+        val builder = PsiRawCfirBuilder(createTestSession(), bodyBuildingMode = BodyBuildingMode.NORMAL)
+        val product = builder.buildPreMacroCfirFile(file)
 
-        val surface = builder.consumeCollectedMacroSurfaces().filterIsInstance<MacroSurfaceDecl>().single()
+        val surface = product.surfaces.filterIsInstance<MacroSurfaceDecl>().single()
         val attrText = surface.attrTokens.joinToString(separator = "") { it.text }
 
         assertTrue(surface.hasAttr)
@@ -228,10 +228,10 @@ class PsiRawCfirBuilderNestedMacroTest : AbstractRawCfirBuilderTestCase() {
             class B {}
             """.trimIndent(),
         )
-        val builder = PsiRawCfirBuilder(createTestSession(), BodyBuildingMode.NORMAL)
-        builder.buildCfirFile(file)
+        val builder = PsiRawCfirBuilder(createTestSession(), bodyBuildingMode = BodyBuildingMode.NORMAL)
+        val product = builder.buildPreMacroCfirFile(file)
 
-        val annotationSurfaces = builder.consumeCollectedMacroSurfaces()
+        val annotationSurfaces = product.surfaces
             .filterIsInstance<MacroSurfaceDecl>()
             .filter { it.qualifiedName?.shortName()?.asString() == "A" }
             .sortedBy { it.sourceRange?.startOffset }
@@ -294,10 +294,11 @@ class PsiRawCfirBuilderNestedMacroTest : AbstractRawCfirBuilderTestCase() {
             }
             """.trimIndent(),
         )
-        val builder = PsiRawCfirBuilder(createTestSession(), BodyBuildingMode.NORMAL)
+        val builder = PsiRawCfirBuilder(createTestSession(), bodyBuildingMode = BodyBuildingMode.NORMAL)
 
-        val cfirFile = builder.buildCfirFile(file)
-        val macroSurfaces = builder.consumeCollectedMacroSurfaces()
+        val product = builder.buildPreMacroCfirFile(file)
+        val cfirFile = product.cfirFile
+        val macroSurfaces = product.surfaces
 
         assertEquals(1, cfirFile.declarations.size)
         assertEquals(3, macroSurfaces.size)

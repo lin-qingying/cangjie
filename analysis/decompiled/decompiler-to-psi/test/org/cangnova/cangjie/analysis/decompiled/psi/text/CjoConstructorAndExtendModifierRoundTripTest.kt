@@ -31,8 +31,6 @@ import org.cangnova.cangjie.cfir.resolve.CfirDiagnosticCollector
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoManager
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageHeader
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoSearchPath
-import org.cangnova.cangjie.cfir.session.CfirCjmpLoadDiagnosticsComponent
-import org.cangnova.cangjie.cfir.session.CfirCjmpMappingStorage
 import org.cangnova.cangjie.cfir.session.CfirCjmpMode
 import org.cangnova.cangjie.cfir.session.CfirCjmpSettingsComponent
 import org.cangnova.cangjie.cfir.session.CfirSession
@@ -286,10 +284,8 @@ class CjoConstructorAndExtendModifierRoundTripTest : AbstractCfirAnalysisResolve
     }
 
     private fun strictSession(mode: CfirCjmpMode): CfirSession = createTestSession().also { session ->
-        // 与正式工厂一致：每个会话独立装配配对存储、编译设置及加载诊断。
-        session.register(CfirCjmpMappingStorage::class, CfirCjmpMappingStorage())
+        // 配对聚合由 createTestSession 按正式工厂装配；加载事实属于实际 CJO provider。
         session.register(CfirCjmpSettingsComponent::class, CfirCjmpSettingsComponent(explicitMode = mode))
-        session.register(CfirCjmpLoadDiagnosticsComponent::class, CfirCjmpLoadDiagnosticsComponent())
         session.register(CfirExceptionHandler::class, object : CfirExceptionHandler() {
             override fun handleExceptionOnElementAnalysis(element: CfirElement, throwable: Throwable): Nothing = throw throwable
             override fun handleExceptionOnFileAnalysis(file: CfirFile, throwable: Throwable): Nothing = throw throwable

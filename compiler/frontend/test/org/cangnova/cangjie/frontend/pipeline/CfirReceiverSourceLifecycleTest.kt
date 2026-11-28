@@ -13,8 +13,8 @@ import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.common.CfirModuleData
 import org.cangnova.cangjie.cfir.common.CfirPlatform
-import org.cangnova.cangjie.cfir.common.LibraryPathFilter
-import org.cangnova.cangjie.cfir.common.MultipleModuleDataProvider
+import org.cangnova.cangjie.cfir.deserialization.LibraryPathFilter
+import org.cangnova.cangjie.cfir.deserialization.MultipleModuleDataProvider
 import org.cangnova.cangjie.cfir.declarations.*
 import org.cangnova.cangjie.cfir.diagnostics.impl.DiagnosticsCollectorImpl
 import org.cangnova.cangjie.cfir.diagnostics.CjDiagnosticWithSource

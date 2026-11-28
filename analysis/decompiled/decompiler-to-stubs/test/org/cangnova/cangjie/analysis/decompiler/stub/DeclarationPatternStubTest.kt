@@ -144,7 +144,13 @@ class DeclarationPatternStubTest {
                     com.intellij.util.io.StringRef.fromString("patterns.Holder"), null,
                     com.intellij.util.io.StringRef.fromString("Holder"), emptyArray())
                 val body = CangJiePlaceHolderStubImpl<CjAbstractClassBody>(holder, CjStubElementTypes.CLASS_BODY)
-                assertRejected(body, fixture.declaration(pattern), pattern, context().child(Name.identifier("Holder")))
+                assertRejected(body, fixture.declaration(pattern), pattern, context().child(
+                    Name.identifier("Holder"),
+                    CfirDeclarationStatusImpl(Visibilities.Public),
+                    CjoStubHostKind.STRUCT,
+                    isJavaMirror = false,
+                    isObjCMirror = false,
+                ))
             }
         }
 

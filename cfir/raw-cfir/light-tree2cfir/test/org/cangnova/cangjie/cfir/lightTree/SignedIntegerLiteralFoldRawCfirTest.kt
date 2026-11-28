@@ -33,7 +33,7 @@ class SignedIntegerLiteralFoldRawCfirTest : AbstractLightTree2CfirConverterTestC
 
     fun testPsiFoldsNegativeIntegerLiteral() {
         val session = createTestSession()
-        val file = PsiRawCfirBuilder(session, BodyBuildingMode.NORMAL)
+        val file = PsiRawCfirBuilder(session, bodyBuildingMode = BodyBuildingMode.NORMAL)
             .buildCfirFile(createCjFile("signed.cj", SOURCE))
         assertFoldedLiteral(file)
     }
@@ -46,7 +46,7 @@ class SignedIntegerLiteralFoldRawCfirTest : AbstractLightTree2CfirConverterTestC
 
     fun testPsiKeepsParenthesizedBaseAsUnaryCall() {
         val session = createTestSession()
-        val file = PsiRawCfirBuilder(session, BodyBuildingMode.NORMAL)
+        val file = PsiRawCfirBuilder(session, bodyBuildingMode = BodyBuildingMode.NORMAL)
             .buildCfirFile(createCjFile("parenthesized.cj", PARENTHESIZED_SOURCE))
         assertUnaryMinusCall(file)
     }

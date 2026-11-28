@@ -28,15 +28,16 @@ class MacroSurfacePayloadTest : AbstractLightTree2CfirConverterTestCase() {
         """.trimIndent()
         val sourceFile = CjInMemoryTextSourceFile("macroExpressionPayload.cj", null, source)
         val session = createTestSession()
-        val (_, surfaces) = LightTree2Cfir(
+        val product = LightTree2Cfir(
             session = session,
             scopeProvider = session.cangjieScopeProvider,
             bodyBuildingMode = BodyBuildingMode.NORMAL,
-        ).buildCfirFileWithSurfaces(
+        ).buildPreMacroCfirFile(
             source,
             sourceFile,
             source.toSourceLinesMapping(),
         )
+        val surfaces = product.surfaces
         val surface = surfaces.filterIsInstance<MacroSurfaceExpr>().single()
 
         assertTrue(surface.hasAttr)
@@ -65,15 +66,16 @@ class MacroSurfacePayloadTest : AbstractLightTree2CfirConverterTestCase() {
         """.trimIndent()
         val sourceFile = CjInMemoryTextSourceFile("macroExpressionPayloadShapes.cj", null, source)
         val session = createTestSession()
-        val (_, allSurfaces) = LightTree2Cfir(
+        val product = LightTree2Cfir(
             session = session,
             scopeProvider = session.cangjieScopeProvider,
             bodyBuildingMode = BodyBuildingMode.NORMAL,
-        ).buildCfirFileWithSurfaces(
+        ).buildPreMacroCfirFile(
             source,
             sourceFile,
             source.toSourceLinesMapping(),
         )
+        val allSurfaces = product.surfaces
         val surfaces = allSurfaces.filterIsInstance<MacroSurfaceExpr>()
             .associateBy { it.qualifiedName?.shortName()?.asString() }
         val emptyInput = surfaces.getValue("EmptyInput")
@@ -101,15 +103,16 @@ class MacroSurfacePayloadTest : AbstractLightTree2CfirConverterTestCase() {
         """.trimIndent()
         val sourceFile = CjInMemoryTextSourceFile("macroExpressionInvalidEscape.cj", null, source)
         val session = createTestSession()
-        val (_, allSurfaces) = LightTree2Cfir(
+        val product = LightTree2Cfir(
             session = session,
             scopeProvider = session.cangjieScopeProvider,
             bodyBuildingMode = BodyBuildingMode.NORMAL,
-        ).buildCfirFileWithSurfaces(
+        ).buildPreMacroCfirFile(
             source,
             sourceFile,
             source.toSourceLinesMapping(),
         )
+        val allSurfaces = product.surfaces
         val surface = allSurfaces.filterIsInstance<MacroSurfaceExpr>().single()
 
         assertTrue(surface.hasAttr)
@@ -133,15 +136,16 @@ class MacroSurfacePayloadTest : AbstractLightTree2CfirConverterTestCase() {
         """.trimIndent()
         val sourceFile = CjInMemoryTextSourceFile("macroDeclarationPayload.cj", null, source)
         val session = createTestSession()
-        val (_, surfaces) = LightTree2Cfir(
+        val product = LightTree2Cfir(
             session = session,
             scopeProvider = session.cangjieScopeProvider,
             bodyBuildingMode = BodyBuildingMode.NORMAL,
-        ).buildCfirFileWithSurfaces(
+        ).buildPreMacroCfirFile(
             source,
             sourceFile,
             source.toSourceLinesMapping(),
         )
+        val surfaces = product.surfaces
         val declarationSurfaces = surfaces.filterIsInstance<MacroSurfaceDecl>()
 
         assertEquals(2, declarationSurfaces.size)
@@ -157,15 +161,16 @@ class MacroSurfacePayloadTest : AbstractLightTree2CfirConverterTestCase() {
         """.trimIndent()
         val sourceFile = CjInMemoryTextSourceFile("macroDeclarationPayload.cj", null, source)
         val session = createTestSession()
-        val (_, allSurfaces) = LightTree2Cfir(
+        val product = LightTree2Cfir(
             session = session,
             scopeProvider = session.cangjieScopeProvider,
             bodyBuildingMode = BodyBuildingMode.NORMAL,
-        ).buildCfirFileWithSurfaces(
+        ).buildPreMacroCfirFile(
             source,
             sourceFile,
             source.toSourceLinesMapping(),
         )
+        val allSurfaces = product.surfaces
         val surface = allSurfaces.filterIsInstance<MacroSurfaceDecl>().single()
         val inputText = surface.inputTokens.joinToString(separator = "") { it.text }
 
@@ -192,15 +197,16 @@ class MacroSurfacePayloadTest : AbstractLightTree2CfirConverterTestCase() {
         """.trimIndent()
         val sourceFile = CjInMemoryTextSourceFile("forcedAnnotationMacroPayload.cj", null, source)
         val session = createTestSession()
-        val (_, allSurfaces) = LightTree2Cfir(
+        val product = LightTree2Cfir(
             session = session,
             scopeProvider = session.cangjieScopeProvider,
             bodyBuildingMode = BodyBuildingMode.NORMAL,
-        ).buildCfirFileWithSurfaces(
+        ).buildPreMacroCfirFile(
             source,
             sourceFile,
             source.toSourceLinesMapping(),
         )
+        val allSurfaces = product.surfaces
         val surface = allSurfaces.filterIsInstance<MacroSurfaceDecl>().single()
         val attrText = surface.attrTokens.joinToString(separator = "") { it.text }
 
@@ -221,15 +227,16 @@ class MacroSurfacePayloadTest : AbstractLightTree2CfirConverterTestCase() {
         """.trimIndent()
         val sourceFile = CjInMemoryTextSourceFile("forcedAnnotationMacroInvalidPayload.cj", null, source)
         val session = createTestSession()
-        val (_, allSurfaces) = LightTree2Cfir(
+        val product = LightTree2Cfir(
             session = session,
             scopeProvider = session.cangjieScopeProvider,
             bodyBuildingMode = BodyBuildingMode.NORMAL,
-        ).buildCfirFileWithSurfaces(
+        ).buildPreMacroCfirFile(
             source,
             sourceFile,
             source.toSourceLinesMapping(),
         )
+        val allSurfaces = product.surfaces
         val surface = allSurfaces.filterIsInstance<MacroSurfaceDecl>().single()
         val attrText = surface.attrTokens.joinToString(separator = "") { it.text }
 
@@ -252,15 +259,16 @@ class MacroSurfacePayloadTest : AbstractLightTree2CfirConverterTestCase() {
         """.trimIndent()
         val sourceFile = CjInMemoryTextSourceFile("nestedCustomAnnotationPayload.cj", null, source)
         val session = createTestSession()
-        val (_, allSurfaces) = LightTree2Cfir(
+        val product = LightTree2Cfir(
             session = session,
             scopeProvider = session.cangjieScopeProvider,
             bodyBuildingMode = BodyBuildingMode.NORMAL,
-        ).buildCfirFileWithSurfaces(
+        ).buildPreMacroCfirFile(
             source,
             sourceFile,
             source.toSourceLinesMapping(),
         )
+        val allSurfaces = product.surfaces
         val annotationSurfaces = allSurfaces.filterIsInstance<MacroSurfaceDecl>()
             .filter { it.qualifiedName?.shortName()?.asString() == "A" }
             .sortedBy { it.sourceRange?.startOffset }
@@ -303,15 +311,16 @@ class MacroSurfacePayloadTest : AbstractLightTree2CfirConverterTestCase() {
         """.trimIndent()
         val sourceFile = CjInMemoryTextSourceFile("macroSurfaceTokens.cj", null, source)
         val session = createTestSession()
-        val (_, allSurfaces) = LightTree2Cfir(
+        val product = LightTree2Cfir(
             session = session,
             scopeProvider = session.cangjieScopeProvider,
             bodyBuildingMode = BodyBuildingMode.NORMAL,
-        ).buildCfirFileWithSurfaces(
+        ).buildPreMacroCfirFile(
             source,
             sourceFile,
             source.toSourceLinesMapping(),
         )
+        val allSurfaces = product.surfaces
         val expressionSurfaces = allSurfaces.filterIsInstance<MacroSurfaceExpr>()
             .associateBy { it.qualifiedName?.shortName()?.asString() }
 
@@ -343,15 +352,16 @@ class MacroSurfacePayloadTest : AbstractLightTree2CfirConverterTestCase() {
         """.trimIndent()
         val sourceFile = CjInMemoryTextSourceFile("ifAvailableDeclarationWrapper.cj", null, source)
         val session = createTestSession()
-        val (_, surfaces) = LightTree2Cfir(
+        val product = LightTree2Cfir(
             session = session,
             scopeProvider = session.cangjieScopeProvider,
             bodyBuildingMode = BodyBuildingMode.NORMAL,
-        ).buildCfirFileWithSurfaces(
+        ).buildPreMacroCfirFile(
             source,
             sourceFile,
             source.toSourceLinesMapping(),
         )
+        val surfaces = product.surfaces
         val surface = surfaces.filterIsInstance<IfAvailableSurface>().single()
 
         assertEquals("IfAvailable", surface.qualifiedName?.shortName()?.asString())

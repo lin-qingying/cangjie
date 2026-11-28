@@ -133,7 +133,8 @@ jobs:
   test:
     needs: [discover_sdks, build_llvm_jni]
     runs-on: ubuntu-22.04
-    timeout-minutes: 120
+    # 单 SDK 手动全量在原 120 分钟窗口内仍有测试进度，给予完整终态所需的时限。
+    timeout-minutes: ${{ inputs.sdk_version != '' && 360 || 120 }}
     strategy:
       fail-fast: false
       max-parallel: 4
@@ -159,7 +160,7 @@ jobs:
         shell: bash
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends libncurses5 libllvm14
+          sudo apt-get install --yes --no-install-recommends libncurses5 libllvm14 llvm-14-dev
 
       - name: Set up Cangjie SDK
         uses: ./.github/actions/setup-cangjie-sdk
@@ -173,20 +174,70 @@ jobs:
           name: llvm-jni-linux-x86_64
           path: llvm-interop/llvm-interop-jni/build/prebuilt-native
 
-      - name: Run main repository tests
+      - name: Run selected SDK integration regressions
+        if: inputs.sdk_version != ''
+        continue-on-error: true
         shell: bash
         run: |
           source "$CANGJIE_HOME/envsetup.sh"
           export LD_LIBRARY_PATH="/usr/lib/llvm-14/lib:${LD_LIBRARY_PATH:-}"
           export CANGJIE_LLVM_JNI_INTEGRATION=true
           export CANGJIE_LLVM_JNI_LIBRARY_PATH="$GITHUB_WORKSPACE/llvm-interop/llvm-interop-jni/build/prebuilt-native/libcangjie_llvm_jni.so"
+          export CANGJIE_STDLIB_MODULE="$CANGJIE_HOME/modules/linux_x86_64_cjnative"
+          python3 validation/pr17-resume/run-linux.py ci-targeted \
+            :cfir:cfir-serialization:test \
+            --tests '*CfirDataFlowPositionLifecycleTest' \
+            --tests '*CfirDataFlowLifecycleTest' \
+            --tests '*CfirNativeForExecutionControlFlowTest' \
+            --tests '*CjoFullId*Test' \
+            --tests '*CjoDefinitionSnapshotTest' \
+            --tests '*CfirInitializationDependencySerializationTest' \
+            :cfir:analysis-tests:test \
+            --tests '*CfirSourceExpressionExport*Test' \
+            --tests '*CfirCjmpStoredMemberInstantiationCjo*Test.publicInterfaceDefaultBodyPromotesReferencedPrivateFunction' \
+            --tests '*CfirCjmpStoredMemberInstantiationCjo*Test.referencedPrivateDefaultHelperIsCollectedOutsideClassBody' \
+            --tests '*CfirSourceFrozenTypes*Test' \
+            --tests '*CfirSourceCanonicalGraph*Test' \
+            :cfir:providers:test \
+            --tests '*CfirExportAnalysisInputSnapshotTest' \
+            --tests '*CfirExportSourcePayloadTest' \
+            :code-insight:highlighting:test \
+            --tests '*CangJieHighlighting*Test' \
+            :psi:test \
+            --tests '*CangJieLexicalDiagnosticTest' \
+            --tests '*CjLexicalSourceIdentityTest' \
+            --tests '*CangJieLineTerminatorTest' \
+            --tests '*CangJieUnicodeIdentifierTest' \
+            :compiler:frontend:test \
+            --tests '*CjmpTwoPhaseCompilationTest' \
+            --tests '*CfirReceiverSourceLifecycleTest' \
+            --tests '*CfirDeclarationInheritanceSourceLifecycleTest'
+
+      - name: Run main repository tests
+        shell: bash
+        env:
+          REQUESTED_SDK_VERSION: ${{ inputs.sdk_version }}
+        run: |
+          source "$CANGJIE_HOME/envsetup.sh"
+          export LD_LIBRARY_PATH="/usr/lib/llvm-14/lib:${LD_LIBRARY_PATH:-}"
+          export CANGJIE_LLVM_JNI_INTEGRATION=true
+          export CANGJIE_LLVM_JNI_LIBRARY_PATH="$GITHUB_WORKSPACE/llvm-interop/llvm-interop-jni/build/prebuilt-native/libcangjie_llvm_jni.so"
           test -s "$CANGJIE_LLVM_JNI_LIBRARY_PATH"
+          git rev-parse HEAD
+          java -version
           cjc -v
-          ./gradlew \
-            test \
-            --continue \
-            --no-daemon \
-            --stacktrace
+          ./gradlew -q :compiler:frontend:javaToolchains --no-daemon
+          # 单 SDK 接续窗口按实际 SHA 和输入 fingerprint 归档完整 task graph。
+          if [[ -n "$REQUESTED_SDK_VERSION" ]]; then
+            export CANGJIE_STDLIB_MODULE="$CANGJIE_HOME/modules/linux_x86_64_cjnative"
+            python3 validation/pr17-resume/run-linux.py ci-full test
+          else
+            ./gradlew \
+              test \
+              --continue \
+              --no-daemon \
+              --stacktrace
+          fi
 
       - name: Upload test results
         if: always()
@@ -196,6 +247,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
           path: |
+            build/pr17-resume/**
             **/build/test-results/**/*.xml
             **/build/reports/tests/**
             !intellij-ide/**
