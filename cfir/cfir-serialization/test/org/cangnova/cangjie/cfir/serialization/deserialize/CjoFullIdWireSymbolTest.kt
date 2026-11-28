@@ -343,6 +343,9 @@ class CjoFullIdWireSymbolTest {
             val first = callers.submit<CfirTypeParameterSymbol> {
                 context.materialization.read {
                     val symbol = assertIs<CfirTypeParameterSymbol>(context.createDeclDeserializer().deserializeSymbolForReference(1))
+                    // named/FullId header 查询不保证类型缓存已填；本例先通过真实类型入口建立待测 cache hit。
+                    val type = assertIs<ConeTypeParameterType>(context.createTypeDeserializer().deserializeType(1))
+                    assertSame(symbol, type.lookupTag.typeParameterSymbol)
                     assertNotNull(context.typeCache[1])
                     context.materialization.postCompute {
                         entered.countDown()
