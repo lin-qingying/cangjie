@@ -243,21 +243,21 @@ sealed class CFGNode<out E : CfirElement>(val owner: ControlFlowGraph, val level
     fun acceptSourceChildren(visitor: DfaSourceVisitor) {
         visitor.visitElement(fir)
         requiredAlternateFlowPaths.forEach { path ->
-            if (path is FlowPath.CfgEdge) {
-                visitor.visitElement(path.fir)
-                (path.label as? CFGNode<*>)?.let(visitor::visitNode)
+            path.forEachLevel { level ->
+                visitor.visitElement(level.fir)
+                (level.label as? CFGNode<*>)?.let(visitor::visitNode)
             }
         }
         if (flowInitialized) visitor.visitFlow(flow)
         alternateFlowPaths.forEach { path ->
-            if (path is FlowPath.CfgEdge) visitor.visitElement(path.fir)
+            path.forEachLevel { visitor.visitElement(it.fir) }
             getAlternateFlow(path)?.let(visitor::visitFlow)
         }
         if (this is FunctionCallExitNode) {
             exceptionFlows.forEach { (path, captured) ->
-                if (path is FlowPath.CfgEdge) {
-                    visitor.visitElement(path.fir)
-                    (path.label as? CFGNode<*>)?.let(visitor::visitNode)
+                path.forEachLevel { level ->
+                    visitor.visitElement(level.fir)
+                    (level.label as? CFGNode<*>)?.let(visitor::visitNode)
                 }
                 visitor.visitFlow(captured)
             }
@@ -325,17 +325,11 @@ sealed class CFGNode<out E : CfirElement>(val owner: ControlFlowGraph, val level
         isDead = from.isDead
 
         from._alternateFlows?.forEach { (flowPath, flow) ->
-            val mappedFlowPath = when (flowPath) {
-                is FlowPath.CfgEdge -> mapLabelOwner(flowPath, flowPath.label, mapper) { FlowPath.CfgEdge(it, flowPath.fir) }
-                FlowPath.Default -> flowPath
-            }
+            val mappedFlowPath = flowPath.mapLabels { label -> (label as? CFGNode<*>)?.let { mapper[it] as EdgeLabel } ?: label }
             addAlternateFlow(mappedFlowPath, flow)
         }
         from.requiredAlternateFlowPaths.forEach { path ->
-            val mappedPath = when (path) {
-                is FlowPath.CfgEdge -> mapLabelOwner(path, path.label, mapper) { FlowPath.CfgEdge(it, path.fir) }
-                FlowPath.Default -> error("Default path cannot be an alternate requirement")
-            }
+            val mappedPath = path.mapLabels { label -> (label as? CFGNode<*>)?.let { mapper[it] as EdgeLabel } ?: label }
             requireAlternateFlow(mappedPath)
         }
     }
@@ -1390,10 +1384,7 @@ class FunctionCallExitNode(owner: ControlFlowGraph, fir: CfirFunctionCall, level
         super.copyData(from, mapper)
         check(from is FunctionCallExitNode)
         from.exceptionFlows.forEach { (path, captured) ->
-            val mapped = when (path) {
-                FlowPath.Default -> path
-                is FlowPath.CfgEdge -> FlowPath.CfgEdge((path.label as? CFGNode<*>)?.let { mapper[it] as EdgeLabel } ?: path.label, path.fir)
-            }
+            val mapped = path.mapLabels { label -> (label as? CFGNode<*>)?.let { mapper[it] as EdgeLabel } ?: label }
             captureExceptionFlow(mapped, captured)
         }
     }

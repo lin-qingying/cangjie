@@ -1142,13 +1142,19 @@ class CfirDataFlowAnalyzer(
             val edge = edgeFrom(node)
             if (!usesRuntimeFlow(node, edge)) continue
             node.completeSyntheticFlow()
-            if (alternateStart) {
-                if (path.fir === fir && edge.label != path.label) continue
-                if (path.fir !== fir && !edge.retainsAlternateFlow(path)) continue
+            val incomingPath = when {
+                alternateStart -> {
+                    check(path.fir === fir) { "A finally input must identify its own completion" }
+                    if (edge.label != path.label) continue
+                    path.enclosing
+                }
+                node is FinallyBlockExitNode -> FlowPath.CfgEdge(completionInputLabel(edge), node.fir, path)
+                else -> path
             }
-            val alternate = node.getAlternateFlow(path)
-            check(path !in node.requiredAlternateFlowPaths || alternate != null) { "A required incoming alternate path is incomplete" }
-            val flow = flowOnIncomingEdge(node, edge, alternate ?: node.flow, path)
+            // 不属于该完成栈的前驱没有这条执行路径；已登记却缺产品仍严格失败。
+            if (incomingPath !== FlowPath.Default && incomingPath !in node.requiredAlternateFlowPaths) continue
+            val source = node.getFlow(incomingPath)
+            val flow = flowOnIncomingEdge(node, edge, source, incomingPath)
             previousFlows += flow
             if (edge.label != PostponedPath) statementFlows += flow
             if (this is IfExitNode) {
@@ -1380,8 +1386,14 @@ class CfirDataFlowAnalyzer(
         for (node in previousNodes) {
             val edge = edgeFrom(node)
             if (!usesRuntimeFlow(node, edge)) continue
-            for (path in node.requiredAlternateFlowPaths) {
-                if (path !is FlowPath.CfgEdge || !graphBuilder.withinFinallyBlock(path.fir) || !edge.retainsAlternateFlow(path)) continue
+            for (sourcePath in node.requiredAlternateFlowPaths) {
+                if (sourcePath !is FlowPath.CfgEdge) continue
+                val resumed = if (node is FinallyBlockExitNode && sourcePath.fir === node.fir) {
+                    if (sourcePath.label != completionInputLabel(edge)) continue
+                    sourcePath.enclosing as? FlowPath.CfgEdge ?: continue
+                } else sourcePath
+                if (!edge.retainsAlternateFlow(resumed)) continue
+                val path = if (this is FinallyBlockEnterNode) FlowPath.CfgEdge(edge.label, fir, resumed) else resumed
                 if (propagated.add(path)) {
                     requireAlternateFlow(path)
                     addAlternateFlow(path, buildAlternateFlow(path, builder).freeze())
@@ -1405,11 +1417,15 @@ class CfirDataFlowAnalyzer(
 
     /** 仓颉模式判定的成功/失败是 finally 内的普通分叉，跳转/异常/postponed 标签仍另行处理。 */
     private val EdgeLabel.continuesAlternateFlow: Boolean
-        get() = this == NormalPath || this == MatchBranchSuccess || this == MatchBranchFailure
+        get() = this == NormalPath || this == MatchBranchSuccess || this == MatchBranchFailure ||
+            this == IfBranchTrue || this == IfBranchFalse
+
+    private fun CFGNode<*>.completionInputLabel(edge: Edge): EdgeLabel =
+        if (this is CompletionOverrideNode) incomingCompletionLabel else edge.label
 
     /** 内层 catch/清理保留外层 finally completion；越过该 finally 的覆盖边才结束其路径。 */
     private fun Edge.retainsAlternateFlow(path: FlowPath.CfgEdge): Boolean = when (val label = label) {
-        is FinallyBlockEnterNode -> label.fir !== path.fir
+        is FinallyBlockEnterNode -> !path.containsFinally(label.fir)
         is CFGNode<*> -> true
         UncaughtExceptionPath, ExceptionNotMatched -> true
         else -> label.continuesAlternateFlow
