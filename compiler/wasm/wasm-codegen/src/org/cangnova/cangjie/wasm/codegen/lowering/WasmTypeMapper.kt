@@ -145,10 +145,8 @@ internal class WasmTypeMapper(chirPackage: ChirPackage) {
         is ChirTupleType -> layout(type.elementTypes, semanticId).size
         is ChirStructType -> layout(type.fieldTypes, semanticId).size
         is ChirClassType -> layout(type.fieldTypes, semanticId).size
-        is ChirRawArrayType -> {
-            val count = type.size ?: fail("raw array '${type.renderName}' has no fixed Wasm layout size", semanticId)
-            checkedMultiply(byteSize(type.elementType, semanticId), count, semanticId)
-        }
+        // RawArray 的 dimensions 是秩，运行时元素个数不属于类型，不能据此推导内联布局。
+        is ChirRawArrayType -> fail("raw array '${type.renderName}' has no fixed Wasm layout size", semanticId)
         is ChirEnumType -> enumSize(type, semanticId)
         is ChirNamedType -> namedTypeSize(type, semanticId)
         is ChirCPointerType, ChirCStringType, is ChirFunctionType, is ChirRefType, is ChirVArrayType,
@@ -298,12 +296,6 @@ internal class WasmTypeMapper(chirPackage: ChirPackage) {
         Math.addExact(left, right)
     } catch (failure: ArithmeticException) {
         fail("aggregate Wasm memory layout exceeds the 32-bit address model", semanticId, failure)
-    }
-
-    private fun checkedMultiply(left: Int, right: Int, semanticId: ChirSemanticId): Int = try {
-        Math.multiplyExact(left, right)
-    } catch (failure: ArithmeticException) {
-        fail("array Wasm memory layout exceeds the 32-bit address model", semanticId, failure)
     }
 
     private fun fail(message: String, semanticId: ChirSemanticId, cause: Throwable? = null): Nothing =

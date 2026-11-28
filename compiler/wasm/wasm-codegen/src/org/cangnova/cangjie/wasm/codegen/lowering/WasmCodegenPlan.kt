@@ -72,7 +72,7 @@ internal class WasmCodegenPlan(val input: WasmCodegenInput) {
 
     private val importedValueById: Map<ChirSemanticId, ChirImportedFunctionValue> =
         chirPackage.allDeclarations.filterIsInstance<ChirFunctionDeclaration>()
-            .flatMap { function -> function.blocks.flatMap { block -> block.expressions.flatMap(ChirExpression::values) + block.terminator.values() } }
+            .flatMap { function -> function.blocks.flatMap { block -> block.expressions.flatMap(ChirExpression::values) + block.requireWasmTerminator().values() } }
             .filterIsInstance<ChirImportedFunctionValue>()
             .associateBy(ChirImportedFunctionValue::semanticId)
 
@@ -498,7 +498,7 @@ internal class WasmCodegenPlan(val input: WasmCodegenInput) {
             )
         }
         val values = chirPackage.allDeclarations.filterIsInstance<ChirFunctionDeclaration>()
-            .flatMap { function -> function.blocks.flatMap { block -> block.expressions.flatMap(ChirExpression::values) + block.terminator.values() } }
+            .flatMap { function -> function.blocks.flatMap { block -> block.expressions.flatMap(ChirExpression::values) + block.requireWasmTerminator().values() } }
             .filterIsInstance<ChirImportedVariableValue>()
             .map { value ->
                 ImportedGlobalSource(
@@ -528,7 +528,7 @@ internal class WasmCodegenPlan(val input: WasmCodegenInput) {
                 block.expressions.flatMap(ChirExpression::values)
                     .filterIsInstance<ChirConstantValue>()
                     .forEach { WasmLiteralParser.registerStaticData(it, mapper, dataPool) }
-                block.terminator.values().filterIsInstance<ChirConstantValue>()
+                block.requireWasmTerminator().values().filterIsInstance<ChirConstantValue>()
                     .forEach { WasmLiteralParser.registerStaticData(it, mapper, dataPool) }
             }
         }

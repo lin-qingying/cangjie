@@ -5,6 +5,7 @@ import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirBranchTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirConditionalBranchTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
+import org.cangnova.cangjie.chir.core.controlflow.ChirTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirThrowTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirUnwindTerminator
 import org.cangnova.cangjie.chir.core.declaration.ChirFunctionDeclaration
@@ -50,6 +51,9 @@ internal class ChirFunctionLowerer(
 ) {
     private val mapper = plan.mapper
     private val signature: WasmFunctionType = plan.functionTypeById.getValue(declaration.semanticId)
+    /** 定义函数必须有真实入口；导入函数不进入函数体 lowering。 */
+    private val entryBlockId: ChirSemanticId = declaration.entryBlockId
+        ?: throw WasmCodegenException("function '${declaration.name}' has no entry block", declaration.semanticId)
     private val localLayout = WasmFunctionLocalLayout(declaration, mapper)
     private val blocks: List<ChirBlock> = orderBlocks()
     private val blockIndexById = blocks.mapIndexed { index, block -> block.semanticId to index }.toMap()
@@ -63,7 +67,7 @@ internal class ChirFunctionLowerer(
     fun lower(): WasmFunction {
         validateFunctionShape()
         validatePhiInputs()
-        val entryIndex = blockIndexById.getValue(declaration.entryBlockId)
+        val entryIndex = blockIndexById.getValue(entryBlockId)
         val body = buildList {
             if (localLayout.usesStack) {
                 add(WasmInstruction.Call(plan.stackMarkFunctionName(declaration.semanticId)))
@@ -415,6 +419,9 @@ internal class ChirFunctionLowerer(
             ChirBinaryOperator.UNSIGNED_LESS_OR_EQUAL -> integer(WasmNumericOperator.I32_LE_U, WasmNumericOperator.I64_LE_U)
             ChirBinaryOperator.UNSIGNED_GREATER -> integer(WasmNumericOperator.I32_GT_U, WasmNumericOperator.I64_GT_U)
             ChirBinaryOperator.UNSIGNED_GREATER_OR_EQUAL -> integer(WasmNumericOperator.I32_GE_U, WasmNumericOperator.I64_GE_U)
+            ChirBinaryOperator.POWER -> throw WasmCodegenException(
+                "CHIR operator '${operator.canonicalName}' has no Wasm Core lowering", semanticId,
+            )
         }
     }
 
@@ -514,6 +521,11 @@ internal class ChirFunctionLowerer(
                     )
             }
             ChirMemoryOperation.ALLOCA -> lowerAlloca(expression)
+            ChirMemoryOperation.GET_ELEMENT_BY_NAME,
+            ChirMemoryOperation.STORE_ELEMENT_BY_NAME,
+            -> throw WasmCodegenException(
+                "CHIR memory operation '${operation.canonicalName}' has no Wasm Core lowering", expression.semanticId,
+            )
             ChirMemoryOperation.GET_ELEMENT_PTR,
             ChirMemoryOperation.GET_ELEMENT_PTR_INBOUNDS,
             -> {
@@ -838,7 +850,7 @@ internal class ChirFunctionLowerer(
         return LoweredBlock(instructions, terminator.branchesToDispatcher)
     }
 
-    private fun lowerTerminator(block: ChirBlock): LoweredTerminator = when (val terminator = block.terminator) {
+    private fun lowerTerminator(block: ChirBlock): LoweredTerminator = when (val terminator = block.requireWasmTerminator()) {
         is ChirReturnTerminator -> lowerReturn(terminator)
         is ChirBranchTerminator -> LoweredTerminator(
             edgeInstructions(block.semanticId, terminator.targetBlockId, terminator.semanticId),
@@ -910,7 +922,7 @@ internal class ChirFunctionLowerer(
     private fun collectPredecessors(): Map<ChirSemanticId, Set<ChirSemanticId>> {
         val result = blocks.associate { it.semanticId to linkedSetOf<ChirSemanticId>() }.toMutableMap()
         blocks.forEach { block ->
-            when (val terminator = block.terminator) {
+            when (val terminator = block.requireWasmTerminator()) {
                 is ChirBranchTerminator -> result[terminator.targetBlockId]?.add(block.semanticId)
                 is ChirConditionalBranchTerminator -> {
                     result[terminator.trueTargetBlockId]?.add(block.semanticId)
@@ -935,8 +947,8 @@ internal class ChirFunctionLowerer(
         if (declaration.blocks.isEmpty()) throw WasmCodegenException("function '${declaration.name}' has no CHIR blocks", declaration.semanticId)
         val byId = declaration.blocks.associateBy(ChirBlock::semanticId)
         if (byId.size != declaration.blocks.size) throw WasmCodegenException("function '${declaration.name}' has duplicate CHIR block ids", declaration.semanticId)
-        val entry = byId[declaration.entryBlockId]
-            ?: throw WasmCodegenException("function '${declaration.name}' has no entry block", declaration.entryBlockId)
+        val entry = byId[entryBlockId]
+            ?: throw WasmCodegenException("function '${declaration.name}' has no entry block", entryBlockId)
         return listOf(entry) + declaration.blocks.filterNot { it.semanticId == entry.semanticId }.sortedBy { it.semanticId.value }
     }
 
@@ -950,7 +962,7 @@ internal class ChirFunctionLowerer(
             }
         }
         blocks.forEach { block ->
-            when (val terminator = block.terminator) {
+            when (val terminator = block.requireWasmTerminator()) {
                 is ChirBranchTerminator -> requireBlock(terminator.targetBlockId, terminator.semanticId)
                 is ChirConditionalBranchTerminator -> {
                     requireBlock(terminator.trueTargetBlockId, terminator.semanticId)
@@ -1086,7 +1098,7 @@ internal class ChirFunctionLowerer(
                     }
                     expression.values().forEach(::collectValue)
                 }
-                block.terminator.values().forEach(::collectValue)
+                block.requireWasmTerminator().values().forEach(::collectValue)
             }
         }
 
@@ -1170,3 +1182,7 @@ private fun org.cangnova.cangjie.chir.core.controlflow.ChirTerminator.values(): 
     is ChirUnwindTerminator -> emptyList()
     else -> throw WasmCodegenException("unsupported CHIR terminator ${this::class.simpleName}", semanticId)
 }
+
+/** Wasm dispatcher 只消费具有终结指令的块，不把缺失的 terminator 当作正常返回。 */
+internal fun ChirBlock.requireWasmTerminator(): ChirTerminator = terminator
+    ?: throw WasmCodegenException("CHIR block ${semanticId.value} has no terminator", semanticId)

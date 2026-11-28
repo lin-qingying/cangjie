@@ -253,6 +253,15 @@ sealed class CFGNode<out E : CfirElement>(val owner: ControlFlowGraph, val level
             if (path is FlowPath.CfgEdge) visitor.visitElement(path.fir)
             getAlternateFlow(path)?.let(visitor::visitFlow)
         }
+        if (this is FunctionCallExitNode) {
+            exceptionFlows.forEach { (path, captured) ->
+                if (path is FlowPath.CfgEdge) {
+                    visitor.visitElement(path.fir)
+                    (path.label as? CFGNode<*>)?.let(visitor::visitNode)
+                }
+                visitor.visitFlow(captured)
+            }
+        }
         if (this is CFGNodeWithSubgraphs<*>) subGraphs.forEach(visitor::visitGraph)
         when (this) {
             is SplitPostponedLambdasNode -> lambdas.forEach(visitor::visitElement)
@@ -1364,6 +1373,27 @@ class FunctionCallEnterNode(owner: ControlFlowGraph, fir: CfirFunctionCall, leve
 
 /** 函数调用执行出口节点，按 union 语义汇合正常和特殊调用路径。 */
 class FunctionCallExitNode(owner: ControlFlowGraph, fir: CfirFunctionCall, level: Int) : CFGNodeWithRevisableFunctionCall(owner, fir, level) {
+    /** 调用正常返回前的不可变输入，属于节点的保留状态，随 context snapshot 一起复制。 */
+    private val capturedExceptionFlows = linkedMapOf<FlowPath, PersistentFlow>()
+    val exceptionFlows: Map<FlowPath, PersistentFlow> get() = capturedExceptionFlows
+
+    @CfgInternals
+    fun captureExceptionFlow(path: FlowPath, flow: PersistentFlow) {
+        check(capturedExceptionFlows.put(path, flow) == null) { "Call exceptional input was captured twice for $path" }
+    }
+
+    @CfgInternals
+    override fun copyData(from: CFGNode<*>, mapper: ControlFlowNodeMapper) {
+        super.copyData(from, mapper)
+        check(from is FunctionCallExitNode)
+        from.exceptionFlows.forEach { (path, captured) ->
+            val mapped = when (path) {
+                FlowPath.Default -> path
+                is FlowPath.CfgEdge -> FlowPath.CfgEdge((path.label as? CFGNode<*>)?.let { mapper[it] as EdgeLabel } ?: path.label, path.fir)
+            }
+            captureExceptionFlow(mapped, captured)
+        }
+    }
     /** 调用出口需要 union 合并。 */
     override val isUnion: Boolean
         get() = true

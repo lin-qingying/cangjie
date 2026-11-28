@@ -232,6 +232,12 @@ class CfirDataFlowPositionLifecycleTest : SessionHolder {
         val after = graph.nodes.filterIsInstance<QualifiedAccessNode>().single { it.fir === tail }
         assertFalse(callExit.isDead)
         assertFalse(after.isDead)
+        // 调用的成功结果只属于正常 continuation；异常边仍携带此前 seed 的实际写入。
+        val exceptional = callExit.followingNodes.filterIsInstance<ExceptionTransferNode>().single()
+        assertNotNull(callExit.flow.getExpressionCompletionOrNull(call))
+        assertNull(exceptional.flow.getExpressionCompletionOrNull(call))
+        assertTrue(logic.isSameValueIn(before, exceptional.flow, real))
+        assertEquals(setOf(intType), exceptional.flow.getTypeStatement(real)?.upperTypes)
         assertFalse(graph.exitNode.isDead)
         assertTrue(logic.isSameValueIn(before, after.flow, real))
         assertEquals(setOf(intType), after.flow.getTypeStatement(real)?.upperTypes)

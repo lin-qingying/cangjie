@@ -89,6 +89,9 @@ class CfirDataFlowAnalyzer(
     /** 拥有图重建对借用 reference 的有效目标投影；普通解析保留实际符号。 */
     private val symbolMapper: (CfirBasedSymbol<*>) -> CfirBasedSymbol<*> = { it },
 ) : SessionHolder by sessionHolder {
+    /** 合成异常程序点按依赖交付；普通语法节点仍只能由自己的正式分析事件发布。 */
+    private val computingSyntheticFlows = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<CFGNode<*>, Boolean>())
+    private val completedExceptionalGraphs = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<ControlFlowGraph, Boolean>())
     private val logicSystem: LogicSystem by lazy(LazyThreadSafetyMode.NONE) {
         object : LogicSystem(session.typeContext) {}
     }
@@ -421,6 +424,7 @@ class CfirDataFlowAnalyzer(
         variableAssignmentAnalyzer.exitFunction()
         val (exit, graph) = graphBuilder.exitFunction(function)
         exit.mergeIncomingFlow()
+        completeExceptionalGraphFlows(graph)
         resetSmartCastPosition()
         return CfirControlFlowGraphReferenceImpl(graph)
     }
@@ -433,8 +437,14 @@ class CfirDataFlowAnalyzer(
         graphBuilder.suspendResourceInitializer(resource)
     fun <T> withResourceInitializer(resource: org.cangnova.cangjie.cfir.declarations.CfirResourceVariable, action: () -> T): T =
         graphBuilder.withResourceInitializer(resource, action)
-    fun finishResourceInitializer(resource: org.cangnova.cangjie.cfir.declarations.CfirResourceVariable): ControlFlowGraph =
-        graphBuilder.finishResourceInitializer(resource)
+    fun finishResourceInitializer(resource: org.cangnova.cangjie.cfir.declarations.CfirResourceVariable): ControlFlowGraph {
+        val graph = graphBuilder.finishResourceInitializer(resource)
+        if (graph !in completedExceptionalGraphs) {
+            graph.exitNode.mergeIncomingFlow()
+            completeExceptionalGraphFlows(graph)
+        }
+        return graph
+    }
 
     fun enterVariableDeclaration(variable: CfirVariable) {
         if (hasActiveGraph) {
@@ -487,6 +497,7 @@ class CfirDataFlowAnalyzer(
         variableAssignmentAnalyzer.exitCodeFragment(codeFragment)
         val (exit, graph) = graphBuilder.exitCodeFragment()
         exit.mergeIncomingFlow()
+        completeExceptionalGraphFlows(graph)
         resetSmartCastPosition()
         return graph
     }
@@ -520,6 +531,7 @@ class CfirDataFlowAnalyzer(
             ?.let {
                 val (exit, graph) = graphBuilder.exitFieldInitializer()
                 exit.mergeIncomingFlow()
+                completeExceptionalGraphFlows(graph)
                 resetSmartCastPosition()
                 graph
             }
@@ -549,6 +561,7 @@ class CfirDataFlowAnalyzer(
         val graph = if (rebuildingResolvedGraph || parameter.resolvePhase < CfirResolvePhase.BODY_RESOLVE) {
             val (exit, graph) = graphBuilder.exitDefaultArguments()
             exit.mergeIncomingFlow()
+            completeExceptionalGraphFlows(graph)
             graph
         } else {
             checkNotNull(parameter.controlFlowGraphReference?.controlFlowGraph)
@@ -1089,14 +1102,17 @@ class CfirDataFlowAnalyzer(
         val requiredResults = mutableListOf<Boolean>()
         for (node in previousNodes) {
             val edge = edgeFrom(node)
-            if (!usedInDfa(edge)) continue
+            if (!usesRuntimeFlow(node, edge)) continue
+            node.completeSyntheticFlow()
             val previous = if (node is FinallyBlockExitNode) {
                 val path = FlowPath.CfgEdge(edge.label, node.fir)
                 val alternate = node.getAlternateFlow(path)
                 check(path !in node.requiredAlternateFlowPaths || alternate != null) { "A required finally path is incomplete" }
-                alternate ?: node.flow
+                if (edge.label is ExceptionTransferNode || edge.label is CFGNode<*> && edge.label !== node.owner.exitNode) {
+                    checkNotNull(alternate) { "A finally completion edge requires its actual alternate flow: $path" }
+                } else alternate ?: node.flow
             } else node.flow
-            val flow = flowOnIncomingEdge(node, edge, previous)
+            val flow = flowOnIncomingEdge(node, edge, previous, FlowPath.Default)
             previousFlows += flow
             if (edge.label != PostponedPath) statementFlows += flow
             if (this is IfExitNode) {
@@ -1123,14 +1139,15 @@ class CfirDataFlowAnalyzer(
         val requiredResults = mutableListOf<Boolean>()
         for (node in previousNodes) {
             val edge = edgeFrom(node)
-            if (!usedInDfa(edge)) continue
+            if (!usesRuntimeFlow(node, edge)) continue
+            node.completeSyntheticFlow()
             if (alternateStart) {
                 if (path.fir === fir && edge.label != path.label) continue
-                if (path.fir !== fir && !edge.label.continuesAlternateFlow) continue
+                if (path.fir !== fir && !edge.retainsAlternateFlow(path)) continue
             }
             val alternate = node.getAlternateFlow(path)
             check(path !in node.requiredAlternateFlowPaths || alternate != null) { "A required incoming alternate path is incomplete" }
-            val flow = flowOnIncomingEdge(node, edge, alternate ?: node.flow)
+            val flow = flowOnIncomingEdge(node, edge, alternate ?: node.flow, path)
             previousFlows += flow
             if (edge.label != PostponedPath) statementFlows += flow
             if (this is IfExitNode) {
@@ -1153,7 +1170,10 @@ class CfirDataFlowAnalyzer(
     }
 
     /** guard 分支在合流前分别批准，不能把 latch 的所有输入一并当作 guard=false。 */
-    private fun CFGNode<*>.flowOnIncomingEdge(previous: CFGNode<*>, edge: Edge, source: PersistentFlow): PersistentFlow {
+    private fun CFGNode<*>.flowOnIncomingEdge(previous: CFGNode<*>, edge: Edge, source: PersistentFlow, path: FlowPath): PersistentFlow {
+        if (this is ExceptionTransferNode && previous is FunctionCallExitNode && sourceNode === previous) {
+            return checkNotNull(previous.exceptionFlows[path]) { "Call exceptional input was not captured for $path" }
+        }
         val condition: CfirExpression
         val value: Boolean
         when {
@@ -1186,6 +1206,9 @@ class CfirDataFlowAnalyzer(
             val expression = valueExpression()
             val joinedResult = this is IfExitNode && flow.getExpressionCompletionOrNull(fir) != null
             if (!joinedResult) expression?.let { logicSystem.retireExpression(flow, it) }
+            if (this is FunctionCallExitNode) {
+                captureExceptionFlow(path, flow.freeze())
+            }
             if (this is TupleLiteralEnterNode || this is TupleLiteralExitNode) {
                 logicSystem.retireExpression(flow, fir as CfirTupleLiteral)
             }
@@ -1212,8 +1235,42 @@ class CfirDataFlowAnalyzer(
         propagateAlternateFlows(transfer)
         if (this is FinallyBlockEnterNode) createAlternateFlows(transfer)
         dataFlowAnalysisState = if (semanticTransferComplete && valuesReady && hasCompletedRequiredAlternateFlows() && previousNodes.all {
-                !usedInDfa(edgeFrom(it)) || it.dataFlowAnalysisState == DataFlowAnalysisState.SEMANTICS_READY
+                !usesRuntimeFlow(it, edgeFrom(it)) || it.dataFlowAnalysisState == DataFlowAnalysisState.SEMANTICS_READY
             }) DataFlowAnalysisState.SEMANTICS_READY else DataFlowAnalysisState.CONTROL_FLOW_READY
+    }
+
+    /** try 的 DFG 排序边保留图结构，但不构成实际进入 catch/finally 的执行路径。 */
+    private fun CFGNode<*>.usesRuntimeFlow(previous: CFGNode<*>, edge: Edge): Boolean {
+        if (!usedInDfa(edge)) return false
+        if (this is CatchClauseEnterNode && (previous is TryExpressionEnterNode || previous is TryMainBlockExitNode)) return false
+        if (this is FinallyBlockEnterNode && previous is TryExpressionEnterNode && edge.label == UncaughtExceptionPath) return false
+        return true
+    }
+
+    /**
+     * Builder 的异常、清理及 completion 节点没有独立语法 visitor；消费其输入时执行完整 transfer。
+     * 只调度这四种明确的合成程序点，缺失普通节点 flow 仍由原不变量报告。
+     */
+    private fun CFGNode<*>.completeSyntheticFlow() {
+        if (this !is ExceptionTransferNode && this !is ExceptionDispatchNode &&
+            this !is ResourceCleanupNode && this !is CompletionOverrideNode) return
+        if (flowInitialized) {
+            // 已发布产品可以来自 context snapshot；主流和全部必需路径必须一起保留。
+            check(dataFlowAnalysisState != DataFlowAnalysisState.UNINITIALIZED && hasCompletedRequiredAlternateFlows()) {
+                "A retained synthetic flow has incomplete publication state: $this"
+            }
+            return
+        }
+        check(computingSyntheticFlows.add(this)) { "Cyclic synthetic flow dependency: $this" }
+        mergeIncomingFlow(semanticTransferComplete = this !is ResourceCleanupNode)
+        check(computingSyntheticFlows.remove(this))
+    }
+
+    /** 异常出口的所有输入只在所属函数结束后确定，不能提前发布不完整合流。 */
+    private fun completeExceptionalGraphFlows(graph: ControlFlowGraph) {
+        check(completedExceptionalGraphs.add(graph)) { "Exceptional graph flows completed twice" }
+        graph.nodes.forEach { it.completeSyntheticFlow() }
+        graph.exceptionExitNode?.mergeIncomingFlow()
     }
 
     /** 只有实际表达式出口产生值；guard/loop决策和逐元素捕获不能重复计算原表达式。 */
@@ -1321,9 +1378,9 @@ class CfirDataFlowAnalyzer(
         val propagated = mutableSetOf<FlowPath>()
         for (node in previousNodes) {
             val edge = edgeFrom(node)
-            if (!edge.label.continuesAlternateFlow || !usedInDfa(edge)) continue
+            if (!usesRuntimeFlow(node, edge)) continue
             for (path in node.requiredAlternateFlowPaths) {
-                if (path !is FlowPath.CfgEdge || !graphBuilder.withinFinallyBlock(path.fir)) continue
+                if (path !is FlowPath.CfgEdge || !graphBuilder.withinFinallyBlock(path.fir) || !edge.retainsAlternateFlow(path)) continue
                 if (propagated.add(path)) {
                     requireAlternateFlow(path)
                     addAlternateFlow(path, buildAlternateFlow(path, builder).freeze())
@@ -1348,6 +1405,14 @@ class CfirDataFlowAnalyzer(
     /** 仓颉模式判定的成功/失败是 finally 内的普通分叉，跳转/异常/postponed 标签仍另行处理。 */
     private val EdgeLabel.continuesAlternateFlow: Boolean
         get() = this == NormalPath || this == MatchBranchSuccess || this == MatchBranchFailure
+
+    /** 内层 catch/清理保留外层 finally completion；越过该 finally 的覆盖边才结束其路径。 */
+    private fun Edge.retainsAlternateFlow(path: FlowPath.CfgEdge): Boolean = when (val label = label) {
+        is FinallyBlockEnterNode -> label.fir !== path.fir
+        is ExceptionTransferNode, is CatchClauseEnterNode -> true
+        UncaughtExceptionPath, ExceptionNotMatched -> true
+        else -> label.continuesAlternateFlow
+    }
 
     private fun CFGNode<*>.getFlow(path: FlowPath): PersistentFlow = when (path) {
         FlowPath.Default -> flow
