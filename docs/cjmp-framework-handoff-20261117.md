@@ -1,5 +1,47 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## Draft PR #17 本地接续（2026-11-28）
+
+从远端 `c4fc448c575b7d96a5fe258639d96aa54aec8d64` 接续。主仓库仍为 `main@200142275d824efcb4d24f5f835e0376b0a357ad`，已有未跟踪产物及原 CJMP 实施树保留。本次实现树为 `C:/Users/lin17/.codex/worktrees/cjmp-pr17-regression/cangjie`，分支 `codex/cjmp-main-integration`。共同基线、已合入 main 和 332 个已解决冲突均沿用下节，不重新合并旧冲突。
+
+### Wasm 编译修订
+
+`ChirFunctionLowerer` 校验真实入口和每个 dispatcher 块的 terminator；符号、常量与 import 收集使用同一非空终结指令合同。新 POWER 和按名内存操作保留明确的不支持诊断；RawArray 的 dimensions 是秩，不推导不存在的静态长度。Wasm 生产编译已在 `16237f32d1828463fe3cc2f1338fc54c81e300ba` 的真实 Gradle 窗口通过。原 H6 后端余额不扩展、不计完成。
+
+### SOURCE/CJO 与 CFG 接续
+
+异常、分派、清理和 completion override 节点通过 Analyzer 的真实 incoming 生命周期交付，不能由 Builder 填流。调用的每条完成路径在成功返回值提交前捕获不可变 flow；快照随节点、控制标签及 SOURCE 来源遍历保留。嵌套 finally 保存完成栈，按真实边先恢复内层、再替换被覆盖层、再进入外层；同一事件只发布一次。图的异常发布状态随 snapshot 保留，PRIVATE 资源根沿已登记 analyzer 关闭。结构性 DFG 输入与实际 CFA completion 分开，死亡 CFA continuation 的分析输入也保持原来源。
+
+NativeFor 的初始化槽与模式宿主查询分开：正常声明解析、每轮成功绑定、后续字面量近似共用真实 owned initializer，保留 ITERATOR 运行时投影尚未完成的语义门。原变量、initializer、循环目标及原测试正文/断言保留。SOURCE 和正式消费夹具需要 CJO 时，调用现有 `cfirFrontendPipeline()` 的分析 → SAVE_CJO 组合；分析事实-only 入口仍只分析，不在分析 phase 中重新插入 writer。
+
+原 R41 Core 定义输入仍开放。已经找回并归档 [原 R39 实施映射](cjmp-pr17-core-definition-entry.md)：限定 definition snapshot 接口已存在，当前 Core 定义产品和逐 use 的 CURRENT 授权仍需正式接入。保留 Box/CType、五 builtin、`metadata.imports.isEmpty()`、真实 Object/Any owning header、body availability 和普通 IMPORTED 身份；不得以包名、空声明或 body=0 代替定义输入。
+
+### 已结束的本地验证窗口
+
+| 窗口 | 实际受测 SHA | 真实结果 |
+| --- | --- | --- |
+| 完整受影响编译 | `16237f32d1828463fe3cc2f1338fc54c81e300ba` | 149 个任务，BUILD SUCCESSFUL；没有执行测试；输入无漂移 |
+| 联合定向 r3 | `9a69205d6fcb1d06a859f044666b6a7f4eef2ede` | 2,494 项：2,383 通过、105 失败、6 跳过；输入无漂移。PSI 849/890，providers 222/225，resolve 709/720，CJO 521/566（6 跳过），frontend 82/93。SOURCE 因旧 ownership 夹具 API 编译错误未执行，不计入结果 |
+| SOURCE/CJO 定向 r4 | `0784ce863dadf5c9fda9760a029c8028d3864855` | 680 项：609 通过、65 失败、6 跳过；输入无漂移。SOURCE 已执行，暴露分析-only 夹具遗漏 SAVE_CJO 和 finally 死亡 continuation；NativeFor 到达后续字面量近似的物理槽写入问题 |
+| SOURCE/FullId/词法定向 r5 | `a156796543e29cb7ab0fe74b8afa42ad9f5c0cdf` | 372 项：318 通过、54 失败；输入无漂移。SOURCE 32/32，providers 70/70，高亮 15/15，词法 21/21；CJO 94/97，扩展 frontend 86/137。NativeFor 三例及 DataFlowPosition 17/17 通过 |
+| 条件出口与 cache 复验 r9 | `6e914ea16653a1e93b2180aa875403bb5fa9fb4f` | 8/8 通过；输入无漂移。条件祖先观察点对位合并后的真实 IfConditionExit；cache 命中先通过完整事务发布，再在新活动事务内保持原阻塞和身份断言 |
+
+r3 的限定 definition snapshot 11/11、三个新增嵌套 finally 用例均通过。新增成功结果断言曾误用于控制流-only lambda 夹具，已将成功返回值验证移至真正完成的普通 scalar 调用；原 lambda 正文和断言保留。上述修订不能以 r3/r4 的旧结果计作最新候选通过。
+
+本次 Linux 用户空间为 Ubuntu 22.04.5，Gradle 9.4.0，launcher OpenJDK 21.0.2+13-58，项目 Java 工具链 Ubuntu OpenJDK 17.0.21.1+2，LLVM 14.0.0，仓颉 SDK 1.1.0 cjnative。SDK `std.core.cjo` SHA-256 与上次一致：`b1d655e54e4dd27b88ffc3cd62394c36ea7afd222916b73227efa74e4503d452`。LLVM JNI 已真实编译并通过 `ldd -r`，工件 SHA-256 为 `ed3a759e5f842450b6c8bbd22c70566476f8ffe376f91bcaf3a586fa7abd36f7`。JDK 发行版与上次 Temurin 不同，不能冒称完全相同安装。
+
+初期 WSL 解压文件损坏、Gradle 缓存锁损坏及 C 盘容量不足的中断窗口均不计测试通过。重新校验压缩包并完整解压后，cjc 和 Core 哈希复核成功。本次改用 D 盘独立 `Codex-PR17-Regression` 验证副本及独立 Gradle runtime 缓存，原 Ubuntu 发行版保留。构建只开一个 Gradle 调用，max-workers=1，测试单 fork、2 GiB 堆；原主仓库缓存不作为新的可写 runtime 缓存。
+
+本地证据根为 `build/pr17-resume/`。`linux-r3-evidence.tar.gz` 包含编译、r3 原始 Gradle 日志、命令、环境、输入 SHA、逐 case ledger 和原 XML，SHA-256 `856e1258b3c9b9b2682ac1f2c9b62025b021bdb7715945e00cdf447befeda0c0`；r4 另存 `linux-r4-evidence.tar.gz`。合入前 main 的同版本 CI 原日志为 `baseline-main-1.1.0.log`，R41/R42 原失败及参数为 `baseline-r41-r42-failures.json`。不能把旧 XML 或编译成功计成当前测试通过。
+
+### 当前验收入口与余额
+
+SOURCE 两 parser、CJO/FullId/限定 snapshot/Core、providers、词法/高亮、异常和 NativeFor、正式两段式及 SOURCE 消费已取得上表终态。r5 的扩展 frontend 中，大批额外 `CFIR_NO_CORE_OBJECT` 来自两个直接配置夹具没有登记实际 SDK 依赖根；已改用原生产 SDK selector 和同一 dependency scope。r7 在 `b5949bde78723c5375d977046893429d9c80ee0f` 复验 25 项，19 通过、6 失败，保留未配对 common/extend 等原失败。r6/r8 的 cache 夹具 bootstrap 失败日志保留，不能以最终 r9 覆盖旧失败记录。
+
+完整 `test --continue` 从包含最新代码与本节记录的提交开始，另存实际 SHA、命令、环境、原始流、输入 SHA 与原 XML。R41 Core 定义输入仍失败，扩展 frontend 与全量其它失败按实际终态继续记录，不宣称原70项或整个仓库全绿。
+
+原 [70 项/P0–P10 计划](cjmp-framework-review-and-fix-plan-20260928.md)、[完整 SOURCE 关闭清单](cjmp-source-chain-delivery-20261116.md) 和各实施入口保持开放，不以编译、局部 CFG 或单个 SOURCE 正例增加整项计分。R41 的 529/528/1、R42-c 的 141/136/5 和合入前 main CI 分别为历史基线，不能拼成当前通过数；Core 定义、ordinary/common 引用分类、初始化/const/tuple 槽及 extend 余额继续按原计划。PR 保持 Draft，最终合入由用户确认。
+
 ## Draft PR #17 与主分支集成（2026-11-28）
 
 PR 分支起点为 `92928bd070fb00c06e956237e6c394efa7b9a0ee`，合入的主分支为 `200142275d824efcb4d24f5f835e0376b0a357ad`，共同基线为 `6b6573fd994b1f813796b3ff809ac26b745a216f`。初始 332 个冲突路径，含 317 个双方修改、6 个双方新增和 9 个删除与修改。85 个初始冲突路径为生成文件。全部初始冲突已处理，进入编译与行为验证。[Draft PR #17](https://github.com/lin-qingying/cangjie/pull/17)
