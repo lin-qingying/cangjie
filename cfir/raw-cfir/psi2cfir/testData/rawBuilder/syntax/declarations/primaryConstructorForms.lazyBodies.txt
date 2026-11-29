@@ -25,7 +25,9 @@ FILE: primaryConstructorForms.cj
         internal? var count: R|Int64|
     }
     internal? struct PctorNamed {
-        internal? var label: R|String|
+        internal? var label: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(label: R|String|, width: R|Int64|, height: R|Int64|) {
             <element: CfirLazyBlock>
         }
@@ -129,7 +131,9 @@ FILE: primaryConstructorForms.cj
         internal? let item: R|T|
     }
     internal? struct PctorPlain {
-        internal? var stored: R|Int64|
+        internal? var stored: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(value: R|Int64|) {
             <element: CfirLazyBlock>
         }
