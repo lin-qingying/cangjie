@@ -1332,6 +1332,167 @@ class CjoSourceContentRequestTest {
             parameter, function, variable, constructor)
     }
 
+    /** 同一节点有两处损坏时，直接槽冻结不能把后面的 wire 错误提前。 */
+    @Test fun repeatedMetadataRequestsRetainTheFirstClassifierAndTypeArgumentFailure() {
+        val genericWire = Wire()
+        val wrongClassifier = genericWire.function(0u)
+        val generic = genericWire.genericType(wrongClassifier, uintArrayOf(999u))
+        val genericHeaders = CjoSourceOwnershipPlan.headers(genericWire.finish())
+        repeat(2) {
+            val failure = assertThrows(IllegalStateException::class.java) {
+                request(genericHeaders, CjoSourceContentRoot.TypeMetadata(generic))
+            }
+            assertEquals("SOURCE classifier kind disagrees with its actual declaration", failure.message)
+        }
+
+        val compositeWire = Wire()
+        // Class 同时缺少 CompositeTyInfo 并有越界 typeArg；先消费的 typeArg 必须先失败。
+        val composite = compositeWire.type(TypeKind.Class, typeArguments = uintArrayOf(999u))
+        val compositeHeaders = CjoSourceOwnershipPlan.headers(compositeWire.finish())
+        repeat(2) {
+            val failure = assertThrows(IllegalArgumentException::class.java) {
+                request(compositeHeaders, CjoSourceContentRoot.TypeMetadata(composite))
+            }
+            assertEquals("Invalid SOURCE type reference 999", failure.message)
+        }
+    }
+
+    /** 暖过 header 事实后仍交付逐槽证据、完整成员；越界但未选的正文不能进入授权。 */
+    @Test fun warmMetadataRetainsZeroConstraintOrdinalsAndCompleteMemberHeaders() {
+        val wire = Wire()
+        val parameter = wire.declaration(DeclKind.GenericParamDecl, topLevel = false, type = 0u)
+        val field = wire.variable(999u, topLevel = false, type = 0u)
+        val member = wire.function(999u, topLevel = false)
+        val bound = wire.classType(4u)
+        val classifier = wire.classDeclaration(bound, members = uintArrayOf(field, member))
+        assertEquals(4u, classifier)
+        val generic = wire.genericType(parameter, uintArrayOf(bound, 0u, bound))
+        val constraints = wire.generic(uintArrayOf(parameter), generic, uintArrayOf(bound, 0u, bound))
+        val function = wire.function(0u, generic = constraints)
+        val headers = CjoSourceOwnershipPlan.headers(wire.finish())
+        val root = CjoSourceContentRoot.DeclarationHeader(function)
+        request(headers, root)
+        repeat(2) {
+            val selection = request(headers, root)
+            assertEquals(setOf(wire.unitType, generic, bound), selection.types.keys)
+            assertEquals(setOf(function, parameter, classifier, field, member), selection.borrowedContexts.declarations.keys)
+            assertEquals(CjoSourceOwningParent.Declaration(classifier), selection.borrowedContexts.declarations.getValue(field).parent)
+            assertEquals(CjoSourceOwningParent.Declaration(classifier), selection.borrowedContexts.declarations.getValue(member).parent)
+            assertEquals(CjoSourceOwningParent.Declaration(function), selection.borrowedContexts.declarations.getValue(parameter).parent)
+            assertTrue(selection.typeBindings.any {
+                it.reference == 0u && it.site == CjoSourceBindingSite.Declaration(field, CjoSourceBindingSlot.TYPE)
+            })
+            assertTrue(selection.typeBindings.any {
+                it.reference == 0u && it.site == CjoSourceBindingSite.Declaration(parameter, CjoSourceBindingSlot.TYPE)
+            })
+            assertTrue(selection.typeBindings.any {
+                it.reference == generic && it.site == CjoSourceBindingSite.Declaration(function, CjoSourceBindingSlot.CONSTRAINT_SUBJECT, 0)
+            })
+            val uppers = listOf(bound, 0u, bound)
+            assertEquals(uppers, selection.typeBindings.filter {
+                (it.site as? CjoSourceBindingSite.Type)?.let { site ->
+                    site.reference == generic && site.slot == CjoSourceBindingSlot.UPPER_BOUND
+                } == true
+            }.map { it.reference })
+            uppers.forEachIndexed { ordinal, reference ->
+                assertEquals(1, selection.typeBindings.count {
+                    it.reference == reference && it.site == CjoSourceBindingSite.Type(generic, CjoSourceBindingSlot.UPPER_BOUND, ordinal)
+                })
+                assertEquals(1, selection.typeBindings.count {
+                    it.reference == reference && it.site == CjoSourceBindingSite.Declaration(function, CjoSourceBindingSlot.CONSTRAINT_UPPER, 0, ordinal)
+                })
+            }
+            assertEquals(parameter, selection.declarationBindings.single { it.expectedKind == DeclKind.GenericParamDecl }.target.index)
+            assertEquals(classifier, selection.declarationBindings.single { it.expectedKind == DeclKind.ClassDecl }.target.index)
+            assertTrue(selection.ownedContent.declarations.isEmpty())
+            assertTrue(selection.ownedContent.expressions.isEmpty())
+            assertTrue(selection.selectedBodies.isEmpty())
+            assertTrue(selection.selectedInitializers.isEmpty())
+            assertTrue(selection.selectedDefaults.isEmpty())
+            assertTrue(selection.selectedAnnotations.isEmpty())
+        }
+    }
+
+    /** 相同 wire 在两个实际 policy 下独立闭合；COMMON 失败不能污染 STANDARD 或无关根。 */
+    @Test fun warmStandardAndCommonMetadataKeepDependencySlotsAndFailureDomainsSeparate() {
+        for (damaged in listOf(false, true)) {
+            val wire = Wire()
+            val targets = listOf(2u, if (damaged) 999u else 3u)
+            val dependencies = targets.map { FullId.createFullId(wire.builder, PackageIndex.CURRENT.value, 0, it) }.toIntArray()
+            val host = wire.declaration(DeclKind.VarDecl, DeclInfo.VarInfo,
+                VarInfo.createVarInfo(wire.builder, false, false, false, 0u, 0u, 0), dependencies = dependencies)
+            val first = wire.variable(999u, type = 0u)
+            val second = wire.variable(999u, type = 0u)
+            assertEquals(listOf(2u, 3u), listOf(first, second))
+            val pkg = wire.finish()
+            val standard = CjoSourceOwnershipPlan.headers(pkg, CjoSourceHeaderBindingPolicy.STANDARD)
+            val common = CjoSourceOwnershipPlan.headers(pkg, CjoSourceHeaderBindingPolicy.COMMON_DEPENDENCIES)
+            val root = CjoSourceContentRoot.DeclarationHeader(host)
+            request(standard, root)
+            repeat(2) {
+                if (damaged) {
+                    val failure = assertThrows(IllegalStateException::class.java) { request(common, root) }
+                    assertEquals("SOURCE target d 999 requires its actual registered owning header", failure.message)
+                } else {
+                    val selection = request(common, root)
+                    assertEquals(setOf(host, first, second), selection.borrowedContexts.declarations.keys)
+                    assertEquals(targets, selection.declarationBindings.map { it.target.index })
+                    assertEquals(targets.indices.map {
+                        CjoSourceBindingSite.Declaration(host, CjoSourceBindingSlot.COMMON_DEPENDENCY, it)
+                    }, selection.declarationBindings.map { it.site })
+                    assertTrue(selection.ownedContent.expressions.isEmpty())
+                    assertTrue(selection.selectedInitializers.isEmpty())
+                }
+                val isolated = request(common, CjoSourceContentRoot.DeclarationHeader(first))
+                assertEquals(setOf(first), isolated.borrowedContexts.declarations.keys)
+                assertTrue(isolated.declarationBindings.isEmpty())
+                assertTrue(isolated.ownedContent.expressions.isEmpty())
+                val ordinary = request(standard, root)
+                assertEquals(setOf(host), ordinary.borrowedContexts.declarations.keys)
+                assertTrue(ordinary.declarationBindings.isEmpty())
+                assertTrue(ordinary.selectedInitializers.isEmpty())
+            }
+        }
+    }
+
+    /** 包名及数值索引相同也不能借用另一 loaded Package 的 classifier 或 primitive 事实。 */
+    @Test fun warmMetadataDoesNotTransferTypeOrClassifierBindingsBetweenPackages() {
+        val classifierWire = Wire()
+        val classType = classifierWire.classType(2u)
+        val classHost = classifierWire.variable(0u, type = classType)
+        val classifier = classifierWire.classDeclaration(classType)
+        val classHeaders = CjoSourceOwnershipPlan.headers(classifierWire.finish())
+        request(classHeaders, CjoSourceContentRoot.DeclarationHeader(classHost))
+
+        val primitiveWire = Wire()
+        val primitiveType = primitiveWire.type(TypeKind.Int64)
+        val primitiveHost = primitiveWire.variable(0u, type = primitiveType)
+        val unrelated = primitiveWire.function(0u)
+        val primitiveHeaders = CjoSourceOwnershipPlan.headers(primitiveWire.finish())
+        assertEquals(classType, primitiveType)
+        assertEquals(classHost, primitiveHost)
+        assertEquals(classifier, unrelated)
+        assertEquals(classHeaders.ownerPackage.fullPkgName, primitiveHeaders.ownerPackage.fullPkgName)
+        repeat(2) {
+            val primitive = request(primitiveHeaders, CjoSourceContentRoot.DeclarationHeader(primitiveHost))
+            assertEquals(setOf(primitiveType), primitive.types.keys)
+            assertEquals(TypeKind.Int64, primitive.types.getValue(primitiveType).kind)
+            assertEquals(setOf(primitiveHost), primitive.borrowedContexts.declarations.keys)
+            assertTrue(primitive.declarationBindings.isEmpty())
+            assertTrue(primitive.borrowedContexts.functions.isEmpty())
+
+            val nominal = request(classHeaders, CjoSourceContentRoot.DeclarationHeader(classHost))
+            assertEquals(TypeKind.Class, nominal.types.getValue(classType).kind)
+            assertEquals(setOf(classHost, classifier), nominal.borrowedContexts.declarations.keys)
+            val binding = nominal.declarationBindings.single()
+            assertEquals(CjoSourceBindingSite.Type(classType, CjoSourceBindingSlot.CLASSIFIER), binding.site)
+            assertEquals(DeclKind.ClassDecl, binding.expectedKind)
+            assertEquals(PackageIndex.CURRENT.value, binding.target.pkgId)
+            assertEquals(classifier, binding.target.index)
+            assertTrue(nominal.ownedContent.expressions.isEmpty())
+        }
+    }
+
     private data class GenericTypes(val headers: CjoSourceOwnershipPlan, val identity: CjoSourceFunctionIdentity,
         val function: UInt, val parameter: UInt, val classifier: UInt, val genericType: UInt, val boundType: UInt)
 
@@ -1448,10 +1609,11 @@ class CjoSourceContentRequestTest {
 
         fun declaration(kind: UShort, infoType: UByte = DeclInfo.NONE, info: Int = 0, topLevel: Boolean = true,
             type: UInt = unitType, generic: Int = 0, annotations: IntArray = intArrayOf(),
-            attributes: ULongArray = ulongArrayOf()): UInt {
+            attributes: ULongArray = ulongArrayOf(), dependencies: IntArray = intArrayOf()): UInt {
             val name = builder.createString("d${declarations.size + 1}")
             val annotationVector = Decl.createAnnotationsVector(builder, annotations)
             val attributeVector = Decl.createAttributesVector(builder, attributes)
+            val dependencyVector = if (dependencies.isEmpty()) 0 else Decl.createDependenciesVector(builder, dependencies)
             Decl.startDecl(builder)
             Decl.addKind(builder, kind)
             Decl.addIsTopLevel(builder, topLevel)
@@ -1462,6 +1624,7 @@ class CjoSourceContentRequestTest {
             Decl.addGeneric(builder, generic)
             Decl.addAnnotations(builder, annotationVector)
             Decl.addAttributes(builder, attributeVector)
+            if (dependencyVector != 0) Decl.addDependencies(builder, dependencyVector)
             declarations += Decl.endDecl(builder)
             return declarations.size.toUInt()
         }
