@@ -33,6 +33,11 @@ CJO 扩展余额继续从完整 575 项窗口里的逐 key 对照推进。普通
 
 静态调用和 tuple 的原源文本均保留。SDK 1.1.0 的静态调用对照中，两阶段 CJO 的 `computed` 初始化槽均为 0，正式 CJO+CHIR 产物经独立消费端运行输出 19，只修改 specific 实现后的对照输出 20。归档 `resume-native-static-initializer-evidence.tar.gz`，SHA-256 `d76471349de1354762f95038fa59a172bff701a08e5683ca0b4ac033b853eb5b`。tuple 对照的 Common 与当前 `specific` 关键字产物分别保留实际三个包级 `VarDecl`，两端 `copied` 的初始化槽均为 0。稳定版 SDK 拒绝旧 alpha.66 的 `platform` 拼写，原 Kotlin alpha.66 两 parser 用例继续使用此原文并检查配对、每个实际绑定及正式加载。此差异控制归档 `resume-native-tuple-evidence.tar.gz`，SHA-256 `4d53356a12f50f9a858768c66afd068035d0b57f8f139db61acc8c4b3752ef13`。
 
+
+阶段候选 `72fa4e9c3a9add8149fe8a5297db49e6d185f87b` 实跑 196 项，191 通过、5 失败，15m34s。LightTree 状态 24/24、providers 76/76、resolve 41/41。正式消费 55 项中 50 通过，两项原普通 extend 重载的调用与匹配诊断已恢复。CJO 测试身份断言的静态类型未收窄，发生编译错误，下一候选已修正。证据 `resume-72fa4e9c3-integrated-evidence.tar.gz`，SHA-256 `f129f62844223f5bd5c585ab77d235a71920e02d594db854046261f2aa67882f`。
+
+阶段检查点 `ceac39784493a4225a8a1a2036b30a8bc8be9ca3` 已快进推送到原分支，PR 状态仍为 Draft。后续候选补齐原始类型成员的实际声明归属，并复查无显式上界的 extend 匹配。SDK 原生四组泛型样本 Common 均成功，Specific 均报告一条真实实例化歧义，`unmatched` 样本额外报告一条对应的未匹配函数。原 Cangjie 文件、原日志与退出记录归档 `resume-native-generic-extend-groups-evidence.tar.gz`，SHA-256 `2cfaadca485880928408aa848cd3887f9276bd15276b1b28dbb2889737cf5e24`。
+
 ## 2026-11-29 最新远端接续与受测窗口
 
 推送前发现远端已从 `d5274db43` 推进到 `9e6f5de65837f67a9a9645ce48e07bf7437185c1`，拒绝非快进覆盖。随后以合并提交 `e9435f07550793282cefd55f049a72c308cfd1ca` 保留本地 `8823042e5` 与该远端全部历史，4处冲突通过apply_patch处理；两侧交接记录都保留。接续候选 `04e1ef1fd3e84778429de4a057e610762c8415fc` 已快进推送，核实PR head和远端一致、仍为Draft。
