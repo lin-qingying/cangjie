@@ -6,8 +6,6 @@ import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirClassInitializationOrigin
-import org.cangnova.cangjie.cfir.declarations.CfirClassInitializationInfo
-import org.cangnova.cangjie.cfir.declarations.CfirControlFlowGraphOwner
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirConstructorInitializationAvailability
 import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
@@ -164,8 +162,13 @@ class CfirConstructorFinallySourceLifecycleTest {
             assertSame(owner, info.owner)
             assertSame(output.session, info.useSiteSession)
             assertEquals(CfirClassInitializationOrigin.SOURCE, info.origin)
-            assertTrue(info.isCurrent(), "刚完成的 Source 产品必须仍对应当前输入\n" + initializationInputChanges(info))
-            assertFalse(info.hasUnavailableConstructors)
+            assertTrue(info.isCurrent(), "刚完成的 Source 产品必须仍对应当前输入")
+            assertFalse(info.hasUnavailableConstructors, info.constructors.values.joinToString("\n") { completion ->
+                val call = completion.flow.delegationCall
+                "constructor=${completion.constructor.symbol}, availability=${completion.availability}, " +
+                    "target=${completion.delegationTarget}, origin=${call?.origin}, " +
+                    "callee=${call?.calleeReference}, calleeType=${call?.calleeReference?.javaClass?.name}"
+            })
             assertEquals(setOf(constructor.symbol), info.constructors.keys)
             val completed = info.constructors.getValue(constructor.symbol)
             assertSame(constructor, completed.constructor)
@@ -202,27 +205,6 @@ class CfirConstructorFinallySourceLifecycleTest {
         } finally {
             Disposer.dispose(disposable)
         }
-    }
-
-    /** 临时只读抓样：保留原 currentness 断言，区分实际失效输入与异常/正常出口语义。 */
-    @Suppress("UNCHECKED_CAST")
-    private fun initializationInputChanges(info: CfirClassInitializationInfo): String {
-        fun captured(name: String): Any? = CfirClassInitializationInfo::class.java.getDeclaredField(name).let {
-            it.isAccessible = true
-            it.get(info)
-        }
-        val bodies = captured("constructorBodies") as Map<CfirConstructor, Any?>
-        val graphs = captured("constructorGraphs") as Map<CfirConstructor, Any?>
-        val initializers = captured("initializers") as Map<CfirFieldVariable, Any?>
-        return "owner=${info.owner.symbol}, membersCurrent=${captured("physicalMembers") == info.owner.declarations}, " +
-            "ownerGraphCurrent=${captured("graph") === (info.owner as? CfirControlFlowGraphOwner)?.controlFlowGraphReference}, " +
-            "constructorBodiesCurrent=${bodies.all { (ctor, body) -> ctor.body === body }}, " +
-            "constructorGraphsCurrent=${graphs.all { (ctor, graph) -> ctor.controlFlowGraphReference === graph }}, " +
-            "initializersCurrent=${initializers.all { (field, initializer) -> field.initializer === initializer }}, " +
-            "parents=${info.parents.map { parent ->
-                "${parent.owner.symbol}: registered=${parent.owner.classInitializationInfo(info.useSiteSession) === parent}, " +
-                    "current=${parent.isCurrent()}, members=${parent.members.size}/${parent.owner.declarations.size}"
-            }}"
     }
 
     /** 保留原 Source 的 finally block 及 jump target，不能仅靠 parser 文本使测试通过。 */
