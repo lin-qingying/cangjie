@@ -103,10 +103,10 @@ internal fun CfirClassLikeDeclaration.classLikeNameDiagnosticSource(
 }
 
 /**
- * 只保留 class-like 名称范围，不绑定名称叶子 PSI。
+ * 使用 class-like 声明作为语法锚点，并保留名称范围。
  *
  * 部分诊断工厂的 PSI 类型是 [CjNamedDeclaration]，但 nameIdentifier 本身是 leaf PSI；
- * 这类诊断需要名称范围，同时必须走 offsets-only 诊断以避免 PSI 类型不一致。
+ * 这类诊断在声明 PSI 上投影名称范围。
  */
 internal fun CfirClassLikeDeclaration.classLikeNameOffsetsDiagnosticSource(
     includeTypeParameters: Boolean = false,
@@ -126,12 +126,14 @@ internal fun CfirClassLikeDeclaration.classLikeNameOffsetsDiagnosticSource(
                 return CjOffsetsOnlySourceElement(
                     startOffset = nameIdentifier.textRange.startOffset,
                     endOffset = typeParameterList.textRange.endOffset,
+                    sourceAnchor = classLikePsi.toCjPsiSourceElement(),
                 )
             }
         }
         return CjOffsetsOnlySourceElement(
             startOffset = nameIdentifier.textRange.startOffset,
             endOffset = nameIdentifier.textRange.endOffset,
+            sourceAnchor = classLikePsi.toCjPsiSourceElement(),
         )
     }
     return (source as? CjSourceElement)?.findClassLikeNameSource(symbol.name, includeTypeParameters)
@@ -629,12 +631,14 @@ private fun CjSourceElement.findClassLikeNameSource(
                 return CjOffsetsOnlySourceElement(
                     startOffset = treeStructure.getStartOffset(nameToken),
                     endOffset = treeStructure.getEndOffset(endToken),
+                    sourceAnchor = this,
                 )
             }
         }
         return CjOffsetsOnlySourceElement(
             startOffset = treeStructure.getStartOffset(nameToken),
             endOffset = treeStructure.getEndOffset(nameToken),
+            sourceAnchor = this,
         )
     }
 
