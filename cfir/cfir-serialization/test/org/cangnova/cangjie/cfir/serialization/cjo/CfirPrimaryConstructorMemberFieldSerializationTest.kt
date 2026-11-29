@@ -99,6 +99,7 @@ class CfirPrimaryConstructorMemberFieldSerializationTest :
             val constructor = owner.declarations.filterIsInstance<CfirConstructor>().single()
             val parameters = constructor.valueParameters
             val fields = owner.declarations.filterIsInstance<CfirFieldVariable>()
+            val sourceMembers = owner.declarations.toList()
             assertEquals(listOf(false, true, true), parameters.map { it.isMemberParameter })
             assertEquals(listOf(false, true), fields.map { it.isVar })
             if (withRawLinks) {
@@ -112,6 +113,15 @@ class CfirPrimaryConstructorMemberFieldSerializationTest :
             }
 
             val metadata = CfirCjoPackageMetadataProducer.produce(listOf(file))
+            // raw primary 的对象与语法槽保留；Native body 保存真正字段后面的 G 输出角色。
+            assertEquals(sourceMembers, owner.declarations)
+            assertSame(constructor, owner.declarations.first())
+            val body = assertIs<CjoClassInfo>(
+                metadata.declarations.single { it.kind == DeclKind.ClassDecl }.info,
+            ).body
+            assertEquals(listOf(DeclKind.VarDecl, DeclKind.VarDecl, DeclKind.FuncDecl), body.map {
+                metadata.declarations[it.toInt() - 1].kind
+            })
             assertEquals(7, metadata.declarations.size)
             assertEquals(2, metadata.declarations.count { it.kind == DeclKind.VarDecl })
             assertEquals(1, metadata.declarations.count { it.kind == DeclKind.FuncDecl })

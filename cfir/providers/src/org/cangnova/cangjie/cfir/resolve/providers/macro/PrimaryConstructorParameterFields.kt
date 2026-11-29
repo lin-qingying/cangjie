@@ -48,7 +48,6 @@ private fun materializeFields(owner: CfirClassLikeDeclaration, metadata: CfirAnn
     // 反序列化参数没有 raw 成员字段事实，其字段已由 CJO 恢复，不在这里重新生成。
     val members = parameters.filter { it.memberParameterFieldInfo != null }
     if (members.isEmpty()) {
-        appendPreparedConstructor(owner, primary)
         owner.primaryConstructorFields = PrimaryConstructorFields(primary, parameters.toList(), typeParameters,
             emptyList(), owner.declarations.toList())
         return
@@ -103,9 +102,9 @@ private fun materializeFields(owner: CfirClassLikeDeclaration, metadata: CfirAnn
             metadata.recordDerivedSlot(parameter.annotations[index] as CfirAnnotationCall, field, index, annotation as CfirAnnotationCall)
         }
     }
-    // 官方按参数顺序 append 到最终 nominal 原成员列表末尾；已有同名字段仍交给重复声明诊断。
+    // 字段按参数顺序追加，原 primary 仍保留语法槽；Native G 的顺序由保存计划投影。
+    // 已有同名字段仍交给重复声明诊断，不能以字段物化改变原声明/正文的拥有关系。
     declarations.addAll(generated.map { it.second })
-    appendPreparedConstructor(owner, primary)
     owner.primaryConstructorFields = PrimaryConstructorFields(
         primary, parameters.toList(), typeParameters, generated.map { it.second }, owner.declarations.toList(),
     )

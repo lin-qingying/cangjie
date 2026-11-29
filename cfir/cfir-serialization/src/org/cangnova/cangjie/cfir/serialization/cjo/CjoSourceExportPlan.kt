@@ -287,9 +287,30 @@ internal class CjoSourceExportPlan private constructor(
         }
 
         private fun bodyMembers(owner: CfirDeclaration): List<CfirDeclaration> = members[owner] ?: immutable(
-            analysis.memberDeclarationsOf(owner).filter { selection.shouldExportBodyMember(owner, it) }
-                .filterNot { owner is CfirEnum && it is CfirConstructor && it.isPrimary }
+            prepareBodyMemberOrder(
+                owner,
+                analysis.memberDeclarationsOf(owner)
+                    .filter { selection.shouldExportBodyMember(owner, it) }
+                    .filterNot { owner is CfirEnum && it is CfirConstructor && it.isPrimary },
+            )
         ).also { members[owner] = it }
+
+        /**
+         * Native 在原 primary 语法之后生成 FuncDecl G；CFIR 的同一 constructor 承担其输出职责。
+         * 这里只投影已完成、已筛选的保存序列，原 SOURCE 输入与成员身份保持不变；
+         * 普通 CJO、enum、secondary 和真正 implicit constructor 沿用各自原保存顺序。
+         */
+        private fun prepareBodyMemberOrder(
+            owner: CfirDeclaration,
+            selected: List<CfirDeclaration>,
+        ): List<CfirDeclaration> {
+            if ((owner !is CfirClass && owner !is CfirStruct) || !analysis.isSourceDeclaration(owner)) return selected
+            val (primary, others) = selected.partition {
+                it is CfirConstructor && it.isPrimary &&
+                    it.origin != CfirDeclarationOrigin.Synthetic.ImplicitConstructor && analysis.isSourceDeclaration(it)
+            }
+            return others + primary
+        }
 
         private fun saveDeclaration(input: CfirDeclaration, stage: CjoSourceSaveStage) {
             val declaration = canonical(projected(input))

@@ -68,8 +68,9 @@ fun finalizeImplicitConstructorDeclarations(file: CfirFile, annotationMetadata: 
 }
 
 /**
- * Native AddDefaultCtor/DesugarPrimaryCtor追加的是已准备的构造声明，保持其它成员原顺序。
- * 两类construction owner共用此入口，必须在成员/字段快照封闭及provider注册之前调用。
+ * Native AddDefaultCtor 将实际隐式构造声明追加到原成员之后，保持其它成员原顺序。
+ * 显式 primary 的语法位置不在这里改变，其 Native 输出顺序归保存计划。
+ * construction owner 必须在成员/字段快照封闭及 provider 注册之前调用。
  */
 internal fun appendPreparedConstructor(owner: CfirClassLikeDeclaration, constructor: CfirConstructor) {
     val members = owner.declarations as MutableList<CfirDeclaration>

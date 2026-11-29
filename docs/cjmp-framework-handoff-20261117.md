@@ -2,6 +2,20 @@
 
 ## 2026-11-30 本地接续与 Linux 定向终态
 
+### 当前联合终态与主构造器修订候选
+
+`candidate-integrated-r1` 实际 SHA `06f3465f28f684e241d4208c7920f2da7fe39267`，开始 `2026-11-29T17:53:12.981881Z`、结束 `18:36:07.688478Z`，42m41s，239 任务（73 执行、166 up-to-date），退出 1、输入无漂移。948 项：933 通过、9 失败、6 跳过。Wasm 生产编译通过；完整 CJO 577/570/1/6，frontend 137/137、SOURCE/声明预检查/词法诊断原选择 51/51、providers 70/70、高亮 15/15、PSI 72/72、resolve 布尔值事件 1/1。PSI 中 journal 13/13（原9+新增4）、两树对照实际339/339。两套 raw 的本次选择为 PSI 6/3/3、LightTree 19/14/5；8 个失败是 primaryForms 的四个普通/lazy/parser key 及 sharedFieldCompletionBoundaries 的四个 mode/parser key，原断言均保留。
+
+完整原日志、环境、命令、输入、逐 case 和 XML 为 `linux-candidate-integrated-r1-evidence.tar.gz`，SHA-256 `48de2283045454dcd6e673a7b65cc12d00343b90e10ad5a23dbf6b63be3bc157`；逐例 `candidate-integrated-r1-results.json`、历史对照 `candidate-integrated-r1-main-comparison.json`。9 个失败对 main 同 SDK 原 XML 为4同 key通过、5未覆盖；R41继续按已观察的原失败记录，缺 key不能判通过。
+
+主构造器源码候选只让字段物化追加真实 fields，保留 raw primary 的原语法槽及参数/字段/声明列表守卫；Native FuncDecl G 的输出顺序由现有 `CjoSourceExportPlan.bodyMembers` 在原 family/导出选择完成后形成不可变视图。Source/borrowed 身份、普通/implicit constructor、SOURCE graph、Context 与原 body 均保留各自职责，不引入第二 symbol、私有 raw state 凭证或编码器造节点。正式 producer 的原 withRawLinks=false/true 往返断言追加 raw 列表不变与 Native body 字段→constructor 顺序证明，待此候选正式验证。
+
+两份 primaryForms 金样按原文 cjc AST 的15个真实 VarDecl字段（13 INTERNAL、secret PRIVATE、level PROTECTED；let/var与参数对应）修正字段种类和 raw 尾部位置；原 `.cj` SHA仍 `7ccb9c8a76aedbd064dc2979955ca2b3619ebeff406292600f9f07452ae3e072`。没有修改原 sharedFieldCompletion 断言、原函数正文、其它真实 property 金样或范围。固定源码及完整 cjc 原始 stdout/stderr 在 `primary-member-order-official-20261130.md` 与 `primary-official-dump-20261130/`；单独设计/实现门在 `primary-member-order-design-gate-20261130.md`。本修订限定 raw/保存顺序；官方核对发现 SOURCE primary 参数赋值的完整 G 正文产品尚未证明，继续作为原 S3/SOURCE 实施余额，不能用顺序/金样通过宣称该正文已交付。
+
+R41 的实际 Core 来源是仓库 `cfir/cfir-serialization/testResources/cjo-sdk/windows_x86_64_cjnative/std/std.core.cjo`，SHA-256 `e02d58b8af3ba450860c6d14edd37a927e54da3c88c037e0c86dfd7bf10351ad`、Git blob `26a44ada7f00946e7f5689d3456063566dc33840`，与原 `c4fc448c` 相同。它和工具链安装的 Linux Core `b1d655e5...` 是两份独立实际输入；不替换字节、版本或来源来消除原 emptyImports 断言。
+
+较旧 CI `46264866914@0ee976508ceb41f1775a98dec06829f9a39840ff` 已取消，job 开始 `12:59:03Z`、结束 `18:59:28Z`，没有 full 终态 ledger。原 artifact `15324413528` ZIP SHA-256 `d61426d53098146d58773555e591be8165fbcc380f3bb05ad23384ec3bfbb826` 已校验，原流/XML/环境/窗口封存 `ci-0ee976508-cancelled/`。其定向 444/443/1/0、输入无漂移；普通 task XML 观察到4799项（4371通过、425失败、3跳过），不能当完整全量或排除定向遗留。这些已取得报告中三种 flow 关键词均为0，不替代原7项完整 key清单或未来 full验收。Qodana修订及最终全量继续按各自最终 SHA归档，PR保持Draft。
+
 本次主工作树仍为 `main@200142275d824efcb4d24f5f835e0376b0a357ad`，用户的 `.idea` 修改和未跟踪文件保留。复用 `C:/Users/lin17/.codex/worktrees/cjmp-pr17-regression/cangjie`，由 `8920ebb1d` 快进接续 `f3bc1bad4`；核验期间远端又推进到 `76f693287448722c62d081c44802f11468152dc8`，已再快进接续。没有重新解决原 332 个冲突、重写历史或合入 PR；PR #17 仍是 Draft。
 
 `resume-f3bc-targeted-r3` 读取受测提交自身的 `.github/workflows/main-tests.yml` 定向清单，启动前核完整 SHA 与干净 tracked 输入。实际受测 `f3bc1bad4529b9a072fa295e8c7a00d2bf45a0e9`，开始 `2026-11-29T16:44:32.255968Z`、结束 `17:39:14.587962Z`（上海时间 11 月 30 日 00:44–01:39），`BUILD FAILED in 54m29s`，224 任务（73 执行、151 up-to-date）。实际新报告 **444 项：443 通过、1 失败、0 跳过**，`inputDrift=[]`。唯一失败是 R41 留存的 `CfirInitializationDependencySerializationTest.stdCoreProducerInjectsProviderBuiltinsAsPackageRoots()`，仍到达原 `metadata.imports.isEmpty()` 断言。不能用本轮定向结果声称完整 CJO 或全仓通过。
