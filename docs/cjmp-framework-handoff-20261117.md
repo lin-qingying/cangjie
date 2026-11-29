@@ -94,9 +94,13 @@ CJO 扩展入口继续保留 `CjoConstInitializerAstTest` 的 3 个冷 Lambda �
 
 `9e8fba43f` 核对 41 份 PSI 与 LightTree 共用金样。冻结 XML 的实际变化仅为原生隐式构造器在原类成员后、带真实 raw 空正文。SDK 1.1.0 `--dump-ast` 在原 `accessControlMemberModifiers.cj` 证实构造器位于原方法之后，保存 `COMPILER_ADD`、`IMPLICIT_ADD` 及真实 Block。只更新上述单一差异，两个 parser 各 41/41 通过。证据 `default-constructor-golden-evidence.tar.gz`，SHA-256 `bb9db69d5acebf8f074d589d3b2c30cd2d34d9c631f6fa48181eda613fc79701`。其余金样继续依据逐条差异判定。
 
+从 `fb9c47ae5` 的原 XML 提取 25 个 parameter grammar 失败，按 `8920ebb1d` 文件及原候选覆盖类复验，19 项通过。6 项到达后续原断言，三项 `primaryConstructorForms` 的普通和 lazy 期望、两项显式主构造器与生成字段的顺序，以及 `TreesCfirCompareTest`。两套 parser 的 339 个样本中 338 个一致，只剩 `syntax/recovery/unterminatedString.cj`。逐例和原生 primary AST 在 `validation/raw-parameter-grammar-frozen-replay/`，上述期望未修改。
+
 LSP 两个超时用例在独立 JVM 重复执行，clean code action 通过，editor assist 仍超时。已有 code action 能取得真实声明诊断并创建编辑，随后客户端 `showDocument` 响应 UnsupportedOperationException；该用例在 `main` 同名基线也失败。两次原重试日志另存 `validation/lsp-followup-15-42/`，与 24 项合跑计数独立。
 
 反编译定向 `75ed560ba` 共 17/17 通过。原 Native CJO 正文、二进制输入和修饰符断言保留。夹具补齐原文件实际引用的 SDK 包，finalizer 从专用声明读取。已发布外部声明的 ABI 由原包的 annotation 产物负责，状态转换保留原包发布的事实和原一致性检查。使用 Temurin 21.0.13+9、SDK 1.1.0、冻结 Gradle 运行依赖与候选覆盖类执行。原始输入引用、候选补丁、15/17 的中间日志与 17/17 的复验归档为 `decompiler-real-dependencies-evidence.tar.gz`，SHA-256 为 `a3c984fba18127c7444bff8049fc0ae820b63ef3165d86e07f66205e45f28911`。另外的反编译 fixture 与整模块仍需复验。
+
+声明预检查 `6e8db55cc` 沿用原测试模块的 SDK classpath，Common 产物和 Specific 独立消费使用正式流水线。原 `declarationFilteringDoesNotRemoveTheCommonOnlyCallCounterpart` 两个 parser 均通过，仍检查真实 Common 目标、输出 CJO 和独立 session。两整类的 20 项复验另在运行，原失败、定向通过与全组日志分别保存在 `validation/formal-cjo-psi-light-precheck/`。
 
 editor assist 的 JVM 抓样显示诊断等待期间会逐声明加载标准库 CJO header。隔离实验改为批量加载后，原用例仍在 completion 请求超时，已撤回实验修改。原抓样与复验日志分别在 `validation/lsp-followup-15-42/` 和 `validation/compiled-stub-header-batch/`。
 
