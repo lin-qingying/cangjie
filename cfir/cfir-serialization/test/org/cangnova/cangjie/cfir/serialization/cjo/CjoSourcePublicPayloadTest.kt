@@ -436,6 +436,7 @@ class CjoSourcePublicPayloadTest {
                     val rhs = assertIs<ConeTypeParameterType>(rhsRef.coneType)
                     assertSame(own.symbol, rhs.lookupTag.typeParameterSymbol)
                     val target = fixture.variableBinding(2)
+                    val targetRoot = assertIs<CfirPatternVariable>(target.patternTreeOwner)
                     val valueTypeRef = target.returnTypeRef
                     val valueType = valueTypeRef.coneType
                     val returnTypeRef = function.returnTypeRef
@@ -460,7 +461,7 @@ class CjoSourcePublicPayloadTest {
                     val reference = assertIs<CfirSourceExpressionPayload.Reference>(record.payload)
                     assertEquals(CfirSourceReferenceRole.ORDINARY, reference.role)
                     assertEquals(Name.identifier(spelling), reference.name)
-                    assertSame(target.patternTreeOwner, assertIs<CfirSourceReferenceTarget.Declaration>(reference.target).declaration)
+                    assertSame(targetRoot, assertIs<CfirSourceReferenceTarget.Declaration>(reference.target).declaration)
                     assertSame(header.returnType, record.type)
                     assertSame(function, record.context)
                     assertSame(header, graph.functionHeaders.getValue(function))
@@ -491,7 +492,7 @@ class CjoSourcePublicPayloadTest {
                     assertSame(parameter, function.valueParameters.single())
                     assertSame(parameter, header.parameterLists.single().single())
                     assertSame(parameterTypeRef, parameter.returnTypeRef)
-                    assertSame(target.patternTreeOwner, fixture.declaration(2))
+                    assertSame(targetRoot, fixture.declaration(2))
                     assertSame(valueTypeRef, target.returnTypeRef)
                     assertSame(valueType, target.returnTypeRef.coneType)
                     assertSame(identity, assertCompletedGenericFunctionAlias(fixture, 7, 8))
@@ -591,7 +592,7 @@ class CjoSourcePublicPayloadTest {
                     assertSame(parameter, function.valueParameters.single())
                     assertSame(parameter, header.parameterLists.single().single())
                     assertSame(parameterTypeRef, parameter.returnTypeRef)
-                    assertSame(target.patternTreeOwner, fixture.declaration(2))
+                    assertSame(assertIs<CfirPatternVariable>(target.patternTreeOwner), fixture.declaration(2))
                     assertSame(valueTypeRef, target.returnTypeRef)
                     assertSame(valueType, target.returnTypeRef.coneType)
                     assertSame(identity, assertCompletedGenericFunctionAlias(fixture, 7, 8))
