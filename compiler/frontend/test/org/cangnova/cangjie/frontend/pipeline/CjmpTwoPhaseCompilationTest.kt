@@ -4785,15 +4785,19 @@ class CjmpTwoPhaseCompilationTest {
         assertTrue(genericExtends.all { hasCjoAttribute(it, Attribute.GENERIC) }, "CJO marks generic extend owners")
         val indexedDeclarations = (0 until ownerPackage.allDeclsLength)
             .map { index -> index to ownerPackage.allDecls(index)!! }
-        val boundedGenericExtend = genericExtends.single { it.generic!!.constraintsLength == 1 }
+        fun explicitConstraints(declaration: PackageFormat.Decl): List<PackageFormat.Constraint> {
+            val generic = checkNotNull(declaration.generic)
+            return (0 until generic.constraintsLength).map { checkNotNull(generic.constraints(it)) }
+                .filterNot { it.isImplicitlyIntroduced }
+        }
+        val boundedGenericExtend = genericExtends.single { explicitConstraints(it).isNotEmpty() }
         val boundedBody = boundedGenericExtend.info(ExtendInfo()) as ExtendInfo
         val exportedPeer = indexedDeclarations.single { (index, _) ->
             (0 until boundedBody.bodyLength).any { boundedBody.body(it).toInt() - 1 == index }
         }.second
         assertEquals("f", exportedPeer.identifier)
         assertTrue(hasCjoAttribute(exportedPeer, Attribute.PUBLIC), "ordinary CJO retains the exported bounded peer")
-        val boundedConstraint = boundedGenericExtend.generic!!.constraints(0)!!
-        assertEquals(1, boundedGenericExtend.generic!!.constraintsLength)
+        val boundedConstraint = explicitConstraints(boundedGenericExtend).single()
         assertTrue(boundedConstraint.uppersLength >= 1, "ordinary CJO retains the bounded extend's upper types")
         val boundedParameterType = checkNotNull(ownerPackage.allTypes(boundedConstraint.type.toInt() - 1))
         assertEquals(PackageFormat.TypeKind.Generic, boundedParameterType.kind)
