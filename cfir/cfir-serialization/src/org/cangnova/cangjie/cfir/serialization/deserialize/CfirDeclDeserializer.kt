@@ -96,7 +96,6 @@ import org.cangnova.cangjie.cfir.patterns.builder.*
 import org.cangnova.cangjie.cfir.references.builder.buildNamedReference
 import org.cangnova.cangjie.cfir.references.builder.buildResolvedNamedReference
 import org.cangnova.cangjie.cfir.scopes.impl.CfirClassDeclaredMemberScope
-import org.cangnova.cangjie.cfir.session.cangjieScopeProvider
 import org.cangnova.cangjie.cfir.session.CfirInteropTarget
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.symbols.*
@@ -1857,7 +1856,7 @@ class CfirDeclDeserializer private constructor(
             symbol = symbol,
             name = name,
             kind = kind,
-            scopeProvider = context.moduleData.session.cangjieScopeProvider,
+            scopeProvider = context.binding.scopeProvider,
             annotations = MutableOrEmptyList.empty<CfirAnnotation>(),
             origin = CfirDeclarationOrigin.Library,
             attributes = CfirDeclarationAttributes.EMPTY,
@@ -1908,7 +1907,7 @@ class CfirDeclDeserializer private constructor(
             superTypeRefs = superTypeRefs,
             declarations = members,
             name = name,
-            scopeProvider = context.moduleData.session.cangjieScopeProvider,
+            scopeProvider = context.binding.scopeProvider,
         )
         symbol.bind(cfirClass)
         cfirClass.markResolved()
@@ -1955,7 +1954,7 @@ class CfirDeclDeserializer private constructor(
             symbol = symbol,
             superTypeRefs = superTypeRefs,
             name = name,
-            scopeProvider = context.moduleData.session.cangjieScopeProvider,
+            scopeProvider = context.binding.scopeProvider,
         )
         symbol.bind(cfirInterface)
         cfirInterface.markResolved()
@@ -1999,7 +1998,7 @@ class CfirDeclDeserializer private constructor(
             superTypeRefs = superTypeRefs,
             declarations = members,
             name = name,
-            scopeProvider = context.moduleData.session.cangjieScopeProvider,
+            scopeProvider = context.binding.scopeProvider,
         )
         symbol.bind(cfirStruct)
         cfirStruct.markResolved()
@@ -2049,7 +2048,7 @@ class CfirDeclDeserializer private constructor(
             name = name,
             isRefEnum = isRefEnum,
             isNonExhaustive = isNonExhaustive,
-            scopeProvider = context.moduleData.session.cangjieScopeProvider,
+            scopeProvider = context.binding.scopeProvider,
         )
         symbol.bind(cfirEnum)
         cfirEnum.markResolved()
@@ -2812,7 +2811,7 @@ class CfirDeclDeserializer private constructor(
             typeParameters = typeParams,
             name = name,
             expandedTypeRef = expandedTypeRef,
-            scopeProvider = context.moduleData.session.cangjieScopeProvider,
+            scopeProvider = context.binding.scopeProvider,
         )
         symbol.bind(cfirAlias)
         cfirAlias.markResolved()
