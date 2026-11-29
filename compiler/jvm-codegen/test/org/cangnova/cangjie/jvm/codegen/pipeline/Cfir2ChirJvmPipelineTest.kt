@@ -954,6 +954,7 @@ class Cfir2ChirJvmPipelineTest {
             klass: org.cangnova.cangjie.cfir.declarations.CfirClass,
             useSiteSession: CfirSession,
             scopeSession: ScopeSession,
+            memberRequiredPhase: CfirResolvePhase?,
         ): org.cangnova.cangjie.cfir.scopes.CfirTypeScope = error("scope provider must not be used by JVM pipeline tests")
 
         /**

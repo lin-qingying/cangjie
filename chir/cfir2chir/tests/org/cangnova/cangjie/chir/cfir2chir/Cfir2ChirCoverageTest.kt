@@ -479,7 +479,7 @@ class Cfir2ChirCoverageTest {
             .single()
         val receiver = call.arguments.single() as ChirLocalValue
         assertEquals("this", receiver.name)
-        assertEquals(ChirResolvedTypeRef(ChirClassType("sample.Box")), receiver.type)
+        assertEquals(ChirResolvedTypeRef(ChirClassType(classId("Box").toChirTypeDeclarationId())), receiver.type)
     }
 
     /**
@@ -1083,14 +1083,13 @@ class Cfir2ChirCoverageTest {
         )
 
         val chirFunction = convertSingleFunction(function)
-        val otherExpressions = chirFunction.blocks
-            .flatMap { it.expressions }
-            .filterIsInstance<ChirOtherExpression>()
-
-        assertTrue(Cfir2ChirOperation.CFIR_TUPLE_LITERAL.canonicalName !in otherExpressions.map { it.operation })
-        val pack = otherExpressions.single { it.operation == "chir.tuple_pack" }
-        assertEquals(2, pack.operands.size)
-        assertEquals("(int32, bool)", pack.resultType?.renderName)
+        val expressions = chirFunction.blocks.flatMap { it.expressions }
+        assertTrue(expressions.filterIsInstance<ChirOtherExpression>().none {
+            it.operation == "cfir.tuple_literal" || it.operation == "chir.tuple_pack"
+        })
+        val tuple = expressions.filterIsInstance<ChirTupleExpression>().single()
+        assertEquals(2, tuple.elements.size)
+        assertEquals("(int32, bool)", tuple.resultType.renderName)
     }
 
     /**
@@ -2523,6 +2522,7 @@ class Cfir2ChirCoverageTest {
             klass: CfirClass,
             useSiteSession: CfirSession,
             scopeSession: ScopeSession,
+            memberRequiredPhase: CfirResolvePhase?,
         ): CfirTypeScope = error("scope provider must not be used by cfir2chir coverage tests")
 
         /**

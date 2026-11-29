@@ -52,7 +52,7 @@ class CfirCjmpChirSemanticIdentityProviderFactoryTest {
         assertEquals(
             ChirSemanticId("@sharedPostSemaMangle"),
             CfirCjmpChirSemanticIdentityProviderFactory.identityOf(
-                CfirCjoDeclarationOrigin(snapshot.sourcePath.toString(), declarationIndex = 1),
+                snapshot.originAt(1),
                 provider,
             ),
         )
@@ -75,7 +75,7 @@ class CfirCjmpChirSemanticIdentityProviderFactoryTest {
         assertEquals(
             ChirSemanticId("@_CN23pkg3BoxIG_E9transformH"),
             CfirCjmpChirSemanticIdentityProviderFactory.identityOf(
-                CfirCjoDeclarationOrigin(snapshot.sourcePath.toString(), declarationIndex = 0),
+                snapshot.originAt(0),
                 snapshotsOf(snapshot),
             ),
         )
@@ -97,7 +97,7 @@ class CfirCjmpChirSemanticIdentityProviderFactoryTest {
         )
 
         val firstIdentity = CfirCjmpChirSemanticIdentityProviderFactory.identityOf(
-            CfirCjoDeclarationOrigin(firstSnapshot.sourcePath.toString(), declarationIndex = 0),
+            firstSnapshot.originAt(0),
             snapshotsOf(firstSnapshot),
         )
 
@@ -108,7 +108,7 @@ class CfirCjmpChirSemanticIdentityProviderFactoryTest {
         assertEquals(
             firstIdentity,
             CfirCjmpChirSemanticIdentityProviderFactory.identityOf(
-                CfirCjoDeclarationOrigin(relocatedSnapshot.sourcePath.toString(), declarationIndex = 0),
+                relocatedSnapshot.originAt(0),
                 snapshotsOf(relocatedSnapshot),
             ),
         )
@@ -141,7 +141,7 @@ class CfirCjmpChirSemanticIdentityProviderFactoryTest {
         assertEquals(
             ChirSemanticId("foreignRawMangle"),
             CfirCjmpChirSemanticIdentityProviderFactory.identityOf(
-                CfirCjoDeclarationOrigin(snapshot.sourcePath.toString(), declarationIndex = 0),
+                snapshot.originAt(0),
                 snapshotsOf(snapshot),
             ),
         )
@@ -171,7 +171,7 @@ class CfirCjmpChirSemanticIdentityProviderFactoryTest {
 
         assertThrows(Cfir2ChirConversionException::class.java) {
             CfirCjmpChirSemanticIdentityProviderFactory.identityOf(
-                CfirCjoDeclarationOrigin(snapshot.sourcePath.toString(), declarationIndex = 0),
+                snapshot.originAt(0),
                 snapshotsOf(snapshot),
             )
         }
@@ -187,19 +187,19 @@ class CfirCjmpChirSemanticIdentityProviderFactoryTest {
 
         assertThrows(Cfir2ChirConversionException::class.java) {
             CfirCjmpChirSemanticIdentityProviderFactory.identityOf(
-                CfirCjoDeclarationOrigin(Path.of("build", "fixtures", "other.cjo").toString(), 0),
+                snapshot.originAt(0).copy(packagePath = Path.of("build", "fixtures", "other.cjo").toString()),
                 provider,
             )
         }
         assertThrows(Cfir2ChirConversionException::class.java) {
             CfirCjmpChirSemanticIdentityProviderFactory.identityOf(
-                CfirCjoDeclarationOrigin(snapshot.sourcePath.toString(), 1),
+                snapshot.originAt(0).copy(declarationIndex = 1),
                 provider,
             )
         }
         assertThrows(Cfir2ChirConversionException::class.java) {
             CfirCjmpChirSemanticIdentityProviderFactory.identityOf(
-                CfirCjoDeclarationOrigin(snapshot.sourcePath.toString(), 0),
+                snapshot.originAt(0),
                 provider,
             )
         }
@@ -229,7 +229,7 @@ class CfirCjmpChirSemanticIdentityProviderFactoryTest {
         assertEquals(
             ChirSemanticId("@sharedFromComposite"),
             CfirCjmpChirSemanticIdentityProviderFactory.identityOf(
-                CfirCjoDeclarationOrigin(snapshot.sourcePath.toString(), declarationIndex = 0),
+                snapshot.originAt(0),
                 dependencies,
             ),
         )
@@ -255,7 +255,7 @@ class CfirCjmpChirSemanticIdentityProviderFactoryTest {
         assertEquals(
             ChirSemanticId("@same"),
             CfirCjmpChirSemanticIdentityProviderFactory.identityOf(
-                CfirCjoDeclarationOrigin(first.sourcePath.toString(), declarationIndex = 0),
+                first.originAt(0),
                 dependencies,
             ),
         )
@@ -270,11 +270,18 @@ class CfirCjmpChirSemanticIdentityProviderFactoryTest {
         )
         assertThrows(Cfir2ChirConversionException::class.java) {
             CfirCjmpChirSemanticIdentityProviderFactory.identityOf(
-                CfirCjoDeclarationOrigin(first.sourcePath.toString(), declarationIndex = 0),
+                first.originAt(0),
                 conflictingDependencies,
             )
         }
     }
+
+    private fun CjoLoadedPackage.originAt(index: Int): CfirCjoDeclarationOrigin =
+        CfirCjoDeclarationOrigin(
+            packagePath = sourcePath.toString(),
+            declarationIndex = index,
+            isTopLevel = checkNotNull(pkg.allDecls(index)).isTopLevel,
+        )
 
     private fun packageSnapshot(path: Path, declarations: List<CjoPackageDeclaration>): CjoLoadedPackage {
         val bytes = CjoPackageWriter.toByteArray(
