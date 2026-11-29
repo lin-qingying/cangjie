@@ -3,6 +3,7 @@ package org.cangnova.cangjie.cfir.scopes.impl
 import org.cangnova.cangjie.cfir.declarations.*
 import org.cangnova.cangjie.cfir.resolve.providers.getContainingClass
 import org.cangnova.cangjie.cfir.resolve.providers.getContainingExtend
+import org.cangnova.cangjie.cfir.resolve.providers.unwrapForDeclarationMetadataLookup
 import org.cangnova.cangjie.cfir.scopes.*
 import org.cangnova.cangjie.cfir.types.*
 import org.cangnova.cangjie.cfir.resolve.fullyExpandedTypeUsingAbbreviation
@@ -13,6 +14,9 @@ internal fun captureInheritanceScopeMembers(scope: CfirTypeScope, type: ConeCang
     interfaceMember: Boolean, sources: CfirTypeAwareSupertypeSources,
     aliasExpansion: (CfirTypeAlias) -> ConeCangJieType?): List<CfirMappedInheritedMember> {
     fun normalize(type: ConeCangJieType) = type.fullyExpandedTypeUsingAbbreviation(sources.session, sources.symbols, aliasExpansion)
+    val primitiveOwner = (type as? ConePrimitiveType)?.let {
+        sources.symbols.getClassLikeSymbolByClassId(it.kind.classId)?.cfir as? CfirPrimitiveTypeDeclaration
+    }
     val result = ArrayList<CfirMappedInheritedMember>()
     for (name in scope.getCallableNames()) {
         val table = (scope as? CfirFunctionInstantiationScope)?.publishedFunctionMemberTable(name)
@@ -23,15 +27,20 @@ internal fun captureInheritanceScopeMembers(scope: CfirTypeScope, type: ConeCang
                 .freezeFunctionMember()
             val declaration = stored.declaration.cfir as? CfirFunction ?: return@forEach
             val status = declaration.status
-            val actualOwner = checkNotNull(stored.declaration.getContainingExtend() ?: stored.declaration.getContainingClass()?.cfir) {
-                "A prepared inherited function requires its actual declaration owner"
+            val containingClass = stored.declaration.getContainingClass()?.cfir ?: primitiveOwner?.takeIf { owner ->
+                // Primitive operators are generated in the primitive's declaration list, without a source provider index.
+                val original = stored.declaration.unwrapForDeclarationMetadataLookup()
+                owner.declarations.any { it.symbol === original }
+            }
+            val actualOwner = checkNotNull(stored.declaration.getContainingExtend() ?: containingClass) {
+                "A prepared inherited function requires its actual declaration owner: ${stored.declaration.callableId}"
             }
             val projection = (scope as? CfirCjmpMemberSubstitutorProvider)?.cjmpMemberOwnerFor(stored.declaration)
             check(projection == null || projection.physicalOwner === actualOwner) { "The prepared owner projection must retain the original physical declaration" }
             result += CfirMappedInheritedMember(stored.declaration, name, CfirInheritanceMemberKind.FUNCTION,
                 actualOwner, projection?.logicalOwner ?: actualOwner, stored.structType, stored.baseScope,
                 CfirInheritanceMemberFlags(status.isStatic, status.isOverride, status.isRedef, status.isConst, status.isMut,
-                    status.isDefault, status.isAbstract, status.visibility, false, false, false, status.isOpen, stored.declaration.getContainingClass()?.cfir is CfirInterface, stored.isConstructor, status.isOperator),
+                    status.isDefault, status.isAbstract, status.visibility, false, false, false, status.isOpen, containingClass is CfirInterface, stored.isConstructor, status.isOperator),
                 stored.returnType, stored.parameterTypes, declaration.valueParameters.map { it.name },
                 declaration.valueParameters.map { it.isNamed }, stored.upperBounds.keys.toList(), stored.upperBounds,
                 stored.inconsistentReturnTypes, stored, stored.replaceOther, interfaceMember, stored.shouldBeImplemented, sourceExtend,
