@@ -10,6 +10,10 @@
 
 `82d2db781` 的云端定向复跑在 `locateFlatc` 下载超时，未产生测试 XML。新窗口直接指定已校验的 flatc 25.2.10 二进制，SHA-256 `7f440daf84bb9dbff08492a3e22db3fb7848e6c99789a989a482ada332e0c48c`。隔离工作树 `530780a44` 先执行该提交的 CI 定向清单，随后在同 SHA 执行完整 `test --continue`，日志分别写入 `validation/530780a44-ci-targeted/` 和 `validation/530780a44-ci-full/`。终态及最终提交仍待验证。
 
+`556f73261` 恢复实际比较调用的实参和完成栈帧。旧 XML 有 158 个原用例直接栈下溢，另外 4 个在外层调用触发，同 key 在 main 全部通过。真实 String 重载、primitive 比较和 tuple 各沿原有解析路径，直接 lambda 实参交给正常调用推断，保留待完成 lambda 与外层调用的归属。SDK 1.1.0 编译并执行原 String 样本和新增控制样本成功。按冻结依赖和候选源码复验原 12 项全部通过，新增 PSI／LightTree 两项修订前 0/2、修订后 2/2。原 162 项复验的每个 key 已选入，完整复验仍在运行。候选补丁、SDK 对照和已完成复验归档 `comparison-call-frame-evidence.tar.gz`，SHA-256 `f2c2a199c5520718e06789d3740f5020902328730c8d998f45bf96c7c9ef65c6`。
+
+`d70bbfe5f` 以结构化名义声明身份生成 JVM owner，实例夹具的 `this` 引用拥有它的实际 class symbol。冻结依赖复验 CFIR→CHIR 与 JVM 两个原类共 50 项，36 通过、14 失败。原 enum case 的 CHIR 指令与可执行 JVM 用例已通过。JVM 实例方法 ABI 和剩余 CHIR 断言仍开放，原生成与执行期望保留。归档 `jvm-nominal-owner-evidence.tar.gz`，SHA-256 `f09381d3c2ab9f16d6582fab526ab634a77fb0e1c0f11b3e45d180b1064d14e2`。
+
 ## 2026-11-30 本地接续与 Linux 定向终态
 
 ### 主构造器定向收尾及完整回归入口
