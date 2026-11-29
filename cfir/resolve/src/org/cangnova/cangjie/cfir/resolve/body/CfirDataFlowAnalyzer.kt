@@ -309,36 +309,54 @@ class CfirDataFlowAnalyzer(
         path: FlowPath,
         flow: MutableFlow,
     ) {
-        if (producer == null || producer.isDead || producer.fir !== condition || condition.coneTypeOrNull?.isBoolean != true) return
-        val source = if (path === FlowPath.Default) producer.flow else producer.getAlternateFlow(path) ?: return
-        if (source.getExpressionCompletionOrNull(condition) == null) return
+        if (producer !is LetPatternExpressionExitNode && producer !is BooleanOperatorExitNode && producer !is WrappedExpressionNode) return
+        val patterns = mutableListOf<Pair<CfirPattern, ValueUse>>()
+        if (collectSuccessfulPatterns(condition, producer, path, patterns)) {
+            patterns.forEach { (pattern, subject) -> bindSuccessfulPattern(pattern, subject, flow) }
+        }
+    }
 
-        when (producer) {
+    /** 先核实整条真路径，短路或无正常 RHS 的嵌套条件不能发表部分绑定。 */
+    private fun collectSuccessfulPatterns(
+        condition: CfirExpression,
+        producer: CFGNode<*>?,
+        path: FlowPath,
+        patterns: MutableList<Pair<CfirPattern, ValueUse>>,
+    ): Boolean {
+        if (producer == null || producer.isDead || producer.fir !== condition ||
+            condition.coneTypeOrNull?.isBoolean != true || (condition as? CfirLiteralExpression)?.value == false
+        ) return false
+        val source = if (path === FlowPath.Default) producer.flow else producer.getAlternateFlow(path) ?: return false
+        if (source.getExpressionCompletionOrNull(condition) == null) return false
+
+        return when (producer) {
             is LetPatternExpressionExitNode -> {
-                val initializer = source.getExpressionCompletionOrNull(producer.fir.initializer) ?: return
-                bindSuccessfulPattern(producer.fir.pattern, ValueUse(initializer.value, initializer.type), flow)
+                val initializer = source.getExpressionCompletionOrNull(producer.fir.initializer) ?: return false
+                patterns += producer.fir.pattern to initializer.asUse()
+                true
             }
-            is BooleanOperatorExitNode -> {
-                if (condition.booleanOperatorKind != org.cangnova.cangjie.cfir.expressions.CfirBinaryOpKind.AND) return
-                adoptSuccessfulPatternBindings(condition.booleanOperatorLeft, producer.leftOperandNode.previousNodes.singleOrNull(), path, flow)
-                adoptSuccessfulPatternBindings(condition.booleanOperatorRight, producer.rightOperandNode, path, flow)
-            }
-            is WrappedExpressionNode -> {
-                adoptSuccessfulPatternBindings(producer.fir.expression, producer.previousNodes.singleOrNull(), path, flow)
-            }
-            else -> Unit
+            is BooleanOperatorExitNode ->
+                condition.booleanOperatorKind != org.cangnova.cangjie.cfir.expressions.CfirBinaryOpKind.AND ||
+                    collectSuccessfulPatterns(condition.booleanOperatorLeft, producer.leftOperandNode.previousNodes.singleOrNull(), path, patterns) &&
+                    collectSuccessfulPatterns(condition.booleanOperatorRight, producer.rightOperandNode, path, patterns)
+            is WrappedExpressionNode ->
+                collectSuccessfulPatterns(producer.fir.expression, producer.previousNodes.singleOrNull(), path, patterns)
+            else -> true
         }
     }
 
     /** 只在已成立的模式上投影已定型槽。带显式 cast 的绑定仍由其实际转换完成。 */
     private fun bindSuccessfulPattern(pattern: CfirPattern, subject: ValueUse, flow: MutableFlow) {
+        if (subject.type is ConeErrorType) return
         when (pattern) {
             is CfirBindingPattern -> {
                 val binding = pattern.bindingVariable ?: return
                 if (pattern.typeRef != null || !binding.isLocal || binding.isVar) return
+                val type = binding.returnTypeRef.coneTypeOrNull ?: return
+                if (type is ConeErrorType || !AbstractTypeChecker.equalTypes(session.typeContext, subject.type, type)) return
                 val variable = flow.getLocal(binding.symbol, create = true) ?: return
-                if (flow.getValueBinding(variable)?.value !== subject.value) {
-                    logicSystem.initializeCompletedValue(flow, variable, subject, binding)
+                if (flow.getValueBinding(variable)?.value != subject.value) {
+                    logicSystem.initializeCompletedValue(flow, variable, ValueUse(subject.value, type), binding)
                 }
                 pattern.nestedPattern?.let { bindSuccessfulPattern(it, subject, flow) }
             }
@@ -359,8 +377,11 @@ class CfirDataFlowAnalyzer(
                 val slotTypes = declaration.substitutedPayloadParameterTypes(enum, enumType)
                 if (slotTypes.size != pattern.arguments.size) return
                 pattern.arguments.forEachIndexed { index, argument ->
-                    val payload = logicSystem.projectEnumPayload(flow, subject, constructor, index, slotTypes[index])
-                    bindSuccessfulPattern(argument, payload, flow)
+                    val slotType = slotTypes[index]
+                    if (slotType !is ConeErrorType) {
+                        val payload = logicSystem.projectEnumPayload(flow, subject, constructor, index, slotType)
+                        bindSuccessfulPattern(argument, payload, flow)
+                    }
                 }
             }
             else -> Unit
