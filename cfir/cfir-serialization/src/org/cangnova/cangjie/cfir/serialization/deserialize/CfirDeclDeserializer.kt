@@ -622,10 +622,19 @@ class CfirDeclDeserializer private constructor(
             if (reference.isSavedInitializer()) bodyDeserializer.deserializeInitializer(result)
         }
         if (result is CfirValueParameter) {
-            if (decl.infoType == DeclInfo.NONE) return
-            check(decl.infoType == DeclInfo.ParamInfo) { "FuncParam has an invalid additional-info role" }
-            val defaultReference = (decl.info(ParamInfo()) as ParamInfo).defaultVal
-            if (defaultReference != 0u) bodyDeserializer.deserializeDefault(result)
+            val defaultReference = when (decl.infoType) {
+                DeclInfo.NONE -> 0u
+                DeclInfo.ParamInfo -> (decl.info(ParamInfo()) as ParamInfo).defaultVal
+                else -> error("FuncParam has an invalid additional-info role")
+            }
+            if (defaultReference != 0u) {
+                bodyDeserializer.deserializeDefault(result)
+            } else if (context.mode == CjoDeserializationMode.SIGNATURE_ONLY && result.hasInitialDefaultValue &&
+                result !in context.bodyState.defaults
+            ) {
+                // The SDK may expose the default's presence without saving its expression.
+                context.publishDefaultValue(result, buildExpressionStub { coneTypeOrNull = result.returnTypeRef.coneType })
+            }
         }
     }
 
