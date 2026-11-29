@@ -6,6 +6,7 @@ import org.cangnova.cangjie.cfir.types.asCone
 
 import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.analysis.checkers.MppCheckerKind
+import org.cangnova.cangjie.cfir.analysis.checkers.CjmpGate
 import org.cangnova.cangjie.cfir.analysis.checkers.context.CheckerContext
 import org.cangnova.cangjie.cfir.analysis.checkers.context.accessContext
 import org.cangnova.cangjie.cfir.analysis.checkers.firstCharacterDiagnosticSource
@@ -19,6 +20,8 @@ import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirFile
+import org.cangnova.cangjie.cfir.declarations.cjoDeclarationOrigin
+import org.cangnova.cangjie.cfir.declarations.isFromCommonPart
 import org.cangnova.cangjie.cfir.declarations.CfirFunction
 import org.cangnova.cangjie.cfir.declarations.CfirInterface
 import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
@@ -67,7 +70,10 @@ import org.cangnova.cangjie.cfir.session.accessibilityChecker
 import org.cangnova.cangjie.cfir.session.extendRuleQueryService
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.session.cangjieScopeProvider
+import org.cangnova.cangjie.cfir.session.cjmpFamilyAggregate
+import org.cangnova.cangjie.cfir.session.cjmpSettings
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
+import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
 import org.cangnova.cangjie.cfir.session.services.CfirExtendTargetKey
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
@@ -119,6 +125,7 @@ import org.cangnova.cangjie.type.AbstractTypeChecker
 import org.cangnova.cangjie.resolve.calls.inference.buildAbstractResultingSubstitutor
 import org.cangnova.cangjie.type.model.TypeConstructorMarker
 import java.util.ArrayDeque
+import java.nio.file.Path
 import java.util.IdentityHashMap
 
 /**
@@ -213,6 +220,34 @@ private class GenericInstantiationAnalyzer(
         for (declaration in file.declarations) {
             if (infiniteInstantiationOccurred) return
             processDeclaration(declaration, emptyMap(), instantiationContext = null)
+        }
+        if (!infiniteInstantiationOccurred) checkSelectedCommonExtendDeclarations(file)
+    }
+
+    /** 已加载 common 文件的真实泛型 receiver 也触发声明检查，沿用现有实例化 owner 筛选。 */
+    private fun checkSelectedCommonExtendDeclarations(file: CfirFile) {
+        if (!CjmpGate.isEnabled(checkerContext)) return
+        val session = checkerContext.session
+        if (!session.cjmpSettings.compileSpecific || file.moduleData.session !== session) return
+        val paths = session.cjmpSettings.commonPartCjoPaths.mapTo(hashSetOf()) { Path.of(it).toAbsolutePath().normalize() }
+        if (paths.isEmpty()) return
+        val packageName = file.packageDirective.packageFqName
+        if (session.cfirProvider.getCfirFilesByPackage(packageName).firstOrNull() !== file) return
+        val family = session.cjmpFamilyAggregate.ensureFamilyComplete(packageName)
+        val refinementModules = session.moduleData.allRefinementDependencies.toSet()
+
+        for (owner in family.packageDeclarationsForExport().filterIsInstance<CfirExtend>()) {
+            if (owner.origin != CfirDeclarationOrigin.Library || owner.moduleData !in refinementModules ||
+                !owner.isFromCommonPart || owner.status.isCommon || owner.status.isSpecific || owner.typeParameters.isEmpty()
+            ) continue
+            val origin = owner.cjoDeclarationOrigin ?: continue
+            if (!origin.isTopLevel || Path.of(origin.packagePath).toAbsolutePath().normalize() !in paths) continue
+            val receiver = owner.extendedTypeRef.coneTypeOrNull ?: continue
+            if (receiver.containsErrorType()) continue
+            val target = receiver.fullyExpandedTypeUsingAbbreviation(session).toOwningClassLikeSymbol(session)?.cfir ?: continue
+            val owners = session.instantiationExtendOwners(target.instantiatedDirectExtends(receiver))
+            if (owners.none { it === owner }) continue
+            context(checkerContext, reporter) { CfirInheritanceDeepChecker.checkExtend(owner) }
         }
     }
 
