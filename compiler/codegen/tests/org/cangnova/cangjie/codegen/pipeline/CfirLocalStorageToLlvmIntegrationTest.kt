@@ -636,11 +636,11 @@ class CfirLocalStorageToLlvmIntegrationTest {
     @Test
     fun `rejects tuple pattern input type and arity mismatches`() {
         val twoElementTupleType = ConeTupleType(listOf(ConePrimitiveType.UNIT, ConePrimitiveType.INT32))
-        val oneElementTuplePattern = buildTuplePattern {
+        fun oneElementTuplePattern() = buildTuplePattern {
             elements += buildWildcardPattern {}
         }
         assertTuplePatternRejected(
-            pattern = oneElementTuplePattern,
+            pattern = oneElementTuplePattern(),
             initializer = buildTupleLiteral {
                 coneTypeOrNull = twoElementTupleType
                 elements += unitLiteral()
@@ -650,7 +650,7 @@ class CfirLocalStorageToLlvmIntegrationTest {
             sourceName = "wrongTupleArity",
         )
         assertTuplePatternRejected(
-            pattern = oneElementTuplePattern,
+            pattern = oneElementTuplePattern(),
             initializer = intLiteral(1),
             typeRef = resolvedIntType(),
             sourceName = "nonTupleInput",
