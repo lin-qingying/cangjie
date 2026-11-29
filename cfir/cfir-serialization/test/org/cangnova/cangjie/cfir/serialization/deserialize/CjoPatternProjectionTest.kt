@@ -34,7 +34,7 @@ class CjoPatternProjectionTest {
             val corePath = CjoConstants.packageNameToPath("std.core")
             val coreFile = directory.resolve(corePath)
             Files.createDirectories(coreFile.parent)
-            val coreResource = "cjo-sdk/windows_x86_64_cjnative/" + corePath.replace('\\', '/')
+            val coreResource = "cjo-sdk/windows_x86_64_cjnative/std/std.core.cjo"
             checkNotNull(javaClass.classLoader.getResourceAsStream(coreResource)).use { Files.copy(it, coreFile) }
             val manager = CjoManager(CjoSearchPath.forRoots(
                 builtinsRoots = listOf(directory.toFile()),

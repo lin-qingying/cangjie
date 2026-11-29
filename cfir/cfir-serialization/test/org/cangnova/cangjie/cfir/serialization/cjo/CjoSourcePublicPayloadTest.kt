@@ -636,17 +636,18 @@ class CjoSourcePublicPayloadTest {
                 val parameter = function.valueParameters.single()
                 if (kind == BadFunctionTarget.NON_FUNCTION_PARAMETER) assertEquals(ConePrimitiveType.INT64, parameter.returnTypeRef.coneType)
                 val message = "A function-valued SOURCE $spelling reference requires its completed callable declaration target"
+                fun semanticCause(error: IllegalStateException): Throwable =
+                    (error as? CjoDeclarationDeserializationException)?.cause ?: error
                 repeat(2) {
                     val graphError = assertFailsWith<IllegalStateException> { fixture.source.sourceGraphOf(function) }
-                    assertEquals(message, graphError.message)
+                    assertEquals(message, semanticCause(graphError).message)
                     assertSame(function, fixture.function("metadataRootF"))
                     assertSame(header, fixture.source.sourceHeaderOf(function))
                     assertSame(parameter, function.valueParameters.single())
                     assertSame(parameter, header.parameterLists.single().single())
                     assertNull(function.body)
                     val bodyError = assertFailsWith<IllegalStateException> { fixture.source.sourceBodyOf(function) }
-                    val bodyCause = (bodyError as? CjoDeclarationDeserializationException)?.cause ?: bodyError
-                    assertEquals(message, bodyCause.message)
+                    assertEquals(message, semanticCause(bodyError).message)
                     assertSame(header, fixture.source.sourceHeaderOf(function))
                     assertSame(function, fixture.function("metadataRootF"))
                     assertSame(parameter, function.valueParameters.single())
