@@ -17,6 +17,8 @@ import org.cangnova.cangjie.cfir.expressions.CfirLiteralKind
 import org.cangnova.cangjie.cfir.expressions.builder.*
 import org.cangnova.cangjie.cfir.expressions.impl.CfirExpressionStub
 import org.cangnova.cangjie.cfir.references.builder.buildResolvedNamedReference
+import org.cangnova.cangjie.cfir.resolve.providers.CfirCompletedSupertypeProduct
+import org.cangnova.cangjie.cfir.resolve.providers.CfirDirectSupertypeProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirLibrarySessionProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirEmptyExtendProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirExtendProvider
@@ -703,6 +705,7 @@ class CfirFakeOverrideGeneratorTest {
             declarations += plainConstructor
         }
         private val declarations = mutableListOf<CfirClassLikeSymbol<*>>(owner.symbol, enum.symbol, plain.symbol)
+        private val supertypeProducts = mutableMapOf<CfirClassLikeSymbol<*>, CfirCompletedSupertypeProduct>()
         init {
             session.register(CfirLazyDeclarationResolver::class, CfirDummyCompilerLazyDeclarationResolver)
             session.register(CfirCangJieScopeProvider::class, scopeProvider)
@@ -714,6 +717,16 @@ class CfirFakeOverrideGeneratorTest {
             val provider = DeclarationProvider(session, declarations)
             session.register(CfirSymbolProvider::class, provider)
             session.register(CfirProvider::class, CfirLibrarySessionProvider(provider))
+            declarations.forEach { symbol ->
+                check(symbol.cfir.superTypeRefs.isEmpty())
+                supertypeProducts[symbol] = CfirCompletedSupertypeProduct(symbol, emptyList(), emptyList(), emptyList(), false)
+            }
+            session.register(CfirDirectSupertypeProvider::class, object : CfirDirectSupertypeProvider {
+                override val modificationCount: Long get() = supertypeProducts.size.toLong()
+                override fun getCompletedSupertypeProduct(ownerSymbol: CfirClassLikeSymbol<*>) = supertypeProducts[ownerSymbol]
+                override fun getPublishedReferenceCycleState(ownerSymbol: CfirClassLikeSymbol<*>) = supertypeProducts[ownerSymbol]?.isInReferenceCycle
+                override fun getDirectSuperTypes(ownerClassId: ClassId): List<CfirResolvedTypeRef> = emptyList()
+            })
         }
         val scope = CfirClassSubstitutionScope(session, DeclaredScope(owner.declarations), receiver)
         private val enumScope = CfirClassSubstitutionScope(session, DeclaredScope(enum.declarations), enumReceiver)
@@ -908,7 +921,10 @@ class CfirFakeOverrideGeneratorTest {
                 expandedTypeRef = typeRef(if (generic) {
                     ConeClassLikeType(ownerSymbol.toLookupTag(), listOf(requireNotNull(parameter).symbol.constructType()))
                 } else ConeClassLikeType(plainSymbol.toLookupTag()))
-            }.also { declarations += it.symbol }
+            }.also {
+                declarations += it.symbol
+                supertypeProducts[it.symbol] = CfirCompletedSupertypeProduct(it.symbol, listOf(it.expandedTypeRef), emptyList(), emptyList(), false)
+            }
         }
 
         /** 库签名直接建树到 BODY_RESOLVE；自有 T 归各自 callable，与 class 的 T 是不同 symbol。 */
