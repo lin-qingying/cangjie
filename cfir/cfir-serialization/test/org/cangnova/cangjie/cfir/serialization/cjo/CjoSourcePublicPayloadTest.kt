@@ -6,6 +6,7 @@ import org.cangnova.cangjie.test.cjoFixtureModuleDataProvider
 import org.cangnova.cangjie.cfir.declarations.CfirPatternBindingVariable
 import org.cangnova.cangjie.cfir.declarations.CfirPatternVariable
 import org.cangnova.cangjie.cfir.patterns.bindingVariables
+import org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeclarationDeserializationException
 import PackageFormat.DeclKind
 import PackageFormat.ExprInfo
 import PackageFormat.ExprKind
@@ -357,7 +358,8 @@ class CjoSourcePublicPayloadTest {
                 val reference = assertIs<CfirSourceExpressionPayload.Reference>(record.payload)
                 assertEquals(CfirSourceReferenceRole.ORDINARY, reference.role)
                 assertEquals(Name.identifier(spelling), reference.name)
-                assertSame(target, assertIs<CfirSourceReferenceTarget.Declaration>(reference.target).declaration)
+                val owningTarget = (target as? CfirPatternBindingVariable)?.patternTreeOwner ?: target
+                assertSame(owningTarget, assertIs<CfirSourceReferenceTarget.Declaration>(reference.target).declaration)
                 assertIs<ConeFunctionType>(record.type)
                 assertSame(function, record.context)
                 assertSame(header, graph.functionHeaders.getValue(function))
@@ -458,7 +460,7 @@ class CjoSourcePublicPayloadTest {
                     val reference = assertIs<CfirSourceExpressionPayload.Reference>(record.payload)
                     assertEquals(CfirSourceReferenceRole.ORDINARY, reference.role)
                     assertEquals(Name.identifier(spelling), reference.name)
-                    assertSame(target, assertIs<CfirSourceReferenceTarget.Declaration>(reference.target).declaration)
+                    assertSame(target.patternTreeOwner, assertIs<CfirSourceReferenceTarget.Declaration>(reference.target).declaration)
                     assertSame(header.returnType, record.type)
                     assertSame(function, record.context)
                     assertSame(header, graph.functionHeaders.getValue(function))
@@ -489,7 +491,7 @@ class CjoSourcePublicPayloadTest {
                     assertSame(parameter, function.valueParameters.single())
                     assertSame(parameter, header.parameterLists.single().single())
                     assertSame(parameterTypeRef, parameter.returnTypeRef)
-                    assertSame(target, fixture.declaration(2))
+                    assertSame(target.patternTreeOwner, fixture.declaration(2))
                     assertSame(valueTypeRef, target.returnTypeRef)
                     assertSame(valueType, target.returnTypeRef.coneType)
                     assertSame(identity, assertCompletedGenericFunctionAlias(fixture, 7, 8))
@@ -589,7 +591,7 @@ class CjoSourcePublicPayloadTest {
                     assertSame(parameter, function.valueParameters.single())
                     assertSame(parameter, header.parameterLists.single().single())
                     assertSame(parameterTypeRef, parameter.returnTypeRef)
-                    assertSame(target, fixture.declaration(2))
+                    assertSame(target.patternTreeOwner, fixture.declaration(2))
                     assertSame(valueTypeRef, target.returnTypeRef)
                     assertSame(valueType, target.returnTypeRef.coneType)
                     assertSame(identity, assertCompletedGenericFunctionAlias(fixture, 7, 8))
@@ -642,7 +644,8 @@ class CjoSourcePublicPayloadTest {
                     assertSame(parameter, header.parameterLists.single().single())
                     assertNull(function.body)
                     val bodyError = assertFailsWith<IllegalStateException> { fixture.source.sourceBodyOf(function) }
-                    assertEquals(message, bodyError.message)
+                    val bodyCause = (bodyError as? CjoDeclarationDeserializationException)?.cause ?: bodyError
+                    assertEquals(message, bodyCause.message)
                     assertSame(header, fixture.source.sourceHeaderOf(function))
                     assertSame(function, fixture.function("metadataRootF"))
                     assertSame(parameter, function.valueParameters.single())

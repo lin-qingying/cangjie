@@ -3,7 +3,6 @@
 package org.cangnova.cangjie.cfir.serialization.cjo
 
 import org.cangnova.cangjie.test.cjoFixtureModuleDataProvider
-import org.cangnova.cangjie.cfir.declarations.CfirPatternBindingVariable
 import org.cangnova.cangjie.cfir.declarations.CfirPatternVariable
 import org.cangnova.cangjie.cfir.patterns.bindingVariables
 import PackageFormat.DeclKind
@@ -240,9 +239,9 @@ class CjoSourceReferenceFormsTest {
         val graph = fixture.graph(function)
         val reference = assertIs<CfirSourceExpressionPayload.Reference>(
             graph.expressions.values.single { it.payload is CfirSourceExpressionPayload.Reference }.payload)
-        val hidden = assertIs<CfirPatternBindingVariable>(assertIs<CfirSourceReferenceTarget.Declaration>(reference.target).declaration)
-        val hiddenRoot = assertIs<CfirPatternVariable>(hidden.patternTreeOwner)
-        assertSame(hidden, hiddenRoot.pattern.bindingVariables().single())
+        val hiddenRoot = assertIs<CfirPatternVariable>(assertIs<CfirSourceReferenceTarget.Declaration>(reference.target).declaration)
+        val hidden = hiddenRoot.pattern.bindingVariables().single()
+        assertSame(hiddenRoot, hidden.patternTreeOwner)
         val origin = assertNotNull(hidden.cjoDeclarationOrigin)
         assertEquals(root.resolve("r38.borrowed.cjo").toAbsolutePath().normalize().toString(), origin.packagePath)
         assertEquals(0, origin.declarationIndex)
@@ -251,8 +250,8 @@ class CjoSourceReferenceFormsTest {
         val prepared = org.cangnova.cangjie.cfir.resolve.providers.CfirExportAnalysisInputPreparation.prepare(
             emptyList(), emptyList(), ::r38PhysicalMembers, canonicalSources = listOf(graph))
         guard.observeOwners(prepared.declarations)
-        assertTrue(prepared.declarations.any { it === hidden })
-        guard.assertHeaderReady(hidden)
+        assertTrue(prepared.declarations.any { it === hiddenRoot })
+        guard.assertHeaderReady(hiddenRoot)
         val input = guard.readOnly {
             org.cangnova.cangjie.cfir.resolve.providers.CfirExportAnalysis.analyze(
                 emptyList(), emptyList(), ::r38PhysicalMembers, canonicalSources = listOf(graph), preparedInput = prepared)
@@ -260,13 +259,15 @@ class CjoSourceReferenceFormsTest {
         guard.readOnly {
             assertNull(hidden.initializer)
             kotlin.test.assertFalse(input.hasCanonicalSourceOf(hidden))
+            kotlin.test.assertFalse(input.hasCanonicalSourceOf(hiddenRoot))
             assertSame(graph, input.canonicalSourceGraphOf(function))
-            assertSame(hidden, assertIs<CfirSourceReferenceTarget.Declaration>(reference.target).declaration)
+            assertSame(hiddenRoot, assertIs<CfirSourceReferenceTarget.Declaration>(reference.target).declaration)
             input.validateSourceUnchanged()
         }
         assertNotNull(fixture.provider.sourceInitializerOf(hidden))
         // 已加载的 borrowed 初值仍不属于此 Analysis 的 SOURCE 内容拥有域。
         kotlin.test.assertFailsWith<IllegalStateException> { input.initializerOf(hidden) }
+        kotlin.test.assertFailsWith<IllegalStateException> { input.initializerOf(hiddenRoot) }
         guard.readOnly { kotlin.test.assertFailsWith<IllegalStateException> { input.validateSourceUnchanged() } }
     }
 

@@ -185,7 +185,11 @@ class CjoUnifiedSourceEncoderTest : CjParsingTestCase("", "cj", CangJieFileType.
         val graph = consumed.graph()
         val rebound = assertIs<CfirSourceReferenceTarget.Declaration>(assertIs<CfirSourceExpressionPayload.Reference>(
             graph.expression(graph.initializers.getValue(consumed.variable("view"))).payload).target).declaration
-        assertSame(rebound, consumed.provider.getTopLevelCallableSymbols(FqName("borrowedlibrary"), Name.identifier("answer")).single().cfir)
+        val reboundBinding = assertIs<CfirPatternBindingVariable>(
+            consumed.provider.getTopLevelCallableSymbols(FqName("borrowedlibrary"), Name.identifier("answer")).single().cfir,
+        )
+        assertSame(reboundBinding.patternTreeOwner, rebound)
+        assertSame(reboundBinding, assertIs<CfirPatternVariable>(rebound).pattern.bindingVariables().single())
         assertTrue(rebound.exportFacts.isImported)
         assertEquals(imported.path.toString(), kotlin.test.assertNotNull(rebound.cjoDeclarationOrigin).packagePath)
         assertFalse(graph.initializers.containsKey(rebound))
