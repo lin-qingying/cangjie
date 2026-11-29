@@ -58,6 +58,24 @@ CJO 扩展入口继续保留 `CjoConstInitializerAstTest` 的 3 个冷 Lambda �
 
 `8abb77a07` 保留 CJO 符号、真实 initializer、参数、操作数、类型与签名模式的断言，按真实 `CallExpr`、`UnaryExpr`、`BinaryExpr` 和 `ArrayExpr` 验证普通 AST。SDK 两个构造调用原位使用 `SUPER` 标志，数组和原生循环继续消费原有保存形状。独立套件覆盖这些 7/7，完整 `CjoConstInitializerAstTest` 18/21，三个剩余失败均在冷 Lambda 参数拥有入口。证据 `resume-fb9c47ae5-cjo-native-shapes-evidence.tar.gz`，SHA-256 `9ce5b461429fb41f8e57cddd2468367fa3a0e31b788afe5e5ba9b450e53f2223`。R41 Core 与其原定义输入实施入口继续开放。
 
+### 冷 Lambda、常量回滚及全量发现的后续复验
+
+冻结的 Linux 全量 `fb9c47ae557b8811e2dd1bd7640a5a0fcbe3db28` 先结束 CJO 模块，577 项中 559 通过、12 失败、6 跳过。12 个失败包括后来已独立通过的 7 项原生 AST、3 项冷 Lambda、1 项常量事务回滚和 R41 Core 定义输入。`main@200142275` 的同 SDK XML 覆盖了前 10 项且均通过，常量回滚和 R41 对照分别来自 CJMP 自身夹具和历史窗口。冻结全量的其它模块尚在执行。
+
+| 实际改动提交 | 定向复验 | 日志归档及 SHA-256 |
+| --- | --- | --- |
+| `30878b10d` | `CjoConstInitializerAstTest` 21/21，覆盖参数先读、字段先读和普通 FullId 引用先读。损坏正文仍可读其实际签名，FULL 拒绝自环并保留最初故障。 | `resume-0ee976508-cold-lambda-evidence.tar.gz` `d27d8440032c66a6499ad172d834030d126312c13a26941715610a94415a7cbf` |
+| `17f37ac70` | CJO 初始化与 typed 常量 42/42。非法常量仅保留它自己的失败，后续可重新绑定一并回滚的有效依赖。另有 FullId、SOURCE 内容请求和限定 definition snapshot 120/120。 | `resume-30878b10d-constant-rollback-evidence.tar.gz` `182f35ff385879c3a32f7fb2f227bccace2a81c7994f5275c895750193f69613` |
+| `f4a80741a` | resolve 三个测试类 32/32，覆盖原有的 11 项失败。真实文件先运行 IMPORTS，保留未推进声明、foreign owner 拒绝和 SUPER_TYPES 发布合同。 | `resume-30878b10d-resolve-steps-evidence.tar.gz` `bb2eaf780bd07d635c13dd44728e54a75af91aa32e0b73b7db1181e306357dff` |
+| `92dba4eae` | providers 原 fake override 类 14/14，包含两个使用真实已发布 alias RHS 的原构造器用例。 | `resume-30878b10d-override-providers-evidence.tar.gz` `b665f80b3450bf0e56970df3e854dc6df86ccc0773ab16464f6fad97f3f22555` |
+| `cfd52346f` | 诊断锚点现有守卫 3/3，LL 的空白编辑、注释编辑和歧义诊断源迁移另 3/3。 | `resume-0ee976508-diagnostic-anchor-evidence.tar.gz` `ec4484cd2ce9fb96a27c7de89fb3fce5a543a4971aff74bde226a0738f5d85a3` |
+| `a88a2757b` | owned graph copy 28/28，所有原 ForIn 保存种类及无 guard 用例都有自己拥有的 pattern，仍逐项检查复制后的绑定、guard、真实 body 和共享引用。 | `resume-30878b10d-forin-evidence.tar.gz` `87b6d38d24bce0da5290c323ffda3a9a1679c4b8d35dbead8b77664b3408a549` |
+| `5ec936f52` | `std.objectpool` 索引、golden 2/2。真实保存 `t5` 引用 `std.collection.concurrent.ConcurrentLinkedQueue`，窄夹具补齐其实际传递依赖，原二进制、分类器及 golden 预期保留。 | `objectpool-stub-imports-evidence.tar.gz` `332b01518d4f0418576f10cf0f8298b1939139cd5513bca28a90d73bf6bf9433` |
+
+以上是 Temurin 21.0.13+9 的独立 Kotlin/JUnit 窗口，各行编译该次修订并使用 `fb9c47ae5` 的实际 Gradle 运行依赖。日志、完整提交与补丁在 `/workspace/work/cjmp-pr17/validation/`。后续的 GitHub、Linux 整仓结果以各自实际受测 SHA 单列。`fb9c47ae5` 的旧 [GitHub SDK 1.1.0 窗口](https://github.com/lin-qingying/cangjie/actions/runs/46263781210) 已取消，同 SHA 的本地全量继续。`0ee976508` 的 [单 SDK 窗口](https://github.com/lin-qingying/cangjie/actions/runs/46264866914) 已进入选定 SDK 集成测试。冷 Lambda 提交已推至 Draft 分支并触发 [SDK 矩阵](https://github.com/lin-qingying/cangjie/actions/runs/46266226178)。该检查点的提交标题检查已通过，changed-file ktlint 在旧窗口及此窗口均失败。
+
+冷读从真实参数列表反查 owning 槽，只重放实际选中的祖先路径。独立的保存正文仍由普通 FULL 入口提交，限定 snapshot 和 scoped FullId 各自的选择边界保持。R41 `stdCoreProducerInjectsProviderBuiltinsAsPackageRoots` 仍在原 `metadata.imports.isEmpty()` 上失败，[Core 定义实施入口](cjmp-pr17-core-definition-entry.md) 记录真实来源及逐 use 授权。原 70 项、P0–P10 和 SOURCE 清单保留原验收条件。
+
 ## 2026-11-29 最新远端接续与受测窗口
 
 推送前发现远端已从 `d5274db43` 推进到 `9e6f5de65837f67a9a9645ce48e07bf7437185c1`，拒绝非快进覆盖。随后以合并提交 `e9435f07550793282cefd55f049a72c308cfd1ca` 保留本地 `8823042e5` 与该远端全部历史，4处冲突通过apply_patch处理；两侧交接记录都保留。接续候选 `04e1ef1fd3e84778429de4a057e610762c8415fc` 已快进推送，核实PR head和远端一致、仍为Draft。
