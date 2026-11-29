@@ -139,14 +139,67 @@ class IntegerDivisionIntegrationTest {
         }
     }
 
+    @ParameterizedTest(name = "{0} {1}")
+    @MethodSource("relationalCases")
+    fun `generic integer comparisons preserve CHIR operand signedness`(
+        primitive: ChirPrimitiveType,
+        operator: String,
+        predicate: String,
+    ) {
+        val ir = generateArithmetic(primitive, operator, ChirPrimitiveType.BOOL)
+        assertTrue(ir.contains("%expr_result = icmp $predicate i8 %left, %right"), ir)
+    }
+
+    @Test
+    fun `LLVM compares unsigned high bit values before and after optimization`() {
+        val llvmDir = System.getenv("LLVM_DIR").orEmpty()
+        assumeTrue(llvmDir.isNotBlank(), "set LLVM_DIR to run LLVM execution regressions")
+        val opt = Path.of(llvmDir, "bin", "opt")
+        val lli = Path.of(llvmDir, "bin", "lli")
+        assertTrue(Files.isExecutable(opt) && Files.isExecutable(lli), "LLVM_DIR must contain opt and lli")
+        val directory = Files.createTempDirectory("cangjie-unsigned-comparison-")
+        val source = directory.resolve("input.ll")
+        val optimized = directory.resolve("optimized.ll")
+        try {
+            for ((operator, highBitResult, equalResult) in comparisonResults) {
+                val ir = generateArithmetic(ChirPrimitiveType.UINT8, operator, ChirPrimitiveType.BOOL)
+                Files.writeString(source, ir + "\n" + """
+                    define i32 @main() {
+                    entry:
+                      %ordering = call i1 @arithmetic(i8 255, i8 1)
+                      %equal = call i1 @arithmetic(i8 255, i8 255)
+                      %ordering_ok = icmp eq i1 %ordering, $highBitResult
+                      %equal_ok = icmp eq i1 %equal, $equalResult
+                      %correct = and i1 %ordering_ok, %equal_ok
+                      %status = select i1 %correct, i32 0, i32 1
+                      ret i32 %status
+                    }
+                """.trimIndent())
+                runTool(opt, "-passes=default<O2>", "-S", source.toString(), "-o", optimized.toString())
+                listOf(source, optimized).forEach { input ->
+                    runTool(lli, input.toString(), detail = "UInt8 comparison $operator (${input.fileName})\n$ir")
+                }
+            }
+        } finally {
+            Files.deleteIfExists(source)
+            Files.deleteIfExists(optimized)
+            Files.deleteIfExists(directory)
+        }
+    }
+
     private fun runTool(tool: Path, vararg arguments: String, detail: String = "") {
         val process = ProcessBuilder(listOf(tool.toString()) + arguments).redirectErrorStream(true).start()
         val output = process.inputStream.bufferedReader().readText()
         assertEquals(0, process.waitFor(), "$tool ${arguments.joinToString(" ")}\n$detail\n$output")
     }
 
-    private fun generateArithmetic(primitive: ChirPrimitiveType, operator: String): String {
+    private fun generateArithmetic(
+        primitive: ChirPrimitiveType,
+        operator: String,
+        resultPrimitive: ChirPrimitiveType = primitive,
+    ): String {
         val type = ChirResolvedTypeRef(primitive)
+        val resultType = ChirResolvedTypeRef(resultPrimitive)
         val parameters = listOf("left", "right").map { name ->
             DefaultChirVariableDeclaration(
                 semanticId = ChirSemanticId("arg:$name"),
@@ -160,12 +213,12 @@ class IntegerDivisionIntegrationTest {
             operator = operator,
             left = ChirParameterValue(parameters[0].semanticId, type, "left", ChirSemanticId("fn:arithmetic")),
             right = ChirParameterValue(parameters[1].semanticId, type, "right", ChirSemanticId("fn:arithmetic")),
-            resultType = type,
+            resultType = resultType,
         )
         val function = DefaultChirFunctionDeclaration(
             semanticId = ChirSemanticId("fn:arithmetic"),
             name = "arithmetic",
-            returnType = type,
+            returnType = resultType,
             parameters = parameters,
             blocks = listOf(
                 ChirBlock(
@@ -174,7 +227,7 @@ class IntegerDivisionIntegrationTest {
                     expressions = listOf(expression),
                     terminator = ChirReturnTerminator(
                         semanticId = ChirSemanticId("term:return"),
-                        returnValue = ChirLocalValue(expression.semanticId, type, "expr_result"),
+                        returnValue = ChirLocalValue(expression.semanticId, resultType, "expr_result"),
                     ),
                 ),
             ),
@@ -210,6 +263,23 @@ class IntegerDivisionIntegrationTest {
             Triple(ChirPrimitiveType.INT_NATIVE, 64, false),
         )
         private val operators = listOf("/" to true, "div" to true, "%" to false, "rem" to false)
+
+        private val comparisonResults = listOf(
+            Triple("<", false, false),
+            Triple("<=", false, true),
+            Triple(">", true, false),
+            Triple(">=", true, true),
+        )
+
+        @JvmStatic
+        fun relationalCases(): List<Arguments> {
+            val canonical = listOf("lt", "le", "gt", "ge")
+            return listOf(ChirPrimitiveType.UINT8 to "u", ChirPrimitiveType.INT8 to "s").flatMap { (primitive, prefix) ->
+                canonical.zip(comparisonResults).flatMap { (predicate, operation) ->
+                    listOf(Arguments.of(primitive, operation.first, prefix + predicate), Arguments.of(primitive, predicate, prefix + predicate))
+                }
+            }
+        }
 
         @JvmStatic
         fun integerCases(): List<Arguments> = integerTypes.flatMap { (primitive, width, unsigned) ->

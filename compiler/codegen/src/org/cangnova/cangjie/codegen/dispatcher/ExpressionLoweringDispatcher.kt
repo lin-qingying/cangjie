@@ -137,10 +137,26 @@ class ExpressionLoweringDispatcher {
             ChirBinaryOperator.UNSIGNED_SHIFT_RIGHT -> "lshr"
             ChirBinaryOperator.EQUAL -> if (isFloatType(leftType)) "fcmp oeq" else "icmp eq"
             ChirBinaryOperator.NOT_EQUAL -> if (isFloatType(leftType)) "fcmp one" else "icmp ne"
-            ChirBinaryOperator.SIGNED_LESS -> if (isFloatType(leftType)) "fcmp olt" else "icmp slt"
-            ChirBinaryOperator.SIGNED_LESS_OR_EQUAL -> if (isFloatType(leftType)) "fcmp ole" else "icmp sle"
-            ChirBinaryOperator.SIGNED_GREATER -> if (isFloatType(leftType)) "fcmp ogt" else "icmp sgt"
-            ChirBinaryOperator.SIGNED_GREATER_OR_EQUAL -> if (isFloatType(leftType)) "fcmp oge" else "icmp sge"
+            ChirBinaryOperator.SIGNED_LESS -> when {
+                isFloatType(leftType) -> "fcmp olt"
+                isUnsignedIntegerType(expression.left.type) -> "icmp ult"
+                else -> "icmp slt"
+            }
+            ChirBinaryOperator.SIGNED_LESS_OR_EQUAL -> when {
+                isFloatType(leftType) -> "fcmp ole"
+                isUnsignedIntegerType(expression.left.type) -> "icmp ule"
+                else -> "icmp sle"
+            }
+            ChirBinaryOperator.SIGNED_GREATER -> when {
+                isFloatType(leftType) -> "fcmp ogt"
+                isUnsignedIntegerType(expression.left.type) -> "icmp ugt"
+                else -> "icmp sgt"
+            }
+            ChirBinaryOperator.SIGNED_GREATER_OR_EQUAL -> when {
+                isFloatType(leftType) -> "fcmp oge"
+                isUnsignedIntegerType(expression.left.type) -> "icmp uge"
+                else -> "icmp sge"
+            }
             ChirBinaryOperator.UNSIGNED_LESS -> "icmp ult"
             ChirBinaryOperator.UNSIGNED_LESS_OR_EQUAL -> "icmp ule"
             ChirBinaryOperator.UNSIGNED_GREATER -> "icmp ugt"
