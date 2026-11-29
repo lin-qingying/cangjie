@@ -361,6 +361,8 @@ class SemanticWhitespaceAwarePsiBuilderImpl(
     private fun recordCurrentTokenEndOffset() {
         val type = super.getTokenType() ?: return
         val tokenText = super.getTokenText() ?: return
+        // The lexer emits this recovery marker before re-lexing the actual newline.
+        if (type == CjTokens.DANGLING_NEWLINE && tokenText.isEmpty()) return
         val start = super.getCurrentOffset()
         val end = start + tokenText.length
         macroParsingJournal.captureSourceToken(start, end, type)
