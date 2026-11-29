@@ -2,7 +2,9 @@ package org.cangnova.cangjie.cfir.session
 
 import org.cangnova.cangjie.cfir.symbols.constructType
 import org.cangnova.cangjie.cfir.common.moduleData
+import org.cangnova.cangjie.cfir.declarations.cjoDeclarationOrigin
 import org.cangnova.cangjie.cfir.resolve.toSymbol
+import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
 import org.cangnova.cangjie.cfir.resolve.providers.dependenciesSymbolProvider
 import org.cangnova.cangjie.type.TypeCheckerState
 import org.cangnova.cangjie.type.AbstractTypeRefiner
@@ -85,6 +87,15 @@ private class CfirCjmpExtendTypeContext(
             !common.status.isCommon || common.moduleData !in session.moduleData.allRefinementDependencies ||
             session.dependenciesSymbolProvider.getClassLikeSymbolsByClassId(common.symbol.classId).none { it === common.symbol }
         ) return false
+        val commonIsPhysicalRoot = if (common.origin.fromSource) {
+            common.moduleData.session.cfirProvider.getCfirClassifierContainerFileIfAny(common.symbol)
+                ?.declarations?.any { it === common } == true
+        } else {
+            common.cjoDeclarationOrigin?.isTopLevel == true
+        }
+        if (!commonIsPhysicalRoot) return false
+        val specificFile = session.cfirProvider.getCfirClassifierContainerFileIfAny(specific.symbol) ?: return false
+        if (specificFile.declarations.none { it === specific }) return false
         val relation = session.cjmpFamilyAggregate.structureFor(specific).classifierRelationFor(common.symbol, session)
         return relation?.specific === specific.symbol
     }
