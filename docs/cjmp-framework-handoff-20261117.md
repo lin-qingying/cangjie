@@ -30,6 +30,9 @@ CJO 扩展余额继续从完整 575 项窗口里的逐 key 对照推进。普通
 
 9 个失败中有 6 个 Common/Specific extend 配对、未匹配重载或候选诊断用例，2 个 Common 非 const 保存槽用例，1 个普通泛型库对未引用私有成员的旧 CJO 期望。main 原始同 SDK XML 覆盖了最后一例并通过，另外 8 例不在该 main 窗口中。Common 静态调用初始化、tuple 的 Common 引用初值仍按原实施入口继续判定。SDK 1.1.0 原有私有样本的确只保留有界 extend，不写入未引用的私有 `f`。公开成员对照两次库构建均成功，界限未满足时消费成功，界限满足时消费报告一次歧义并保留两个候选位置 15:17 和 19:17。公开对照的样本、原日志和退出状态归档 `resume-native-exported-generic-extend-evidence.tar.gz`，SHA-256 为 `2079f5147f14e4b241411860db7574f604a14333561f5f4a20fd8db8078d57bf`。
 
+
+静态调用和 tuple 的原源文本均保留。SDK 1.1.0 的静态调用对照中，两阶段 CJO 的 `computed` 初始化槽均为 0，正式 CJO+CHIR 产物经独立消费端运行输出 19，只修改 specific 实现后的对照输出 20。归档 `resume-native-static-initializer-evidence.tar.gz`，SHA-256 `d76471349de1354762f95038fa59a172bff701a08e5683ca0b4ac033b853eb5b`。tuple 对照的 Common 与当前 `specific` 关键字产物分别保留实际三个包级 `VarDecl`，两端 `copied` 的初始化槽均为 0。稳定版 SDK 拒绝旧 alpha.66 的 `platform` 拼写，原 Kotlin alpha.66 两 parser 用例继续使用此原文并检查配对、每个实际绑定及正式加载。此差异控制归档 `resume-native-tuple-evidence.tar.gz`，SHA-256 `4d53356a12f50f9a858768c66afd068035d0b57f8f139db61acc8c4b3752ef13`。
+
 ## 2026-11-29 最新远端接续与受测窗口
 
 推送前发现远端已从 `d5274db43` 推进到 `9e6f5de65837f67a9a9645ce48e07bf7437185c1`，拒绝非快进覆盖。随后以合并提交 `e9435f07550793282cefd55f049a72c308cfd1ca` 保留本地 `8823042e5` 与该远端全部历史，4处冲突通过apply_patch处理；两侧交接记录都保留。接续候选 `04e1ef1fd3e84778429de4a057e610762c8415fc` 已快进推送，核实PR head和远端一致、仍为Draft。
