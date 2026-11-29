@@ -1,5 +1,26 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## Draft PR #17 云端接续（2026-11-29）
+
+从远端 `d5274db431f724532ccfe17da652a74a467a7655` 接续。共同基线 `6b6573fd9`，已合入的 `origin/main@200142275d824efcb4d24f5f835e0376b0a357ad` 与当日远端一致。原合并提交 `6e1c96579` 的 332 个 Git 冲突全部解决。
+
+| 项目 | 实际证据与状态 |
+| --- | --- |
+| CJO metadata 暖请求 | Linux `d5274db43` 的 60 项全部通过 |
+| 宏诊断 | `d5274db43` 的原 Source 单例 0/1，239.953 秒。修复后已用实际编译类验证原错误 carrier 和诊断对象完整保留。原 Source 与 decompiled 诊断及逐元素一致性在候选复验 |
+| 普通短路 DFA | `d5274db43` 的新增测试 0/1。构造测试函数时缺 `isLocal`，原断言尚未执行。已补齐 `isLocal` 和 `isMut`，待候选复验 |
+| let-pattern 条件 | 普通解析和已解析 SOURCE 重放经过同一谓词 CFG 出口。谓词结果依赖真实 initializer 完成。匹配成功路径的绑定初始化与原 SOURCE 未完成义务仍待后续验证 |
+| CJO 快照与来源 | 恢复只读字节，按发布的 FlatBuffer 根视图验证实际 pool。静态内容相同的外部副本不能取得快照授权。隔离 JUnit 的 50 项初次复验 46 通过，暖 rollback/retry 的夹具改正后单独 1/1。三个 ConstInitializerAst 失败在旧输入复现同类异常，完整 CJO 待候选复验 |
+| 主分支回归 | 上次 `full-r1@02321179` 已有失败终态，`c5facd2b4` 的 CI 全量曾在诊断时取消。新提交的完整回归和旧失败重对照仍待完成 |
+
+精确 baseline `d5274db43` 执行 62 项，60 通过、2 失败、0 跳过。Ubuntu 22.04.5、Temurin 21.0.13+9、Gradle 9.4.0、LLVM 14、仓颉 SDK 1.1.0 cjnative。Core 输入 SHA-256 为 `b1d655e54e4dd27b88ffc3cd62394c36ea7afd222916b73227efa74e4503d452`。云端保留原始 Gradle stdout、环境、原 XML、线程栈和逐项概要。归档为 `/workspace/work/cjmp-pr17/validation/resume-d5274db-baseline-evidence.tar.gz`，SHA-256 `9e43775a7f2929809d35f9b1cc2753aa11b49948ae7dc2b8b0823adeab9a3069`。中间 `62136c62e` 窗口发现旧数组 authority 无法验证只读缓冲区后主动停止，目录保留原日志。Linux 正式复验工作树冻结在 `8412c97b2d31d0a31a9b8d56cc8f9f1e48f84d5e`，原窗口记录写入 `/workspace/work/cjmp-pr17/validation/resume-8412c97b2-focused/`。
+
+宏异常来自整数字面量近似对同一个错误类型执行两次 getter 并误判变化，随后调用只读 setter。按一次稳定观测比较，保留原始 macro fixture、展开守卫和一致性检查。Main 的相同 fixture 在无原生宿主的 Analysis 路径通过。CJO 原 8 个破坏性 wire 操作改为装载前构建损坏输入。同一预热上下文中的默认值失败、回滚和重试使用显式可编辑内存输入，文件夹具仍检查真实声明来源路径和索引。
+
+FullId 对照确认旧 Main 的正式 resolver 已拒绝有 exportId 时使用声明名作为跨包 key。头部测试复原两个有效入口的期望，官方 exportId 留在 canonical FullId，普通 classifier 名查找保留 `MyByte`。已有无 exportId 普通声明回退和 Generic 精确身份检查继续保留。冷 Lambda 参数仍需连接由实际拥有槽证明的 F header，保持 SIGNATURE_ONLY 不读取目标 BODY，FULL 的损坏 BODY 保留事务失败和重试状态。
+
+R41 Core 定义输入的已知失败、R42-c 的 provider fixture 历史比较，以及原 70 项/P0–P10 余额继续按本交接和下方计划入口推进。保持 Draft，最终合入由用户确认。
+
 ## Draft PR #17 本地接续（2026-11-28）
 
 ### 2026-11-29 候选 CI 诊断取消、性能复现与下一窗口
