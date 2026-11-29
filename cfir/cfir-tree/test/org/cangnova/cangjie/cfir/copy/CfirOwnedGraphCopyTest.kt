@@ -339,6 +339,11 @@ class CfirOwnedGraphCopyTest {
     /** Native ForIn 拥有 iterable/guard/P/body；非 DIRECT iterable 是真实 lowered Block，不补 raw variable/condition。 */
     @Test
     fun savedForInCopiesPatternGuardAndNonEmptyBodyWithoutRawLoopRoles() {
+        CfirSourceForInKind.entries.forEach { assertSavedForInCopy(it, guarded = true) }
+        assertSavedForInCopy(CfirSourceForInKind.DIRECT, guarded = false)
+    }
+
+    private fun assertSavedForInCopy(kind: CfirSourceForInKind, guarded: Boolean) {
         val elementType = ConePrimitiveType(PrimitiveTypeKind.INT64)
         val boolType = ConePrimitiveType(PrimitiveTypeKind.BOOLEAN)
         val unitType = ConePrimitiveType(PrimitiveTypeKind.UNIT)
@@ -379,23 +384,22 @@ class CfirOwnedGraphCopyTest {
             arguments += argument; callKind = CfirSourceCallKind.DECLARED; hasSideEffect = true
         }
         val body = buildBlock { source = source("iteration-body"); coneTypeOrNull = unitType; statements += bodyCall }
-        fun loop(kind: CfirSourceForInKind, savedGuard: CfirExpression?) = buildForInExpression {
+        val loop = buildForInExpression {
             source = source("for-$kind"); coneTypeOrNull = unitType
             this.iterable = if (kind == CfirSourceForInKind.DIRECT) iterable else loweredIterable
-            this.patternGuard = savedGuard; this.pattern = pattern; this.body = body; iterationKind = kind
+            this.patternGuard = guard.takeIf { guarded }; this.pattern = pattern; this.body = body; iterationKind = kind
         }
-        val loops = CfirSourceForInKind.entries.map { loop(it, guard) }
-        val unguarded = loop(CfirSourceForInKind.DIRECT, null)
-        val loopOnly = deepCopyOwnedGraphs(listOf(loops.last()), typeRemapper, attributes)
-        assertSame(loopOnly.getCopied(pattern), loopOnly.getCopied(loops.last()).pattern)
-        assertSame(loopOnly.getCopied(body), loopOnly.getCopied(loops.last()).body)
-        assertSame(loopOnly.getCopied(guard), loopOnly.getCopied(loops.last()).patternGuard)
-        assertSame(loopOnly.getCopied(loweredIterable), loopOnly.getCopied(loops.last()).iterable)
+        val loopOnly = deepCopyOwnedGraphs(listOf(loop), typeRemapper, attributes)
+        assertSame(loopOnly.getCopied(pattern), loopOnly.getCopied(loop).pattern)
+        assertSame(loopOnly.getCopied(body), loopOnly.getCopied(loop).body)
+        if (guarded) assertSame(loopOnly.getCopied(guard), loopOnly.getCopied(loop).patternGuard)
+        else assertNull(loopOnly.getCopied(loop).patternGuard)
+        assertSame(loopOnly.getCopied(loop.iterable), loopOnly.getCopied(loop).iterable)
         assertSame(loopOnly.getCopied(binding), loopOnly.getCopied(pattern).bindingVariable)
         assertSame(loopOnly.getCopied(binding).symbol,
             (loopOnly.getCopied(access).calleeReference as org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference).resolvedSymbol)
         assertSame(loopOnly.getCopied(bindingType), loopOnly.getCopied(binding).returnTypeRef)
-        val roots = listOf(guard, body, bindingType) + loops + listOf(unguarded, iterable, pattern, access, binding)
+        val roots = listOf(guard, body, bindingType, loop, iterable, loweredIterable, pattern, access, binding)
         val result = deepCopyOwnedGraphs(roots, typeRemapper, attributes)
         roots.forEachIndexed { index, original -> assertSame(result.getCopied(original), result.roots[index]) }
         val copiedBody = assertCopiedExpression(body, result, unitType)
@@ -406,19 +410,13 @@ class CfirOwnedGraphCopyTest {
         val copiedPattern = result.getCopied(pattern)
         val copiedBinding = result.getCopied(binding)
         val copiedBindingType = result.getCopied(bindingType)
-        loops.forEach { original ->
-            val copied = assertCopiedExpression(original, result, unitType)
-            assertFalse(CfirLoopExpression::class.java.isInstance(copied))
-            assertEquals(original.iterationKind, copied.iterationKind)
-            assertSame(if (original.iterationKind == CfirSourceForInKind.DIRECT) copiedIterable else copiedLoweredIterable, copied.iterable)
-            assertSame(copiedGuard, copied.patternGuard)
-            assertSame(copiedPattern, copied.pattern)
-            assertSame(copiedBody, copied.body)
-        }
-        assertCopiedExpression(unguarded, result, unitType)
-        assertNull(result.getCopied(unguarded).patternGuard)
-        assertSame(copiedPattern, result.getCopied(unguarded).pattern)
-        assertSame(copiedBody, result.getCopied(unguarded).body)
+        val copied = assertCopiedExpression(loop, result, unitType)
+        assertFalse(CfirLoopExpression::class.java.isInstance(copied))
+        assertEquals(kind, copied.iterationKind)
+        assertSame(if (kind == CfirSourceForInKind.DIRECT) copiedIterable else copiedLoweredIterable, copied.iterable)
+        assertSame(copiedGuard.takeIf { guarded }, copied.patternGuard)
+        assertSame(copiedPattern, copied.pattern)
+        assertSame(copiedBody, copied.body)
         assertNotSame(pattern, copiedPattern)
         assertEquals(pattern::class, copiedPattern::class)
         assertSame(pattern.source, copiedPattern.source)
@@ -443,10 +441,10 @@ class CfirOwnedGraphCopyTest {
         assertNotSame(loweredIterable.statements, copiedLoweredIterable.statements)
         copiedBody.replaceStatements(listOf(copiedAccess))
         assertSame(bodyCall, body.statements.single())
-        assertSame(copiedAccess, result.getCopied(loops.first()).body.statements.single())
+        assertSame(copiedAccess, copied.body.statements.single())
         assertSame(binding.symbol, (access.calleeReference as org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference).resolvedSymbol)
         assertSame(bindingType, pattern.semanticTypeRef)
-        assertNull(unguarded.patternGuard)
+        assertSame(guard.takeIf { guarded }, loop.patternGuard)
     }
 
     /** 原生 Jump 借用 For；只复制裸 jump 时保留域外目标，复制 For 时共用新目标。 */
