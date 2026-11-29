@@ -34,8 +34,18 @@ meta = {'sha': sha, 'command': command, 'start': datetime.datetime.now(datetime.
 (out / 'inputs-before.json').write_text(json.dumps(inputs, indent=2), encoding='utf-8')
 (out / 'environment.json').write_text(json.dumps(meta, indent=2), encoding='utf-8')
 start = time.time()
+print(json.dumps({'sha': sha, 'start': meta['start'], 'command': command}), flush=True)
 with (out / 'gradle.log').open('wb') as log:
-    code = subprocess.call(command, stdout=log, stderr=subprocess.STDOUT)
+    # 原始流同时落盘和透传；CI 必须能观察最后一个实际任务，而不是只看到运行状态。
+    process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    assert process.stdout is not None
+    with process.stdout:
+        while chunk := process.stdout.read1(65536):
+            log.write(chunk)
+            log.flush()
+            sys.stdout.buffer.write(chunk)
+            sys.stdout.buffer.flush()
+    code = process.wait()
 cases = []
 for file in root.glob('**/build/test-results/**/*.xml'):
     if out in file.parents or file.stat().st_mtime < start:
