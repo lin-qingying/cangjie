@@ -848,8 +848,9 @@ object ChirPackageCodec {
                     val base = (t as BinaryExpression).base ?: return@let
                     val ops = operands(base)
                     if (ops.size >= 2) {
-                        val operation = operationOf(base.expressionId) ?: decodeBinaryExprKind(base.kind)
-                        out[base.expressionId] = ChirBinaryExpression(exprSid(base.expressionId), operation, ops[0], ops[1], typeOf(base.resultTy))
+                        val resultType = typeOf(base.resultTy)
+                        val operation = operationOf(base.expressionId) ?: decodeBinaryExprKind(base.kind, resultType)
+                        out[base.expressionId] = ChirBinaryExpression(exprSid(base.expressionId), operation, ops[0], ops[1], resultType)
                     }
                 }
                 ExpressionElem.Load -> root.exprs(Load(), i)?.let { t ->
@@ -996,7 +997,7 @@ object ChirPackageCodec {
     /**
      * 将 FlatBuffers 二元表达式 kind 解码为 CHIR 操作名。
      */
-    private fun decodeBinaryExprKind(kind: UByte): String = when (kind) {
+    private fun decodeBinaryExprKind(kind: UByte, resultType: ChirTypeRef): String = when (kind) {
         CHIRExprKind.ADD -> ChirBinaryOperator.ADD.canonicalName
         CHIRExprKind.SUB -> ChirBinaryOperator.SUB.canonicalName
         CHIRExprKind.MUL -> ChirBinaryOperator.MUL.canonicalName
@@ -1006,7 +1007,15 @@ object ChirPackageCodec {
         CHIRExprKind.BITOR -> ChirBinaryOperator.BIT_OR.canonicalName
         CHIRExprKind.BITXOR -> ChirBinaryOperator.BIT_XOR.canonicalName
         CHIRExprKind.LSHIFT -> ChirBinaryOperator.SHIFT_LEFT.canonicalName
-        CHIRExprKind.RSHIFT -> ChirBinaryOperator.SIGNED_SHIFT_RIGHT.canonicalName
+        CHIRExprKind.RSHIFT -> when ((resultType as? ChirResolvedTypeRef)?.type) {
+            ChirPrimitiveType.UINT8,
+            ChirPrimitiveType.UINT16,
+            ChirPrimitiveType.UINT32,
+            ChirPrimitiveType.UINT64,
+            ChirPrimitiveType.UINT_NATIVE,
+            -> ChirBinaryOperator.UNSIGNED_SHIFT_RIGHT.canonicalName
+            else -> ChirBinaryOperator.SIGNED_SHIFT_RIGHT.canonicalName
+        }
         CHIRExprKind.EQUAL -> ChirBinaryOperator.EQUAL.canonicalName
         CHIRExprKind.NOTEQUAL -> ChirBinaryOperator.NOT_EQUAL.canonicalName
         CHIRExprKind.LT -> ChirBinaryOperator.SIGNED_LESS.canonicalName

@@ -8,6 +8,7 @@ import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.model.ChirPackage
+import org.cangnova.cangjie.chir.core.serializer.ChirPackageCodec
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.value.ChirLocalValue
@@ -253,6 +254,76 @@ class IntegerDivisionIntegrationTest {
         }
     }
 
+
+    @ParameterizedTest(name = "{0}, metadata omitted: {1}, expected {3}")
+    @MethodSource("serializedShiftCases")
+    fun `serialized right shifts preserve intended signedness`(
+        primitive: ChirPrimitiveType,
+        withoutOperationMetadata: Boolean,
+        operator: String,
+        mnemonic: String,
+        expected: Int,
+    ) {
+        val ir = generateArithmetic(primitive, operator, withoutOperationMetadata = withoutOperationMetadata)
+        assertTrue(ir.contains("$mnemonic i8"), "$expected: $ir")
+    }
+
+    @ParameterizedTest(name = "LLVM {0}, metadata omitted: {1}, expected {3}")
+    @MethodSource("serializedShiftCases")
+    fun `LLVM executes right shifts decoded from CHIR before and after optimization`(
+        primitive: ChirPrimitiveType,
+        withoutOperationMetadata: Boolean,
+        operator: String,
+        mnemonic: String,
+        expected: Int,
+    ) {
+        val llvmDir = System.getenv("LLVM_DIR").orEmpty()
+        assumeTrue(llvmDir.isNotBlank(), "set LLVM_DIR to run LLVM execution regressions")
+        val opt = Path.of(llvmDir, "bin", "opt")
+        val lli = Path.of(llvmDir, "bin", "lli")
+        assertTrue(Files.isExecutable(opt) && Files.isExecutable(lli), "LLVM_DIR must contain opt and lli")
+        val directory = Files.createTempDirectory("cangjie-serialized-shift-")
+        val source = directory.resolve("input.ll")
+        val optimized = directory.resolve("optimized.ll")
+        val ir = generateArithmetic(primitive, operator, withoutOperationMetadata = withoutOperationMetadata)
+        try {
+            Files.writeString(source, ir + "\n" + """
+                define i32 @main() {
+                entry:
+                  %actual = call i8 @arithmetic(i8 128, i8 1)
+                  %correct = icmp eq i8 %actual, $expected
+                  %status = select i1 %correct, i32 0, i32 1
+                  ret i32 %status
+                }
+            """.trimIndent())
+            runTool(opt, "-passes=verify", "-disable-output", source.toString())
+            runTool(opt, "-passes=default<O2>", "-S", source.toString(), "-o", optimized.toString())
+            listOf(source, optimized).forEach { input ->
+                runTool(lli, input.toString(), detail = "$primitive must shift with $mnemonic to $expected (${input.fileName})\n$ir")
+            }
+        } finally {
+            Files.deleteIfExists(source)
+            Files.deleteIfExists(optimized)
+            Files.deleteIfExists(directory)
+        }
+    }
+
+    // Remove only the optional operator marker, leaving the FlatBuffer lengths, semantic IDs and RSHIFT kind intact.
+    private fun withoutOperatorMetadata(bytes: ByteArray, operator: String): ByteArray {
+        val marker = ",op:$operator".encodeToByteArray()
+        val index = (0..bytes.size - marker.size).single { offset ->
+            marker.indices.all { i -> bytes[offset + i] == marker[i] }
+        }
+        val prefix = "pkg:division|".encodeToByteArray()
+        val pathStart = (0..index - prefix.size).single { offset ->
+            prefix.indices.all { i -> bytes[offset + i] == prefix[i] }
+        }
+        // Move the prefix through the expression ID rightward, padding only the package ID.
+        bytes.copyInto(bytes, pathStart + marker.size, pathStart, index)
+        bytes.fill('x'.code.toByte(), pathStart, pathStart + marker.size)
+        return bytes
+    }
+
     private fun runTool(tool: Path, vararg arguments: String, detail: String = "") {
         val process = ProcessBuilder(listOf(tool.toString()) + arguments).redirectErrorStream(true).start()
         val output = process.inputStream.bufferedReader().readText()
@@ -263,6 +334,7 @@ class IntegerDivisionIntegrationTest {
         primitive: ChirPrimitiveType,
         operator: String,
         resultPrimitive: ChirPrimitiveType = primitive,
+        withoutOperationMetadata: Boolean? = null,
     ): String {
         val type = ChirResolvedTypeRef(primitive)
         val resultType = ChirResolvedTypeRef(resultPrimitive)
@@ -312,7 +384,14 @@ class IntegerDivisionIntegrationTest {
                 emitRuntimeDeclarations = false,
             ),
         )
-        return DefaultChirToLlvmCodeGenerator().generate(input).modules.single().ir
+        val codegenInput = if (withoutOperationMetadata == null) {
+            input
+        } else {
+            val encoded = ChirPackageCodec.serialize(input.chirPackage)
+            val payload = if (withoutOperationMetadata) withoutOperatorMetadata(encoded, operator) else encoded
+            input.copy(chirPackage = ChirPackageCodec.deserialize(payload))
+        }
+        return DefaultChirToLlvmCodeGenerator().generate(codegenInput).modules.single().ir
     }
 
     companion object {
@@ -337,6 +416,15 @@ class IntegerDivisionIntegrationTest {
             Triple(">=", true, true),
         )
 
+
+
+        @JvmStatic
+        fun serializedShiftCases(): List<Arguments> = listOf(
+            Arguments.of(ChirPrimitiveType.UINT8, true, "ashr", "lshr", 64),
+            Arguments.of(ChirPrimitiveType.INT8, true, "ashr", "ashr", -64),
+            Arguments.of(ChirPrimitiveType.UINT8, false, "ashr", "ashr", -64),
+            Arguments.of(ChirPrimitiveType.UINT8, false, "lshr", "lshr", 64),
+        )
 
         @JvmStatic
         fun floatingComparisonCases(): List<Arguments> =
