@@ -46,6 +46,9 @@ CJO 扩展入口继续保留 `CjoConstInitializerAstTest` 的 3 个冷 Lambda �
 
 候选 `45739e3c93798b0147214e49c428afe3f1599f55` 完成 84 项定向，82 通过、2 失败，9m39s。CJO 72/73，通过 FullId、限定 definition snapshot、包级模式、函数值及失败事务复验，唯一 CJO 失败为 R41 Core 定义输入。正式消费 10/11，四项原泛型 extend 诊断和候选断言通过。tuple 已完成 Specific 写出及两个原 counterpart 检查，剩余断言要求最终平坦 `a`、`b` 带 `SPECIFIC`。真实 Kotlin alpha.66 与 SDK 1.1.0 当前关键字各自写出的两个 VarDecl 都没有 Common/Specific 位，`copied` 保留 COMMON。下一轮用原文本确认原配对、真实位与下游正式消费。定向证据 `resume-45739e3c9-boundaries-evidence.tar.gz`，SHA-256 `679510f2153e0ce3a28c72e6a9c709c5eb0a0112b20960fa16ab8e3ad82de8f6`。真实位复验 `resume-45739e3c9-tuple-wire-evidence.tar.gz`，SHA-256 `f61f6b72ea9333ce820de7f3b96847871be8887e97ffdb91b12490265c9cf98e`。
 
+
+`75388a44e524e32a1408bb8eb39cda66049888ca` 的原 tuple 用例 1/1 通过，1m32s。原 alpha.66 PSI 与 LightTree 均执行 Common、Specific、逐 binding 配对与第三次正式消费，记录实际两个 VarDecl、COMMON 保留的 `copied` 和原代码的零保存槽。证据 `resume-75388a44e-tuple-evidence.tar.gz`，SHA-256 `2a9b2c86ec5c558dafb63ec5423be2fc3c0dde523947d6fc9c5e9f3ce30d1709`。本轮定向提供的 SOURCE、正式消费、FullId、限定 snapshot 和 providers 结果按各自受测 SHA 判定，完整 test window 继续独立归档。
+
 ## 2026-11-29 最新远端接续与受测窗口
 
 推送前发现远端已从 `d5274db43` 推进到 `9e6f5de65837f67a9a9645ce48e07bf7437185c1`，拒绝非快进覆盖。随后以合并提交 `e9435f07550793282cefd55f049a72c308cfd1ca` 保留本地 `8823042e5` 与该远端全部历史，4处冲突通过apply_patch处理；两侧交接记录都保留。接续候选 `04e1ef1fd3e84778429de4a057e610762c8415fc` 已快进推送，核实PR head和远端一致、仍为Draft。
