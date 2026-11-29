@@ -1039,11 +1039,16 @@ open class CangJieExpressionParsing(
     context(context: ParsingContext)
     private fun parseRangeExpression(): ParsedExpression {
         val start = expressionStart()
-        val first = parseBinaryExpression(Precedence.SHIFT)
-        if (!at(COLON)) return first
+        val first = if (at(COLON)) {
+            error(CangJieParsingBundle.message("parsing.error.expecting.expression"))
+            null
+        } else {
+            parseBinaryExpression(Precedence.SHIFT)
+        }
+        if (!at(COLON)) return checkNotNull(first)
         advance()
         val step = with(context.copy(expressionGrammarKind = CjExprKind.ALL)) { parseBinaryExpression(Precedence.SHIFT) }
-        return start.finishRoot(ParsedExpression.Other, children = listOf(first, step))
+        return start.finishRoot(ParsedExpression.Other, children = listOfNotNull(first, step))
     }
 
 
