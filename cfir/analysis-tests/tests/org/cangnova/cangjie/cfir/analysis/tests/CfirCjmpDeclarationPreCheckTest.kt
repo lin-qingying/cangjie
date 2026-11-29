@@ -25,16 +25,18 @@ import org.cangnova.cangjie.cfir.types.coneTypeOrNull
 import org.cangnova.cangjie.cfir.visitors.CfirDefaultVisitorVoid
 import org.cangnova.cangjie.config.CompilerConfiguration
 import org.cangnova.cangjie.config.addCangJieSourceRoot
+import org.cangnova.cangjie.config.addClasspathRoot
 import org.cangnova.cangjie.config.cjoOutputDirectory
+import org.cangnova.cangjie.config.classpathRoots
 import org.cangnova.cangjie.config.diagnosticsCollector
 import org.cangnova.cangjie.config.languageVersionSettings
 import org.cangnova.cangjie.config.messageCollector
 import org.cangnova.cangjie.config.moduleName
 import org.cangnova.cangjie.config.useLightTree
 import org.cangnova.cangjie.cfir.serialization.CjoConstants
-import org.cangnova.cangjie.frontend.pipeline.CfirFrontendPipelinePhase
 import org.cangnova.cangjie.frontend.pipeline.ConfigurationPipelineArtifact
 import org.cangnova.cangjie.frontend.pipeline.DefaultCfirFrontendPipelineArtifact
+import org.cangnova.cangjie.frontend.pipeline.cfirFrontendPipeline
 import org.cangnova.cangjie.messages.CompilerMessageSeverity
 import org.cangnova.cangjie.messages.CompilerMessageSourceLocation
 import org.cangnova.cangjie.messages.MessageCollector
@@ -222,13 +224,15 @@ private class DeclarationPreCheckCjoHandler(
     ): Compilation {
         val diagnostics = DiagnosticsCollectorImpl()
         val messages = PreCheckMessageCollector()
+        val moduleConfiguration = testServices.compilerConfigurationProvider.getCompilerConfiguration(part.module)
         val configuration = CompilerConfiguration().apply {
             moduleName = part.module.name
-            languageVersionSettings = testServices.compilerConfigurationProvider.getCompilerConfiguration(part.module).languageVersionSettings
+            languageVersionSettings = moduleConfiguration.languageVersionSettings
             useLightTree = parser == CfirParser.LightTree
             cjmpMode = part.module.directives[CfirDiagnosticsDirectives.CJMP_MODE].single()
             diagnosticsCollector = diagnostics
             messageCollector = messages
+            moduleConfiguration.classpathRoots.forEach { addClasspathRoot(it.path) }
             for (file in part.firFilesByTestFile.keys.filter { !it.isAdditional }) {
                 val path = sourceRoot.resolve(file.relativePath)
                 Files.createDirectories(path.parent)
@@ -237,7 +241,7 @@ private class DeclarationPreCheckCjoHandler(
             }
             configure()
         }
-        return Compilation(CfirFrontendPipelinePhase.executePhase(ConfigurationPipelineArtifact(configuration, disposable)), diagnostics, messages)
+        return Compilation(cfirFrontendPipeline().executePhase(ConfigurationPipelineArtifact(configuration, disposable)), diagnostics, messages)
     }
 
     /** 调用必须解析到原 common-only Int64 函数，不能仅凭零诊断认定成功。 */
