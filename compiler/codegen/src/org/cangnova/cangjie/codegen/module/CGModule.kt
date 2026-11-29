@@ -1,6 +1,7 @@
 package org.cangnova.cangjie.codegen.module
 
 import org.cangnova.cangjie.chir.core.declaration.ChirFunctionDeclaration
+import org.cangnova.cangjie.chir.core.declaration.ChirVariableDeclaration
 import org.cangnova.cangjie.chir.core.attribute.ChirAttribute
 import org.cangnova.cangjie.chir.core.attribute.ChirBooleanAttribute
 import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
@@ -56,8 +57,17 @@ class CGModule(
             lines += "; package ${context.inputPackage.name} access=${context.inputPackage.accessLevel}"
         }
 
+        val globalVariables = if (emitPackageDefinitions) {
+            context.inputPackage.members.globalVariables
+        } else {
+            emptyList()
+        }
+        val localGlobalSymbols = globalVariables.associate { variable ->
+            variable.semanticId to sanitizeIdentifier(variable.name, "global")
+        }
+
         lines += emitTypeDeclarations()
-        lines += emitGlobalDeclarations()
+        lines += emitGlobalDeclarations(globalVariables)
         lines += emitRuntimeDeclarations()
         lines += emitRuntimeEntryMappings()
 
@@ -66,7 +76,9 @@ class CGModule(
         val localFunctionSymbols = functionDeclarations.associate { function ->
             function.semanticId to sanitizeIdentifier(function.name, "fn")
         }
-        val functions = functionDeclarations.map { CGFunction(it, context, dispatcher, localFunctionSymbols).lower() }
+        val functions = functionDeclarations.map {
+            CGFunction(it, context, dispatcher, localFunctionSymbols, localGlobalSymbols).lower()
+        }
         lines += functions.flatMap { it.ir.lines() }
 
         val moduleIr = lines.filter { it.isNotBlank() }.joinToString(System.lineSeparator())
@@ -108,24 +120,22 @@ class CGModule(
     /**
      * 发射包级全局变量、导入变量和导入函数声明。
      */
-    private fun emitGlobalDeclarations(): List<String> {
+    private fun emitGlobalDeclarations(globalVariables: List<ChirVariableDeclaration>): List<String> {
         val declarations = mutableListOf<String>()
-        if (emitPackageDefinitions) {
-            context.inputPackage.members.globalVariables.forEach { variable ->
-                val ty = context.typeLowering.lower(variable.type)
-                val name = sanitizeIdentifier(variable.name, "global")
-                val linkage = attributeValue(variable.attributes, "linkage")
-                val initializer = attributeValue(variable.attributes, "initializer")
-                    ?: defaultGlobalInitializer(variable.name, ty, variable.semanticId)
-                val storageClass = if (variable.mutable) "global" else "constant"
-                declarations += buildString {
-                    append("@$name = ")
-                    if (!linkage.isNullOrBlank()) {
-                        append(linkage)
-                        append(' ')
-                    }
-                    append("$storageClass $ty $initializer")
+        globalVariables.forEach { variable ->
+            val ty = context.typeLowering.lower(variable.type)
+            val name = sanitizeIdentifier(variable.name, "global")
+            val linkage = attributeValue(variable.attributes, "linkage")
+            val initializer = attributeValue(variable.attributes, "initializer")
+                ?: defaultGlobalInitializer(variable.name, ty, variable.semanticId)
+            val storageClass = if (variable.mutable) "global" else "constant"
+            declarations += buildString {
+                append("@$name = ")
+                if (!linkage.isNullOrBlank()) {
+                    append(linkage)
+                    append(' ')
                 }
+                append("$storageClass $ty $initializer")
             }
         }
         context.inputPackage.members.importedVariables.forEach { variable ->

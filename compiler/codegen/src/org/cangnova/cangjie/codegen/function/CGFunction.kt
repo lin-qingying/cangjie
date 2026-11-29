@@ -51,6 +51,10 @@ class CGFunction(
      * 当前 LLVM module 实际发射的函数语义 ID 到符号名的映射。
      */
     private val localFunctionSymbols: Map<ChirSemanticId, String>,
+    /**
+     * 当前 LLVM module 实际发射的包级普通全局变量语义 ID 到符号名的映射。
+     */
+    private val localGlobalSymbols: Map<ChirSemanticId, String>,
 ) {
     /**
      * 参数、块标签和 SSA 结果共享 LLVM 函数局部命名空间。
@@ -104,7 +108,7 @@ class CGFunction(
                 )
                 "%$paramName"
             }
-            is ChirGlobalValue -> "@${sanitizeIdentifier(value.name, "global")}"
+            is ChirGlobalValue -> "@${localGlobalSymbols[value.semanticId] ?: sanitizeIdentifier(value.name, "global")}"
             is ChirFunctionValue -> "@${localFunctionSymbols[value.semanticId] ?: sanitizeIdentifier(value.name, "fn")}"
             is ChirImportedFunctionValue -> "@${sanitizeIdentifier(value.name, "imported_fn")}"
             is ChirImportedVariableValue -> "@${sanitizeIdentifier(value.name, "imported_global")}"
