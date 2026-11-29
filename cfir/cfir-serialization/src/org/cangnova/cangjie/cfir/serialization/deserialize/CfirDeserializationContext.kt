@@ -810,9 +810,27 @@ class CfirDeserializationContext(
     }
 
     internal val packageIndex: CjoPackageIndex by lazy { CjoPackageIndex(header, pkg, sourcePath) }
+    internal val lambdaHeaderOwners by lazy { CjoSourceOwnershipPlan.LambdaHeaderOwners(this.pkg) }
     internal val declarationEntries = mutableMapOf<Int, CjoDeclarationCacheEntry>()
     /** 当前 module/snapshot/mode 的 Lambda wire index 对应唯一匿名函数；不跨读取模式共用。 */
     internal val anonymousFunctionEntries = mutableMapOf<Int, CjoAnonymousFunctionCacheEntry>()
+
+    internal fun trackColdLambdaParameter(index: Int, expression: Int) {
+        materialization.onCompletion(publish = {}, fail = { failure ->
+            recordWireFailure(index, failure)
+            anonymousFunctionEntries.putIfAbsent(expression, CjoAnonymousFunctionCacheEntry.Failed(failure))
+        })
+    }
+
+    internal fun recordAnonymousFunction(expression: Int, function: org.cangnova.cangjie.cfir.declarations.CfirAnonymousFunction) {
+        materialization.onCompletion(
+            publish = {
+                val previous = anonymousFunctionEntries.putIfAbsent(expression, CjoAnonymousFunctionCacheEntry.Ready(function))
+                check(previous == null || previous is CjoAnonymousFunctionCacheEntry.Ready && previous.function === function)
+            },
+            fail = { failure -> anonymousFunctionEntries.putIfAbsent(expression, CjoAnonymousFunctionCacheEntry.Failed(failure)) },
+        )
+    }
     internal val materialization: CjoDeclarationMaterialization
         get() = binding.dependencyManager.deserializedSymbolLookups.materialization()
 

@@ -247,7 +247,7 @@ class CjoConstInitializerAstTest {
 
     @Test
     fun coldLambdaParameterAndFieldFirstOrdersKeepOneCanonicalFunction() {
-        for (fieldFirst in listOf(false, true)) fixture { f ->
+        for ((fieldFirst, referenceRead) in listOf(false to false, true to false, false to true)) fixture { f ->
             val context = f.context("wire.constexpr")
             val expressionIndex = lambdaIndex(context)
             val info = context.pkg.allExprs(expressionIndex)!!.info(PackageFormat.LambdaInfo()) as PackageFormat.LambdaInfo
@@ -257,10 +257,16 @@ class CjoConstInitializerAstTest {
             }
             val reader = context.createDeclDeserializer()
             if (fieldFirst) assertIs<CfirFieldVariable>(reader.deserializeDecl(fieldIndex))
-            val parameter = assertIs<CfirValueParameter>(reader.deserializeSymbol(parameterIndex)!!.cfir)
+            val symbol = if (referenceRead) reader.deserializeSymbolForReference(parameterIndex) else reader.deserializeSymbol(parameterIndex)
+            val parameter = assertIs<CfirValueParameter>(assertNotNull(symbol).cfir)
+            val parameterOwner = assertIs<CfirAnonymousFunction>(parameter.containingDeclarationSymbol.cfir)
+            assertNotNull(parameterOwner.body)
+            if (!fieldFirst) assertNull((context.declCache[fieldIndex] as? CfirFieldVariable)?.initializer)
             val field = assertIs<CfirFieldVariable>(reader.deserializeDecl(fieldIndex))
-            val call = assertIs<CfirFunctionCall>(field.initializer)
-            val function = assertIs<CfirAnonymousFunctionExpression>(call.argumentList.arguments.last()).anonymousFunction
+            val call = assertIs<CfirCallExpression>(field.initializer)
+            assertEquals(CfirSourceCallKind.SUPER, call.callKind)
+            assertIs<CfirConstructor>(call.savedCalleeReference().resolvedSymbol.cfir)
+            val function = assertIs<CfirAnonymousFunctionExpression>(call.arguments.last().value).anonymousFunction
             assertSame(function.symbol, parameter.containingDeclarationSymbol)
             assertSame(parameter, function.valueParameters.single())
             assertSame(parameter.symbol, checkNotNull(context.headerRecordOrNull(parameterIndex)).wireSymbol)
@@ -307,8 +313,12 @@ class CjoConstInitializerAstTest {
         val info = context.pkg.allExprs(expressionIndex)!!.info(PackageFormat.LambdaInfo()) as PackageFormat.LambdaInfo
         val parameterIndex = info.funcBody.paramLists(0)!!.params(0).toInt() - 1
         val reader = context.createDeclDeserializer()
-        assertFailsWith<IllegalStateException> { reader.deserializeSymbol(parameterIndex) }
+        val signatures = context.withMode(CjoDeserializationMode.SIGNATURE_ONLY)
+        val signature = assertIs<CfirValueParameter>(signatures.createDeclDeserializer().deserializeSymbol(parameterIndex)!!.cfir)
+        assertNull(assertIs<CfirAnonymousFunction>(signature.containingDeclarationSymbol.cfir).body)
+        val initialFailure = assertFailsWith<IllegalStateException> { reader.deserializeSymbol(parameterIndex) }
         val failed = assertIs<CjoDeclarationCacheEntry.Failed>(context.declarationEntries[parameterIndex])
+        assertSame(initialFailure, failed.failure.cause)
         assertNull(context.declCache[parameterIndex])
         assertIs<CjoAnonymousFunctionCacheEntry.Failed>(context.anonymousFunctionEntries[expressionIndex])
         assertSame(failed.failure, assertFailsWith<CjoDeclarationDeserializationException> {

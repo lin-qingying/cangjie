@@ -9,10 +9,7 @@ import PackageFormat.FullId
 import PackageFormat.InterfaceInfo
 import PackageFormat.Package
 import PackageFormat.StructInfo
-import PackageFormat.ExprInfo
-import PackageFormat.ExprKind
 import PackageFormat.FuncInfo
-import PackageFormat.LambdaInfo
 import PackageFormat.PropInfo
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoFullIdReferenceKey
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageHeader
@@ -268,35 +265,6 @@ internal class CjoPackageIndex(
 
     /** 精确成员宿主来自 wire body，不从 ClassId 或名字反推。 */
     fun parentIndex(index: Int): Int? = parentDeclByIndex[index]
-
-    /** Lambda 参数的宿主是表达式池里的真实函数，不得伪造一个声明 parent。 */
-    fun lambdaParameterOwnerIndex(index: Int): Int? = lambdaParameterOwners[index]
-
-    /** 只读 LambdaInfo/FuncBody 的 wire 签名；SIGNATURE_ONLY 不读取 body 表达式。 */
-    private val lambdaParameterOwners: Map<Int, Int> by lazy(LazyThreadSafetyMode.PUBLICATION) {
-        buildMap {
-            for (expressionIndex in 0 until pkg.allExprsLength) {
-                val expression = checkNotNull(pkg.allExprs(expressionIndex))
-                if (expression.kind != ExprKind.LambdaExpr) continue
-                check(expression.infoType == ExprInfo.LambdaInfo) { "LambdaExpr has no LambdaInfo" }
-                val body = checkNotNull(expression.info(LambdaInfo()) as? LambdaInfo).funcBody
-                for (i in 0 until body.paramListsLength) {
-                    val list = checkNotNull(body.paramLists(i))
-                    for (j in 0 until list.paramsLength) {
-                        val parameterIndex = checkNotNull(decodeFormattedDeclIndex(list.params(j)))
-                        check(checkNotNull(pkg.allDecls(parameterIndex)).kind == DeclKind.FuncParam)
-                        val previous = put(parameterIndex, expressionIndex)
-                        check(previous == null || previous == expressionIndex) {
-                            "CJO lambda parameter $parameterIndex has multiple function owners"
-                        }
-                        check(parentIndex(parameterIndex) == null) {
-                            "CJO parameter $parameterIndex belongs to both a declaration and a lambda"
-                        }
-                    }
-                }
-            }
-        }
-    }
 
     /** 通过 `allDecls` 下标解析公开 class-like 声明的 [ClassId]。 */
     fun resolveClassId(zeroBasedDeclIndex: Int): ClassId? {

@@ -221,8 +221,11 @@ class CfirDeclDeserializer private constructor(
         check(!context.isNormalReferenceInitializerPending(declIndex)) {
             "CJO declaration still has a pending normal initializer: $declIndex"
         }
-        val declaration = CfirSourceGraphLoader(context).headerDeclaration(declIndex)
+        val declaration = normalHeader(declIndex)
         ensureNormalHeaderFamily((declIndex + 1).toUInt(), loadFieldVariableInitializers)
+        if (context.currentSourceSelection == null && loadFieldVariableInitializers) {
+            lambdaOwner(declaration)?.let(::completeLambdaBody)
+        }
         declaration
     }
 
@@ -235,6 +238,11 @@ class CfirDeclDeserializer private constructor(
         val previouslyBound = if (sourceSelection == null) context.headerRecordOrNull(declIndex) else null
         val declaration = previouslyBound?.declarationRoot ?: deserializeCanonicalDeclaration(declIndex) ?: return@read null
         val wire = declaration.wireSymbol(declIndex)
+        if (sourceSelection == null && loadFieldVariableInitializers) {
+            lambdaOwner(declaration)?.let { function ->
+                context.materialization.postCompute { context.materialize { completeLambdaBody(function) } }
+            }
+        }
         if (sourceSelection == null && loadFieldVariableInitializers && declaration is CfirPatternVariable &&
             context.pkg.allDecls(declIndex)?.kind == DeclKind.VarDecl && declaration.hasSerializedInitializer &&
             context.publishedContentSource.snapshot().initializer(declaration) == null
@@ -246,6 +254,31 @@ class CfirDeclDeserializer private constructor(
             }
         }
         wire
+    }
+
+    private fun normalHeader(index: Int): CfirDeclaration {
+        if (context.currentSourceSelection == null && context.pkg.allDecls(index)?.kind == DeclKind.FuncParam) {
+            context.headerRecordOrNull(index)
+            val reference = (index + 1).toUInt()
+            val headers = context.sourceHeaderRegistry
+            if (reference !in headers.declarations) {
+                context.lambdaHeaderOwners.lambdaForParameter(reference)?.let { lambda ->
+                    context.trackColdLambdaParameter(index, lambda.toInt() - 1)
+                    val discovered = context.lambdaHeaderOwners.discover(headers, lambda)
+                    val parent = discovered.declarations.getValue(reference).parent as CjoSourceOwningParent.ParameterList
+                    check(discovered.functions.getValue(parent.function).lambda == lambda)
+                    context.registerDiscoveredHeaders(discovered)
+                }
+            }
+        }
+        return CfirSourceGraphLoader(context).headerDeclaration(index)
+    }
+
+    private fun lambdaOwner(declaration: CfirDeclaration): CfirAnonymousFunction? =
+        (declaration as? CfirValueParameter)?.containingDeclarationSymbol?.cfir as? CfirAnonymousFunction
+
+    private fun completeLambdaBody(function: CfirAnonymousFunction) {
+        if (function !in context.bodyState.bodies) bodyDeserializer.deserializeBody(function)
     }
 
     private fun CfirDeclaration.wireSymbol(declIndex: Int): CfirBasedSymbol<*> =
@@ -357,7 +390,10 @@ class CfirDeclDeserializer private constructor(
     /** FullId 参数/成员入口先恢复真实 owner；不能以顶层方式另造一个参数声明。 */
     internal fun deserializeCanonicalDeclaration(declIndex: Int): CfirDeclaration? {
         if (declIndex !in 0 until context.pkg.allDeclsLength) return null
-        if (context.currentSourceSelection == null) return CfirSourceGraphLoader(context).headerDeclaration(declIndex)
+        if (context.currentSourceSelection == null) {
+            return if (context.pkg.allDecls(declIndex)?.kind == DeclKind.FuncParam) context.materialize { normalHeader(declIndex) }
+            else CfirSourceGraphLoader(context).headerDeclaration(declIndex)
+        }
         return context.materialize {
             context.requireSourceDeclaration(declIndex)
             context.declarations[declIndex]?.let { return@materialize it }
@@ -397,9 +433,11 @@ class CfirDeclDeserializer private constructor(
     }
 
     /** F 的参数与 named 函数复用同一完整 header reader，不先发布缺 helper 的参数壳。 */
-    internal fun deserializeSourceLambda(identity: CjoSourceFunctionIdentity, body: FuncBody, type: ConeFunctionType, lexicalOwner: CfirDeclaration?): CfirFunction =
+    internal fun deserializeSourceLambda(identity: CjoSourceFunctionIdentity, lambda: UInt, body: FuncBody, type: ConeFunctionType, lexicalOwner: CfirDeclaration?): CfirFunction =
         context.materialize {
             context.sourceFunctions[identity]?.let { return@materialize it as CfirAnonymousFunction }
+            val expressionIndex = lambda.toInt() - 1
+            (context.anonymousFunctionEntries[expressionIndex] as? CjoAnonymousFunctionCacheEntry.Failed)?.let { throw it.failure }
             val symbol = CfirAnonymousFunctionSymbol()
             val function = org.cangnova.cangjie.cfir.declarations.builder.buildAnonymousFunction {
                 moduleData = context.moduleData
@@ -410,13 +448,14 @@ class CfirDeclDeserializer private constructor(
                 this.symbol = symbol
                 returnTypeRef = buildResolvedTypeRef { coneType = type.returnType }
                 typeRef = buildResolvedTypeRef { coneType = type }
-                hasExplicitParameterList = true
+                hasExplicitParameterList = body.paramListsLength != 0
                 isLambda = true
                 contentSource = context.publishedContentSource
                 this.body = null
             }
             // 实际 F 先登记，参数/default 的合法重入只能取得这一真实 owner；根事务不发布未完成 header。
             check(context.sourceFunctions.putIfAbsent(identity, function) == null)
+            context.recordAnonymousFunction(expressionIndex, function)
             withSourceDeclarationContext(lexicalOwner, isLocal = true) {
                 function.replaceValueParameters(deserializeFunctionParameters(body, symbol))
             }

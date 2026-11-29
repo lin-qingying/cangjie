@@ -322,7 +322,7 @@ internal class CfirSourceGraphLoader(private val context: CfirDeserializationCon
                 } else {
                     val owner = bindContext(entry.lexicalScope.declarationContext)
                     val lambda = plan.expressionContexts.getValue(checkNotNull(entry.lambda)).single()
-                    declarations.deserializeSourceLambda(identity, entry.body, type(lambda.type) as ConeFunctionType, owner)
+                    declarations.deserializeSourceLambda(identity, lambda.reference, entry.body, type(lambda.type) as ConeFunctionType, owner)
                 }
                 check(functions.putIfAbsent(identity, function).let { it == null || it === function }) {
                     "A saved FuncBody must retain its first bound callable owner"

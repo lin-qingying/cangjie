@@ -161,6 +161,103 @@ internal class CjoSourceOwnershipPlan private constructor(
         data class Pattern(val position: Int) : SelectedNode
     }
 
+    private data class OwningSlot(
+        val parent: CjoSourceOwningParent,
+        val child: SelectedNode,
+        val expression: CjoSourceExpressionSlot? = null,
+        val definition: CjoSourceDefinitionSlot? = null,
+    ) {
+        fun parentNode(): SelectedNode? = when (parent) {
+            CjoSourceOwningParent.Package -> null
+            is CjoSourceOwningParent.Declaration -> SelectedNode.Declaration(parent.reference)
+            is CjoSourceOwningParent.Expression -> SelectedNode.Expression(parent.reference)
+            is CjoSourceOwningParent.Function -> SelectedNode.Function(parent.identity)
+            is CjoSourceOwningParent.ParameterList -> SelectedNode.Function(parent.function)
+            is CjoSourceOwningParent.Pattern -> SelectedNode.Pattern(parent.tablePosition)
+            is CjoSourceOwningParent.AnnotationArgument -> SelectedNode.Declaration(parent.declaration)
+        }
+
+        fun registeredRoot(headers: CjoSourceOwnershipPlan): CjoSourceContentRoot? = when (parent) {
+            is CjoSourceOwningParent.Declaration -> if (parent.reference in headers.declarations) when (expression?.kind) {
+                CjoSourceExpressionSlotKind.INITIALIZER -> CjoSourceContentRoot.Initializer(parent.reference)
+                CjoSourceExpressionSlotKind.PARAMETER_DEFAULT -> CjoSourceContentRoot.ParameterDefault(parent.reference)
+                else -> if (definition?.kind == CjoSourceDefinitionSlotKind.DECLARATION_PATTERN)
+                    CjoSourceContentRoot.DeclarationPatternHeader(parent.reference) else null
+            } else null
+            is CjoSourceOwningParent.AnnotationArgument -> if (parent.declaration in headers.declarations)
+                CjoSourceContentRoot.AnnotationArgument(parent.declaration, parent.annotation, parent.argument) else null
+            is CjoSourceOwningParent.Function -> if (parent.identity in headers.functions && expression?.kind == CjoSourceExpressionSlotKind.FUNCTION_BODY)
+                CjoSourceContentRoot.FunctionBody(parent.identity) else null
+            else -> null
+        }
+    }
+
+    /** Indexes only saved structural slots. The chosen ancestry is replayed under its actual registered scope. */
+    internal class LambdaHeaderOwners(private val pkg: PackageFormat.Package) {
+        private val parents: Map<SelectedNode, List<OwningSlot>> by lazy {
+            val slots = LinkedHashSet<OwningSlot>()
+            Builder(pkg, validateReferences = false, includeFunctionBodies = true, includeHeaderContent = true,
+                declarationContentRoots = null, headerSeed = null, requestedRoots = null, collectSlot = { slots.add(it) }).indexOwningSlots()
+            slots.groupBy(OwningSlot::child)
+        }
+
+        fun lambdaForParameter(parameter: UInt): UInt? {
+            val slots = parents[SelectedNode.Declaration(parameter)].orEmpty().filter { it.parent is CjoSourceOwningParent.ParameterList }
+            val lambdaSlots = slots.mapNotNull { slot ->
+                val function = (slot.parent as CjoSourceOwningParent.ParameterList).function
+                parents[SelectedNode.Function(function)].orEmpty().single().parent as? CjoSourceOwningParent.Expression
+            }
+            if (lambdaSlots.isEmpty()) return null
+            check(slots.size == 1) { "Lambda parameter d $parameter has conflicting saved signature slots" }
+            return lambdaSlots.single().reference
+        }
+
+        fun discover(headers: CjoSourceOwnershipPlan, lambda: UInt): CjoSourceOwnershipPlan {
+            check(headers.ownerPackage === pkg && headers.kind == CjoSourcePlanKind.HEADER_REGISTRY)
+            val target = SelectedNode.Expression(lambda)
+            val wire = checkNotNull(pkg.allExprs(lambda.toInt() - 1))
+            check(wire.kind == ExprKind.LambdaExpr && wire.infoType == ExprInfo.LambdaInfo)
+            val info = wire.info(CjoSourceTable()) as CjoSourceTable
+            val targetFunction = SelectedNode.Function(CjoSourceFunctionIdentity(info.tablePosition(4)))
+            val pending = ArrayDeque<SelectedNode>()
+            val descendants = HashMap<SelectedNode, MutableList<OwningSlot>>()
+            pending.add(target)
+            var selected: Pair<CjoSourceContentRoot, OwningSlot>? = null
+            while (pending.isNotEmpty()) {
+                val child = pending.removeLast()
+                for (slot in parents[child].orEmpty()) {
+                    val parent = slot.parentNode() ?: continue
+                    // A lambda's own body cannot establish the ownership of that lambda.
+                    if (parent == targetFunction || parent == target) continue
+                    val root = slot.registeredRoot(headers)
+                    if (root != null) {
+                        check(selected == null) { "Lambda e $lambda has conflicting saved owning paths" }
+                        selected = root to slot
+                    } else {
+                        descendants.getOrPut(parent) {
+                            pending.add(parent)
+                            ArrayList()
+                        }.add(slot)
+                    }
+                }
+            }
+            val (root, first) = checkNotNull(selected) { "Lambda e $lambda has no registered owning path" }
+            val route = LinkedHashSet<OwningSlot>()
+            var slot = first
+            while (true) {
+                check(route.add(slot)) { "Lambda e $lambda has a cyclic owning path" }
+                if (slot.child == target) break
+                slot = checkNotNull(descendants.getValue(slot.child).singleOrNull()) {
+                    "Lambda e $lambda has conflicting saved owning paths"
+                }
+            }
+            val content = Builder(pkg, validateReferences = false, includeFunctionBodies = true, includeHeaderContent = true,
+                declarationContentRoots = null, headerSeed = headers, requestedRoots = listOf(root), selectedSlots = route).build()
+            check(content.functionByLambda[lambda] == targetFunction.identity) { "Selected path did not bind Lambda e $lambda" }
+            return discoveredSourceHeaders(headers, content)
+        }
+    }
+
     /** MatchCase 根 P 的 ctxExpr 来自原拥有 Match 的 selector 槽，与当前请求根无关。 */
     fun matchCaseSelector(reference: UInt): UInt {
         val entry = expressions.getValue(reference)
@@ -364,7 +461,9 @@ internal class CjoSourceOwnershipPlan private constructor(
         private val includeFunctionBodies: Boolean, private val includeHeaderContent: Boolean,
         private val declarationContentRoots: Set<UInt>?, private val headerSeed: CjoSourceOwnershipPlan?,
         private val requestedRoots: List<CjoSourceContentRoot>?,
-        private val bindingPolicy: CjoSourceHeaderBindingPolicy = CjoSourceHeaderBindingPolicy.STANDARD) {
+        private val bindingPolicy: CjoSourceHeaderBindingPolicy = CjoSourceHeaderBindingPolicy.STANDARD,
+        private val collectSlot: ((OwningSlot) -> Unit)? = null,
+        private val selectedSlots: Set<OwningSlot>? = null) {
         private val roots = ArrayList<UInt>()
         private val declarations = LinkedHashMap<UInt, CjoSourceOwnedDeclaration>()
         private val functions = LinkedHashMap<CjoSourceFunctionIdentity, CjoSourceOwnedFunction>()
@@ -382,6 +481,28 @@ internal class CjoSourceOwnershipPlan private constructor(
         private val defaultHelperDeclarations = HashSet<UInt>()
         private val packageScope = CjoSourceScope(CjoSourceContext.Package, CjoSourceContext.Package, null, null,
             includeHeaderContent && includeFunctionBodies && declarationContentRoots == null)
+
+        fun indexOwningSlots() {
+            check(collectSlot != null)
+            // Unselected malformed records cannot abort the structural index. Replay still validates the chosen records.
+            fun scan(action: () -> Unit) {
+                try {
+                    action()
+                } catch (_: RuntimeException) {
+                    // Only direct owning slots recovered before the malformed field can be candidates.
+                }
+            }
+            for (index in 0 until pkg.allDeclsLength) scan {
+                visitDeclaration(CjoSourceOwnedDeclaration((index + 1).toUInt(), checkNotNull(pkg.allDecls(index)),
+                    CjoSourceOwningParent.Package, packageScope, false, null, null, true,
+                    CjoSourceDefinitionSlot(CjoSourceDefinitionSlotKind.PACKAGE_ROOT, index)))
+            }
+            for (index in 0 until pkg.allExprsLength) scan {
+                visitExpression(CjoSourceOwnedExpression((index + 1).toUInt(), checkNotNull(pkg.allExprs(index)),
+                    CjoSourceOwningParent.Package, packageScope, CjoSourceExpressionSlot(CjoSourceExpressionSlotKind.OPERAND)))
+            }
+            while (work.isNotEmpty()) scan(work.removeFirst())
+        }
 
         fun build(): CjoSourceOwnershipPlan {
             if (requestedRoots == null) {
@@ -457,8 +578,10 @@ internal class CjoSourceOwnershipPlan private constructor(
             val headers = checkNotNull(headerSeed)
             when (root) {
                 is CjoSourceContentRoot.DeclarationHeader -> check(headers.declarations.containsKey(root.declaration)) { "Header request requires its actual declaration registry proof" }
-                is CjoSourceContentRoot.DeclarationPatternHeader -> check(headers.declarations.getValue(root.declaration).wire.kind == DeclKind.VarWithPatternDecl) {
-                    "Pattern header request requires its actual variable owning P slot"
+                is CjoSourceContentRoot.DeclarationPatternHeader -> {
+                    val entry = headers.declarations.getValue(root.declaration)
+                    check(entry.wire.kind == DeclKind.VarWithPatternDecl) { "Pattern header request requires its actual variable owning P slot" }
+                    if (selectedSlots != null) visitDeclaration(entry)
                 }
                 is CjoSourceContentRoot.TypeMetadata -> require(root.reference <= pkg.allTypesLength.toUInt())
                 is CjoSourceContentRoot.SelectedExpression -> {
@@ -532,6 +655,9 @@ internal class CjoSourceOwnershipPlan private constructor(
             helperOwner: CjoSourceFunctionIdentity? = null,
             accessorOwner: UInt? = null,
         ) {
+            collectSlot?.let { it(OwningSlot(parent, SelectedNode.Declaration(reference), definition = slot)); return }
+            if (selectedSlots != null && (parent is CjoSourceOwningParent.Expression || parent is CjoSourceOwningParent.Pattern) &&
+                OwningSlot(parent, SelectedNode.Declaration(reference), definition = slot) !in selectedSlots) return
             require(reference != 0u && reference <= pkg.allDeclsLength.toUInt()) { "Invalid SOURCE d reference $reference" }
             declarations[reference]?.let { existing ->
                 // Native GLOBAL helper 也是 package 查询根；desugars 才定义其真实 owning parent。
@@ -580,14 +706,17 @@ internal class CjoSourceOwnershipPlan private constructor(
                 val annotation = checkNotNull(wire.annotations(ordinal))
                 if (validateReferences && annotation.kind == AnnoKind.Custom && classifySourceReferenceTarget(annotation.target) == CjoSourceReferenceTargetKind.DECLARATION)
                     borrowedDeclarations += checkNotNull(annotation.target)
-                if (includeHeaderContent && requestedRoots == null) for (index in 0 until annotation.argsLength) {
+                if (includeHeaderContent && (requestedRoots == null || selectedSlots != null)) for (index in 0 until annotation.argsLength) {
                     val reference = checkNotNull(annotation.args(index)).expr
                     val argumentScope = scope.copy(returnFunction = null)
                     if (!selectsExpression(reference, argumentScope)) continue
                     expression(reference,
                         CjoSourceOwningParent.AnnotationArgument(entry.reference, ordinal, index), argumentScope,
                         CjoSourceExpressionSlot(CjoSourceExpressionSlotKind.ANNOTATION_ARGUMENT))
-                    if (annotation.kind != AnnoKind.Annotation) check(expressions.getValue(reference).wire.kind == ExprKind.LitConstExpr) { "This annotation kind requires its saved literal argument" }
+                    if (collectSlot == null && annotation.kind != AnnoKind.Annotation) {
+                        val argument = if (selectedSlots == null) expressions.getValue(reference) else expressions[reference]
+                        if (argument != null) check(argument.wire.kind == ExprKind.LitConstExpr) { "This annotation kind requires its saved literal argument" }
+                    }
                 }
             }
             fun members(length: Int, getter: (Int) -> UInt) {
@@ -624,7 +753,7 @@ internal class CjoSourceOwnershipPlan private constructor(
                         DeclInfo.ParamInfo -> (wire.info(ParamInfo()) as ParamInfo).defaultVal
                         else -> error("A function parameter has an invalid additional-info kind")
                     }
-                    if (includeHeaderContent && requestedRoots == null && value != 0u) expression(value, parent, scope.copy(returnFunction = null),
+                    if (includeHeaderContent && (requestedRoots == null || selectedSlots != null) && value != 0u) expression(value, parent, scope.copy(returnFunction = null),
                         CjoSourceExpressionSlot(CjoSourceExpressionSlotKind.PARAMETER_DEFAULT))
                 }
                 DeclKind.PropDecl -> {
@@ -644,6 +773,12 @@ internal class CjoSourceOwnershipPlan private constructor(
 
         private fun function(info: CjoSourceTable, body: FuncBody, declarationReference: UInt?, lambda: UInt?, lexicalScope: CjoSourceScope) {
             val identity = CjoSourceFunctionIdentity(info.tablePosition(4))
+            if (collectSlot != null) {
+                val parent = if (declarationReference != null) CjoSourceOwningParent.Declaration(declarationReference)
+                    else CjoSourceOwningParent.Expression(checkNotNull(lambda))
+                collectSlot.invoke(OwningSlot(parent, SelectedNode.Function(identity)))
+                if (identity in functions) return
+            }
             functions[identity]?.let { previous ->
                 check(previous.declaration == declarationReference && previous.lambda == lambda &&
                     previous.lexicalScope.sameContextIdentity(lexicalScope)) { "SOURCE FuncBody has conflicting owning definitions" }
@@ -669,7 +804,7 @@ internal class CjoSourceOwnershipPlan private constructor(
                             "A parameter-list slot must reference its actual FuncParam"
                         }
                         val occurrence = CjoSourceOwningParent.ParameterList(identity, ordinal) to index
-                        check(parameterOccurrences.putIfAbsent(parameter, occurrence) == null) {
+                        check(collectSlot != null || parameterOccurrences.putIfAbsent(parameter, occurrence) == null) {
                             "A parameter cannot occupy two signature slots"
                         }
                         declaration(parameter, CjoSourceOwningParent.ParameterList(identity, ordinal), headerScope,
@@ -697,6 +832,8 @@ internal class CjoSourceOwnershipPlan private constructor(
 
         private fun expression(reference: UInt, parent: CjoSourceOwningParent, inputScope: CjoSourceScope, slot: CjoSourceExpressionSlot) {
             check(includeHeaderContent) { "Header registration cannot read expression content" }
+            collectSlot?.let { it(OwningSlot(parent, SelectedNode.Expression(reference), expression = slot)); return }
+            if (selectedSlots != null && OwningSlot(parent, SelectedNode.Expression(reference), expression = slot) !in selectedSlots) return
             if (!selectsExpression(reference, inputScope)) return
             val scope = inputScope.copy(includesInitializers = true)
             require(reference != 0u && reference <= pkg.allExprsLength.toUInt()) { "Invalid SOURCE e reference $reference" }
@@ -805,6 +942,11 @@ internal class CjoSourceOwnershipPlan private constructor(
         }
 
         private fun pattern(position: Int, parent: CjoSourceOwningParent, scope: CjoSourceScope, slot: CjoSourceDefinitionSlot) {
+            if (collectSlot != null) {
+                collectSlot.invoke(OwningSlot(parent, SelectedNode.Pattern(position), definition = slot))
+                if (position in patternParents) return
+            }
+            if (selectedSlots != null && OwningSlot(parent, SelectedNode.Pattern(position), definition = slot) !in selectedSlots) return
             val previous = patternParents.putIfAbsent(position, parent)
             check(previous == null || previous == parent) { "SOURCE pattern has multiple owning parents" }
             if (previous != null) {
