@@ -452,9 +452,11 @@ class CfirExtendMemberScope internal constructor(
 
     override fun cjmpMemberOwnerFor(symbol: CfirCallableSymbol<*>): CfirCjmpMemberOwnerProjection? {
         val original = symbol.unwrapSubstitutionOverrides()
-        val projections = scopeInput.owners.values.mapNotNull { input -> input.memberHeaders[original]?.let { header ->
-            CfirCjmpMemberOwnerProjection(checkNotNull(header.physicalOwner), checkNotNull(header.logicalOwner))
-        } }.distinct()
+        val projections = scopeInput.instantiationOwners.mapNotNull { owner ->
+            scopeInput.owners.getValue(owner).memberHeaders[original]?.let { header ->
+                CfirCjmpMemberOwnerProjection(checkNotNull(header.physicalOwner), checkNotNull(header.logicalOwner))
+            }
+        }.distinct()
         check(projections.size <= 1) { "A prepared extend member has conflicting logical owner projections" }
         return projections.singleOrNull()
     }

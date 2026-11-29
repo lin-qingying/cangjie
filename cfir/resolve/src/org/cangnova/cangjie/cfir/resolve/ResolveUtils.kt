@@ -58,6 +58,7 @@ import org.cangnova.cangjie.cfir.references.builder.buildResolvedErrorReference
 import org.cangnova.cangjie.cfir.references.impl.CfirResolvedAppliedCallableReference
 import org.cangnova.cangjie.cfir.resolve.calls.candidate.CallKind
 import org.cangnova.cangjie.cfir.resolve.calls.candidate.Candidate
+import org.cangnova.cangjie.cfir.scopes.impl.CfirCjmpMemberSubstitutorProvider
 import org.cangnova.cangjie.cfir.resolve.calls.candidate.CfirErrorReferenceWithCandidate
 import org.cangnova.cangjie.cfir.resolve.calls.candidate.CfirNamedReferenceWithCandidate
 import org.cangnova.cangjie.cfir.resolve.calls.substituteExplicitTypeArgumentConstraints
@@ -93,16 +94,19 @@ private fun Candidate.instanceExtendOwnerOrNull(): CfirExtend? {
 
 /** 成员检查、fresh receiver 规约与 completion 共用正式 extend 声明/用点代换期望类型。 */
 internal fun Candidate.expectedExtensionReceiverType(session: CfirSession): ConeCangJieType? {
-    val owner = (symbol as? CfirCallableSymbol<*>)?.getContainingExtend() ?: return null
-    val access = CfirAccessContext(callInfo.containingFile, callInfo.containingDeclarations,
-        receiverType = givenExtensionReceiver?.expression?.coneTypeOrNull, kind = CfirAccessKind.EXTEND)
-    if (session.accessibilityChecker.checkExtend(owner, access) !is CfirAccessibilityResult.Accessible) return null
+    val callable = symbol as? CfirCallableSymbol<*> ?: return null
+    val physicalOwner = callable.getContainingExtend() ?: return null
     val actualType = givenExtensionReceiver?.expression?.coneTypeOrNull
+    val access = CfirAccessContext(callInfo.containingFile, callInfo.containingDeclarations,
+        receiverType = actualType, kind = CfirAccessKind.EXTEND)
+    if (session.accessibilityChecker.checkExtend(physicalOwner, access) !is CfirAccessibilityResult.Accessible) return null
+    val ownerProjection = (originScope as? CfirCjmpMemberSubstitutorProvider)?.cjmpMemberOwnerFor(callable)
+    val receiverOwner = ownerProjection?.takeIf { it.physicalOwner === physicalOwner }?.logicalOwner as? CfirExtend
+        ?: physicalOwner
     if (actualType != null) {
-        findExtendDeclarationSubstitution(session, owner, actualType)?.substitutedReceiverType?.let { return it }
+        findExtendDeclarationSubstitution(session, receiverOwner, actualType)?.substitutedReceiverType?.let { return it }
     }
-    // 尚未取得实例化代换时，约束检查的输入仍是该已绑定 extend 自己的声明类型。
-    return owner.semanticExtendedType(session)
+    return receiverOwner.semanticExtendedType(session)
 }
 
 /** 物理 receiver 的正式期望类型独立于其当前表达式类型；函数值调用消费已取得的 callee 类型。 */

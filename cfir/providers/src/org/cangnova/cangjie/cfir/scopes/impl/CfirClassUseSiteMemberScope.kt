@@ -311,6 +311,7 @@ class CfirClassUseSiteMemberScope internal constructor(
         val physical = family?.physicalOwnerFor(original)
         if (physical != null) return CfirCjmpMemberOwnerProjection(physical,
             checkNotNull(family.logicalOwnerFor(original)) { "A prepared CJMP member requires its logical owner" })
+        extendScope?.cjmpMemberOwnerFor(symbol)?.let { return it }
         val inherited = parentScopeInputs.mapNotNull { (_, parent) ->
             (parent as? CfirCjmpMemberSubstitutorProvider)?.cjmpMemberOwnerFor(symbol)
         }.distinct()
