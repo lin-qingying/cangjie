@@ -88,6 +88,7 @@ import org.cangnova.cangjie.psi.CjNodeTypes.*
 import org.cangnova.cangjie.parsing.parsedFileFacts
 import org.cangnova.cangjie.parsing.parsingSourceContextOrNull
 import org.cangnova.cangjie.parsing.collectParsingDiagnosticPublication
+import org.cangnova.cangjie.parsing.compilationParsingResultOrNull
 import org.cangnova.cangjie.parsing.parsingSettingsOrNull
 import org.cangnova.cangjie.parsing.CjMemberParsingContext
 import org.cangnova.cangjie.parsing.CjParameterGrammar
@@ -297,7 +298,13 @@ open class PsiRawCfirBuilder(
             }
         }
         if (mode == BodyBuildingMode.NORMAL) {
-            result.publishParsingDiagnostics(file.collectParsingDiagnosticPublication(), checkNotNull(file.parsingSettingsOrNull()))
+            val product = file.compilationParsingResultOrNull()
+            if (product == null) {
+                result.publishParsingDiagnostics(file.collectParsingDiagnosticPublication(), checkNotNull(file.parsingSettingsOrNull()))
+            } else {
+                product.requireConsistentInput()
+                result.publishParsingDiagnostics(product.diagnosticPublication, product.actualInputSeed.settings)
+            }
         }
         return result
     }
@@ -3841,14 +3848,23 @@ open class PsiRawCfirBuilder(
                     matchBeforeRuntime = true
                     needRuntimeTypeCheck = true
                     val name = pattern.cfirNameAsName
-                    val innerSource = (pattern.nameIdentifier ?: pattern.reference)?.toRawSourceElement()
+                    val nameElement = pattern.nameIdentifier ?: pattern.reference
+                    val innerSource = nameElement?.toRawSourceElement()
                     nestedPattern = if (name == null) buildWildcardPattern { this.source = innerSource }
                     else buildBindingPattern {
                         this.source = innerSource
                         this.name = name
                         this.typeRef = this@buildTypePattern.typeRef
+                        val nameRange = checkNotNull(nameElement).textRange
                         bindingVariable = createPatternBindingVariable(
-                            source = innerSource, name = name, status = ownerStatus,
+                            source = pattern.toRawSourceElement(
+                                CjFakeSourceElementKind.PatternBindingVariable,
+                                CjSourceElementOffsetStrategy.Custom.Initialized(
+                                    nameRange.startOffset,
+                                    nameRange.endOffset,
+                                ),
+                            ),
+                            name = name, status = ownerStatus,
                             isLocal = ownerIsLocal, isVar = ownerIsVar, returnTypeRef = this@buildTypePattern.typeRef,
                         )
                     }
@@ -4332,17 +4348,18 @@ open class PsiRawCfirBuilder(
                 is CfirInterfaceSymbol -> CjScopeKind.INTERFACE_BODY
                 else -> return false
             }
+            val hasBody = when (declaration) {
+                is CjNamedFunction -> declaration.hasBody()
+                is CjProperty -> declaration.body != null
+                else -> return false
+            }
             val outer = PsiTreeUtil.getParentOfType(declaration, CjTypeStatement::class.java)
             val explicitAbstract = hasEffectiveModifier(owner, CjTokens.ABSTRACT_KEYWORD)
             val outerAbstract = outer?.let { hasEffectiveModifier(it, CjTokens.ABSTRACT_KEYWORD) } == true
             val outerRole = outer?.let(::cjmpDeclarationRole)
             val facts = CjMemberBodyFacts(
                 scopeKind = scopeKind,
-                hasBody = when (declaration) {
-                    is CjNamedFunction -> declaration.hasBody()
-                    is CjProperty -> declaration.body != null
-                    else -> return false
-                },
+                hasBody = hasBody,
                 hasAccessors = declaration is CjProperty && (declaration.getter != null || declaration.setter != null),
                 isForeign = hasEffectiveModifier(owner, CjTokens.FOREIGN_KEYWORD) || declaration.parent is CjForeignBody,
                 isIntrinsic = declaration.hasBuiltinAnnotation(BuiltInAnnotationKind.INTRINSIC),
