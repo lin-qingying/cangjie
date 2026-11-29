@@ -43,6 +43,9 @@ CJO 扩展余额继续从完整 575 项窗口里的逐 key 对照推进。普通
 
 CJO 扩展入口继续保留 `CjoConstInitializerAstTest` 的 3 个冷 Lambda 参数样本与普通 AST 样本。冷路径从 `CfirDeclDeserializer.deserializeDecl` 以及 `CjoPackageIndex.lambdaParameterOwnerIndex` 接续，定位原保存槽及实际 `LambdaInfo.funcBody`，再复用 `CfirSourceGraphLoader` 的 owner 绑定。签名路径需要原 F/参数身份和词法父级，FULL 路径另按显式 FunctionBody 槽续载，失败事务仍保留原 d/e 诊断与复用规则。普通初始化 AST 需要沿同一规范数据保持原 SDK wire 的存储语义和原 CFIR 消费行为，当前原始类型转换、SDK 默认值及多数 SOURCE 根/符号测试已单独通过。
 
+
+候选 `45739e3c93798b0147214e49c428afe3f1599f55` 完成 84 项定向，82 通过、2 失败，9m39s。CJO 72/73，通过 FullId、限定 definition snapshot、包级模式、函数值及失败事务复验，唯一 CJO 失败为 R41 Core 定义输入。正式消费 10/11，四项原泛型 extend 诊断和候选断言通过。tuple 已完成 Specific 写出及两个原 counterpart 检查，剩余断言要求最终平坦 `a`、`b` 带 `SPECIFIC`。真实 Kotlin alpha.66 与 SDK 1.1.0 当前关键字各自写出的两个 VarDecl 都没有 Common/Specific 位，`copied` 保留 COMMON。下一轮用原文本确认原配对、真实位与下游正式消费。定向证据 `resume-45739e3c9-boundaries-evidence.tar.gz`，SHA-256 `679510f2153e0ce3a28c72e6a9c709c5eb0a0112b20960fa16ab8e3ad82de8f6`。真实位复验 `resume-45739e3c9-tuple-wire-evidence.tar.gz`，SHA-256 `f61f6b72ea9333ce820de7f3b96847871be8887e97ffdb91b12490265c9cf98e`。
+
 ## 2026-11-29 最新远端接续与受测窗口
 
 推送前发现远端已从 `d5274db43` 推进到 `9e6f5de65837f67a9a9645ce48e07bf7437185c1`，拒绝非快进覆盖。随后以合并提交 `e9435f07550793282cefd55f049a72c308cfd1ca` 保留本地 `8823042e5` 与该远端全部历史，4处冲突通过apply_patch处理；两侧交接记录都保留。接续候选 `04e1ef1fd3e84778429de4a057e610762c8415fc` 已快进推送，核实PR head和远端一致、仍为Draft。
