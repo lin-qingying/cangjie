@@ -1,5 +1,19 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## 2026-11-29 最新远端接续与受测窗口
+
+推送前发现远端已从 `d5274db43` 推进到 `9e6f5de65837f67a9a9645ce48e07bf7437185c1`，拒绝非快进覆盖。随后以合并提交 `e9435f07550793282cefd55f049a72c308cfd1ca` 保留本地 `8823042e5` 与该远端全部历史，4处冲突通过apply_patch处理；两侧交接记录都保留。接续候选 `04e1ef1fd3e84778429de4a057e610762c8415fc` 已快进推送，核实PR head和远端一致、仍为Draft。
+
+远端普通/已解析SOURCE共用的let-pattern谓词出口、未变类型不重复写回的近似器修复及CJO夹具/普通名称与FullId区分修订均保留。只读pool冲突保留单份不可变来源字节及本地更严格的已发布Manager、实际发行root/view和输入/读取双池证明；不保留两个同职责的pool实现。FullId输入变体的两套等价私有准备器归为同一个加载前准备路径，原所有变体和错误/身份/模式断言保留。真实输入、Core/CURRENT和H6边界没有扩大。
+
+旧本地 `final-full-r2@8823042e5` 在读到新远端后被替代，`complete=false`；在核实本任务的工作目录和PID后终止其Gradle daemon/worker，runner随后归档。结束时间 `2026-11-29T07:11:02.811188Z`，只观察到1343项（1250通过、90失败、3跳过），`inputDrift=[]`，不能当完整全量。原日志/环境/命令/输入hash/XML/结果和独立cancellation记录封存 `build/pr17-resume/linux-final-full-r2-superseded.tar.gz`，SHA-256 `5aeb7029c3145e704e21c047ab93dd4f8987769099c748e92cec6ce51ec6dd35`。
+
+`remote-targeted-r1` 从候选自己的 `.github/workflows/main-tests.yml` 读取同一CI定向任务列表，实际SHA为 `04e1ef1fd3e84778429de4a057e610762c8415fc`，开始 `2026-11-29T07:13:20.227106Z`、结束 `07:42:49.044690Z`。444项：424通过、20失败、0跳过，退出1，29m25s，224任务（43执行、181 up-to-date），`inputDrift=[]`。CJO164项仅Core原断言失败；布尔值事件回归1/1、SOURCE原32项及providers/词法/高亮通过；原LLT两样本两parser4次仍失败，正式消费15失败。20个失败对main原XML为6同key通过、14未覆盖，Core同key已有R41失败；同key不替代根因判断。不能由新增predicate节点宣称关闭原样本或整个Boolean生命周期。
+
+本窗口原日志、环境、命令、输入hash、逐case及XML/历史对照封存 `build/pr17-resume/linux-remote-targeted-r1-evidence.tar.gz`，SHA-256 `64957c9526a396c1636f6754fdebf07d990b09a436bf37139ad4bc527fec33c3`。实际逐例另存 `remote-targeted-r1-results.json`。其后在包含本节最终记录的提交上执行 `remote-full-r1` 完整 `test --rerun --continue`，新实际受测SHA和任务/原始结果由runner冻结；不拼接任何旧窗口。
+
+上述本地工具链仍是Ubuntu22.04.5、OpenJDK21.0.2+13-58、Gradle9.4.0、LLVM14、SDK1.1.0 cjnative；Core hash仍 `b1d655e54e4dd27b88ffc3cd62394c36ea7afd222916b73227efa74e4503d452`。CI 46228419952运行于较旧 `d5274db43`，完整回归尚在进行；其最终原artifact另作历史对照，不充当合并候选结果。原70项/P0–P10、SOURCE清单、R41实际Core定义产品及逐use CURRENT、原7条flow失败的精确key缺口继续保持原实施入口。
+
 ## 2026-11-29 本轮最终验证（进行中）
 
 从原远端 `c5facd2b4` 快进发布至 `d5274db431f724532ccfe17da652a74a467a7655`，已核远端 refs 与 PR head 相同、仍为 Draft；没有合入 main。后续只读池修复及夹具完整装配的本地代码为 `0b21ad18f0873f077e5dd10ccf6481bf7eb77f72`，尚需快进发布最终记录。原两个未跟踪本地脚本保留，不 reset/clean/stash/force-push。
