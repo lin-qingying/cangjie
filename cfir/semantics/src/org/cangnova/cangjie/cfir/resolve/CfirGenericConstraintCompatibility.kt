@@ -3,6 +3,7 @@ package org.cangnova.cangjie.cfir.resolve
 import org.cangnova.cangjie.cfir.declarations.CfirTypeParameterRef
 import org.cangnova.cangjie.cfir.declarations.CfirTypeParameter
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.resolvePhase
@@ -73,7 +74,12 @@ class CfirGenericConstraintBounds private constructor(
             check(!containingDeclaration.origin.fromSource || containingDeclaration.resolvePhase >= CfirResolvePhase.TYPES) {
                 "Source bound capture requires its completed containing header"
             }
-            val file = checkNotNull(containingDeclaration.moduleData.session.cfirProvider.getContainingFile(containingSymbol)) {
+            val originalFile = if (containingDeclaration is CfirExtend) {
+                containingDeclaration.getContainingFile()
+            } else {
+                containingDeclaration.moduleData.session.cfirProvider.getContainingFile(containingSymbol)
+            }
+            val file = checkNotNull(originalFile) {
                 "Source bounds require their original containing file product"
             }
             check(file.moduleData === containingDeclaration.moduleData) { "Source bound file must belong to its original declaration module" }
