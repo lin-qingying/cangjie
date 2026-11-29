@@ -161,7 +161,13 @@ internal class CfirBodyDeserializer(private val context: CfirDeserializationCont
                 val record = graph.expression(identity)
                 val source = source(record.importedPosition, identity)
                 val result = when (val value = record.payload) {
-                    CfirSourceExpressionPayload.PrimitiveType -> buildPrimitiveTypeExpression {}
+                    CfirSourceExpressionPayload.PrimitiveType -> {
+                        val type = record.type as? ConePrimitiveType ?: error("CJO primitive expression lacks its primitive type")
+                        val symbol = context.lookupPrimitiveTypeSymbol(type.kind)
+                        buildNamedAccessExpression {
+                            calleeReference = buildResolvedNamedReference { name = symbol.name; resolvedSymbol = symbol }
+                        }
+                    }
                     CfirSourceExpressionPayload.Wildcard -> buildWildcardExpression {}
                     is CfirSourceExpressionPayload.Literal -> buildLiteralExpression {
                         kind = value.kind
@@ -181,12 +187,7 @@ internal class CfirBodyDeserializer(private val context: CfirDeserializationCont
                             access.replaceExplicitParent(receiver)
                         }
                     }
-                    is CfirSourceExpressionPayload.Call -> buildCallExpression {
-                        base = expression(value.base)
-                        arguments += value.arguments.map { argument(it) }
-                        callKind = value.kind
-                        hasSideEffect = value.hasSideEffect
-                    }
+                    is CfirSourceExpressionPayload.Call -> call(value, record.type)
                     is CfirSourceExpressionPayload.Unary -> buildUnaryExpression {
                         operand = expression(value.operand)
                         operation = value.operator
@@ -224,10 +225,7 @@ internal class CfirBodyDeserializer(private val context: CfirDeserializationCont
                     is CfirSourceExpressionPayload.Pointer -> buildPointerExpression {
                         argument = value.argument?.let { argument(it) }
                     }
-                    is CfirSourceExpressionPayload.TypeConversion -> buildTypeConversion {
-                        argument = expression(value.value)
-                        targetTypeRef = typeRef(record.type)
-                    }
+                    is CfirSourceExpressionPayload.TypeConversion -> typeConversion(record.type, expression(value.value))
                     is CfirSourceExpressionPayload.Throw -> buildThrowExpression { exception = expression(value.exception) }
                     is CfirSourceExpressionPayload.Perform -> buildPerformExpression { expression = expression(value.value) }
                     is CfirSourceExpressionPayload.Spawn -> buildResolvedSpawnExpression {
@@ -385,6 +383,33 @@ internal class CfirBodyDeserializer(private val context: CfirDeserializationCont
         }
 
         private fun argument(identity: CfirSourceExpressionIdentity): CfirFunctionArgument = expression(identity) as CfirFunctionArgument
+
+        private fun call(value: CfirSourceExpressionPayload.Call, resultType: ConeCangJieType): CfirExpression {
+            val base = expression(value.base)
+            if (graph.expression(value.base).payload == CfirSourceExpressionPayload.PrimitiveType) {
+                check(value.kind != CfirSourceCallKind.FUNCTION_POINTER && value.arguments.size == 1)
+                val argument = argument(value.arguments.single())
+                check(!argument.isDefaultValue && !argument.withInout) { "Invalid primitive conversion argument" }
+                check(base.coneTypeOrNull == resultType) { "Primitive call result disagrees with its callee type" }
+                return typeConversion(resultType, checkNotNull(argument.value))
+            }
+            return buildCallExpression {
+                this.base = base
+                arguments += value.arguments.map { argument(it) }
+                callKind = value.kind
+                hasSideEffect = value.hasSideEffect
+            }
+        }
+
+        private fun typeConversion(type: ConeCangJieType, operand: CfirExpression): CfirTypeConversion {
+            check(type is ConePrimitiveType && (type.kind.isNumeric || type.kind == PrimitiveTypeKind.RUNE)) {
+                "CJO TypeConvExpr has a non-conversion target"
+            }
+            return buildTypeConversion {
+                argument = operand
+                targetTypeRef = typeRef(type)
+            }
+        }
 
         /** 正常正文按引用角色和真实目标种类分派，不在这里重做任何目标发现。 */
         private fun reference(value: CfirSourceExpressionPayload.Reference, source: CjSourceElement?,
