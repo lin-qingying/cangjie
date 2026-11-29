@@ -92,6 +92,10 @@ CJO 扩展入口继续保留 `CjoConstInitializerAstTest` 的 3 个冷 Lambda �
 
 冻结窗口的 PSI Raw、LightTree Raw 分别有 321、137 项失败，包括 319、111 项同用例在 `main` 通过。需继续按真实 parser 结果和原生 AST 逐条核对期望；独立记录实际补入的默认构造器、typed pattern 与恢复形状。反编译 PSI 的 26 项失败在 `main` 同用例均通过。其旧 fixture 的 session 缺导出配置只是其中一层，试补配置后仍触及未完成的 callee 和 annotation 内容，未将试验补丁纳入发布。保留原真实正文和现有 consistency 要求，继续核对限定 CJO 加载、真实 SDK 依赖及正式输入阶段。
 
+`9e8fba43f` 核对 41 份 PSI 与 LightTree 共用金样。冻结 XML 的实际变化仅为原生隐式构造器在原类成员后、带真实 raw 空正文。SDK 1.1.0 `--dump-ast` 在原 `accessControlMemberModifiers.cj` 证实构造器位于原方法之后，保存 `COMPILER_ADD`、`IMPLICIT_ADD` 及真实 Block。只更新上述单一差异，两个 parser 各 41/41 通过。证据 `default-constructor-golden-evidence.tar.gz`，SHA-256 `bb9db69d5acebf8f074d589d3b2c30cd2d34d9c631f6fa48181eda613fc79701`。其余金样继续依据逐条差异判定。
+
+LSP 两个超时用例在独立 JVM 重复执行，clean code action 通过，editor assist 仍超时。已有 code action 能取得真实声明诊断并创建编辑，随后客户端 `showDocument` 响应 UnsupportedOperationException；该用例在 `main` 同名基线也失败。两次原重试日志另存 `validation/lsp-followup-15-42/`，与 24 项合跑计数独立。
+
 ## 2026-11-29 最新远端接续与受测窗口
 
 推送前发现远端已从 `d5274db43` 推进到 `9e6f5de65837f67a9a9645ce48e07bf7437185c1`，拒绝非快进覆盖。随后以合并提交 `e9435f07550793282cefd55f049a72c308cfd1ca` 保留本地 `8823042e5` 与该远端全部历史，4处冲突通过apply_patch处理；两侧交接记录都保留。接续候选 `04e1ef1fd3e84778429de4a057e610762c8415fc` 已快进推送，核实PR head和远端一致、仍为Draft。
