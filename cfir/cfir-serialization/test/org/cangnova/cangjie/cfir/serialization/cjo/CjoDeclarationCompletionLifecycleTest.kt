@@ -1118,9 +1118,8 @@ class CjoDeclarationCompletionLifecycleTest {
             val parameter = constructor.valueParameters[index]
             assertSame(parameter, context.declCache[if (index == 0) MESSAGE else RANK])
             assertSame(constructor.symbol, parameter.containingDeclarationSymbol)
-            val parameterOrigin = assertNotNull(parameter.cjoDeclarationOrigin)
-            assertEquals(if (index == 0) MESSAGE else RANK, parameterOrigin.declarationIndex)
-            assertEquals(assertNotNull(constructor.cjoDeclarationOrigin).packagePath, parameterOrigin.packagePath)
+            assertDeclarationIdentity(context, if (index == 0) MESSAGE else RANK, parameter)
+            assertDeclarationIdentity(context, TAG_INIT, constructor)
             val entry = view.entries.single { it.resolvedParameter === parameter }
             assertEquals(CfirAnnotationArgumentStatus.RESOLVED, entry.status)
             val fromDefault = index == 1 || message == Message.DEFAULT_STRING
@@ -1155,12 +1154,7 @@ class CjoDeclarationCompletionLifecycleTest {
         val length = assertIs<CfirFieldVariable>(context.declCache[LENGTH])
         assertSame(length, string.declarations.filterIsInstance<CfirFieldVariable>().single())
         assertEquals(string.symbol.classId, length.symbol.callableId.classId)
-        if (context.sourcePath == null) {
-            assertNull(length.cjoDeclarationOrigin)
-            assertSame(length.symbol, assertNotNull(context.headerRecordOrNull(LENGTH)).wireSymbol)
-        } else {
-            assertEquals(LENGTH, assertNotNull(length.cjoDeclarationOrigin).declarationIndex)
-        }
+        assertDeclarationIdentity(context, LENGTH, length)
         val relation = assertIs<CfirInterface>(context.declCache[RELATION])
         val parameter = assertIs<CfirTypeParameter>(relation.typeParameters.single())
         assertSame(parameter, context.declCache[TYPE_PARAMETER])
@@ -1176,6 +1170,18 @@ class CjoDeclarationCompletionLifecycleTest {
         val applied = assertIs<ConeClassLikeType>(string.superTypeRefs.first().coneType)
         assertSame(relation.symbol, assertIs<ConeClassLikeLookupTagWithFixedSymbol>(applied.lookupTag).symbol)
         assertSame(context.typeCache[6], applied.typeArguments.single().type)
+    }
+
+    private fun assertDeclarationIdentity(context: CfirDeserializationContext, index: Int, declaration: CfirDeclaration) {
+        val path = context.sourcePath
+        if (path == null) {
+            assertNull(declaration.cjoDeclarationOrigin)
+            assertSame(declaration.symbol, assertNotNull(context.headerRecordOrNull(index)).wireSymbol)
+        } else {
+            val origin = assertNotNull(declaration.cjoDeclarationOrigin)
+            assertEquals(index, origin.declarationIndex)
+            assertEquals(path.toString(), origin.packagePath)
+        }
     }
 
     private fun assertCollectedEmpty(field: CfirFieldVariable) {
