@@ -3215,6 +3215,9 @@ open class CfirExpressionsResolveTransformer(
                     ) {
                         storeTypeFromCallee(access)
                     }
+                    if (expectedType != null && pattern.ownerQualifierMatchesSubject(expectedType, session)) {
+                        access.specializeEnumPatternConstructorType(expectedType)
+                    }
                 }
                 val argumentTypes = resolveEnumArgumentTypesForDeferredPattern(pattern, expectedType)
                 val resolvedArguments = pattern.arguments.mapIndexed { index, argument ->
@@ -3267,7 +3270,19 @@ open class CfirExpressionsResolveTransformer(
             constructor = buildNamedAccessExpression {
                 source = pattern.source
                 calleeReference = enumConstructorReference
-            }.also { storeTypeFromCallee(it) }
+            }.also { access ->
+                storeTypeFromCallee(access)
+                access.specializeEnumPatternConstructorType(expectedType)
+            }
+        }
+    }
+
+    /** 用已确认的 selector 类型定型真实的模式构造器，保留其导航符号。 */
+    private fun CfirQualifiedAccessExpression.specializeEnumPatternConstructorType(expectedType: ConeCangJieType?) {
+        val constructor = (calleeReference as? CfirResolvedNamedReference)?.resolvedSymbol as? CfirEnumConstructorSymbol ?: return
+        val subject = patternSubjectEnumOrNull(expectedType) ?: return
+        if (subject.declaration.declarations.any { it is CfirEnumConstructor && it.symbol === constructor }) {
+            replaceConeTypeOrNull(subject.type)
         }
     }
 
