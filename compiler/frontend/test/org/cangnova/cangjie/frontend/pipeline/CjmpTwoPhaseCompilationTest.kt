@@ -2312,11 +2312,14 @@ class CjmpTwoPhaseCompilationTest {
             assertEquals(setOf("a", "b"), specificBindings.map { it.identifier }.toSet())
             assertTrue(specificBindings.all { it.kind == DeclKind.VarDecl && it.isTopLevel })
             assertFalse(specificDeclarations.any { it.identifier == "<pattern-variable>" })
-            assertTrue(specificBindings.all { hasCjoAttribute(it, Attribute.SPECIFIC) })
+            assertTrue(specificBindings.none {
+                hasCjoAttribute(it, Attribute.COMMON) || hasCjoAttribute(it, Attribute.SPECIFIC)
+            }, "flattened tuple bindings have ordinary VarDecl flags in the final CJO")
             assertEquals(2, specificBindings.size, "each pattern binding is emitted once")
             val exportedCopied = specificDeclarations.single { it.identifier == "copied" }
             assertEquals(DeclKind.VarDecl, exportedCopied.kind)
             assertTrue(exportedCopied.isTopLevel)
+            assertTrue(hasCjoAttribute(exportedCopied, Attribute.COMMON))
             assertEquals(
                 0u, (exportedCopied.info(VarInfo()) as VarInfo).initializer,
                 "ordinary non-const package initializers stay outside the Specific CJO expression table",
