@@ -1646,6 +1646,7 @@ class CfirDeclDeserializer private constructor(
             val index = indices[ordinal]
             if (!context.declCache.containsKey(index)) {
                 context.genericBounds[parameter.symbol]?.let(parameter::replaceBounds)
+                if (decl.kind == DeclKind.ExtendDecl) parameter.addDefaultBoundIfNecessary()
                 parameter.markResolved()
                 context.declarations[index] = parameter
                 publishDeserializedDeclaration(index, checkNotNull(context.pkg.allDecls(index)), parameter)
