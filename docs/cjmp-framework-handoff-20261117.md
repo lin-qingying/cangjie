@@ -49,6 +49,15 @@ CJO 扩展入口继续保留 `CjoConstInitializerAstTest` 的 3 个冷 Lambda �
 
 `75388a44e524e32a1408bb8eb39cda66049888ca` 的原 tuple 用例 1/1 通过，1m32s。原 alpha.66 PSI 与 LightTree 均执行 Common、Specific、逐 binding 配对与第三次正式消费，记录实际两个 VarDecl、COMMON 保留的 `copied` 和原代码的零保存槽。证据 `resume-75388a44e-tuple-evidence.tar.gz`，SHA-256 `2a9b2c86ec5c558dafb63ec5423be2fc3c0dde523947d6fc9c5e9f3ce30d1709`。本轮定向提供的 SOURCE、正式消费、FullId、限定 snapshot 和 providers 结果按各自受测 SHA 判定，完整 test window 继续独立归档。
 
+
+## Linux 全量与首轮 PSI 复验
+
+本地 `test --continue` 和 GitHub 单 SDK 全量均从 `fb9c47ae557b8811e2dd1bd7640a5a0fcbe3db28` 启动。原 GitHub 选择 SDK 1.1.0 的 [运行 46263781210](https://github.com/lin-qingying/cangjie/actions/runs/46263781210) 已完成 SDK 发现与 LLVM JNI 准备，本地原始流和实际工具链保留在 `/workspace/work/cjmp-pr17/validation/resume-fb9c47ae5-full/`。本地使用同一 Linux/JDK/SDK，Gradle 4 workers，测试按模块限制 fork，分析 API 3 GiB。两个窗口分别以各自实际终态统计。
+
+该全量的 PSI 模块已完成 890 项，849 通过、41 失败。对照 `main@200142275` 原 XML，有 7 项同 key 通过、1 项同 key 失败、33 项未覆盖。原 PSI XML 归档 `resume-fb9c47ae5-psi-full-xml.tar.gz`，SHA-256 `87cbe0abcdca8ac6fb49944f391bd011a68329d58ae5d84fd9f8e7bc864a6669`。后续复验保留 range/slice 的两个 parser 载荷、真实缺终点诊断、尾逗号单元素类型、显式换行 token，以及无体成员的两个官方修饰符诊断。独立 Kotlin/JUnit 实际编译并执行 23/23，包含 7 个 main 对照样本及 3 个无 `Project` 的 SDK builder 入口。该窗口使用 `0b784d410` 的 PSI 源码与原 `fb9c47ae5` 测试依赖，证据 `resume-fb9c47ae5-psi-standalone-evidence.tar.gz`，SHA-256 `ec99821292acaf198603b0892fbdf87f15935d9b05bb579800b17c697e967447`。
+
+`8abb77a07` 保留 CJO 符号、真实 initializer、参数、操作数、类型与签名模式的断言，按真实 `CallExpr`、`UnaryExpr`、`BinaryExpr` 和 `ArrayExpr` 验证普通 AST。SDK 两个构造调用原位使用 `SUPER` 标志，数组和原生循环继续消费原有保存形状。独立套件覆盖这些 7/7，完整 `CjoConstInitializerAstTest` 18/21，三个剩余失败均在冷 Lambda 参数拥有入口。证据 `resume-fb9c47ae5-cjo-native-shapes-evidence.tar.gz`，SHA-256 `9ce5b461429fb41f8e57cddd2468367fa3a0e31b788afe5e5ba9b450e53f2223`。R41 Core 与其原定义输入实施入口继续开放。
+
 ## 2026-11-29 最新远端接续与受测窗口
 
 推送前发现远端已从 `d5274db43` 推进到 `9e6f5de65837f67a9a9645ce48e07bf7437185c1`，拒绝非快进覆盖。随后以合并提交 `e9435f07550793282cefd55f049a72c308cfd1ca` 保留本地 `8823042e5` 与该远端全部历史，4处冲突通过apply_patch处理；两侧交接记录都保留。接续候选 `04e1ef1fd3e84778429de4a057e610762c8415fc` 已快进推送，核实PR head和远端一致、仍为Draft。
