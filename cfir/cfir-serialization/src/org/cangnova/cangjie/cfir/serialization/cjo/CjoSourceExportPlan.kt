@@ -253,6 +253,13 @@ internal class CjoSourceExportPlan private constructor(
         private fun parentOf(declaration: CfirDeclaration): CfirDeclaration? {
             outputOwners[declaration]?.let { return it }
             var parent = analysis.owningParentOf(declaration)
+            if (declaration is CfirPatternBindingVariable && parent is CfirPatternVariable &&
+                analysis.isTopLevel(declaration) && analysis.owningParentOf(parent) == null &&
+                analysis.patternBindingsOf(parent).any { it === declaration }
+            ) {
+                // Package-level pattern bindings have their own VarDecl rows in the CJO.
+                return null
+            }
             val seen = identitySet<CfirDeclaration>()
             while (parent != null) {
                 check(seen.add(parent)) { "A declaration has cyclic owning parents" }
