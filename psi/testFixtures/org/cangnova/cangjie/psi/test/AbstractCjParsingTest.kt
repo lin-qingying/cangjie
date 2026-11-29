@@ -33,7 +33,7 @@ import org.junit.jupiter.api.BeforeEach
  * 语法（解析）测试基类：`psi/testData/parsing` 下的 `.cj` 由 TestGeneratorForPsi 生成入口。
  *
  * 每个用例走与 IDE 一致的链路（[CangJieParserDefinition] + [CangJieFileType]）解析出 PSI，
- * 并断言树中不存在 [PsiErrorElement]——即语法被完整接受、无恢复性错误节点。
+ * 并验证树中 [PsiErrorElement] 的描述与 `PSI_ERROR` 指令逐项一致。
  *
  * 需要断言语义形状（而非仅 smoke）时，在 [runTest] 基础上扩展具体断言，
  * 或为对应 testData 文件单独写继承本类的测试类。
@@ -56,22 +56,24 @@ abstract class AbstractCjParsingTest : CjParsingTestCase(
     }
 
     /**
-     * 语法测试入口：解析 testData 文件并断言无错误元素。
+     * 语法测试入口。没有诊断指令的夹具要求语法树无错误。
      */
     protected fun runTest(testDataFilePath: String) {
         val file = resolveTestDataPath(testDataFilePath)
         val text = file.readText(Charsets.UTF_8).replace("\r\n", "\n")
         val cjFile = createPsiFile(file.nameWithoutExtension, text) as CjFile
-        assertNoErrorElements(cjFile, file.path)
+        val expected = text.lineSequence().filter { it.startsWith("// PSI_ERROR: ") }
+            .map { it.removePrefix("// PSI_ERROR: ") }.toList()
+        assertErrorElements(cjFile, file.path, expected)
     }
 
-    private fun assertNoErrorElements(file: CjFile, path: String) {
+    private fun assertErrorElements(file: CjFile, path: String, expected: List<String>) {
         val errorElements = PsiTreeUtil.findChildrenOfType(file, PsiErrorElement::class.java)
-        check(errorElements.isEmpty()) {
+        check(errorElements.map { it.errorDescription }.sorted() == expected.sorted()) {
             val details = errorElements.joinToString("\n") { element ->
                 "  [${element.textRange}] ${element.errorDescription}: ${element.text}"
             }
-            "PSI contains ${errorElements.size} error element(s) in $path:\n$details"
+            "Expected PSI errors in $path: $expected\nActual ${errorElements.size} error element(s):\n$details"
         }
     }
 }
