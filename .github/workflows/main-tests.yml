@@ -191,13 +191,18 @@ jobs:
             --tests '*CfirNativeForExecutionControlFlowTest' \
             --tests '*CjoFullId*Test' \
             --tests '*CjoDefinitionSnapshotTest' \
+            --tests '*CjoSourceContentRequestTest' \
             --tests '*CfirInitializationDependencySerializationTest' \
+            :cfir:resolve:test \
+            --tests '*CfirLogicalOperatorValuePublicationTest' \
             :cfir:analysis-tests:test \
             --tests '*CfirSourceExpressionExport*Test' \
             --tests '*CfirCjmpStoredMemberInstantiationCjo*Test.publicInterfaceDefaultBodyPromotesReferencedPrivateFunction' \
             --tests '*CfirCjmpStoredMemberInstantiationCjo*Test.referencedPrivateDefaultHelperIsCollectedOutsideClassBody' \
             --tests '*CfirSourceFrozenTypes*Test' \
             --tests '*CfirSourceCanonicalGraph*Test' \
+            --tests '*CfirAnalysisLLT*TestGenerated*.testNestedDefaultParameter2' \
+            --tests '*CfirAnalysisLLT*TestGenerated*.testNestedDefaultParameter21' \
             :cfir:providers:test \
             --tests '*CfirExportAnalysisInputSnapshotTest' \
             --tests '*CfirExportSourcePayloadTest' \
