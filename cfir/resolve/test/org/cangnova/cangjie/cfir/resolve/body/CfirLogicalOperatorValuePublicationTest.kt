@@ -1,6 +1,8 @@
 package org.cangnova.cangjie.cfir.resolve.body
 
 import org.cangnova.cangjie.cfir.ScopeSession
+import org.cangnova.cangjie.cfir.CfirCliExceptionHandler
+import org.cangnova.cangjie.cfir.CfirExceptionHandler
 import org.cangnova.cangjie.cfir.declarations.CfirDeclarationAttributes
 import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
@@ -48,6 +50,7 @@ class CfirLogicalOperatorValuePublicationTest {
         for (innerKind in listOf(CfirBinaryOpKind.AND, CfirBinaryOpKind.OR)) {
             val session = CallResolutionTestFixtures.newTestSession().also {
                 it.register(CfirBuiltinTypes::class, CfirBuiltinTypes())
+                it.register(CfirExceptionHandler::class, CfirCliExceptionHandler)
             }
             val symbol = CfirNamedFunctionSymbol(CallableId(FqName.ROOT, Name.identifier("logicalValueOwner")))
             val parameters = listOf("x", "y", "z").map { name ->
