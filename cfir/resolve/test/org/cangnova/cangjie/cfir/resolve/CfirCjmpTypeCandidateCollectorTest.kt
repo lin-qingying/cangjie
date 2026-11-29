@@ -118,7 +118,7 @@ class CfirCjmpTypeCandidateCollectorTest {
         val transformer = CfirImportResolveTransformer(consumer.session, CfirDiagnosticCollector())
 
         assertThrows(IllegalStateException::class.java) {
-            transformer.transformDeclaration(file, null)
+            transformer.transformFile(file, null)
         }
         assertEquals(CfirResolvePhase.RAW_CFIR, file.resolvePhase)
         assertEquals(CfirResolvePhase.RAW_CFIR, child.resolvePhase)

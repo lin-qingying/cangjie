@@ -79,6 +79,9 @@ class CfirImportResolveTransformer(
 
     /** 只推进文件 IMPORTS；body/local/lambda 的阶段由其真正的声明解析器负责。 */
     override fun transformFile(file: CfirFile, data: Nothing?): CfirFile {
+        check(session === file.moduleData.session) {
+            "Import bindings must be resolved by the file owner session"
+        }
         if (file.resolvePhase >= CfirResolvePhase.IMPORTS) {
             recordImportBindingsIfNeeded(file)
             return file

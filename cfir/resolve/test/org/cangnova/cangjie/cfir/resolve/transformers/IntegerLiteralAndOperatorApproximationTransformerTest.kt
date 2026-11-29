@@ -45,6 +45,7 @@ import org.cangnova.cangjie.cfir.resolve.calls.CallResolutionTestFixtures.buildF
 import org.cangnova.cangjie.cfir.resolve.calls.CallResolutionTestFixtures.newResolutionContext
 import org.cangnova.cangjie.cfir.resolve.calls.CallResolutionTestFixtures.newTestSession
 import org.cangnova.cangjie.cfir.resolve.calls.CallResolutionTestFixtures.registerHierarchyProviders
+import org.cangnova.cangjie.cfir.session.CfirBuiltinTypes
 import org.cangnova.cangjie.cfir.symbols.CfirAnonymousFunctionSymbol
 import org.cangnova.cangjie.cfir.symbols.ConeClassLikeLookupTagImpl
 import org.cangnova.cangjie.cfir.types.BuiltinPrimitiveOperatorSignature
@@ -508,7 +509,7 @@ class IntegerLiteralAndOperatorApproximationTransformerTest {
 
     /** 正式会话组件提供 normalizer；表达式、类型引用与 catch pattern 均使用真实 builder。 */
     private class Fixture {
-        val session = newTestSession()
+        val session = newTestSession().apply { register(CfirBuiltinTypes::class, CfirBuiltinTypes()) }
         private val resolutionContext = newResolutionContext(session)
         private val transformer = resolutionContext.bodyResolveComponents.integerLiteralAndOperatorApproximationTransformer
 

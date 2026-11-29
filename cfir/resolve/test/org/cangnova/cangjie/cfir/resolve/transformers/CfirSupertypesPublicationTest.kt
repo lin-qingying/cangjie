@@ -22,6 +22,7 @@ import org.cangnova.cangjie.cfir.declarations.builder.buildNamedFunction
 import org.cangnova.cangjie.cfir.declarations.builder.buildTypeAlias
 import org.cangnova.cangjie.cfir.declarations.impl.CfirDeclarationStatusImpl
 import org.cangnova.cangjie.cfir.declarations.isInReferenceCycle
+import org.cangnova.cangjie.cfir.declarations.replaceResolvePhase
 import org.cangnova.cangjie.cfir.declarations.resolvePhase
 import org.cangnova.cangjie.cfir.diagnostic.ConeUnmatchedTypeArgumentsError
 import org.cangnova.cangjie.cfir.diagnostics.ConeSimpleDiagnostic
@@ -378,6 +379,9 @@ class CfirSupertypesPublicationTest {
         val b = ExtendTestFixtures.newInterface(fixture.module, "B", classId("B"), listOf(aRef, future))
         val root = fixture.file("designated.cj", a, b)
         fixture.install(root)
+        assertEquals(CfirResolvePhase.IMPORTS, root.resolvePhase)
+        assertEquals(CfirResolvePhase.RAW_CFIR, b.resolvePhase)
+        b.replaceResolvePhase(CfirResolvePhase.IMPORTS)
         val bPhase = b.resolvePhase
         val bRefs = b.superTypeRefs.toList()
 
@@ -515,7 +519,7 @@ class CfirSupertypesPublicationTest {
             val result = MacroConstructionService.successOf(pre, files.toList(), MacroExpansionRegistry.EMPTY)
             recordExpandedRawFilesOnce(provider, result.recordableFiles, result.registry)
             val imports = CfirImportResolveTransformer(session, CfirDiagnosticCollector())
-            files.forEach { imports.transformDeclaration(it, null) }
+            files.forEach { imports.transformFile(it, null) }
         }
     }
 
