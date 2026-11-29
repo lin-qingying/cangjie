@@ -2,7 +2,37 @@
 
 ## Draft PR #17 本地接续（2026-11-28）
 
-### 2026-11-29 候选 CI 超时归档与下一窗口
+### 2026-11-29 候选 CI 诊断取消、性能复现与下一窗口
+
+`c5facd2b4` 的 [CI 46193118935](https://github.com/lin-qingying/cangjie/actions/runs/46193118935) 全量窗口由本任务主动诊断取消，不能记为完整全量终态。全量开始于 `2026-11-28T22:23:49.220117Z`，取消日志时间 `2026-11-29T03:31:22Z`；原 `ci-full/gradle.log` 最后文件时间为 `03:28:36 UTC`，说明取消前约三分钟仍有输出，并非已证明死锁。最后可见任务为 `:analysis:analysis-api-cfir:test`，最后可见失败为 `CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleCollectDiagnosticsTestGenerated.testSameProjectLowercaseMacroImport()`。`ci-full/results.json` 没有生成。标准 XML 共1694条（1586通过、105失败、3跳过），混有定向遗留及已完成全量任务，只作为已观察记录，不是完整 full ledger。
+
+同作业定向窗口已经正常结束：372项（356通过、16失败、0跳过），退出1，`inputDrift=[]`；下载后的真实逐例 JSON 确认 Core 1、TwoPhase 11、inheritance 4 失败，receiver 原28项全部通过。两窗口的原日志、环境、输入、run/jobs/artifacts元数据、ZIP/XML归档于 `build/pr17-resume/ci-c5facd2-cancelled/`。artifact `15293791936` 原 ZIP SHA-256 为 `dff19dd27ac814dd8dc5aac59d6b14e63b0817b3980999ae8a39ad18ee5affd5`，job `141128733888` 原日志 SHA-256 为 `3c09e43e624091a6147a7915f6d40d96003d3c9d36f26567fa39dbb0c59db0bc`。实际 CI 为 Ubuntu22.04.5、Temurin21.0.13.1+2、Gradle9.4.0、LLVM14、SDK1.1.0 cjnative。
+
+本地 `perf-r1@bb510ec2dcc79e525796aef877f51a41cd336345` 保持原正文/期待，仅运行 `:analysis:analysis-api-cfir:test --tests org.cangnova.cangjie.analysis.api.cfir.test.cases.generated.cases.components.diagnosticProvider.CfirIdeNormalAnalysisSourceModuleCollectDiagnosticsTestGenerated.testSameProjectLowercaseMacroImport --rerun`（runner附加参数见原 environment.json）。`BUILD FAILED in 6m54s`，152任务（4执行、148 up-to-date），0通过、1失败、0跳过，`inputDrift=[]`。有效 `thread-1.log` 显示 worker 在105秒时已经消耗103秒CPU，热点为 `sourceContentSelection → CjoSourceOwnershipPlan.request → ensureNormalHeaderFamily → CjoDeclarationLoader → CJO stub → declaration provider → ImportsChecker/collectDiagnostics`，不是等锁。空 `thread-2.log` 不是有效线程证据。最终另有真实宏 construction-only expression 被正文解析访问的失败，性能改善不能记作该语义失败已解决。
+
+该单例原环境、输入、日志、逐例 ledger、XML及线程栈封存 `build/pr17-resume/linux-perf-r1-evidence.tar.gz`，SHA-256 `78486be2fc105ca6af17aa1e3a7e06ba0157396169660d7da0e17425c7498922`。本地实际工具链沿前节 Ubuntu22.04.5 / OpenJDK21.0.2+13-58 / Gradle9.4.0 / LLVM14 / SDK1.1.0。`bb510ec2d` 只为验证 runner 增加实时透传原 Gradle 日志，生产代码与C5相同；性能实施证据固定为 `cjo-header-performance-mapper.md` 和 `cjo-header-performance-authority.md`，不缩 SOURCE 语义闭包，不扩大 CURRENT 授权。
+
+第一组性能修复 `bed46850e8126c4389ba743dc50d19ac5796af69` 将真实 normal owning children 索引归不变 registry；discovery 逐项核对原 d/F/P/四context/occurrence，无新增事实才复用旧 registry，有增量另建目录；同声明未启动内容工作项先按真实 roots 去重；同次固定点去除重复入队，所有 binding sites/零槽/ordinal/完整成员/ancestry/内容装载保留。`perf-compile-r2` 146任务（17执行、129 up-to-date）编译成功，未执行测试；`perf-wire-r2` 原52加新增4项共56/56通过；两个窗口均 `inputDrift=[]`。同key `perf-r2` 仍为0/1/0失败，152任务（4执行、148 up-to-date）、`BUILD FAILED in 5m3s`，输入无漂移。XML实际 testcase 耗时由353.796s降到239.321s；构建总时间包括编译，不混算。原命令、JDK/Gradle/SDK/Core hash相同，原宏construction错误保留。有效新线程栈在95.47s时主worker CPU92.957s，仍在type fixedpoint。三窗口及comparison.json封存 `linux-perf-r2-evidence.tar.gz`，SHA-256 `8109dcc2ee5256655e58588daadc4740565a1528ff61bcccfc7e611ac8221367`。
+
+第二组 `5f81fea18bb9174562ce908edf7afd657999ea46` 按实际不变 registry 共享已完整解析的 d/F/t/P **直接** metadata 槽事件，不缓存每root全包闭包、selection或完成CFIR。各请求仍从本次真实roots重放所有binding/类型/内容授权并计算固定点；cache不递归构造、失败不发表部分事实，新增registry不继承旧facts，P.values仍仅本次content读取。原 default/annotation/initializer策略、F反向身份和started内容根断言保留/加强；`metadata-facts-gate.md` 的设计和实际diff为限定ACCEPT/0阻塞。`perf-cjo-r3` 整CJO已结束：571项（533通过、32失败、6跳过），退出1，197任务（18执行、179 up-to-date）、`BUILD FAILED in 6m3s`，`inputDrift=[]`。32个失败完整class+name与 `b4da5b1` 归档完全相同，新增/消失key均为空；这不证明同根因。对main原XML为22同key通过、10未覆盖，Core原失败仍存在。原请求类含前一组新增4项，共56/56通过。
+
+同SHA同key `perf-r3` 仍0/1/0失败，152任务（4执行、148 up-to-date）、`BUILD FAILED in 3m7s`，`inputDrift=[]`；XML testcase为129.799s，对照原353.796s，命令和JDK/Gradle/SDK/Core hash一致。性能改善不关闭construction-only宏失败。`perf-cjo-r3` 和 `perf-r3` 原日志、XML、环境、输入、comparisons封存 `linux-perf-r3-evidence.tar.gz`，SHA-256 `a1ee623f93030e4c95f416bbea1a7f03f4b0b1523ed54c1a63ebc3c1fc793795`。原完整失败另存 `perf-cjo-r3-results.json`。最新 `aa24b17ee` 追加4项暖metadata范围/错误顺序/policy/跨包隔离回归，原56项未修改，需在最终候选执行60项。
+
+独立布尔值交接报告 `boolean-flow-mapper.md` 从原full-r1的220份实际XML确认：208经普通BinaryOp、12经pattern条件，均为尚无admitted结果值时提交短路蕴含，不与原7条Missing analyzer flow混计。普通BinaryOp的原结果类型晚于analyzer出口写回；`fbe0e274c5eebe9dcf880632f2fe0100a42e1187` 的共享入口先发布按原规则计算的类型，再执行同次begin/facts/complete，新增嵌套AND/OR原resolver值事件/外层捕获/非空蕴含回归。SOURCE typed入口已先要求resolved type；let-pattern另外缺真实predicate completion，类型前移不能计作这12条或全部220已修。保留原requireValue/normalize、真实operand完成与pendingSemanticTransfers；动态结果待本次候选验证。
+
+独立宏报告 `macro-construction-handoff.md` 实读 main 原XML：同一个SourceModule完整key通过、4.271s，fixture无差异。但main的旧BODY近似遍历和DFA能力不同，不能据passed认为已正确执行宏构造。当前普通LL BODY访问了未被正式replacement替换的construction carrier；后续须核原module/files/parser代、constructionIdentity、Recordable与snapshot lookup。宏input `hasParenthesis` 的实际accept差异另有固定官方证据，不把它直接认作完整 `@a11(42)` 的失败根因，不改原Tokens、正文或期待。
+
+可重跑的 `validation/pr17-resume/compare-baseline.py` 对C5定向16失败读取完整main原ZIP及R41/R42观察文件：2个main同key通过（`deserialized generic extend peers honor target substitutions and bounds()`、`common part cjo carries cjmp attributes and options()`），14个main未覆盖；Core同key在R41已有失败观察。原main计18,680条执行、15,874个完整key及重复ordinal全部保留；同key通过/失败均不代替根因考证，R41/R42缺key不判通过。机器对照另存 `ci-c5facd2-targeted-baseline-comparison.json`；最终候选须另生成自己的对照。
+
+本地旧 `full-r1@02321179ff37b04a9aea57d790e3380350bcab62` 已到正常失败终态，`BUILD FAILED in 8h 20m 58s`，391个任务（169执行、5缓存、217 up-to-date）。实际新XML记录11,985条执行：9,371通过、2,055失败、559跳过，退出1，`inputDrift=[]`；原始流、环境、命令、输入hash、逐case ledger和原XML已封存 `build/pr17-resume/linux-full-r1-evidence.tar.gz`，SHA-256 `21ad1c2d38bab8518ab46a65a315ffe705b134638bb4c8e127380528ab0991fd`。该旧窗口含27个失败任务，LSP/Analysis API/低级API/stubs及部分raw/decompiler测试仍因旧API未编译，不能用它替代后续 `c5facd2b4` 的完整验证。analysis-tests 为5,183通过、1,744失败、546跳过；其中LLT有1,502失败，原正文和一致性检查保留，具体结果来自原XML，不按顶层日志推断。
+
+旧窗口有220条失败包含 `No admitted value for a fact`，样本 `CfirAnalysisLLTPsiTestGenerated$Function.testNestedDefaultParameter2()` 的真实栈为 `Flow.requireValue → LogicSystem.normalizeStatement/addImplication → CfirDataFlowAnalyzer.mergeBooleanLogicOperatorFlow → CfirExpressionsResolveTransformer.transformBinaryOp`，对象为真实 `CfirBinaryOpImpl`。后续从短路布尔表达式的实际值发布与条件事实交接继续，不放宽 `requireValue`、不伪造值或删除正文。旧窗口没有 `Missing analyzer flow`，不能把这220条与原7条混为同一根因；最新候选仍需按实际原XML重新核对。
+
+本地终态封存后，Linux镜像在确认工作树清洁后切至 `c5facd2b4`；这是接续源码，不是新增本地受测窗口。临时 `.wslconfig` 字段已恢复为事前 memory/swap 值，临时 swapFile 配置、D盘swap和导出副本已移除；仅本任务 keeper 与 `Codex-PR17-Regression` 已停止，原Ubuntu/Docker状态保持Stopped，原用户目录未删除。为后续SOURCE/Core/G3接续保留 D盘 `D:/code/intellij/cangjie/.scratch/pr17-wsl-runtime/ext4.vhdx` 工具链副本。恢复该副本时须重新登记 `/home/a/pr17-ubuntu22` 的 `/toolchains ← /home/a`、`/mnt/d`、proc/dev/sys等bind；不能直接递归删除有bind的chroot。当前Windows实施工作树和所有已封存证据保留。
+
+验证候选已以快进方式发布为 `c5facd2b4bc0e761840544355f9789e8b2844181`，同一 PR 仍为 Draft。单 SDK CI 的 SDK 发现、LLVM JNI 构建和环境装配已通过；其两个窗口的实际终态与归档见本节顶部。本候选的机械 API 复审为限定 ACCEPT/0 REJECT，证据 `build/pr17-resume/final-api-gate.md`；40 段原测试多行正文无变化，所有正确错误/结构/identity 检查保留。
+
+工具链口径更正：`main@200142275` 与当前候选的 `repo/gradle-build-conventions/buildsrc-compat/src/main/kotlin/common-configuration.gradle.kts` 均明确调用 `configureJvmToolchain(JDK_21_0)`。受测 SOURCE/CJO/frontend/PSI 模块没有改回17；本地 worker 的实际命令也是 `/toolchains/jdk21/jdk-21.0.2/bin/java`。AGENTS 的默认17说明及此前“项目 Java 工具链17”记述不能代替合并后的实际配置。17.0.21.1+2 是额外已安装工具链，21 是本次选用版本；CI 的具体发行版/补丁版本继续以环境日志和 `javaToolchains` 输出为准。
 
 `b4da5b1117f0a1484733233be8c867c48c9b3aad` 的单 SDK 1.1.0 [CI 46176237684](https://github.com/lin-qingying/cangjie/actions/runs/46176237684) 在原 120 分钟作业时限处取消；test job 为 `141076183902`，不是全量终态。479 份已发布原 XML 记录 3,654 项：3,477 通过、162 失败、15 跳过。运行中的 analysis/LLT 没有发布完整 XML，日志中的失败不能混入这个计数。
 
@@ -16,11 +46,13 @@ raw API 静态迁移还发现独立宏生产合同差异：集成侧把 `MacroSu
 
 原 CI job 日志、run/jobs/artifacts 元数据、原 ZIP/XML、逐 case ledger 与 SHA-256 清单已保存到本地 `build/pr17-resume/ci-b4da5b1-r2/`。原 ZIP `main-test-results-1.1.0-15279529381.zip` SHA-256 为 `4d0a927d8eefb822602e26a5b2e64d4d92e4a55aa902253f43c541b1ccefe1b6`；test job 原日志 SHA-256 为 `340c3e429a71fb44fd2e22a1a7a3c18699ff24aa0269a59eacd19195fe1d2c62`。早期长路径归档未完成的目录不作为完成 ledger。r9 已另封存 `linux-r9-evidence.tar.gz`，SHA-256 `12537d377192540c3d8bffbeea492be0760d2a2aea696408d6de49927685de93`。
 
-下一单 SDK 手动 CI 先在同一实际 SHA 上运行原 SOURCE/FullId/Core/providers/词法/高亮/CFG/正式消费定向组，随后执行完整 `test --continue`。两组各自原日志和 XML 分开保存，不重复计数。单 SDK 手动窗口采用 max-workers=1 和 360 分钟作业时限；普通 PR/完整 SDK 矩阵的既有调度及时限保持原配置。本地 `full-r1@02321179ff37b04a9aea57d790e3380350bcab62` 仍保持旧输入运行，不能用它冒称后续候选整体验证。原70项/P0–P10、SOURCE 关闭清单和 Core 当前定义产品/逐 use CURRENT 授权继续开放。
+合入前 main 同版 SDK 的原 ZIP/XML 已补归档：`main-200142275-1.1.0.zip` 为9,517,427字节，SHA-256 `deecd8dcc75eb6ab0d73bff0f36a05cbb441a12c0274ffbd8bc67ce7129a9975`，与 GitHub artifact `15252265476` 一致。2803份原XML共18,680条执行记录；完整class+name索引为15,874个key，重复执行报告和同XML内重名ordinal全部保留，各重复key没有混杂状态。`baseline-main-xml-comparison.md/json` 核对旧 `b4da5b1` 的307条已观察失败：32个main同key失败、155个main同key通过、120个main未覆盖。其中162条XML失败为21/75/66，145条仅日志失败为11/80/54。该证据补充不替代 `c5facd2b4` 的最终逐case窗口；历史同key失败不证明同根因，无key不标为历史或集成失败。
+
+下一单 SDK 手动 CI 先在同一实际 SHA 上运行原 SOURCE/FullId/Core/providers/词法/高亮/CFG/正式消费定向组，随后执行完整 `test --continue`。两组各自原日志和 XML 分开保存，不重复计数。单 SDK 手动窗口采用 max-workers=1 和 360 分钟作业时限；普通 PR/完整 SDK 矩阵的既有调度及时限保持原配置。本地旧 `full-r1` 已失败结束，不能用它冒称后续候选整体验证。原70项/P0–P10、SOURCE 关闭清单和 Core 当前定义产品/逐 use CURRENT 授权继续开放。
 
 ### 2026-11-29 全量窗口与 Draft 验证候选
 
-本地 `full-r1` 已从 `02321179ff37b04a9aea57d790e3380350bcab62` 执行完整 `test --rerun --continue`，原输入保持冻结；窗口尚在运行，不能报完整通过数。已遇到 Analysis API、LSP、low-level API、stubs 的旧测试 API 编译调用，后续候选迁移至当前 reference 诊断、公开 raw materialization、Source module owner、substitution 工厂、partial-state 游标和 declaration-cache 合同；没有开放 internal 实现或删除原断言。receiver 独立消费入口也保留真实 CJO 文件与所选 SDK 根的路径 owner。
+本地 `full-r1` 已从 `02321179ff37b04a9aea57d790e3380350bcab62` 执行完整 `test --rerun --continue`，原输入保持冻结；窗口已失败结束，完整计数与封存见上节。已遇到 Analysis API、LSP、low-level API、stubs 的旧测试 API 编译调用，后续候选迁移至当前 reference 诊断、公开 raw materialization、Source module owner、substitution 工厂、partial-state 游标和 declaration-cache 合同；没有开放 internal 实现或删除原断言。receiver 独立消费入口也保留真实 CJO 文件与所选 SDK 根的路径 owner。
 
 候选从本地最新提交快进推回同一 Draft 分支，Linux CI 与本地并行执行。后续记录必须区分 `full-r1` 的实际受测 SHA、候选及 CI 的实际 SHA，不能用新候选覆盖旧窗口结果。最终受测提交、完整原始日志与仍待处理失败继续待本轮终态归档；原70项/P0–P10和 H6 余额保持原边界。
 
@@ -50,7 +82,7 @@ NativeFor 的初始化槽与模式宿主查询分开：正常声明解析、每�
 
 r3 的限定 definition snapshot 11/11、三个新增嵌套 finally 用例均通过。新增成功结果断言曾误用于控制流-only lambda 夹具，已将成功返回值验证移至真正完成的普通 scalar 调用；原 lambda 正文和断言保留。上述修订不能以 r3/r4 的旧结果计作最新候选通过。
 
-本次 Linux 用户空间为 Ubuntu 22.04.5，Gradle 9.4.0，launcher OpenJDK 21.0.2+13-58，项目 Java 工具链 Ubuntu OpenJDK 17.0.21.1+2，LLVM 14.0.0，仓颉 SDK 1.1.0 cjnative。SDK `std.core.cjo` SHA-256 与上次一致：`b1d655e54e4dd27b88ffc3cd62394c36ea7afd222916b73227efa74e4503d452`。LLVM JNI 已真实编译并通过 `ldd -r`，工件 SHA-256 为 `ed3a759e5f842450b6c8bbd22c70566476f8ffe376f91bcaf3a586fa7abd36f7`。JDK 发行版与上次 Temurin 不同，不能冒称完全相同安装。
+本次 Linux 用户空间为 Ubuntu 22.04.5，Gradle 9.4.0，launcher/实际公共 toolchain 为 OpenJDK 21.0.2+13-58；额外可用 JDK 为 Ubuntu OpenJDK 17.0.21.1+2，LLVM 14.0.0，仓颉 SDK 1.1.0 cjnative。SDK `std.core.cjo` SHA-256 与上次一致：`b1d655e54e4dd27b88ffc3cd62394c36ea7afd222916b73227efa74e4503d452`。LLVM JNI 已真实编译并通过 `ldd -r`，工件 SHA-256 为 `ed3a759e5f842450b6c8bbd22c70566476f8ffe376f91bcaf3a586fa7abd36f7`。JDK 发行版与上次 Temurin 不同，不能冒称完全相同安装。
 
 初期 WSL 解压文件损坏、Gradle 缓存锁损坏及 C 盘容量不足的中断窗口均不计测试通过。重新校验压缩包并完整解压后，cjc 和 Core 哈希复核成功。本次改用 D 盘独立 `Codex-PR17-Regression` 验证副本及独立 Gradle runtime 缓存，原 Ubuntu 发行版保留。构建只开一个 Gradle 调用，max-workers=1，测试单 fork、2 GiB 堆；原主仓库缓存不作为新的可写 runtime 缓存。
 
