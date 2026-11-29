@@ -38,6 +38,11 @@ CJO 扩展余额继续从完整 575 项窗口里的逐 key 对照推进。普通
 
 阶段检查点 `ceac39784493a4225a8a1a2036b30a8bc8be9ca3` 已快进推送到原分支，PR 状态仍为 Draft。后续候选补齐原始类型成员的实际声明归属，并复查无显式上界的 extend 匹配。SDK 原生四组泛型样本 Common 均成功，Specific 均报告一条真实实例化歧义，`unmatched` 样本额外报告一条对应的未匹配函数。原 Cangjie 文件、原日志与退出记录归档 `resume-native-generic-extend-groups-evidence.tar.gz`，SHA-256 `2cfaadca485880928408aa848cd3887f9276bd15276b1b28dbb2889737cf5e24`。
 
+
+候选 `9d66f6d93c179e96a73641df31ce0a1493fcf187` 完成 365 项定向，347 通过、18 失败，12m12s。CJO 202/215，providers 76/76，resolve 63/63，正式消费 6/11。普通有界 extend 的公开对照、两个普通匹配与调用用例、真实静态字段重导出均通过。4 项泛型歧义在已完成配对后到达约束 owner 文件检查，tuple 在 Specific 保存时暴露出包级 binding 的父级投影问题，后续使用原 extend 文件与包级真实 VarDecl 路径。证据 `resume-9d66f6d93-followup-evidence.tar.gz` 的 SHA-256 为 `62f9061e45a08ee9597287757624937103f71bc345776049275e868285f95bd5`。main 同 key 通过 11 项，7 项未覆盖，其中 Core 同 key 再次复现 R41 失败。
+
+CJO 扩展入口继续保留 `CjoConstInitializerAstTest` 的 3 个冷 Lambda 参数样本与普通 AST 样本。冷路径从 `CfirDeclDeserializer.deserializeDecl` 以及 `CjoPackageIndex.lambdaParameterOwnerIndex` 接续，定位原保存槽及实际 `LambdaInfo.funcBody`，再复用 `CfirSourceGraphLoader` 的 owner 绑定。签名路径需要原 F/参数身份和词法父级，FULL 路径另按显式 FunctionBody 槽续载，失败事务仍保留原 d/e 诊断与复用规则。普通初始化 AST 需要沿同一规范数据保持原 SDK wire 的存储语义和原 CFIR 消费行为，当前原始类型转换、SDK 默认值及多数 SOURCE 根/符号测试已单独通过。
+
 ## 2026-11-29 最新远端接续与受测窗口
 
 推送前发现远端已从 `d5274db43` 推进到 `9e6f5de65837f67a9a9645ce48e07bf7437185c1`，拒绝非快进覆盖。随后以合并提交 `e9435f07550793282cefd55f049a72c308cfd1ca` 保留本地 `8823042e5` 与该远端全部历史，4处冲突通过apply_patch处理；两侧交接记录都保留。接续候选 `04e1ef1fd3e84778429de4a057e610762c8415fc` 已快进推送，核实PR head和远端一致、仍为Draft。
