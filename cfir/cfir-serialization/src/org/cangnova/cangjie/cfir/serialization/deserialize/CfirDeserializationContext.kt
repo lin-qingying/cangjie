@@ -169,11 +169,7 @@ class CfirDeserializationContext(
                 "CJO actual context has no published source snapshot"
             }
             require(snapshotIdentity === snapshot) { "CJO actual context has another snapshot identity" }
-            val sourceBuffer = snapshot.pkg.byteBuffer
-            val contextBuffer = poolAuthority.byteBuffer
-            require(sourceBuffer.hasArray() && contextBuffer.hasArray() &&
-                sourceBuffer.array() === contextBuffer.array() &&
-                sourceBuffer.arrayOffset() == contextBuffer.arrayOffset()) {
+            require(sourceManager.ownsWireView(snapshot, poolAuthority)) {
                 "CJO actual context does not contain its published wire pool"
             }
         } else {

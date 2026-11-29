@@ -8,6 +8,8 @@ import org.cangnova.cangjie.name.FqName
 import java.nio.ByteBuffer
 import java.nio.file.Paths
 import java.nio.file.Path
+import java.util.Collections
+import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -32,8 +34,19 @@ class CjoManager(
         private val buffer: ByteBuffer = ByteBuffer.wrap(sourceBytes).asReadOnlyBuffer()
         fun hasContent(bytes: ByteArray): Boolean = sourceBytes.contentEquals(bytes)
         override val header: CjoPackageHeader = CjoPackageHeader.fromPackage(Package.getRootAsPackage(buffer.duplicate()))
-        override val pkg: Package get() = Package.getRootAsPackage(buffer.duplicate())
+        /** 每个根视图有独立游标，只读缓冲区由发布快照登记。 */
+        private val issuedViews = Collections.synchronizedMap(WeakHashMap<Package, ByteBuffer>())
+        override val pkg: Package
+            get() {
+                val wireView = buffer.duplicate()
+                return Package.getRootAsPackage(wireView).also { issuedViews[it] = wireView }
+            }
+
+        fun ownsWireView(pkg: Package): Boolean = issuedViews[pkg]?.let { it === pkg.byteBuffer } == true
     }
+
+    internal fun ownsWireView(snapshot: CjoLoadedPackage, pkg: Package): Boolean =
+        snapshot is Snapshot && snapshot.ownsWireView(pkg)
 
     val deserializedSymbolLookups: CjoDeserializedSymbolLookupHolder = CjoDeserializedSymbolLookupHolder(this)
     private val snapshots = ConcurrentHashMap<String, CjoLoadedPackage>()
