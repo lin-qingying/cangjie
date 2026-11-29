@@ -170,7 +170,13 @@ internal class CfirSourceGraphLoader(private val context: CfirDeserializationCon
     /** 原FullId的metadata入口只绑定本次冻结header域；普通default/annotation由独立内容请求完成。 */
     internal fun headerDeclaration(index: Int): CfirDeclaration {
         val reference = (index + 1).toUInt()
-        val selection = context.currentSourceSelection ?: context.metadataDemand(CjoSourceContentRoot.DeclarationHeader(reference))
+        val activeSelection = context.currentSourceSelection
+        if (activeSelection == null) {
+            // A completed header in this context already passed its owning and type demands.
+            // Scoped reads still validate the current selection, even for a completed header.
+            context.declCache[index]?.let { return it }
+        }
+        val selection = activeSelection ?: context.metadataDemand(CjoSourceContentRoot.DeclarationHeader(reference))
         check(reference in selection.borrowedContexts.declarations)
         if (!context.inMaterialization && selection.borrowedContexts.declarations.keys.all { it.toInt() - 1 in context.declCache } &&
             selection.types.keys.all { it.toInt() - 1 in context.typeCache }) return context.declCache.getValue(index)
