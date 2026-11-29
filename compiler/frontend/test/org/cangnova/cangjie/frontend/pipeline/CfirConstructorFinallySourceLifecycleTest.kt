@@ -115,6 +115,8 @@ class CfirConstructorFinallySourceLifecycleTest {
                 moduleName = "constructor_finally_source"
                 useLightTree = lightTree
                 assertTrue(configureLanguageVersionSettings("1.1.3"))
+                MacroSdkSelector.select(macroSdkHome).requireSelected()
+                addHostSdkStdlibRoot()
                 addCangJieSourceRoot(path.toString())
             }
             val artifact = CfirFrontendPipelinePhase.executePhase(ConfigurationPipelineArtifact(configuration, disposable))
@@ -163,7 +165,7 @@ class CfirConstructorFinallySourceLifecycleTest {
             assertSame(output.session, info.useSiteSession)
             assertEquals(CfirClassInitializationOrigin.SOURCE, info.origin)
             assertTrue(info.isCurrent(), "刚完成的 Source 产品必须仍对应当前输入")
-            assertFalse(info.hasUnavailableConstructors, info.constructors.values.joinToString("\n") { completion ->
+            assertFalse(info.hasUnavailableConstructors, description + "\n" + info.constructors.values.joinToString("\n") { completion ->
                 val call = completion.flow.delegationCall
                 "constructor=${completion.constructor.symbol}, availability=${completion.availability}, " +
                     "target=${completion.delegationTarget}, origin=${call?.origin}, " +
