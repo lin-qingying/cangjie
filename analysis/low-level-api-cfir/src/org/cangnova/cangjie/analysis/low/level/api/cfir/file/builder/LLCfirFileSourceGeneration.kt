@@ -168,10 +168,9 @@ internal class LLCfirFileSourceReplacement(
                 val oldPsi = checkNotNull(anchor.psi)
                 val newPsi = checkNotNull(mapped.psi)
                 val mapper: (PsiElement) -> PsiElement? = { previous.origins[it]?.let(next.targets::get) }
-                CjOffsetsOnlySourceElement(
+                mapped.withRange(
                     checkNotNull(mapPsiOffset(oldPsi, newPsi, source.startOffset, false, mapper)),
                     checkNotNull(mapPsiOffset(oldPsi, newPsi, source.endOffset, true, mapper)),
-                    mapped,
                 )
             }
         }
@@ -365,6 +364,10 @@ internal fun mapPsiSource(source: CjSourceElement, mapper: (PsiElement) -> PsiEl
     }
     val target = mapper(psiSource.psi) ?: return null
     if (target === psiSource.psi) return source
+    if (psiSource is CjPsiSourceElementWithRange) return target.toCjPsiSourceElement(psiSource.kind).withRange(
+        mapPsiOffset(psiSource.psi, target, psiSource.startOffset, false, mapper) ?: return null,
+        mapPsiOffset(psiSource.psi, target, psiSource.endOffset, true, mapper) ?: return null,
+    )
     if (psiSource !is CjFakePsiSourceElementWithCustomOffsetStrategy) return target.toCjPsiSourceElement(psiSource.kind)
     val strategy = when (val original = psiSource.strategy) {
         is CjSourceElementOffsetStrategy.Custom.Delegated -> CjSourceElementOffsetStrategy.Custom.Delegated(
