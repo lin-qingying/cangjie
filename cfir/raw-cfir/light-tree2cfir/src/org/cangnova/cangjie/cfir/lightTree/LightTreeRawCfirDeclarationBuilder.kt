@@ -3505,9 +3505,9 @@ class LightTreeRawCfirDeclarationBuilder(
      * interface common function 的后置规则读取其独立 host modifier facts。
      */
     private fun cjmpOverlayFacts(modifiers: LightTreeModifierList): CjmpOverlayFacts? {
-        val inClass = containerSymbolIfAny is CfirClassSymbol
-        val inInterface = containerSymbolIfAny is CfirInterfaceSymbol
-        if (!inClass && !inInterface) return null
+        val owner = context.containingClassSymbolIfAny
+        val inClass = owner is CfirClassSymbol
+        if (!inClass && owner !is CfirInterfaceSymbol) return null
         val outer = enclosingTypeModifiers ?: return null
         return CjmpOverlayFacts(
             memberIsCommon = modifiers.cjmpDeclarationRole().isCommon,
@@ -3590,7 +3590,7 @@ class LightTreeRawCfirDeclarationBuilder(
 
     /** 当前成员所在的 class/interface 作用域。调用前必须已通过 [isInClassOrInterfaceMemberContext]。 */
     private fun currentMemberScopeKind(): CjScopeKind =
-        if (containerSymbolIfAny is CfirInterfaceSymbol) {
+        if (context.containingClassSymbolIfAny is CfirInterfaceSymbol) {
             CjScopeKind.INTERFACE_BODY
         } else {
             CjScopeKind.CLASS_BODY
@@ -3601,8 +3601,10 @@ class LightTreeRawCfirDeclarationBuilder(
      *
      * 用于限制隐式 abstract 只作用于类型成员，避免污染局部声明。
      */
-    private fun isInClassOrInterfaceMemberContext(): Boolean =
-        !context.inLocalContext && (containerSymbolIfAny is CfirClassSymbol || containerSymbolIfAny is CfirInterfaceSymbol)
+    private fun isInClassOrInterfaceMemberContext(): Boolean {
+        val owner = context.containingClassSymbolIfAny
+        return !context.inLocalContext && (owner is CfirClassSymbol || owner is CfirInterfaceSymbol)
+    }
 
     /**
      * 判断节点是否直接拥有语法函数体块。
