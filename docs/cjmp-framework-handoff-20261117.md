@@ -100,7 +100,9 @@ LSP 两个超时用例在独立 JVM 重复执行，clean code action 通过，ed
 
 反编译定向 `75ed560ba` 共 17/17 通过。原 Native CJO 正文、二进制输入和修饰符断言保留。夹具补齐原文件实际引用的 SDK 包，finalizer 从专用声明读取。已发布外部声明的 ABI 由原包的 annotation 产物负责，状态转换保留原包发布的事实和原一致性检查。使用 Temurin 21.0.13+9、SDK 1.1.0、冻结 Gradle 运行依赖与候选覆盖类执行。原始输入引用、候选补丁、15/17 的中间日志与 17/17 的复验归档为 `decompiler-real-dependencies-evidence.tar.gz`，SHA-256 为 `a3c984fba18127c7444bff8049fc0ae820b63ef3165d86e07f66205e45f28911`。另外的反编译 fixture 与整模块仍需复验。
 
-声明预检查 `6e8db55cc` 沿用原测试模块的 SDK classpath，Common 产物和 Specific 独立消费使用正式流水线。原 `declarationFilteringDoesNotRemoveTheCommonOnlyCallCounterpart` 两个 parser 均通过，仍检查真实 Common 目标、输出 CJO 和独立 session。两整类的 20 项复验另在运行，原失败、定向通过与全组日志分别保存在 `validation/formal-cjo-psi-light-precheck/`。
+声明预检查 `6e8db55cc` 沿用原测试模块的 SDK classpath，Common 产物和 Specific 独立消费使用正式流水线。两个 parser 的 20 项整组复验全部通过，包括真实 Common 目标、输出 CJO 和独立 session 的原断言。实际运行 9m58s，使用 Temurin 21.0.13+9、SDK 1.1.0 和冻结 Gradle 运行依赖。原失败、定向及整组日志归档为 `formal-cjo-psi-light-precheck-evidence.tar.gz`，SHA-256 `009c8574f9184174e2c958b5b860317d55861d393b7912bfc221c32dc0f3584f`。
+
+字符串恢复 `55ad08002` 保留 SDK parser 对零宽 `DANGLING_NEWLINE` 的正常消费，实际换行仍由原 lexer 词元负责。词元台账继续校验实际源区间。SDK 1.1.0 对原文件仍报告未闭合单行字符串。原金样未修改，PSI 普通、AST lazy、stub lazy 与 LightTree 共 4/4 通过，两套 parser 原对照 339/339。用 Temurin 21.0.13+9、SDK 1.1.0、冻结 Gradle 运行依赖和候选覆盖类执行。原栈、编译与复验归档为 `unterminated-string-recovery-evidence.tar.gz`，SHA-256 `7f1eeefd843966195b643ecb43f446877700d80a06c2cb887eecae6943c854a1`。主构造器相关的 5 项原期望、LSP 和最终 Linux 全量继续开放。
 
 editor assist 的 JVM 抓样显示诊断等待期间会逐声明加载标准库 CJO header。隔离实验改为批量加载后，原用例仍在 completion 请求超时，已撤回实验修改。原抓样与复验日志分别在 `validation/lsp-followup-15-42/` 和 `validation/compiled-stub-header-batch/`。
 
