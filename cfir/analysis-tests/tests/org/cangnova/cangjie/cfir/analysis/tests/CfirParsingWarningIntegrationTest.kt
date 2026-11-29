@@ -10,6 +10,8 @@ import org.cangnova.cangjie.LanguageVersion
 import org.cangnova.cangjie.LanguageVersionSettingsImpl
 import org.cangnova.cangjie.WarningLevel
 import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
+import org.cangnova.cangjie.cfir.builder.PsiRawCfirBuilder
+import org.cangnova.cangjie.cfir.builder.toParsingContext
 import org.cangnova.cangjie.cfir.common.moduleData
 import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
 import org.cangnova.cangjie.cfir.declarations.CfirFile
@@ -30,6 +32,9 @@ import org.cangnova.cangjie.cfir.pipeline.buildPreMacroRawCfirViaLightTree
 import org.cangnova.cangjie.cfir.pipeline.reportParsingDiagnostics
 import org.cangnova.cangjie.cfir.serialization.CjoConstants
 import org.cangnova.cangjie.cfir.session.CfirLanguageSettingsComponent
+import org.cangnova.cangjie.cfir.session.cangjieScopeProvider
+import org.cangnova.cangjie.cfir.session.cjmpSettings
+import org.cangnova.cangjie.cfir.session.languageVersionSettings
 import org.cangnova.cangjie.cfir.resolve.providers.dependenciesSymbolProvider
 import org.cangnova.cangjie.cfir.types.ConeClassLikeType
 import org.cangnova.cangjie.cfir.types.coneTypeOrNull
@@ -42,9 +47,9 @@ import org.cangnova.cangjie.config.languageVersionSettings
 import org.cangnova.cangjie.config.messageCollector
 import org.cangnova.cangjie.config.moduleName
 import org.cangnova.cangjie.config.useLightTree
-import org.cangnova.cangjie.frontend.pipeline.CfirFrontendPipelinePhase
 import org.cangnova.cangjie.frontend.pipeline.ConfigurationPipelineArtifact
 import org.cangnova.cangjie.frontend.pipeline.DefaultCfirFrontendPipelineArtifact
+import org.cangnova.cangjie.frontend.pipeline.cfirFrontendPipeline
 import org.cangnova.cangjie.lexer.CjTokens
 import org.cangnova.cangjie.messages.CjParsingDiagnosticPublication
 import org.cangnova.cangjie.messages.CompilerMessageSeverity
@@ -57,6 +62,7 @@ import org.cangnova.cangjie.messages.WarningGroup
 import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
+import org.cangnova.cangjie.parsing.CangJieParser
 import org.cangnova.cangjie.parsing.CjModifierKind
 import org.cangnova.cangjie.parsing.CjParserSettings
 import org.cangnova.cangjie.parsing.CjParsingSourceRange
@@ -90,6 +96,25 @@ class CfirParsingWarningIntegrationTest : AbstractCfirAnalysisTestCase() {
 
     @AfterEach
     fun tearDownFixture() = tearDown()
+
+    @Test
+    fun rawPsiBuildKeepsTheCompilationProductsDiagnosticPublication() {
+        val session = createTestSession()
+        val settings = CjParserSettings(LanguageVersion.CANGJIE_1_1_3)
+        session.register(CfirLanguageSettingsComponent::class,
+            CfirLanguageSettingsComponent(LanguageVersionSettingsImpl(settings.languageVersion)))
+        val product = CangJieParser.parseCompilationFile(
+            createCjFile("explicit", CLASS_SOURCE),
+            session.cjmpSettings.toParsingContext(session.languageVersionSettings),
+            settings,
+        )
+        val builder = PsiRawCfirBuilder(session, session.cangjieScopeProvider)
+        val file = product.withTargetFile(builder::buildCfirFile)
+
+        equalTo(2, product.diagnosticPublication.diagnostics.size)
+        sameAs(product.diagnosticPublication, file.parsingDiagnosticPublication)
+        equalTo(settings, file.parserSettings)
+    }
 
     @Test
     fun explicitModifierWarningsKeepFactoryIdentityNativePayloadAndWErrorState() {
@@ -483,7 +508,7 @@ class CfirParsingWarningIntegrationTest : AbstractCfirAnalysisTestCase() {
             addCangJieSourceRoot(source.toString())
             configure()
         }
-        val artifact = CfirFrontendPipelinePhase.executePhase(ConfigurationPipelineArtifact(configuration, disposable))
+        val artifact = cfirFrontendPipeline().executePhase(ConfigurationPipelineArtifact(configuration, disposable))
         falseValue(messages.hasErrors(), messages.entries.joinToString("\n"))
         falseValue(collector.hasErrors, collector.diagnostics.joinToString("\n") { "${it.factoryName}: ${it.renderMessage()}" })
         return Compilation(present(artifact, "正式 frontend 必须完成 SOURCE/CJO 对照"), collector)
