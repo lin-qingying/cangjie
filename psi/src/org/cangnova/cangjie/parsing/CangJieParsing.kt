@@ -7310,8 +7310,7 @@ class CangJieParsing private constructor(
 
             if (!at(COMMA)) break
             advance() // COMMA
-            // 官方 ParseTypeWithParen 只在已经有两个类型时忽略尾逗号。
-        } while (!eof() && (count < 2 || !at(RPAR)))
+        } while (!eof() && !at(RPAR))
 
         reportTypeParameterListViolations(namedFlags, labelNames)
 
