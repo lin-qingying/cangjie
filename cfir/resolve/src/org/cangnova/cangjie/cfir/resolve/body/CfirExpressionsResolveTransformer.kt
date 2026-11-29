@@ -3743,6 +3743,7 @@ open class CfirExpressionsResolveTransformer(
             patternError ?: bindingError ?: letPatternExpression.initializer.coneTypeOrNull?.propagatedErrorTypeOrNull()
                 ?: builtinTypes.boolType
         )
+        components.dataFlowAnalyzer.exitLetPatternExpression(letPatternExpression)
     }
 
     /**

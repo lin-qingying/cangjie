@@ -322,8 +322,10 @@ class CjoDeclarationCompletionLifecycleTest {
     /** 真实 default 槽损坏在后置读取时失败；换 reader 重试和修复后成功均不能改写旧缓存/字段。 */
     @Test
     fun failingDefaultCompletionAndRetryPreservePreviouslyCompletedCacheAndFields(@TempDir root: Path) {
-        val fixture = fixture(root, Message.DEFAULT_STRING)
+        val fixture = fixture(root, Message.DEFAULT_STRING, editableWire = true)
         val context = fixture.context
+        assertSame(context.pkg, context.snapshotIdentity)
+        assertNull(context.sourcePath)
         assertSame(context.pkg, context.sourceHeaderRegistry.ownerPackage)
         CfirTypeDeserializer(context).deserializeType(6) // 先完成 String 的 metadata，Tag 尚未请求。
         context.createDeclDeserializer().deserializeVariableInitializer(LENGTH)
@@ -1116,9 +1118,8 @@ class CjoDeclarationCompletionLifecycleTest {
             val parameter = constructor.valueParameters[index]
             assertSame(parameter, context.declCache[if (index == 0) MESSAGE else RANK])
             assertSame(constructor.symbol, parameter.containingDeclarationSymbol)
-            val parameterOrigin = assertNotNull(parameter.cjoDeclarationOrigin)
-            assertEquals(if (index == 0) MESSAGE else RANK, parameterOrigin.declarationIndex)
-            assertEquals(assertNotNull(constructor.cjoDeclarationOrigin).packagePath, parameterOrigin.packagePath)
+            assertDeclarationIdentity(context, if (index == 0) MESSAGE else RANK, parameter)
+            assertDeclarationIdentity(context, TAG_INIT, constructor)
             val entry = view.entries.single { it.resolvedParameter === parameter }
             assertEquals(CfirAnnotationArgumentStatus.RESOLVED, entry.status)
             val fromDefault = index == 1 || message == Message.DEFAULT_STRING
@@ -1153,7 +1154,7 @@ class CjoDeclarationCompletionLifecycleTest {
         val length = assertIs<CfirFieldVariable>(context.declCache[LENGTH])
         assertSame(length, string.declarations.filterIsInstance<CfirFieldVariable>().single())
         assertEquals(string.symbol.classId, length.symbol.callableId.classId)
-        assertEquals(LENGTH, assertNotNull(length.cjoDeclarationOrigin).declarationIndex)
+        assertDeclarationIdentity(context, LENGTH, length)
         val relation = assertIs<CfirInterface>(context.declCache[RELATION])
         val parameter = assertIs<CfirTypeParameter>(relation.typeParameters.single())
         assertSame(parameter, context.declCache[TYPE_PARAMETER])
@@ -1169,6 +1170,18 @@ class CjoDeclarationCompletionLifecycleTest {
         val applied = assertIs<ConeClassLikeType>(string.superTypeRefs.first().coneType)
         assertSame(relation.symbol, assertIs<ConeClassLikeLookupTagWithFixedSymbol>(applied.lookupTag).symbol)
         assertSame(context.typeCache[6], applied.typeArguments.single().type)
+    }
+
+    private fun assertDeclarationIdentity(context: CfirDeserializationContext, index: Int, declaration: CfirDeclaration) {
+        val path = context.sourcePath
+        if (path == null) {
+            assertNull(declaration.cjoDeclarationOrigin)
+            assertSame(declaration.symbol, assertNotNull(context.headerRecordOrNull(index)).wireSymbol)
+        } else {
+            val origin = assertNotNull(declaration.cjoDeclarationOrigin)
+            assertEquals(index, origin.declarationIndex)
+            assertEquals(path.toString(), origin.packagePath)
+        }
     }
 
     private fun assertCollectedEmpty(field: CfirFieldVariable) {
@@ -1221,7 +1234,7 @@ class CjoDeclarationCompletionLifecycleTest {
         var beforeMarkerHeader: (() -> Unit)? = null
     }
 
-    private fun fixture(root: Path, message: Message): Fixture {
+    private fun fixture(root: Path, message: Message, editableWire: Boolean = false): Fixture {
         val marker = CjoPackageMetadata("lifecycle.marker", "lifecycle-marker",
             schemaProfile = CjoSchemaProfile.OFFICIAL_CJMP, allFiles = listOf("marker.cj"),
             declarations = listOf(CjoPackageDeclaration("Marker", DeclKind.InterfaceDecl, type = 1u,
@@ -1230,7 +1243,8 @@ class CjoDeclarationCompletionLifecycleTest {
         val coreRoot = Files.createDirectories(root.resolve("core"))
         val markerRoot = Files.createDirectories(root.resolve("marker"))
         CjoPackageWriter.write(markerRoot.resolve("lifecycle.marker.cjo"), marker)
-        CjoPackageWriter.write(coreRoot.resolve("std.core.cjo"), seed(message))
+        val core = seed(message)
+        if (!editableWire) CjoPackageWriter.write(coreRoot.resolve("std.core.cjo"), core)
         val materialization = CjoDeclarationMaterialization()
         val policy = CjoFormatVersionPolicy.Compilation(LanguageVersionSettingsImpl.DEFAULT)
         val markerManager = CjoManager(
@@ -1261,7 +1275,13 @@ class CjoDeclarationCompletionLifecycleTest {
             },
         )
         module.session.register(CfirSymbolProvider::class, provider)
-        val context = assertNotNull(provider.getOwnPackageContext("std.core", CjoDeserializationMode.FULL))
+        val context = if (editableWire) {
+            // The rollback test edits one already-warmed memory owner. Imported Marker still uses its actual snapshot.
+            val pkg = Package.getRootAsPackage(java.nio.ByteBuffer.wrap(CjoPackageWriter.toByteArray(core)))
+            CfirDeserializationContext(pkg, CjoPackageHeader.fromPackage(pkg), module, manager, provider).canonical()
+        } else {
+            assertNotNull(provider.getOwnPackageContext("std.core", CjoDeserializationMode.FULL))
+        }
         fixture = Fixture(context, provider, markerProvider)
         return fixture
     }

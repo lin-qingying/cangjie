@@ -187,6 +187,8 @@ abstract class ControlFlowGraphVisitorVoid : ControlFlowGraphVisitor<Unit, Nothi
     /** 访问布尔运算出口节点。 */
     open fun visitBooleanOperatorExitNode(node: BooleanOperatorExitNode) = visitNode(node)
     /** 访问类型操作节点。 */
+    open fun visitLetPatternExpressionExitNode(node: LetPatternExpressionExitNode) = visitNode(node)
+
     open fun visitTypeOperatorCallNode(node: TypeOperatorCallNode) = visitNode(node)
     /** 访问比较表达式节点。 */
     open fun visitComparisonExpressionNode(node: ComparisonExpressionNode) = visitNode(node)
@@ -398,6 +400,8 @@ abstract class ControlFlowGraphVisitorVoid : ControlFlowGraphVisitor<Unit, Nothi
     /** 桥接短路布尔运算出口节点的双参数访问到无 data 访问。 */
     final override fun visitBooleanOperatorExitNode(node: BooleanOperatorExitNode, data: Nothing?) = visitBooleanOperatorExitNode(node)
     /** 桥接类型操作节点的双参数访问到无 data 访问。 */
+    final override fun visitLetPatternExpressionExitNode(node: LetPatternExpressionExitNode, data: Nothing?) = visitLetPatternExpressionExitNode(node)
+
     final override fun visitTypeOperatorCallNode(node: TypeOperatorCallNode, data: Nothing?) = visitTypeOperatorCallNode(node)
     /** 桥接比较表达式节点的双参数访问到无 data 访问。 */
     final override fun visitComparisonExpressionNode(node: ComparisonExpressionNode, data: Nothing?) = visitComparisonExpressionNode(node)

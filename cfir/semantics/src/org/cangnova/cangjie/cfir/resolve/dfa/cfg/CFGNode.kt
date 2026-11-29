@@ -51,6 +51,7 @@ import org.cangnova.cangjie.cfir.expressions.CfirStatement
 import org.cangnova.cangjie.cfir.expressions.CfirSynchronizedExpression
 import org.cangnova.cangjie.cfir.expressions.CfirThrowExpression
 import org.cangnova.cangjie.cfir.expressions.CfirTryExpression
+import org.cangnova.cangjie.cfir.expressions.CfirLetPatternExpression
 import org.cangnova.cangjie.cfir.expressions.CfirTypeOperator
 import org.cangnova.cangjie.cfir.expressions.CfirUnsafeExpression
 import org.cangnova.cangjie.cfir.expressions.CfirWrappedExpression
@@ -1198,6 +1199,16 @@ class TypeOperatorCallNode(owner: ControlFlowGraph, override val fir: CfirTypeOp
      * 将类型操作表达式节点分派给 CFG visitor。
      */
     override fun <R, D> accept(visitor: ControlFlowGraphVisitor<R, D>, data: D): R = visitor.visitTypeOperatorCallNode(this, data)
+}
+
+/** 完成 initializer 和模式检查后的 let-pattern 谓词值。 */
+class LetPatternExpressionExitNode(
+    owner: ControlFlowGraph,
+    override val fir: CfirLetPatternExpression,
+    level: Int,
+) : CFGNode<CfirLetPatternExpression>(owner, level) {
+    override fun <R, D> accept(visitor: ControlFlowGraphVisitor<R, D>, data: D): R =
+        visitor.visitLetPatternExpressionExitNode(this, data)
 }
 
 /** 比较表达式节点。 */

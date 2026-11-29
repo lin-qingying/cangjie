@@ -543,7 +543,11 @@ object CfirResolvedGraphAnalysisRebuilder : CfirOwnedGraphAnalysisRebuilder {
                 is CfirExportSourcePayload.Interpolation -> payload.parts.forEach(::visit)
                 is CfirExportSourcePayload.Quote -> payload.interpolations.forEach(::visit)
                 is CfirExportSourcePayload.Range -> { visit(payload.start); visit(payload.end); payload.step?.let(::visit) }
-                is CfirExportSourcePayload.LetPattern -> { visit(payload.initializer); visitPattern(payload.pattern) }
+                is CfirExportSourcePayload.LetPattern -> {
+                    visit(payload.initializer)
+                    visitPattern(payload.pattern)
+                    analyzer.exitLetPatternExpression(expression as CfirLetPatternExpression)
+                }
                 is CfirExportSourcePayload.Perform -> visit(payload.expression)
                 is CfirExportSourcePayload.Resume -> { payload.value?.let(::visit); payload.throwing?.let(::visit) }
                 is CfirExportSourcePayload.Error -> { payload.expression?.let(::visit); payload.otherElement?.let(::visit) }

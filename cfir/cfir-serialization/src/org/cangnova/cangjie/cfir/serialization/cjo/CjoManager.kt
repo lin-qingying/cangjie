@@ -29,9 +29,9 @@ class CjoManager(
         bytes: ByteArray,
         override val sourcePath: Path,
     ) : CjoLoadedPackage {
-        /** 来源字节独立于供 FlatBuffer 读取的同代声明池。 */
+        /** 包头和解码器共享同一份由快照持有的不可变来源字节。 */
         private val sourceBytes = bytes.copyOf()
-        private val buffer: ByteBuffer = ByteBuffer.wrap(sourceBytes.copyOf()).asReadOnlyBuffer()
+        private val buffer: ByteBuffer = ByteBuffer.wrap(sourceBytes).asReadOnlyBuffer()
         /** 记录本快照实际发行的根及其独立游标；同字节重建的包装器没有来源资格。 */
         private val issuedPools = Collections.synchronizedMap(WeakHashMap<Package, ByteBuffer>())
         fun hasContent(bytes: ByteArray): Boolean = sourceBytes.contentEquals(bytes)

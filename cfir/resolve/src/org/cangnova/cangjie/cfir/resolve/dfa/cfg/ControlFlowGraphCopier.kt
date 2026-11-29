@@ -389,6 +389,9 @@ internal class ControlFlowGraphCopier : ControlFlowGraphVisitor<CFGNode<*>, Unit
         BooleanOperatorExitNode(get(node.owner), node.fir, get(node.leftOperandNode), get(node.rightOperandNode), node.level)
 
     /** 复制类型操作调用节点。 */
+    override fun visitLetPatternExpressionExitNode(node: LetPatternExpressionExitNode, data: Unit): CFGNode<*> =
+        LetPatternExpressionExitNode(get(node.owner), node.fir, node.level)
+
     override fun visitTypeOperatorCallNode(node: TypeOperatorCallNode, data: Unit): CFGNode<*> =
         TypeOperatorCallNode(get(node.owner), node.fir, node.level)
 

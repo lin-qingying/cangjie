@@ -191,6 +191,8 @@ abstract class ControlFlowGraphVisitor<out R, in D> {
     open fun visitBooleanOperatorExitNode(node: BooleanOperatorExitNode, data: D): R = visitNode(node, data)
 
     /** 访问类型操作节点。 */
+    open fun visitLetPatternExpressionExitNode(node: LetPatternExpressionExitNode, data: D): R = visitNode(node, data)
+
     open fun visitTypeOperatorCallNode(node: TypeOperatorCallNode, data: D): R = visitNode(node, data)
     /** 访问比较表达式节点。 */
     open fun visitComparisonExpressionNode(node: ComparisonExpressionNode, data: D): R = visitNode(node, data)

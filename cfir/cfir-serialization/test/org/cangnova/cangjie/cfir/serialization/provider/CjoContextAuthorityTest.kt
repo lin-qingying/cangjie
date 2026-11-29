@@ -1,5 +1,6 @@
 package org.cangnova.cangjie.cfir.serialization.provider
 
+import PackageFormat.Package
 import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext
 import org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeserializationMode
@@ -9,6 +10,7 @@ import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.nio.ByteBuffer
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.*
@@ -109,6 +111,11 @@ class CjoContextAuthorityTest {
         val b = frame.manager.loadPackageSnapshot("gate.same", bFile, Files.readAllBytes(bFile))
         assertFailsWith<IllegalArgumentException> {
             CfirDeserializationContext(b.pkg, a.header, frame.module, frame.manager, frame.provider,
+                sourcePath = aFile, binding = frame.binding, snapshotIdentity = a)
+        }
+        val copiedPool = Package.getRootAsPackage(ByteBuffer.wrap(Files.readAllBytes(aFile)).asReadOnlyBuffer())
+        assertFailsWith<IllegalArgumentException> {
+            CfirDeserializationContext(copiedPool, a.header, frame.module, frame.manager, frame.provider,
                 sourcePath = aFile, binding = frame.binding, snapshotIdentity = a)
         }
         val actual = frame.binding.contextForSnapshot(a, CjoDeserializationMode.FULL)

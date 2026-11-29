@@ -51,6 +51,7 @@ import org.cangnova.cangjie.cfir.expressions.CfirMatchBranch
 import org.cangnova.cangjie.cfir.expressions.CfirMatchExpression
 import org.cangnova.cangjie.cfir.expressions.CfirOptionalChainExpression
 import org.cangnova.cangjie.cfir.expressions.CfirThrowExpression
+import org.cangnova.cangjie.cfir.expressions.CfirLetPatternExpression
 import org.cangnova.cangjie.cfir.expressions.CfirTypeOperator
 import org.cangnova.cangjie.cfir.expressions.CfirUnsafeExpression
 import org.cangnova.cangjie.cfir.expressions.CfirSynchronizedExpression
@@ -1291,6 +1292,9 @@ class ControlFlowGraphBuilder private constructor(
         lastNodes.push(exitNode)
         return exitNode
     }
+
+    fun exitLetPatternExpression(expression: CfirLetPatternExpression): LetPatternExpressionExitNode =
+        LetPatternExpressionExitNode(currentGraph, expression, levelCounter).also { addNewSimpleNode(it) }
 
     fun exitTypeOperatorCall(expression: CfirTypeOperator): TypeOperatorCallNode =
         createTypeOperatorCallNode(expression).also { addNewSimpleNode(it) }

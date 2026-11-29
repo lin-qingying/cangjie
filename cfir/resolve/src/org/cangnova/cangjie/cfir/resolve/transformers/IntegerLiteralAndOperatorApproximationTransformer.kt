@@ -268,8 +268,9 @@ class IntegerLiteralAndOperatorApproximationTransformer(
             }
             else -> expression.transformChildren(this, null)
         }
-        val approximatedType = expression.coneTypeOrNull?.approximateIntegerLiteralType(data)
-        if (approximatedType != expression.coneTypeOrNull) {
+        val originalType = expression.coneTypeOrNull
+        val approximatedType = originalType?.approximateIntegerLiteralType(data)
+        if (approximatedType != originalType) {
             expression.replaceConeTypeOrNull(approximatedType)
         }
         return expression
