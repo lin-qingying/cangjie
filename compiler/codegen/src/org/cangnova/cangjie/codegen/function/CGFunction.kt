@@ -54,6 +54,17 @@ class CGFunction(
         parameter.semanticId to sanitizeIdentifier(parameter.name, "param")
     }
     /**
+     * 当前函数中产生非 void 结果的表达式 semanticId，用于关联 local value 的 SSA 引用。
+     */
+    private val expressionResultIds: Set<ChirSemanticId> by lazy {
+        declaration.blocks.asSequence()
+            .flatMap { it.expressions.asSequence() }
+            .filter { expression -> expression.resultType?.let { lowerType(it) != "void" } == true }
+            .map { it.semanticId }
+            .toSet()
+    }
+
+    /**
      * CHIR block semanticId 到 LLVM label 的映射。
      */
     private val blockLabelById: Map<ChirSemanticId, String> by lazy(::buildBlockLabels)
@@ -92,7 +103,11 @@ class CGFunction(
     internal fun renderValue(value: ChirValue): String {
         return when (value) {
             is ChirConstantValue -> normalizeConstant(value.literal, lowerType(value.type))
-            is ChirLocalValue -> "%${sanitizeIdentifier(value.name, "local")}"
+            is ChirLocalValue -> if (value.semanticId in expressionResultIds) {
+                resultRef(value.semanticId)
+            } else {
+                "%${sanitizeIdentifier(value.name, "local")}"
+            }
             is ChirParameterValue -> {
                 val paramName = parameterNameById[value.semanticId] ?: throw CodegenLoweringException(
                     "parameter value ${value.semanticId.value} is not declared in function ${declaration.name}",
