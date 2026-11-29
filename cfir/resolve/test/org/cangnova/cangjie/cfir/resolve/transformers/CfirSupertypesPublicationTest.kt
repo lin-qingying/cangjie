@@ -19,6 +19,7 @@ import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
 import org.cangnova.cangjie.cfir.declarations.builder.buildNamedFunction
+import org.cangnova.cangjie.cfir.declarations.builder.buildInterface
 import org.cangnova.cangjie.cfir.declarations.builder.buildTypeAlias
 import org.cangnova.cangjie.cfir.declarations.impl.CfirDeclarationStatusImpl
 import org.cangnova.cangjie.cfir.declarations.isInReferenceCycle
@@ -64,6 +65,7 @@ import org.cangnova.cangjie.cfir.symbols.CfirDummyCompilerLazyDeclarationResolve
 import org.cangnova.cangjie.cfir.symbols.CfirLazyDeclarationResolver
 import org.cangnova.cangjie.cfir.symbols.CfirNamedFunctionSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirTypeAliasSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirInterfaceSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
 import org.cangnova.cangjie.cfir.symbols.constructType
 import org.cangnova.cangjie.cfir.toCfirResolvedTypeRef
@@ -396,6 +398,44 @@ class CfirSupertypesPublicationTest {
         assertNull(fixture.graph.getCompletedSupertypeProduct(b.symbol))
         assertEquals(true, fixture.graph.getPublishedReferenceCycleState(b.symbol))
         assertEquals(true, fixture.graph.getPublishedReferenceCycleState(a.symbol))
+    }
+
+    @Test
+    fun designatedPublicationKeepsAColdParentEdgeWithoutResolvingTheParent() {
+        val fixture = Fixture()
+        fun sourceInterface(name: String, refs: List<CfirTypeRef> = emptyList()) = buildInterface {
+            source = object : CjBinarySourceElement("interface $name", null, "cold-parent:$name") {}
+            moduleData = fixture.module
+            resolvePhase = CfirResolvePhase.RAW_CFIR
+            origin = CfirDeclarationOrigin.Source
+            attributes = CfirDeclarationAttributes()
+            status = CfirDeclarationStatusImpl()
+            scopeProvider = fixture.scopeProvider
+            symbol = CfirInterfaceSymbol(classId(name))
+            this.name = Name.identifier(name)
+            superTypeRefs += refs
+        }
+        val parent = sourceInterface("Parent")
+        val parentRef = ExtendTestFixtures.classTypeRef(parent.symbol.classId, isInterface = true)
+        val child = sourceInterface("Child", listOf(parentRef))
+        val parentFile = fixture.file("parent.cj", parent)
+        val childFile = fixture.file("child.cj", child)
+        fixture.install(parentFile, childFile)
+        val scopeSession = ScopeSession()
+
+        child.runSupertypeResolvePhaseForNonLocalClassLikeDeclaration(fixture.session, scopeSession, childFile)
+
+        val edge = fixture.graph.getDirectSuperTypeEdges(child.symbol.classId).single()
+        assertTrue(parent.origin.fromSource)
+        assertSame(parentRef, edge.typeRef)
+        assertSame(parent.symbol, edge.resolvedClassSymbol)
+        assertEquals(CfirResolvePhase.RAW_CFIR, parent.resolvePhase)
+        assertNull(fixture.graph.getPublishedReferenceCycleState(parent.symbol))
+
+        parent.runSupertypeResolvePhaseForNonLocalClassLikeDeclaration(fixture.session, scopeSession, parentFile)
+
+        assertEquals(false, fixture.graph.getPublishedReferenceCycleState(parent.symbol))
+        assertSame(edge, fixture.graph.getDirectSuperTypeEdges(child.symbol.classId).single())
     }
 
     /** 原 ref 合同的 DirectSupertypeProvider 也必须经同一实际 interface owner 判据。 */

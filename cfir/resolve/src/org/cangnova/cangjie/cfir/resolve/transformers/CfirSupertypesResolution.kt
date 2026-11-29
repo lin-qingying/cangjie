@@ -29,7 +29,6 @@ import org.cangnova.cangjie.cfir.declarations.impl.CfirStructImpl
 import org.cangnova.cangjie.cfir.declarations.replaceResolvePhase
 import org.cangnova.cangjie.cfir.diagnostics.ConeSimpleDiagnostic
 import org.cangnova.cangjie.cfir.resolve.toSymbol
-import org.cangnova.cangjie.cfir.resolve.isReferenceCycleTarget
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
 import org.cangnova.cangjie.cfir.types.ConeLookupTagBasedType
 import org.cangnova.cangjie.cfir.diagnostics.DiagnosticKind
@@ -50,6 +49,7 @@ import org.cangnova.cangjie.cfir.resolve.transformers.body.resolve.LocalClassesN
 import org.cangnova.cangjie.cfir.scopes.CfirScope
 import org.cangnova.cangjie.cfir.scopes.impl.CfirTypeParameterScopeImpl
 import org.cangnova.cangjie.cfir.session.CfirSession
+import org.cangnova.cangjie.cfir.session.directSupertypeProviderOrNull
 import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
 import org.cangnova.cangjie.cfir.session.languageVersionSettings
 import org.cangnova.cangjie.cfir.session.superTypeGraphStoreOrNull
@@ -1196,7 +1196,11 @@ private class CfirApplySupertypesTransformer(
                             if (target == null) false
                             else if (supertypeComputationSession.getSupertypesComputationStatus(target) is SupertypeComputationStatus.Computed ||
                                 supertypeComputationSession.isInReferenceCycle(target)) supertypeComputationSession.isInReferenceCycle(target)
-                            else type.isReferenceCycleTarget(session)
+                            else if (!target.origin.fromSource) target.isInReferenceCycle
+                            // Member lookup can finish a cold parent after this phase. Publication only reads existing products.
+                            else checkNotNull(target.moduleData.session.directSupertypeProviderOrNull) {
+                                "Source cycle membership requires its original publication provider"
+                            }.getPublishedReferenceCycleState(target.symbol) == true
                         } == null) {
                     return@mapNotNull null
                 }
