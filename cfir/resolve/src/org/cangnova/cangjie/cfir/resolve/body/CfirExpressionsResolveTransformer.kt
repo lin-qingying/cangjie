@@ -5119,9 +5119,7 @@ open class CfirExpressionsResolveTransformer(
                 components.dataFlowAnalyzer.exitLeftBooleanOperatorExpressionArgument(binaryOp)
                 binaryOp.transformRight(transformer, ResolutionMode.ContextIndependent)
                 binaryOp.applyLogicalOperatorOperandConstraints()
-                binaryOp.resolveLogicalOperatorType().also {
-                    components.dataFlowAnalyzer.exitBooleanOperatorExpression(binaryOp)
-                }
+                binaryOp.resolveLogicalOperatorType()
             }
 
             CfirBinaryOpKind.COALESCING -> transformCoalescingExpression(binaryOp, data)
@@ -5131,6 +5129,10 @@ open class CfirExpressionsResolveTransformer(
             -> return transformFlowExpression(binaryOp, data)
         }
         binaryOp.replaceConeTypeOrNull(resultType)
+        // 实际出口先取得已解析的结果类型，再建立同次值事件和短路蕴含，不能使用尚无值的条件。
+        if (binaryOp.kind == CfirBinaryOpKind.AND || binaryOp.kind == CfirBinaryOpKind.OR) {
+            components.dataFlowAnalyzer.exitBooleanOperatorExpression(binaryOp)
+        }
         return binaryOp
     }
 
