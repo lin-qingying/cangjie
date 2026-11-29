@@ -1,5 +1,25 @@
 # CFIR LLT Repair Log
 
+## 2026-11-30：PR17 主构造器 raw 成员与 Native 保存顺序
+
+- 问题族：PSI/LightTree、普通/AST lazy/stub lazy 的主构造器字段完成与保存顺序。
+- 根因：字段物化在追加VarDecl字段后移动原primary，混合raw语法槽与Native G输出槽，破坏原append-only断言；旧金样仍用property且省略原lazy初始化器。
+- 官方证据：固定 `14276740ffec1262b81b6b5236b1d840af270b37` 的 `DesugarPrimaryCtor` 保留原P、尾部追加fields/G；原文cjc1.1.3 stdout/字段属性/源码SHA在 `validation/pr17-resume/primary-official-dump-20261130`。15个参数字段为VarDecl，13 INTERNAL、secret PRIVATE、level PROTECTED；label/stored的原初始化器保留。
+- Kotlin对位：固定 `3c7a5041f238102285764d370665f56f587f9dc4` 的 `PsiRawFirBuilder`、共享raw constructor职责与serialization `IrFileSerializer`；语法输入与已选择的保存产品分域，Native追加规则为仓颉格式语义。
+- 实现owner：`PrimaryConstructorParameterFields.materializeFields` 保留原节点/双向关系/声明guard；`CjoSourceExportPlan.bodyMembers` 在完成选择后形成只读Native视图，Context共用，不创建新symbol或正文节点。
+- 覆盖：`primaryConstructorForms` 四入口、`PrimaryConstructorMemberFieldRawCfirTest` 四NORMAL/LAZY两parser边界及完整身份组、`CfirPrimaryConstructorMemberFieldSerializationTest` 原withRawLinks=false/true往返、原339比较、两个lazy真初始化器。
+- 验证：`primary-family-r1@608d5aa25` 除两个lazy期望之外本族原6项已通过；`initialization-trace-r1@0f79280e1` raw普通/两个lazy及原unterminated6/6新执行。完整CJO同窗577中570通过、R41失败、6跳过；SOURCE和原正式消费按各自窗口记账，不重复合并。
+- 门：排序diff SCOPED ACCEPT；上述是定向验证，最终提交全量仍待独立窗口。没有关闭原70、SOURCE完整G参数赋值产品或H6后端余额。
+
+## 2026-11-30：普通构造器 finally 整组的真实 SDK 输入
+
+- 问题族：`CfirConstructorFinallySourceLifecycleTest` 两parser26项。
+- 根因：直接Frontend fixture未登记SDK classpath，实际隐式super无具体父目标，callee仍plainNamed、availability=INVALID_DELEGATION。currentness通过；初始误归因已撤回。
+- 原语义/正文证据：该类原Source SHA、fixed N/K 的finally异常控制规则及全部原field/normal/terminal断言保留；没有按K异常覆盖规则替换仓颉期待。
+- 架构对位：原真实配置→source依赖会话→SUPER_TYPES/constructor delegation→正式checker；同已通过receiver/inheritance fixture使用生产MacroSdkSelector/依赖根。
+- 实现：仅测试装配加真实SDK root，未修改resolver/flow/collector结果或弱化守卫。临时反射诊断撤回，失败消息保留真实availability/委托信息。
+- 验证：`constructor-sdk-r1@97a006709` 原单例1/1；`constructor-sdk-r2` 同SHA原整组26/26，inputs无漂移；原SDK/日志/XML SHA见同交接记录。无原7项精确key的完整证据，不由本类26通过推定原7全部关闭。
+
 ## 2026-10-03：CJMP mixed callable、类型候选与 LL enum 诊断入口
 
 - problem type: CJMP 匹配事实/发布与 LL 诊断归属。payload enum 与普通函数的合法双向配对被专用

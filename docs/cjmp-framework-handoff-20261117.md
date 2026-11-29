@@ -2,6 +2,20 @@
 
 ## 2026-11-30 本地接续与 Linux 定向终态
 
+### 主构造器定向收尾及完整回归入口
+
+`primary-family-r1@608d5aa251929084af1340f9a9d6148dd7e2919c` 于 `2026-11-29T20:18:18.471370Z` 至 `20:46:54.704250Z` 正常失败收尾：818项（783通过、29失败、6跳过）、28m26s、227任务（37执行、190 up-to-date），输入无漂移。原8项仅两个lazy金样仍失败；四项shared field completion、普通PSI/LightTree金样和339比较均通过。额外26个构造器/finally失败属于此窗口新加入的整类，全部停在 `hasUnavailableConstructors`，并非 `isCurrent()` 失败。原记录/抓样中的currentness推测已撤回，原断言保留。归档 `linux-primary-family-r1-evidence.tar.gz`，SHA-256 `e71ee4e05fb710adb6ef1e424ceedb376e8c714965a3efb45d27c31c079c7dab`；完整key对main为2同key通过、27未覆盖，不能以未覆盖归历史。
+
+lazy修订仅补回原 `label = ""`、`stored = 0` 的延迟初始化节点，cjc原stdout分别1267/5741有真实初始化器，不修改源码或丢初始化器。`initialization-trace-r1@0f79280e1dcc860bdb30f0cba9c49a67afbf469a` 实际raw6/6通过，额外finally单例仍失败；实际栈确认停在不可用构造器断言，所有currentness检查已通过。该窗口1m13s、149任务（5执行、144 up-to-date）、7项（6通过、1失败），输入无漂移。临时反射抓样随后移除。
+
+`delegation-trace-r1@827a5cdc90a88390ab50ec20bcdd77a1f25ce41f` 同原单例0/1，1m4s、140任务（2执行、138 up-to-date）、输入无漂移。真实数据为 `INVALID_DELEGATION`、target=null、`ImplicitConstructorDelegationSuper`、plain `CfirNamedReferenceImpl`。测试原配置没有SDK classpath，正式Frontend只使用配置中的真实依赖根；原Body/普通ctor身份均保持。补同一生产 `MacroSdkSelector.select(macroSdkHome).requireSelected()` 与 `addHostSdkStdlibRoot()` 后，`constructor-sdk-r1@97a0067096438bed99f555d09c113944b0577c33` 原单例1/1，1m20s；`constructor-sdk-r2` 同SHA整26/26、1m48s、149任务（2执行、147 up-to-date）、输入无漂移。r2 raw6为up-to-date，不重复算入26；raw已有前窗6/6独立执行。未修改resolver、availability、原Source、field/normal/terminal/catch-finally期待或currentness守卫。
+
+SDK两窗口原日志/命令/环境/inputs/XML封存 `linux-constructor-sdk-r2-evidence.tar.gz`，SHA-256 `1488a11d0a7bd1f07e92e8f7a1b6ad92655d3bad6bb5efc526e7c40303cff15f`；前两诊断窗独立封存 `linux-initialization-trace-r1-evidence.tar.gz` / `linux-delegation-trace-r1-evidence.tar.gz`。实际输入与固定Kotlin路由考证在 `constructor-initialization-publication-mapper-20261130.md`；不得继续把未验证的丢transform返回值/父产品失效推测当成此26项根因。原SDK未注册问题解释同类失败，不等于原7个Missing analyzer flow完整key已恢复。
+
+`primary-member-order-design-gate-20261130.md` 已给排序diff SCOPED ACCEPT：字段物化只追加，完成保存计划决定Native顺序；原SOURCE/G完整正文仍按独立S3余额保留。本次Wasm `compileKotlin`通过，`wasm-codegen:test` 是 NO-SOURCE，没有新增可计的Wasm运行测试；不把静态ID/布局证明计成后端验收。
+
+接续完整窗口从包含本节与全部源修订的候选执行独立 `test --rerun --continue`，实际SHA由启动guard和runner共同冻结，原命令/JDK/Gradle/SDK/LLVM/输入/日志/新XML与失败单列，仍需完整终态。R41、源码G正文和原70项/P0–P10/SOURCE/H6余额不因上述定向升级关闭。快进推送与Draft状态将在完整窗口结果后重新核验。
+
 ### 当前联合终态与主构造器修订候选
 
 `candidate-integrated-r1` 实际 SHA `06f3465f28f684e241d4208c7920f2da7fe39267`，开始 `2026-11-29T17:53:12.981881Z`、结束 `18:36:07.688478Z`，42m41s，239 任务（73 执行、166 up-to-date），退出 1、输入无漂移。948 项：933 通过、9 失败、6 跳过。Wasm 生产编译通过；完整 CJO 577/570/1/6，frontend 137/137、SOURCE/声明预检查/词法诊断原选择 51/51、providers 70/70、高亮 15/15、PSI 72/72、resolve 布尔值事件 1/1。PSI 中 journal 13/13（原9+新增4）、两树对照实际339/339。两套 raw 的本次选择为 PSI 6/3/3、LightTree 19/14/5；8 个失败是 primaryForms 的四个普通/lazy/parser key 及 sharedFieldCompletionBoundaries 的四个 mode/parser key，原断言均保留。
