@@ -75,6 +75,8 @@ class CfirLogicalOperatorValuePublicationTest {
                 origin = CfirDeclarationOrigin.Source
                 resolvePhase = CfirResolvePhase.BODY_RESOLVE
                 attributes = CfirDeclarationAttributes.EMPTY
+                isLocal = false
+                isMut = false
                 this.symbol = symbol
                 name = symbol.name
                 status = CfirDeclarationStatusImpl(Visibilities.Public)
