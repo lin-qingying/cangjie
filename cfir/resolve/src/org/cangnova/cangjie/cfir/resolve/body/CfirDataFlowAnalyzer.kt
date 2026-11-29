@@ -280,7 +280,7 @@ class CfirDataFlowAnalyzer(
     }
 
     fun exitBooleanOperatorExpression(expression: CfirExpression) {
-        if (hasActiveGraph) graphBuilder.exitBooleanOperatorExpression(expression).mergeBooleanLogicOperatorFlow()
+        if (hasActiveGraph) graphBuilder.exitBooleanOperatorExpression(expression).mergeIncomingFlow()
     }
 
     fun exitLetPatternExpression(expression: CfirLetPatternExpression) {
@@ -1221,6 +1221,7 @@ class CfirDataFlowAnalyzer(
             if (!isDead || this !is VariableAssignmentNode && this !is VariableDeclarationExitNode && this !is IncrementDecrementNode) {
                 builder(path, flow)
             }
+            if (this is BooleanOperatorExitNode) transferBooleanLogicOperator(path, flow, hasResultValue = event != null)
             if (event != null) logicSystem.completeExpression(flow, event)
             if (this is TupleLiteralElementExitNode && !isDead && flow.getExpressionCompletionOrNull(fir) == null) valuesReady = false
             if (this is TupleLiteralExitNode && !isDead) {
@@ -1628,7 +1629,7 @@ class CfirDataFlowAnalyzer(
     }
 
     /** 两种真实 Bool 表示共用固定 Kotlin 的短路蕴含组合；不转换 AST 或忽略 RHS 写入。 */
-    private fun BooleanOperatorExitNode.mergeBooleanLogicOperatorFlow() = mergeIncomingFlow { path, flow ->
+    private fun BooleanOperatorExitNode.transferBooleanLogicOperator(path: FlowPath, flow: MutableFlow, hasResultValue: Boolean) {
         val saturating = fir.booleanOperatorKind != org.cangnova.cangjie.cfir.expressions.CfirBinaryOpKind.AND
         val leftFlow = leftOperandNode.getFlow(path)
         val rightFlow = rightOperandNode.getFlow(path)
@@ -1640,10 +1641,10 @@ class CfirDataFlowAnalyzer(
             (expression as? CfirLiteralExpression)?.takeIf { it.kind == org.cangnova.cangjie.cfir.expressions.CfirLiteralKind.BOOLEAN }?.value as? Boolean
         when {
             !isDead && rightOperandNode.isDead -> left?.let { flow.commitOperationStatement(it eq saturating) }
-            literal(fir.booleanOperatorLeft) == !saturating -> right?.let {
+            literal(fir.booleanOperatorLeft) == !saturating -> right?.takeIf { hasResultValue }?.let {
                 logicSystem.translateVariableFromConditionInStatements(flow, it, SyntheticVariable(fir))
             }
-            literal(fir.booleanOperatorRight) == !saturating -> left?.let {
+            literal(fir.booleanOperatorRight) == !saturating -> left?.takeIf { hasResultValue }?.let {
                 logicSystem.translateVariableFromConditionInStatements(flow, it, SyntheticVariable(fir))
             }
             else -> {
@@ -1656,9 +1657,11 @@ class CfirDataFlowAnalyzer(
                     logicSystem.orForTypeStatements(logicSystem.approveOperationStatement(leftFlow, left eq saturating), whenRight(saturating))
                 } else emptyMap()
                 flow.addAllStatements(logicSystem.orForTypeStatements(saturated, nonSaturating))
-                val variable = SyntheticVariable(fir)
-                flow.addAllConditionally(variable eq saturating, saturated)
-                flow.addAllConditionally(variable eq !saturating, nonSaturating)
+                if (hasResultValue) {
+                    val variable = SyntheticVariable(fir)
+                    flow.addAllConditionally(variable eq saturating, saturated)
+                    flow.addAllConditionally(variable eq !saturating, nonSaturating)
+                }
             }
         }
     }
