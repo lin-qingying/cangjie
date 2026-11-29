@@ -14,7 +14,6 @@ import org.cangnova.cangjie.cfir.declarations.utils.hasSerializedInitializer
 import org.cangnova.cangjie.cfir.expressions.*
 import org.cangnova.cangjie.cfir.patterns.bindingVariables
 import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
-import org.cangnova.cangjie.cfir.references.CfirNamedReference
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProviderInternals
 import org.cangnova.cangjie.cfir.resolve.providers.CfirBuiltinSymbolProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirPrimitiveDeclarationFactory
@@ -23,6 +22,8 @@ import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
 import org.cangnova.cangjie.cfir.serialization.cjo.*
 import org.cangnova.cangjie.cfir.serialization.provider.CfirDeserializedSymbolProvider
 import org.cangnova.cangjie.cfir.session.*
+import org.cangnova.cangjie.cfir.source.CfirSourceCallKind
+import org.cangnova.cangjie.cfir.source.CfirSourceOperator
 import org.cangnova.cangjie.cfir.symbols.*
 import org.cangnova.cangjie.cfir.types.*
 import org.cangnova.cangjie.name.*
@@ -43,13 +44,10 @@ class CjoConstInitializerAstTest {
             val context = f.context(packageName)
             val index = context.header.topLevelCallableNameToIndices.getValue(name).single()
             val root = assertIs<CfirPatternVariable>(context.createDeclDeserializer().deserializeDecl(index))
-            val operation = assertIs<CfirFunctionCall>(root.initializer)
-            assertEquals(OperatorNameConventions.EXPONENTIATION, assertIs<CfirNamedReference>(operation.calleeReference).name)
-            assertEquals(CfirFunctionCallOrigin.Operator, operation.origin)
-            assertIs<CfirLiteralExpression>(operation.explicitReceiver)
-            assertIs<CfirLiteralExpression>(operation.argumentList.arguments.single())
-            assertEquals(ConePrimitiveType.INT64, operation.explicitReceiver!!.coneTypeOrNull)
-            assertEquals(ConePrimitiveType.UINT64, operation.argumentList.arguments.single().coneTypeOrNull)
+            val operation = assertIs<CfirBinaryExpression>(root.initializer)
+            assertEquals(CfirSourceOperator.POWER, operation.operation)
+            assertEquals(ConePrimitiveType.INT64, assertIs<CfirLiteralExpression>(operation.left).coneTypeOrNull)
+            assertEquals(ConePrimitiveType.UINT64, assertIs<CfirLiteralExpression>(operation.right).coneTypeOrNull)
             val wire = context.pkg.allDecls(index)!!.info(VarInfo()) as VarInfo
             assertEquals(ConstValue.NONE, wire.valueType)
             assertEquals(ExprKind.BinaryExpr, context.pkg.allExprs(wire.initializer.toInt() - 1)!!.kind)
@@ -68,8 +66,11 @@ class CjoConstInitializerAstTest {
         val index = context.header.fullIdReferenceKeyToIndex.getValue("_CNat6String5emptyE")
         val reader = context.createDeclDeserializer()
         val field = assertIs<CfirFieldVariable>(reader.deserializeDecl(index))
-        val call = assertIs<CfirFunctionCall>(field.initializer)
-        val reference = assertIs<CfirResolvedNamedReference>(call.calleeReference)
+        val call = assertIs<CfirCallExpression>(field.initializer)
+        assertEquals(CfirSourceCallKind.SUPER, call.callKind)
+        assertFalse(call.hasSideEffect)
+        val reference = call.savedCalleeReference()
+        assertEquals("String", reference.name.asString())
         val wire = context.pkg.allDecls(index)!!.info(VarInfo()) as VarInfo
         val expr = context.pkg.allExprs(wire.initializer.toInt() - 1)!!
         assertEquals(ExprKind.CallExpr, expr.kind)
@@ -79,7 +80,7 @@ class CjoConstInitializerAstTest {
         val constructor = assertIs<CfirConstructor>(reference.resolvedSymbol.cfir)
         assertTrue(constructor.status.isConst)
         assertNull(constructor.body, "读取 call 必须保留 initializer，而不展开 callee body")
-        assertTrue(call.argumentList.arguments.isEmpty())
+        assertTrue(call.arguments.isEmpty())
         assertEquals(field.returnTypeRef.coneType, call.coneTypeOrNull)
         assertEquals(ConstValue.NONE, wire.valueType)
         assertFalse(field.evaluatedInitializer is CfirEvaluatorResult.Evaluated)
@@ -96,11 +97,14 @@ class CjoConstInitializerAstTest {
             is CfirUnsafeExpression -> assertIs<CfirBlock>(expression.body)
             else -> error("官方 Block initializer 必须保留真实 block")
         }
-        assertIs<CfirFunctionCall>(block.statements.single())
+        val call = assertIs<CfirCallExpression>(block.statements.single())
+        assertEquals(CfirSourceCallKind.DECLARED, call.callKind)
+        assertEquals("CJ_CORE_CanUseSIMD", call.savedCalleeReference().name.asString())
         val arrayRoot = root("EMPTY_UINT8_RAW_ARRAY")
-        val construction = assertIs<CfirFunctionCall>(arrayRoot.initializer)
-        assertEquals(CfirFunctionCallOrigin.CompilerCoreIntrinsic, construction.origin)
-        assertTrue(construction.argumentList.arguments.isEmpty())
+        val construction = assertIs<CfirArrayCreationExpression>(arrayRoot.initializer)
+        assertTrue(construction.arguments.isEmpty())
+        assertNull(construction.initializerSymbol)
+        assertFalse(construction.isValueArray)
         assertEquals(arrayRoot.returnTypeRef.coneType, construction.coneTypeOrNull)
         assertFalse(arrayRoot.initializer is CfirArrayLiteral)
     }
@@ -131,35 +135,45 @@ class CjoConstInitializerAstTest {
         fun root(name: String): CfirPatternVariable = assertIs(context.createDeclDeserializer().deserializeDecl(
             context.header.topLevelCallableNameToIndices.getValue(name).single()))
         val built = root("built")
-        val constructorCall = assertIs<CfirFunctionCall>(built.initializer)
-        assertIs<CfirConstructor>(assertIs<CfirResolvedNamedReference>(constructorCall.calleeReference).resolvedSymbol.cfir)
-        val nestedCall = assertIs<CfirFunctionCall>(constructorCall.argumentList.arguments.single())
-        val function = assertIs<CfirNamedFunction>(assertIs<CfirResolvedNamedReference>(nestedCall.calleeReference).resolvedSymbol.cfir)
+        val constructorCall = assertIs<CfirCallExpression>(built.initializer)
+        assertEquals(CfirSourceCallKind.OBJECT_CREATION, constructorCall.callKind)
+        assertIs<CfirConstructor>(constructorCall.savedCalleeReference().resolvedSymbol.cfir)
+        val nestedCall = assertIs<CfirCallExpression>(constructorCall.arguments.single().value)
+        assertEquals(CfirSourceCallKind.DECLARED, nestedCall.callKind)
+        val function = assertIs<CfirNamedFunction>(nestedCall.savedCalleeReference().resolvedSymbol.cfir)
         assertEquals("add", function.name.asString())
         assertNull(function.body)
-        assertEquals(2, nestedCall.argumentList.arguments.size)
+        assertEquals(2, nestedCall.arguments.size)
         val scale = root("scale").pattern.bindingVariables().single().symbol
         assertSame(scale, assertIs<CfirResolvedNamedReference>(
-            assertIs<CfirNamedAccessExpression>(nestedCall.argumentList.arguments.first()).calleeReference).resolvedSymbol)
+            assertIs<CfirNamedAccessExpression>(nestedCall.arguments.first().value).calleeReference).resolvedSymbol)
         val member = assertIs<CfirNamedAccessExpression>(root("memberValue").initializer)
         assertIs<CfirFieldVariable>(assertIs<CfirResolvedNamedReference>(member.calleeReference).resolvedSymbol.cfir)
         assertSame(built.pattern.bindingVariables().single().symbol, assertIs<CfirResolvedNamedReference>(
             assertIs<CfirNamedAccessExpression>(member.explicitReceiver).calleeReference).resolvedSymbol)
-        assertIs<CfirComparisonExpression>(root("comparison").initializer)
+        val comparison = assertIs<CfirBinaryExpression>(root("comparison").initializer)
+        assertEquals(CfirSourceOperator.EQUAL, comparison.operation)
+        assertEquals(ConePrimitiveType.BOOLEAN, comparison.coneTypeOrNull)
         val conditional = assertIs<CfirIfExpression>(root("chosen").initializer)
-        assertIs<CfirFunctionCall>(conditional.thenBranch.statements.single())
+        val branchCall = assertIs<CfirCallExpression>(conditional.thenBranch.statements.single())
+        assertEquals(CfirSourceCallKind.DECLARED, branchCall.callKind)
+        assertSame(function.symbol, branchCall.savedCalleeReference().resolvedSymbol)
         assertIs<CfirLiteralExpression>(assertIs<CfirBlock>(conditional.elseBranch).statements.single())
         assertIs<CfirTupleLiteral>(root("tupleValue").initializer)
         assertIs<CfirArrayLiteral>(root("zeroArray").initializer)
         assertEquals("-7", assertIs<CfirLiteralExpression>(root("negative").initializer).value)
-        val opposite = assertIs<CfirFunctionCall>(root("opposite").initializer)
-        assertEquals(OperatorNameConventions.UNARY_MINUS, assertIs<CfirNamedReference>(opposite.calleeReference).name)
-        assertTrue(opposite.argumentList.arguments.isEmpty())
-        val flipped = assertIs<CfirFunctionCall>(root("flipped").initializer)
-        assertEquals(OperatorNameConventions.NOT, assertIs<CfirNamedReference>(flipped.calleeReference).name)
-        assertIs<CfirFunctionCall>(root("shifted").initializer)
-        val selected = assertIs<CfirFunctionCall>(root("selected").initializer)
-        assertIs<CfirEnumConstructorSymbol>(assertIs<CfirResolvedNamedReference>(selected.calleeReference).resolvedSymbol)
+        val opposite = assertIs<CfirUnaryExpression>(root("opposite").initializer)
+        assertEquals(CfirSourceOperator.SUBTRACT, opposite.operation)
+        assertSame(scale, assertIs<CfirResolvedNamedReference>(
+            assertIs<CfirNamedAccessExpression>(opposite.operand).calleeReference).resolvedSymbol)
+        val flipped = assertIs<CfirUnaryExpression>(root("flipped").initializer)
+        assertEquals(CfirSourceOperator.NOT, flipped.operation)
+        val shifted = assertIs<CfirBinaryExpression>(root("shifted").initializer)
+        assertEquals(CfirSourceOperator.BIT_OR, shifted.operation)
+        assertEquals(CfirSourceOperator.SHIFT_LEFT, assertIs<CfirBinaryExpression>(shifted.left).operation)
+        val selected = assertIs<CfirCallExpression>(root("selected").initializer)
+        assertEquals(CfirSourceCallKind.DECLARED, selected.callKind)
+        assertIs<CfirEnumConstructorSymbol>(selected.savedCalleeReference().resolvedSymbol)
         assertSame(built.initializer, built.pattern.bindingVariables().single().initializer)
     }
 
@@ -171,8 +185,10 @@ class CjoConstInitializerAstTest {
         val counts = arena.declarations.filterIsInstance<CfirFieldVariable>().single()
         assertFalse(counts.status.isConst)
         assertTrue(counts.hasSerializedInitializer)
-        val construction = assertIs<CfirFunctionCall>(counts.initializer)
-        val lambda = assertIs<CfirAnonymousFunctionExpression>(construction.argumentList.arguments.last()).anonymousFunction
+        val construction = assertIs<CfirCallExpression>(counts.initializer)
+        assertEquals(CfirSourceCallKind.SUPER, construction.callKind)
+        assertIs<CfirConstructor>(construction.savedCalleeReference().resolvedSymbol.cfir)
+        val lambda = assertIs<CfirAnonymousFunctionExpression>(construction.arguments.last().value).anonymousFunction
         assertTrue(lambda.isLambda)
         assertEquals(CfirResolvePhase.BODY_RESOLVE, lambda.resolvePhase)
         assertSame(lambda.symbol, lambda.valueParameters.single().containingDeclarationSymbol)
@@ -188,7 +204,9 @@ class CjoConstInitializerAstTest {
         val index = full.header.topLevelCallableNameToIndices.getValue("built").single()
         val fullRoot = assertIs<CfirPatternVariable>(full.createDeclDeserializer().deserializeDecl(index))
         val signatureRoot = assertIs<CfirPatternVariable>(signature.createDeclDeserializer().deserializeDecl(index))
-        assertIs<CfirFunctionCall>(fullRoot.initializer)
+        val construction = assertIs<CfirCallExpression>(fullRoot.initializer)
+        assertEquals(CfirSourceCallKind.OBJECT_CREATION, construction.callKind)
+        assertIs<CfirConstructor>(construction.savedCalleeReference().resolvedSymbol.cfir)
         assertNull(signatureRoot.initializer)
         assertTrue(signatureRoot.pattern.bindingVariables().single().hasSerializedInitializer)
         assertNotSame(fullRoot.pattern.bindingVariables().single().symbol, signatureRoot.pattern.bindingVariables().single().symbol)
@@ -341,12 +359,11 @@ class CjoConstInitializerAstTest {
         val context = f.context("wire.constexpr")
         val index = context.header.topLevelCallableNameToIndices.getValue("opposite").single()
         val root = assertIs<CfirPatternVariable>(context.createDeclDeserializer().deserializeDecl(index))
-        val unary = assertIs<CfirFunctionCall>(root.initializer)
-        assertEquals(OperatorNameConventions.UNARY_PLUS, assertIs<CfirNamedReference>(unary.calleeReference).name)
-        assertTrue(unary.argumentList.arguments.isEmpty())
+        val unary = assertIs<CfirUnaryExpression>(root.initializer)
+        assertEquals(CfirSourceOperator.ADD, unary.operation)
         val scaleIndex = context.header.topLevelCallableNameToIndices.getValue("scale").single()
         assertSame(checkNotNull(context.headerRecordOrNull(scaleIndex)).wireSymbol, assertIs<CfirResolvedNamedReference>(
-            assertIs<CfirNamedAccessExpression>(unary.explicitReceiver).calleeReference).resolvedSymbol)
+            assertIs<CfirNamedAccessExpression>(unary.operand).calleeReference).resolvedSymbol)
     }
 
     @Test
@@ -603,6 +620,9 @@ class CjoConstInitializerAstTest {
             signature.lookupPrimitiveTypeSymbol(PrimitiveTypeKind.UINT8))
         assertNotSame(full.importedContext("std.core"), signature.importedContext("std.core"))
     }
+
+    private fun CfirCallExpression.savedCalleeReference(): CfirResolvedNamedReference =
+        assertIs(assertIs<CfirNamedAccessExpression>(base).calleeReference)
 
     private fun fixture(
         editWire: ((PackageFormat.Package) -> Unit)? = null,
