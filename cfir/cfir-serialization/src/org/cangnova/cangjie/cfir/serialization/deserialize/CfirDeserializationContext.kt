@@ -427,16 +427,20 @@ class CfirDeserializationContext(
     private val headerContentRequests = java.util.IdentityHashMap<CfirDeclaration, HeaderContentRequest>()
 
     /** 同一header的显式normal需求合并到根工作项；只合并已请求策略，不修改旧完成声明。 */
-    internal fun enqueueHeaderContents(declaration: CfirDeclaration, includeInitializers: Boolean, selection: CjoSourceContentSelection, complete: (Boolean) -> Unit) {
+    internal fun enqueueHeaderContents(declaration: CfirDeclaration, includeInitializers: Boolean, roots: List<CjoSourceContentRoot>, complete: (Boolean) -> Unit) {
         headerContentRequests[declaration]?.let { request ->
             check(!request.started || !includeInitializers || request.includeInitializers) {
                 "A running header completion cannot acquire a new initializer demand"
             }
             request.includeInitializers = request.includeInitializers || includeInitializers
-            if (!request.started) request.selection = CjoSourceOwnershipPlan.request(sourceHeaderRegistry,
-                (request.selection.roots + selection.roots).distinct()).also(::registerSourceSelection)
+            if (!request.started) {
+                val combinedRoots = (request.selection.roots + roots).distinct()
+                if (combinedRoots != request.selection.roots) request.selection = CjoSourceOwnershipPlan.request(sourceHeaderRegistry,
+                    combinedRoots).also(::registerSourceSelection)
+            }
             return
         }
+        val selection = CjoSourceOwnershipPlan.request(sourceHeaderRegistry, roots).also(::registerSourceSelection)
         val request = HeaderContentRequest(includeInitializers, selection)
         headerContentRequests[declaration] = request
         withSourceSelection(null) {

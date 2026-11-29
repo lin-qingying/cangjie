@@ -130,6 +130,21 @@ internal class CjoSourceOwnershipPlan private constructor(
     /** TP的最终semantic bounds来源只在metadata发现阶段登记；binder不得自行扫描allTypes。 */
     val genericTypesByParameter: Map<UInt, List<UInt>>,
 ) {
+    /** 不变 registry 的真实 owning 子边只建一次；元数据引用不加入 normal 内容家族。 */
+    internal val declarationChildren: Map<UInt, List<UInt>> by lazy {
+        val children = LinkedHashMap<UInt, MutableList<UInt>>()
+        declarations.values.forEach { entry ->
+            val owner = when (val parent = entry.parent) {
+                is CjoSourceOwningParent.Declaration -> parent.reference
+                is CjoSourceOwningParent.ParameterList -> functions.getValue(parent.function).declaration
+                is CjoSourceOwningParent.Function -> functions.getValue(parent.identity).declaration
+                else -> null
+            }
+            if (owner != null) children.getOrPut(owner) { ArrayList() }.add(entry.reference)
+        }
+        Collections.unmodifiableMap(children.mapValues { Collections.unmodifiableList(it.value) })
+    }
+
     private sealed interface SelectedNode {
         data class Declaration(val reference: UInt) : SelectedNode
         data class Expression(val reference: UInt) : SelectedNode
@@ -240,27 +255,55 @@ internal class CjoSourceOwnershipPlan private constructor(
     /** 调用方在根事务成功后发布此新registry；旧registry永久保持原身份/边，不原位覆盖。 */
     internal fun discoveredHeaders(
         content: CjoSourceOwnershipPlan,
-        declarations: Map<UInt, CjoSourceOwnedDeclaration>,
-        functions: Map<CjoSourceFunctionIdentity, CjoSourceOwnedFunction>,
-        patterns: Map<Int, CjoSourceOwnedPattern>,
     ): CjoSourceOwnershipPlan {
         check(kind == CjoSourcePlanKind.HEADER_REGISTRY && ownerPackage === content.ownerPackage)
-        val contexts = LinkedHashMap(expressionContexts)
+        check(headerBindingPolicy == content.headerBindingPolicy)
+        // 同一不可变包的 d/F/P 保存身份固定；先核对增量，不能为了空发现复制整个目录。
+        val addedDeclarations = LinkedHashMap<UInt, CjoSourceOwnedDeclaration>()
+        content.declarations.forEach { (reference, entry) ->
+            val old = declarations[reference]
+            if (old != null) {
+                check(old.parent == entry.parent && old.slot == entry.slot && old.scope.sameContextIdentity(entry.scope) &&
+                    old.isPatternBinding == entry.isPatternBinding && old.helperOwner == entry.helperOwner && old.accessorOwner == entry.accessorOwner) {
+                    "A selected declaration cannot acquire a different header owner"
+                }
+            } else addedDeclarations[reference] = if (!entry.scope.includesInitializers && !entry.initializerSelected) entry
+                else entry.copy(scope = entry.scope.copy(includesInitializers = false), initializerSelected = false)
+        }
+        val addedFunctions = LinkedHashMap<CjoSourceFunctionIdentity, CjoSourceOwnedFunction>()
+        content.functions.forEach { (identity, entry) ->
+            val old = functions[identity]
+            if (old != null) check(old.declaration == entry.declaration && old.lambda == entry.lambda &&
+                old.lexicalScope.sameContextIdentity(entry.lexicalScope))
+            else addedFunctions[identity] = if (!entry.lexicalScope.includesInitializers) entry
+                else entry.copy(lexicalScope = entry.lexicalScope.copy(includesInitializers = false))
+        }
+        content.functionByDeclaration.forEach { (reference, identity) ->
+            check(functionByDeclaration[reference].let { it == null || it == identity })
+        }
+        content.functionByLambda.forEach { (reference, identity) ->
+            check(functionByLambda[reference].let { it == null || it == identity })
+        }
+        val addedPatterns = LinkedHashMap<Int, CjoSourceOwnedPattern>()
+        content.patterns.forEach { (position, entry) ->
+            val old = patterns[position]
+            if (old != null) check(old.parent == entry.parent && old.slot == entry.slot && old.scope.sameContextIdentity(entry.scope))
+            else addedPatterns[position] = if (!entry.scope.includesInitializers) entry
+                else entry.copy(scope = entry.scope.copy(includesInitializers = false))
+        }
+        val addedContexts = LinkedHashMap<UInt, List<CjoSourceExpressionContext>>()
         content.expressionContexts.forEach { (reference, entries) ->
-            val previous = contexts[reference].orEmpty()
+            val previous = expressionContexts[reference].orEmpty()
             val combined = (previous + entries).map { it.copy(scope = it.scope.copy(includesInitializers = false)) }.distinct()
             check(combined.all { it.scope.sameContextIdentity(combined.first().scope) &&
                 it.kind == combined.first().kind && it.type == combined.first().type && it.matchSelector == combined.first().matchSelector })
-            contexts[reference] = Collections.unmodifiableList(combined.map {
-                it.copy(scope = it.scope.copy(includesInitializers = false))
-            })
+            if (combined != previous) addedContexts[reference] = Collections.unmodifiableList(combined)
         }
-        val ds = declarations.mapValues { (_, entry) -> if (!entry.scope.includesInitializers && !entry.initializerSelected) entry
-            else entry.copy(scope = entry.scope.copy(includesInitializers = false), initializerSelected = false) }
-        val fs = functions.mapValues { (_, entry) -> if (!entry.lexicalScope.includesInitializers) entry
-            else entry.copy(lexicalScope = entry.lexicalScope.copy(includesInitializers = false)) }
-        val ps = patterns.mapValues { (_, entry) -> if (!entry.scope.includesInitializers) entry
-            else entry.copy(scope = entry.scope.copy(includesInitializers = false)) }
+        if (addedDeclarations.isEmpty() && addedFunctions.isEmpty() && addedPatterns.isEmpty() && addedContexts.isEmpty()) return this
+        val ds = declarations + addedDeclarations
+        val fs = functions + addedFunctions
+        val ps = patterns + addedPatterns
+        val contexts = expressionContexts + addedContexts
         val byDeclaration = fs.values.filter { it.declaration != null }.associate { checkNotNull(it.declaration) to it.identity }
         val byLambda = fs.values.filter { it.lambda != null }.associate { checkNotNull(it.lambda) to it.identity }
         check(byDeclaration.size == fs.values.count { it.declaration != null } && byLambda.size == fs.values.count { it.lambda != null })

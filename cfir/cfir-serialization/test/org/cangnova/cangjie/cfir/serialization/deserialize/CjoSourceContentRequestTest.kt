@@ -973,6 +973,228 @@ class CjoSourceContentRequestTest {
     @Test fun officialObservedInitializerReusesFinalizerDiscoveredProof() =
         assertOfficialIncrementalInitializer("finalizer_nested_field", "07606466A8C218711D8F79B9CB3CB07FC73EACCBCDB67B2EB5C5E76A13F18A37", 5u, 6u, "observed")
 
+    /** 零保存槽和零参数注解仍保留各自请求资格；没有新 owning 证明就不产生新目录。 */
+    @Test fun emptyMetadataAndAbsentContentReuseTheOriginalHeaderRegistry() {
+        val wire = Wire()
+        val parameter = wire.parameter(0u)
+        val annotation = Anno.createAnno(wire.builder, AnnoKind.Annotation,
+            wire.builder.createString("SavedAnnotation"), Anno.createArgsVector(wire.builder, intArrayOf()), 0)
+        val function = wire.function(0u, uintArrayOf(parameter), annotations = intArrayOf(annotation))
+        val variable = wire.variable(0u)
+        val headers = CjoSourceOwnershipPlan.headers(wire.finish())
+        val identity = headers.functionByDeclaration.getValue(function)
+        val originalDeclarations = headers.declarations.toMap()
+        val originalFunctions = headers.functions.toMap()
+        val originalChildren = headers.declarationChildren
+        val requests = listOf(
+            emptyList(),
+            listOf(CjoSourceContentRoot.DeclarationHeader(function)),
+            listOf(CjoSourceContentRoot.TypeMetadata(wire.unitType)),
+            listOf(CjoSourceContentRoot.FunctionBody(identity)),
+            listOf(CjoSourceContentRoot.Initializer(variable)),
+            listOf(CjoSourceContentRoot.ParameterDefault(parameter)),
+            listOf(CjoSourceContentRoot.DeclarationAnnotations(function)),
+        )
+        for (roots in requests) {
+            assertSame(headers, CjoSourceOwnershipPlan.discover(headers, roots), roots.toString())
+            val selected = CjoSourceOwnershipPlan.request(headers, roots)
+            assertSame(headers, selected.registeredHeaders, roots.toString())
+            assertEquals(roots, selected.roots)
+            assertTrue(selected.ownedContent.expressions.isEmpty())
+            assertTrue(selected.ownedContent.expressionOccurrences.isEmpty())
+            assertTrue(selected.selectedBodies.isEmpty())
+            assertEquals(if (roots.singleOrNull() is CjoSourceContentRoot.FunctionBody) setOf(identity) else emptySet(),
+                selected.ownedContent.functions.keys)
+            assertEquals(if (roots.singleOrNull() is CjoSourceContentRoot.DeclarationAnnotations) setOf(function) else emptySet(),
+                selected.selectedAnnotations, "零参数注解的显式选择不能退化为未选择")
+        }
+        assertEquals(originalDeclarations, headers.declarations)
+        assertEquals(originalFunctions, headers.functions)
+        assertSame(originalChildren, headers.declarationChildren)
+        assertEquals(listOf(parameter), originalChildren.getValue(function))
+        assertTrue(headers.expressionContexts.isEmpty())
+        assertTrue(headers.expressions.isEmpty())
+    }
+
+    /** 官方 Block 的 d/e 分槽、F 参数槽和 VarPattern 绑定只在真实下行后形成新的不变证明。 */
+    @Test fun newlyDiscoveredOccurrencesAndLocalHeadersCreateAnImmutableRegistry() {
+        val wire = Wire()
+        val child = wire.literal()
+        val tupleType = wire.type(TypeKind.Tuple, typeArguments = uintArrayOf(wire.unitType, wire.unitType))
+        val tuple = wire.expression(ExprKind.TupleLit, uintArrayOf(child, child), type = tupleType)
+        val parameter = wire.parameter(0u)
+        val nested = wire.function(0u, uintArrayOf(parameter), topLevel = false)
+        val binding = wire.variable(0u, topLevel = false)
+        val pattern = wire.pattern(PatternKind.VarPattern, uintArrayOf(wire.unitType), expressions = uintArrayOf(binding))
+        val let = wire.letPattern(pattern)
+        val body = wire.block(uintArrayOf(nested, tuple, let), booleanArrayOf(false, true, true))
+        val outer = wire.function(body)
+        val headers = CjoSourceOwnershipPlan.headers(wire.finish())
+        val originalDeclarations = headers.declarations.toMap()
+        val originalFunctions = headers.functions.toMap()
+        val originalChildren = headers.declarationChildren
+        val outerIdentity = headers.functionByDeclaration.getValue(outer)
+        val root = CjoSourceContentRoot.FunctionBody(outerIdentity)
+        val selected = request(headers, root)
+        val registry = selected.registeredHeaders
+        assertNotSame(headers, registry)
+        assertSame(headers.ownerPackage, registry.ownerPackage)
+        assertEquals(CjoSourcePlanKind.HEADER_REGISTRY, registry.kind)
+        assertEquals(setOf(parameter, nested, binding, outer), registry.declarations.keys)
+        assertEquals(CjoSourceOwningParent.Expression(body), registry.declarations.getValue(nested).parent)
+        val nestedIdentity = registry.functionByDeclaration.getValue(nested)
+        assertEquals(CjoSourceOwningParent.ParameterList(nestedIdentity, 0), registry.declarations.getValue(parameter).parent)
+        assertEquals(listOf(parameter), registry.declarationChildren.getValue(nested))
+        assertEquals(CjoSourceContext.Function(outerIdentity), registry.functions.getValue(nestedIdentity).lexicalScope.declarationContext)
+        assertEquals(outerIdentity, registry.functions.getValue(nestedIdentity).lexicalScope.function)
+        assertEquals(setOf(outerIdentity), selected.selectedBodies, "空的 nested F 仍保留 header，不造正文")
+        val savedPattern = registry.patterns.values.single()
+        assertEquals(CjoSourceOwningParent.Expression(let), savedPattern.parent)
+        assertEquals(CjoSourceOwningParent.Pattern(savedPattern.position), registry.declarations.getValue(binding).parent)
+        val occurrences = registry.expressionContexts.getValue(child)
+        assertEquals(2, occurrences.size)
+        assertTrue(occurrences.all { it.parent == CjoSourceOwningParent.Expression(tuple) })
+        assertEquals(listOf(0, 1), occurrences.map { it.slot.ordinal })
+        assertTrue(occurrences.all { it.slot.kind == CjoSourceExpressionSlotKind.OPERAND &&
+            it.scope.function == outerIdentity && it.scope.returnFunction == outerIdentity && !it.scope.includesInitializers })
+        assertTrue(registry.declarations.values.all { !it.initializerSelected && !it.scope.includesInitializers })
+        assertTrue(registry.functions.values.all { !it.lexicalScope.includesInitializers })
+        assertTrue(registry.patterns.values.all { !it.scope.includesInitializers })
+        assertTrue(registry.expressions.isEmpty())
+        assertTrue(registry.expressionOccurrences.isEmpty())
+        assertThrows(UnsupportedOperationException::class.java) {
+            (registry.expressionContexts as MutableMap<UInt, List<CjoSourceExpressionContext>>).clear()
+        }
+        assertThrows(UnsupportedOperationException::class.java) {
+            (occurrences as MutableList<CjoSourceExpressionContext>).clear()
+        }
+        assertThrows(UnsupportedOperationException::class.java) {
+            (registry.declarationChildren.getValue(nested) as MutableList<UInt>).clear()
+        }
+        assertEquals(originalDeclarations, headers.declarations)
+        assertEquals(originalFunctions, headers.functions)
+        assertSame(originalChildren, headers.declarationChildren)
+        assertTrue(originalChildren.isEmpty())
+        assertTrue(headers.patterns.isEmpty())
+        assertTrue(headers.expressionContexts.isEmpty())
+        assertFalse(nested in headers.functionByDeclaration)
+        val again = request(registry, root)
+        assertSame(registry, again.registeredHeaders)
+        assertEquals(selected.ownedContent.expressions.keys, again.ownedContent.expressions.keys)
+        // 跨请求只比较原 reference/parent/scope/slot 及标量证明，不比较新建的 FlatBuffers wrapper。
+        assertEquals(selected.ownedContent.expressionContexts, again.ownedContent.expressionContexts)
+        assertEquals(occurrences, registry.expressionContexts.getValue(child))
+    }
+
+    /** 已知 occurrence 只是原槽证明；换 root 或复用目录都不能取得其它槽的 owned 内容。 */
+    @Test fun repeatedSavedSlotsReuseTheRegistryWithoutSharingContentAuthorization() {
+        val fixture = slots()
+        val identity = fixture.headers.functionByDeclaration.getValue(fixture.function)
+        val roots = listOf(
+            CjoSourceContentRoot.FunctionBody(identity),
+            CjoSourceContentRoot.ParameterDefault(fixture.parameter),
+            CjoSourceContentRoot.AnnotationArgument(fixture.function, 0, 0),
+            CjoSourceContentRoot.Initializer(fixture.variable),
+        )
+        val expressions = listOf(fixture.body, fixture.default, fixture.annotation, fixture.initializer)
+        var registry = fixture.headers
+        for ((root, expression) in roots.zip(expressions)) {
+            val selected = request(registry, root)
+            assertNotSame(registry, selected.registeredHeaders)
+            assertEquals(setOf(expression), selected.ownedContent.expressions.keys)
+            assertFalse(expression in registry.expressionContexts, "新发现不能写回输入 registry")
+            registry = selected.registeredHeaders
+        }
+        val proofs = registry.expressionContexts.mapValues { it.value.toList() }
+        assertEquals(expressions.toSet(), proofs.keys)
+        repeat(2) {
+            for ((root, expression) in roots.zip(expressions)) {
+                val selected = request(registry, root)
+                assertSame(registry, selected.registeredHeaders)
+                assertEquals(listOf(root), selected.roots)
+                assertEquals(setOf(expression), selected.ownedContent.expressions.keys)
+                assertEquals(if (root is CjoSourceContentRoot.FunctionBody) setOf(identity) else emptySet(), selected.selectedBodies)
+                assertTrue(selected.selectedAnnotations.isEmpty(), "单 AnnotationArgument 不升级为完整声明注解请求")
+            }
+        }
+        for (root in listOf(CjoSourceContentRoot.DeclarationHeader(fixture.function),
+            CjoSourceContentRoot.TypeMetadata(fixture.headers.declarations.getValue(fixture.function).wire.type))) {
+            val metadata = request(registry, root)
+            assertSame(registry, metadata.registeredHeaders)
+            assertTrue(metadata.ownedContent.expressions.isEmpty())
+            assertTrue(metadata.ownedContent.functions.isEmpty())
+            assertTrue(metadata.selectedBodies.isEmpty())
+            assertTrue(metadata.selectedDefaults.isEmpty())
+            assertTrue(metadata.selectedInitializers.isEmpty())
+            assertTrue(metadata.selectedAnnotations.isEmpty())
+        }
+        val annotations = request(registry, CjoSourceContentRoot.DeclarationAnnotations(fixture.function))
+        assertSame(registry, annotations.registeredHeaders)
+        assertEquals(setOf(fixture.function), annotations.selectedAnnotations)
+        assertEquals(setOf(fixture.annotation), annotations.ownedContent.expressions.keys)
+        val defaultOccurrence = proofs.getValue(fixture.default).single()
+        val expressionRoot = CjoSourceContentRoot.SelectedExpression(defaultOccurrence)
+        val expression = request(registry, expressionRoot)
+        assertSame(registry, expression.registeredHeaders)
+        assertEquals(listOf(expressionRoot), expression.roots)
+        assertEquals(setOf(fixture.default), expression.ownedContent.expressions.keys)
+        assertTrue(expression.ownedContent.expressions.getValue(fixture.default).scope.sameContextIdentity(defaultOccurrence.scope))
+        assertNull(expression.ownedContent.expressions.getValue(fixture.default).scope.returnFunction)
+        assertEquals(proofs, registry.expressionContexts)
+        assertTrue(registry.expressions.isEmpty())
+        assertTrue(registry.expressionOccurrences.isEmpty())
+        assertTrue(fixture.headers.expressionContexts.isEmpty())
+    }
+
+    /** owning 失败和增量发现后的 typed 失败都不能污染此前已经完成的 registry/proof。 */
+    @Test fun damagedNewContentLeavesThePreviouslyDiscoveredRegistryUnchanged() {
+        for (damage in listOf(BodyDamage.KIND, BodyDamage.OPERAND, BodyDamage.TYPE, BodyDamage.TARGET)) {
+            val wire = Wire()
+            val initializer = wire.literal()
+            val good = wire.variable(initializer)
+            val localInitializer = wire.literal()
+            val local = wire.variable(localInitializer, topLevel = false)
+            val damaged = when (damage) {
+                BodyDamage.KIND -> wire.expression(UShort.MAX_VALUE)
+                BodyDamage.OPERAND -> wire.block(uintArrayOf(999u))
+                BodyDamage.TYPE -> wire.block(type = 999u)
+                BodyDamage.TARGET -> wire.reference(target = 999u)
+                else -> error("Only owning/type/binding damage is selected here")
+            }
+            val body = wire.block(uintArrayOf(local, damaged), booleanArrayOf(false, true))
+            val bad = wire.function(body)
+            val headers = CjoSourceOwnershipPlan.headers(wire.finish())
+            val goodRoot = CjoSourceContentRoot.Initializer(good)
+            val completed = request(headers, goodRoot)
+            val registry = completed.registeredHeaders
+            val declarations = registry.declarations.toMap()
+            val functions = registry.functions.toMap()
+            val proofs = registry.expressionContexts.mapValues { it.value.toList() }
+            val children = registry.declarationChildren
+            val badRoot = CjoSourceContentRoot.FunctionBody(registry.functionByDeclaration.getValue(bad))
+            repeat(2) {
+                assertThrows(RuntimeException::class.java, { request(registry, badRoot) }, damage.toString())
+                assertEquals(declarations, registry.declarations, damage.toString())
+                assertEquals(functions, registry.functions, damage.toString())
+                assertEquals(proofs, registry.expressionContexts, damage.toString())
+                assertSame(children, registry.declarationChildren)
+                assertFalse(local in registry.declarations)
+                assertEquals(setOf(initializer), registry.expressionContexts.keys)
+                assertTrue(registry.patterns.isEmpty())
+                assertTrue(registry.expressions.isEmpty())
+                assertTrue(registry.expressionOccurrences.isEmpty())
+                val again = request(registry, goodRoot)
+                assertSame(registry, again.registeredHeaders)
+                assertEquals(setOf(initializer), again.ownedContent.expressions.keys)
+                val metadata = request(registry, CjoSourceContentRoot.DeclarationHeader(bad))
+                assertSame(registry, metadata.registeredHeaders)
+                assertTrue(metadata.ownedContent.expressions.isEmpty(), "损坏的未选正文仍不能进入 metadata 请求")
+            }
+            assertTrue(headers.expressionContexts.isEmpty())
+            assertFalse(local in headers.declarations)
+        }
+    }
+
     /** 同一原 d 的 initializer 首次下行和后续独立请求必须使用同一四字段 context 身份。 */
     private fun assertOfficialIncrementalInitializer(id: String, sha: String, variable: UInt, initializer: UInt, name: String) {
         val encoded = checkNotNull(javaClass.getResourceAsStream("/sourceHeaderRegistry/$id.cjo.base64")).use {

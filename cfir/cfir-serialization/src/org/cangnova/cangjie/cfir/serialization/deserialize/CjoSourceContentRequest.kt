@@ -138,36 +138,7 @@ internal class CjoSourceContentSelection(
 /** 原registry与此次真正下行发现的header共同闭合context；此遍历不调用任一表达式reader。 */
 /** 纯owning发现只合并已证明的metadata，不校验或绑定正文的borrow/type使用。 */
 internal fun discoveredSourceHeaders(headers: CjoSourceOwnershipPlan, content: CjoSourceOwnershipPlan): CjoSourceOwnershipPlan {
-    check(headers.ownerPackage === content.ownerPackage)
-    check(headers.headerBindingPolicy == content.headerBindingPolicy)
-    val declarations = LinkedHashMap(headers.declarations)
-    content.declarations.forEach { (reference, entry) ->
-        declarations[reference]?.let { old ->
-            check(old.parent == entry.parent && old.slot == entry.slot && old.scope.sameContextIdentity(entry.scope) &&
-                old.isPatternBinding == entry.isPatternBinding && old.helperOwner == entry.helperOwner && old.accessorOwner == entry.accessorOwner) {
-                "A selected declaration cannot acquire a different header owner"
-            }
-        }
-        declarations[reference] = entry
-    }
-    val functions = LinkedHashMap(headers.functions)
-    content.functions.forEach { (identity, entry) ->
-        functions[identity]?.let { old ->
-            check(old.declaration == entry.declaration && old.lambda == entry.lambda &&
-                old.lexicalScope.sameContextIdentity(entry.lexicalScope))
-        }
-        functions[identity] = entry
-    }
-    val functionByDeclaration = LinkedHashMap(headers.functionByDeclaration)
-    content.functionByDeclaration.forEach { (reference, identity) ->
-        check(functionByDeclaration.putIfAbsent(reference, identity).let { it == null || it == identity })
-    }
-    val patterns = LinkedHashMap(headers.patterns)
-    content.patterns.forEach { (position, entry) ->
-        patterns[position]?.let { check(it.parent == entry.parent && it.slot == entry.slot && it.scope.sameContextIdentity(entry.scope)) }
-        patterns[position] = entry
-    }
-    return headers.discoveredHeaders(content, declarations, functions, patterns)
+    return headers.discoveredHeaders(content)
 }
 
 internal fun sourceContentSelection(
@@ -186,7 +157,13 @@ internal fun sourceContentSelection(
     val neededPatterns = LinkedHashMap<Int, CjoSourceOwnedPattern>()
     val pendingContexts = ArrayDeque<CjoSourceContext>()
     val pendingPatterns = ArrayDeque<Int>()
-    fun context(value: CjoSourceContext) { if (value != CjoSourceContext.Package) pendingContexts.addLast(value) }
+    val requestedContexts = HashSet<CjoSourceContext>()
+    val requestedPatterns = HashSet<Int>()
+    // 同次固定点只调度一次节点；每个引用槽的绑定证据仍在调度前完整登记。
+    fun context(value: CjoSourceContext) {
+        if (value != CjoSourceContext.Package && requestedContexts.add(value)) pendingContexts.addLast(value)
+    }
+    fun pattern(position: Int) { if (requestedPatterns.add(position)) pendingPatterns.addLast(position) }
     fun scope(value: CjoSourceScope) {
         context(value.declarationContext); context(value.expressionContext)
         value.function?.let { context(CjoSourceContext.Function(it)) }
@@ -200,7 +177,7 @@ internal fun sourceContentSelection(
             is CjoSourceOwningParent.ParameterList -> context(CjoSourceContext.Function(value.function))
             is CjoSourceOwningParent.AnnotationArgument -> context(CjoSourceContext.Declaration(value.declaration))
             is CjoSourceOwningParent.Expression -> expressionContexts.getValue(value.reference).forEach { scope(it.scope) }
-            is CjoSourceOwningParent.Pattern -> pendingPatterns.addLast(value.tablePosition)
+            is CjoSourceOwningParent.Pattern -> pattern(value.tablePosition)
         }
     }
     roots.forEach { root ->
@@ -219,14 +196,16 @@ internal fun sourceContentSelection(
     content.declarations.keys.forEach { context(CjoSourceContext.Declaration(it)) }
     content.functions.keys.forEach { context(CjoSourceContext.Function(it)) }
     content.expressionOccurrences.forEach { scope(it.scope) }
-    content.patterns.keys.forEach(pendingPatterns::addLast)
+    content.patterns.keys.forEach(::pattern)
     val declarationBindings = ArrayList<CjoSourceDeclarationBinding>()
     val typeBindings = ArrayList<CjoSourceTypeBinding>()
     val types = LinkedHashMap<UInt, SemaTy>()
     val pendingTypes = ArrayDeque<UInt>()
+    val requestedTypes = HashSet<UInt>()
     val constantValues = LinkedHashMap<UInt, CjoConstValueReader.Value.CompositeValue>()
     val constantFields = ArrayList<CjoSourceConstantFieldBinding>()
     val pendingValues = ArrayDeque<UInt>()
+    val requestedValues = HashSet<UInt>()
     fun binding(site: CjoSourceBindingSite, reference: FullId?, expectedKind: UShort? = null) {
         val kind = classifySourceReferenceTarget(reference)
         if (expectedKind != null) check(kind == CjoSourceReferenceTargetKind.DECLARATION) { "A SOURCE classifier requires its actual declaration FullId" }
@@ -244,7 +223,7 @@ internal fun sourceContentSelection(
         typeBindings += CjoSourceTypeBinding(site, reference)
         if (reference == 0u) return
         require(reference <= content.ownerPackage.allTypesLength.toUInt()) { "Invalid SOURCE type reference $reference" }
-        pendingTypes.addLast(reference)
+        if (requestedTypes.add(reference)) pendingTypes.addLast(reference)
     }
     roots.filterIsInstance<CjoSourceContentRoot.TypeMetadata>().forEach { root ->
         type(CjoSourceBindingSite.Type(root.reference, CjoSourceBindingSlot.TYPE), root.reference)
@@ -253,7 +232,7 @@ internal fun sourceContentSelection(
         when (wire) {
             is CjoConstValueReader.Value.Scalar, is CjoConstValueReader.Value.StringValue -> Unit
             is CjoConstValueReader.Value.ArrayValue -> wire.elements.forEach(::value)
-            is CjoConstValueReader.Value.CompositeReference -> pendingValues.addLast(wire.index)
+            is CjoConstValueReader.Value.CompositeReference -> if (requestedValues.add(wire.index)) pendingValues.addLast(wire.index)
             is CjoConstValueReader.Value.CompositeValue -> error("A SOURCE constant demand requires its raw pool reference")
         }
     }

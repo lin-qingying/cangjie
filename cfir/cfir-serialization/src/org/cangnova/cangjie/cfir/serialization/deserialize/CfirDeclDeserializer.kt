@@ -271,16 +271,7 @@ class CfirDeclDeserializer private constructor(
     /** normal全header产品的owning范围，与仅metadata或单个内容槽分开。 */
     private fun ensureNormalHeaderFamily(root: UInt, includeInitializers: Boolean = false) {
         val registry = context.sourceHeaderRegistry
-        val children = HashMap<UInt, MutableList<UInt>>()
-        registry.declarations.values.forEach { entry ->
-            val owner = when (val parent = entry.parent) {
-                is CjoSourceOwningParent.Declaration -> parent.reference
-                is CjoSourceOwningParent.ParameterList -> registry.functions.getValue(parent.function).declaration
-                is CjoSourceOwningParent.Function -> registry.functions.getValue(parent.identity).declaration
-                else -> null
-            }
-            if (owner != null) children.getOrPut(owner) { mutableListOf() }.add(entry.reference)
-        }
+        val children = registry.declarationChildren
         val pending = ArrayDeque<UInt>()
         val visited = HashSet<UInt>()
         pending.add(root)
@@ -309,9 +300,7 @@ class CfirDeclDeserializer private constructor(
                     if (needsInitializer) add(CjoSourceContentRoot.Initializer(reference))
                     if (declaration !in context.bodyState.annotationContents) add(CjoSourceContentRoot.DeclarationAnnotations(reference))
                 }
-                val selection = CjoSourceOwnershipPlan.request(context.sourceHeaderRegistry, roots)
-                context.registerSourceSelection(selection)
-                context.enqueueHeaderContents(declaration, needsInitializer, selection) { includeInitializers ->
+                context.enqueueHeaderContents(declaration, needsInitializer, roots) { includeInitializers ->
                     materializeSavedDeclarationContent(wire, declaration, includeInitializers)
                     if (declaration !in context.bodyState.annotationContents) {
                         val annotationOwner = declaration.wireSymbol(index)
