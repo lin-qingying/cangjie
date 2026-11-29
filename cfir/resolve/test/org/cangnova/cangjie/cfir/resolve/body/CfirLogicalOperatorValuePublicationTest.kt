@@ -18,6 +18,7 @@ import org.cangnova.cangjie.cfir.expressions.builder.buildTypeOperator
 import org.cangnova.cangjie.cfir.references.builder.buildResolvedNamedReference
 import org.cangnova.cangjie.cfir.resolve.ResolutionMode
 import org.cangnova.cangjie.cfir.resolve.calls.CallResolutionTestFixtures
+import org.cangnova.cangjie.cfir.session.CfirBuiltinTypes
 import org.cangnova.cangjie.cfir.resolve.dfa.CfirControlFlowGraphReferenceImpl
 import org.cangnova.cangjie.cfir.resolve.dfa.cfg.BooleanOperatorExitNode
 import org.cangnova.cangjie.cfir.resolve.dfa.cfg.DataFlowAnalysisState
@@ -45,7 +46,9 @@ class CfirLogicalOperatorValuePublicationTest {
     @Test
     fun nestedLogicalResultsCompleteBeforeTheirValuesAreUsedByOuterConditions() {
         for (innerKind in listOf(CfirBinaryOpKind.AND, CfirBinaryOpKind.OR)) {
-            val session = CallResolutionTestFixtures.newTestSession()
+            val session = CallResolutionTestFixtures.newTestSession().also {
+                it.register(CfirBuiltinTypes::class, CfirBuiltinTypes())
+            }
             val symbol = CfirNamedFunctionSymbol(CallableId(FqName.ROOT, Name.identifier("logicalValueOwner")))
             val parameters = listOf("x", "y", "z").map { name ->
                 CallResolutionTestFixtures.buildValueParameter(session, name, ConeAnyType,
