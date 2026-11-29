@@ -14,6 +14,7 @@ import org.cangnova.cangjie.chir.core.expression.ChirUnaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirUnaryOperator
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.type.ChirCPointerType
+import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirRefType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.type.ChirTypeRef
@@ -116,9 +117,17 @@ class ExpressionLoweringDispatcher {
             ChirBinaryOperator.ADD -> if (isFloatType(leftType)) "fadd" else "add"
             ChirBinaryOperator.SUB -> if (isFloatType(leftType)) "fsub" else "sub"
             ChirBinaryOperator.MUL -> if (isFloatType(leftType)) "fmul" else "mul"
-            ChirBinaryOperator.SIGNED_DIV -> if (isFloatType(leftType)) "fdiv" else "sdiv"
+            ChirBinaryOperator.SIGNED_DIV -> when {
+                isFloatType(leftType) -> "fdiv"
+                isUnsignedIntegerType(expression.resultType) -> "udiv"
+                else -> "sdiv"
+            }
             ChirBinaryOperator.UNSIGNED_DIV -> "udiv"
-            ChirBinaryOperator.SIGNED_REM -> if (isFloatType(leftType)) "frem" else "srem"
+            ChirBinaryOperator.SIGNED_REM -> when {
+                isFloatType(leftType) -> "frem"
+                isUnsignedIntegerType(expression.resultType) -> "urem"
+                else -> "srem"
+            }
             ChirBinaryOperator.UNSIGNED_REM -> "urem"
             ChirBinaryOperator.BIT_AND -> "and"
             ChirBinaryOperator.BIT_OR -> "or"
@@ -354,6 +363,16 @@ class ExpressionLoweringDispatcher {
                 null,
             )
         }
+    }
+
+    // LLVM iN 不携带符号信息，除法和余数必须从 CHIR 类型读取。
+    private fun isUnsignedIntegerType(type: ChirTypeRef): Boolean = when ((type as? ChirResolvedTypeRef)?.type) {
+        ChirPrimitiveType.UINT8,
+        ChirPrimitiveType.UINT16,
+        ChirPrimitiveType.UINT32,
+        ChirPrimitiveType.UINT64,
+        ChirPrimitiveType.UINT_NATIVE -> true
+        else -> false
     }
 
     /**
