@@ -18,6 +18,7 @@ import org.cangnova.cangjie.cfir.declarations.CfirProperty
 import org.cangnova.cangjie.cfir.declarations.parsingFileFacts
 import org.cangnova.cangjie.parsing.CjmpFileRole
 import org.cangnova.cangjie.parsing.ParsingFileFacts
+import org.cangnova.cangjie.parsing.cjmpParsingContext
 import org.cangnova.cangjie.cfir.session.cangjieScopeProvider
 import org.cangnova.cangjie.cfir.session.CfirCjmpMode
 import org.cangnova.cangjie.cfir.session.CfirCjmpSettingsComponent
