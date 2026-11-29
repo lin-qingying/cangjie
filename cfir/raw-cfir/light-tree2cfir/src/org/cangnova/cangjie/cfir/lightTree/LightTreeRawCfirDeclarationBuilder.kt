@@ -791,13 +791,14 @@ class LightTreeRawCfirDeclarationBuilder(
                     isLocal = context.inLocalContext
                     dispatchReceiverType = currentDispatchReceiverType()
                     status = run {
-                        // DEFAULT 与隐式 abstract 同源（护栏 2）：官方 SetDefaultFunc 读的是
-                        // CheckFuncBody 的结果，因此这里只算一次，两边共用。
-                        val implicitAbstract = isImplicitAbstractClassLikeFunction(node, modifiers)
+                        val hasBody = hasSyntaxBody(node)
+                        val facts = if (isInClassOrInterfaceMemberContext()) {
+                            memberBodyFacts(currentMemberScopeKind(), hasBody, hasAccessors = false, modifiers)
+                        } else null
                         modifiers.toDeclarationStatusForCurrentContext(
-                            isDefault = isDefaultInterfaceFunction(node, modifiers, implicitAbstract),
-                            isImplicitAbstract = implicitAbstract,
-                            bodyPresence = if (hasSyntaxBody(node)) CfirBodyPresence.PRESENT else CfirBodyPresence.ABSENT,
+                            isDefault = facts != null && CjMemberBodyPolicy.isDefaultInterfaceFunction(facts, modifiers.isAbstract),
+                            isImplicitAbstract = facts != null && isImplicitAbstractClassLikeFunction(facts),
+                            bodyPresence = if (hasBody) CfirBodyPresence.PRESENT else CfirBodyPresence.ABSENT,
                         )
                     }
                     this.typeParameters.addAll(typeParams)
@@ -3417,25 +3418,6 @@ class LightTreeRawCfirDeclarationBuilder(
     }
 
     /**
-     * 判断接口成员函数是否应按 default 实现处理。
-     *
-     * 官方 `ParserImpl::SetDefaultFunc`（`ParseDecl.cpp:874-898`）的规则是
-     * `scopeKind == INTERFACE_BODY && !FOREIGN && !ABSTRACT` —— **DEFAULT 是 ABSTRACT 的补集**。
-     * 因此这里与隐式 abstract 推断**共用同一个结论**（[isImplicitAbstractClassLikeFunction]），
-     * 而不是再独立判一次 `hasSyntaxBody`：在 `.cj` 下两者等价，到 `.cj.d` 会分叉 ——
-     * 护栏 1 抑制了无体函数的隐式 abstract 后，官方会给这种函数置 DEFAULT。
-     */
-    private fun isDefaultInterfaceFunction(
-        node: LighterASTNode,
-        modifiers: LightTreeModifierList,
-        isImplicitAbstract: Boolean,
-    ): Boolean =
-        isInInterfaceMemberContext() &&
-                !modifiers.isForeign &&
-                !modifiers.isAbstract &&
-                !isImplicitAbstract
-
-    /**
      * 判断接口属性是否应标记为 default 实现。
      *
      * 与函数同理：`DEFAULT := !ABSTRACT`（官方 PROP_DECL 分支见 `ABSTRACT` 即 return）。
@@ -3473,17 +3455,7 @@ class LightTreeRawCfirDeclarationBuilder(
      */
     private var enclosingTypeModifiers: LightTreeModifierList? = null
 
-    private fun isImplicitAbstractClassLikeFunction(
-        node: LighterASTNode,
-        modifiers: LightTreeModifierList,
-    ): Boolean {
-        if (!isInClassOrInterfaceMemberContext()) return false
-        val facts = memberBodyFacts(
-            scopeKind = currentMemberScopeKind(),
-            hasBody = hasSyntaxBody(node),
-            hasAccessors = false,
-            modifiers = modifiers,
-        )
+    private fun isImplicitAbstractClassLikeFunction(facts: CjMemberBodyFacts): Boolean {
         val base = CjMemberBodyPolicy.applyJavaMirrorFunctionOverlay(CjMemberBodyPolicy.checkFunctionBody(facts), facts)
         return CjMemberBodyPolicy.applyCjmpOverlay(base, facts).markImplicitAbstract ||
             CjMemberBodyPolicy.isImplicitAbstractCjmpCommonInterfaceFunction(facts)
