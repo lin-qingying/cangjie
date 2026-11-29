@@ -139,7 +139,8 @@ private class GrammarCapture(
         starts[actual] = start
         val beginning = cursor
         val children = mutableListOf<GrammarNode>()
-        var child = actual.firstChildNode
+        // The outer lexer owns a complete comment token. CDoc can independently parse its contents.
+        var child = if (actual.elementType in CjTokens.COMMENTS) null else actual.firstChildNode
         if (child == null) {
             val text = actual.chars.toString()
             check(cursor + text.length <= context.inputEnd &&
