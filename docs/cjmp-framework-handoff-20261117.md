@@ -1,5 +1,30 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## 2026-11-29 云端条件与宏复验
+
+本轮从远端 `5528c9b78cd62169346d93025b7775bc7766e595` 快进接续，保留并行会话合并、正式只读 pool 和完整测试会话的修订。远端 main 仍为 `200142275d824efcb4d24f5f835e0376b0a357ad`。332 个 Git 冲突都已解决。
+
+已快进推送 `9ea5841c16d5e814cb8a3c908635210c5444e4ca` 到原 PR 分支，确认 PR #17 仍为 Draft。其 [GitHub Linux SDK 矩阵](https://github.com/lin-qingying/cangjie/actions/runs/46258283503) 另按真实任务终态记录。
+
+| 窗口 | 实际受测 SHA | 终态 |
+| --- | --- | --- |
+| 云端全 CJO、宏、旧 let-pattern 定向 | `8412c97b2d31d0a31a9b8d56cc8f9f1e48f84d5e` | 588 项，539 通过、42 失败、7 跳过。完整 CJO 575 项中 538 通过、31 失败、6 跳过。宏 worker JVM 堆耗尽，宏选择器没有完整结果。旧 DFA 夹具和 10 个 let-pattern 用例的历史失败单独保留 |
+| 短路结果事实定向 | `e54cf6d0ada526f36d56b6ab4cff83aaa9734fe5` | 15 项，5 通过、10 失败，6m08s。普通短路值事件 1/1，原 nestedDefaultParameter 两例乘两个 parser 共 4/4。10 个 let-pattern 用例走到原诊断一致性断言，只剩 Some／None 泛型误报 |
+| 条件正式复验 | `9ea5841c16d5e814cb8a3c908635210c5444e4ca` | 19/19 通过，8m19s。两套 parser 的 AND、AND2、无绑定 OR 和穷尽 OR 共14项，原嵌套默认参数4项，普通值事件1项 |
+| 隔离宏诊断 | `9ea5841c16d5e814cb8a3c908635210c5444e4ca` | 2/2 通过，5m04s。Source 123.297 秒，反编译配置 136.545 秒，均保留原正文、期望和 consistency 检查 |
+
+云端两组均使用 Ubuntu 22.04.5、Temurin 21.0.13+9、Gradle 9.4.0、LLVM 14、SDK 1.1.0 cjnative。Core SHA-256 为 `b1d655e54e4dd27b88ffc3cd62394c36ea7afd222916b73227efa74e4503d452`。原始 Gradle 流、实际输入、JUnit XML 和概要归档到 `/workspace/work/cjmp-pr17/validation/`。旧组合窗口 `resume-8412c97b2-module-evidence.tar.gz` SHA-256 为 `a3e8af876b4b4922b0536cd5d8878da63e4b83ce6d827f906a888251b8fdbb5d`。短路窗口 `resume-e54cf6d0a-boolean-evidence.tar.gz` SHA-256 为 `399533cb6b156d947199650507a0464220bf1765e980f53c5d2716775df95ae4`。
+
+对照 `main@200142275` 同 SDK 原始 XML，旧 CJO 的 31 个失败含 22 个同 key 通过、9 个未覆盖。旧 let-pattern 的 10 个失败在 main 同 key 通过。R41 Core 定义输入仍是历史已知失败。原 70 项/P0–P10 和 R42 provider 检查入口保持开放。
+
+条件复验证据 `resume-9ea5841c1-conditions-evidence.tar.gz` 的 SHA-256 为 `00305d53dbf23cd21085239b0f6955310df88ae8f0e4ae140a5fa0f36856b5da`。宏原始单 worker、3 GiB 堆的通过窗口 `resume-9ea5841c1-macro-evidence.tar.gz` 的 SHA-256 为 `92276c4f699a189e003998be3a7792092f9a4ea569df461fc259de3bf33fd34f`。逐类 fork 的诊断窗口在确认无关类分别启 JVM 后停止，原始日志及线程抓样单列，正式宏计数仅取单 worker 的终态。
+
+旧 [SDK 1.1.0 CI 46228419952](https://github.com/lin-qingying/cangjie/actions/runs/46228419952) 的精确受测 SHA 为 `d5274db431f724532ccfe17da652a74a467a7655`。定向 437 项，416 通过、21 失败、0 跳过，输入无漂移。全量取消时仍在 `:cfir:analysis-tests:test`，原日志 425,368 字节、没有终态 ledger。原 ZIP artifact `15308163378` 已校验，SHA-256 `ffc08ed99a1f54501a4cc6ef4b6ff798ecf1caf7b7ac7ab7d85833ada93fe33c`。保留该窗口的定向、未完成全量和比较输入。
+
+扩展定向窗口 `b0440ef8d5d6c21c53c3e92e4b13c2923545ae76` 在 Linux 上实际执行 373 项，370 通过、3 失败、0 跳过，18m30s。Analysis/SOURCE 66/66，CJO 175/176，providers 70/70，普通 DFA 1/1，高亮 15/15，PSI 21/21，LightTree Raw 状态 22/24。唯一 CJO 失败是 R41 留存的 `stdCoreProducerInjectsProviderBuiltinsAsPackageRoots`。两项 Raw 失败的样本使用了默认 session，下一轮按真实 Common 模式配置；前端测试因 wire 字段使用 `.kind` 而未编译，下一轮使用 `LitConstInfo.constKind`。该窗口不计正式消费执行。证据归档 `resume-b0440ef8d-targeted-evidence.tar.gz` 的 SHA-256 为 `16c35ac2420308d9c00132254c5b8ab3f574db4473309211746ade2ced46b28d`。
+
+CJO 扩展余额继续从完整 575 项窗口里的逐 key 对照推进。普通 reader 同时需要保留 main 的原始类型符号和转换合同、原 SOURCE 规范图及各自拥有域。冷 Lambda 参数的 owning 入口、FullId 的严格导出身份、限定 snapshot、R41 实际 Core 定义产品和逐 use CURRENT 按各自已有入口继续推进。
+
 ## 2026-11-29 最新远端接续与受测窗口
 
 推送前发现远端已从 `d5274db43` 推进到 `9e6f5de65837f67a9a9645ce48e07bf7437185c1`，拒绝非快进覆盖。随后以合并提交 `e9435f07550793282cefd55f049a72c308cfd1ca` 保留本地 `8823042e5` 与该远端全部历史，4处冲突通过apply_patch处理；两侧交接记录都保留。接续候选 `04e1ef1fd3e84778429de4a057e610762c8415fc` 已快进推送，核实PR head和远端一致、仍为Draft。
