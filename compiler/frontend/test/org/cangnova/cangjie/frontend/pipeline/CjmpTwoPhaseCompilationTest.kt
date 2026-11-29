@@ -4808,12 +4808,19 @@ class CjmpTwoPhaseCompilationTest {
                     fact.typeParameterUpperBounds.flatten().any { "Bound" in it.renderedType }
         }
         assertNotNull(loadedBoundedPeer, "the consumer recovers the bounded CJO extend: ${unsatisfiedConsumer.deserializedExtendFacts}")
-        assertTrue(
+        assertFalse(
             loadedBoundedPeer!!.privateFunctionNames.contains("f"),
-            "the deserialized bounded owner retains its private direct member",
+            "ordinary CJO omits the bounded owner's unreferenced private member",
         )
+        val exportedLibrarySource = ownerLibrary.replace("private func f(value: Int64)", "public func f(value: Int64)")
+        val unsatisfiedExportedLibrary = compileNormalCjoLibrary(exportedLibrarySource, "ownermatrixlib")
+        val unsatisfiedExportedConsumer = compileClasspathSource(consumerSource, "ownermatrixclient", unsatisfiedExportedLibrary)
+        assertTrue(unsatisfiedExportedConsumer.completed, "the exported peer still requires its where-bound")
+        assertTrue(unsatisfiedExportedConsumer.diagnostics.none {
+            it.factoryName.removePrefix("CFIR_") == "GENERIC_INSTANTIATION_CAUSES_AMBIGUOUS_FUNCTIONS"
+        })
         val satisfiedLibrary = compileNormalCjoLibrary(
-            ownerLibrary + "\n\nextend Int64 <: Bound { }\n",
+            exportedLibrarySource + "\n\nextend Int64 <: Bound { }\n",
             "ownermatrixlib",
         )
         val ownerPackagePath = satisfiedLibrary.resolve(CjoConstants.packageNameToPath("ownermatrixlib"))
@@ -4825,15 +4832,13 @@ class CjmpTwoPhaseCompilationTest {
         assertTrue(genericExtends.all { hasCjoAttribute(it, Attribute.GENERIC) }, "CJO marks generic extend owners")
         val indexedDeclarations = (0 until ownerPackage.allDeclsLength)
             .map { index -> index to ownerPackage.allDecls(index)!! }
-        val (privatePeerFunctionIndex, privatePeerFunction) = indexedDeclarations
-            .single { (_, declaration) -> declaration.identifier == "f" && hasCjoAttribute(declaration, Attribute.PRIVATE) }
-        assertTrue(hasCjoAttribute(privatePeerFunction, Attribute.PRIVATE), "ordinary CJO preserves private members")
-        val boundedGenericExtend = genericExtends.single { declaration ->
-            val extendInfo = declaration.info(ExtendInfo()) as ExtendInfo
-            (0 until extendInfo.bodyLength).any { childIndex ->
-                extendInfo.body(childIndex).toInt() - 1 == privatePeerFunctionIndex
-            }
-        }
+        val boundedGenericExtend = genericExtends.single { it.generic!!.constraintsLength == 1 }
+        val boundedBody = boundedGenericExtend.info(ExtendInfo()) as ExtendInfo
+        val exportedPeer = indexedDeclarations.single { (index, _) ->
+            (0 until boundedBody.bodyLength).any { boundedBody.body(it).toInt() - 1 == index }
+        }.second
+        assertEquals("f", exportedPeer.identifier)
+        assertTrue(hasCjoAttribute(exportedPeer, Attribute.PUBLIC), "ordinary CJO retains the exported bounded peer")
         val boundedConstraint = boundedGenericExtend.generic!!.constraints(0)!!
         assertEquals(1, boundedGenericExtend.generic!!.constraintsLength)
         assertTrue(boundedConstraint.uppersLength >= 1, "ordinary CJO retains the bounded extend's upper types")
@@ -4881,7 +4886,7 @@ class CjmpTwoPhaseCompilationTest {
             satisfiedConsumer.diagnostics.count {
                 it.factoryName.removePrefix("CFIR_") == "GENERIC_INSTANTIATION_CAUSES_AMBIGUOUS_FUNCTIONS"
             } == 1,
-            "the satisfied generic bound makes the inherited default and private peer ambiguous after CJO deserialization: " +
+            "the satisfied generic bound makes the inherited function and exported peer ambiguous after CJO deserialization: " +
                 "${satisfiedConsumer.diagnostics.map { it.factoryName to it.renderMessage() }}",
         )
         val ambiguity = satisfiedConsumer.diagnostics.single {
@@ -4903,7 +4908,7 @@ class CjmpTwoPhaseCompilationTest {
             sourceLocation.line to sourceLocation.column
         }
         assertEquals(
-            setOf(15 to 17, 19 to 18),
+            setOf(15 to 17, 19 to 17),
             candidateSourceLocations.toSet(),
             "candidate notes point to the function identifiers serialized in CJO",
         )
