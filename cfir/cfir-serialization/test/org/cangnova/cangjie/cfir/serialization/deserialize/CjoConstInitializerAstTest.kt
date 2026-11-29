@@ -360,8 +360,16 @@ class CjoConstInitializerAstTest {
                 (declaration.attributes(bit / 64) and (1uL shl (bit % 64))) != 0uL
         }
         val parameter = assertIs<CfirValueParameter>(context.createDeclDeserializer().deserializeSymbol(parameterIndex)!!.cfir)
+        assertTrue(parameter.hasInitialDefaultValue)
         assertEquals(ConePrimitiveType.BOOLEAN, parameter.returnTypeRef.coneType)
-        val defaultFact = assertIs<org.cangnova.cangjie.cfir.expressions.impl.CfirExpressionStub>(parameter.defaultValue)
+        val parameterInfo = context.pkg.allDecls(parameterIndex)!!.info(PackageFormat.ParamInfo()) as PackageFormat.ParamInfo
+        assertTrue(parameterInfo.defaultVal > 0u)
+        val savedDefault = checkNotNull(context.pkg.allExprs(parameterInfo.defaultVal.toInt() - 1))
+        assertEquals(ExprKind.LitConstExpr, savedDefault.kind)
+        val savedLiteral = savedDefault.info(PackageFormat.LitConstInfo()) as PackageFormat.LitConstInfo
+        val defaultFact = assertIs<CfirLiteralExpression>(parameter.defaultValue)
+        assertEquals(CfirLiteralKind.BOOLEAN, defaultFact.kind)
+        assertEquals(checkNotNull(savedLiteral.strValue).toBooleanStrict(), defaultFact.value)
         assertEquals(parameter.returnTypeRef.coneType, defaultFact.coneTypeOrNull)
     }
 
