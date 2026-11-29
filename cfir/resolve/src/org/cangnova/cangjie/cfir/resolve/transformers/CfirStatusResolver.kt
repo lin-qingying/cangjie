@@ -24,6 +24,7 @@
 
 package org.cangnova.cangjie.cfir.resolve.transformers
 
+import org.cangnova.cangjie.cfir.CfirContentSource
 import org.cangnova.cangjie.cfir.ScopeSession
 import org.cangnova.cangjie.cfir.declarations.*
 import org.cangnova.cangjie.cfir.declarations.builder.buildResolvedDeclarationStatus
@@ -327,7 +328,10 @@ class CfirStatusResolver(
     ): CfirResolvedDeclarationStatus {
         if (status is CfirResolvedDeclarationStatus) return status
 
-        declaration.publishInteropInfo(session)
+        // Imported ABI facts are published with the original package's annotation product.
+        if (declaration.origin != CfirDeclarationOrigin.Library || declaration.contentSource === CfirContentSource.Owned) {
+            declaration.publishInteropInfo(session)
+        }
 
         if (declaration.origin == CfirDeclarationOrigin.Library) {
             return buildResolvedDeclarationStatus {

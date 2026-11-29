@@ -766,6 +766,21 @@ class CjoModifierProjectionIntegrationTest : AbstractAnalysisApiBasedTest() {
     private fun withTemporaryCjo(bytes: ByteArray, action: (Path) -> Unit) {
         val tempDirectory = Files.createTempDirectory("objectpool-visibility-cjo-")
         try {
+            val sdk = repositoryRoot().resolve(CANONICAL_FIXTURE).parent.parent
+            val dependencies = listOf(
+                "std.cjo",
+                "std/std.core.cjo",
+                "std/std.collection.concurrent.cjo",
+                "std/std.collection.cjo",
+                "std/std.sync.cjo",
+                "std/std.time.cjo",
+                "std/std.convert.cjo",
+            )
+            dependencies.forEach { name ->
+                val dependency = tempDirectory.resolve(name)
+                Files.createDirectories(dependency.parent)
+                Files.copy(sdk.resolve(name), dependency)
+            }
             val target = tempDirectory.resolve(CjoConstants.packageNameToPath(OBJECT_POOL_PACKAGE))
             target.parent?.let { Files.createDirectories(it) }
             Files.write(target, bytes)

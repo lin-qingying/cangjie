@@ -25,7 +25,6 @@ import org.cangnova.cangjie.cfir.declarations.CfirEnumConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirFinalizer
-import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
 import org.cangnova.cangjie.cfir.declarations.CfirResolvedDeclarationStatus
 import org.cangnova.cangjie.cfir.resolve.CfirDiagnosticCollector
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoManager
@@ -56,6 +55,8 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.io.ByteArrayInputStream
 import java.nio.ByteBuffer
+import java.nio.file.Files
+import java.nio.file.Path
 import java.security.MessageDigest
 import java.util.Base64
 import java.util.zip.GZIPInputStream
@@ -138,7 +139,7 @@ class CjoConstructorAndExtendModifierRoundTripTest : AbstractCfirAnalysisResolve
     fun finalizerAndEnumEntriesRetainEmptyModifierLists() {
         val roundTrip = roundTrip(ORDINARY)
         val owner = roundTrip.loaded.filterIsInstance<CfirClass>().single { it.name.asString() == "StaticHost" }
-        val finalizer = owner.declarations.filterIsInstance<CfirNamedFunction>().single { it.name.asString() == "~init" }
+        val finalizer = owner.declarations.filterIsInstance<CfirFinalizer>().single()
         checkAssertEquals(Visibilities.Internal, finalizer.status.visibility)
         val finalizerStub = classStub(roundTrip.stub, "StaticHost").descendants()
             .single { it.stubType == CjStubElementTypes.FINALIZER }
@@ -256,17 +257,20 @@ class CjoConstructorAndExtendModifierRoundTripTest : AbstractCfirAnalysisResolve
     private fun roundTrip(bytes: ByteArray, packageName: String, mode: CfirCjmpMode = CfirCjmpMode.NONE): RoundTrip {
         val pkg = CjoPackage.getRootAsPackage(ByteBuffer.wrap(bytes))
         checkAssertEquals(packageName, pkg.fullPkgName)
+        val repository = generateSequence(Path.of("").toAbsolutePath()) { it.parent }
+            .first { Files.isRegularFile(it.resolve("settings.gradle.kts")) }
+        val sdk = repository.resolve("cfir/cfir-serialization/testResources/cjo-sdk/windows_x86_64_cjnative")
         val loadedPackage = LoadedCjoPackage(
             binaryFile = LightVirtualFile("$packageName.cjo"),
             packageFqName = FqName(packageName),
             pkg = pkg,
             header = CjoPackageHeader.fromPackage(pkg),
-            cjoManager = CjoManager(CjoSearchPath.forRoots(emptyList())),
+            cjoManager = CjoManager(CjoSearchPath.forRoots(emptyList(), listOf(sdk.toFile()))),
             isVersionSupported = true,
         )
         val session = strictSession(mode)
         val moduleData = session.moduleData
-        bindCjoFixture(moduleData, loadedPackage.cjoManager, emptySet())
+        bindCjoFixture(moduleData, loadedPackage.cjoManager, setOf(sdk))
         val declarations = CjoDeclarationLoader.loadDeclarations(loadedPackage, moduleData)
         checkAssertTrue(declarations.isNotEmpty(), "不能由空 CJO 通过往返断言")
         val stub = CjoFileStubBuilder.buildFileStub(loadedPackage, moduleData)
