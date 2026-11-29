@@ -130,6 +130,15 @@ internal class CjoSourceOwnershipPlan private constructor(
     /** TP的最终semantic bounds来源只在metadata发现阶段登记；binder不得自行扫描allTypes。 */
     val genericTypesByParameter: Map<UInt, List<UInt>>,
 ) {
+    /** 只共享同一不可变目录的直接保存槽事实；不共享 roots 闭包或内容/CFIR 完成产品。 */
+    private val metadataFacts = java.util.concurrent.ConcurrentHashMap<CjoSourceMetadataKey, CjoSourceMetadataFacts>()
+
+    internal fun metadataFacts(key: CjoSourceMetadataKey): CjoSourceMetadataFacts {
+        check(kind == CjoSourcePlanKind.HEADER_REGISTRY)
+        // 构造只读本节点直接槽，不递归查询缓存；失败不会发布部分证明。
+        return metadataFacts.computeIfAbsent(key) { sourceMetadataFacts(this, it) }
+    }
+
     /** 不变 registry 的真实 owning 子边只建一次；元数据引用不加入 normal 内容家族。 */
     internal val declarationChildren: Map<UInt, List<UInt>> by lazy {
         val children = LinkedHashMap<UInt, MutableList<UInt>>()
@@ -273,15 +282,20 @@ internal class CjoSourceOwnershipPlan private constructor(
         val addedFunctions = LinkedHashMap<CjoSourceFunctionIdentity, CjoSourceOwnedFunction>()
         content.functions.forEach { (identity, entry) ->
             val old = functions[identity]
-            if (old != null) check(old.declaration == entry.declaration && old.lambda == entry.lambda &&
-                old.lexicalScope.sameContextIdentity(entry.lexicalScope))
-            else addedFunctions[identity] = if (!entry.lexicalScope.includesInitializers) entry
+            if (old != null) {
+                check(old.declaration == entry.declaration && old.lambda == entry.lambda &&
+                    old.lexicalScope.sameContextIdentity(entry.lexicalScope))
+                old.declaration?.let { check(functionByDeclaration[it] == identity) }
+                old.lambda?.let { check(functionByLambda[it] == identity) }
+            } else addedFunctions[identity] = if (!entry.lexicalScope.includesInitializers) entry
                 else entry.copy(lexicalScope = entry.lexicalScope.copy(includesInitializers = false))
         }
         content.functionByDeclaration.forEach { (reference, identity) ->
+            check(content.functions.getValue(identity).declaration == reference)
             check(functionByDeclaration[reference].let { it == null || it == identity })
         }
         content.functionByLambda.forEach { (reference, identity) ->
+            check(content.functions.getValue(identity).lambda == reference)
             check(functionByLambda[reference].let { it == null || it == identity })
         }
         val addedPatterns = LinkedHashMap<Int, CjoSourceOwnedPattern>()

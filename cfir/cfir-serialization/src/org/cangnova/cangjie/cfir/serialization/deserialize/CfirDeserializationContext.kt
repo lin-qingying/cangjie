@@ -432,6 +432,9 @@ class CfirDeserializationContext(
             check(!request.started || !includeInitializers || request.includeInitializers) {
                 "A running header completion cannot acquire a new initializer demand"
             }
+            check(!request.started || roots.all { it in request.selection.roots }) {
+                "A running header completion cannot acquire new content roots"
+            }
             request.includeInitializers = request.includeInitializers || includeInitializers
             if (!request.started) {
                 val combinedRoots = (request.selection.roots + roots).distinct()

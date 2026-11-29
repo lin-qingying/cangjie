@@ -42,6 +42,168 @@ internal sealed interface CjoSourceBindingSite {
 internal data class CjoSourceDeclarationBinding(val site: CjoSourceBindingSite, val target: FullId, val expectedKind: UShort? = null)
 internal data class CjoSourceTypeBinding(val site: CjoSourceBindingSite, val reference: UInt)
 
+/** 本包不可变 registry 中的原 d/F/t/P 身份；不是跨 snapshot 的键。 */
+internal sealed interface CjoSourceMetadataKey {
+    data class Declaration(val reference: UInt) : CjoSourceMetadataKey
+    data class Function(val identity: CjoSourceFunctionIdentity) : CjoSourceMetadataKey
+    data class Type(val reference: UInt) : CjoSourceMetadataKey
+    data class Pattern(val position: Int) : CjoSourceMetadataKey
+}
+
+/** 保留逐槽事件及原顺序；重放仍由当前请求完成 FullId、范围和 owning 资格检查。 */
+internal sealed interface CjoSourceMetadataEvent {
+    data class Type(val binding: CjoSourceTypeBinding) : CjoSourceMetadataEvent
+    data class Binding(val site: CjoSourceBindingSite, val reference: FullId?, val expectedKind: UShort?) : CjoSourceMetadataEvent
+    data class Context(val context: CjoSourceContext) : CjoSourceMetadataEvent
+    data class Scope(val scope: CjoSourceScope) : CjoSourceMetadataEvent
+    data class Parent(val parent: CjoSourceOwningParent) : CjoSourceMetadataEvent
+    data class Constant(val value: CjoConstValueReader.Value) : CjoSourceMetadataEvent
+}
+
+/** 缓存直接边而非每个 root 的全包闭包，空间随已请求节点的保存槽总数增长。 */
+internal class CjoSourceMetadataFacts(events: List<CjoSourceMetadataEvent>, val type: SemaTy?) {
+    val events: List<CjoSourceMetadataEvent> = Collections.unmodifiableList(events.toList())
+}
+
+private fun freezeSourceRawValue(wire: CjoConstValueReader.Value): CjoConstValueReader.Value = when (wire) {
+    is CjoConstValueReader.Value.Scalar, is CjoConstValueReader.Value.StringValue,
+    is CjoConstValueReader.Value.CompositeReference -> wire
+    is CjoConstValueReader.Value.ArrayValue -> CjoConstValueReader.Value.ArrayValue(Collections.unmodifiableList(wire.elements.map(::freezeSourceRawValue)))
+    is CjoConstValueReader.Value.CompositeValue -> error("Raw constant fields cannot contain expanded pool objects")
+}
+
+/** 按需读取本节点的原 metadata 槽；不遍历依赖、不读取未选正文、不绑定符号。 */
+internal fun sourceMetadataFacts(headers: CjoSourceOwnershipPlan, key: CjoSourceMetadataKey): CjoSourceMetadataFacts {
+    val events = ArrayList<CjoSourceMetadataEvent>()
+    var wireType: SemaTy? = null
+    fun type(site: CjoSourceBindingSite, reference: UInt) {
+        if (reference != 0u) require(reference <= headers.ownerPackage.allTypesLength.toUInt()) { "Invalid SOURCE type reference $reference" }
+        events += CjoSourceMetadataEvent.Type(CjoSourceTypeBinding(site, reference))
+    }
+    fun binding(site: CjoSourceBindingSite, reference: FullId?, expectedKind: UShort? = null) {
+        val kind = classifySourceReferenceTarget(reference)
+        if (expectedKind != null) check(kind == CjoSourceReferenceTargetKind.DECLARATION) { "A SOURCE classifier requires its actual declaration FullId" }
+        if (kind == CjoSourceReferenceTargetKind.DECLARATION) {
+            val target = checkNotNull(reference)
+            if (target.pkgId == PackageIndex.CURRENT.value) {
+                val declaration = checkNotNull(headers.declarations[target.index]) { "SOURCE target d ${target.index} requires its actual registered owning header" }
+                if (expectedKind != null) check(declaration.wire.kind == expectedKind) { "SOURCE classifier kind disagrees with its actual declaration" }
+            }
+        }
+        events += CjoSourceMetadataEvent.Binding(site, reference, expectedKind)
+    }
+    fun context(value: CjoSourceContext) { events += CjoSourceMetadataEvent.Context(value) }
+    when (key) {
+        is CjoSourceMetadataKey.Type -> {
+            val reference = key.reference
+            val wire = checkNotNull(headers.ownerPackage.allTypes(reference.toInt() - 1))
+            wireType = wire
+            if (wire.kind in listOf(TypeKind.CPointer, TypeKind.Array, TypeKind.VArray, TypeKind.Tuple,
+                TypeKind.Func, TypeKind.Class, TypeKind.Interface, TypeKind.Struct, TypeKind.Enum, TypeKind.Type))
+                for (ordinal in 0 until wire.typeArgsLength) type(CjoSourceBindingSite.Type(reference, CjoSourceBindingSlot.TYPE_ARGUMENT, ordinal), wire.typeArgs(ordinal))
+            when (wire.kind) {
+                TypeKind.Class, TypeKind.Interface, TypeKind.Struct, TypeKind.Enum, TypeKind.Type -> {
+                    check(wire.infoType == SemaTyInfo.CompositeTyInfo)
+                    val info = checkNotNull(wire.info(CompositeTyInfo()) as? CompositeTyInfo)
+                    val expectedKind = when (wire.kind) {
+                        TypeKind.Class -> DeclKind.ClassDecl
+                        TypeKind.Interface -> DeclKind.InterfaceDecl
+                        TypeKind.Struct -> DeclKind.StructDecl
+                        TypeKind.Enum -> DeclKind.EnumDecl
+                        else -> DeclKind.TypeAliasDecl
+                    }
+                    binding(CjoSourceBindingSite.Type(reference, CjoSourceBindingSlot.CLASSIFIER), info.declPtr, expectedKind)
+                }
+                TypeKind.Generic -> {
+                    check(wire.infoType == SemaTyInfo.GenericTyInfo)
+                    val info = checkNotNull(wire.info(GenericTyInfo()) as? GenericTyInfo)
+                    binding(CjoSourceBindingSite.Type(reference, CjoSourceBindingSlot.CLASSIFIER), info.declPtr, DeclKind.GenericParamDecl)
+                    for (ordinal in 0 until info.upperBoundsLength) type(CjoSourceBindingSite.Type(reference, CjoSourceBindingSlot.UPPER_BOUND, ordinal), info.upperBounds(ordinal))
+                }
+                TypeKind.Func -> {
+                    check(wire.infoType == SemaTyInfo.FuncTyInfo)
+                    type(CjoSourceBindingSite.Type(reference, CjoSourceBindingSlot.FUNCTION_RETURN), checkNotNull(wire.info(FuncTyInfo()) as? FuncTyInfo).retType)
+                }
+                TypeKind.Array, TypeKind.VArray -> check(wire.infoType == SemaTyInfo.ArrayTyInfo && wire.typeArgsLength == 1) {
+                    "A saved array type requires its actual element and dimension/size info"
+                }
+                TypeKind.CPointer -> check(wire.typeArgsLength == 1) { "A saved pointer type requires its actual pointee slot" }
+            }
+        }
+        is CjoSourceMetadataKey.Declaration -> {
+            val reference = key.reference
+            val entry = headers.declarations.getValue(reference)
+            val wire = entry.wire
+            type(CjoSourceBindingSite.Declaration(reference, CjoSourceBindingSlot.TYPE), wire.type)
+            binding(CjoSourceBindingSite.Declaration(reference, CjoSourceBindingSlot.GENERIC_DECLARATION), wire.genericDecl)
+            if (headers.headerBindingPolicy == CjoSourceHeaderBindingPolicy.COMMON_DEPENDENCIES)
+                for (ordinal in 0 until wire.dependenciesLength) binding(CjoSourceBindingSite.Declaration(reference, CjoSourceBindingSlot.COMMON_DEPENDENCY, ordinal), wire.dependencies(ordinal))
+            if (wire.kind == DeclKind.VarDecl) CjoConstValueReader.readRawRoot(wire.info(VarInfo()) as VarInfo)?.let {
+                events += CjoSourceMetadataEvent.Constant(freezeSourceRawValue(it.value))
+            }
+            for (ordinal in 0 until wire.annotationsLength) {
+                val annotation = checkNotNull(wire.annotations(ordinal))
+                if (annotation.kind == AnnoKind.Custom) binding(CjoSourceBindingSite.Declaration(reference, CjoSourceBindingSlot.ANNOTATION_TARGET, ordinal), annotation.target)
+            }
+            entry.helperOwner?.let { context(CjoSourceContext.Function(it)) }
+            entry.accessorOwner?.let { context(CjoSourceContext.Declaration(it)) }
+            if (wire.kind == DeclKind.FuncDecl) context(CjoSourceContext.Function(headers.functionByDeclaration.getValue(reference)))
+            wire.generic?.let { generic ->
+                for (index in 0 until generic.typeParametersLength) context(CjoSourceContext.Declaration(generic.typeParameters(index)))
+                for (ordinal in 0 until generic.constraintsLength) {
+                    val constraint = checkNotNull(generic.constraints(ordinal))
+                    type(CjoSourceBindingSite.Declaration(reference, CjoSourceBindingSlot.CONSTRAINT_SUBJECT, ordinal), constraint.type)
+                    for (upper in 0 until constraint.uppersLength) type(CjoSourceBindingSite.Declaration(reference, CjoSourceBindingSlot.CONSTRAINT_UPPER, ordinal, upper), constraint.uppers(upper))
+                }
+            }
+            fun inherited(length: Int, getter: (Int) -> UInt) {
+                for (ordinal in 0 until length) type(CjoSourceBindingSite.Declaration(reference, CjoSourceBindingSlot.INHERITED_TYPE, ordinal), getter(ordinal))
+            }
+            fun members(length: Int, getter: (Int) -> UInt) {
+                // 完整 classifier 成员 header 仍进入本次固定点，但不取得任何 e 内容权限。
+                for (ordinal in 0 until length) context(CjoSourceContext.Declaration(getter(ordinal)))
+            }
+            when (wire.kind) {
+                DeclKind.ClassDecl -> (wire.info(ClassInfo()) as ClassInfo).let { inherited(it.inheritedTypesLength, it::inheritedTypes); members(it.bodyLength, it::body) }
+                DeclKind.InterfaceDecl -> (wire.info(InterfaceInfo()) as InterfaceInfo).let { inherited(it.inheritedTypesLength, it::inheritedTypes); members(it.bodyLength, it::body) }
+                DeclKind.StructDecl -> (wire.info(StructInfo()) as StructInfo).let { inherited(it.inheritedTypesLength, it::inheritedTypes); members(it.bodyLength, it::body) }
+                DeclKind.EnumDecl -> (wire.info(EnumInfo()) as EnumInfo).let { inherited(it.inheritedTypesLength, it::inheritedTypes); members(it.bodyLength, it::body) }
+                DeclKind.ExtendDecl -> (wire.info(ExtendInfo()) as ExtendInfo).let { inherited(it.inheritedTypesLength, it::inheritedTypes); members(it.bodyLength, it::body) }
+                DeclKind.TypeAliasDecl -> type(CjoSourceBindingSite.Declaration(reference, CjoSourceBindingSlot.ALIAS_RHS), (wire.info(AliasInfo()) as AliasInfo).aliasedTy)
+                DeclKind.PropDecl -> (wire.info(PropInfo()) as PropInfo).let { members(it.gettersLength, it::getters); members(it.settersLength, it::setters) }
+                DeclKind.GenericParamDecl -> headers.genericTypesByParameter[reference].orEmpty().forEachIndexed { ordinal, typeReference ->
+                    type(CjoSourceBindingSite.Declaration(reference, CjoSourceBindingSlot.SEMANTIC_PARAMETER_TYPE, ordinal), typeReference)
+                }
+            }
+        }
+        is CjoSourceMetadataKey.Function -> {
+            val identity = key.identity
+            val entry = headers.functions.getValue(identity)
+            type(CjoSourceBindingSite.Function(identity), entry.body.retType)
+            entry.declaration?.let { context(CjoSourceContext.Declaration(it)) }
+            entry.lambda?.let { headers.expressionContexts.getValue(it).forEach { occurrence ->
+                events += CjoSourceMetadataEvent.Parent(occurrence.parent)
+                type(CjoSourceBindingSite.Expression(occurrence, CjoSourceBindingSlot.TYPE), occurrence.type)
+            } }
+            events += CjoSourceMetadataEvent.Scope(entry.lexicalScope)
+            for (ordinal in 0 until entry.body.paramListsLength) {
+                val parameters = checkNotNull(entry.body.paramLists(ordinal))
+                for (index in 0 until parameters.paramsLength) {
+                    context(CjoSourceContext.Declaration(parameters.params(index)))
+                    if (parameters.desugarsLength != 0 && parameters.desugars(index) != 0u)
+                        context(CjoSourceContext.Declaration(parameters.desugars(index)))
+                }
+            }
+        }
+        is CjoSourceMetadataKey.Pattern -> {
+            val entry = headers.patterns.getValue(key.position)
+            for (ordinal in 0 until entry.wire.typesLength) type(CjoSourceBindingSite.Pattern(key.position, ordinal), entry.wire.types(ordinal))
+            // P.values 保持实际 content 请求中的读取，不成为可复用 header 事实。
+        }
+    }
+    return CjoSourceMetadataFacts(events, wireType)
+}
+
 /** 名称仅定位已选classifier内的保存字段；外包由原provider完成并返回确切field symbol。 */
 internal data class CjoSourceConstantFieldBinding(
     val poolIndex: UInt, val ordinal: Int, val classifier: FullId, val name: String, val type: UInt, val currentDeclaration: UInt?,
@@ -149,7 +311,6 @@ internal fun sourceContentSelection(
     val registeredHeaders = discoveredSourceHeaders(headers, content)
     val declarations = registeredHeaders.declarations
     val functions = registeredHeaders.functions
-    val functionByDeclaration = registeredHeaders.functionByDeclaration
     val patterns = registeredHeaders.patterns
     val expressionContexts = registeredHeaders.expressionContexts
     val neededDeclarations = LinkedHashMap<UInt, CjoSourceOwnedDeclaration>()
@@ -236,11 +397,17 @@ internal fun sourceContentSelection(
             is CjoConstValueReader.Value.CompositeValue -> error("A SOURCE constant demand requires its raw pool reference")
         }
     }
-    fun frozenValue(wire: CjoConstValueReader.Value): CjoConstValueReader.Value = when (wire) {
-        is CjoConstValueReader.Value.Scalar, is CjoConstValueReader.Value.StringValue,
-        is CjoConstValueReader.Value.CompositeReference -> wire
-        is CjoConstValueReader.Value.ArrayValue -> CjoConstValueReader.Value.ArrayValue(Collections.unmodifiableList(wire.elements.map(::frozenValue)))
-        is CjoConstValueReader.Value.CompositeValue -> error("Raw constant fields cannot contain expanded pool objects")
+    fun replay(facts: CjoSourceMetadataFacts) {
+        facts.events.forEach { event ->
+            when (event) {
+                is CjoSourceMetadataEvent.Type -> type(event.binding.site, event.binding.reference)
+                is CjoSourceMetadataEvent.Binding -> binding(event.site, event.reference, event.expectedKind)
+                is CjoSourceMetadataEvent.Context -> context(event.context)
+                is CjoSourceMetadataEvent.Scope -> scope(event.scope)
+                is CjoSourceMetadataEvent.Parent -> parent(event.parent)
+                is CjoSourceMetadataEvent.Constant -> value(event.value)
+            }
+        }
     }
     val bindings = collectSourceExpressionBindings(content, expressionContexts, registeredHeaders.declarations, registeredHeaders.patterns)
     bindings.filter { !it.owned }.forEach { binding ->
@@ -277,7 +444,7 @@ internal fun sourceContentSelection(
             val index = pendingValues.removeFirst()
             if (index in constantValues) continue
             val wire = CjoConstValueReader.readCompositeRaw(index, content.ownerPackage)
-            constantValues[index] = wire.copy(fields = Collections.unmodifiableList(wire.fields.map { it.copy(value = frozenValue(it.value)) }))
+            constantValues[index] = wire.copy(fields = Collections.unmodifiableList(wire.fields.map { it.copy(value = freezeSourceRawValue(it.value)) }))
             type(CjoSourceBindingSite.Constant(index, CjoSourceBindingSlot.CONSTANT_TYPE), wire.type)
             check(wire.type != 0u)
             val typeWire = checkNotNull(content.ownerPackage.allTypes(wire.type.toInt() - 1))
@@ -298,39 +465,9 @@ internal fun sourceContentSelection(
         while (pendingTypes.isNotEmpty()) {
             val reference = pendingTypes.removeFirst()
             if (reference in types) continue
-            val wire = checkNotNull(content.ownerPackage.allTypes(reference.toInt() - 1))
-            types[reference] = wire
-            if (wire.kind in listOf(TypeKind.CPointer, TypeKind.Array, TypeKind.VArray, TypeKind.Tuple,
-                TypeKind.Func, TypeKind.Class, TypeKind.Interface, TypeKind.Struct, TypeKind.Enum, TypeKind.Type))
-                for (ordinal in 0 until wire.typeArgsLength) type(CjoSourceBindingSite.Type(reference, CjoSourceBindingSlot.TYPE_ARGUMENT, ordinal), wire.typeArgs(ordinal))
-            when (wire.kind) {
-                TypeKind.Class, TypeKind.Interface, TypeKind.Struct, TypeKind.Enum, TypeKind.Type -> {
-                    check(wire.infoType == SemaTyInfo.CompositeTyInfo)
-                    val info = checkNotNull(wire.info(CompositeTyInfo()) as? CompositeTyInfo)
-                    val expectedKind = when (wire.kind) {
-                        TypeKind.Class -> DeclKind.ClassDecl
-                        TypeKind.Interface -> DeclKind.InterfaceDecl
-                        TypeKind.Struct -> DeclKind.StructDecl
-                        TypeKind.Enum -> DeclKind.EnumDecl
-                        else -> DeclKind.TypeAliasDecl
-                    }
-                    binding(CjoSourceBindingSite.Type(reference, CjoSourceBindingSlot.CLASSIFIER), info.declPtr, expectedKind)
-                }
-                TypeKind.Generic -> {
-                    check(wire.infoType == SemaTyInfo.GenericTyInfo)
-                    val info = checkNotNull(wire.info(GenericTyInfo()) as? GenericTyInfo)
-                    binding(CjoSourceBindingSite.Type(reference, CjoSourceBindingSlot.CLASSIFIER), info.declPtr, DeclKind.GenericParamDecl)
-                    for (ordinal in 0 until info.upperBoundsLength) type(CjoSourceBindingSite.Type(reference, CjoSourceBindingSlot.UPPER_BOUND, ordinal), info.upperBounds(ordinal))
-                }
-                TypeKind.Func -> {
-                    check(wire.infoType == SemaTyInfo.FuncTyInfo)
-                    type(CjoSourceBindingSite.Type(reference, CjoSourceBindingSlot.FUNCTION_RETURN), checkNotNull(wire.info(FuncTyInfo()) as? FuncTyInfo).retType)
-                }
-                TypeKind.Array, TypeKind.VArray -> {
-                    check(wire.infoType == SemaTyInfo.ArrayTyInfo && wire.typeArgsLength == 1) { "A saved array type requires its actual element and dimension/size info" }
-                }
-                TypeKind.CPointer -> check(wire.typeArgsLength == 1) { "A saved pointer type requires its actual pointee slot" }
-            }
+            val facts = registeredHeaders.metadataFacts(CjoSourceMetadataKey.Type(reference))
+            types[reference] = checkNotNull(facts.type)
+            replay(facts)
         }
         while (pendingPatterns.isNotEmpty()) {
             val position = pendingPatterns.removeFirst()
@@ -338,7 +475,7 @@ internal fun sourceContentSelection(
             val entry = patterns.getValue(position)
             neededPatterns[position] = entry
             scope(entry.scope); parent(entry.parent)
-            for (ordinal in 0 until entry.wire.typesLength) type(CjoSourceBindingSite.Pattern(position, ordinal), entry.wire.types(ordinal))
+            replay(registeredHeaders.metadataFacts(CjoSourceMetadataKey.Pattern(position)))
             // HEADER_REGISTRY的P只提供结构；仅真正选中的P.values具有常量内容能力。
             if (position in content.patterns) CjoConstValueReader.readRawRoots(entry.wire).forEach { value(it.value) }
         }
@@ -350,66 +487,13 @@ internal fun sourceContentSelection(
                 val entry = declarations.getValue(next.reference)
                 neededDeclarations[next.reference] = entry
                 scope(entry.scope); parent(entry.parent)
-                type(CjoSourceBindingSite.Declaration(next.reference, CjoSourceBindingSlot.TYPE), entry.wire.type)
-                binding(CjoSourceBindingSite.Declaration(next.reference, CjoSourceBindingSlot.GENERIC_DECLARATION), entry.wire.genericDecl)
-                if (headers.headerBindingPolicy == CjoSourceHeaderBindingPolicy.COMMON_DEPENDENCIES)
-                    for (ordinal in 0 until entry.wire.dependenciesLength) binding(CjoSourceBindingSite.Declaration(next.reference, CjoSourceBindingSlot.COMMON_DEPENDENCY, ordinal), entry.wire.dependencies(ordinal))
-                if (entry.wire.kind == DeclKind.VarDecl) CjoConstValueReader.readRawRoot(entry.wire.info(VarInfo()) as VarInfo)?.let { value(it.value) }
-                for (ordinal in 0 until entry.wire.annotationsLength) {
-                    val annotation = checkNotNull(entry.wire.annotations(ordinal))
-                    if (annotation.kind == AnnoKind.Custom) binding(CjoSourceBindingSite.Declaration(next.reference, CjoSourceBindingSlot.ANNOTATION_TARGET, ordinal), annotation.target)
-                }
-                entry.helperOwner?.let { context(CjoSourceContext.Function(it)) }
-                entry.accessorOwner?.let { context(CjoSourceContext.Declaration(it)) }
-                if (entry.wire.kind == DeclKind.FuncDecl)
-                    context(CjoSourceContext.Function(functionByDeclaration.getValue(next.reference)))
-                entry.wire.generic?.let { generic ->
-                    for (index in 0 until generic.typeParametersLength) context(CjoSourceContext.Declaration(generic.typeParameters(index)))
-                    for (ordinal in 0 until generic.constraintsLength) {
-                        val constraint = checkNotNull(generic.constraints(ordinal))
-                        type(CjoSourceBindingSite.Declaration(next.reference, CjoSourceBindingSlot.CONSTRAINT_SUBJECT, ordinal), constraint.type)
-                        for (upper in 0 until constraint.uppersLength) type(CjoSourceBindingSite.Declaration(next.reference, CjoSourceBindingSlot.CONSTRAINT_UPPER, ordinal, upper), constraint.uppers(upper))
-                    }
-                }
-                fun inherited(length: Int, getter: (Int) -> UInt) {
-                    for (ordinal in 0 until length) type(CjoSourceBindingSite.Declaration(next.reference, CjoSourceBindingSlot.INHERITED_TYPE, ordinal), getter(ordinal))
-                }
-                fun members(length: Int, getter: (Int) -> UInt) {
-                    // 原完整classifier header包含成员header；这些依赖仍没有body/default/annotation e权限。
-                    for (ordinal in 0 until length) context(CjoSourceContext.Declaration(getter(ordinal)))
-                }
-                when (entry.wire.kind) {
-                    DeclKind.ClassDecl -> (entry.wire.info(ClassInfo()) as ClassInfo).let { inherited(it.inheritedTypesLength, it::inheritedTypes); members(it.bodyLength, it::body) }
-                    DeclKind.InterfaceDecl -> (entry.wire.info(InterfaceInfo()) as InterfaceInfo).let { inherited(it.inheritedTypesLength, it::inheritedTypes); members(it.bodyLength, it::body) }
-                    DeclKind.StructDecl -> (entry.wire.info(StructInfo()) as StructInfo).let { inherited(it.inheritedTypesLength, it::inheritedTypes); members(it.bodyLength, it::body) }
-                    DeclKind.EnumDecl -> (entry.wire.info(EnumInfo()) as EnumInfo).let { inherited(it.inheritedTypesLength, it::inheritedTypes); members(it.bodyLength, it::body) }
-                    DeclKind.ExtendDecl -> (entry.wire.info(ExtendInfo()) as ExtendInfo).let { inherited(it.inheritedTypesLength, it::inheritedTypes); members(it.bodyLength, it::body) }
-                    DeclKind.TypeAliasDecl -> type(CjoSourceBindingSite.Declaration(next.reference, CjoSourceBindingSlot.ALIAS_RHS), (entry.wire.info(AliasInfo()) as AliasInfo).aliasedTy)
-                    DeclKind.PropDecl -> (entry.wire.info(PropInfo()) as PropInfo).let { members(it.gettersLength, it::getters); members(it.settersLength, it::setters) }
-                    DeclKind.GenericParamDecl -> headers.genericTypesByParameter[next.reference].orEmpty().forEachIndexed { ordinal, reference ->
-                        type(CjoSourceBindingSite.Declaration(next.reference, CjoSourceBindingSlot.SEMANTIC_PARAMETER_TYPE, ordinal), reference)
-                    }
-                }
+                replay(registeredHeaders.metadataFacts(CjoSourceMetadataKey.Declaration(next.reference)))
             }
             is CjoSourceContext.Function -> {
                 if (next.identity in neededFunctions) continue
                 val entry = functions.getValue(next.identity)
                 neededFunctions[next.identity] = entry
-                type(CjoSourceBindingSite.Function(next.identity), entry.body.retType)
-                entry.declaration?.let { context(CjoSourceContext.Declaration(it)) }
-                entry.lambda?.let { expressionContexts.getValue(it).forEach { occurrence ->
-                    parent(occurrence.parent)
-                    type(CjoSourceBindingSite.Expression(occurrence, CjoSourceBindingSlot.TYPE), occurrence.type)
-                } }
-                scope(entry.lexicalScope)
-                for (ordinal in 0 until entry.body.paramListsLength) {
-                    val parameters = checkNotNull(entry.body.paramLists(ordinal))
-                    for (index in 0 until parameters.paramsLength) {
-                        context(CjoSourceContext.Declaration(parameters.params(index)))
-                        if (parameters.desugarsLength != 0 && parameters.desugars(index) != 0u)
-                            context(CjoSourceContext.Declaration(parameters.desugars(index)))
-                    }
-                }
+                replay(registeredHeaders.metadataFacts(CjoSourceMetadataKey.Function(next.identity)))
             }
         }
     }
