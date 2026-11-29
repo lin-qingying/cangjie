@@ -23,6 +23,11 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
+      - name: Prepare the actual Gradle projects
+        shell: bash
+        run: |
+          python3 .github/scripts/prepare-qodana-gradle.py \
+            --evidence-dir "$RUNNER_TEMP/qodana-gradle-input"
       - name: 'Qodana Scan'
         uses: JetBrains/qodana-action@v2026.1
         env:
@@ -37,3 +42,10 @@ jobs:
           upload-result: false
           # quick-fixes available in Ultimate and Ultimate Plus plans
           push-fixes: 'none'
+      - name: Archive the Gradle project input
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qodana-gradle-input
+          path: ${{ runner.temp }}/qodana-gradle-input/
+          if-no-files-found: warn

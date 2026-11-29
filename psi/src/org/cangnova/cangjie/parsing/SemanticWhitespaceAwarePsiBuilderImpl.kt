@@ -361,7 +361,7 @@ class SemanticWhitespaceAwarePsiBuilderImpl(
     private fun recordCurrentTokenEndOffset() {
         val type = super.getTokenType() ?: return
         val tokenText = super.getTokenText() ?: return
-        // The lexer emits this recovery marker before re-lexing the actual newline.
+        // 词法器先发出零宽恢复标记，再重新扫描真实换行；台账只记录实际源区间。
         if (type == CjTokens.DANGLING_NEWLINE && tokenText.isEmpty()) return
         val start = super.getCurrentOffset()
         val end = start + tokenText.length

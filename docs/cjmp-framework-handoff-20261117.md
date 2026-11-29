@@ -1,5 +1,35 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## 2026-11-30 本地接续与 Linux 定向终态
+
+本次主工作树仍为 `main@200142275d824efcb4d24f5f835e0376b0a357ad`，用户的 `.idea` 修改和未跟踪文件保留。复用 `C:/Users/lin17/.codex/worktrees/cjmp-pr17-regression/cangjie`，由 `8920ebb1d` 快进接续 `f3bc1bad4`；核验期间远端又推进到 `76f693287448722c62d081c44802f11468152dc8`，已再快进接续。没有重新解决原 332 个冲突、重写历史或合入 PR；PR #17 仍是 Draft。
+
+`resume-f3bc-targeted-r3` 读取受测提交自身的 `.github/workflows/main-tests.yml` 定向清单，启动前核完整 SHA 与干净 tracked 输入。实际受测 `f3bc1bad4529b9a072fa295e8c7a00d2bf45a0e9`，开始 `2026-11-29T16:44:32.255968Z`、结束 `17:39:14.587962Z`（上海时间 11 月 30 日 00:44–01:39），`BUILD FAILED in 54m29s`，224 任务（73 执行、151 up-to-date）。实际新报告 **444 项：443 通过、1 失败、0 跳过**，`inputDrift=[]`。唯一失败是 R41 留存的 `CfirInitializationDependencySerializationTest.stdCoreProducerInjectsProviderBuiltinsAsPackageRoots()`，仍到达原 `metadata.imports.isEmpty()` 断言。不能用本轮定向结果声称完整 CJO 或全仓通过。
+
+原环境、完整命令、输入指纹、Gradle 原始流、逐 case 和原 XML 封存 `build/pr17-resume/linux-f3bc-targeted-r3-evidence.tar.gz`，SHA-256 `11baba1bcdd4849f82b0ed59e8771d73e04944a1e67e0aaf975d6d8a49a40e8e`；逐例另存 `f3bc-targeted-r3-results.json`，main/R41/R42 对照为 `f3bc-targeted-r3-main-comparison.json`。该唯一 key 在 main 同 SDK XML 中未覆盖，R41 失败观察仍在；缺 key 不判通过。SOURCE 两 parser、正式消费、FullId、限定 definition snapshot、providers、词法高亮及 CFG 的原 CI 定向选择均完成，没有删除断言或 fixture。
+
+本地实际工具链是 Ubuntu 22.04.5、OpenJDK `21.0.2+13-58`、Gradle `9.4.0`、LLVM `14.0.0`、SDK `1.1.0 cjnative`；Core SHA-256 仍 `b1d655e54e4dd27b88ffc3cd62394c36ea7afd222916b73227efa74e4503d452`。JDK 发行版与云端 Temurin 不同，不能称同一安装；其余具体版本与输入均由各窗口 `environment.json` 保存。
+
+### 旧窗口封存与启动保护
+
+WSL 接续时没有存活的 Gradle/runner，旧 `remote-full-r1@5528c9b78cd62169346d93025b7775bc7766e595` 没有终态 ledger。输入指纹仍一致，恢复原已生成 XML 为 1,343 项：1,250 通过、90 失败、3 跳过，`complete=false`，不推断原退出码/结束时间。原流、环境、输入及报告封存 `build/pr17-resume/recovered-remote-full-r1/evidence.tar.gz`，SHA-256 `191764d465aedf24f85d81ca22cacde4e5164419015ccd1aaea054fbe5713180`。完整 key 对 main 原 XML 为 40 同 key 通过、17 同 key 失败、33 未覆盖；同 key 状态不代替根因考证。
+
+一次 `resume-f3bc-targeted` 启动发生在 Git 同步尚未结束时，原 runner 读到旧 `5528c9b78`；核验实际 PID/工作目录后停止，原日志保留，不能当 f3bc 验证。后续由 `launch-linux-window.sh` 在独立脚本内核 SHA 和 tracked 状态，避免跨 Windows/WSL shell 的命令替换及同步竞争。`restore-linux-mounts.sh` 复用已有 Ubuntu/SDK/JNI，恢复重启丢失的挂载；不更改主源码树。
+
+C 盘满后，本任务 `build/pr17-resume` 原验证归档已完整迁移到 `D:/code/intellij/cangjie/.scratch/pr17-resume-20261130`，原路径以目录联接保留。源码、用户本地修改及全部证据不删除。Linux 发行版的 VHD 本来就在 D 盘，未注销、重建或移动发行版。
+
+### 最新 parser、CI 与 Core 实施入口
+
+远端 `55ad08002` 的真正修复在 `SemanticWhitespaceAwarePsiBuilderImpl.recordCurrentTokenEndOffset`：零宽 `DANGLING_NEWLINE` 不取得非空源词元身份，实际换行继续重新扫描/捕获。远端隔离原四入口 4/4、两树 339/339 和声明预检查整组 20/20 的证据仍按下节各自 SHA 记录。新增 LF/CRLF、单/双引号 journal 回归保留原 capture 不变量与后续 LET 身份，待当前候选正式复验；没有另实施字符串合并器或修改原 raw 字符串金样。
+
+本轮 parser 的固定 Kotlin/官方考证分别在 `validation/pr17-resume/parser-kotlin-mapping-20261130.md`、`parser-official-authority-20261130.md`、`parser-parity-gate-20261130.md`。native 恢复值与 source raw lexical 投影不能混为一层；初始共享字符串 helper 设计未纳入候选。主构造器原字段 kind、raw 语法身份和准备后 constructor 排序继续独立审查，原 5 项期望/对象顺序断言保留，不能依当前输出批量重写。
+
+`f3bc1bad4` 的 ktlint 和 Qodana 两个失败终态原日志分别归档 `ci-f3bc-ktlint`/`ci-f3bc-qodana`。ktlint 原流 34,869,984 字节，141,789 条带 `standard:` 的样式报告，SHA-256 `fdd9fd5716315f10798e631baa9ff52e8b18ff0f6d3689fd132b79dc7767bf14`；没有禁用规则。Qodana 原流 51,450 字节，SHA-256 `a33f8b022e63fd08d6731f3db0cd306d3f6e43612b2d309a91d451260f7ccc92`，确认 stale IDE Gradle 输入链接了不存在的 `intellij-ide` 与 `deveco`。候选 CI 准备脚本仅移除缺失 linked 工程，保留实际主工程、composite 和其余检查配置，归档原/准备后 XML；本地隔离副本已验证原字节备份及实际存在的可选工程保留，真实 Qodana 扫描待新 CI。
+
+Core 当前 API/实际 caller 与原 R39 时态的重新映射在 `validation/pr17-resume/core-definition-kotlin-mapping-20261130.md`，固定官方保存/定义/来源合同在 `core-definition-official-authority-20261130.md`。已存在限定 definition snapshot 及 completed Work 查询；生产尚未构造其 request/当前输出定义产品。Source Box 的实际 SDK Object 父 use 和 Source CType 的实际 Any 父 use 进入普通 External 引用，是可核的 self-import 入口，不以包名把它们改 Current。保留原 Box/CType、五 builtin、真实 header/body availability、全部来源/一致性门；完整 Core 定义产品与逐 use CURRENT、原 7 条异常失败精确 key 和主构造器表示门继续按原入口推进。
+
+下一候选先补 Wasm 编译、最新 parser/journal/声明预检查和完整 CJO 的正式 Gradle 验证，再在该候选独立执行完整 `test --continue`。实际 SHA/命令/环境/输入/XML 由各 runner 冻结；不将 `f3bc` 定向、旧全量、远端隔离覆盖类或不同 CI 窗口拼接为新全量。原 70 项/P0–P10、SOURCE 关闭清单、H6 排除余额与全部未完成实施入口保持原范围。
+
 ## 2026-11-29 云端条件与宏复验
 
 本轮从远端 `5528c9b78cd62169346d93025b7775bc7766e595` 快进接续，保留并行会话合并、正式只读 pool 和完整测试会话的修订。远端 main 仍为 `200142275d824efcb4d24f5f835e0376b0a357ad`。332 个 Git 冲突都已解决。
