@@ -76,6 +76,22 @@ CJO 扩展入口继续保留 `CjoConstInitializerAstTest` 的 3 个冷 Lambda �
 
 冷读从真实参数列表反查 owning 槽，只重放实际选中的祖先路径。独立的保存正文仍由普通 FULL 入口提交，限定 snapshot 和 scoped FullId 各自的选择边界保持。R41 `stdCoreProducerInjectsProviderBuiltinsAsPackageRoots` 仍在原 `metadata.imports.isEmpty()` 上失败，[Core 定义实施入口](cjmp-pr17-core-definition-entry.md) 记录真实来源及逐 use 授权。原 70 项、P0–P10 和 SOURCE 清单保留原验收条件。
 
+### 分析与前端跟进
+
+同一冻结 SHA 的 LSP 全模块结束，共 249 项，193 通过、53 失败、3 跳过。对照 `main@200142275`，失败项中有 37 项同用例通过、16 项同用例失败。66 份原 XML、环境及比较清单归档为 `resume-fb9c47ae5-lsp-evidence.tar.gz`，SHA-256 `06209065f177f48647fd03d84ba007fb12c0b9aa86fd500f2906b6d5314c1f21`。其它已出结果的模块仍保留原记录，整仓终态待同一运行收尾。
+
+| 实际改动提交 | 定向复验 | 日志归档及 SHA-256 |
+| --- | --- | --- |
+| `ff6ac9efc` | CDoc PSI 对应、符号 light declaration 和补全 8/8。外层冻结词流仍校验完整注释；CDoc 的内层语法不会被误当成外层空白。 | `cdoc-grammar-correspondence-evidence.tar.gz` `52e056fe3b65066301ce185f26aabd4958cff72c482aa3452cfc77017df99914` |
+| `c2b2fbc4e` | CHIR/LLVM 的原 CFIR pattern 组 6/6。两个负输入各构建真实独占 pattern，继续验证类型和元数拒绝。 | `codegen-owned-negative-pattern-evidence.tar.gz` `3146db2de5f531240b5cc81eb0a6578cfdde2f82704ae1c401822f5804b68204` |
+| `40a57901c` | 父类型正式发布 10/10 新旧用例。同一阶段读取当前计算及原 owner 已发布标记，正常下游仍验证真实父接口。 | `supertype-publication-cold-parent-evidence.tar.gz` `33491003c36b1dc11ca85e7cddeb0e01bbf825da931209aae4f8fd2ea63b01a1` |
+| `45de04449` | primary 参数切片的 PSI／LightTree 4/4，原诊断组含真实 CJO 写出和独立消费 9/9。类型模式绑定和指针复验 8/8，保留叶子的精确诊断范围和外层类型模式 PSI 身份。 | `raw-parameter-modifier-owner-evidence.tar.gz` `8522c361b4c37093d54f95f124e39fe5dd83164aae2fc2ef8d5f3c2b18426ee0`，原类型模式日志在 `validation/type-pattern-psi-owner/` |
+| `931fb21ee`、`7ab4a4957`，配合上列 PSI 和 SUPER_TYPES 生产修改 | LSP 24 项中 21 通过。原引用、导航、文档与宏生命周期用例通过。剩余 code action 命令执行 1 项发生内部错误，另有 clean code action 和 editor assist 2 项超时。 | `lsp-followup-15-42-evidence.tar.gz` `677027bea0bae2f549c9110b067a60cc128cb3ff218cd40224cdc202357b73bb` |
+
+这些是 JDK 21、SDK 1.1.0 的定向窗口，使用冻结的 Gradle 运行依赖和以各日志注明的候选源码编译的覆盖类。最新整仓需重新验证。现有 Linux CI 明确使用 LLVM 14。冻结窗口有两个 JNI codegen 用例要求 LLVM 18，合入前 `main` 同两个用例也失败并报告版本不符。保留正式检查和两份原错误。
+
+冻结窗口的 PSI Raw、LightTree Raw 分别有 321、137 项失败，包括 319、111 项同用例在 `main` 通过。需继续按真实 parser 结果和原生 AST 逐条核对期望；独立记录实际补入的默认构造器、typed pattern 与恢复形状。反编译 PSI 的 26 项失败在 `main` 同用例均通过。其旧 fixture 的 session 缺导出配置只是其中一层，试补配置后仍触及未完成的 callee 和 annotation 内容，未将试验补丁纳入发布。保留原真实正文和现有 consistency 要求，继续核对限定 CJO 加载、真实 SDK 依赖及正式输入阶段。
+
 ## 2026-11-29 最新远端接续与受测窗口
 
 推送前发现远端已从 `d5274db43` 推进到 `9e6f5de65837f67a9a9645ce48e07bf7437185c1`，拒绝非快进覆盖。随后以合并提交 `e9435f07550793282cefd55f049a72c308cfd1ca` 保留本地 `8823042e5` 与该远端全部历史，4处冲突通过apply_patch处理；两侧交接记录都保留。接续候选 `04e1ef1fd3e84778429de4a057e610762c8415fc` 已快进推送，核实PR head和远端一致、仍为Draft。
