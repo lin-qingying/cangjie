@@ -15,7 +15,6 @@ import PackageFormat.LitConstInfo
 import PackageFormat.ParamInfo
 import PackageFormat.UnaryInfo
 import PackageFormat.VarInfo
-import com.google.flatbuffers.Table
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.util.Disposer
 import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
@@ -394,8 +393,7 @@ class CjmpTwoPhaseCompilationTest {
         val serializedDefaultInfo = serializedDefault.info(PackageFormat.FuncInfo()) as PackageFormat.FuncInfo
         assertNotNull(serializedDefaultInfo.funcBody, "CJO serializes the default callable signature")
         val serializedConstantInfo = serializedConstant.info(VarInfo()) as VarInfo
-        assertTrue(serializedConstantInfo.isConst)
-        assertEquals(73L, serializedConstantInfo.int64Value())
+        assertNativeInt64Constant(commonPackage, serializedConstantInfo, 73L)
         val serializedDefaultParameterIndex = checkNotNull(
             checkNotNull(
                 (serializedDefaultParameterFunction.info(PackageFormat.FuncInfo()) as PackageFormat.FuncInfo)
@@ -519,8 +517,7 @@ class CjmpTwoPhaseCompilationTest {
             .map { specificPackage.allDecls(exportedConstantsInfo.body(it).toInt() - 1)!! }
             .single { it.identifier == "retained" }
         val exportedConstantInfo = exportedConstant.info(VarInfo()) as VarInfo
-        assertTrue(exportedConstantInfo.isConst)
-        assertEquals(73L, exportedConstantInfo.int64Value())
+        assertNativeInt64Constant(specificPackage, exportedConstantInfo, 73L)
         assertEquals(
             1,
             specificDeclarations.count { it.kind == DeclKind.FuncDecl && it.identifier == "commonDefault" },
@@ -3093,7 +3090,7 @@ class CjmpTwoPhaseCompilationTest {
         val defaultedConstructor = (0 until defaultedClassInfo.bodyLength)
             .map { defaultedClassInfo.body(it).toInt() - 1 }
             .map { pkg.allDecls(it)!! }
-            .single { it.kind == DeclKind.FuncDecl && it.identifier == SpecialNames.INIT.asString() }
+            .single { it.kind == DeclKind.FuncDecl && it.identifier == "init" }
 
         assertTrue(has(platform, Attribute.COMMON))
         assertTrue(has(platform, Attribute.FROM_COMMON_PART))
@@ -5394,17 +5391,16 @@ class CjmpTwoPhaseCompilationTest {
     }
 }
 
-private class CjoConstUnionTarget : Table() {
-    override fun __reset(index: Int, buffer: ByteBuffer) {
-        bb_pos = index
-        bb = buffer
-    }
-
-    fun int64Value(): Long = PackageFormat.Int64Value().__assign(bb_pos, bb).val_
-}
-
-private fun VarInfo.int64Value(): Long {
-    val target = CjoConstUnionTarget()
-    checkNotNull(value(target)) { "VarInfo has no ConstValue payload" }
-    return target.int64Value()
+private fun assertNativeInt64Constant(pkg: Package, info: VarInfo, expected: Long) {
+    assertTrue(info.isConst)
+    assertEquals(PackageFormat.ConstValue.NONE, info.valueType)
+    assertTrue(info.initializer in 1u..pkg.allExprsLength.toUInt(), "SOURCE stores the initializer in its owning expression pool")
+    val initializer = checkNotNull(pkg.allExprs(info.initializer.toInt() - 1))
+    assertEquals(ExprKind.LitConstExpr, initializer.kind)
+    assertEquals(ExprInfo.LitConstInfo, initializer.infoType)
+    assertTrue(initializer.type in 1u..pkg.allTypesLength.toUInt())
+    assertEquals(PackageFormat.TypeKind.Int64, checkNotNull(pkg.allTypes(initializer.type.toInt() - 1)).kind)
+    val literal = assertInstanceOf(LitConstInfo::class.java, initializer.info(LitConstInfo()))
+    assertEquals(PackageFormat.LitConstKind.Integer, literal.kind)
+    assertEquals(expected.toString(), literal.strValue)
 }
