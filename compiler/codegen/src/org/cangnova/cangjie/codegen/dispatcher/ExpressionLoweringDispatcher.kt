@@ -152,6 +152,19 @@ class ExpressionLoweringDispatcher {
             ChirBinaryOperator.FLOAT_GREATER -> "fcmp ogt"
             ChirBinaryOperator.FLOAT_GREATER_OR_EQUAL -> "fcmp oge"
         }
+        if (mnemonic == "srem") {
+            // The language defines MIN % -1 as zero, while LLVM srem is undefined for that pair.
+            // All nonzero integers have remainder zero modulo -1 or 1; leave other divisors unchanged.
+            // Spaces reserve these quoted names from the ordinary sanitized CHIR identifiers.
+            val suffix = result.removePrefix("%")
+            val isMinusOne = "%\"cangjie srem minus one $suffix\""
+            val divisor = "%\"cangjie srem divisor $suffix\""
+            return listOf(
+                "  $isMinusOne = icmp eq $leftType $right, -1",
+                "  $divisor = select i1 $isMinusOne, $leftType 1, $leftType $right",
+                "  $result = srem $leftType $left, $divisor",
+            )
+        }
         return if (mnemonic.startsWith("icmp ") || mnemonic.startsWith("fcmp ")) {
             listOf("  $result = $mnemonic $leftType $left, $right")
         } else {

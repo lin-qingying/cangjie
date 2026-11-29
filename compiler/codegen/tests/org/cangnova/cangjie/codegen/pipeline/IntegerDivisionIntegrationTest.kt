@@ -36,7 +36,13 @@ class IntegerDivisionIntegrationTest {
         mnemonic: String,
     ) {
         val ir = generateArithmetic(primitive, operator)
-        assertTrue(ir.contains("%expr_result = $mnemonic i$width %left, %right"), ir)
+        if (mnemonic == "srem") {
+            assertTrue(ir.contains("%expr_result = srem i$width %left, %\""), ir)
+            assertTrue(ir.contains("icmp eq i$width %right, -1"), ir)
+            assertTrue(ir.contains(", i$width 1, i$width %right"), ir)
+        } else {
+            assertTrue(ir.contains("%expr_result = $mnemonic i$width %left, %right"), ir)
+        }
     }
 
     @Test
@@ -86,6 +92,49 @@ class IntegerDivisionIntegrationTest {
         } finally {
             Files.deleteIfExists(directory.resolve("input.ll"))
             Files.deleteIfExists(directory.resolve("optimized.ll"))
+            Files.deleteIfExists(directory)
+        }
+    }
+
+    @Test
+    fun `signed minimum remainder uses a defined LLVM operation`() {
+        integerTypes.filterNot { it.third }.forEach { (primitive, width, _) ->
+            val ir = generateArithmetic(primitive, "%")
+            assertTrue(!ir.contains("srem i$width %left, %right"), ir)
+        }
+    }
+
+    @Test
+    fun `signed minimum remainder by negative one is zero with and without optimization`() {
+        val llvmDir = System.getenv("LLVM_DIR").orEmpty()
+        assumeTrue(llvmDir.isNotBlank(), "set LLVM_DIR to run LLVM execution regressions")
+        val opt = Path.of(llvmDir, "bin", "opt")
+        val lli = Path.of(llvmDir, "bin", "lli")
+        assertTrue(Files.isExecutable(opt) && Files.isExecutable(lli), "LLVM_DIR must contain opt and lli")
+        val directory = Files.createTempDirectory("cangjie-signed-remainder-")
+        val source = directory.resolve("input.ll")
+        val optimized = directory.resolve("optimized.ll")
+        try {
+            integerTypes.filterNot { it.third }.forEach { (primitive, width, _) ->
+                val minimum = BigInteger.ONE.shiftLeft(width - 1).negate()
+                val ir = generateArithmetic(primitive, "%") + "\n" + """
+                    define i32 @main() {
+                    entry:
+                      %actual = call i$width @arithmetic(i$width $minimum, i$width -1)
+                      %correct = icmp eq i$width %actual, 0
+                      %status = select i1 %correct, i32 0, i32 1
+                      ret i32 %status
+                    }
+                """.trimIndent()
+                Files.writeString(source, ir)
+                runTool(opt, "-passes=default<O2>", "-S", source.toString(), "-o", optimized.toString())
+                listOf(source, optimized).forEach { input ->
+                    runTool(lli, input.toString(), detail = "$primitive $minimum % -1 must equal 0 (${input.fileName})\n$ir")
+                }
+            }
+        } finally {
+            Files.deleteIfExists(source)
+            Files.deleteIfExists(optimized)
             Files.deleteIfExists(directory)
         }
     }
