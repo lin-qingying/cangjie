@@ -717,7 +717,14 @@ class CfirDeserializationContext(
     internal fun enqueueConstantInitializer(variable: CfirVariable, info: PackageFormat.VarInfo, typeReference: UInt, hostPosition: Int) {
         check(transactionDepth != 0 && queuedConstantVariables.add(variable))
         pendingConstantInitializers.addLast(ConstantCompletion(checkNotNull(currentSourceSelection)) {
-            val value = checkNotNull(constDeserializer.read(info, typeReference, hostPosition))
+            val value = try {
+                checkNotNull(constDeserializer.read(info, typeReference, hostPosition))
+            } catch (failure: RuntimeException) {
+                if (failure is java.util.concurrent.CancellationException ||
+                    failure !is IllegalArgumentException && failure !is IllegalStateException ||
+                    (failure as? CjoDeclarationDeserializationException)?.constantOwner != null) throw failure
+                throw CjoDeclarationDeserializationException(this, checkNotNull(variable.cjoDeclarationIndex), failure)
+            }
             variable.evaluatedInitializer = CfirEvaluatorResult.Evaluated(
                 CfirConstantValueExpression(source = null, constantValue = value),
             )
@@ -817,8 +824,10 @@ class CfirDeserializationContext(
 
     internal fun trackColdLambdaParameter(index: Int, expression: Int) {
         materialization.onCompletion(publish = {}, fail = { failure ->
-            recordWireFailure(index, failure)
-            anonymousFunctionEntries.putIfAbsent(expression, CjoAnonymousFunctionCacheEntry.Failed(failure))
+            if ((failure as? CjoDeclarationDeserializationException)?.constantOwner == null) {
+                recordWireFailure(index, failure)
+                recordAnonymousFunctionFailure(expression, failure)
+            }
         })
     }
 
@@ -828,8 +837,13 @@ class CfirDeserializationContext(
                 val previous = anonymousFunctionEntries.putIfAbsent(expression, CjoAnonymousFunctionCacheEntry.Ready(function))
                 check(previous == null || previous is CjoAnonymousFunctionCacheEntry.Ready && previous.function === function)
             },
-            fail = { failure -> anonymousFunctionEntries.putIfAbsent(expression, CjoAnonymousFunctionCacheEntry.Failed(failure)) },
+            fail = { failure -> recordAnonymousFunctionFailure(expression, failure) },
         )
+    }
+
+    private fun recordAnonymousFunctionFailure(expression: Int, failure: Throwable) {
+        if ((failure as? CjoDeclarationDeserializationException)?.constantOwner == null)
+            anonymousFunctionEntries.putIfAbsent(expression, CjoAnonymousFunctionCacheEntry.Failed(failure))
     }
     internal val materialization: CjoDeclarationMaterialization
         get() = binding.dependencyManager.deserializedSymbolLookups.materialization()
@@ -897,7 +911,18 @@ class CfirDeserializationContext(
                 }
                 declarationEntries[index] = CjoDeclarationCacheEntry.Ready(record)
             },
-            fail = { failure -> recordWireFailure(index, failure) },
+            fail = { failure ->
+                val rejection = failure as? CjoDeclarationDeserializationException
+                val constantOwner = rejection?.constantOwner
+                if (constantOwner == null || constantOwner === this && rejection.declarationIndex == index) {
+                    recordWireFailure(index, failure)
+                } else {
+                    // A rejected constant can pull valid classifier/member headers into its transaction.
+                    // Discard those pending headers so a later independent read can bind them again.
+                    if ((declarationEntries[index] as? CjoDeclarationCacheEntry.Header)?.record === record)
+                        declarationEntries.remove(index)
+                }
+            },
         )
     }
 
