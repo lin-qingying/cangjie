@@ -225,18 +225,20 @@ object CfirResolvedGraphAnalysisRebuilder : CfirOwnedGraphAnalysisRebuilder {
             registerPatternBindings(pattern)
         }
 
-        private fun registerPatternBindings(pattern: CfirElement) {
+        private fun registerPatternBindings(pattern: CfirElement, initializeAtPattern: Boolean = true) {
             check(pattern is CfirPattern) { "Element is not a completed pattern" }
             val bindings = pattern.visibleBindingVariables()
             bindings.forEach { binding ->
                 val projected = mapper.mapElement(binding)
                 visited += projected
                 context.dataFlowAnalyzerContext.graphBuilder.currentGraphOrNull?.let { graphByElement[projected] = it }
-                analyzer.enterVariableDeclaration(projected)
-                // 已完成模式的初始化是每轮运行时绑定的一部分；仅登记符号会漏掉
-                // RANGE 的 index 读取与 STRING 的真实下标读取，不能据此发布分析就绪。
-                projected.initializer?.let(::visit)
-                analyzer.exitPatternBindingDeclaration(projected)
+                if (initializeAtPattern) {
+                    analyzer.enterVariableDeclaration(projected)
+                    // 已完成模式的初始化是每轮运行时绑定的一部分；仅登记符号会漏掉
+                    // RANGE 的 index 读取与 STRING 的真实下标读取，不能据此发布分析就绪。
+                    projected.initializer?.let(::visit)
+                    analyzer.exitPatternBindingDeclaration(projected)
+                }
             }
         }
 
@@ -545,7 +547,10 @@ object CfirResolvedGraphAnalysisRebuilder : CfirOwnedGraphAnalysisRebuilder {
                 is CfirExportSourcePayload.Range -> { visit(payload.start); visit(payload.end); payload.step?.let(::visit) }
                 is CfirExportSourcePayload.LetPattern -> {
                     visit(payload.initializer)
-                    visitPattern(payload.pattern)
+                    val pattern = payload.pattern
+                    if (pattern !is org.cangnova.cangjie.cfir.patterns.CfirWildcardPattern) analyzer.requirePatternSemanticTransfer(pattern)
+                    visitPatternValues(pattern)
+                    registerPatternBindings(pattern, initializeAtPattern = false)
                     analyzer.exitLetPatternExpression(expression as CfirLetPatternExpression)
                 }
                 is CfirExportSourcePayload.Perform -> visit(payload.expression)

@@ -14,6 +14,11 @@ import org.cangnova.cangjie.cfir.declarations.CfirFunction
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
 import org.cangnova.cangjie.cfir.declarations.CfirVariable
+import org.cangnova.cangjie.cfir.declarations.CfirEnum
+import org.cangnova.cangjie.cfir.declarations.CfirEnumConstructor
+import org.cangnova.cangjie.cfir.declarations.expandedPatternEnumType
+import org.cangnova.cangjie.cfir.declarations.ownerQualifierMatchesSubject
+import org.cangnova.cangjie.cfir.declarations.substitutedPayloadParameterTypes
 import org.cangnova.cangjie.cfir.declarations.resolvePhase
 import org.cangnova.cangjie.cfir.expressions.CfirAnonymousFunctionExpression
 import org.cangnova.cangjie.cfir.expressions.CfirAssignment
@@ -55,6 +60,7 @@ import org.cangnova.cangjie.cfir.expressions.unwrapAnonymousFunctionExpression
 import org.cangnova.cangjie.cfir.references.CfirControlFlowGraphReference
 import org.cangnova.cangjie.cfir.resolve.dfa.CfirControlFlowGraphReferenceImpl
 import org.cangnova.cangjie.cfir.resolve.fullyExpandedType
+import org.cangnova.cangjie.cfir.resolve.toSymbol
 import org.cangnova.cangjie.cfir.resolve.dfa.controlFlowGraph
 import org.cangnova.cangjie.cfir.resolve.dfa.cfg.ControlFlowGraph
 import org.cangnova.cangjie.cfir.resolve.dfa.cfg.ControlFlowGraphBuilder.MatchSyntheticElseDecision
@@ -68,6 +74,11 @@ import org.cangnova.cangjie.cfir.expressions.CfirSmartcastStability
 import org.cangnova.cangjie.cfir.resolve.dfa.*
 import org.cangnova.cangjie.cfir.resolve.dfa.cfg.*
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirEnumConstructorSymbol
+import org.cangnova.cangjie.cfir.patterns.CfirBindingPattern
+import org.cangnova.cangjie.cfir.patterns.CfirEnumPattern
+import org.cangnova.cangjie.cfir.patterns.CfirPattern
+import org.cangnova.cangjie.cfir.patterns.CfirTuplePattern
 import org.cangnova.cangjie.cfir.types.*
 import org.cangnova.cangjie.cfir.source.CfirSourceForInKind
 
@@ -232,7 +243,8 @@ class CfirDataFlowAnalyzer(
         if (hasActiveGraph) {
             val (conditionExit, enter) = graphBuilder.exitIfCondition(expression)
             conditionExit.mergeIncomingFlow()
-            enter.mergeIncomingFlow { _, flow ->
+            enter.mergeIncomingFlow { path, flow ->
+                if (!enter.isDead) adoptSuccessfulPatternBindings(expression.condition, conditionExit.previousNodes.singleOrNull(), path, flow)
                 if (expression.condition.coneTypeOrNull?.isBoolean == true) {
                     flow.getKnownVariableIfUsed(expression.condition)?.let { flow.commitOperationStatement(it eq true) }
                 }
@@ -271,7 +283,10 @@ class CfirDataFlowAnalyzer(
         if (hasActiveGraph) {
             val (left, right) = graphBuilder.exitLeftBooleanOperatorExpressionArgument(expression)
             left.mergeIncomingFlow()
-            right.mergeIncomingFlow { _, flow ->
+            right.mergeIncomingFlow { path, flow ->
+                if (!right.isDead && expression.booleanOperatorKind == org.cangnova.cangjie.cfir.expressions.CfirBinaryOpKind.AND) {
+                    adoptSuccessfulPatternBindings(expression.booleanOperatorLeft, left.previousNodes.singleOrNull(), path, flow)
+                }
                 flow.getKnownVariableIfUsed(expression.booleanOperatorLeft)?.let {
                     flow.commitOperationStatement(it eq (expression.booleanOperatorKind == org.cangnova.cangjie.cfir.expressions.CfirBinaryOpKind.AND))
                 }
@@ -285,6 +300,71 @@ class CfirDataFlowAnalyzer(
 
     fun exitLetPatternExpression(expression: CfirLetPatternExpression) {
         if (hasActiveGraph) graphBuilder.exitLetPatternExpression(expression).mergeIncomingFlow()
+    }
+
+    /** 真边使用实际求值出口。嵌套 && 的右侧 selector 不从真假合流读取。 */
+    private fun adoptSuccessfulPatternBindings(
+        condition: CfirExpression,
+        producer: CFGNode<*>?,
+        path: FlowPath,
+        flow: MutableFlow,
+    ) {
+        if (producer == null || producer.isDead || producer.fir !== condition || condition.coneTypeOrNull?.isBoolean != true) return
+        val source = if (path === FlowPath.Default) producer.flow else producer.getAlternateFlow(path) ?: return
+        if (source.getExpressionCompletionOrNull(condition) == null) return
+
+        when (producer) {
+            is LetPatternExpressionExitNode -> {
+                val initializer = source.getExpressionCompletionOrNull(producer.fir.initializer) ?: return
+                bindSuccessfulPattern(producer.fir.pattern, ValueUse(initializer.value, initializer.type), flow)
+            }
+            is BooleanOperatorExitNode -> {
+                if (condition.booleanOperatorKind != org.cangnova.cangjie.cfir.expressions.CfirBinaryOpKind.AND) return
+                adoptSuccessfulPatternBindings(condition.booleanOperatorLeft, producer.leftOperandNode.previousNodes.singleOrNull(), path, flow)
+                adoptSuccessfulPatternBindings(condition.booleanOperatorRight, producer.rightOperandNode, path, flow)
+            }
+            is WrappedExpressionNode -> {
+                adoptSuccessfulPatternBindings(producer.fir.expression, producer.previousNodes.singleOrNull(), path, flow)
+            }
+            else -> Unit
+        }
+    }
+
+    /** 只在已成立的模式上投影已定型槽。带显式 cast 的绑定仍由其实际转换完成。 */
+    private fun bindSuccessfulPattern(pattern: CfirPattern, subject: ValueUse, flow: MutableFlow) {
+        when (pattern) {
+            is CfirBindingPattern -> {
+                val binding = pattern.bindingVariable ?: return
+                if (pattern.typeRef != null || !binding.isLocal || binding.isVar) return
+                val variable = flow.getLocal(binding.symbol, create = true) ?: return
+                if (flow.getValueBinding(variable)?.value !== subject.value) {
+                    logicSystem.initializeCompletedValue(flow, variable, subject, binding)
+                }
+                pattern.nestedPattern?.let { bindSuccessfulPattern(it, subject, flow) }
+            }
+            is CfirTuplePattern -> {
+                val tuple = subject.type.fullyExpandedType(session) as? ConeTupleType ?: return
+                if (tuple.elementTypes.size != pattern.elements.size) return
+                pattern.elements.forEachIndexed { index, element ->
+                    bindSuccessfulPattern(element, logicSystem.projectValue(flow, subject, listOf(index)), flow)
+                }
+            }
+            is CfirEnumPattern -> {
+                val constructor = (pattern.constructorReference as? CfirResolvedNamedReference)
+                    ?.resolvedSymbol as? CfirEnumConstructorSymbol ?: return
+                val enumType = subject.type.expandedPatternEnumType(session) ?: return
+                if (!pattern.ownerQualifierMatchesSubject(enumType, session)) return
+                val enum = enumType.toSymbol(session)?.cfir as? CfirEnum ?: return
+                val declaration = enum.declarations.firstOrNull { it.symbol === constructor } as? CfirEnumConstructor ?: return
+                val slotTypes = declaration.substitutedPayloadParameterTypes(enum, enumType)
+                if (slotTypes.size != pattern.arguments.size) return
+                pattern.arguments.forEachIndexed { index, argument ->
+                    val payload = logicSystem.projectEnumPayload(flow, subject, constructor, index, slotTypes[index])
+                    bindSuccessfulPattern(argument, payload, flow)
+                }
+            }
+            else -> Unit
+        }
     }
 
     fun exitTypeOperatorCall(expression: CfirTypeOperator) {
@@ -713,7 +793,8 @@ class CfirDataFlowAnalyzer(
         if (hasActiveGraph) {
             val (condition, body) = graphBuilder.exitWhileLoopCondition(loop)
             condition.mergeIncomingFlow()
-            body.mergeIncomingFlow { _, flow ->
+            body.mergeIncomingFlow { path, flow ->
+                if (!body.isDead) adoptSuccessfulPatternBindings(loop.condition, condition.previousNodes.singleOrNull(), path, flow)
                 if (loop.condition.coneTypeOrNull?.isBoolean == true) {
                     flow.getKnownVariableIfUsed(loop.condition)?.let { flow.commitOperationStatement(it eq true) }
                 }

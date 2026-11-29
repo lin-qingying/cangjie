@@ -315,17 +315,22 @@ class StorageValueVariable(
     }
 }
 
-/** N 的纯 tuple 投影；类型属于 use，不参与 subject/path 值身份比较。 */
+/** 投影由实际输入和槽决定。枚举槽还必须属于同一个已匹配构造器。 */
 class ProjectedValueVariable(
     val subject: ValueVariable,
     val index: Int,
     override val originalType: ConeCangJieType,
+    private val enumConstructor: org.cangnova.cangjie.cfir.symbols.CfirEnumConstructorSymbol? = null,
 ) : ValueVariable() {
     override fun equals(other: Any?): Boolean =
-        other is ProjectedValueVariable && subject == other.subject && index == other.index
-    override fun hashCode(): Int = 31 * subject.hashCode() + index
+        other is ProjectedValueVariable && subject == other.subject && index == other.index &&
+            enumConstructor === other.enumConstructor
+
+    override fun hashCode(): Int = 31 * subject.hashCode() + index + 31 * System.identityHashCode(enumConstructor)
+
     override fun acceptSourceChildren(visitor: DfaSourceVisitor) {
         visitor.visitVariable(subject)
+        enumConstructor?.takeIf { it.isBound }?.let { visitor.visitElement(it.cfir) }
         visitor.visitType(originalType)
     }
 }

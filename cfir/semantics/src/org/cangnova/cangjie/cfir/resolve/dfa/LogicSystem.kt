@@ -182,6 +182,20 @@ abstract class LogicSystem(private val context: ConeInferenceContext) {
         return current
     }
 
+    /** 调用方已在实际匹配成功边确认构造器和替换后的载荷槽。 */
+    fun projectEnumPayload(
+        flow: MutableFlow,
+        subject: ValueUse,
+        constructor: org.cangnova.cangjie.cfir.symbols.CfirEnumConstructorSymbol,
+        index: Int,
+        type: ConeCangJieType,
+    ): ValueUse {
+        val prototype = ProjectedValueVariable(subject.value, index, type, constructor)
+        val value = flow.projectedValues.getOrPut(prototype) { prototype }
+        addTypeStatement(flow, value intrinsicTypeEq type)
+        return ValueUse(value, type)
+    }
+
     /** 真正 store 接收已经捕获的值/type；只在这里提交实际赋值与 binding。 */
     fun bindCompletedValue(flow: MutableFlow, variable: RealVariable, use: ValueUse, index: Int, owner: org.cangnova.cangjie.cfir.CfirElement) {
         val storage = flow.remember(variable)
