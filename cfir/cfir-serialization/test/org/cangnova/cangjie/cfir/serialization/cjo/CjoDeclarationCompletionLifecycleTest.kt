@@ -1155,7 +1155,12 @@ class CjoDeclarationCompletionLifecycleTest {
         val length = assertIs<CfirFieldVariable>(context.declCache[LENGTH])
         assertSame(length, string.declarations.filterIsInstance<CfirFieldVariable>().single())
         assertEquals(string.symbol.classId, length.symbol.callableId.classId)
-        assertEquals(LENGTH, assertNotNull(length.cjoDeclarationOrigin).declarationIndex)
+        if (context.sourcePath == null) {
+            assertNull(length.cjoDeclarationOrigin)
+            assertSame(length.symbol, assertNotNull(context.headerRecordOrNull(LENGTH)).wireSymbol)
+        } else {
+            assertEquals(LENGTH, assertNotNull(length.cjoDeclarationOrigin).declarationIndex)
+        }
         val relation = assertIs<CfirInterface>(context.declCache[RELATION])
         val parameter = assertIs<CfirTypeParameter>(relation.typeParameters.single())
         assertSame(parameter, context.declCache[TYPE_PARAMETER])
