@@ -10,7 +10,6 @@ import PackageFormat.GenericTyInfo
 import PackageFormat.EnumInfo
 import PackageFormat.ExprInfo
 import PackageFormat.ExprKind
-import PackageFormat.FuncArgInfo
 import PackageFormat.LitConstInfo
 import PackageFormat.ParamInfo
 import PackageFormat.UnaryInfo
@@ -562,7 +561,7 @@ class CjmpTwoPhaseCompilationTest {
     }
 
     @Test
-    fun `specific CJO reexports common call initializers to specific counterparts`() {
+    fun `specific CJO reexports common static fields alongside their specific functions`() {
         val cjo = compileCommon(
             """
             public common func identity(value: Int64): Int64 { value }
@@ -580,14 +579,11 @@ class CjmpTwoPhaseCompilationTest {
         val commonComputed = (0 until commonClassInfo.bodyLength)
             .map { commonPackage.allDecls(commonClassInfo.body(it).toInt() - 1)!! }
             .single { it.identifier == "computed" }
-        val commonInitializerIndex = (commonComputed.info(VarInfo()) as VarInfo).initializer
-        val commonInitializer = commonPackage.allExprs(commonInitializerIndex.toInt() - 1)!!
-        assertEquals(PackageFormat.ExprKind.CallExpr, commonInitializer.kind)
-        assertEquals(ExprInfo.CallInfo, commonInitializer.infoType)
-        assertEquals(2, commonInitializer.operandsLength)
-        val commonArgument = commonPackage.allExprs(commonInitializer.operands(1).toInt() - 1)!!
-        assertEquals(ExprInfo.FuncArgInfo, commonArgument.infoType)
-        assertEquals(1, commonArgument.operandsLength)
+        assertTrue(hasCjoAttribute(commonComputed, Attribute.STATIC))
+        assertEquals(
+            0u, (commonComputed.info(VarInfo()) as VarInfo).initializer,
+            "the ordinary static initializer is compiled into CHIR and has no Common CJO expression slot",
+        )
 
         val specificOutput = Files.createDirectories(tempDir.resolve("call-initializer-specific"))
         val specific = compileSpecific(
@@ -616,34 +612,11 @@ class CjmpTwoPhaseCompilationTest {
         val exportedComputed = (0 until exportedClassInfo.bodyLength)
             .map { specificPackage.allDecls(exportedClassInfo.body(it).toInt() - 1)!! }
             .single { it.identifier == "computed" }
-        val initializerIndex = (exportedComputed.info(VarInfo()) as VarInfo).initializer
-        val initializer = specificPackage.allExprs(initializerIndex.toInt() - 1)!!
-        assertEquals(PackageFormat.ExprKind.CallExpr, initializer.kind)
-        assertEquals(ExprInfo.CallInfo, initializer.infoType)
-        val callInfo = initializer.info(PackageFormat.CallInfo()) as PackageFormat.CallInfo
-        assertEquals(PackageFormat.CallKind.CallDeclaredFunction, callInfo.callKind)
-        assertFalse(callInfo.hasSideEffect)
-        assertEquals(2, initializer.operandsLength)
-        val callee = specificPackage.allExprs(initializer.operands(0).toInt() - 1)!!
-        assertEquals(PackageFormat.ExprKind.RefExpr, callee.kind)
-        val reference = callee.info(PackageFormat.ReferenceInfo()) as PackageFormat.ReferenceInfo
-        assertEquals("identity", reference.reference)
-        assertEquals(PackageIndex.CURRENT.value, reference.target?.pkgId)
+        assertTrue(hasCjoAttribute(exportedComputed, Attribute.STATIC))
         assertEquals(
-            specificDeclarations.indexOf(exportedIdentity).toUInt() + 1u,
-            reference.target!!.index,
-            "the re-exported call target is remapped to the identity declaration in the new CJO",
+            0u, (exportedComputed.info(VarInfo()) as VarInfo).initializer,
+            "Specific CJO retains the static member without adding a saved expression",
         )
-        assertTrue(callee.type in 1u..specificPackage.allTypesLength.toUInt())
-        val argument = specificPackage.allExprs(initializer.operands(1).toInt() - 1)!!
-        assertEquals(ExprInfo.FuncArgInfo, argument.infoType)
-        val argumentInfo = argument.info(FuncArgInfo()) as FuncArgInfo
-        assertFalse(argumentInfo.withInout)
-        assertFalse(argumentInfo.isDefaultVal)
-        assertEquals(1, argument.operandsLength)
-        val argumentValue = specificPackage.allExprs(argument.operands(0).toInt() - 1)!!
-        assertEquals(PackageFormat.ExprKind.LitConstExpr, argumentValue.kind)
-        assertEquals("19", (argumentValue.info(LitConstInfo()) as LitConstInfo).strValue)
 
         val reloadedConsumer = compileClasspathSource(
             """
@@ -2304,28 +2277,16 @@ class CjmpTwoPhaseCompilationTest {
                 outputDirectoryName = "tuple-pattern-alpha66-common-$lightTree",
             )
             val commonPackage = Package.getRootAsPackage(ByteBuffer.wrap(Files.readAllBytes(commonCjo)))
-            val indexedCommonDeclarations = (0 until commonPackage.allDeclsLength)
-                .map { index -> index to checkNotNull(commonPackage.allDecls(index)) }
-            val commonBindings = indexedCommonDeclarations
-                .map { (_, declaration) -> declaration }
+            val commonBindings = (0 until commonPackage.allDeclsLength)
+                .map { index -> checkNotNull(commonPackage.allDecls(index)) }
                 .filter { it.identifier in setOf("a", "b", "copied") }
             assertEquals(setOf("a", "b", "copied"), commonBindings.map { it.identifier }.toSet())
             assertTrue(commonBindings.all { it.kind == DeclKind.VarDecl && it.isTopLevel })
-            val commonAIndex = indexedCommonDeclarations
-                .single { (_, declaration) -> declaration.identifier == "a" }
-                .first
-            val commonCopied = indexedCommonDeclarations
-                .single { (_, declaration) -> declaration.identifier == "copied" }
-                .second
-            val commonCopiedInitializer = commonPackage.allExprs(
-                (commonCopied.info(VarInfo()) as VarInfo).initializer.toInt() - 1,
-            )!!
-            assertEquals(PackageFormat.ExprKind.RefExpr, commonCopiedInitializer.kind)
-            val commonCopiedReference = commonCopiedInitializer.info(
-                PackageFormat.ReferenceInfo(),
-            ) as PackageFormat.ReferenceInfo
-            assertEquals(PackageIndex.CURRENT.value, commonCopiedReference.target?.pkgId)
-            assertEquals(commonAIndex.toUInt() + 1u, commonCopiedReference.target?.index)
+            val commonCopied = commonBindings.single { it.identifier == "copied" }
+            assertEquals(
+                0u, (commonCopied.info(VarInfo()) as VarInfo).initializer,
+                "ordinary non-const package initializers are compiled without a Common CJO expression slot",
+            )
 
             val outputDirectory = Files.createDirectories(tempDir.resolve("tuple-pattern-alpha66-specific-$lightTree"))
             val specific = compileSpecific(
@@ -2345,40 +2306,32 @@ class CjmpTwoPhaseCompilationTest {
 
             val specificCjo = outputDirectory.resolve(CjoConstants.packageNameToPath("cjmp_p"))
             val specificPackage = Package.getRootAsPackage(ByteBuffer.wrap(Files.readAllBytes(specificCjo)))
-            val indexedSpecificDeclarations = (0 until specificPackage.allDeclsLength)
-                .map { index -> index to checkNotNull(specificPackage.allDecls(index)) }
-            val specificBindings = indexedSpecificDeclarations
-                .map { (_, declaration) -> declaration }
-                .filter { it.identifier == "a" || it.identifier == "b" }
+            val specificDeclarations = (0 until specificPackage.allDeclsLength)
+                .map { index -> checkNotNull(specificPackage.allDecls(index)) }
+            val specificBindings = specificDeclarations.filter { it.identifier == "a" || it.identifier == "b" }
             assertEquals(setOf("a", "b"), specificBindings.map { it.identifier }.toSet())
             assertTrue(specificBindings.all { it.kind == DeclKind.VarDecl && it.isTopLevel })
-            assertFalse(
-                (0 until specificPackage.allDeclsLength).mapNotNull(specificPackage::allDecls)
-                    .any { it.identifier == "<pattern-variable>" },
-            )
-            val (exportedAIndex, exportedA) = indexedSpecificDeclarations
-                .single { (_, declaration) -> declaration.identifier == "a" }
-            assertEquals(1, indexedSpecificDeclarations.count { (_, declaration) -> declaration.identifier == "a" })
-            assertTrue(hasCjoAttribute(exportedA, Attribute.SPECIFIC))
-            val exportedCopied = indexedSpecificDeclarations
-                .single { (_, declaration) -> declaration.identifier == "copied" }
-                .second
-            val copiedInitializer = specificPackage.allExprs(
-                (exportedCopied.info(VarInfo()) as VarInfo).initializer.toInt() - 1,
-            )!!
-            assertEquals(PackageFormat.ExprKind.RefExpr, copiedInitializer.kind)
-            val copiedReference = copiedInitializer.info(PackageFormat.ReferenceInfo()) as PackageFormat.ReferenceInfo
-            assertEquals("a", copiedReference.reference)
-            assertEquals(PackageIndex.CURRENT.value, copiedReference.target?.pkgId)
-            assertNotNull(copiedReference.target)
+            assertFalse(specificDeclarations.any { it.identifier == "<pattern-variable>" })
+            assertTrue(specificBindings.all { hasCjoAttribute(it, Attribute.SPECIFIC) })
+            assertEquals(2, specificBindings.size, "each pattern binding is emitted once")
+            val exportedCopied = specificDeclarations.single { it.identifier == "copied" }
+            assertEquals(DeclKind.VarDecl, exportedCopied.kind)
+            assertTrue(exportedCopied.isTopLevel)
             assertEquals(
-                exportedAIndex.toUInt() + 1u,
-                copiedReference.target!!.index,
-                "the re-exported initializer reference resolves to the real pattern binding",
+                0u, (exportedCopied.info(VarInfo()) as VarInfo).initializer,
+                "ordinary non-const package initializers stay outside the Specific CJO expression table",
             )
-            val referencedBinding = specificPackage.allDecls(copiedReference.target!!.index.toInt() - 1)!!
-            assertEquals(DeclKind.VarDecl, referencedBinding.kind)
-            assertEquals(exportedA.identifier, referencedBinding.identifier)
+            val reloaded = compileClasspathSource(
+                """
+                import cjmp_p.*
+
+                public func checkBindings(): (Int64, Int64, Int64) { (a, b, copied) }
+                """.trimIndent(),
+                packageName = "cjmp_tuple_consumer",
+                classpathRoot = outputDirectory,
+            )
+            assertTrue(reloaded.completed, "alpha.66/$lightTree consumer loads all three declarations: ${reloaded.messages}")
+            assertTrue(reloaded.diagnostics.none { it.severity.isError }, "${reloaded.diagnostics}")
         }
     }
 
