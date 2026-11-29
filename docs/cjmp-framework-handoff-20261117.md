@@ -96,6 +96,12 @@ CJO 扩展入口继续保留 `CjoConstInitializerAstTest` 的 3 个冷 Lambda �
 
 LSP 两个超时用例在独立 JVM 重复执行，clean code action 通过，editor assist 仍超时。已有 code action 能取得真实声明诊断并创建编辑，随后客户端 `showDocument` 响应 UnsupportedOperationException；该用例在 `main` 同名基线也失败。两次原重试日志另存 `validation/lsp-followup-15-42/`，与 24 项合跑计数独立。
 
+反编译定向 `75ed560ba` 共 17/17 通过。原 Native CJO 正文、二进制输入和修饰符断言保留。夹具补齐原文件实际引用的 SDK 包，finalizer 从专用声明读取。已发布外部声明的 ABI 由原包的 annotation 产物负责，状态转换保留原包发布的事实和原一致性检查。使用 Temurin 21.0.13+9、SDK 1.1.0、冻结 Gradle 运行依赖与候选覆盖类执行。原始输入引用、候选补丁、15/17 的中间日志与 17/17 的复验归档为 `decompiler-real-dependencies-evidence.tar.gz`，SHA-256 为 `a3c984fba18127c7444bff8049fc0ae820b63ef3165d86e07f66205e45f28911`。另外的反编译 fixture 与整模块仍需复验。
+
+editor assist 的 JVM 抓样显示诊断等待期间会逐声明加载标准库 CJO header。隔离实验改为批量加载后，原用例仍在 completion 请求超时，已撤回实验修改。原抓样与复验日志分别在 `validation/lsp-followup-15-42/` 和 `validation/compiled-stub-header-batch/`。
+
+Linux `82d2db781` 的定向首轮遇到并行全量任务持有的 Gradle journal 锁。第二轮独立使用可写 Gradle 目录，共享依赖只读缓存，已进入构建；两轮都记录实际 SHA 与工具链。原 `fb9c47ae5` 本地全量和 [`0ee976508` 的 GitHub 全量](https://github.com/lin-qingying/cangjie/actions/runs/46264866914) 保留独立窗口。另核实 `82d2db781` 提交标题检查通过，ktlint 仍报变更文件的样式错误，Qodana 在扫描前因 `/data/project/intellij-ide` 缺失退出。[ktlint](https://github.com/lin-qingying/cangjie/actions/runs/46281019529) · [Qodana](https://github.com/lin-qingying/cangjie/actions/runs/46281019530)
+
 ## 2026-11-29 最新远端接续与受测窗口
 
 推送前发现远端已从 `d5274db43` 推进到 `9e6f5de65837f67a9a9645ce48e07bf7437185c1`，拒绝非快进覆盖。随后以合并提交 `e9435f07550793282cefd55f049a72c308cfd1ca` 保留本地 `8823042e5` 与该远端全部历史，4处冲突通过apply_patch处理；两侧交接记录都保留。接续候选 `04e1ef1fd3e84778429de4a057e610762c8415fc` 已快进推送，核实PR head和远端一致、仍为Draft。
