@@ -14,6 +14,7 @@ import org.cangnova.cangjie.cfir.resolve.substitution.substitutorByMap
 
 import org.cangnova.cangjie.cfir.declarations.CfirCjmpExtendKey
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
+import org.cangnova.cangjie.cfir.declarations.utils.hasImplicitDefaultUpperBound
 import org.cangnova.cangjie.cfir.types.*
 import org.cangnova.cangjie.type.AbstractTypeChecker
 
@@ -22,7 +23,10 @@ fun CfirExtend.cjmpOriginalExtendKey(): CfirCjmpExtendKey? {
     val target = extendedTypeRef.coneTypeOrNull?.takeUnless { it.containsErrorType() } ?: return null
     val interfaces = superTypeRefs.map { it.coneTypeOrNull?.takeUnless { type -> type.containsErrorType() } ?: return null }
     val bounds = typeParameters.map { parameter ->
-        parameter.bounds.map { it.coneTypeOrNull?.takeUnless { type -> type.containsErrorType() } ?: return null }
+        val resolved = parameter.bounds.map { it.coneTypeOrNull?.takeUnless { type -> type.containsErrorType() } ?: return null }
+        // The parser adds Any to an unconstrained parameter. The CJO can omit that implicit bound.
+        if (parameter.hasImplicitDefaultUpperBound) resolved.filterNot { it.classIdOrPrimitiveClassId == StdlibClassIds.Any }
+        else resolved
     }
     return CfirCjmpExtendKey(target, typeParameters.map { it.symbol }, interfaces, bounds)
 }
