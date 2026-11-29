@@ -771,7 +771,7 @@ internal class Cfir2ChirFunctionBodyConverter(
      * 尝试把成员字段访问降级为 `jvm.getfield` intrinsic。
      *
      * 仅当解析目标是已登记的字段 header、且 receiver 表达式产出 CHIR 值时降级。
-     * `jvm.owner` 从 receiver 静态类型的点分名转换（`sample.Box` → `sample/Box`），
+     * `jvm.owner` 取 receiver 静态类型的名义声明身份，
      * `jvm.name`/`jvm.descriptor` 来自字段声明；不满足条件时返回 null 保留占位。
      */
     private fun memberFieldAccessOrNull(
@@ -809,15 +809,14 @@ internal class Cfir2ChirFunctionBodyConverter(
      */
     private fun jvmOwnerInternalNameOrNull(typeRef: ChirTypeRef): String? {
         val type = (typeRef as? ChirResolvedTypeRef)?.type ?: return null
-        val dotName = when (type) {
-            is ChirClassType -> type.name
-            is ChirStructType -> type.name
-            is ChirEnumType -> type.name
-            is ChirNamedType -> type.renderName
-            else -> return null
+        return when (type) {
+            is ChirRefType -> jvmOwnerInternalNameOrNull(type.referencedType)
+            is ChirClassType -> type.declarationId.qualifiedName.replace('.', '/')
+            is ChirStructType -> type.declarationId.qualifiedName.replace('.', '/')
+            is ChirEnumType -> type.declarationId.qualifiedName.replace('.', '/')
+            is ChirNamedType -> type.renderName.takeIf { '.' in it }?.replace('.', '/')
+            else -> null
         }
-        if (!dotName.contains('.')) return null
-        return dotName.replace('.', '/')
     }
 
     /**
