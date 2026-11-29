@@ -5,7 +5,11 @@ import org.cangnova.cangjie.analysis.api.annotations.CaAnnotationList
 import org.cangnova.cangjie.analysis.api.cfir.CaCfirSession
 import org.cangnova.cangjie.analysis.api.cfir.findPsi
 import org.cangnova.cangjie.analysis.api.cfir.getExplicitCallableReceiverType
+import org.cangnova.cangjie.analysis.api.cfir.symbols.pointers.CaCfirPrimaryConstructorSymbolPointer
+import org.cangnova.cangjie.analysis.api.cfir.symbols.pointers.CaCfirSecondaryConstructorSymbolPointer
+import org.cangnova.cangjie.analysis.api.cfir.symbols.pointers.createOwnerPointer
 import org.cangnova.cangjie.analysis.api.lifetime.withValidityAssertion
+import org.cangnova.cangjie.analysis.api.symbols.CaClassSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaConstructorSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaModifierExplicitness
 import org.cangnova.cangjie.analysis.api.symbols.CaSymbolLocation
@@ -17,6 +21,7 @@ import org.cangnova.cangjie.analysis.api.symbols.CaValueParameterSymbol
 import org.cangnova.cangjie.analysis.api.symbols.markers.CaTypeParameterOwnerSymbol
 import org.cangnova.cangjie.analysis.api.symbols.pointers.CaSymbolPointer
 import org.cangnova.cangjie.analysis.api.types.CaType
+import org.cangnova.cangjie.analysis.low.level.api.cfir.providers.CfirCallableSignature
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirMemberDeclaration
 import org.cangnova.cangjie.cfir.diagnostics.ConeSimpleDiagnostic
@@ -163,9 +168,15 @@ internal class CaCfirConstructorSymbol private constructor(
      * 创建构造器符号 pointer。
      */
     override fun createPointer(): CaSymbolPointer<CaConstructorSymbol> = withValidityAssertion {
-        psiBasedSymbolPointerOfTypeIfSource<CaConstructorSymbol> { psi ->
+        if (backingPsi != null) psiBasedSymbolPointerOfTypeIfSource<CaConstructorSymbol> { psi ->
             (psi as? CjConstructor<*>)?.symbol
-        } ?: error("Constructor symbol cannot create a stable pointer")
+        }?.let { return@withValidityAssertion it }
+
+        val symbol = cfirSymbol
+        val ownerPointer = analysisSession.createOwnerPointer<CaClassSymbol>(this)
+        val origin = symbol.cfir.origin
+        if (isPrimary) CaCfirPrimaryConstructorSymbolPointer(ownerPointer, origin)
+        else CaCfirSecondaryConstructorSymbolPointer(ownerPointer, CfirCallableSignature.createSignature(symbol), origin, isStatic)
     }
 
     /**
