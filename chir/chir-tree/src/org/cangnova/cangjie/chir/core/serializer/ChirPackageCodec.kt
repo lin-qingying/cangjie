@@ -835,7 +835,7 @@ object ChirPackageCodec {
                     val base = (t as UnaryExpression).base ?: return@let
                     val ops = operands(base)
                     if (ops.isNotEmpty()) {
-                        val operation = operationOf(base.expressionId) ?: decodeUnaryExprKind(base.kind)
+                        val operation = operationOf(base.expressionId) ?: decodeUnaryExprKind(base.kind, ops[0].type)
                         out[base.expressionId] = ChirUnaryExpression(
                             exprSid(base.expressionId),
                             operation,
@@ -987,8 +987,14 @@ object ChirPackageCodec {
     /**
      * 将 FlatBuffers 一元表达式 kind 解码为 CHIR 操作名。
      */
-    private fun decodeUnaryExprKind(kind: UByte): String = when (kind) {
-        CHIRExprKind.NEG -> ChirUnaryOperator.INT_NEG.canonicalName
+    private fun decodeUnaryExprKind(kind: UByte, operandType: ChirTypeRef): String = when (kind) {
+        CHIRExprKind.NEG -> when ((operandType as? ChirResolvedTypeRef)?.type) {
+            ChirPrimitiveType.FLOAT16,
+            ChirPrimitiveType.FLOAT32,
+            ChirPrimitiveType.FLOAT64,
+            -> ChirUnaryOperator.FLOAT_NEG.canonicalName
+            else -> ChirUnaryOperator.INT_NEG.canonicalName
+        }
         CHIRExprKind.BITNOT -> ChirUnaryOperator.BIT_NOT.canonicalName
         CHIRExprKind.NOT -> ChirUnaryOperator.LOGICAL_NOT.canonicalName
         else -> throw ChirSerializationException("cannot decode unary expression kind $kind without operation metadata")
