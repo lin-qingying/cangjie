@@ -141,7 +141,7 @@ class CfirLogicalOperatorValuePublicationTest {
             assertTrue(exits.any { exit ->
                 exit.flow.getImplications(exit.flow.getExpressionCompletion(exit.fir).value).orEmpty().isNotEmpty()
             }, "原 is-type 条件必须产生结果蕴含，不能用空事实绕过值 admission")
-            assertTrue(graph.pendingSemanticTransfers.isEmpty())
+            assertFalse(graph.hasPendingSemanticTransfers)
         }
     }
 
