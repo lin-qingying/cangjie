@@ -25,6 +25,11 @@
 
 CJO 扩展余额继续从完整 575 项窗口里的逐 key 对照推进。普通 reader 同时需要保留 main 的原始类型符号和转换合同、原 SOURCE 规范图及各自拥有域。冷 Lambda 参数的 owning 入口、FullId 的严格导出身份、限定 snapshot、R41 实际 Core 定义产品和逐 use CURRENT 按各自已有入口继续推进。
 
+
+正式消费窗口 `12dc15d587bfb8699f24109448d646dc17f25344` 实跑 137 项，128 通过、9 失败、0 跳过，16m30s。声明继承生命周期 16/16，接收者生命周期 28/28，两阶段编译 84/93。原 PSI、LightTree、Common 和 CJO 的继承检查均保留真实需求与候选诊断。Raw 状态组因缺少 PSI 的 `cjmpParsingContext` 扩展导入没有执行，下一候选已补齐。原日志、环境、XML 和 main 同 key 对照归档 `resume-12dc15d58-consumers-evidence.tar.gz`，SHA-256 为 `1d650624e3af6396e20e741e533d2a49c7550cef4b4db2c7eef5bd3679a82a10`。
+
+9 个失败中有 6 个 Common/Specific extend 配对、未匹配重载或候选诊断用例，2 个 Common 非 const 保存槽用例，1 个普通泛型库对未引用私有成员的旧 CJO 期望。main 原始同 SDK XML 覆盖了最后一例并通过，另外 8 例不在该 main 窗口中。Common 静态调用初始化、tuple 的 Common 引用初值仍按原实施入口继续判定。SDK 1.1.0 原有私有样本的确只保留有界 extend，不写入未引用的私有 `f`。公开成员对照两次库构建均成功，界限未满足时消费成功，界限满足时消费报告一次歧义并保留两个候选位置 15:17 和 19:17。公开对照的样本、原日志和退出状态归档 `resume-native-exported-generic-extend-evidence.tar.gz`，SHA-256 为 `2079f5147f14e4b241411860db7574f604a14333561f5f4a20fd8db8078d57bf`。
+
 ## 2026-11-29 最新远端接续与受测窗口
 
 推送前发现远端已从 `d5274db43` 推进到 `9e6f5de65837f67a9a9645ce48e07bf7437185c1`，拒绝非快进覆盖。随后以合并提交 `e9435f07550793282cefd55f049a72c308cfd1ca` 保留本地 `8823042e5` 与该远端全部历史，4处冲突通过apply_patch处理；两侧交接记录都保留。接续候选 `04e1ef1fd3e84778429de4a057e610762c8415fc` 已快进推送，核实PR head和远端一致、仍为Draft。
