@@ -23,6 +23,7 @@ import org.cangnova.cangjie.cfir.expressions.CfirComparisonExpression
 import org.cangnova.cangjie.cfir.expressions.CfirSpawnExpression
 import org.cangnova.cangjie.cfir.expressions.CfirStatement
 import org.cangnova.cangjie.cfir.expressions.CfirSynchronizedExpression
+import org.cangnova.cangjie.cfir.expressions.CfirLetPatternExpression
 import org.cangnova.cangjie.cfir.expressions.CfirTypeOperator
 import org.cangnova.cangjie.cfir.expressions.CfirUnsafeExpression
 import org.cangnova.cangjie.cfir.expressions.CfirCatch
@@ -280,6 +281,10 @@ class CfirDataFlowAnalyzer(
 
     fun exitBooleanOperatorExpression(expression: CfirExpression) {
         if (hasActiveGraph) graphBuilder.exitBooleanOperatorExpression(expression).mergeBooleanLogicOperatorFlow()
+    }
+
+    fun exitLetPatternExpression(expression: CfirLetPatternExpression) {
+        if (hasActiveGraph) graphBuilder.exitLetPatternExpression(expression).mergeIncomingFlow()
     }
 
     fun exitTypeOperatorCall(expression: CfirTypeOperator) {
@@ -1287,7 +1292,7 @@ class CfirDataFlowAnalyzer(
     /** 只有实际表达式出口产生值；guard/loop决策和逐元素捕获不能重复计算原表达式。 */
     private fun CFGNode<*>.valueExpression(): CfirExpression? = when (this) {
         is LiteralExpressionNode, is QualifiedAccessNode, is FunctionCallExitNode,
-        is TypeOperatorCallNode, is ComparisonExpressionNode, is BooleanOperatorExitNode,
+        is TypeOperatorCallNode, is LetPatternExpressionExitNode, is ComparisonExpressionNode, is BooleanOperatorExitNode,
         is BinaryExpressionNode, is UnaryExpressionNode, is CallExpressionNode,
         is WrappedExpressionNode, is BlockExitNode, is IfExitNode, is MatchExitNode,
         is TryExpressionExitNode, is UnsafeExitNode, is SynchronizedExitNode,
@@ -1307,6 +1312,7 @@ class CfirDataFlowAnalyzer(
             return null
         }
         val operands = when (expression) {
+            is CfirLetPatternExpression -> listOf(expression.initializer)
             is CfirTypeOperator -> listOf(expression.argument)
             is CfirUnaryExpression -> listOf(expression.operand)
             is CfirBinaryExpression -> if (this is BooleanOperatorExitNode) emptyList() else listOf(expression.left, expression.right)
