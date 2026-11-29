@@ -187,6 +187,72 @@ class IntegerDivisionIntegrationTest {
         }
     }
 
+
+    // Official compiler 02b59bc7, LogicalOpImpl.cpp: NOTEQUAL uses FCmpUNE.
+    @ParameterizedTest(name = "{0} {2}")
+    @MethodSource("floatingComparisonCases")
+    fun `floating comparisons match the official LLVM predicates`(
+        primitive: ChirPrimitiveType,
+        type: String,
+        operator: String,
+        predicate: String,
+    ) {
+        val ir = generateArithmetic(primitive, operator, ChirPrimitiveType.BOOL)
+        assertTrue(ir.contains("%expr_result = fcmp $predicate $type %left, %right"), ir)
+    }
+
+    @ParameterizedTest(name = "LLVM {0} {2}")
+    @MethodSource("floatingComparisonCases")
+    fun `LLVM floating equality and inequality handle NaN before and after optimization`(
+        primitive: ChirPrimitiveType,
+        type: String,
+        operator: String,
+        predicate: String,
+    ) {
+        val llvmDir = System.getenv("LLVM_DIR").orEmpty()
+        assumeTrue(llvmDir.isNotBlank(), "set LLVM_DIR to run LLVM execution regressions")
+        val opt = Path.of(llvmDir, "bin", "opt")
+        val lli = Path.of(llvmDir, "bin", "lli")
+        assertTrue(Files.isExecutable(opt) && Files.isExecutable(lli), "LLVM_DIR must contain opt and lli")
+        val directory = Files.createTempDirectory("cangjie-floating-comparison-")
+        val source = directory.resolve("input.ll")
+        val optimized = directory.resolve("optimized.ll")
+        val unequal = predicate == "une"
+        val ir = generateArithmetic(primitive, operator, ChirPrimitiveType.BOOL)
+        try {
+            Files.writeString(source, ir + "\n" + """
+                define i32 @main() {
+                entry:
+                  %nan_left = call i1 @arithmetic($type 0x7FF8000000000000, $type 1.0)
+                  %nan_right = call i1 @arithmetic($type 1.0, $type 0x7FF8000000000000)
+                  %nan_both = call i1 @arithmetic($type 0x7FF8000000000000, $type 0x7FF8000000000000)
+                  %equal = call i1 @arithmetic($type 1.0, $type 1.0)
+                  %different = call i1 @arithmetic($type 1.0, $type 2.0)
+                  %left_ok = icmp eq i1 %nan_left, $unequal
+                  %right_ok = icmp eq i1 %nan_right, $unequal
+                  %both_ok = icmp eq i1 %nan_both, $unequal
+                  %equal_ok = icmp eq i1 %equal, ${!unequal}
+                  %different_ok = icmp eq i1 %different, $unequal
+                  %one_nan_ok = and i1 %left_ok, %right_ok
+                  %all_nan_ok = and i1 %one_nan_ok, %both_ok
+                  %finite_ok = and i1 %equal_ok, %different_ok
+                  %correct = and i1 %all_nan_ok, %finite_ok
+                  %status = select i1 %correct, i32 0, i32 1
+                  ret i32 %status
+                }
+            """.trimIndent())
+            runTool(opt, "-passes=verify", "-disable-output", source.toString())
+            runTool(opt, "-passes=default<O2>", "-S", source.toString(), "-o", optimized.toString())
+            listOf(source, optimized).forEach { input ->
+                runTool(lli, input.toString(), detail = "$primitive $operator ($predicate, ${input.fileName})\n$ir")
+            }
+        } finally {
+            Files.deleteIfExists(source)
+            Files.deleteIfExists(optimized)
+            Files.deleteIfExists(directory)
+        }
+    }
+
     private fun runTool(tool: Path, vararg arguments: String, detail: String = "") {
         val process = ProcessBuilder(listOf(tool.toString()) + arguments).redirectErrorStream(true).start()
         val output = process.inputStream.bufferedReader().readText()
@@ -270,6 +336,15 @@ class IntegerDivisionIntegrationTest {
             Triple(">", true, false),
             Triple(">=", true, true),
         )
+
+
+        @JvmStatic
+        fun floatingComparisonCases(): List<Arguments> =
+            listOf(ChirPrimitiveType.FLOAT32 to "float", ChirPrimitiveType.FLOAT64 to "double").flatMap { (primitive, type) ->
+                listOf("!=" to "une", "ne" to "une", "fne" to "une", "==" to "oeq").map { (operator, predicate) ->
+                    Arguments.of(primitive, type, operator, predicate)
+                }
+            }
 
         @JvmStatic
         fun relationalCases(): List<Arguments> {
