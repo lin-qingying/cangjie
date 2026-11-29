@@ -61,10 +61,12 @@ class CGModule(
         lines += emitRuntimeDeclarations()
         lines += emitRuntimeEntryMappings()
 
-        val functions = (packageFunctionsToLower() + module.declarations.filterIsInstance<ChirFunctionDeclaration>())
+        val functionDeclarations = (packageFunctionsToLower() + module.declarations.filterIsInstance<ChirFunctionDeclaration>())
             .distinctBy { it.semanticId }
-            .map { CGFunction(it, context, dispatcher).lower() }
-            .toList()
+        val localFunctionSymbols = functionDeclarations.associate { function ->
+            function.semanticId to sanitizeIdentifier(function.name, "fn")
+        }
+        val functions = functionDeclarations.map { CGFunction(it, context, dispatcher, localFunctionSymbols).lower() }
         lines += functions.flatMap { it.ir.lines() }
 
         val moduleIr = lines.filter { it.isNotBlank() }.joinToString(System.lineSeparator())
