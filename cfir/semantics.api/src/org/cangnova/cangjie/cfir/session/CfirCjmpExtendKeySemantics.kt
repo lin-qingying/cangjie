@@ -1,6 +1,12 @@
 package org.cangnova.cangjie.cfir.session
 
 import org.cangnova.cangjie.cfir.symbols.constructType
+import org.cangnova.cangjie.cfir.common.moduleData
+import org.cangnova.cangjie.cfir.resolve.toSymbol
+import org.cangnova.cangjie.cfir.resolve.providers.dependenciesSymbolProvider
+import org.cangnova.cangjie.type.TypeCheckerState
+import org.cangnova.cangjie.type.AbstractTypeRefiner
+import org.cangnova.cangjie.type.model.TypeConstructorMarker
 
 import org.cangnova.cangjie.cfir.resolve.substitution.substitutorByMap
 
@@ -24,8 +30,13 @@ fun CfirCjmpExtendKey.sameKeyAs(other: CfirCjmpExtendKey, session: CfirSession):
     if (typeParameters.size != other.typeParameters.size) return false
     val mapping = other.typeParameters.zip(typeParameters).associate { (common, specific) -> common.cfir to specific.cfir }
     val substitutor = substitutorByMap((mapping).entries.associate { (origin, target) -> origin.symbol to target.symbol.constructType() }, session)
+    val comparisonContext = if (session.kind == CfirSession.Kind.Source && session.isCjmpSpecificCompilationEnabled()) {
+        CfirCjmpExtendTypeContext(session, session.typeContext)
+    } else {
+        session.typeContext
+    }
     fun equal(first: ConeCangJieType, second: ConeCangJieType): Boolean =
-        AbstractTypeChecker.equalTypes(session.typeContext, first, substitutor.substituteOrSelf(second))
+        AbstractTypeChecker.equalTypes(comparisonContext, first, substitutor.substituteOrSelf(second))
     fun sameSet(first: List<ConeCangJieType>, second: List<ConeCangJieType>): Boolean {
         if (first.size != second.size) return false
         val unmatched = second.toMutableList()
@@ -38,4 +49,43 @@ fun CfirCjmpExtendKey.sameKeyAs(other: CfirCjmpExtendKey, session: CfirSession):
     }
     return equal(target, other.target) && sameSet(interfaces, other.interfaces) &&
             bounds.indices.all { sameSet(bounds[it], other.bounds[it]) }
+}
+
+/** Extend 的名义键通过实际化声明关系比较，原固定符号和类型仍属于各自声明。 */
+private class CfirCjmpExtendTypeContext(
+    override val session: CfirSession,
+    private val original: ConeTypeContext,
+) : ConeTypeContext by original {
+    override fun newTypeCheckerState(
+        errorTypesEqualToAnything: Boolean,
+        stubTypesEqualToAnything: Boolean,
+    ): TypeCheckerState = TypeCheckerState(
+        isErrorTypeEqualsToAnything = errorTypesEqualToAnything,
+        isStubTypeEqualsToAnything = stubTypesEqualToAnything,
+        allowedTypeVariable = false,
+        typeSystemContext = this,
+        cangjieTypePreparator = ConeTypePreparator(session),
+        cangjieTypeRefiner = AbstractTypeRefiner.Default,
+    )
+
+    override fun areEqualTypeConstructors(c1: TypeConstructorMarker, c2: TypeConstructorMarker): Boolean {
+        if (original.areEqualTypeConstructors(c1, c2)) return true
+        val first = c1 as? ConeClassLikeLookupTag ?: return false
+        val second = c2 as? ConeClassLikeLookupTag ?: return false
+        if (first.classId != second.classId) return false
+        val firstSymbol = first.toSymbol(session) ?: return false
+        val secondSymbol = second.toSymbol(session) ?: return false
+        if (firstSymbol === secondSymbol) return true
+        val (specific, common) = if (firstSymbol.cfir.status.isSpecific) {
+            firstSymbol.cfir to secondSymbol.cfir
+        } else {
+            secondSymbol.cfir to firstSymbol.cfir
+        }
+        if (!specific.status.isSpecific || specific.moduleData !== session.moduleData ||
+            !common.status.isCommon || common.moduleData !in session.moduleData.allRefinementDependencies ||
+            session.dependenciesSymbolProvider.getClassLikeSymbolsByClassId(common.symbol.classId).none { it === common.symbol }
+        ) return false
+        val relation = session.cjmpFamilyAggregate.structureFor(specific).classifierRelationFor(common.symbol, session)
+        return relation?.specific === specific.symbol
+    }
 }
