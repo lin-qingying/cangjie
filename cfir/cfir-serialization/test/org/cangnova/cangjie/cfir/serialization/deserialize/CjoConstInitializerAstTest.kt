@@ -28,6 +28,7 @@ import org.cangnova.cangjie.cfir.types.*
 import org.cangnova.cangjie.name.*
 import org.cangnova.cangjie.platform.CangJiePlatforms
 import org.junit.jupiter.api.Test
+import java.nio.ByteBuffer
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Base64
@@ -195,12 +196,14 @@ class CjoConstInitializerAstTest {
     }
 
     @Test
-    fun malformedWireRetainsFailureInsteadOfDroppingTheInitializer() = fixture { f ->
+    fun malformedWireRetainsFailureInsteadOfDroppingTheInitializer() = fixture(editWire = { pkg ->
+        val index = CjoPackageHeader.fromPackage(pkg).topLevelCallableNameToIndices.getValue("built").single()
+        val wire = pkg.allDecls(index)!!.info(VarInfo()) as VarInfo
+        val call = pkg.allExprs(wire.initializer.toInt() - 1)!!
+        assertTrue(call.mutateInfoType(PackageFormat.ExprInfo.LitConstInfo))
+    }) { f ->
         val context = f.context("wire.constexpr")
         val index = context.header.topLevelCallableNameToIndices.getValue("built").single()
-        val wire = context.pkg.allDecls(index)!!.info(VarInfo()) as VarInfo
-        val call = context.pkg.allExprs(wire.initializer.toInt() - 1)!!
-        assertTrue(call.mutateInfoType(PackageFormat.ExprInfo.LitConstInfo))
         val reader = context.createDeclDeserializer()
         val firstFailure = assertFailsWith<IllegalStateException> { reader.deserializeDecl(index) }
         val failed = assertIs<CjoDeclarationCacheEntry.Failed>(context.declarationEntries[index])
@@ -252,12 +255,14 @@ class CjoConstInitializerAstTest {
     }
 
     @Test
-    fun signatureOnlyColdLambdaParameterNeverReadsMalformedBody() = fixture { f ->
+    fun signatureOnlyColdLambdaParameterNeverReadsMalformedBody() = fixture(editWire = { pkg ->
+        val info = pkg.allExprs(lambdaIndex(pkg))!!.info(PackageFormat.LambdaInfo()) as PackageFormat.LambdaInfo
+        assertTrue(info.funcBody.mutateBody(UInt.MAX_VALUE))
+    }) { f ->
         val context = f.context("wire.constexpr").withMode(CjoDeserializationMode.SIGNATURE_ONLY)
         val expressionIndex = lambdaIndex(context)
         val info = context.pkg.allExprs(expressionIndex)!!.info(PackageFormat.LambdaInfo()) as PackageFormat.LambdaInfo
         val parameterIndex = info.funcBody.paramLists(0)!!.params(0).toInt() - 1
-        assertTrue(info.funcBody.mutateBody(UInt.MAX_VALUE))
         val reader = context.createDeclDeserializer()
         val parameter = assertIs<CfirValueParameter>(reader.deserializeSymbol(parameterIndex)!!.cfir)
         val function = assertIs<CfirAnonymousFunction>(parameter.containingDeclarationSymbol.cfir)
@@ -272,14 +277,17 @@ class CjoConstInitializerAstTest {
     }
 
     @Test
-    fun cyclicLambdaBodyFailsWithoutPublishingParameterOrFunction() = fixture { f ->
+    fun cyclicLambdaBodyFailsWithoutPublishingParameterOrFunction() = fixture(editWire = { pkg ->
+        val expressionIndex = lambdaIndex(pkg)
+        val info = pkg.allExprs(expressionIndex)!!.info(PackageFormat.LambdaInfo()) as PackageFormat.LambdaInfo
+        val body = pkg.allExprs(info.funcBody.body.toInt() - 1)!!
+        assertEquals(ExprKind.Block, body.kind)
+        assertTrue(body.mutateOperands(0, (expressionIndex + 1).toUInt()))
+    }) { f ->
         val context = f.context("wire.constexpr")
         val expressionIndex = lambdaIndex(context)
         val info = context.pkg.allExprs(expressionIndex)!!.info(PackageFormat.LambdaInfo()) as PackageFormat.LambdaInfo
         val parameterIndex = info.funcBody.paramLists(0)!!.params(0).toInt() - 1
-        val body = context.pkg.allExprs(info.funcBody.body.toInt() - 1)!!
-        assertEquals(ExprKind.Block, body.kind)
-        assertTrue(body.mutateOperands(0, (expressionIndex + 1).toUInt()))
         val reader = context.createDeclDeserializer()
         assertFailsWith<IllegalStateException> { reader.deserializeSymbol(parameterIndex) }
         val failed = assertIs<CjoDeclarationCacheEntry.Failed>(context.declarationEntries[parameterIndex])
@@ -316,18 +324,22 @@ class CjoConstInitializerAstTest {
         assertEquals("0", argument.value)
     }
 
-    private fun lambdaIndex(context: CfirDeserializationContext): Int =
-        (0 until context.pkg.allExprsLength).single { context.pkg.allExprs(it)!!.kind == ExprKind.LambdaExpr }
+    private fun lambdaIndex(context: CfirDeserializationContext): Int = lambdaIndex(context.pkg)
+
+    private fun lambdaIndex(pkg: PackageFormat.Package): Int =
+        (0 until pkg.allExprsLength).single { pkg.allExprs(it)!!.kind == ExprKind.LambdaExpr }
 
     @Test
-    fun unaryPlusUsesItsUnaryOperatorIdentity() = fixture { f ->
-        val context = f.context("wire.constexpr")
-        val index = context.header.topLevelCallableNameToIndices.getValue("opposite").single()
-        val variable = context.pkg.allDecls(index)!!.info(VarInfo()) as VarInfo
-        val expression = context.pkg.allExprs(variable.initializer.toInt() - 1)!!
+    fun unaryPlusUsesItsUnaryOperatorIdentity() = fixture(editWire = { pkg ->
+        val index = CjoPackageHeader.fromPackage(pkg).topLevelCallableNameToIndices.getValue("opposite").single()
+        val variable = pkg.allDecls(index)!!.info(VarInfo()) as VarInfo
+        val expression = pkg.allExprs(variable.initializer.toInt() - 1)!!
         assertEquals(ExprKind.UnaryExpr, expression.kind)
         val operator = expression.info(PackageFormat.UnaryInfo()) as PackageFormat.UnaryInfo
         assertTrue(operator.mutateOp(PackageFormat.OperatorKind.Add))
+    }) { f ->
+        val context = f.context("wire.constexpr")
+        val index = context.header.topLevelCallableNameToIndices.getValue("opposite").single()
         val root = assertIs<CfirPatternVariable>(context.createDeclDeserializer().deserializeDecl(index))
         val unary = assertIs<CfirFunctionCall>(root.initializer)
         assertEquals(OperatorNameConventions.UNARY_PLUS, assertIs<CfirNamedReference>(unary.calleeReference).name)
@@ -584,12 +596,17 @@ class CjoConstInitializerAstTest {
         assertNotSame(full.importedContext("std.core"), signature.importedContext("std.core"))
     }
 
-    private fun fixture(action: (Fixture) -> Unit) {
+    private fun fixture(
+        editWire: ((PackageFormat.Package) -> Unit)? = null,
+        action: (Fixture) -> Unit,
+    ) {
         val directory = Files.createTempDirectory("cjo-constexpr-ast-")
         try {
             val encoded = javaClass.classLoader.getResourceAsStream("cjo-wire/wire.constexpr.cjo.b64")!!
                 .use { it.reader(Charsets.UTF_8).readText().trim() }
-            Files.write(directory.resolve("wire.constexpr.cjo"), Base64.getDecoder().decode(encoded.filterNot(Char::isWhitespace)))
+            val bytes = Base64.getDecoder().decode(encoded.filterNot(Char::isWhitespace))
+            editWire?.invoke(PackageFormat.Package.getRootAsPackage(ByteBuffer.wrap(bytes)))
+            Files.write(directory.resolve("wire.constexpr.cjo"), bytes)
             action(Fixture(directory))
         } finally { directory.toFile().deleteRecursively() }
     }

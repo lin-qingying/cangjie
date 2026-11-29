@@ -27,9 +27,9 @@ class CjoManager(
         bytes: ByteArray,
         override val sourcePath: Path,
     ) : CjoLoadedPackage {
-        /** 来源字节独立于供 FlatBuffer 读取的同代声明池。 */
+        /** 包头和解码器共享同一份由快照持有的不可变来源字节。 */
         private val sourceBytes = bytes.copyOf()
-        private val buffer: ByteBuffer = ByteBuffer.wrap(sourceBytes.copyOf())
+        private val buffer: ByteBuffer = ByteBuffer.wrap(sourceBytes).asReadOnlyBuffer()
         fun hasContent(bytes: ByteArray): Boolean = sourceBytes.contentEquals(bytes)
         override val header: CjoPackageHeader = CjoPackageHeader.fromPackage(Package.getRootAsPackage(buffer.duplicate()))
         override val pkg: Package get() = Package.getRootAsPackage(buffer.duplicate())

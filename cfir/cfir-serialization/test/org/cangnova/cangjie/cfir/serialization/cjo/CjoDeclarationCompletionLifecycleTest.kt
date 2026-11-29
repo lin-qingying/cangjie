@@ -322,8 +322,10 @@ class CjoDeclarationCompletionLifecycleTest {
     /** 真实 default 槽损坏在后置读取时失败；换 reader 重试和修复后成功均不能改写旧缓存/字段。 */
     @Test
     fun failingDefaultCompletionAndRetryPreservePreviouslyCompletedCacheAndFields(@TempDir root: Path) {
-        val fixture = fixture(root, Message.DEFAULT_STRING)
+        val fixture = fixture(root, Message.DEFAULT_STRING, editableWire = true)
         val context = fixture.context
+        assertSame(context.pkg, context.snapshotIdentity)
+        assertNull(context.sourcePath)
         assertSame(context.pkg, context.sourceHeaderRegistry.ownerPackage)
         CfirTypeDeserializer(context).deserializeType(6) // 先完成 String 的 metadata，Tag 尚未请求。
         context.createDeclDeserializer().deserializeVariableInitializer(LENGTH)
@@ -1221,7 +1223,7 @@ class CjoDeclarationCompletionLifecycleTest {
         var beforeMarkerHeader: (() -> Unit)? = null
     }
 
-    private fun fixture(root: Path, message: Message): Fixture {
+    private fun fixture(root: Path, message: Message, editableWire: Boolean = false): Fixture {
         val marker = CjoPackageMetadata("lifecycle.marker", "lifecycle-marker",
             schemaProfile = CjoSchemaProfile.OFFICIAL_CJMP, allFiles = listOf("marker.cj"),
             declarations = listOf(CjoPackageDeclaration("Marker", DeclKind.InterfaceDecl, type = 1u,
@@ -1230,7 +1232,8 @@ class CjoDeclarationCompletionLifecycleTest {
         val coreRoot = Files.createDirectories(root.resolve("core"))
         val markerRoot = Files.createDirectories(root.resolve("marker"))
         CjoPackageWriter.write(markerRoot.resolve("lifecycle.marker.cjo"), marker)
-        CjoPackageWriter.write(coreRoot.resolve("std.core.cjo"), seed(message))
+        val core = seed(message)
+        if (!editableWire) CjoPackageWriter.write(coreRoot.resolve("std.core.cjo"), core)
         val materialization = CjoDeclarationMaterialization()
         val policy = CjoFormatVersionPolicy.Compilation(LanguageVersionSettingsImpl.DEFAULT)
         val markerManager = CjoManager(
@@ -1261,7 +1264,13 @@ class CjoDeclarationCompletionLifecycleTest {
             },
         )
         module.session.register(CfirSymbolProvider::class, provider)
-        val context = assertNotNull(provider.getOwnPackageContext("std.core", CjoDeserializationMode.FULL))
+        val context = if (editableWire) {
+            // The rollback test edits one already-warmed memory owner. Imported Marker still uses its actual snapshot.
+            val pkg = Package.getRootAsPackage(java.nio.ByteBuffer.wrap(CjoPackageWriter.toByteArray(core)))
+            CfirDeserializationContext(pkg, CjoPackageHeader.fromPackage(pkg), module, manager, provider).canonical()
+        } else {
+            assertNotNull(provider.getOwnPackageContext("std.core", CjoDeserializationMode.FULL))
+        }
         fixture = Fixture(context, provider, markerProvider)
         return fixture
     }

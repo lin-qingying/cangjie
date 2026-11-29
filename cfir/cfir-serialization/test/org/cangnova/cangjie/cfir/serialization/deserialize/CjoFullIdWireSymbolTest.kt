@@ -44,6 +44,7 @@ import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.platform.CangJiePlatforms
 import org.junit.jupiter.api.Test
+import java.nio.ByteBuffer
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Base64
@@ -71,11 +72,12 @@ class CjoFullIdWireSymbolTest {
     }
 
     @Test
-    fun currentDisplayTextDoesNotSelectTheTarget() = fixture { f ->
-        val context = f.context("wire.current")
-        val info = context.pkg.allExprs(1)!!.info(ReferenceInfo()) as ReferenceInfo
+    fun currentDisplayTextDoesNotSelectTheTarget() = fixture(editWire = mapOf("wire.current" to { pkg ->
+        val info = pkg.allExprs(1)!!.info(ReferenceInfo()) as ReferenceInfo
         val spelling = info.referenceAsByteBuffer
         "other".toByteArray(Charsets.UTF_8).forEachIndexed { i, b -> spelling.put(spelling.position() + i, b) }
+    })) { f ->
+        val context = f.context("wire.current")
         val root = assertIs<CfirPatternVariable>(context.createDeclDeserializer().deserializeDecl(1))
         val reference = assertIs<CfirResolvedNamedReference>(assertIs<CfirNamedAccessExpression>(root.initializer).calleeReference)
         assertEquals("other", reference.name.asString())
@@ -128,10 +130,11 @@ class CjoFullIdWireSymbolTest {
     }
 
     @Test
-    fun enumDisplayCanNameOneMemberWhileFullIdTargetsAnother() = fixture { f ->
-        val context = f.context("wire.current")
-        val info = context.pkg.allExprs(2)!!.info(ReferenceInfo()) as ReferenceInfo
+    fun enumDisplayCanNameOneMemberWhileFullIdTargetsAnother() = fixture(editWire = mapOf("wire.current" to { pkg ->
+        val info = pkg.allExprs(2)!!.info(ReferenceInfo()) as ReferenceInfo
         assertTrue(info.target!!.mutateIndex(6u))
+    })) { f ->
+        val context = f.context("wire.current")
         val reader = context.createDeclDeserializer()
         val root = assertIs<CfirPatternVariable>(reader.deserializeDecl(2))
         val reference = assertIs<CfirResolvedNamedReference>(assertIs<CfirNamedAccessExpression>(root.initializer).calleeReference)
@@ -223,10 +226,11 @@ class CjoFullIdWireSymbolTest {
     }
 
     @Test
-    fun invalidFullIdRetainsFailureAndDoesNotPoisonTheSignatureView() = fixture { f ->
-        val context = f.context("wire.current")
-        val info = context.pkg.allExprs(1)!!.info(ReferenceInfo()) as ReferenceInfo
+    fun invalidFullIdRetainsFailureAndDoesNotPoisonTheSignatureView() = fixture(editWire = mapOf("wire.current" to { pkg ->
+        val info = pkg.allExprs(1)!!.info(ReferenceInfo()) as ReferenceInfo
         assertTrue(info.target!!.mutateIndex(999u))
+    })) { f ->
+        val context = f.context("wire.current")
         val reader = context.createDeclDeserializer()
         assertFailsWith<IllegalStateException> { reader.deserializeDecl(1) }
         val failed = assertIs<CjoDeclarationCacheEntry.Failed>(context.declarationEntries[1])
@@ -373,10 +377,11 @@ class CjoFullIdWireSymbolTest {
     }
 
     @Test
-    fun genericTargetsRejectWrongFamiliesAndIdentifierAliases() = fixture { f ->
-        val context = f.context("wire.generic")
-        val info = context.pkg.allTypes(3)!!.info(GenericTyInfo()) as GenericTyInfo
+    fun genericTargetsRejectWrongFamiliesAndIdentifierAliases() = fixture(editWire = mapOf("wire.generic" to { pkg ->
+        val info = pkg.allTypes(3)!!.info(GenericTyInfo()) as GenericTyInfo
         assertTrue(info.declPtr!!.mutateIndex(3u)) // Box，不是 GenericParamDecl。
+    })) { f ->
+        val context = f.context("wire.generic")
         val type = assertIs<ConeErrorType>(context.createTypeDeserializer().deserializeType(3))
         assertTrue(type.diagnostic.reason.contains("not a GenericParamDecl"))
         assertTrue(context.declarationEntries.isEmpty())
@@ -736,12 +741,16 @@ class CjoFullIdWireSymbolTest {
             packageContextProvider = packageProvider).canonical()
     }
 
-    private fun fixture(action: (Fixture) -> Unit) {
+    private fun fixture(
+        editWire: Map<String, (PackageFormat.Package) -> Unit> = emptyMap(),
+        action: (Fixture) -> Unit,
+    ) {
         val directory = Files.createTempDirectory("cjo-fullid-wire-")
         try {
             for (packageName in listOf("wire.current", "wire.imported", "wire.reentry", "wire.generic")) {
                 val bytes = javaClass.classLoader.getResourceAsStream("cjo-wire/$packageName.cjo.b64")!!
                     .use { Base64.getDecoder().decode(it.reader(Charsets.UTF_8).readText().trim()) }
+                editWire[packageName]?.invoke(PackageFormat.Package.getRootAsPackage(ByteBuffer.wrap(bytes)))
                 Files.write(directory.resolve("$packageName.cjo"), bytes)
             }
             action(Fixture(directory))
