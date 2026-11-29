@@ -8,6 +8,8 @@ import org.cangnova.cangjie.name.FqName
 import java.nio.ByteBuffer
 import java.nio.file.Paths
 import java.nio.file.Path
+import java.util.Collections
+import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -29,10 +31,18 @@ class CjoManager(
     ) : CjoLoadedPackage {
         /** 来源字节独立于供 FlatBuffer 读取的同代声明池。 */
         private val sourceBytes = bytes.copyOf()
-        private val buffer: ByteBuffer = ByteBuffer.wrap(sourceBytes.copyOf())
+        private val buffer: ByteBuffer = ByteBuffer.wrap(sourceBytes.copyOf()).asReadOnlyBuffer()
+        /** 记录本快照实际发行的根及其独立游标；同字节重建的包装器没有来源资格。 */
+        private val issuedPools = Collections.synchronizedMap(WeakHashMap<Package, ByteBuffer>())
         fun hasContent(bytes: ByteArray): Boolean = sourceBytes.contentEquals(bytes)
         override val header: CjoPackageHeader = CjoPackageHeader.fromPackage(Package.getRootAsPackage(buffer.duplicate()))
-        override val pkg: Package get() = Package.getRootAsPackage(buffer.duplicate())
+        override val pkg: Package get() = Package.getRootAsPackage(buffer.duplicate()).also {
+            issuedPools[it] = it.byteBuffer
+        }
+
+        fun ownsPool(pkg: Package): Boolean = issuedPools[pkg]?.let {
+            it === pkg.byteBuffer && it.isReadOnly
+        } == true
     }
 
     val deserializedSymbolLookups: CjoDeserializedSymbolLookupHolder = CjoDeserializedSymbolLookupHolder(this)
@@ -43,6 +53,12 @@ class CjoManager(
 
     internal fun loadedSnapshotIdentity(header: CjoPackageHeader, path: Path?): CjoLoadedPackage? =
         path?.let(::loadedPackageSnapshot)?.takeIf { it.header === header }
+
+    /** 仅核已发布的同次读取及其实际发行池；不重新读取或按字节/名称匹配来源。 */
+    internal fun ownsPool(snapshot: CjoLoadedPackage, pkg: Package): Boolean {
+        val published = snapshotsByPath[snapshot.sourcePath.toAbsolutePath().normalize()]
+        return published != null && published === snapshot && published.ownsPool(pkg)
+    }
 
     /** 实际文件读取与按包名读取共用已发布的来源身份，并检查请求字节。 */
     @Synchronized

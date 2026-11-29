@@ -20,6 +20,7 @@ import org.cangnova.cangjie.cfir.expressions.builder.buildTypeOperator
 import org.cangnova.cangjie.cfir.references.builder.buildResolvedNamedReference
 import org.cangnova.cangjie.cfir.resolve.ResolutionMode
 import org.cangnova.cangjie.cfir.resolve.calls.CallResolutionTestFixtures
+import org.cangnova.cangjie.cfir.resolve.services.CfirImportBindingStore
 import org.cangnova.cangjie.cfir.session.CfirBuiltinTypes
 import org.cangnova.cangjie.cfir.resolve.dfa.CfirControlFlowGraphReferenceImpl
 import org.cangnova.cangjie.cfir.resolve.dfa.cfg.BooleanOperatorExitNode
@@ -52,6 +53,8 @@ class CfirLogicalOperatorValuePublicationTest {
                 it.register(CfirBuiltinTypes::class, CfirBuiltinTypes())
                 it.register(CfirExceptionHandler::class, CfirCliExceptionHandler)
             }
+            val importBindings = CfirImportBindingStore()
+            session.register(CfirImportBindingStore::class, importBindings)
             val symbol = CfirNamedFunctionSymbol(CallableId(FqName.ROOT, Name.identifier("logicalValueOwner")))
             val parameters = listOf("x", "y", "z").map { name ->
                 CallResolutionTestFixtures.buildValueParameter(session, name, ConeAnyType,
@@ -101,6 +104,8 @@ class CfirLogicalOperatorValuePublicationTest {
                 packageDirective = buildPackageDirective { packageFqName = FqName.ROOT; isMacroPackage = false }
                 declarations += owner
             }
+            assertTrue(file.imports.isEmpty())
+            importBindings.record(file, emptyList())
             assertNull(inner.coneTypeOrNull)
             assertNull(outer.coneTypeOrNull)
             predicates.forEach { assertNull(it.coneTypeOrNull) }

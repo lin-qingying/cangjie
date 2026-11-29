@@ -2,6 +2,7 @@ package org.cangnova.cangjie.cfir.serialization.cjo
 
 import org.junit.jupiter.api.io.TempDir
 import java.nio.ReadOnlyBufferException
+import PackageFormat.Package
 import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -67,6 +68,51 @@ class CjoExportSourceSnapshotsTest {
         }
         assertEquals(PACKAGE, snapshot.pkg.fullPkgName)
         assertEquals("first", snapshot.pkg.moduleName)
+    }
+
+    @Test
+    fun `read views retain their publisher without sharing cursor or accepting rebuilt pools`() {
+        write(tempDir.resolve("views.cjo"), "first")
+        val manager = manager()
+        val snapshot = assertNotNull(manager.loadPackageSnapshot(PACKAGE))
+        val first = snapshot.pkg
+        val second = snapshot.pkg
+        assertNotSame(first, second)
+        assertNotSame(first.byteBuffer, second.byteBuffer)
+        kotlin.test.assertTrue(manager.ownsPool(snapshot, first))
+        kotlin.test.assertTrue(manager.ownsPool(snapshot, second))
+        first.byteBuffer.position(first.byteBuffer.limit())
+        assertEquals(PACKAGE, second.fullPkgName)
+        assertEquals(PACKAGE, snapshot.pkg.fullPkgName)
+        assertFailsWith<ReadOnlyBufferException> { second.byteBuffer.put(0, 0.toByte()) }
+        val rebuilt = Package.getRootAsPackage(second.byteBuffer.duplicate())
+        kotlin.test.assertFalse(manager.ownsPool(snapshot, rebuilt))
+        // 已发行的 wrapper 也不能通过重定位取得别的 view 的来源资格。
+        first.__assign(second.byteBuffer.getInt(0), second.byteBuffer)
+        kotlin.test.assertFalse(manager.ownsPool(snapshot, first))
+        kotlin.test.assertTrue(manager.ownsPool(snapshot, second))
+    }
+
+    @Test
+    fun `equal bytes and paths never transfer a published pool to another read`() {
+        write(tempDir.resolve("separate.cjo"), "first")
+        val firstManager = manager()
+        val secondManager = manager()
+        val first = assertNotNull(firstManager.loadPackageSnapshot(PACKAGE))
+        val second = assertNotNull(secondManager.loadPackageSnapshot(PACKAGE))
+        val firstPool = first.pkg
+        val secondPool = second.pkg
+        assertEquals(first.sourcePath, second.sourcePath)
+        assertNotSame(first.header, second.header)
+        assertEquals(first.header.fullPkgName, second.header.fullPkgName)
+        assertEquals(first.header.moduleName, second.header.moduleName)
+        kotlin.test.assertTrue(firstManager.ownsPool(first, firstPool))
+        kotlin.test.assertTrue(secondManager.ownsPool(second, secondPool))
+        kotlin.test.assertFalse(firstManager.ownsPool(second, secondPool))
+        kotlin.test.assertFalse(firstManager.ownsPool(first, secondPool))
+        kotlin.test.assertFalse(secondManager.ownsPool(second, firstPool))
+        assertEquals(PACKAGE, firstPool.fullPkgName)
+        assertEquals(PACKAGE, secondPool.fullPkgName)
     }
 
     @Test

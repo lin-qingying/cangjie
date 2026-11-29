@@ -104,6 +104,10 @@ class CjoDeserializationBinding(
         return if (own != null) own else dependency
     }
 
+    /** 同一原装配的两个来源管理器只认可各自已发布、实际发行的只读池。 */
+    internal fun ownsPublishedPool(snapshot: CjoLoadedPackage, pkg: PackageFormat.Package): Boolean =
+        ownManager.ownsPool(snapshot, pkg) || dependencyManager.ownsPool(snapshot, pkg)
+
     /**
      * 旧 constructor 可传同一正式 provider 的 router 入口，它是本 binding 的明确转发。
      * 任意外部 router 必须在初始 producer 中装配；不能由先到 context 覆盖原服务。
