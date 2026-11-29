@@ -5401,6 +5401,6 @@ private fun assertNativeInt64Constant(pkg: Package, info: VarInfo, expected: Lon
     assertTrue(initializer.type in 1u..pkg.allTypesLength.toUInt())
     assertEquals(PackageFormat.TypeKind.Int64, checkNotNull(pkg.allTypes(initializer.type.toInt() - 1)).kind)
     val literal = assertInstanceOf(LitConstInfo::class.java, initializer.info(LitConstInfo()))
-    assertEquals(PackageFormat.LitConstKind.Integer, literal.kind)
+    assertEquals(PackageFormat.LitConstKind.Integer, literal.constKind)
     assertEquals(expected.toString(), literal.strValue)
 }
