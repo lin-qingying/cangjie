@@ -192,6 +192,7 @@ jobs:
             --tests '*CjoFullId*Test' \
             --tests '*CjoDefinitionSnapshotTest' \
             --tests '*CjoSourceContentRequestTest' \
+            --tests '*CjoExportSourceSnapshotsTest' \
             --tests '*CfirInitializationDependencySerializationTest' \
             :cfir:resolve:test \
             --tests '*CfirLogicalOperatorValuePublicationTest' \

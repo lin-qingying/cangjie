@@ -1,5 +1,23 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## 2026-11-29 本轮最终验证（进行中）
+
+从原远端 `c5facd2b4` 快进发布至 `d5274db431f724532ccfe17da652a74a467a7655`，已核远端 refs 与 PR head 相同、仍为 Draft；没有合入 main。后续只读池修复及夹具完整装配的本地代码为 `0b21ad18f0873f077e5dd10ccf6481bf7eb77f72`，尚需快进发布最终记录。原两个未跟踪本地脚本保留，不 reset/clean/stash/force-push。
+
+| 实际窗口 | 受测 SHA | 原结果与边界 |
+| --- | --- | --- |
+| `final-targeted-r1` | `541117cf160d27490f9f25fa1dcef1b7d476d3c9` | 436项：416通过、20失败、0跳过，退出1，223任务（32执行、191 up-to-date），25m32s，输入无漂移。CJO 157/156/1，SOURCE原32项通过，新增PSI/LightTree两原LLT样本4次均失败；providers/词法/高亮通过，正式消费原16失败集合继续保留。新增布尔测试另因误访问private集合未编译，不计执行 |
+| `readonly-r1` | `d34c552f8fc94ec2ff4514917ce32386f8c119ee` | 116项：112通过、4失败、0跳过，6m1s，输入无漂移。新增布尔值事件回归1/1通过；4失败均是原FullId夹具试图在已发布只读池上mutate，并非原FullId身份/错误断言失败 |
+| `readonly-r2` | `0b21ad18f0873f077e5dd10ccf6481bf7eb77f72` | 本次新执行115/115通过，1m18s，输入无漂移：FullId37、definition snapshot11、metadata请求60、来源snapshot7。布尔测试此窗口up-to-date，不重复计入115；上一窗口已有独立执行证明 |
+
+`final-targeted-r1` 原日志、环境、输入hash、逐case结果及原XML封存 `build/pr17-resume/linux-final-targeted-r1-evidence.tar.gz`，SHA-256 `c0bbe61f4fbaf323ba5a3b7daf97a9a5964f5da70426109b5aa8bc032bc89aa7`。布尔夹具修正过程（`final-boolean-r2/r3/r4/r5`）及两个readonly窗口封存 `linux-readonly-and-boolean-evidence.tar.gz`，SHA-256 `3d121f587fb285df93b439dd4fdf9aa66194cec435126a7c86d88b4af883920f`。中间失败来自漏填builder必填字段、缺BuiltinTypes/异常处理/实际file的import binding装配，原日志全部保留；没有把这些失败算作已验证的语义结果。夹具补齐沿现有DFA/类型测试装配，真实嵌套IS与AND/OR走共享resolver、实际entry/begin/facts/complete，并检查非空蕴含和外层捕获。
+
+只读池修复恢复原 `package accessors cannot mutate manager owned snapshot bytes` 断言。每个Snapshot发行独立只读view及Package，弱身份表保留原root/view证明；原binding的own/dependency两个实际Manager只认可各自已发布同代来源。Context同时核原输入池及实际读取根，不再依赖readonly不支持的array访问；源/snapshot/header/module/binder/模式/事务/范围门保留。静态gate为限定ACCEPT，证据 `readonly-pool-gate.md`。4个FullId输入变体在临时fixture文件被Manager读入前完成，原显示名/目标身份、sticky failure、Signature-only和generic错误断言完整保留，不开放已发布池写权限、不改原CJO base64或仓颉正文。
+
+普通Bool结果类型的前移不等于完整Boolean值生产已关闭：原 `nestedDefaultParameter2`、`nestedDefaultParameter2_1` 在PSI和LightTree均仍含 `No admitted value for a fact`，真实operand/predicate/调用完成交接继续开放；不能声称208或220条全绿。原7条Missing analyzer flow独立记录及17项position lifecycle检查保留。R41 Core 的 `metadata.imports.isEmpty()` 仍失败，完整当前Core定义产品/逐use CURRENT、原70项/P0–P10和H6余额及实施入口均保留。
+
+单SDK [CI 46228419952](https://github.com/lin-qingying/cangjie/actions/runs/46228419952) 实际SHA为 `d5274db43`，SDK发现及LLVM JNI完成，定向阶段已结束，当前进入完整 `test --continue`；完整逐例和环境待终态原artifact，不把运行状态当完成。此旧候选不含后续readonly修复。下一本地完整窗口 `final-full-r2` 将从包含本节记录的提交执行 `test --rerun --continue`，原实际SHA、JDK/Gradle/SDK/LLVM、命令、输入hash与XML由runner独立冻结，不能拼接旧窗口。
+
 ## Draft PR #17 本地接续（2026-11-28）
 
 ### 2026-11-29 候选 CI 诊断取消、性能复现与下一窗口
