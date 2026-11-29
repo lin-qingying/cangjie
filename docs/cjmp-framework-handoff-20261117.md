@@ -1,5 +1,15 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## 2026-11-30 云端全量终态与构建复验
+
+接续远端 `530780a44543cf2ecb4ee39574f398bd2dd4d215`。该提交是 `76f693287` 的快进，保留主构造器与构造流程的本地修订。远端 main 仍为 `200142275d824efcb4d24f5f835e0376b0a357ad`。
+
+云端旧全量 `fb9c47ae557b8811e2dd1bd7640a5a0fcbe3db28` 已退出 1，8h04m56s，405 个 Gradle 任务。原 XML 共 16,312 条执行，13,419 通过、2,329 失败、564 跳过。以 class + testcase 的完整 key 对照同 SDK 的 main 原报告，失败中 1,969 条同 key 通过、99 条同 key 失败、261 条无覆盖。4 个测试编译任务失败，其中的测试未计入 XML。该全量运行于 Ubuntu 22.04.5、Temurin 21.0.13+9、Gradle 9.4.0、LLVM 14、SDK 1.1.0 cjnative，标准库 Core 的 SHA-256 为 `b1d655e54e4dd27b88ffc3cd62394c36ea7afd222916b73227efa74e4503d452`。原流、JUnit XML、模块结果和逐例对照保存在 `resume-fb9c47ae5-full-evidence.tar.gz`，SHA-256 `29743555038ebf7b2d16f9ebe458664b3dd29fbaf15fe12985c4c4db17e9ba4f`。
+
+`cfec86d98` 修复四个测试编译阻断，保持现有 API 的成员 phase、CJO 位与诊断修复展示。tuple 用例保留元素数量、结果类型和拒绝占位操作的断言，检查真实 `ChirTupleExpression`。以冻结依赖独立编译四个原测试类，linker 8/8、code actions 3/3、CFIR→CHIR 26/39、JVM pipeline 8/11。CHIR 的 13 项和 JVM 的 3 项运行失败保留原栈和期望，需要在后续 Gradle 验证中处理。原补丁、编译与 JUnit 日志归档为 `four-test-compile-530780a44-evidence.tar.gz`，SHA-256 `ce9aba7f8eed11d5d0c05a4cffdbc7fe34c441f79c23fd9e02a201fdd5e7be96`。
+
+`82d2db781` 的云端定向复跑在 `locateFlatc` 下载超时，未产生测试 XML。新窗口直接指定已校验的 flatc 25.2.10 二进制，SHA-256 `7f440daf84bb9dbff08492a3e22db3fb7848e6c99789a989a482ada332e0c48c`。隔离工作树 `530780a44` 先执行该提交的 CI 定向清单，随后在同 SHA 执行完整 `test --continue`，日志分别写入 `validation/530780a44-ci-targeted/` 和 `validation/530780a44-ci-full/`。终态及最终提交仍待验证。
+
 ## 2026-11-30 本地接续与 Linux 定向终态
 
 ### 主构造器定向收尾及完整回归入口
