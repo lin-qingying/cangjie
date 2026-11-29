@@ -4993,13 +4993,16 @@ open class CfirExpressionsResolveTransformer(
     /**
      * 解析比较表达式。
      *
-     * 左右操作数先独立解析，再通过内建操作符或普通操作符调用解析确定结果类型；
-     * 比较表达式的正常结果类型应为 `Bool`，错误路径保留操作符解析诊断。
+     * 普通操作数独立解析，函数实参由选中的运算符提供期望类型。
+     * 内建比较返回 `Bool`，重载比较保留调用的实际结果和诊断。
      */
     override fun transformComparisonExpression(
         comparisonExpression: CfirComparisonExpression,
         data: ResolutionMode,
     ): CfirExpression {
+        if (comparisonExpression.right is CfirAnonymousFunctionExpression) {
+            return transformFunctionCall(comparisonExpression.buildOperatorCall(), data)
+        }
         comparisonExpression.transformChildren(transformer, ResolutionMode.ContextIndependent)
         return resolveComparisonExpression(comparisonExpression, data)
     }
@@ -5007,8 +5010,7 @@ open class CfirExpressionsResolveTransformer(
     /**
      * 计算比较表达式的结果类型。
      *
-     * tuple 相等比较、内建操作符和用户定义操作符按优先级依次尝试；
-     * 候选选择或调用完成中的诊断会转换成带 `Bool` delegated type 的错误类型。
+     * 依次处理 tuple 相等比较、内建操作符与用户定义操作符。
      */
     private fun resolveComparisonExpression(
         comparisonExpression: CfirComparisonExpression,
@@ -5047,27 +5049,38 @@ open class CfirExpressionsResolveTransformer(
             return comparisonExpression
         }
 
-        // 仓颉比较 operator 返回 Bool，本身就是求值结果；保留完整 call 而非只抄其结果类型。
-        // primitive call 携带内建绑定，用户 operator call 携带真实 symbol，两条路径统一保留依赖。
-        val comparisonCall = buildFunctionCall {
-            source = comparisonExpression.source
-            annotations.addAll(comparisonExpression.annotations)
-            calleeReference = buildNamedReference {
-                source = comparisonExpression.source
-                name = operatorName
-            }
-            explicitReceiver = comparisonExpression.left
-            argumentList = buildArgumentList {
-                source = comparisonExpression.source
-                arguments.add(comparisonExpression.right)
-            }
-            origin = CfirFunctionCallOrigin.Operator
-        }
+        // 实际调用携带内建绑定或声明符号，供数据流和下游消费者读取。
+        val comparisonCall = comparisonExpression.buildOperatorCall()
 
-        tryResolveBuiltinOperatorCall(comparisonCall, data)?.let { return it }
+        // The operands were already evaluated above. The retained call still owns its invocation frame.
+        val dataFlowAnalyzer = components.dataFlowAnalyzer
+        dataFlowAnalyzer.enterCallArguments(comparisonCall, emptyList())
+        dataFlowAnalyzer.exitCallExplicitReceiver()
+        dataFlowAnalyzer.exitCallArguments()
+
+        tryResolveBuiltinOperatorCall(comparisonCall, data)?.let { builtinCall ->
+            dataFlowAnalyzer.enterFunctionCall(builtinCall)
+            dataFlowAnalyzer.exitFunctionCall(builtinCall, callCompleted = true)
+            return builtinCall
+        }
 
         val resolvedCall = callResolver.resolveCallAndSelectCandidate(comparisonCall, data)
         return completeFunctionCall(resolvedCall, data, skipEvenPartialCompletion = false)
+    }
+
+    private fun CfirComparisonExpression.buildOperatorCall(): CfirFunctionCall = buildFunctionCall {
+        source = this@buildOperatorCall.source
+        annotations.addAll(this@buildOperatorCall.annotations)
+        calleeReference = buildNamedReference {
+            source = this@buildOperatorCall.source
+            name = operation.toOperatorName()
+        }
+        explicitReceiver = left
+        argumentList = buildArgumentList {
+            source = this@buildOperatorCall.source
+            arguments.add(right)
+        }
+        origin = CfirFunctionCallOrigin.Operator
     }
 
     /**
