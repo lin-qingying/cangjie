@@ -21,6 +21,8 @@ import org.cangnova.cangjie.parsing.ParsingFileFacts
 import org.cangnova.cangjie.cfir.session.cangjieScopeProvider
 import org.cangnova.cangjie.cfir.session.CfirCjmpMode
 import org.cangnova.cangjie.cfir.session.CfirCjmpSettingsComponent
+import org.cangnova.cangjie.cfir.session.cjmpSettings
+import org.cangnova.cangjie.cfir.session.languageVersionSettings
 import org.cangnova.cangjie.lexer.CangJieLexer
 import org.cangnova.cangjie.parsing.CangJieLightParser
 import org.cangnova.cangjie.parsing.CangJieParserDefinition
@@ -210,7 +212,7 @@ class DeclarationModeRawCfirStatusTest : AbstractLightTree2CfirConverterTestCase
     }
 
     fun testPsiSourceCommonInterfaceBodylessFunctionStaysAbstractAndNotDefault() {
-        val file = buildFromPsi(INTERFACE_COMMON_BODYLESS_FUNC, SOURCE_FILE_NAME, CjSourceKind.SOURCE)
+        val file = buildFromPsi(INTERFACE_COMMON_BODYLESS_FUNC, SOURCE_FILE_NAME, CjSourceKind.SOURCE, mode = CfirCjmpMode.COMMON)
         val status = singleFunctionIn(singleClassLike(file)).status
         assertTrue(status.isAbstract)
         assertTrue(status.isCommon)
@@ -218,7 +220,7 @@ class DeclarationModeRawCfirStatusTest : AbstractLightTree2CfirConverterTestCase
     }
 
     fun testLightTreeSourceCommonInterfaceBodylessFunctionStaysAbstractAndNotDefault() {
-        val file = buildFromLightTree(INTERFACE_COMMON_BODYLESS_FUNC, SOURCE_FILE_NAME, CjSourceKind.SOURCE)
+        val file = buildFromLightTree(INTERFACE_COMMON_BODYLESS_FUNC, SOURCE_FILE_NAME, CjSourceKind.SOURCE, mode = CfirCjmpMode.COMMON)
         val status = singleFunctionIn(singleClassLike(file)).status
         assertTrue(status.isAbstract)
         assertTrue(status.isCommon)
@@ -226,7 +228,7 @@ class DeclarationModeRawCfirStatusTest : AbstractLightTree2CfirConverterTestCase
     }
 
     fun testPsiDeclarationFileCommonInterfaceFunctionKeepsDefaultAndPostAbstract() {
-        val file = buildFromPsi(INTERFACE_COMMON_BODYLESS_FUNC, DECLARATION_FILE_NAME, CjSourceKind.DECLARATION)
+        val file = buildFromPsi(INTERFACE_COMMON_BODYLESS_FUNC, DECLARATION_FILE_NAME, CjSourceKind.DECLARATION, mode = CfirCjmpMode.COMMON)
         val status = singleFunctionIn(singleClassLike(file)).status
         assertTrue(status.isAbstract)
         assertTrue(status.isCommon)
@@ -234,7 +236,7 @@ class DeclarationModeRawCfirStatusTest : AbstractLightTree2CfirConverterTestCase
     }
 
     fun testLightTreeDeclarationFileCommonInterfaceFunctionKeepsDefaultAndPostAbstract() {
-        val file = buildFromLightTree(INTERFACE_COMMON_BODYLESS_FUNC, DECLARATION_FILE_NAME, CjSourceKind.DECLARATION)
+        val file = buildFromLightTree(INTERFACE_COMMON_BODYLESS_FUNC, DECLARATION_FILE_NAME, CjSourceKind.DECLARATION, mode = CfirCjmpMode.COMMON)
         val status = singleFunctionIn(singleClassLike(file)).status
         assertTrue(status.isAbstract)
         assertTrue(status.isCommon)
@@ -316,14 +318,20 @@ class DeclarationModeRawCfirStatusTest : AbstractLightTree2CfirConverterTestCase
 
     // ==================== 基础设施 ====================
 
-    private fun buildFromPsi(text: String, fileName: String, kind: CjSourceKind): CfirFile {
-        val session = createTestSession()
-        val builder = PsiRawCfirBuilder(session, BodyBuildingMode.NORMAL, CfirAnnotationMetadataBuilder())
-        return builder.buildCfirFile(psiFile(text, fileName, kind))
+    private fun createTestSession(mode: CfirCjmpMode?) = createTestSession().apply {
+        if (mode != null) register(CfirCjmpSettingsComponent::class, CfirCjmpSettingsComponent(explicitMode = mode))
     }
 
-    private fun buildFromLightTree(text: String, fileName: String, kind: CjSourceKind): CfirFile {
-        val session = createTestSession()
+    private fun buildFromPsi(text: String, fileName: String, kind: CjSourceKind, mode: CfirCjmpMode? = null): CfirFile {
+        val session = createTestSession(mode)
+        val psi = psiFile(text, fileName, kind)
+        if (mode != null) psi.cjmpParsingContext = session.cjmpSettings.toParsingContext(session.languageVersionSettings)
+        val builder = PsiRawCfirBuilder(session, BodyBuildingMode.NORMAL, CfirAnnotationMetadataBuilder())
+        return builder.buildCfirFile(psi)
+    }
+
+    private fun buildFromLightTree(text: String, fileName: String, kind: CjSourceKind, mode: CfirCjmpMode? = null): CfirFile {
+        val session = createTestSession(mode)
         val sourceFile = CjInMemoryTextSourceFile(fileName, null, text, explicitKind = kind)
         return LightTree2Cfir(session, session.cangjieScopeProvider)
             .buildPreMacroCfirFile(text, sourceFile, text.toSourceLinesMapping())
