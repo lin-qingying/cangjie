@@ -1,6 +1,5 @@
 FILE: incDecForms.cj
     internal? class Counter {
-        init()
         internal? var count: R|Int64| = ...
             initializer:
                 INT(0)
@@ -14,15 +13,18 @@ FILE: incDecForms.cj
                 NAMED_ACCESS(count)
             }
         }
+        init() {
+        }
     }
     internal? struct Holder {
-        init()
         internal? var items: R|Array<R|Int64|>| = ...
             initializer:
                 ARRAY_LITERAL {
                     INT(0)
                     INT(0)
                 }
+        init() {
+        }
     }
     internal? func incDecForms(xs: R|Array<R|Int64|>|): R|Unit| {
         local? var a: <implicit> = ...

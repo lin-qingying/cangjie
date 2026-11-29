@@ -1,13 +1,14 @@
 FILE: classWithModifiers.cj
     internal? abstract class Shape {
-        init()
         internal? abstract func area(): R|Float64|
+        init() {
+        }
     }
     internal? sealed class Color {
-        init()
+        init() {
+        }
     }
     internal? class Counter {
-        init()
         internal? static var count: R|Int64| = ...
             initializer:
                 INT(0)
@@ -15,5 +16,7 @@ FILE: classWithModifiers.cj
             RETURN {
                 NAMED_ACCESS(count)
             }
+        }
+        init() {
         }
     }

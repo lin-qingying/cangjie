@@ -1,10 +1,11 @@
 FILE: stringInterpolationCall.cj
     internal? class A {
-        init()
         internal? func name(): R|String| {
             RETURN {
                 STRING("a")
             }
+        }
+        init() {
         }
     }
     internal? func greet(a: R|A|, x: R|Int64|): R|String| {
