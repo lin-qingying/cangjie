@@ -1,5 +1,13 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## 2026-11-30 spawn6 CFG 修复接续
+
+`530780a44` 的同 key 主分支对照发现 `cfir/analysis-tests/testData/llt/concurrency/spawn6.cj` 是一项集成回归：原断言应同时报告 `spawn {}` 的 `TYPE_MISMATCH` 和拼错的 `spwan` 的 `UNRESOLVED_REFERENCE`。分析在后一个调用的参数映射失败后抛出异常，导致两个诊断都未完成。调用预检查已通过结构化失败状态将该 lambda 标为 `isInsideFailedArgumentMapping=true`，按既有规则不解析其正文；CFG 却无条件要求每个 postponed lambda 都有正文图。
+
+`6e3ad1861` 只在“正文图缺失且已有参数映射失败标记”时沿已有 split/exit 路径结束 lambda bookkeeping，不伪造函数图或解析正文，并清除 capture 登记。正文图存在时仍走原 CFG；未标记失败而缺图时仍触发原不变量检查。修改在 `cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/dfa/cfg/ControlFlowGraphBuilder.kt`。
+
+该修复尚待正式测试。`8c144f34a` 的 PSI/Analysis API/宏/LSP 联合窗口只测旧 SHA，日志 `validation/focused-8c144f34a/gradle.log`；`658c75bb8` 的宏构造树定向也在旧 SHA 排队。两者之后，在本修复 SHA 上复验原 `spawn6` 的 PSI 与 LightTree 用例，以及相邻有效 postponed lambda 流程，保留原断言。此项未通过正式验证前不得关闭。
+
 ## LSP、宏加载和枚举引用接续
 
 干净输入 `ffa8e0cb89f87051fb2e1f81ba5bdee364f57ea8` 的正式 UTF-8 Linux Gradle 复跑用时 8m12s。LSP 18/22、Analysis API 7/9。原参数名 golden、中文路径、位置实参期望类型、限定枚举构造实参键均通过。其余 6 项在同 SDK 的 main 同用例通过，分别为真实 SDK 宏、两个语义 token、语义 token 范围请求超时，以及本地和外库两个枚举 pattern 引用视图。原窗口和独立进程日志归档 `validation/ffa8e0cb8-lsp-followup-evidence.tar.gz`，SHA-256 `cd0d01e27e89dac33a0aa5fb35ef2bd67e0f9512d8864928b6c1a192da9880fc`。
