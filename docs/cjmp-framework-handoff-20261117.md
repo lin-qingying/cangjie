@@ -6,7 +6,9 @@
 
 `6e3ad1861` 只在“正文图缺失且已有参数映射失败标记”时沿已有 split/exit 路径结束 lambda bookkeeping，不伪造函数图或解析正文，并清除 capture 登记。正文图存在时仍走原 CFG；未标记失败而缺图时仍触发原不变量检查。修改在 `cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/dfa/cfg/ControlFlowGraphBuilder.kt`。
 
-该修复尚待正式测试。`8c144f34a` 的 PSI/Analysis API/宏/LSP 联合窗口只测旧 SHA，日志 `validation/focused-8c144f34a/gradle.log`；`658c75bb8` 的宏构造树定向也在旧 SHA 排队。两者之后，在本修复 SHA 上复验原 `spawn6` 的 PSI 与 LightTree 用例，以及相邻有效 postponed lambda 流程，保留原断言。此项未通过正式验证前不得关闭。
+该修复尚待正式测试。`8c144f34a` 的正式 Linux Gradle PSI/Analysis API/宏/LSP 联合窗口已结束，18m50s，110 项中 109 通过、1 失败、0 跳过：PSI 73/73、宏进程 3/3、Analysis API 9/9、LSP 24/25。唯一失败是 `LspMacroExpansionHoverIntegrationTest.definition and hover see macro generated declaration` 在 definition 请求处因 `ExecutorUnavailable` 未取得结果。该 SHA 早于 SDK 宿主库目录修复；同 key 的 main 旧 XML 在取得 definition 后失败于 hover `public`/`internal` 结果不符，失败阶段不同，保留原断言和正文。报告归档 `validation/focused-8c144f34a/test-results.tar.gz`，SHA-256 `24bb43bb3ee4fb6e6538ba3a63c1c40690bd1e4cbb172d25d7b5365b95cd1d42`；完整 Gradle 日志与环境在同目录。
+
+`658c75bb8` 的正式宏构造树/真实 SDK/LSP 定向现已启动，在同一 Linux 验证 worktree 串行执行。完成后，已排队在本修复 SHA `60439fd5b0952383fc9c5ffc10d0b1b17ff295d4` 上复验 `spawn6` 的 PSI 和 LightTree 两个原用例；相邻有效 postponed lambda 流程与原期待保留。此项未通过正式验证前不得关闭。
 
 ## LSP、宏加载和枚举引用接续
 
