@@ -1,0 +1,222 @@
+package org.cangnova.cangjie.codegen.structured
+
+import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
+import org.cangnova.cangjie.chir.core.declaration.ChirFunctionDeclaration
+import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
+import org.cangnova.cangjie.chir.core.expression.ChirBinaryOperator
+import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
+import org.cangnova.cangjie.chir.core.model.ChirModule
+import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
+import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
+import org.cangnova.cangjie.chir.core.type.ChirTypeRef
+import org.cangnova.cangjie.chir.core.value.ChirConstantValue
+import org.cangnova.cangjie.chir.core.value.ChirLocalValue
+import org.cangnova.cangjie.chir.core.value.ChirParameterValue
+import org.cangnova.cangjie.chir.core.value.ChirValue
+import org.cangnova.cangjie.codegen.context.CGContext
+import org.cangnova.cangjie.codegen.diagnostics.CodegenLoweringException
+import org.cangnova.cangjie.codegen.ir.sanitizeIdentifier
+import org.cangnova.cangjie.llvm.api.plan.LlvmModulePlan
+import org.cangnova.cangjie.llvm.api.plan.PlanBlock
+import org.cangnova.cangjie.llvm.api.plan.PlanBlockId
+import org.cangnova.cangjie.llvm.api.plan.PlanFunction
+import org.cangnova.cangjie.llvm.api.plan.PlanInstruction
+import org.cangnova.cangjie.llvm.api.plan.PlanOpcode
+import org.cangnova.cangjie.llvm.api.plan.PlanOperand
+import org.cangnova.cangjie.llvm.api.plan.PlanParameter
+import org.cangnova.cangjie.llvm.api.plan.PlanType
+import org.cangnova.cangjie.llvm.api.plan.PlanTypeId
+import org.cangnova.cangjie.llvm.api.plan.PlanTypeKind
+import org.cangnova.cangjie.llvm.api.plan.PlanValueId
+
+/** Direct CHIR-to-plan lowering. Unsupported semantics fail explicitly; no textual IR fallback. */
+internal class StructuredChirLowering(
+    private val context: CGContext,
+) {
+    fun lower(
+        module: ChirModule,
+        emitPackageDefinitions: Boolean = true,
+    ): LlvmModulePlan {
+        val pkg = context.inputPackage
+        val members = pkg.members
+        if (pkg.typeDefinitions.isNotEmpty() || pkg.importedTypeDefinitions.isNotEmpty() ||
+            members.importedFunctions.isNotEmpty() || members.importedVariables.isNotEmpty() ||
+            (
+                emitPackageDefinitions && (
+                    members.globalVariables.isNotEmpty() ||
+                        pkg.packageInitFunctionId != null || pkg.packageLiteralInitFunctionId != null
+                )
+            ) ||
+            context.options.emitRuntimeDeclarations
+        ) {
+            unsupported(module.semanticId, "package declarations or runtime ABI")
+        }
+        val declarations = module.declarations
+        if (declarations.any { it !is ChirFunctionDeclaration }) unsupported(module.semanticId, "non-function declaration")
+        val functions =
+            (if (emitPackageDefinitions) members.globalFunctions else emptyList()) +
+                declarations.filterIsInstance<ChirFunctionDeclaration>()
+        val types = TypeTable()
+        val lowered = functions.distinctBy { it.semanticId }.map { FunctionLowering(it, types).lower() }
+        if (lowered.map { it.name }.distinct().size != lowered.size) unsupported(module.semanticId, "duplicate function symbol")
+        return LlvmModulePlan(
+            moduleName = context.moduleName(module),
+            targetTriple = context.options.targetTriple,
+            dataLayout = context.options.targetDataLayout,
+            types = types.entries(),
+            functions = lowered,
+        ).also { it.validate() }
+    }
+
+    private class TypeTable {
+        private val types = linkedMapOf<Int, PlanType>()
+
+        fun resolve(
+            ref: ChirTypeRef,
+            id: ChirSemanticId,
+        ): PlanTypeId {
+            val width =
+                when ((ref as? ChirResolvedTypeRef)?.type) {
+                    ChirPrimitiveType.UNIT, ChirPrimitiveType.VOID -> 0
+                    ChirPrimitiveType.BOOL -> 1
+                    ChirPrimitiveType.INT8, ChirPrimitiveType.UINT8 -> 8
+                    ChirPrimitiveType.INT16, ChirPrimitiveType.UINT16 -> 16
+                    ChirPrimitiveType.INT32, ChirPrimitiveType.UINT32, ChirPrimitiveType.RUNE -> 32
+                    ChirPrimitiveType.INT64, ChirPrimitiveType.UINT64 -> 64
+                    else -> unsupported(id, "type $ref")
+                }
+            return types
+                .getOrPut(width) {
+                    PlanType(PlanTypeId(types.size), if (width == 0) PlanTypeKind.VOID else PlanTypeKind.INTEGER, width)
+                }.id
+        }
+
+        fun entries(): List<PlanType> = types.values.toList()
+
+        fun width(id: PlanTypeId): Int = types.values.single { it.id == id }.bitWidth
+    }
+
+    private class FunctionLowering(
+        private val function: ChirFunctionDeclaration,
+        private val types: TypeTable,
+    ) {
+        private val instructions = mutableListOf<PlanInstruction>()
+        private val values = mutableMapOf<ChirSemanticId, Pair<PlanValueId, PlanTypeId>>()
+        private var nextValue = 0
+
+        fun lower(): PlanFunction {
+            if (function.attributes.isNotEmpty()) unsupported(function.semanticId, "function attributes")
+            val block = function.blocks.singleOrNull() ?: unsupported(function.semanticId, "multi-block function or declaration")
+            if (block.semanticId != function.entryBlockId) unsupported(block.semanticId, "entry block mismatch")
+            val returnType = types.resolve(function.returnType, function.semanticId)
+            val params =
+                function.parameters.map { parameter ->
+                    if (parameter.attributes.isNotEmpty()) unsupported(parameter.semanticId, "parameter attributes")
+                    val type = types.resolve(parameter.type, parameter.semanticId)
+                    if (types.width(type) == 0) unsupported(parameter.semanticId, "void parameter")
+                    val value = define(parameter.semanticId, type)
+                    PlanParameter(sanitizeIdentifier(parameter.name, "arg"), type, value)
+                }
+            for (expression in block.expressions) {
+                if (expression !is ChirBinaryExpression) unsupported(expression.semanticId, "expression ${expression::class.simpleName}")
+                val opcode =
+                    when (ChirBinaryOperator.parse(expression.operator)) {
+                        ChirBinaryOperator.ADD -> PlanOpcode.ADD
+                        ChirBinaryOperator.SUB -> PlanOpcode.SUBTRACT
+                        ChirBinaryOperator.MUL -> PlanOpcode.MULTIPLY
+                        else -> unsupported(expression.semanticId, "binary operator ${expression.operator}")
+                    }
+                val type = types.resolve(expression.resultType, expression.semanticId)
+                if (types.width(type) == 0 || types.resolve(expression.left.type, expression.left.semanticId) != type ||
+                    types.resolve(expression.right.type, expression.right.semanticId) != type
+                ) {
+                    unsupported(expression.semanticId, "integer arithmetic type mismatch")
+                }
+                val left = operand(expression.left)
+                val right = operand(expression.right)
+                val result = define(expression.semanticId, type)
+                instructions += PlanInstruction(result, type, opcode, listOf(left, right))
+            }
+            val terminator =
+                block.terminator as? ChirReturnTerminator
+                    ?: unsupported(block.terminator.semanticId, "terminator ${block.terminator::class.simpleName}")
+            val value = terminator.returnValue
+            if ((value == null && types.width(returnType) != 0) ||
+                (value != null && (types.width(returnType) == 0 || types.resolve(value.type, value.semanticId) != returnType))
+            ) {
+                unsupported(terminator.semanticId, "return type mismatch")
+            }
+            val operands = if (value == null) emptyList() else listOf(operand(value))
+            instructions += PlanInstruction(null, null, if (value == null) PlanOpcode.RETURN_VOID else PlanOpcode.RETURN, operands)
+            return PlanFunction(
+                sanitizeIdentifier(function.name, "fn"),
+                returnType,
+                params,
+                listOf(PlanBlock(PlanBlockId(0), sanitizeIdentifier(block.name, "bb"), instructions.toList())),
+            )
+        }
+
+        private fun define(
+            id: ChirSemanticId,
+            type: PlanTypeId,
+        ): PlanValueId {
+            if (id in values) unsupported(id, "duplicate SSA definition")
+            val value = PlanValueId(nextValue++)
+            values[id] = value to type
+            return value
+        }
+
+        private fun operand(value: ChirValue): PlanOperand.Value {
+            if (value.attributes.isNotEmpty()) unsupported(value.semanticId, "value attributes")
+            val type = types.resolve(value.type, value.semanticId)
+            val id =
+                when (value) {
+                    is ChirConstantValue -> {
+                        val width = types.width(type)
+                        if (width == 0) unsupported(value.semanticId, "void constant")
+                        val literalText =
+                            when (value.literal.lowercase()) {
+                                "true" -> if (width == 1) "1" else unsupported(value.semanticId, "boolean literal type")
+                                "false" -> if (width == 1) "0" else unsupported(value.semanticId, "boolean literal type")
+                                else -> value.literal
+                            }
+                        val integer = literalText.toBigIntegerOrNull() ?: unsupported(value.semanticId, "integer literal $literalText")
+                        if (integer.bitLength() > width || (integer.signum() < 0 && integer.bitLength() >= width)) {
+                            unsupported(value.semanticId, "integer literal out of range")
+                        }
+                        val literal = integer.toLong()
+                        val result = PlanValueId(nextValue++)
+                        instructions +=
+                            PlanInstruction(
+                                result,
+                                type,
+                                PlanOpcode.INTEGER_CONSTANT,
+                                listOf(PlanOperand.SignedInteger(literal)),
+                            )
+                        result
+                    }
+
+                    is ChirLocalValue, is ChirParameterValue -> {
+                        if (value is ChirParameterValue && value.ownerFunctionId != function.semanticId) {
+                            unsupported(value.semanticId, "parameter from another function")
+                        }
+                        val definition = values[value.semanticId] ?: unsupported(value.semanticId, "undefined SSA value")
+                        if (definition.second != type) unsupported(value.semanticId, "SSA type mismatch")
+                        definition.first
+                    }
+
+                    else -> {
+                        unsupported(value.semanticId, "value ${value::class.simpleName}")
+                    }
+                }
+            return PlanOperand.Value(id)
+        }
+    }
+
+    private companion object {
+        fun unsupported(
+            id: ChirSemanticId,
+            detail: String,
+        ): Nothing = throw CodegenLoweringException("structured LLVM lowering does not support $detail", id)
+    }
+}
