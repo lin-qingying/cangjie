@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.frontend.pipeline.CjoWritePhaseProfilingTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-11-30T21:06:25.244Z" hostname="fe66f76f080c" time="0.077">
+  <properties/>
+  <testcase name="cjoWritePhaseIsProfiledSeparatelyFromTheFrontendPhase(Path)" classname="org.cangnova.cangjie.frontend.pipeline.CjoWritePhaseProfilingTest" time="0.074"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

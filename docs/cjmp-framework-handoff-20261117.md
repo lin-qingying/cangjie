@@ -1,5 +1,13 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## 2026-11-30 前端模块完整复验（跳过所有后端工作）
+
+在 PR 分支 `codex/cjmp-main-integration` 的 SHA `63d293ac9c1d32b91be3c274367c0976b10c2996` 上运行完整 `:compiler:frontend:test`。该 SHA 相对代码等价 SHA `587004dfa6b2d24f94850919ad152d139f4bdc11` 只有文档/验证归档变更，没有生产代码差异。运行 `BUILD SUCCESSFUL in 19m 19s`；25 个 JUnit 类共 395 项，394 通过、0 失败、0 错误、1 跳过。唯一跳过是 `MacroPackageCompilationOrchestrationTest.externalCjcOrchestratorUsesCompactCacheForLongWindowsProjectPath()` 的平台 assumption。`CjmpTwoPhaseCompilationTest` 的 93 项全部通过，该类用时约 10m02s。
+
+Linux 环境为 Debian、Temurin JDK 21.0.13+9、Gradle 9.4.0、仓颉 SDK 1.1.0 cjnative。为完成此前 512 MiB worker heap 下发生 OOM 的套件，本次 init script 将测试 worker heap 临时设为 2 GiB；这是自定义 Linux 复验，不等同于 CI 默认配置。过滤器排除了 `EmitJvmExecutionTest` 与 `ChirJvmCodegenPipelinePhaseTest`。命令显式排除 CHIR `:chir:chir-tree`、`:chir:cfir2chir` 和 JVM codegen `:compiler:jvm-codegen` 的 18 个任务路径；实际 Gradle 流中这些后端路径任务数为 0。日志里有 7 条 `gradle-build-conventions:native-compile-plugin` 构建工具任务，状态为 SKIPPED、UP-TO-DATE 或 NO-SOURCE，没有调用 native compiler。Gradle 共记录 290 项任务，其中 134 项 actionable（1 executed、133 up-to-date）。
+
+实际受测 SHA、JDK/SDK/Gradle 版本、命令、init script、dry-run、完整 Gradle 流、25 份 JUnit XML、逐任务核对及 SHA-256 清单保存在 [前端模块完整复验归档](../validation/pr17-resume/frontend-module-filtered-2g-63d293/)。本结果关闭此前“前端模块整套尚无完整终态”的状态，但不关闭 R41 Core 输入单测（原 `metadata.imports.isEmpty()` 仍失败）、原 70 项/P0–P10、完整 SOURCE 交付、`cfir:analysis-tests` 全量或主分支同 key 回归。按用户要求不启动后端工作；LSP 继续由用户本地处理，PR #17 保持 Draft。
+
 ## 2026-11-30 当前 PR SHA 的前端 R41 复验
 
 在 PR 最新 SHA `464e051c167121215c99d932a42f8eaf3bee18e3` 上，重跑 `CfirInitializationDependencySerializationTest.stdCoreProducerInjectsProviderBuiltinsAsPackageRoots`。结果 1 项、0 通过、1 失败、0 跳过，`BUILD FAILED in 4m 15s`；191 个任务中 12 个执行、1 个来自缓存、178 个 up-to-date。用例仍在保留的 `metadata.imports.isEmpty()` 断言失败（测试行 255），未改源文本、期望或一致性检查。故 R41 当前 Core 定义产品和逐 use `CURRENT` 授权仍未完成；该单例不能代表完整前端回归。

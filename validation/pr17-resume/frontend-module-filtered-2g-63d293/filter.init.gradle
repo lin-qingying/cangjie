@@ -1,0 +1,13 @@
+gradle.projectsEvaluated {
+    def targetProject = gradle.rootProject.findProject(':compiler:frontend')
+    if (targetProject != null) {
+        targetProject.tasks.named('test') {
+            filter {
+                excludeTestsMatching('org.cangnova.cangjie.frontend.pipeline.EmitJvmExecutionTest')
+                excludeTestsMatching('org.cangnova.cangjie.frontend.pipeline.ChirJvmCodegenPipelinePhaseTest')
+            }
+            maxHeapSize = '2g'
+            outputs.upToDateWhen { false }
+        }
+    }
+}
