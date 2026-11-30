@@ -32,6 +32,7 @@ import org.cangnova.cangjie.cfir.types.asCone
 
 import org.cangnova.cangjie.analysis.api.cfir.CaCfirSession
 import org.cangnova.cangjie.analysis.api.cfir.references.CaCfirReference
+import org.cangnova.cangjie.analysis.api.cfir.restoreCurrentCompiledPsi
 import org.cangnova.cangjie.analysis.api.cfir.diagnostics.CJ_DIAGNOSTIC_CONVERTER
 import org.cangnova.cangjie.analysis.api.cfir.components.resolver.resolveSymbol
 import org.cangnova.cangjie.analysis.api.components.asSignature
@@ -570,7 +571,7 @@ internal class CaCfirResolver(
         val parameterIndexes = valueParameters.withIndex().associate { (index, parameter) -> parameter.symbol to index }
         return buildMap {
             for ((argument, parameter) in argumentMapping) {
-                val psiExpression = (argument.realPsi ?: argument.psi) as? CjExpression ?: continue
+                val psiExpression = argument.toPublicArgumentPsi() ?: continue
                 val index = parameterIndexes[parameter.symbol] ?: continue
                 val payloadType = payloadTypes.getOrNull(index) ?: continue
                 put(psiExpression, payloadType)
@@ -624,13 +625,16 @@ internal class CaCfirResolver(
                 // 公开映射按**值表达式**取键（期望类型与补全都按值表达式查），因此先拆到值表达式。
                 // 不拆的后果是命名实参被整段静默跳过——实测：只剩命名实参的调用映射为空。
                 val valueArgument = (argument as? CfirNamedArgumentExpression)?.expression ?: argument
-                val psiExpression = (valueArgument.realPsi ?: valueArgument.psi) as? CjExpression ?: continue
+                val psiExpression = valueArgument.toPublicArgumentPsi() ?: continue
                 val parameterIndex = valueParametersBySymbol[parameter.symbol] ?: continue
                 val parameterSignature = signature.valueParameters.getOrNull(parameterIndex) ?: continue
                 put(psiExpression, parameterSignature)
             }
         }
     }
+
+    private fun CfirExpression.toPublicArgumentPsi(): CjExpression? =
+        (realPsi ?: psi)?.restoreCurrentCompiledPsi(analysisSession.project) as? CjExpression
 
     /**
      * 将 CFIR receiver 表达式转换为公开 receiver value。

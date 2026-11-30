@@ -1,6 +1,7 @@
 package org.cangnova.cangjie.analysis.api.cfir.test
 
 import com.intellij.psi.util.PsiTreeUtil
+import org.cangnova.cangjie.analysis.api.cfir.CaCfirSession
 import org.cangnova.cangjie.analysis.api.standalone.cfir.test.configurators.CaCfirStandaloneAnalysisApiTestConfigurator
 import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExecutionTest
 import org.cangnova.cangjie.analysis.api.resolution.CaFunctionCall
@@ -9,12 +10,15 @@ import org.cangnova.cangjie.analysis.api.resolution.successfulFunctionCallOrNull
 import org.cangnova.cangjie.analysis.api.symbols.CaValueParameterSymbol
 import org.cangnova.cangjie.analysis.api.symbols.markers.CaValueParameterOwnerSymbol
 import org.cangnova.cangjie.analysis.api.symbols.symbol
+import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getOrBuildCfir
+import org.cangnova.cangjie.cfir.realPsi
 import org.cangnova.cangjie.psi.CjCallExpression
 import org.cangnova.cangjie.psi.CjExpression
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjNamedFunction
 import org.cangnova.cangjie.psi.CjValueArgument
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
@@ -41,11 +45,15 @@ class AnalysisApiCfirExpectedParameterTypeTest : AbstractAnalysisApiExecutionTes
     @Test
     fun positionalArgumentTakesParameterType(mainFile: CjFile) {
         analyzeForTest(mainFile) {
+            val argument = mainFile.argumentOf("positionalArgumentTakesParameterType", 0)
             assertEquals(
                 "completion/expectedparametertype/Alpha",
-                mainFile.argumentOf("positionalArgumentTakesParameterType", 0).expectedType?.toString(),
+                argument.expectedType?.toString(),
                 "第一个实参位应期望第一个形参的类型",
             )
+            val target = argument.getOrBuildCfir((this as CaCfirSession).resolutionFacade)?.realPsi as CjExpression
+            assertNotSame(argument, target)
+            assertEquals(argument.expectedType, target.expectedType)
         }
     }
 

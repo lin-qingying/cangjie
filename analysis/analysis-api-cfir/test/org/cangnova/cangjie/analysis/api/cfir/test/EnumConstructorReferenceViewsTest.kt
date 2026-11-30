@@ -50,6 +50,7 @@ class EnumConstructorReferenceViewsTest : AbstractAnalysisApiExecutionTest("anal
             assertEquals(ConePrimitiveType.INT64, writtenArgument.coneType)
             val resolved = requireNotNull(call.resolveToCall()?.successfulCallOrNull<CaEnumConstructorCall<*>>())
             val payload = resolved.payloadArgumentMapping.entries.single()
+            assertSame(call.valueArguments.single().getArgumentExpression(), payload.key)
             assertEquals(payload.key.expressionType, payload.value)
         }
     }
