@@ -8,7 +8,9 @@
 
 该修复尚待正式测试。`8c144f34a` 的正式 Linux Gradle PSI/Analysis API/宏/LSP 联合窗口已结束，18m50s，110 项中 109 通过、1 失败、0 跳过：PSI 73/73、宏进程 3/3、Analysis API 9/9、LSP 24/25。唯一失败是 `LspMacroExpansionHoverIntegrationTest.definition and hover see macro generated declaration` 在 definition 请求处因 `ExecutorUnavailable` 未取得结果。该 SHA 早于 SDK 宿主库目录修复；同 key 的 main 旧 XML 在取得 definition 后失败于 hover `public`/`internal` 结果不符，失败阶段不同，保留原断言和正文。报告归档 `validation/focused-8c144f34a/test-results.tar.gz`，SHA-256 `24bb43bb3ee4fb6e6538ba3a63c1c40690bd1e4cbb172d25d7b5365b95cd1d42`；完整 Gradle 日志与环境在同目录。
 
-`658c75bb8` 的正式宏构造树/真实 SDK/LSP 定向现已启动，在同一 Linux 验证 worktree 串行执行。完成后，已排队在本修复 SHA `60439fd5b0952383fc9c5ffc10d0b1b17ff295d4` 上复验 `spawn6` 的 PSI 和 LightTree 两个原用例；相邻有效 postponed lambda 流程与原期待保留。此项未通过正式验证前不得关闭。
+`658c75bb8` 的正式宏构造树/真实 SDK/LSP 定向已于 Linux Gradle 正常结束，用时 10m47s，9/9 通过、0 跳过：LL macro 构造树 4/4、Unix 宏进程环境 3/3、原注解提示 1/1、真实 SDK 宏引擎 1/1。实际 SDK 主机目录修复下真实宏引擎通过。完整日志、环境和命令在 `validation/focused-658c75bb8/`；JUnit XML 归档 `test-results.tar.gz`，SHA-256 `8c793b9fdee25a1840bb1ce2c877deb0962b36f6a0cc0a5145e35aa1059f0dd2`。
+
+正式 Linux runner 现已切到修复候选 `60439fd5b0952383fc9c5ffc10d0b1b17ff295d4`，正在执行 `spawn6` PSI 和 LightTree 两个原用例。完成后会在当前 `98e37e60f6def456a3e5cad051ad2fdde1eacced` 上复验原 hover 套件。PR 当前 SHA 的全 SDK `main-tests` 矩阵 run `46445174474` 已过 SDK 发现和 LLVM JNI 构建，测试矩阵执行中；不得将启动或旧候选定向结果记成最终全量通过。
 
 ## LSP、宏加载和枚举引用接续
 
