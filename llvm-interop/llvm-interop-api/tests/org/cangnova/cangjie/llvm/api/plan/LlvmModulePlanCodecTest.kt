@@ -111,6 +111,42 @@ class LlvmModulePlanCodecTest {
         }
     }
 
+    @Test
+    fun `global attributes related types and short GC tags round trip with strict validation`() {
+        val i32 = PlanType(PlanTypeId(0), PlanTypeKind.INTEGER, 32)
+        val ptr = PlanType(PlanTypeId(1), PlanTypeKind.POINTER)
+        val managed = PlanType(PlanTypeId(2), PlanTypeKind.POINTER, addressSpace = 1)
+        val payload = PlanType(PlanTypeId(3), PlanTypeKind.STRUCT, name = "ObjLayout.sample:Node",
+            elements = listOf(i32.id, managed.id))
+        val tag = PlanConstant(ptr.id, PlanConstantKind.TAGGED_NATIVE_POINTER, Long.MIN_VALUE + 2)
+        val attributes = listOf(PlanGlobalAttribute("CFileGCTib"), PlanGlobalAttribute("example", "value"))
+        val global = PlanGlobal("tag", ptr.id, false, null, linkage = PlanGlobalLinkage.LINK_ONCE_ODR,
+            visibility = PlanGlobalVisibility.HIDDEN, initializerConstantIndex = 0, attributes = attributes,
+            relatedType = payload.id, unnamedAddress = true)
+        val valid = LlvmModulePlan(moduleName = "metadata", targetTriple = "x86_64-unknown-linux-gnu",
+            dataLayout = "e-p:64:64-p1:64:64", types = listOf(i32, ptr, managed, payload),
+            functions = emptyList(), globals = listOf(global), constants = listOf(tag))
+        assertEquals(valid, LlvmModulePlanCodec.decode(LlvmModulePlanCodec.encode(valid)))
+        for (bad in listOf(tag.copy(type = managed.id), tag.copy(bits = 2), tag.copy(references = listOf(0)))) {
+            assertThrows(IllegalArgumentException::class.java) { valid.copy(constants = listOf(bad)).validate() }
+        }
+        assertThrows(IllegalArgumentException::class.java) { valid.copy(dataLayout = "").validate() }
+        for (bad in listOf(
+            global.copy(attributes = attributes + attributes.first()),
+            global.copy(attributes = listOf(PlanGlobalAttribute(""))),
+            global.copy(relatedType = i32.id),
+            global.copy(relatedType = PlanTypeId(99)),
+            global.copy(linkage = PlanGlobalLinkage.PRIVATE),
+            global.copy(initializerConstantIndex = null),
+            global.copy(name = "llvm.used"),
+        )) {
+            assertThrows(IllegalArgumentException::class.java) { valid.copy(globals = listOf(bad)).validate() }
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            valid.copy(types = valid.types.dropLast(1) + payload.copy(name = null)).validate()
+        }
+    }
+
     private fun createPlan(): LlvmModulePlan {
         val integerType = PlanType(PlanTypeId(0), PlanTypeKind.INTEGER, 32)
 

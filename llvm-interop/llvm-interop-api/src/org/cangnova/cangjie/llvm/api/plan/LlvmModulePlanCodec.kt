@@ -7,7 +7,7 @@ import java.io.DataOutputStream
 
 /** Deterministic, length-delimited binary encoding for one module-level JNI transfer. */
 object LlvmModulePlanCodec {
-    const val CURRENT_VERSION = 22
+    const val CURRENT_VERSION = 23
 
     private const val MAGIC = 0x434A4C50 // CJLP
     private const val MAX_COLLECTION_SIZE = 1_000_000
@@ -53,6 +53,13 @@ object LlvmModulePlanCodec {
                 output.writeLong(global.alignment)
                 output.writeInt(global.initializerFunctionIndex ?: -1)
                 output.writeInt(global.initializerConstantIndex ?: -1)
+                output.writeInt(global.attributes.size)
+                global.attributes.forEach { attribute ->
+                    output.writeUtf8(attribute.name)
+                    output.writeUtf8(attribute.value)
+                }
+                output.writeInt(global.relatedType?.value ?: -1)
+                output.writeBoolean(global.unnamedAddress)
             }
             output.writeInt(plan.functions.size)
             plan.functions.forEach { function ->
@@ -173,6 +180,13 @@ object LlvmModulePlanCodec {
                 require(functionIndex >= -1) { "invalid global function initializer index" }
                 val constantIndex = input.readInt()
                 require(constantIndex >= -1) { "invalid global constant initializer index" }
+                val attributes = List(input.readCount("global attributes")) {
+                    PlanGlobalAttribute(input.readUtf8(), input.readUtf8())
+                }
+                val relatedType = input.readInt()
+                require(relatedType >= -1) { "invalid related type ID" }
+                val unnamedAddress = input.readUnsignedByte()
+                require(unnamedAddress in 0..1) { "invalid unnamed address flag" }
                 globals +=
                     PlanGlobal(
                         name,
@@ -184,6 +198,9 @@ object LlvmModulePlanCodec {
                         alignment,
                         functionIndex.takeIf { it >= 0 },
                         constantIndex.takeIf { it >= 0 },
+                        attributes,
+                        relatedType.takeIf { it >= 0 }?.let(::PlanTypeId),
+                        unnamedAddress == 1,
                     )
             }
             val functions = mutableListOf<PlanFunction>()

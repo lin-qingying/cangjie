@@ -35,7 +35,7 @@ object LlvmModulePlanValidator {
                     require(
                         type.arrayLength == 0 && (
                             type.name == null ||
-                                (type.name.isNotBlank() && nominalNames.add(type.name))
+                                (type.name.isNotBlank() && type.name.none { it.code == 0 } && nominalNames.add(type.name))
                         ),
                     ) { "invalid or duplicate struct name" }
                 }
@@ -103,6 +103,12 @@ object LlvmModulePlanValidator {
                     }
                 }
 
+                PlanConstantKind.TAGGED_NATIVE_POINTER -> {
+                    require(type.kind == PlanTypeKind.POINTER && type.addressSpace == 0 &&
+                        constant.bits < 0 && constant.references.isEmpty() && plan.dataLayout.isNotBlank()
+                    ) { "short GC bitmap requires a tagged 64-bit native pointer and explicit target layout" }
+                }
+
                 PlanConstantKind.FUNCTION_ADDRESS, PlanConstantKind.GLOBAL_ADDRESS -> {
                     val count = if (constant.kind == PlanConstantKind.FUNCTION_ADDRESS) plan.functions.size else plan.globals.size
                     require(
@@ -110,6 +116,11 @@ object LlvmModulePlanValidator {
                             constant.references.size == 1 && constant.references.single() in 0 until count,
                     ) { "invalid constant symbol reference" }
                 }
+            }
+        }
+        if (plan.globals.any { it.relatedType != null }) {
+            require(functionNames.none { it == "cangjie.related_types" || it == "llvm.used" }) {
+                "RelatedType retention uses reserved symbols"
             }
         }
         for (global in plan.globals) {
@@ -134,8 +145,18 @@ object LlvmModulePlanValidator {
             ) {
                 "local linkage requires a definition"
             }
-            require(global.linkage == PlanGlobalLinkage.EXTERNAL || global.visibility == PlanGlobalVisibility.DEFAULT) {
-                "local linkage requires default visibility"
+            require(global.linkage !in setOf(PlanGlobalLinkage.INTERNAL, PlanGlobalLinkage.PRIVATE) ||
+                global.visibility == PlanGlobalVisibility.DEFAULT
+            ) { "local linkage requires default visibility" }
+            require(global.attributes.map { it.name }.distinct().size == global.attributes.size &&
+                global.attributes.all { it.name.isNotBlank() && it.name.none { c -> c.code == 0 } &&
+                    it.value.none { c -> c.code == 0 } }
+            ) { "invalid or duplicate global attribute" }
+            global.relatedType?.let { id ->
+                val layout = types[id]
+                require(layout?.kind == PlanTypeKind.STRUCT && !layout.name.isNullOrBlank()) {
+                    "RelatedType requires a named struct type"
+                }
             }
             val align = global.alignment
             require(align == 0L || (align in 1..(1L shl 32) && align and (align - 1) == 0L)) {

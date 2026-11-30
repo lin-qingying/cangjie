@@ -58,6 +58,7 @@ enum class PlanGlobalLinkage {
     EXTERNAL,
     INTERNAL,
     PRIVATE,
+    LINK_ONCE_ODR,
 }
 
 enum class PlanGlobalVisibility {
@@ -66,7 +67,10 @@ enum class PlanGlobalVisibility {
     PROTECTED,
 }
 
-/** A global may have scalar bits, a function address, or neither (external declaration). */
+/** LLVM string attributes, independent of function attributes. */
+data class PlanGlobalAttribute(val name: String, val value: String = "")
+
+/** A global has at most one initializer, or is an external declaration. */
 data class PlanGlobal(
     val name: String,
     val type: PlanTypeId,
@@ -77,10 +81,19 @@ data class PlanGlobal(
     val alignment: Long = 0,
     val initializerFunctionIndex: Int? = null,
     val initializerConstantIndex: Int? = null,
+    val attributes: List<PlanGlobalAttribute> = emptyList(),
+    /** Named layout type used to construct CJNative RelatedType metadata. */
+    val relatedType: PlanTypeId? = null,
+    val unnamedAddress: Boolean = false,
 )
 
 /** Child indices refer only to earlier entries, so the constant table is acyclic. */
-enum class PlanConstantKind { BITS, AGGREGATE, FUNCTION_ADDRESS, GLOBAL_ADDRESS }
+enum class PlanConstantKind {
+    BITS, AGGREGATE, FUNCTION_ADDRESS, GLOBAL_ADDRESS,
+
+    /** CJNative64 short GC bitmap stored as a tagged native pointer, never a managed reference. */
+    TAGGED_NATIVE_POINTER,
+}
 
 data class PlanConstant(
     val type: PlanTypeId,

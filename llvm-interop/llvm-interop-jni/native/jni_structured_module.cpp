@@ -11,6 +11,7 @@
 #include <llvm/IR/IRBuilder.h>
 #include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/Module.h>
+#include <llvm/IR/Metadata.h>
 #include <llvm/IR/Verifier.h>
 #include <llvm/Support/raw_ostream.h>
 #include <llvm/Transforms/Utils/ModuleUtils.h>
@@ -134,6 +135,9 @@ struct PlanGlobalRecord {
     uint64_t alignment;
     int32_t initializerFunctionIndex;
     int32_t initializerConstantIndex;
+    std::vector<std::pair<std::string, std::string>> attributes;
+    int32_t relatedType;
+    bool unnamedAddress;
 };
 
 struct PlanConstantRecord {
@@ -156,7 +160,7 @@ struct PlanRecord {
 
 PlanRecord readPlan(PlanReader& reader) {
     if (reader.readU32() != 0x434A4C50U) throw std::runtime_error("invalid LLVM module plan magic");
-    if (reader.readU32() != 22U) throw std::runtime_error("unsupported LLVM module plan version");
+    if (reader.readU32() != 23U) throw std::runtime_error("unsupported LLVM module plan version");
 
     PlanRecord plan;
     plan.name = reader.readString();
@@ -200,6 +204,16 @@ PlanRecord readPlan(PlanReader& reader) {
         global.alignment = reader.readU64();
         global.initializerFunctionIndex = reader.readI32();
         global.initializerConstantIndex = reader.readI32();
+        const auto attributeCount = reader.readCount("global attributes");
+        for (uint32_t i = 0; i < attributeCount; ++i) {
+            auto name = reader.readString();
+            auto value = reader.readString();
+            global.attributes.emplace_back(std::move(name), std::move(value));
+        }
+        global.relatedType = reader.readI32();
+        const auto unnamedAddress = reader.readByte();
+        if (global.relatedType < -1 || unnamedAddress > 1) throw std::runtime_error("invalid global metadata flags");
+        global.unnamedAddress = unnamedAddress != 0;
         plan.globals.push_back(std::move(global));
     }
     const uint32_t functionCount = reader.readCount("functions");
@@ -334,7 +348,11 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
 #endif
     auto module = std::make_unique<llvm::Module>(plan.name, context);
     if (!plan.triple.empty()) module->setTargetTriple(plan.triple);
-    if (!plan.dataLayout.empty()) module->setDataLayout(plan.dataLayout);
+    if (!plan.dataLayout.empty()) {
+        auto parsed = llvm::DataLayout::parse(plan.dataLayout);
+        if (!parsed) throw std::runtime_error("invalid LLVM DataLayout: " + llvm::toString(parsed.takeError()));
+        module->setDataLayout(*parsed);
+    }
 
     const auto types = buildTypes(plan, context);
 
@@ -363,6 +381,8 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
         functions.push_back(llvm::Function::Create(functionType, linkage, functionRecord.name, module.get()));
     }
     std::vector<llvm::GlobalVariable*> globals;
+    std::vector<llvm::StructType*> relatedLayouts;
+    std::unordered_set<llvm::StructType*> seenRelatedLayouts;
     for (const auto& record : plan.globals) {
         auto* type = resolveType(record.type, types);
         if (!type->isSized() || record.name.empty() || module->getNamedValue(record.name)) {
@@ -378,15 +398,17 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
             (record.hasInitializer || !type->isPointerTy() || static_cast<size_t>(functionIndex) >= functions.size()))) {
             throw std::runtime_error("invalid global function initializer");
         }
-        if (record.linkage > 2 || record.visibility > 2 ||
-            (record.linkage != 0 && ((!record.hasInitializer && functionIndex < 0 && constantIndex < 0) || record.visibility != 0))) {
+        if (record.linkage > 3 || record.visibility > 2 ||
+            (record.linkage != 0 && !record.hasInitializer && functionIndex < 0 && constantIndex < 0) ||
+            ((record.linkage == 1 || record.linkage == 2) && record.visibility != 0)) {
             throw std::runtime_error("invalid global linkage or visibility");
         }
         if (record.alignment > (1ULL << 32) || (record.alignment && (record.alignment & (record.alignment - 1)))) {
             throw std::runtime_error("invalid global alignment");
         }
         const auto linkage = record.linkage == 1 ? llvm::GlobalValue::InternalLinkage
-            : record.linkage == 2 ? llvm::GlobalValue::PrivateLinkage : llvm::GlobalValue::ExternalLinkage;
+            : record.linkage == 2 ? llvm::GlobalValue::PrivateLinkage
+            : record.linkage == 3 ? llvm::GlobalValue::LinkOnceODRLinkage : llvm::GlobalValue::ExternalLinkage;
         llvm::Constant* initializer = record.hasInitializer ? scalarConstant(type, record.bits) : nullptr;
         if (functionIndex >= 0) {
             initializer = functions[functionIndex];
@@ -396,6 +418,20 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
         if (record.visibility == 1) global->setVisibility(llvm::GlobalValue::HiddenVisibility);
         if (record.visibility == 2) global->setVisibility(llvm::GlobalValue::ProtectedVisibility);
         if (record.alignment) global->setAlignment(llvm::Align(record.alignment));
+        if (record.unnamedAddress) global->setUnnamedAddr(llvm::GlobalValue::UnnamedAddr::Global);
+        std::unordered_set<std::string> attributeNames;
+        for (const auto& attribute : record.attributes) {
+            if (attribute.first.empty() || attribute.first.find_first_not_of(" \t\r\n") == std::string::npos ||
+                attribute.first.find(char(0)) != std::string::npos || attribute.second.find(char(0)) != std::string::npos ||
+                !attributeNames.insert(attribute.first).second) throw std::runtime_error("invalid global attribute");
+            global->addAttribute(attribute.first, attribute.second);
+        }
+        if (record.relatedType >= 0) {
+            auto* related = llvm::dyn_cast<llvm::StructType>(resolveType(record.relatedType, types));
+            if (!related || !related->hasName()) throw std::runtime_error("RelatedType requires named struct");
+            global->setMetadata("RelatedType", llvm::MDNode::get(context, llvm::MDString::get(context, related->getName())));
+            if (seenRelatedLayouts.insert(related).second) relatedLayouts.push_back(related);
+        }
         globals.push_back(global);
     }
 
@@ -426,6 +462,15 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                 fields.push_back(child);
             }
             constant = array ? llvm::ConstantArray::get(array, fields) : llvm::ConstantStruct::get(structure, fields);
+        } else if (record.kind == 4) {
+            // A tagged short bitmap is runtime metadata, not a heap reference.
+            const auto& layout = module->getDataLayout();
+            if (!type->isPointerTy() || type->getPointerAddressSpace() != 0 ||
+                (record.bits >> 63) == 0 || !record.references.empty() || plan.dataLayout.empty() ||
+                layout.getPointerSizeInBits(0) != 64 || layout.isNonIntegralAddressSpace(0)) {
+                throw std::runtime_error("invalid short GC bitmap native pointer tag");
+            }
+            constant = llvm::ConstantExpr::getIntToPtr(llvm::ConstantInt::get(llvm::Type::getInt64Ty(context), record.bits), type);
         } else if (record.kind == 2 || record.kind == 3) {
             if (!type->isPointerTy() || record.bits != 0 || record.references.size() != 1) throw std::runtime_error("invalid address constant");
             auto index = record.references[0];
@@ -441,6 +486,22 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
             if (constants[index]->getType() != globals[i]->getValueType()) throw std::runtime_error("global initializer type mismatch");
             globals[i]->setInitializer(constants[index]);
         }
+    }
+
+    if (!relatedLayouts.empty()) {
+        if (module->getNamedValue("cangjie.related_types") || module->getNamedValue("llvm.used")) {
+            throw std::runtime_error("reserved RelatedType retention symbol");
+        }
+        // A type name in MDString alone is insufficient for bitcode to retain
+        // an identified struct. Keep a private, never-called type carrier.
+        std::vector<llvm::Type*> parameters(relatedLayouts.begin(), relatedLayouts.end());
+        auto* signature = llvm::FunctionType::get(llvm::Type::getVoidTy(context), parameters, false);
+        auto* keeper = llvm::Function::Create(signature, llvm::GlobalValue::PrivateLinkage, "cangjie.related_types", module.get());
+        keeper->addFnAttr(llvm::Attribute::NoInline);
+        keeper->addFnAttr(llvm::Attribute::OptimizeNone);
+        llvm::IRBuilder<> builder(llvm::BasicBlock::Create(context, "entry", keeper));
+        builder.CreateUnreachable();
+        llvm::appendToUsed(*module, {keeper});
     }
 
     for (size_t functionIndex = 0; functionIndex < plan.functions.size(); ++functionIndex) {
