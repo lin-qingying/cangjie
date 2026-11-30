@@ -7,7 +7,7 @@ import java.io.DataOutputStream
 
 /** Deterministic, length-delimited binary encoding for one module-level JNI transfer. */
 object LlvmModulePlanCodec {
-    const val CURRENT_VERSION = 15
+    const val CURRENT_VERSION = 16
 
     private const val MAGIC = 0x434A4C50 // CJLP
     private const val MAX_COLLECTION_SIZE = 1_000_000
@@ -38,6 +38,7 @@ object LlvmModulePlanCodec {
                 output.writeInt(global.linkage.ordinal)
                 output.writeInt(global.visibility.ordinal)
                 output.writeLong(global.alignment)
+                output.writeInt(global.initializerFunctionIndex ?: -1)
             }
             output.writeInt(plan.functions.size)
             plan.functions.forEach { function ->
@@ -133,7 +134,10 @@ object LlvmModulePlanCodec {
                 val visibility =
                     PlanGlobalVisibility.entries.getOrNull(input.readInt())
                         ?: throw IllegalArgumentException("invalid global visibility")
-                globals += PlanGlobal(name, type, mutable, initializer, linkage, visibility, input.readLong())
+                val alignment = input.readLong()
+                val functionIndex = input.readInt()
+                require(functionIndex >= -1) { "invalid global function initializer index" }
+                globals += PlanGlobal(name, type, mutable, initializer, linkage, visibility, alignment, functionIndex.takeIf { it >= 0 })
             }
             val functions = mutableListOf<PlanFunction>()
             repeat(input.readCount("functions")) {

@@ -124,6 +124,7 @@ struct PlanGlobalRecord {
     uint32_t linkage;
     uint32_t visibility;
     uint64_t alignment;
+    int32_t initializerFunctionIndex;
 };
 
 struct PlanRecord {
@@ -137,7 +138,7 @@ struct PlanRecord {
 
 PlanRecord readPlan(PlanReader& reader) {
     if (reader.readU32() != 0x434A4C50U) throw std::runtime_error("invalid LLVM module plan magic");
-    if (reader.readU32() != 15U) throw std::runtime_error("unsupported LLVM module plan version");
+    if (reader.readU32() != 16U) throw std::runtime_error("unsupported LLVM module plan version");
 
     PlanRecord plan;
     plan.name = reader.readString();
@@ -163,6 +164,7 @@ PlanRecord readPlan(PlanReader& reader) {
         global.linkage = reader.readU32();
         global.visibility = reader.readU32();
         global.alignment = reader.readU64();
+        global.initializerFunctionIndex = reader.readI32();
         plan.globals.push_back(std::move(global));
     }
     const uint32_t functionCount = reader.readCount("functions");
@@ -254,29 +256,6 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
         if (!types.emplace(record.id, type).second) throw std::runtime_error("duplicate LLVM plan type ID");
     }
 
-    std::vector<llvm::GlobalVariable*> globals;
-    for (const auto& record : plan.globals) {
-        auto* type = resolveType(record.type, types);
-        if (!type->isSized() || record.name.empty() || module->getNamedValue(record.name)) {
-            throw std::runtime_error("invalid global type or name");
-        }
-        if (record.linkage > 2 || record.visibility > 2 ||
-            (record.linkage != 0 && (!record.hasInitializer || record.visibility != 0))) {
-            throw std::runtime_error("invalid global linkage or visibility");
-        }
-        if (record.alignment > (1ULL << 32) || (record.alignment && (record.alignment & (record.alignment - 1)))) {
-            throw std::runtime_error("invalid global alignment");
-        }
-        const auto linkage = record.linkage == 1 ? llvm::GlobalValue::InternalLinkage
-            : record.linkage == 2 ? llvm::GlobalValue::PrivateLinkage : llvm::GlobalValue::ExternalLinkage;
-        auto* initializer = record.hasInitializer ? scalarConstant(type, record.bits) : nullptr;
-        auto* global = new llvm::GlobalVariable(*module, type, !record.mutableValue, linkage, initializer, record.name);
-        if (record.visibility == 1) global->setVisibility(llvm::GlobalValue::HiddenVisibility);
-        if (record.visibility == 2) global->setVisibility(llvm::GlobalValue::ProtectedVisibility);
-        if (record.alignment) global->setAlignment(llvm::Align(record.alignment));
-        globals.push_back(global);
-    }
-
     std::vector<llvm::Function*> functions;
     for (const auto& functionRecord : plan.functions) {
         llvm::Type* returnType = resolveType(functionRecord.returnType, types);
@@ -290,6 +269,38 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
         if (functionRecord.name.empty() || module->getNamedValue(functionRecord.name)) throw std::runtime_error("duplicate or empty function name");
         functions.push_back(llvm::Function::Create(functionType, llvm::Function::ExternalLinkage, functionRecord.name, module.get()));
     }
+    std::vector<llvm::GlobalVariable*> globals;
+    for (const auto& record : plan.globals) {
+        auto* type = resolveType(record.type, types);
+        if (!type->isSized() || record.name.empty() || module->getNamedValue(record.name)) {
+            throw std::runtime_error("invalid global type or name");
+        }
+        const auto functionIndex = record.initializerFunctionIndex;
+        if (functionIndex < -1 || (functionIndex >= 0 &&
+            (record.hasInitializer || !type->isPointerTy() || static_cast<size_t>(functionIndex) >= functions.size()))) {
+            throw std::runtime_error("invalid global function initializer");
+        }
+        if (record.linkage > 2 || record.visibility > 2 ||
+            (record.linkage != 0 && ((!record.hasInitializer && functionIndex < 0) || record.visibility != 0))) {
+            throw std::runtime_error("invalid global linkage or visibility");
+        }
+        if (record.alignment > (1ULL << 32) || (record.alignment && (record.alignment & (record.alignment - 1)))) {
+            throw std::runtime_error("invalid global alignment");
+        }
+        const auto linkage = record.linkage == 1 ? llvm::GlobalValue::InternalLinkage
+            : record.linkage == 2 ? llvm::GlobalValue::PrivateLinkage : llvm::GlobalValue::ExternalLinkage;
+        llvm::Constant* initializer = record.hasInitializer ? scalarConstant(type, record.bits) : nullptr;
+        if (functionIndex >= 0) {
+            initializer = functions[functionIndex];
+            if (initializer->getType() != type) throw std::runtime_error("global function initializer type mismatch");
+        }
+        auto* global = new llvm::GlobalVariable(*module, type, !record.mutableValue, linkage, initializer, record.name);
+        if (record.visibility == 1) global->setVisibility(llvm::GlobalValue::HiddenVisibility);
+        if (record.visibility == 2) global->setVisibility(llvm::GlobalValue::ProtectedVisibility);
+        if (record.alignment) global->setAlignment(llvm::Align(record.alignment));
+        globals.push_back(global);
+    }
+
     for (size_t functionIndex = 0; functionIndex < plan.functions.size(); ++functionIndex) {
         const auto& functionRecord = plan.functions[functionIndex];
         auto* function = functions[functionIndex];

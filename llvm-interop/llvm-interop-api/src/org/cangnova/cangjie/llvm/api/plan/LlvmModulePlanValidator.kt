@@ -42,7 +42,13 @@ object LlvmModulePlanValidator {
         for (global in plan.globals) {
             val type = types[global.type] ?: throw IllegalArgumentException("unknown global type")
             require(type.kind != PlanTypeKind.VOID) { "global requires a sized type" }
-            require(global.initializerBits != null || global.linkage == PlanGlobalLinkage.EXTERNAL) {
+            val functionIndex = global.initializerFunctionIndex
+            if (functionIndex != null) {
+                require(global.initializerBits == null && type.kind == PlanTypeKind.POINTER && functionIndex in plan.functions.indices) {
+                    "invalid global function initializer"
+                }
+            }
+            require(global.initializerBits != null || functionIndex != null || global.linkage == PlanGlobalLinkage.EXTERNAL) {
                 "local linkage requires a definition"
             }
             require(global.linkage == PlanGlobalLinkage.EXTERNAL || global.visibility == PlanGlobalVisibility.DEFAULT) {

@@ -62,14 +62,7 @@ internal class StructuredChirLowering(
     ): LlvmModulePlan {
         val pkg = context.inputPackage
         val members = pkg.members
-        if (pkg.typeDefinitions.isNotEmpty() || pkg.importedTypeDefinitions.isNotEmpty() ||
-            (
-                emitPackageDefinitions && (
-                    pkg.packageInitFunctionId != null || pkg.packageLiteralInitFunctionId != null
-                )
-            ) ||
-            context.options.emitRuntimeDeclarations
-        ) {
+        if (pkg.typeDefinitions.isNotEmpty() || pkg.importedTypeDefinitions.isNotEmpty() || context.options.emitRuntimeDeclarations) {
             unsupported(module.semanticId, "package declarations or runtime ABI")
         }
         val declarations = module.declarations
@@ -79,14 +72,50 @@ internal class StructuredChirLowering(
                 declarations.filterIsInstance<ChirFunctionDeclaration>()
         val types = TypeTable()
         val definitions = functions.distinctBy { it.semanticId }
-        val imports = members.importedFunctions
+        val entries =
+            if (emitPackageDefinitions) {
+                listOfNotNull(
+                    pkg.packageInitFunctionId?.let { "cangjie.package.init" to it },
+                    pkg.packageLiteralInitFunctionId?.let { "cangjie.package.literal_init" to it },
+                )
+            } else {
+                emptyList()
+            }
+        val localFunctions =
+            (
+                members.globalFunctions +
+                    pkg.modules
+                        .flatMap { it.declarations }
+                        .filterIsInstance<ChirFunctionDeclaration>()
+            ).associateBy { it.semanticId }
+        val entryTargets =
+            entries.map { (_, id) ->
+                localFunctions[id] ?: unsupported(id, "missing package initialization function")
+            }
+        // The package partition may reference an initializer defined in a different module.
+        val externalEntries =
+            entryTargets
+                .filter { target -> definitions.none { it.semanticId == target.semanticId } }
+                .distinctBy { it.semanticId }
+        val imports = members.importedFunctions + externalEntries
         val all = definitions + imports
         if (all.map { it.semanticId }.distinct().size != all.size) unsupported(module.semanticId, "duplicate function identity")
         val symbols = all.mapIndexed { index, declaration -> declaration.semanticId to FunctionSymbol(index, declaration) }.toMap()
         val globals = (if (emitPackageDefinitions) members.globalVariables else emptyList()) + members.importedVariables
         if (globals.map { it.semanticId }.distinct().size != globals.size) unsupported(module.semanticId, "duplicate global identity")
         val globalSymbols = globals.mapIndexed { index, variable -> variable.semanticId to GlobalSymbol(index, variable) }.toMap()
-        val loweredGlobals = globals.map { lowerGlobal(it, it in members.importedVariables, types) }
+        val loweredGlobals =
+            globals.map { lowerGlobal(it, it in members.importedVariables, types) } +
+                entries.map { (name, id) ->
+                    PlanGlobal(
+                        name = name,
+                        type = types.pointer(),
+                        mutable = false,
+                        initializerBits = null,
+                        linkage = PlanGlobalLinkage.INTERNAL,
+                        initializerFunctionIndex = symbols.getValue(id).index,
+                    )
+                }
         val lowered = all.map { FunctionLowering(it, types, symbols, globalSymbols).lower(it in imports) }
         if (lowered.map { it.name }.distinct().size != lowered.size) unsupported(module.semanticId, "duplicate function symbol")
         return LlvmModulePlan(
@@ -163,7 +192,7 @@ internal class StructuredChirLowering(
             if (primitive is ChirCPointerType || primitive is ChirRefType || primitive is ChirCStringType ||
                 primitive is ChirFunctionType
             ) {
-                return types.getOrPut(PlanTypeKind.POINTER to 0) { PlanType(PlanTypeId(types.size), PlanTypeKind.POINTER) }.id
+                return pointer()
             }
             val floatKind =
                 when (primitive) {
@@ -192,6 +221,8 @@ internal class StructuredChirLowering(
                     PlanType(PlanTypeId(types.size), if (width == 0) PlanTypeKind.VOID else PlanTypeKind.INTEGER, width)
                 }.id
         }
+
+        fun pointer(): PlanTypeId = types.getOrPut(PlanTypeKind.POINTER to 0) { PlanType(PlanTypeId(types.size), PlanTypeKind.POINTER) }.id
 
         fun entries(): List<PlanType> = types.values.toList()
 

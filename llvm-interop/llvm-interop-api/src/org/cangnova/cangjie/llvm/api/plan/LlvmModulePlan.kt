@@ -59,7 +59,7 @@ enum class PlanGlobalVisibility {
     PROTECTED,
 }
 
-/** A null initializer means an external declaration; zero is an explicit initializer. */
+/** A global may have scalar bits, a function address, or neither (external declaration). */
 data class PlanGlobal(
     val name: String,
     val type: PlanTypeId,
@@ -68,6 +68,7 @@ data class PlanGlobal(
     val linkage: PlanGlobalLinkage = PlanGlobalLinkage.EXTERNAL,
     val visibility: PlanGlobalVisibility = PlanGlobalVisibility.DEFAULT,
     val alignment: Long = 0,
+    val initializerFunctionIndex: Int? = null,
 )
 
 enum class PlanOpcode {
