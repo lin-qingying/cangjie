@@ -28,6 +28,7 @@ import org.cangnova.cangjie.psi.CjExpression
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjElement
 import org.cangnova.cangjie.psi.CangJieReferenceProvidersService
+import org.cangnova.cangjie.psi.CjMacroCodeFragment
 import org.cangnova.cangjie.psi.CjNamedDeclaration
 import org.cangnova.cangjie.psi.CjReferenceExpression
 import org.cangnova.cangjie.psi.CjSimpleNameExpression
@@ -398,23 +399,42 @@ internal class AnalysisApiLspSemanticSupport(
     fun CaSession.referenceNavigationTargets(
         element: PsiElement,
         targets: Collection<AnalysisApiLspTargetKey>,
-    ): List<PsiElement> = element.references.asSequence()
-        .flatMap { reference ->
-            when (reference) {
-                is PsiPolyVariantReference -> reference.multiResolve(false).asSequence()
-                else -> reference.resolve()?.let { sequenceOf(PsiElementResolveResult(it)) } ?: emptySequence()
+    ): List<PsiElement> {
+        // A macro declaration's canonical PSI may be a CjMacroCodeFragment root. Its public
+        // symbol is already available from the use-site reference; resolving that detached
+        // fragment PSI again attempts to build an ordinary CfirCodeFragment and fails because
+        // macro fragments deliberately contain direct declaration roots.
+        val referenceTargetsByPsi = element.parentsWithSelf()
+            .filterIsInstance<CjReferenceExpression>()
+            .firstOrNull()
+            ?.resolveToSymbols()
+            .orEmpty()
+            .mapNotNull { symbol -> symbol.psi?.let { it to symbol.toTargetKey() } }
+
+        return element.references.asSequence()
+            .flatMap { reference ->
+                when (reference) {
+                    is PsiPolyVariantReference -> reference.multiResolve(false).asSequence()
+                    else -> reference.resolve()?.let { sequenceOf(PsiElementResolveResult(it)) } ?: emptySequence()
+                }
             }
-        }
-        .filter { it.isValidResult }
-        .filter { result ->
-            val canonical = result.cangJieCanonicalTarget as? CjElement
-            val success = canonical?.tryResolveSymbols() as? CaSymbolResolutionSuccess
-            val canonicalKey = success?.symbols?.singleOrNull()?.toTargetKey()
-            targets.any { it.matches(this, canonicalKey) }
-        }
-        .mapNotNull { it.element }
-        .distinct()
-        .toList()
+            .filter { it.isValidResult }
+            .filter { result ->
+                val canonical = result.cangJieCanonicalTarget as? CjElement
+                val canonicalKey = if (canonical?.containingFile is CjMacroCodeFragment) {
+                    referenceTargetsByPsi.firstOrNull { (psi, _) ->
+                        psi === canonical || element.manager.areElementsEquivalent(psi, canonical)
+                    }?.second
+                } else {
+                    val success = canonical?.tryResolveSymbols() as? CaSymbolResolutionSuccess
+                    success?.symbols?.singleOrNull()?.toTargetKey()
+                }
+                targets.any { it.matches(this, canonicalKey) }
+            }
+            .mapNotNull { it.element }
+            .distinct()
+            .toList()
+    }
 
     /** references 的声明位置只收窄到具名声明的名字；definition 保留正式导航 target 的完整范围。 */
     fun CaSession.referenceDeclarationTargets(
