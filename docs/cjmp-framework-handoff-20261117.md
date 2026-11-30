@@ -14,7 +14,7 @@
 | 三模块组合定向：9 个序列化类、1 个 provider 类、10 个 SOURCE/消费类 | 258 项：257 通过、1 失败、0 错误/跳过。20 份 XML 已独立复核。 |
 | provider `CfirExportAnalysisInputSnapshotTest` | 64/64 通过。 |
 | SOURCE/分析类 | 58/58 通过，包含 PSI 和 LightTree 的 canonical graph、expression export、frozen types 及上述 CJO 消费用例。 |
-| 序列化类 | 136 项：135 通过；唯一失败仍是 R41 `stdCoreProducerInjectsProviderBuiltinsAsPackageRoots` 的原 `metadata.imports.isEmpty()` 断言。未修改断言、官方 Core 输入、正文或一致性检查。 |
+| 序列化类 | 136 项：135 通过；唯一失败仍是 R41 `stdCoreProducerInjectsProviderBuiltinsAsPackageRoots` 的原 `metadata.imports.isEmpty()` 断言。PR 描述的合并前 R41 窗口也已记为 528/529、唯一同一测试失败，因此目前证据不支持把 R41 归类为本次集成新回归。未修改断言、官方 Core 输入、正文或一致性检查。 |
 
 组合定向运行于基线 SHA 加以上未提交生产补丁；补丁 SHA-256 为 `9581b9bfb5b4445f3e2e86ce0d991eaf3a8efafb87279bf154aab10ea5878f94`。单独 PSI/LightTree 复验 `BUILD SUCCESSFUL in 7m21s`；组合定向 `BUILD FAILED in 13m52s`，唯一测试失败为上述 R41 断言。环境为 Debian 13.6、Temurin JDK 21.0.13+9、Gradle 9.4.0、仓颉 SDK 1.1.0 cjnative；测试 worker heap 为 2 GiB。Gradle 流记录 454 个任务条目，其中 8 个任务名包含 native/CHIR 关键词，全部为 SKIPPED、NO-SOURCE 或 UP-TO-DATE，0 个执行 task action；CHIR/JVM codegen 编译、运行任务路径显式排除。命令、环境、原始日志、20 份 XML、XML 复核和逐任务审计保存在 [本轮前端定向证据](../validation/pr17-resume/frontend-supertype-current-3b14a78/)。
 
