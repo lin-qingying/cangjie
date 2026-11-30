@@ -1,0 +1,52 @@
+package org.cangnova.cangjie.llvm.api.plan
+
+/** Stable, backend-neutral type references used by the structured LLVM construction protocol. */
+@JvmInline
+value class PlanTypeId(val value: Int)
+
+/** Stable IDs are local to one module plan and never represent native pointers. */
+@JvmInline
+value class PlanValueId(val value: Int)
+
+@JvmInline
+value class PlanBlockId(val value: Int)
+
+enum class PlanTypeKind { VOID, INTEGER, FLOAT, DOUBLE, POINTER }
+
+data class PlanType(val id: PlanTypeId, val kind: PlanTypeKind, val bitWidth: Int = 0)
+
+data class PlanParameter(val name: String, val type: PlanTypeId, val value: PlanValueId)
+
+data class PlanFunction(
+    val name: String,
+    val returnType: PlanTypeId,
+    val parameters: List<PlanParameter>,
+    val blocks: List<PlanBlock>,
+)
+
+data class PlanBlock(val id: PlanBlockId, val name: String, val instructions: List<PlanInstruction>)
+
+enum class PlanOpcode { INTEGER_CONSTANT, ADD, SUBTRACT, MULTIPLY, RETURN, RETURN_VOID }
+
+sealed interface PlanOperand {
+    data class Value(val id: PlanValueId) : PlanOperand
+    data class SignedInteger(val value: Long) : PlanOperand
+}
+
+data class PlanInstruction(
+    val result: PlanValueId?,
+    val resultType: PlanTypeId?,
+    val opcode: PlanOpcode,
+    val operands: List<PlanOperand>,
+)
+
+data class LlvmModulePlan(
+    val protocolVersion: Int = LlvmModulePlanCodec.CURRENT_VERSION,
+    val moduleName: String,
+    val targetTriple: String,
+    val dataLayout: String,
+    val types: List<PlanType>,
+    val functions: List<PlanFunction>,
+) {
+    fun validate() = LlvmModulePlanValidator.validate(this)
+}
