@@ -5,6 +5,7 @@ import org.cangnova.cangjie.codegen.diagnostics.CodegenLoweringException
 import org.cangnova.cangjie.llvm.api.plan.PlanType
 import org.cangnova.cangjie.llvm.api.plan.PlanTypeId
 import org.cangnova.cangjie.llvm.api.plan.PlanTypeKind
+import org.cangnova.cangjie.llvm.api.plan.PlanTypeLayout
 import org.cangnova.cangjie.llvm.jni.StructuredLlvmNative
 
 internal data class ClassPayloadShape(
@@ -36,6 +37,7 @@ internal data class ClassPayloadLayoutSet(
     val dataLayout: String,
     val types: List<PlanType>,
     val layouts: Map<ChirSemanticId, ClassPayloadLayout>,
+    val typeLayouts: Map<PlanTypeId, PlanTypeLayout>,
 )
 
 /** Materialize the candidate payload shapes using LLVM, never JVM/host pointer sizes. */
@@ -87,6 +89,6 @@ internal object ClassPayloadLayouts {
                 throw CodegenLoweringException("inherited payload offsets differ from superclass layout", layout.ownerId)
             }
         }
-        return ClassPayloadLayoutSet(dataLayout, types, result)
+        return ClassPayloadLayoutSet(dataLayout, types, result, native)
     }
 }

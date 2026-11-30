@@ -96,8 +96,16 @@ internal class StructuredChirLowering(
         val shapes = declarations.filterIsInstance<ChirClassDeclaration>()
             .filter { it.semanticId !in imported }
             .map { types.prepareClassPayload(it.semanticId, imported) }
+        // Retain the target's native and managed pointer layouts even for
+        // classes without references; metadata encoding must verify both.
+        types.pointer()
+        types.pointer(addressSpace = 1)
         return ClassPayloadLayouts.calculate(dataLayout, types.entries(), shapes)
     }
+
+    /** Layout-derived candidates for the audited 64-bit runtime, not emitted TypeInfo globals. */
+    fun calculateClassTypeInfoCandidates(): ClassTypeInfoCandidateSet =
+        CjNative64TypeInfoCandidates.calculate(calculateClassPayloadLayouts())
 
     fun lower(
         module: ChirModule,
