@@ -68,6 +68,8 @@ R41 已沿真实当前定义输入复核：原 Windows Core 测试资源自报 *
 
 同窗口文档门禁报告 195 项；同工具链、原远端 `464e051c1` 的独立 `documentation-baseline-464e051c1` 窗口也报告 195 项，逐条记录相同，本轮新增文档没有新增违规。原历史链接/anchor 余额保留。封存脚本 [archive-linux-window.py](../validation/pr17-resume/archive-linux-window.py) 核验原 XML 的完整 class/name/report/failure 库存和计数，不覆盖旧证据；后续窗口同时记录 SDK、JNI、真实 flatc/Node 和开始/结束 SHA。
 
+修订候选 `917690b961566b0e3ecad361cdc1309baf02072f` 的三个新增 Core 限定 snapshot 用例正式通过，1m12s，3/3、0 跳过，源码/SDK/JNI 无漂移。原 XML、环境、命令和 Gradle 流归档于本地 `build/pr17-evidence/core-snapshot-917690b96-evidence.tar.gz`，SHA-256 `436d6cafe1fef1be18314bfdb33ce22725f4bf3166b9c9d8717b5ddc886bc875`。该结果不包含 R41 原 producer 用例，不关闭当前定义产品或逐 use/FILE 输出授权。`587004dfa` 新记录中的两个错误相对链接已修为真实 `../validation/` 入口；完整定向和全量仍待下一窗口。
+
 原 70 项/P0–P10、完整 SOURCE S0–S7、R41/R42 和 H6 的剩余工作及下方实施入口全部保留。修订提交将重跑同一 CI 定向清单及完整 `test --continue`，逐窗口保存实际 SHA、版本、命令、原始日志、真实 XML 和尚待处理失败；PR 保持 Draft。
 
 ## 2026-11-30 当前 PR SHA 的前端 R41 复验
@@ -76,7 +78,7 @@ R41 已沿真实当前定义输入复核：原 Windows Core 测试资源自报 *
 
 为缩小失败观察，另有一个临时测试打印探针随后已完整撤销；同一断言不变，运行值为 `metadata.imports = [std.core]`。该探针只确认包前缀，没有识别具体目标边，也不授权把所有同包引用改成 `CURRENT`。探针窗口是 1 项原断言失败、用时 1m13s；独立日志与 XML 同存于下方归档中，probe Gradle 日志 SHA-256 `d0ac0c2975c9463124f357de9cd19dca16c76775c8949a5bda6d920d1ccbc7c9`。测试源码已核回 HEAD，无 diff。
 
-环境为 Debian 13.6、Temurin 21.0.13+9、Gradle 9.4.0、仓颉 SDK 1.1.0 cjnative；`std.core.cjo` SHA-256 `b1d655e54e4dd27b88ffc3cd62394c36ea7afd222916b73227efa74e4503d452`。JVM codegen 与 CHIR 显式排除；dry-run 和实际日志均无 Wasm、LLVM、native compiler、linker 任务。命令、环境、Gradle 流、dry-run 和 JUnit XML 已封存于 `/workspace/work/cjmp-pr17/validation/r41-core-test-464e051c1-evidence.tar.gz`，归档 SHA-256 `8f7aaca1ec1dd34762d481c7850f14e1e8d8c5c036b287d16812dabb9361fe49`；原 Gradle 流 SHA-256 `0336113fddb303c359b734d4c77ceda5e5b777710ae93310d14da30136fbb097`，JUnit XML SHA-256 `e590602e72e7231e7c76d3d2f59039f6e3bc33486558c82089f7d90f8f51fe47`。继续按 [Core 定义映射](validation/pr17-resume/core-definition-kotlin-mapping-20261130.md) 与 [官方语义边界](validation/pr17-resume/core-definition-official-authority-20261130.md) 接续；不得造 Object/Any 壳、按包名授权 `CURRENT` 或把未加载 body 当不存在。
+环境为 Debian 13.6、Temurin 21.0.13+9、Gradle 9.4.0、仓颉 SDK 1.1.0 cjnative；`std.core.cjo` SHA-256 `b1d655e54e4dd27b88ffc3cd62394c36ea7afd222916b73227efa74e4503d452`。JVM codegen 与 CHIR 显式排除；dry-run 和实际日志均无 Wasm、LLVM、native compiler、linker 任务。命令、环境、Gradle 流、dry-run 和 JUnit XML 已封存于 `/workspace/work/cjmp-pr17/validation/r41-core-test-464e051c1-evidence.tar.gz`，归档 SHA-256 `8f7aaca1ec1dd34762d481c7850f14e1e8d8c5c036b287d16812dabb9361fe49`；原 Gradle 流 SHA-256 `0336113fddb303c359b734d4c77ceda5e5b777710ae93310d14da30136fbb097`，JUnit XML SHA-256 `e590602e72e7231e7c76d3d2f59039f6e3bc33486558c82089f7d90f8f51fe47`。继续按 [Core 定义映射](../validation/pr17-resume/core-definition-kotlin-mapping-20261130.md) 与 [官方语义边界](../validation/pr17-resume/core-definition-official-authority-20261130.md) 接续；不得造 Object/Any 壳、按包名授权 `CURRENT` 或把未加载 body 当不存在。
 
 ## 2026-11-30 当前分支 R41 前端复验（显式跳过全部后端）
 
