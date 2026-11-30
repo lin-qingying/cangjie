@@ -1,40 +1,19 @@
 package org.cangnova.cangjie.chir.cfir2chir
 
-import org.cangnova.cangjie.chir.core.declaration.DefaultChirClassDeclaration
-import org.cangnova.cangjie.chir.core.declaration.DefaultChirEnumDeclaration
-import org.cangnova.cangjie.chir.core.declaration.DefaultChirExtendDeclaration
-import org.cangnova.cangjie.chir.core.declaration.DefaultChirFunctionDeclaration
-import org.cangnova.cangjie.chir.core.declaration.DefaultChirInterfaceDeclaration
-import org.cangnova.cangjie.chir.core.declaration.DefaultChirPropertyDeclaration
-import org.cangnova.cangjie.chir.core.declaration.DefaultChirStructDeclaration
-import org.cangnova.cangjie.chir.core.declaration.DefaultChirTypeDeclaration
-import org.cangnova.cangjie.chir.core.declaration.DefaultChirVariableDeclaration
-import org.cangnova.cangjie.chir.core.declaration.ChirVariableDeclaration
-import org.cangnova.cangjie.chir.core.declaration.ChirDeclaration as ChirDeclaration
-import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
-import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
-import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
-import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
-import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
-import org.cangnova.cangjie.chir.core.model.ChirModule
-import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
-import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
-import org.cangnova.cangjie.chir.core.value.ChirLocalValue
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirCodeFragment
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
-import org.cangnova.cangjie.cfir.declarations.CfirDeclaration as CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirEnum
-import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
-import org.cangnova.cangjie.cfir.declarations.CfirFile
-import org.cangnova.cangjie.cfir.declarations.CfirFunction
 import org.cangnova.cangjie.cfir.declarations.CfirEnumConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirErrorFunction
 import org.cangnova.cangjie.cfir.declarations.CfirErrorNamedValue
 import org.cangnova.cangjie.cfir.declarations.CfirErrorPrimaryConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
+import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
+import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirFinalizer
+import org.cangnova.cangjie.cfir.declarations.CfirFunction
 import org.cangnova.cangjie.cfir.declarations.CfirInterface
 import org.cangnova.cangjie.cfir.declarations.CfirInvalidDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirMacroDeclaration
@@ -46,6 +25,29 @@ import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
 import org.cangnova.cangjie.cfir.declarations.CfirTypeParameter
 import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
 import org.cangnova.cangjie.cfir.declarations.CfirVariable
+import org.cangnova.cangjie.cfir.expressions.CfirConstantValueExpression
+import org.cangnova.cangjie.cfir.expressions.CfirLiteralExpression
+import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
+import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
+import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
+import org.cangnova.cangjie.chir.core.declaration.ChirVariableDeclaration
+import org.cangnova.cangjie.chir.core.declaration.DefaultChirClassDeclaration
+import org.cangnova.cangjie.chir.core.declaration.DefaultChirEnumDeclaration
+import org.cangnova.cangjie.chir.core.declaration.DefaultChirExtendDeclaration
+import org.cangnova.cangjie.chir.core.declaration.DefaultChirFunctionDeclaration
+import org.cangnova.cangjie.chir.core.declaration.DefaultChirInterfaceDeclaration
+import org.cangnova.cangjie.chir.core.declaration.DefaultChirPropertyDeclaration
+import org.cangnova.cangjie.chir.core.declaration.DefaultChirStructDeclaration
+import org.cangnova.cangjie.chir.core.declaration.DefaultChirTypeDeclaration
+import org.cangnova.cangjie.chir.core.declaration.DefaultChirVariableDeclaration
+import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
+import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
+import org.cangnova.cangjie.chir.core.model.ChirModule
+import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
+import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
+import org.cangnova.cangjie.chir.core.value.ChirLocalValue
+import org.cangnova.cangjie.cfir.declarations.CfirDeclaration as CfirDeclaration
+import org.cangnova.cangjie.chir.core.declaration.ChirDeclaration as ChirDeclaration
 
 /**
  * 负责单个 CFIR 文件的声明 header 登记和顶层声明转换。
@@ -89,7 +91,7 @@ internal class Cfir2ChirFileConverter(
      * 将已经登记 header 的 CFIR 文件转换为完整 CHIR module。
      */
     fun convertFile(file: CfirFile): ChirModule {
-        val declarations = file.declarations.mapNotNull(::convertDeclaration)
+        val declarations = file.declarations.mapNotNull { convertDeclaration(it, topLevel = true) }
         return ChirModule(
             semanticId = Cfir2ChirIds.moduleId(file),
             name = Cfir2ChirIds.moduleName(file),
@@ -102,18 +104,39 @@ internal class Cfir2ChirFileConverter(
      */
     private fun registerDeclarationHeaders(declaration: CfirDeclaration) {
         when (declaration) {
-            is CfirFunction -> registerFunctionHeader(declaration)
-            is CfirEnumConstructor -> registerEnumConstructorHeader(declaration)
+            is CfirFunction -> {
+                registerFunctionHeader(declaration)
+            }
+
+            is CfirEnumConstructor -> {
+                registerEnumConstructorHeader(declaration)
+            }
+
             is CfirProperty -> {
                 registerVariableHeader(declaration)
                 declaration.getter?.let(::registerDeclarationHeaders)
                 declaration.setter?.let(::registerDeclarationHeaders)
             }
-            is CfirVariable -> registerVariableHeader(declaration)
-            is CfirCodeFragment -> Unit
-            is CfirClassLikeDeclaration -> declaration.declarations.forEach(::registerDeclarationHeaders)
-            is CfirExtend -> declaration.declarations.forEach(::registerDeclarationHeaders)
-            else -> Unit
+
+            is CfirVariable -> {
+                registerVariableHeader(declaration)
+            }
+
+            is CfirCodeFragment -> {
+                Unit
+            }
+
+            is CfirClassLikeDeclaration -> {
+                declaration.declarations.forEach(::registerDeclarationHeaders)
+            }
+
+            is CfirExtend -> {
+                declaration.declarations.forEach(::registerDeclarationHeaders)
+            }
+
+            else -> {
+                Unit
+            }
         }
     }
 
@@ -123,16 +146,18 @@ internal class Cfir2ChirFileConverter(
     internal fun registerFunctionHeader(function: CfirFunction) {
         if (storage.hasFunctionHeader(function.symbol)) return
         val functionId = Cfir2ChirIds.callableId(function)
-        val parameters = function.valueParameters.map { parameter ->
-            convertValueParameter(functionId, parameter)
-        }
-        val header = ChirFunctionHeader(
-            semanticId = functionId,
-            name = function.nameForChir(),
-            returnType = typeMapper.mapTypeRef(function.returnTypeRef),
-            parameters = parameters,
-            receiverType = function.dispatchReceiverType?.let(typeMapper::mapConeTypeRef),
-        )
+        val parameters =
+            function.valueParameters.map { parameter ->
+                convertValueParameter(functionId, parameter)
+            }
+        val header =
+            ChirFunctionHeader(
+                semanticId = functionId,
+                name = function.nameForChir(),
+                returnType = typeMapper.mapTypeRef(function.returnTypeRef),
+                parameters = parameters,
+                receiverType = function.dispatchReceiverType?.let(typeMapper::mapConeTypeRef),
+            )
         storage.registerFunctionHeader(function.symbol, header)
     }
 
@@ -142,9 +167,10 @@ internal class Cfir2ChirFileConverter(
     private fun registerEnumConstructorHeader(constructor: CfirEnumConstructor) {
         if (storage.hasFunctionHeader(constructor.symbol)) return
         val functionId = Cfir2ChirIds.declarationId(constructor.symbol)
-        val parameters = constructor.valueParameters.map { parameter ->
-            convertValueParameter(functionId, parameter)
-        }
+        val parameters =
+            constructor.valueParameters.map { parameter ->
+                convertValueParameter(functionId, parameter)
+            }
         storage.registerFunctionHeader(
             constructor.symbol,
             ChirFunctionHeader(
@@ -161,15 +187,19 @@ internal class Cfir2ChirFileConverter(
      * 登记属性、字段或局部变量的 CHIR 变量 header。
      */
     private fun registerVariableHeader(variable: CfirCallableDeclaration) {
-        val declaration = when (variable) {
-            is CfirProperty -> variable.toChirPropertyDeclaration()
-            is CfirVariable -> variable.toChirVariableDeclaration()
-            is CfirErrorNamedValue -> throw Cfir2ChirConversionException(
-                "error CFIR named value cannot be lowered to CHIR: ${variable.diagnostic.reason}",
-                variable,
-            )
-            else -> return
-        }
+        val declaration =
+            when (variable) {
+                is CfirProperty -> variable.toChirPropertyDeclaration()
+
+                is CfirVariable -> variable.toChirVariableDeclaration()
+
+                is CfirErrorNamedValue -> throw Cfir2ChirConversionException(
+                    "error CFIR named value cannot be lowered to CHIR: ${variable.diagnostic.reason}",
+                    variable,
+                )
+
+                else -> return
+            }
         storage.registerVariable(variable.symbol, ChirVariableHeader(declaration))
     }
 
@@ -180,12 +210,13 @@ internal class Cfir2ChirFileConverter(
         ownerFunctionId: org.cangnova.cangjie.chir.core.identity.ChirSemanticId,
         parameter: CfirValueParameter,
     ): ChirVariableDeclaration {
-        val declaration = DefaultChirVariableDeclaration(
-            semanticId = Cfir2ChirIds.parameterId(parameter),
-            name = parameter.name.asString(),
-            type = typeMapper.mapTypeRef(parameter.returnTypeRef),
-            mutable = parameter.isVar,
-        )
+        val declaration =
+            DefaultChirVariableDeclaration(
+                semanticId = Cfir2ChirIds.parameterId(parameter),
+                name = parameter.name.asString(),
+                type = typeMapper.mapTypeRef(parameter.returnTypeRef),
+                mutable = parameter.isVar,
+            )
         storage.registerParameter(
             parameter.symbol,
             ChirParameterHeader(
@@ -201,45 +232,79 @@ internal class Cfir2ChirFileConverter(
      *
      * 无 body 的隐式构造器返回 null（由 JVM 后端的默认构造器生成路径接管）。
      */
-    private fun convertDeclaration(declaration: CfirDeclaration): ChirDeclaration? {
-        return when (declaration) {
-            is CfirErrorFunction -> throw Cfir2ChirConversionException(
-                "error CFIR function cannot be lowered to CHIR: ${declaration.diagnostic.reason}",
-                declaration,
-            )
-            is CfirErrorPrimaryConstructor -> throw Cfir2ChirConversionException(
-                "error CFIR primary constructor cannot be lowered to CHIR: ${declaration.diagnostic.reason}",
-                declaration,
-            )
-            is CfirFunction -> convertFunction(declaration)
-            is CfirEnumConstructor -> convertEnumConstructor(declaration)
-            is CfirProperty -> declaration.toChirPropertyDeclaration()
-            is CfirVariable -> declaration.toChirVariableDeclaration()
-            is CfirCodeFragment -> convertCodeFragment(declaration)
-            is CfirPrimitiveTypeDeclaration -> DefaultChirTypeDeclaration(
-                semanticId = Cfir2ChirIds.declarationId(declaration.symbol),
-                name = declaration.name.asString(),
-                typeParameters = declaration.typeParameters.map { it.symbol.name.asString() },
-                attributes = setOf(
-                    ChirStringAttribute("cfir.kind", "primitiveType"),
-                    ChirStringAttribute("cfir.primitive.kind", declaration.kind.name),
-                ),
-            )
-            is CfirInterface -> DefaultChirInterfaceDeclaration(
-                semanticId = Cfir2ChirIds.declarationId(declaration.symbol),
-                name = declaration.name.asString(),
-                typeParameters = declaration.typeParameters.map { it.name.asString() },
-                superInterfaceTypes = declaration.superTypeRefs.map(typeMapper::mapTypeRef),
-                memberDeclarations = declaration.declarations.mapNotNull(::convertMemberDeclaration),
-                attributes = setOf(ChirStringAttribute("cfir.kind", "interface")),
-            )
-            is org.cangnova.cangjie.cfir.declarations.CfirClass -> DefaultChirClassDeclaration(
-                semanticId = Cfir2ChirIds.declarationId(declaration.symbol),
-                name = declaration.name.asString(),
-                typeParameters = declaration.typeParameters.map { it.name.asString() },
-                superTypes = declaration.superTypeRefs.map(typeMapper::mapTypeRef),
-                memberDeclarations = declaration.declarations.mapNotNull(::convertMemberDeclaration),
-            )
+    private fun convertDeclaration(
+        declaration: CfirDeclaration,
+        topLevel: Boolean,
+    ): ChirDeclaration? =
+        when (declaration) {
+            is CfirErrorFunction -> {
+                throw Cfir2ChirConversionException(
+                    "error CFIR function cannot be lowered to CHIR: ${declaration.diagnostic.reason}",
+                    declaration,
+                )
+            }
+
+            is CfirErrorPrimaryConstructor -> {
+                throw Cfir2ChirConversionException(
+                    "error CFIR primary constructor cannot be lowered to CHIR: ${declaration.diagnostic.reason}",
+                    declaration,
+                )
+            }
+
+            is CfirFunction -> {
+                convertFunction(declaration)
+            }
+
+            is CfirEnumConstructor -> {
+                convertEnumConstructor(declaration)
+            }
+
+            is CfirProperty -> {
+                declaration.toChirPropertyDeclaration()
+            }
+
+            is CfirVariable -> {
+                convertVariableDefinition(declaration, topLevel)
+            }
+
+            is CfirCodeFragment -> {
+                convertCodeFragment(declaration)
+            }
+
+            is CfirPrimitiveTypeDeclaration -> {
+                DefaultChirTypeDeclaration(
+                    semanticId = Cfir2ChirIds.declarationId(declaration.symbol),
+                    name = declaration.name.asString(),
+                    typeParameters = declaration.typeParameters.map { it.symbol.name.asString() },
+                    attributes =
+                        setOf(
+                            ChirStringAttribute("cfir.kind", "primitiveType"),
+                            ChirStringAttribute("cfir.primitive.kind", declaration.kind.name),
+                        ),
+                )
+            }
+
+            is CfirInterface -> {
+                DefaultChirInterfaceDeclaration(
+                    semanticId = Cfir2ChirIds.declarationId(declaration.symbol),
+                    name = declaration.name.asString(),
+                    typeParameters = declaration.typeParameters.map { it.name.asString() },
+                    superInterfaceTypes = declaration.superTypeRefs.map(typeMapper::mapTypeRef),
+                    memberDeclarations = declaration.declarations.mapNotNull(::convertMemberDeclaration),
+                    attributes = setOf(ChirStringAttribute("cfir.kind", "interface")),
+                )
+            }
+
+            is org.cangnova.cangjie.cfir.declarations.CfirClass -> {
+                DefaultChirClassDeclaration(
+                    semanticId = Cfir2ChirIds.declarationId(declaration.symbol),
+                    name = declaration.name.asString(),
+                    typeParameters = declaration.typeParameters.map { it.name.asString() },
+                    superTypes = declaration.superTypeRefs.map(typeMapper::mapTypeRef),
+                    memberDeclarations = declaration.declarations.mapNotNull(::convertMemberDeclaration),
+                )
+            }
+
             is CfirStruct -> {
                 val members = declaration.declarations.mapNotNull(::convertMemberDeclaration)
                 DefaultChirStructDeclaration(
@@ -250,52 +315,70 @@ internal class Cfir2ChirFileConverter(
                     memberDeclarations = members,
                 )
             }
-            is CfirEnum -> DefaultChirEnumDeclaration(
-                semanticId = Cfir2ChirIds.declarationId(declaration.symbol),
-                name = declaration.name.asString(),
-                typeParameters = declaration.typeParameters.map { it.name.asString() },
-                cases = declaration.declarations.filterIsInstance<CfirEnumConstructor>().map { it.name.asString() },
-                memberDeclarations = declaration.declarations.mapNotNull(::convertMemberDeclaration),
-                attributes = setOf(ChirStringAttribute("cfir.enum.kind", if (declaration.isRefEnum) "ref" else "value")),
-            )
-            is CfirExtend -> DefaultChirExtendDeclaration(
-                semanticId = Cfir2ChirIds.declarationId(declaration.symbol),
-                name = declaration.extendedTypeRef.renderNameForDeclaration(),
-                targetType = typeMapper.mapTypeRef(declaration.extendedTypeRef),
-                extendedTypes = declaration.superTypeRefs.map(typeMapper::mapTypeRef),
-                typeParameters = declaration.typeParameters.map { it.name.asString() },
-                memberDeclarations = declaration.declarations.mapNotNull(::convertMemberDeclaration),
-            )
-            is CfirTypeAlias -> DefaultChirTypeDeclaration(
-                semanticId = Cfir2ChirIds.declarationId(declaration.symbol),
-                name = declaration.name.asString(),
-                typeParameters = declaration.typeParameters.map { it.name.asString() },
-                attributes = setOf(ChirStringAttribute("cfir.expandedType", declaration.expandedTypeRef.renderNameForDeclaration())),
-            )
-            is CfirTypeParameter -> DefaultChirTypeDeclaration(
-                semanticId = Cfir2ChirIds.declarationId(declaration.symbol),
-                name = declaration.name.asString(),
-                typeParameters = emptyList(),
-                attributes = declaration.bounds.mapIndexedTo(linkedSetOf()) { index, bound ->
-                    ChirStringAttribute("cfir.bound.$index", bound.renderNameForDeclaration())
-                },
-            )
-            is CfirInvalidDeclaration -> throw Cfir2ChirConversionException(
-                "invalid CFIR declaration cannot be lowered to CHIR: ${declaration.reason}",
-                declaration,
-            )
-            else -> throw Cfir2ChirConversionException(
-                "unsupported top-level CFIR declaration for CHIR lowering: ${declaration::class.qualifiedName}",
-                declaration,
-            )
+
+            is CfirEnum -> {
+                DefaultChirEnumDeclaration(
+                    semanticId = Cfir2ChirIds.declarationId(declaration.symbol),
+                    name = declaration.name.asString(),
+                    typeParameters = declaration.typeParameters.map { it.name.asString() },
+                    cases = declaration.declarations.filterIsInstance<CfirEnumConstructor>().map { it.name.asString() },
+                    memberDeclarations = declaration.declarations.mapNotNull(::convertMemberDeclaration),
+                    attributes = setOf(ChirStringAttribute("cfir.enum.kind", if (declaration.isRefEnum) "ref" else "value")),
+                )
+            }
+
+            is CfirExtend -> {
+                DefaultChirExtendDeclaration(
+                    semanticId = Cfir2ChirIds.declarationId(declaration.symbol),
+                    name = declaration.extendedTypeRef.renderNameForDeclaration(),
+                    targetType = typeMapper.mapTypeRef(declaration.extendedTypeRef),
+                    extendedTypes = declaration.superTypeRefs.map(typeMapper::mapTypeRef),
+                    typeParameters = declaration.typeParameters.map { it.name.asString() },
+                    memberDeclarations = declaration.declarations.mapNotNull(::convertMemberDeclaration),
+                )
+            }
+
+            is CfirTypeAlias -> {
+                DefaultChirTypeDeclaration(
+                    semanticId = Cfir2ChirIds.declarationId(declaration.symbol),
+                    name = declaration.name.asString(),
+                    typeParameters = declaration.typeParameters.map { it.name.asString() },
+                    attributes = setOf(ChirStringAttribute("cfir.expandedType", declaration.expandedTypeRef.renderNameForDeclaration())),
+                )
+            }
+
+            is CfirTypeParameter -> {
+                DefaultChirTypeDeclaration(
+                    semanticId = Cfir2ChirIds.declarationId(declaration.symbol),
+                    name = declaration.name.asString(),
+                    typeParameters = emptyList(),
+                    attributes =
+                        declaration.bounds.mapIndexedTo(linkedSetOf()) { index, bound ->
+                            ChirStringAttribute("cfir.bound.$index", bound.renderNameForDeclaration())
+                        },
+                )
+            }
+
+            is CfirInvalidDeclaration -> {
+                throw Cfir2ChirConversionException(
+                    "invalid CFIR declaration cannot be lowered to CHIR: ${declaration.reason}",
+                    declaration,
+                )
+            }
+
+            else -> {
+                throw Cfir2ChirConversionException(
+                    "unsupported top-level CFIR declaration for CHIR lowering: ${declaration::class.qualifiedName}",
+                    declaration,
+                )
+            }
         }
-    }
 
     /**
      * 转换 class-like 或 extend 的成员声明，enum constructor 已在 enum case 列表中表达。
      */
     private fun convertMemberDeclaration(declaration: CfirDeclaration): ChirDeclaration? =
-        if (declaration is CfirEnumConstructor) null else convertDeclaration(declaration)
+        if (declaration is CfirEnumConstructor) null else convertDeclaration(declaration, topLevel = false)
 
     /**
      * 将 CFIR 函数及其 body 转换为 CHIR 函数声明。
@@ -307,12 +390,13 @@ internal class Cfir2ChirFileConverter(
     private fun convertFunction(function: CfirFunction): DefaultChirFunctionDeclaration? {
         if (function is CfirConstructor && function.body == null) return null
         val header = storage.getFunctionHeader(function.symbol)
-        val declaration = Cfir2ChirFunctionBodyConverter(
-            components = components,
-            packageName = packageName,
-            function = function,
-            header = header,
-        ).convert()
+        val declaration =
+            Cfir2ChirFunctionBodyConverter(
+                components = components,
+                packageName = packageName,
+                function = function,
+                header = header,
+            ).convert()
         storage.registerFunction(function.symbol, declaration)
         return declaration
     }
@@ -321,14 +405,19 @@ internal class Cfir2ChirFileConverter(
      * 将 CFIR code fragment 转换为合成 CHIR 函数声明。
      */
     private fun convertCodeFragment(codeFragment: CfirCodeFragment): DefaultChirFunctionDeclaration {
-        val returnType = codeFragment.block.coneTypeOrNull?.let(typeMapper::mapConeTypeRef)
-            ?: throw Cfir2ChirConversionException("code fragment block must carry resolved Cone type before CHIR lowering", codeFragment.block)
-        val header = ChirFunctionHeader(
-            semanticId = Cfir2ChirIds.declarationId(codeFragment.symbol),
-            name = "<code-fragment>",
-            returnType = returnType,
-            parameters = emptyList(),
-        )
+        val returnType =
+            codeFragment.block.coneTypeOrNull?.let(typeMapper::mapConeTypeRef)
+                ?: throw Cfir2ChirConversionException(
+                    "code fragment block must carry resolved Cone type before CHIR lowering",
+                    codeFragment.block,
+                )
+        val header =
+            ChirFunctionHeader(
+                semanticId = Cfir2ChirIds.declarationId(codeFragment.symbol),
+                name = "<code-fragment>",
+                returnType = returnType,
+                parameters = emptyList(),
+            )
         return Cfir2ChirFunctionBodyConverter(
             components = components,
             packageName = packageName,
@@ -343,20 +432,79 @@ internal class Cfir2ChirFileConverter(
     /**
      * 为不同 CFIR 函数形态生成 CHIR 函数名。
      */
-    private fun CfirFunction.nameForChir(): String {
-        return when (this) {
-            is org.cangnova.cangjie.cfir.declarations.CfirNamedFunction -> name.asString()
-            is org.cangnova.cangjie.cfir.declarations.CfirMainFunction -> "main"
-            is CfirMacroDeclaration -> name.asString()
-            is CfirFinalizer -> "finalize"
-            is CfirConstructor -> if (isPrimary) "<init>" else symbol.name.asString()
+    private fun CfirFunction.nameForChir(): String =
+        when (this) {
+            is org.cangnova.cangjie.cfir.declarations.CfirNamedFunction -> {
+                name.asString()
+            }
+
+            is org.cangnova.cangjie.cfir.declarations.CfirMainFunction -> {
+                "main"
+            }
+
+            is CfirMacroDeclaration -> {
+                name.asString()
+            }
+
+            is CfirFinalizer -> {
+                "finalize"
+            }
+
+            is CfirConstructor -> {
+                if (isPrimary) "<init>" else symbol.name.asString()
+            }
+
             is CfirPropertyAccessor -> {
                 val accessorName = if (isGetter) "get" else "set"
                 "$accessorName:${propertySymbol.callableId.callableName.asString()}"
             }
-            is org.cangnova.cangjie.cfir.declarations.CfirAnonymousFunction -> "anonymous"
-            else -> symbol.name.asString()
+
+            is org.cangnova.cangjie.cfir.declarations.CfirAnonymousFunction -> {
+                "anonymous"
+            }
+
+            else -> {
+                symbol.name.asString()
+            }
         }
+
+    /**
+     * Header registration must not execute or evaluate an initializer. Definitions
+     * preserve the already resolved constant, while executable initialization is
+     * explicitly rejected until the corresponding lowering is implemented.
+     */
+    private fun convertVariableDefinition(
+        variable: CfirVariable,
+        topLevel: Boolean,
+    ): DefaultChirVariableDeclaration {
+        val declaration = variable.toChirVariableDeclaration()
+        val expression = variable.initializer ?: return declaration
+        if (variable !is CfirFieldVariable || variable.isLocal) {
+            throw Cfir2ChirConversionException("non-field declaration initializer requires binding lowering", variable)
+        }
+        if (!topLevel && !variable.status.isStatic) {
+            throw Cfir2ChirConversionException("instance field initializer requires constructor lowering", variable)
+        }
+        if (!topLevel) {
+            // Static member storage and ownership must be represented before emitting its initializer.
+            throw Cfir2ChirConversionException("static member initializer requires explicit member storage lowering", variable)
+        }
+        val converter = Cfir2ChirConstantConverter(typeMapper)
+        val initializer =
+            when (expression) {
+                is CfirLiteralExpression -> converter.literal(expression)
+
+                is CfirConstantValueExpression -> converter.evaluated(expression.constantValue, expression)
+
+                else -> throw Cfir2ChirConversionException(
+                    "dynamic global initializer requires executable initialization lowering",
+                    expression,
+                )
+            } ?: throw Cfir2ChirConversionException("initializer requires a materializable value", expression)
+        if (initializer.type != declaration.type) {
+            throw Cfir2ChirConversionException("initializer type differs from resolved declaration type", expression)
+        }
+        return declaration.copy(initializer = initializer)
     }
 
     /**
@@ -365,13 +513,14 @@ internal class Cfir2ChirFileConverter(
     private fun CfirVariable.toChirVariableDeclaration(): DefaultChirVariableDeclaration =
         DefaultChirVariableDeclaration(
             semanticId = Cfir2ChirIds.declarationId(symbol),
-            name = when (this) {
-                is CfirFieldVariable -> name.asString()
-                is org.cangnova.cangjie.cfir.declarations.CfirResourceVariable -> name.asString()
-                is org.cangnova.cangjie.cfir.declarations.CfirPatternBindingVariable -> name.asString()
-                is org.cangnova.cangjie.cfir.declarations.CfirPatternVariable -> pattern::class.simpleName ?: "<pattern>"
-                is CfirValueParameter -> symbol.name.asString()
-            },
+            name =
+                when (this) {
+                    is CfirFieldVariable -> name.asString()
+                    is org.cangnova.cangjie.cfir.declarations.CfirResourceVariable -> name.asString()
+                    is org.cangnova.cangjie.cfir.declarations.CfirPatternBindingVariable -> name.asString()
+                    is org.cangnova.cangjie.cfir.declarations.CfirPatternVariable -> pattern::class.simpleName ?: "<pattern>"
+                    is CfirValueParameter -> symbol.name.asString()
+                },
             type = typeMapper.mapTypeRef(returnTypeRef),
             mutable = isVar,
         )
@@ -399,42 +548,47 @@ internal class Cfir2ChirFileConverter(
     private fun convertEnumConstructor(constructor: CfirEnumConstructor): DefaultChirFunctionDeclaration {
         val header = storage.getFunctionHeader(constructor.symbol)
         val expressionId = Cfir2ChirIds.generatedId("enum_ctor", header.semanticId, 0)
-        val resultValue = ChirLocalValue(
-            semanticId = expressionId,
-            type = header.returnType,
-            name = expressionId.value,
-        )
-        val caseExpression = enumCaseExpressionOrNull(constructor, header, expressionId)
-            ?: ChirOtherExpression(
+        val resultValue =
+            ChirLocalValue(
                 semanticId = expressionId,
-                operation = Cfir2ChirOperation.CFIR_ENUM_CONSTRUCTOR.canonicalName,
-                operands = header.parameters.map { parameter ->
-                    org.cangnova.cangjie.chir.core.value.ChirParameterValue(
-                        semanticId = parameter.semanticId,
-                        type = parameter.type,
-                        name = parameter.name,
-                        ownerFunctionId = header.semanticId,
-                    )
-                },
-                resultType = header.returnType,
-                attributes = setOf(ChirStringAttribute("cfir.enumConstructor", constructor.name.asString())),
+                type = header.returnType,
+                name = expressionId.value,
             )
+        val caseExpression =
+            enumCaseExpressionOrNull(constructor, header, expressionId)
+                ?: ChirOtherExpression(
+                    semanticId = expressionId,
+                    operation = Cfir2ChirOperation.CFIR_ENUM_CONSTRUCTOR.canonicalName,
+                    operands =
+                        header.parameters.map { parameter ->
+                            org.cangnova.cangjie.chir.core.value.ChirParameterValue(
+                                semanticId = parameter.semanticId,
+                                type = parameter.type,
+                                name = parameter.name,
+                                ownerFunctionId = header.semanticId,
+                            )
+                        },
+                    resultType = header.returnType,
+                    attributes = setOf(ChirStringAttribute("cfir.enumConstructor", constructor.name.asString())),
+                )
         return DefaultChirFunctionDeclaration(
             semanticId = header.semanticId,
             name = header.name,
             returnType = header.returnType,
             parameters = header.parameters,
-            blocks = listOf(
-                ChirBlock(
-                    semanticId = Cfir2ChirIds.generatedId("entry", header.semanticId, 1),
-                    name = "entry",
-                    expressions = listOf(caseExpression),
-                    terminator = ChirReturnTerminator(
-                        semanticId = Cfir2ChirIds.generatedId("return", header.semanticId, 2),
-                        returnValue = resultValue,
+            blocks =
+                listOf(
+                    ChirBlock(
+                        semanticId = Cfir2ChirIds.generatedId("entry", header.semanticId, 1),
+                        name = "entry",
+                        expressions = listOf(caseExpression),
+                        terminator =
+                            ChirReturnTerminator(
+                                semanticId = Cfir2ChirIds.generatedId("return", header.semanticId, 2),
+                                returnValue = resultValue,
+                            ),
                     ),
                 ),
-            ),
             entryBlockId = Cfir2ChirIds.generatedId("entry", header.semanticId, 1),
             attributes = setOf(ChirStringAttribute("cfir.kind", "enumConstructor")),
         )
@@ -452,8 +606,9 @@ internal class Cfir2ChirFileConverter(
         expressionId: org.cangnova.cangjie.chir.core.identity.ChirSemanticId,
     ): ChirOtherExpression? {
         if (header.parameters.isNotEmpty()) return null
-        val enumType = (header.returnType as? org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef)?.type
-            as? org.cangnova.cangjie.chir.core.type.ChirEnumType ?: return null
+        val enumType =
+            (header.returnType as? org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef)?.type
+                as? org.cangnova.cangjie.chir.core.type.ChirEnumType ?: return null
         if (!enumType.name.contains('.')) return null
         val ownerInternalName = enumType.name.replace('.', '/')
         return ChirOtherExpression(
@@ -461,16 +616,16 @@ internal class Cfir2ChirFileConverter(
             operation = "jvm.getstatic",
             operands = emptyList(),
             resultType = header.returnType,
-            attributes = setOf(
-                ChirStringAttribute("jvm.owner", ownerInternalName),
-                ChirStringAttribute("jvm.name", constructor.name.asString()),
-            ),
+            attributes =
+                setOf(
+                    ChirStringAttribute("jvm.owner", ownerInternalName),
+                    ChirStringAttribute("jvm.name", constructor.name.asString()),
+                ),
         )
     }
 
     /**
      * 将 CFIR 类型引用渲染为声明属性中可读的类型名称。
      */
-    private fun org.cangnova.cangjie.cfir.types.CfirTypeRef.renderNameForDeclaration(): String =
-        typeMapper.mapTypeRef(this).renderName
+    private fun org.cangnova.cangjie.cfir.types.CfirTypeRef.renderNameForDeclaration(): String = typeMapper.mapTypeRef(this).renderName
 }

@@ -122,10 +122,12 @@ import org.cangnova.cangjie.chir.core.declaration.ChirInterfaceDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirStructDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirTypeDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirTypeDefinitionKind
+import org.cangnova.cangjie.chir.core.declaration.ChirVariableDeclaration
 import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
 import org.cangnova.cangjie.chir.core.model.ChirModule
+import org.cangnova.cangjie.chir.core.serializer.ChirPackageCodec
 import org.cangnova.cangjie.chir.core.type.ChirClassType
 import org.cangnova.cangjie.chir.core.type.ChirFunctionType
 import org.cangnova.cangjie.chir.core.type.ChirNamedType
@@ -1850,6 +1852,56 @@ class Cfir2ChirCoverageTest {
         resolvePhase = CfirResolvePhase.BODY_RESOLVE
         origin = CfirDeclarationOrigin.Synthetic.Default
         attributes = CfirDeclarationAttributes.EMPTY
+    }
+
+    @Test
+    fun `preserves static global initializers and declaration ownership through CHIR serialization`() {
+        val n = field("n", ConePrimitiveType.INT32, mutable = true)
+        n.replaceInitializer(intLiteral(42))
+        val evaluated = field("evaluated", ConePrimitiveType.FLOAT64, mutable = false)
+        evaluated.replaceInitializer(
+            CfirConstantValueExpression(
+                null,
+                CfirConstantValue.Primitive(ConePrimitiveType.FLOAT64, CfirLiteralKind.FLOAT, -0.0),
+            ),
+        )
+        val uninitialized = field("uninitialized", ConePrimitiveType.INT32, mutable = true)
+        val pkg = DefaultCfir2ChirConverter().convert(listOf(fileWith(n, evaluated, uninitialized)))
+        val globals =
+            pkg.modules
+                .single()
+                .declarations
+                .filterIsInstance<ChirVariableDeclaration>()
+        assertEquals(listOf("n", "evaluated", "uninitialized"), globals.map { it.name })
+        assertEquals(ChirConstant.Integer(BigInteger.valueOf(42)), globals[0].initializer?.constant)
+        assertEquals(ChirConstant.Float64(Long.MIN_VALUE), globals[1].initializer?.constant)
+        assertEquals(null, globals[2].initializer)
+        assertEquals(pkg, ChirPackageCodec.deserialize(ChirPackageCodec.serialize(pkg)))
+    }
+
+    @Test
+    fun `rejects dynamic global and instance initializers instead of silently discarding them`() {
+        val dynamic = field("dynamic", ConePrimitiveType.BOOLEAN, mutable = true)
+        dynamic.replaceInitializer(
+            buildBinaryOp {
+                kind = CfirBinaryOpKind.AND
+                left = boolLiteral(true)
+                right = boolLiteral(false)
+                coneTypeOrNull = ConePrimitiveType.BOOLEAN
+            },
+        )
+        assertThrows(Cfir2ChirConversionException::class.java) { convertModule(dynamic) }
+        val mismatch = field("mismatch", ConePrimitiveType.INT32, mutable = true)
+        mismatch.replaceInitializer(boolLiteral(true))
+        assertThrows(Cfir2ChirConversionException::class.java) { convertModule(mismatch) }
+        val instance = field("instance", ConePrimitiveType.INT32, mutable = true)
+        instance.replaceInitializer(intLiteral(7))
+        val struct =
+            buildStruct {
+                commonClassLikeDeclaration("Initialized", CfirStructSymbol(classId("Initialized")))
+                declarations += instance
+            }
+        assertThrows(Cfir2ChirConversionException::class.java) { convertModule(struct) }
     }
 
     @Test
