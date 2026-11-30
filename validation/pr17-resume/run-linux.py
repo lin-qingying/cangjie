@@ -44,6 +44,8 @@ for path in run('git', 'ls-files').splitlines():
 sdk_root = Path(os.environ['CANGJIE_STDLIB_MODULE'])
 sdk_inputs = fingerprint(sorted(sdk_root.rglob('*.cjo')))
 native_input = os.environ.get('CANGJIE_LLVM_JNI_LIBRARY_PATH')
+if native_input and not Path(native_input).is_file():
+    raise FileNotFoundError(f'The configured LLVM JNI input does not exist: {native_input}')
 native_inputs = fingerprint([Path(native_input)]) if native_input else {}
 command = ['bash', './gradlew', *tasks, '--continue', '--no-daemon', '--stacktrace', '--console=plain',
            '--max-workers=1', '--no-configuration-cache', '-Pllvm.dir=/usr/lib/llvm-14',

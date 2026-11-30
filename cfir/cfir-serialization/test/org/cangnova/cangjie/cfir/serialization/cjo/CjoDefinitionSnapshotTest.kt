@@ -148,7 +148,7 @@ class CjoDefinitionSnapshotTest {
             "另一请求已选择 Any 仍不完成此 request，库存与本次选择必须分开")
         for (declaration in canonical) {
             assertSame(declaration, declaration.symbol.cfir)
-            assertSame(owner, declaration.contentSource)
+            assertSame(owner, assertIs<CjoSourceGraphPublicationOwner>(declaration.contentSource))
             assertSame(core.fixture.module, declaration.moduleData)
             assertSame(originalSources.getValue(declaration), declaration.source)
             assertEquals(CfirDeclarationOrigin.Library, declaration.origin)

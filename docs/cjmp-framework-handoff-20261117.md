@@ -64,7 +64,11 @@ R41 已沿真实当前定义输入复核：原 Windows Core 测试资源自报 *
 
 已取回 main `200142275d` 的 SDK 1.1.0 原 Actions 工件：run `46109990741`，artifact `15252265476`，原 ZIP SHA-256 `deecd8dcc75eb6ab0d73bff0f36a05cbb441a12c0274ffbd8bc67ce7129a9975`。按 class+testcase 的完整 key 对照，历史 R41/R42 无覆盖的 key 不推断为通过。当前远端的 `main-tests` run `46448024547` 和旧 run `46445174474` 均已取消；只当作部分/基础设施证据，不作为全量通过。
 
-原 70 项/P0–P10、完整 SOURCE S0–S7、R41/R42 和 H6 的剩余工作及下方实施入口全部保留。接续提交将重跑同一 CI 定向清单及完整 `test --continue`，逐窗口保存实际 SHA、版本、命令、原始日志、真实 XML 和尚待处理失败；PR 保持 Draft。
+`82711eb5f87ec74afd8aff40344059f5005c40ce` 是重接 `464e051c1` 后的首个本轮候选。联合窗口 `ci-targeted-82711eb5f` 已正常结束，26m28s，实际执行 286 项全部通过；包含 Wasm 6 项和两 parser 的 SOURCE/正式消费。序列化测试编译被新增用例 151 行的接口类型推断阻断，因此该模块没有本窗口的新 XML，不能复用旧 164 项计入。该新增断言已改为先验证 `CjoSourceGraphPublicationOwner` 能力再核物理身份，原断言与生产代码不变，完整序列化/七项 flow 和新增三项仍待修订提交复验。源码、SDK 和 JNI 前后指纹无漂移。
+
+同窗口文档门禁报告 195 项；同工具链、原远端 `464e051c1` 的独立 `documentation-baseline-464e051c1` 窗口也报告 195 项，逐条记录相同，本轮新增文档没有新增违规。原历史链接/anchor 余额保留。封存脚本 [archive-linux-window.py](../validation/pr17-resume/archive-linux-window.py) 核验原 XML 的完整 class/name/report/failure 库存和计数，不覆盖旧证据；后续窗口同时记录 SDK、JNI、真实 flatc/Node 和开始/结束 SHA。
+
+原 70 项/P0–P10、完整 SOURCE S0–S7、R41/R42 和 H6 的剩余工作及下方实施入口全部保留。修订提交将重跑同一 CI 定向清单及完整 `test --continue`，逐窗口保存实际 SHA、版本、命令、原始日志、真实 XML 和尚待处理失败；PR 保持 Draft。
 
 ## 2026-11-30 当前 PR SHA 的前端 R41 复验
 
