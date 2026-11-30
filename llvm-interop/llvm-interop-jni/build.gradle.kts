@@ -33,15 +33,18 @@ val llvmLinkerArgs =
             if (!llvmConfig.isFile) {
                 emptyList()
             } else {
-                val output = providers.exec {
-                    commandLine(
-                        llvmConfig.absolutePath,
-                        "--link-shared",
-                        "--ldflags",
-                        "--libs",
-                        "--system-libs",
-                    )
-                }.standardOutput.asText.get()
+                val output =
+                    providers
+                        .exec {
+                            commandLine(
+                                llvmConfig.absolutePath,
+                                "--link-shared",
+                                "--ldflags",
+                                "--libs",
+                                "--system-libs",
+                            )
+                        }.standardOutput.asText
+                        .get()
 
                 val platformArgs =
                     if (osName.contains("linux")) {

@@ -96,11 +96,12 @@ object LlvmModulePlanCodec {
                 val returnType = PlanTypeId(input.readInt())
                 val parameters = mutableListOf<PlanParameter>()
                 repeat(input.readCount("parameters")) {
-                    parameters += PlanParameter(
-                        input.readUtf8(),
-                        PlanTypeId(input.readInt()),
-                        PlanValueId(input.readInt()),
-                    )
+                    parameters +=
+                        PlanParameter(
+                            input.readUtf8(),
+                            PlanTypeId(input.readInt()),
+                            PlanValueId(input.readInt()),
+                        )
                 }
 
                 val blocks = mutableListOf<PlanBlock>()
@@ -122,12 +123,13 @@ object LlvmModulePlanCodec {
                                 else -> error("unknown LLVM plan operand kind")
                             }
                         }
-                        instructions += PlanInstruction(
-                            resultRaw.takeIf { it >= 0 }?.let(::PlanValueId),
-                            typeRaw.takeIf { it >= 0 }?.let(::PlanTypeId),
-                            opcode,
-                            operands,
-                        )
+                        instructions +=
+                            PlanInstruction(
+                                resultRaw.takeIf { it >= 0 }?.let(::PlanValueId),
+                                typeRaw.takeIf { it >= 0 }?.let(::PlanTypeId),
+                                opcode,
+                                operands,
+                            )
                     }
                     blocks += PlanBlock(id, blockName, instructions)
                 }

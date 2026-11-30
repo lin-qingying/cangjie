@@ -27,21 +27,32 @@ class LlvmModulePlanCodecTest {
 
     @Test
     fun `validator rejects undefined SSA values`() {
-        val instructions = plan.functions.single().blocks.single().instructions
+        val instructions =
+            plan.functions
+                .single()
+                .blocks
+                .single()
+                .instructions
         val invalidInstructions =
             instructions.mapIndexed { index, instruction ->
                 if (index == 2) {
                     instruction.copy(
-                        operands = listOf(
-                            PlanOperand.Value(PlanValueId(99)),
-                            PlanOperand.Value(PlanValueId(1)),
-                        ),
+                        operands =
+                            listOf(
+                                PlanOperand.Value(PlanValueId(99)),
+                                PlanOperand.Value(PlanValueId(1)),
+                            ),
                     )
                 } else {
                     instruction
                 }
             }
-        val invalidBlock = plan.functions.single().blocks.single().copy(instructions = invalidInstructions)
+        val invalidBlock =
+            plan.functions
+                .single()
+                .blocks
+                .single()
+                .copy(instructions = invalidInstructions)
         val invalidFunction = plan.functions.single().copy(blocks = listOf(invalidBlock))
         val invalid = plan.copy(functions = listOf(invalidFunction))
 
@@ -60,21 +71,25 @@ class LlvmModulePlanCodecTest {
 
     private fun createPlan(): LlvmModulePlan {
         val integerType = PlanType(PlanTypeId(0), PlanTypeKind.INTEGER, 32)
-        fun integerConstant(id: Int, value: Long): PlanInstruction {
-            return PlanInstruction(
+
+        fun integerConstant(
+            id: Int,
+            value: Long,
+        ): PlanInstruction =
+            PlanInstruction(
                 PlanValueId(id),
                 PlanTypeId(0),
                 PlanOpcode.INTEGER_CONSTANT,
                 listOf(PlanOperand.SignedInteger(value)),
             )
-        }
 
         val firstConstant = integerConstant(0, 20)
         val secondConstant = integerConstant(1, 22)
-        val additionOperands = listOf(
-            PlanOperand.Value(PlanValueId(0)),
-            PlanOperand.Value(PlanValueId(1)),
-        )
+        val additionOperands =
+            listOf(
+                PlanOperand.Value(PlanValueId(0)),
+                PlanOperand.Value(PlanValueId(1)),
+            )
         val addition = PlanInstruction(PlanValueId(2), PlanTypeId(0), PlanOpcode.ADD, additionOperands)
         val returnInstruction = PlanInstruction(null, null, PlanOpcode.RETURN, listOf(PlanOperand.Value(PlanValueId(2))))
         val block = PlanBlock(PlanBlockId(0), "entry", listOf(firstConstant, secondConstant, addition, returnInstruction))

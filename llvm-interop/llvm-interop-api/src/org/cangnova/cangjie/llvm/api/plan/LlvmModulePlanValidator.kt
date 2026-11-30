@@ -16,15 +16,17 @@ object LlvmModulePlanValidator {
         }
         for (type in plan.types) {
             when (type.kind) {
-                PlanTypeKind.INTEGER ->
+                PlanTypeKind.INTEGER -> {
                     require(type.bitWidth in 1..8_388_608) {
                         "integer type ${type.id.value} has invalid width"
                     }
+                }
 
-                else ->
+                else -> {
                     require(type.bitWidth == 0) {
                         "non-integer type ${type.id.value} must not specify a bit width"
                     }
+                }
             }
         }
 

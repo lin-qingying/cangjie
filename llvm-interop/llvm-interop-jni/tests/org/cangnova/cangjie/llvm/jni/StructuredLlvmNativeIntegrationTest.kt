@@ -45,40 +45,41 @@ class StructuredLlvmNativeIntegrationTest {
 
     private fun createPlan(): LlvmModulePlan {
         val integerType = PlanType(PlanTypeId(0), PlanTypeKind.INTEGER, 32)
-        val parameters = listOf(
-            PlanParameter("lhs", PlanTypeId(0), PlanValueId(0)),
-            PlanParameter("rhs", PlanTypeId(0), PlanValueId(1)),
-        )
+        val parameters =
+            listOf(
+                PlanParameter("lhs", PlanTypeId(0), PlanValueId(0)),
+                PlanParameter("rhs", PlanTypeId(0), PlanValueId(1)),
+            )
         val addition =
             PlanInstruction(
-            PlanValueId(2),
-            PlanTypeId(0),
-            PlanOpcode.ADD,
-            listOf(
-                PlanOperand.Value(PlanValueId(0)),
-                PlanOperand.Value(PlanValueId(1)),
-            ),
-        )
+                PlanValueId(2),
+                PlanTypeId(0),
+                PlanOpcode.ADD,
+                listOf(
+                    PlanOperand.Value(PlanValueId(0)),
+                    PlanOperand.Value(PlanValueId(1)),
+                ),
+            )
         val returnInstruction =
             PlanInstruction(
-            null,
-            null,
-            PlanOpcode.RETURN,
-            listOf(PlanOperand.Value(PlanValueId(2))),
-        )
+                null,
+                null,
+                PlanOpcode.RETURN,
+                listOf(PlanOperand.Value(PlanValueId(2))),
+            )
         val block =
             PlanBlock(
-            PlanBlockId(0),
-            "entry",
-            listOf(addition, returnInstruction),
-        )
+                PlanBlockId(0),
+                "entry",
+                listOf(addition, returnInstruction),
+            )
         val function =
             PlanFunction(
-            "sum",
-            PlanTypeId(0),
-            parameters,
-            listOf(block),
-        )
+                "sum",
+                PlanTypeId(0),
+                parameters,
+                listOf(block),
+            )
         return LlvmModulePlan(
             moduleName = "structured_builder_module",
             targetTriple = "",
