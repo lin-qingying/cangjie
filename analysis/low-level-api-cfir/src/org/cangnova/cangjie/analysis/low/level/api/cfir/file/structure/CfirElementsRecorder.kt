@@ -156,7 +156,14 @@ internal open class CfirElementsRecorder : CfirVisitor<Unit, MutableMap<CjElemen
             else -> null
         }
         val constructorReference = enumPattern.constructorReference
-        if (reference != null && constructorReference != null) cache(reference, constructorReference, data)
+        if (reference != null && constructorReference != null) {
+            val expression = data[reference] as? CfirResolvable
+            if (expression?.calleeReference === constructorReference) {
+                data[reference] = constructorReference
+            } else {
+                cache(reference, constructorReference, data)
+            }
+        }
     }
 
     /**
