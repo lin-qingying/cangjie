@@ -123,6 +123,9 @@ interface ChirClassDeclaration : ChirCustomTypeDeclaration {
      */
     val superTypes: List<ChirTypeRef>
 
+    /** Canonical declaration identity of the direct concrete superclass, or null for a root class. */
+    val directSuperclassId: ChirSemanticId?
+
     /**
      * 类实现的接口或扩展类型列表。
      */
@@ -240,6 +243,7 @@ data class DefaultChirClassDeclaration(
      * 类声明属性集合。
      */
     override val attributes: Set<ChirAttribute> = emptySet(),
+    override val directSuperclassId: ChirSemanticId? = null,
 ) : ChirClassDeclaration {
     /**
      * 类声明的固定定义分类。

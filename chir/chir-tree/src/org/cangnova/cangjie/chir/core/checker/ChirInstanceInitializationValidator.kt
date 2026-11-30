@@ -11,6 +11,8 @@ import org.cangnova.cangjie.chir.core.declaration.ChirCustomTypeDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirFunctionDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirStructDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirVariableDeclaration
+import org.cangnova.cangjie.chir.core.expression.ChirConstructorDelegationExpression
+import org.cangnova.cangjie.chir.core.expression.ChirSuperConstructorCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirInstanceInitializeExpression
 import org.cangnova.cangjie.chir.core.expression.ChirThisConstructorCallExpression
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
@@ -36,6 +38,22 @@ internal object ChirInstanceInitializationValidator {
             issues += ChirValidationIssue("INVALID_INSTANCE_INITIALIZATION", ChirValidationSeverity.ERROR, message, id)
         }
 
+        for (owner in owners.values.filterIsInstance<ChirClassDeclaration>()) {
+            val parentId = owner.directSuperclassId ?: continue
+            if (owners[parentId] !is ChirClassDeclaration || parentId == owner.semanticId) {
+                error(owner.semanticId, "direct superclass must identify a different class declaration")
+            }
+            val seen = hashSetOf<ChirSemanticId>()
+            var current: ChirSemanticId? = owner.semanticId
+            while (current != null) {
+                if (!seen.add(current)) {
+                    error(owner.semanticId, "cyclic superclass hierarchy")
+                    break
+                }
+                current = (owners[current] as? ChirClassDeclaration)?.directSuperclassId
+            }
+        }
+
         for (function in functions.values) {
             val owner = function.constructedTypeId?.let(owners::get)
             val validConstructor = owner != null &&
@@ -48,7 +66,7 @@ internal object ChirInstanceInitializationValidator {
             val members = owner?.effectiveMemberDeclarations().orEmpty()
             val fields = members.filterIsInstance<ChirVariableDeclaration>().associateBy { it.semanticId }
             val expressions = function.blocks.flatMap { it.expressions }
-            val calls = expressions.filterIsInstance<ChirThisConstructorCallExpression>()
+            val calls = expressions.filterIsInstance<ChirConstructorDelegationExpression>()
             val initializers = expressions.filterIsInstance<ChirInstanceInitializeExpression>()
             for (expression in initializers) {
                 val field = fields[expression.target]
@@ -58,19 +76,28 @@ internal object ChirInstanceInitializationValidator {
                     error(expression.semanticId, "instance initialization requires a directly owned field, matching type and constructor receiver")
                 }
             }
-            if (calls.isNotEmpty() && initializers.isNotEmpty()) {
+            if (calls.any { it is ChirThisConstructorCallExpression } && initializers.isNotEmpty()) {
                 error(function.semanticId, "a this-delegating constructor must not repeat declaration-owned field initialization")
             }
             if (calls.size > 1) error(function.semanticId, "constructor delegation must have a unique instruction")
+            val superclassId = (owner as? ChirClassDeclaration)?.directSuperclassId
+            if (validConstructor && superclassId != null && calls.isEmpty()) {
+                error(function.semanticId, "derived constructor requires this or super delegation")
+            }
             for (call in calls) {
                 val target = functions[call.constructor]
-                if (!validConstructor || target == null ||
-                    target.constructedTypeId != function.constructedTypeId ||
-                    target !in members ||
+                val targetOwnerId = when (call) {
+                    is ChirThisConstructorCallExpression -> function.constructedTypeId
+                    is ChirSuperConstructorCallExpression -> superclassId
+                }
+                val targetOwner = targetOwnerId?.let(owners::get)
+                if (!validConstructor || target == null || targetOwner == null ||
+                    target.constructedTypeId != targetOwnerId ||
+                    target !in targetOwner.effectiveMemberDeclarations() ||
                     target.returnType != unit || target.blocks.isEmpty() ||
                     target.parameters.map { it.type } != call.arguments.map { it.type }
                 ) {
-                    error(call.semanticId, "this delegation requires an executable constructor of the same type with matching arguments")
+                    error(call.semanticId, "constructor delegation requires an executable constructor of the correct owner with matching arguments")
                 } else if (calls.size == 1) {
                     delegationEdges[function.semanticId] = target.semanticId
                 }
@@ -91,7 +118,7 @@ internal object ChirInstanceInitializationValidator {
             var current: ChirSemanticId? = start
             while (current != null && current !in complete) {
                 if (!path.add(current)) {
-                    error(current, "cyclic this-constructor delegation")
+                    error(current, "cyclic constructor delegation")
                     break
                 }
                 current = delegationEdges[current]
@@ -124,9 +151,14 @@ internal object ChirInstanceInitializationValidator {
             var executed = state.second
             for (expression in block.expressions) {
                 val matches = if (mustExecuteOnReturn) {
-                    expression is ChirThisConstructorCallExpression && expression.semanticId == target
+                    expression is ChirConstructorDelegationExpression && expression.semanticId == target
                 } else {
                     expression is ChirInstanceInitializeExpression && expression.target == target
+                }
+                if (mustExecuteOnReturn && !executed && expression is ChirInstanceInitializeExpression &&
+                    reported.add(expression.semanticId)
+                ) {
+                    error(expression.semanticId, "instance field initialization precedes constructor delegation")
                 }
                 if (!matches) continue
                 if (executed && reported.add(expression.semanticId)) {
@@ -137,7 +169,7 @@ internal object ChirInstanceInitializationValidator {
             if (mustExecuteOnReturn && block.terminator is ChirReturnTerminator && !executed &&
                 reported.add(block.terminator.semanticId)
             ) {
-                error(block.terminator.semanticId, "delegating constructor can return before this delegation")
+                error(block.terminator.semanticId, "delegating constructor can return before delegation")
             }
             successors(block).forEach { queue.add(it to executed) }
         }

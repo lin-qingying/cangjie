@@ -55,6 +55,7 @@ internal object ChirModelDeclarationCodec {
         val cases: List<String> = emptyList(),
         val entry: ChirSemanticId? = null,
         val constructedType: ChirSemanticId? = null,
+        val directSuperclass: ChirSemanticId? = null,
     )
 
     private fun shape(d: ChirDeclaration): Shape =
@@ -85,6 +86,7 @@ internal object ChirModelDeclarationCodec {
                     members = d.memberDeclarations,
                     supers = d.superTypes,
                     implementations = d.implementedTypes,
+                    directSuperclass = d.directSuperclassId,
                 )
             }
 
@@ -211,6 +213,7 @@ internal object ChirModelDeclarationCodec {
                             ModelDeclaration.createCasesVector(b, r.cases.map(b::createString).toIntArray()),
                             r.entry?.value?.let(b::createString) ?: 0,
                             r.constructedType?.value?.let(b::createString) ?: 0,
+                            r.directSuperclass?.value?.let(b::createString) ?: 0,
                         )
                     }.toIntArray()
             val modules =
@@ -304,6 +307,7 @@ internal object ChirModelDeclarationCodec {
                     names(r.casesLength, r::cases),
                     r.entryBlock?.let(::semantic),
                     r.constructedType?.let(::semantic),
+                    r.directSuperclass?.let(::semantic),
                 )
 
             fun requiredType() = s.type ?: fail("missing declaration type")
@@ -332,7 +336,7 @@ internal object ChirModelDeclarationCodec {
                     }
 
                     ModelDeclarationKind.CLASS -> {
-                        DefaultChirClassDeclaration(id, name, s.typeParameters, s.supers, s.implementations, s.members, attributes)
+                        DefaultChirClassDeclaration(id, name, s.typeParameters, s.supers, s.implementations, s.members, attributes, s.directSuperclass)
                     }
 
                     ModelDeclarationKind.INTERFACE -> {

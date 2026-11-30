@@ -729,6 +729,7 @@ enum CHIRExprKind: uint8 {
   MODEL_GLOBAL_INITIALIZE,
   MODEL_INSTANCE_INITIALIZE,
   MODEL_THIS_CONSTRUCTOR_CALL,
+  MODEL_SUPER_CONSTRUCTOR_CALL,
 }
 
 enum IntrinsicKind: uint16 {
@@ -1568,6 +1569,11 @@ table ModelThisConstructorCall {
   constructor: string;
 }
 
+table ModelSuperConstructorCall {
+  base: Expression;
+  constructor: string;
+}
+
 union ExpressionElem {
   UnaryExpression,
   BinaryExpression,
@@ -1627,6 +1633,7 @@ union ExpressionElem {
   ModelGlobalInitialize,
   ModelInstanceInitialize,
   ModelThisConstructorCall,
+  ModelSuperConstructorCall,
 }
 
 // Backend-neutral constant pool. IDs are one-based and children precede parents.
@@ -1719,6 +1726,7 @@ table ModelDeclaration {
   cases: [string];
   entryBlock: string;
   constructedType: string;
+  directSuperclass: string;
 }
 
 table ModelModule {

@@ -16,6 +16,8 @@ import org.cangnova.cangjie.chir.core.expression.ChirExpression
 import org.cangnova.cangjie.chir.core.expression.ChirGlobalInitializeExpression
 import org.cangnova.cangjie.chir.core.expression.ChirInstanceInitializeExpression
 import org.cangnova.cangjie.chir.core.expression.ChirThisConstructorCallExpression
+import org.cangnova.cangjie.chir.core.expression.ChirSuperConstructorCallExpression
+import org.cangnova.cangjie.chir.core.declaration.ChirClassDeclaration
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
 import org.cangnova.cangjie.chir.core.expression.ChirUnaryExpression
@@ -75,6 +77,9 @@ object ChirPrinter {
         val function = declaration as? ChirFunctionDeclaration
         if (function == null) {
             appendLine("$prefix declaration ${declaration.name} id=${declaration.semanticId} kind=${declaration::class.simpleName}")
+            if (declaration is ChirClassDeclaration) {
+                appendLine("$prefix  directSuperclass=${declaration.directSuperclassId ?: "_"}")
+            }
             if (declaration is ChirCustomTypeDeclaration) {
                 declaration.effectiveMemberDeclarations().forEach { appendDeclaration(it, "$prefix  ") }
             }
@@ -110,6 +115,7 @@ object ChirPrinter {
             is ChirGlobalInitializeExpression -> "global-init id=${expression.semanticId} target=${expression.target} value=${printValue(expression.value)}"
             is ChirInstanceInitializeExpression -> "instance-init id=${expression.semanticId} target=${expression.target} value=${printValue(expression.value)}"
             is ChirThisConstructorCallExpression -> "constructor-this id=${expression.semanticId} target=${expression.constructor} args=[${expression.arguments.joinToString { printValue(it) }}]"
+            is ChirSuperConstructorCallExpression -> "constructor-super id=${expression.semanticId} target=${expression.constructor} args=[${expression.arguments.joinToString { printValue(it) }}]"
             is ChirMemoryExpression -> "memory id=${expression.semanticId} op=${expression.operation} address=${printValue(expression.address)} value=${expression.value?.let(::printValue) ?: "_"} type=${expression.resultType?.renderName ?: "_"}"
             is ChirCallExpression -> "call id=${expression.semanticId} callee=${printValue(expression.callee)} args=[${expression.arguments.joinToString { printValue(it) }}] type=${expression.resultType.renderName}"
             is ChirOtherExpression -> "other id=${expression.semanticId} op=${expression.operation} operands=[${expression.operands.joinToString { printValue(it) }}] type=${expression.resultType?.renderName ?: "_"}"

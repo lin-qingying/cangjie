@@ -161,6 +161,14 @@ data class ChirInstanceInitializeExpression(
     override val resultType: ChirTypeRef? = null
 }
 
+/** Calls a constructor on the current receiver without allocating new storage. */
+sealed interface ChirConstructorDelegationExpression : ChirExpression {
+    val constructor: ChirSemanticId
+    val arguments: List<ChirValue>
+    override val domain: ChirExpressionDomain get() = ChirExpressionDomain.CALL
+    override val resultType: ChirTypeRef? get() = null
+}
+
 /**
  * Delegate construction to another constructor of the current instance.
  * This is a call on the existing, not yet initialized receiver, not an
@@ -169,12 +177,19 @@ data class ChirInstanceInitializeExpression(
  */
 data class ChirThisConstructorCallExpression(
     override val semanticId: ChirSemanticId,
-    val constructor: ChirSemanticId,
-    val arguments: List<ChirValue>,
-) : ChirExpression {
-    override val domain: ChirExpressionDomain = ChirExpressionDomain.CALL
-    override val resultType: ChirTypeRef? = null
-}
+    override val constructor: ChirSemanticId,
+    override val arguments: List<ChirValue>,
+) : ChirConstructorDelegationExpression
+
+/**
+ * Initialize the direct superclass subobject of the current receiver.
+ * The target is a constructor declaration, never a backend symbol or an allocation.
+ */
+data class ChirSuperConstructorCallExpression(
+    override val semanticId: ChirSemanticId,
+    override val constructor: ChirSemanticId,
+    override val arguments: List<ChirValue>,
+) : ChirConstructorDelegationExpression
 
 /**
  * 调用表达式。

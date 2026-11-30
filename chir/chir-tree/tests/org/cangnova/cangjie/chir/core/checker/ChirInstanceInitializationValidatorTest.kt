@@ -9,10 +9,12 @@ import org.cangnova.cangjie.chir.core.declaration.DefaultChirFunctionDeclaration
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirVariableDeclaration
 import org.cangnova.cangjie.chir.core.expression.ChirInstanceInitializeExpression
 import org.cangnova.cangjie.chir.core.expression.ChirThisConstructorCallExpression
+import org.cangnova.cangjie.chir.core.expression.ChirSuperConstructorCallExpression
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.model.ChirPackage
 import org.cangnova.cangjie.chir.core.serializer.ChirPackageCodec
+import org.cangnova.cangjie.chir.core.type.ChirClassType
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.value.ChirConstant
@@ -120,6 +122,79 @@ class ChirInstanceInitializationValidatorTest {
         val repeatField = constructor.copy(blocks = listOf(block.copy(terminator = ChirBranchTerminator(ChirSemanticId("term:repeat"), block.semanticId))))
         assertTrue(DefaultChirValidator().validatePackage(delegationPackage(repeatField))
             .issues.any { it.code == "INVALID_INSTANCE_INITIALIZATION" })
+    }
+
+
+    private val parentId = ChirSemanticId("type:Parent")
+    private val parentBlock = ChirBlock(
+        ChirSemanticId("block:parent"), "entry", emptyList(),
+        ChirReturnTerminator(ChirSemanticId("term:parent")),
+    )
+    private val parentCtor = constructor.copy(
+        semanticId = ChirSemanticId("fn:parent"), name = "parent",
+        constructedTypeId = parentId, blocks = listOf(parentBlock), entryBlockId = parentBlock.semanticId,
+        parameters = listOf(DefaultChirVariableDeclaration(ChirSemanticId("param:parent"), "x", int, false)),
+    )
+    private val superCall = ChirSuperConstructorCallExpression(
+        ChirSemanticId("expr:super"), parentCtor.semanticId, listOf(value),
+    )
+
+    private fun superPackage(
+        child: DefaultChirFunctionDeclaration,
+        parent: DefaultChirFunctionDeclaration = parentCtor,
+        directParent: ChirSemanticId? = parentId,
+        extra: List<DefaultChirFunctionDeclaration> = emptyList(),
+    ): ChirPackage {
+        val base = DefaultChirClassDeclaration(parentId, "Parent", memberDeclarations = listOf(parent))
+        val derived = DefaultChirClassDeclaration(
+            ownerId, "Record", superTypes = listOf(ChirResolvedTypeRef(ChirClassType("Parent"))),
+            memberDeclarations = listOf(field, child) + extra, directSuperclassId = directParent,
+        )
+        return ChirPackage(ChirSemanticId("pkg:test"), "test", listOf(ChirModule(ChirSemanticId("mod:test"), "test", listOf(base, derived))))
+    }
+
+    @Test
+    fun `super delegation and direct parent identity survive serialization`() {
+        val child = constructor.copy(blocks = listOf(block.copy(expressions = listOf(superCall, init))))
+        val original = superPackage(child)
+        val restored = ChirPackageCodec.deserialize(ChirPackageCodec.serialize(original))
+        assertEquals(original, restored)
+        assertFalse(DefaultChirValidator().validatePackage(restored).hasErrors)
+    }
+
+    @Test
+    fun `rejects missing wrong or repeated super delegation and early field initialization`() {
+        fun child(vararg expressions: org.cangnova.cangjie.chir.core.expression.ChirExpression) =
+            constructor.copy(blocks = listOf(block.copy(expressions = expressions.toList())))
+        val invalid = listOf(
+            superPackage(child(init)),
+            superPackage(child(init, superCall)),
+            superPackage(child(superCall.copy(arguments = emptyList()), init)),
+            superPackage(child(superCall.copy(constructor = constructor.semanticId), init)),
+            superPackage(child(superCall, init), directParent = null),
+            superPackage(child(superCall, init), directParent = ownerId),
+            superPackage(child(superCall, superCall.copy(semanticId = ChirSemanticId("expr:super:again")), init)),
+            superPackage(child(superCall, call.copy(semanticId = ChirSemanticId("expr:mixed"), constructor = delegateId)), extra = listOf(delegate)),
+        )
+        invalid.forEach { pkg ->
+            assertTrue(DefaultChirValidator().validatePackage(pkg).issues.any { it.code == "INVALID_INSTANCE_INITIALIZATION" })
+        }
+    }
+
+    @Test
+    fun `super delegation must dominate field initialization and normal returns`() {
+        val exit = block.copy(expressions = listOf(init))
+        val delegated = ChirBlock(
+            ChirSemanticId("block:super"), "super", listOf(superCall),
+            ChirBranchTerminator(ChirSemanticId("term:super"), exit.semanticId),
+        )
+        val cond = ChirConstantValue(ChirSemanticId("const:branch"), ChirResolvedTypeRef(ChirPrimitiveType.BOOL), ChirConstant.Bool(true))
+        val entry = ChirBlock(ChirSemanticId("block:super-entry"), "entry", emptyList(),
+            ChirConditionalBranchTerminator(ChirSemanticId("term:super-entry"), cond, delegated.semanticId, exit.semanticId))
+        val child = constructor.copy(entryBlockId = entry.semanticId, blocks = listOf(entry, delegated, exit))
+        assertTrue(DefaultChirValidator().validatePackage(superPackage(child)).issues.any { it.code == "INVALID_INSTANCE_INITIALIZATION" })
+        val root = constructor.copy(blocks = listOf(block.copy(expressions = listOf(superCall, init))))
+        assertFalse(DefaultChirValidator().validatePackage(superPackage(root, extra = listOf(delegate))).hasErrors)
     }
 
 }

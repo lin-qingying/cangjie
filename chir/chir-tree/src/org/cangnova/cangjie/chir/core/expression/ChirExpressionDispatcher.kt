@@ -25,6 +25,8 @@ interface ChirExpressionDomainHandler<T> {
 
     fun handleThisConstructorCall(expression: ChirThisConstructorCallExpression): T
 
+    fun handleSuperConstructorCall(expression: ChirSuperConstructorCallExpression): T
+
     /**
      * 处理调用表达式。
      */
@@ -54,6 +56,7 @@ object ChirExpressionDispatcher {
             is ChirGlobalInitializeExpression -> handler.handleGlobalInitialize(expression)
             is ChirInstanceInitializeExpression -> handler.handleInstanceInitialize(expression)
             is ChirThisConstructorCallExpression -> handler.handleThisConstructorCall(expression)
+            is ChirSuperConstructorCallExpression -> handler.handleSuperConstructorCall(expression)
             is ChirCallExpression -> handler.handleCall(expression)
             is ChirOtherExpression -> handler.handleOthers(expression)
             else -> error("unsupported expression type: ${expression::class.qualifiedName}")
