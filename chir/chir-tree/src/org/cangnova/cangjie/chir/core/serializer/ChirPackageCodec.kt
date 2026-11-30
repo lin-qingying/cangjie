@@ -15,7 +15,7 @@ import org.cangnova.cangjie.chir.core.model.ChirPackageAccessLevel
 import org.cangnova.cangjie.chir.core.model.ChirPackageMembers
 import org.cangnova.cangjie.chir.core.model.allDeclarations
 import org.cangnova.cangjie.chir.core.type.*
-import org.cangnova.cangjie.chir.core.value.ChirConstant
+import org.cangnova.cangjie.chir.core.value.ChirTypedConstant
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
 import org.cangnova.cangjie.chir.core.value.ChirGlobalValue
 import org.cangnova.cangjie.chir.core.value.ChirImportedFunctionValue
@@ -108,13 +108,15 @@ object ChirPackageCodec {
             defsTypeOffset = 0,
             defsOffset = 0,
             packageInitFunc = chirPackage.packageInitFunctionId?.let { ctx.valueIdOf(it.value) } ?: 0u,
-            phase = ChirSerializationSchema.CURRENT_VERSION.toUByte(),
+            phase = Phase.RAW,
             packageLiteralInitFunc = chirPackage.packageLiteralInitFunctionId?.let { ctx.valueIdOf(it.value) } ?: 0u,
             maxImportedValueId = 0u,
             maxImportedStructId = 0u,
             maxImportedClassId = 0u,
             maxImportedEnumId = 0u,
             maxImportedExtendId = 0u,
+            modelConstantsOffset = ctx.constants.encode(builder),
+            schemaVersion = ChirSerializationSchema.CURRENT_VERSION.toUInt(),
         )
         CHIRPackage.finishCHIRPackageBuffer(builder, rootOffset)
         return builder.sizedByteArray()
@@ -125,13 +127,14 @@ object ChirPackageCodec {
      */
     fun deserialize(bytes: ByteArray): ChirPackage {
         val root = CHIRPackage.getRootAsCHIRPackage(ByteBuffer.wrap(bytes))
-        if (root.phase.toInt() != ChirSerializationSchema.CURRENT_VERSION) {
-            throw ChirSerializationException("unsupported schema version: ${root.phase}")
+        if (root.schemaVersion != ChirSerializationSchema.CURRENT_VERSION.toUInt()) {
+            throw ChirSerializationException("unsupported schema version: ${root.schemaVersion}")
         }
 
         val (packageSemanticId, exprMetadata) = parsePathMetadata(root.path)
         val typeById = ChirModelTypeCodec.decode(root)
-        val valueState = decodeValues(root, typeById)
+        val constants = ChirModelConstantCodec.decode(root, typeById)
+        val valueState = decodeValues(root, typeById, constants)
         val exprById = decodeExpressions(root, typeById, valueState, exprMetadata)
 
         if (valueState.functions.isEmpty()) {
@@ -269,14 +272,10 @@ object ChirPackageCodec {
             }
             EncValueKind.Constant -> {
                 val cv = v.value as ChirConstantValue
-                if (cv.constant !is ChirConstant.LegacyText) {
-                    throw ChirSerializationException("typed constants require the next CHIR serialization schema")
-                }
-                val literal = cv.literal.toULongOrNull()
-                    ?: throw ChirSerializationException("unsupported integer literal for codec: '${cv.literal}'")
                 val base = Value.createValue(builder, 0, ctx.typeIdOf(cv.type), builder.createString(cv.semanticId.value), ValueKind.LITERAL, v.id, 0u, 0)
-                val lit = LiteralValue.createLiteralValue(builder, base, LitConstKind.Integer)
-                ValueElem.IntLiteral to IntLiteral.createIntLiteral(builder, lit, literal)
+                ValueElem.ModelConstantValue to ChirModelConstantCodec.encodeValue(
+                    builder, base, ctx.constants.idOf(ChirTypedConstant(cv.type, cv.constant)), cv,
+                )
             }
             EncValueKind.Global -> {
                 val gv = v.value as ChirGlobalValue
@@ -577,18 +576,18 @@ object ChirPackageCodec {
     /**
      * 从 FlatBuffers 根节点解码值表，并建立函数、参数和基本块索引。
      */
-    private fun decodeValues(root: CHIRPackage, typeById: Map<UInt, ChirTypeRef>): DecodedValues {
+    private fun decodeValues(root: CHIRPackage, typeById: Map<UInt, ChirTypeRef>, constants: Map<UInt, ChirTypedConstant>): DecodedValues {
         val out = DecodedValues()
         fun typeOf(id: UInt) = typeById[id]
             ?: throw ChirSerializationException("damaged payload: value references unknown type $id")
         for (i in 0 until root.valuesLength) {
             when (root.valuesType(i)) {
-                ValueElem.IntLiteral -> root.values(IntLiteral(), i)?.let { t ->
-                    val b = (t as IntLiteral).base?.base
-                        ?: throw ChirSerializationException("damaged payload: int literal value #$i has no base")
-                    val identifier = b.identifier
-                        ?: throw ChirSerializationException("damaged payload: int literal value ${b.valueId} has no identifier")
-                    out.values[b.valueId] = ChirConstantValue(ChirSemanticId(identifier), typeOf(b.type), t.val_.toString())
+                ValueElem.ModelConstantValue -> {
+                    val record = root.values(ModelConstantValue(), i) as? ModelConstantValue
+                        ?: throw ChirSerializationException("missing constant value")
+                    val value = ChirModelConstantCodec.decodeValue(record, typeById, constants)
+                    val id = record.base!!.valueId
+                    if (id == 0u || out.values.put(id, value) != null) throw ChirSerializationException("invalid or duplicate constant value id")
                 }
                 ValueElem.Parameter -> root.values(Parameter(), i)?.let { t ->
                     val b = (t as Parameter).base
@@ -677,6 +676,7 @@ object ChirPackageCodec {
                         name = parts.getOrElse(1) { parts[0] },
                     )
                 }
+                else -> throw ChirSerializationException("unsupported value tag ${root.valuesType(i)}")
             }
         }
         return out
@@ -1001,6 +1001,7 @@ object ChirPackageCodec {
          */
         private val typeByRef = linkedMapOf<ChirTypeRef, UInt>()
         private var frozenTypes = false
+        val constants = ChirModelConstantCodec.Pool(::typeIdOf)
 
         /**
          * 值语义标识到本地编号的索引。
@@ -1089,7 +1090,12 @@ object ChirPackageCodec {
             valuesToAdd.forEach {
                 when (it) {
                     is ChirLocalValue -> registerValue(it.semanticId.value, EncValueKind.Local, null, null, null, null, null, null, it)
-                    is ChirConstantValue -> registerValue(it.semanticId.value, EncValueKind.Constant, null, null, null, null, null, null, it)
+                    is ChirConstantValue -> {
+                        constants.register(ChirTypedConstant(it.type, it.constant))
+                        val previous = valueBySemantic[it.semanticId.value]?.let { id -> values[id.toInt() - 1].value }
+                        if (previous != null && previous != it) throw ChirSerializationException("conflicting constant identity: ${it.semanticId}")
+                        registerValue(it.semanticId.value, EncValueKind.Constant, null, null, null, null, null, null, it)
+                    }
                     is ChirGlobalValue -> registerValue(it.semanticId.value, EncValueKind.Global, null, null, null, null, null, null, it)
                     is ChirImportedFunctionValue -> registerValue(it.semanticId.value, EncValueKind.ImportedFunction, null, null, null, null, null, null, it)
                     is ChirImportedVariableValue -> registerValue(it.semanticId.value, EncValueKind.ImportedVariable, null, null, null, null, null, null, it)

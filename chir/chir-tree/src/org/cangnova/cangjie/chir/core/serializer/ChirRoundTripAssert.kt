@@ -14,6 +14,7 @@ import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
 import org.cangnova.cangjie.chir.core.expression.ChirUnaryExpression
 import org.cangnova.cangjie.chir.core.model.ChirPackage
+import org.cangnova.cangjie.chir.core.value.ChirConstantValue
 import org.cangnova.cangjie.chir.core.value.ChirValue
 
 /**
@@ -50,7 +51,7 @@ object ChirRoundTripAssert {
                 require(leftFunction != null && rightFunction != null) { "only function declarations supported for round-trip assert" }
                 require(leftFunction.semanticId == rightFunction.semanticId) { "function id mismatch" }
                 require(leftFunction.name == rightFunction.name) { "function name mismatch" }
-                require(leftFunction.returnType.renderName == rightFunction.returnType.renderName) { "function return type mismatch" }
+                require(leftFunction.returnType == rightFunction.returnType) { "function return type mismatch" }
                 require(leftFunction.entryBlockId == rightFunction.entryBlockId) { "entry block mismatch" }
                 require(leftFunction.blocks.size == rightFunction.blocks.size) { "block count mismatch" }
 
@@ -74,7 +75,7 @@ object ChirRoundTripAssert {
         require(expected::class == actual::class) { "expression kind mismatch" }
         require(expected.semanticId == actual.semanticId) { "expression id mismatch" }
         require(expected.domain == actual.domain) { "expression domain mismatch" }
-        require(expected.resultType?.renderName == actual.resultType?.renderName) { "expression result type mismatch" }
+        require(expected.resultType == actual.resultType) { "expression result type mismatch" }
         when (expected) {
             is ChirUnaryExpression -> {
                 actual as ChirUnaryExpression
@@ -163,7 +164,10 @@ object ChirRoundTripAssert {
         require(expected::class == actual::class) { "$location value kind mismatch" }
         require(expected.semanticId == actual.semanticId) { "$location value id mismatch" }
         require(expected.kind == actual.kind) { "$location value kind enum mismatch" }
-        require(expected.type.renderName == actual.type.renderName) { "$location value type mismatch" }
+        require(expected.type == actual.type) { "$location value type mismatch" }
+        if (expected is ChirConstantValue && actual is ChirConstantValue) {
+            require(expected == actual) { "$location typed constant mismatch" }
+        }
         require(expected.displayName == actual.displayName) { "$location value display name mismatch" }
     }
 }

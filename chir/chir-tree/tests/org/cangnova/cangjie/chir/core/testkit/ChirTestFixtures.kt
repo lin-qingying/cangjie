@@ -18,6 +18,8 @@ import org.cangnova.cangjie.chir.core.type.ChirFunctionType
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirRefType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
+import org.cangnova.cangjie.chir.core.value.ChirConstant
+import java.math.BigInteger
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
 import org.cangnova.cangjie.chir.core.value.ChirImportedFunctionValue
 import org.cangnova.cangjie.chir.core.value.ChirLocalValue
@@ -39,9 +41,9 @@ object ChirTestFixtures {
                 returnType = intType,
             ),
         )
-        val constOne = ChirConstantValue(ChirSemanticId("const:1"), intType, "1")
-        val constTwo = ChirConstantValue(ChirSemanticId("const:2"), intType, "2")
-        val condition = ChirConstantValue(ChirSemanticId("const:cond"), boolType, "1")
+        val constOne = ChirConstantValue(ChirSemanticId("const:1"), intType, ChirConstant.Integer(BigInteger.valueOf(1)))
+        val constTwo = ChirConstantValue(ChirSemanticId("const:2"), intType, ChirConstant.Integer(BigInteger.valueOf(2)))
+        val condition = ChirConstantValue(ChirSemanticId("const:cond"), boolType, ChirConstant.Bool(true))
         val slot = ChirLocalValue(ChirSemanticId("local:slot"), refIntType, "slot")
         val helper = ChirImportedFunctionValue(ChirSemanticId("import:helper"), helperType, "helper")
         val function = DefaultChirFunctionDeclaration(
@@ -104,7 +106,7 @@ object ChirTestFixtures {
                     expressions = emptyList(),
                     terminator = ChirReturnTerminator(
                         semanticId = ChirSemanticId("term:return"),
-                        returnValue = ChirConstantValue(ChirSemanticId("const:ret"), intType, "3"),
+                        returnValue = ChirConstantValue(ChirSemanticId("const:ret"), intType, ChirConstant.Integer(BigInteger.valueOf(3))),
                     ),
                 ),
             ),

@@ -1608,6 +1608,40 @@ union ExpressionElem {
   GetRTTIStatic,
 }
 
+// Backend-neutral constant pool. IDs are one-based and children precede parents.
+enum ModelConstantKind: uint8 {
+  INVALID, INTEGER, FLOAT32, FLOAT64, BOOL, RUNE, TEXT, NULL_VALUE, ZERO,
+  AGGREGATE, FUNCTION_ADDRESS, GLOBAL_ADDRESS,
+}
+
+table ModelConstant {
+  constantId: uint32;
+  typeId: uint32;
+  kind: ModelConstantKind;
+  integerBytes: [uint8]; // canonical signed two's complement, big endian
+  bits: uint64;
+  text: string;
+  children: [uint32];
+  target: string;
+}
+
+enum ModelAttributeKind: uint8 { INVALID, BOOL, STRING }
+
+table ModelAttribute {
+  key: string;
+  kind: ModelAttributeKind;
+  enabled: bool;
+  text: string;
+}
+
+table ModelConstantValue {
+  base: Value;
+  constantId: uint32;
+  attributes: [ModelAttribute];
+  annotations: [string];
+  userIds: [string];
+}
+
 union ValueElem {
   BoolLiteral,
   RuneLiteral,
@@ -1624,6 +1658,7 @@ union ValueElem {
   ImportedFunc,
   Block,
   BlockGroup,
+  ModelConstantValue,
 }
 
 enum PackageAccessLevel: uint8 {
@@ -1656,6 +1691,8 @@ table CHIRPackage {
   maxImportedClassId: uint32;
   maxImportedEnumId: uint32;
   maxImportedExtendId: uint32;
+  modelConstants: [ModelConstant];
+  schemaVersion: uint32;
 }
 
 root_type CHIRPackage;

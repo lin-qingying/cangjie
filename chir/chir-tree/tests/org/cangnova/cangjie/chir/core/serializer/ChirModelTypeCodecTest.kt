@@ -101,7 +101,7 @@ class ChirModelTypeCodecTest {
                 )
         val bytes = ChirPackageCodec.serialize(fixture(types))
         val root = CHIRPackage.getRootAsCHIRPackage(ByteBuffer.wrap(bytes))
-        assertEquals(2, root.phase.toInt())
+        assertEquals(ChirSerializationSchema.CURRENT_VERSION.toUInt(), root.schemaVersion)
         assertTrue((0 until root.typesLength).all { root.typesType(it) == TypeElem.ModelType })
         val decoded = ChirPackageCodec.deserialize(bytes)
         val fn =
@@ -187,6 +187,8 @@ class ChirModelTypeCodecTest {
                 0u,
                 0u,
                 0u,
+                0u,
+                0,
                 0u,
             )
         CHIRPackage.finishCHIRPackageBuffer(b, offset)

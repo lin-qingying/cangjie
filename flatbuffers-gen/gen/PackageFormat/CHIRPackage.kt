@@ -316,6 +316,33 @@ class CHIRPackage : Table() {
             false
         }
     }
+    fun modelConstants(j: Int) : PackageFormat.ModelConstant? = modelConstants(PackageFormat.ModelConstant(), j)
+    fun modelConstants(obj: PackageFormat.ModelConstant, j: Int) : PackageFormat.ModelConstant? {
+        val o = __offset(42)
+        return if (o != 0) {
+            obj.__assign(__indirect(__vector(o) + j * 4), bb)
+        } else {
+            null
+        }
+    }
+    val modelConstantsLength : Int
+        get() {
+            val o = __offset(42); return if (o != 0) __vector_len(o) else 0
+        }
+    val schemaVersion : UInt
+        get() {
+            val o = __offset(44)
+            return if(o != 0) bb.getInt(o + bb_pos).toUInt() else 0u
+        }
+    fun mutateSchemaVersion(schemaVersion: UInt) : Boolean {
+        val o = __offset(44)
+        return if (o != 0) {
+            bb.putInt(o + bb_pos, schemaVersion.toInt())
+            true
+        } else {
+            false
+        }
+    }
     companion object {
         fun validateVersion() = Constants.FLATBUFFERS_25_2_10()
         fun getRootAsCHIRPackage(_bb: ByteBuffer): CHIRPackage = getRootAsCHIRPackage(_bb, CHIRPackage())
@@ -324,8 +351,10 @@ class CHIRPackage : Table() {
             return (obj.__assign(_bb.getInt(_bb.position()) + _bb.position(), _bb))
         }
         fun CHIRPackageBufferHasIdentifier(_bb: ByteBuffer) : Boolean = __has_identifier(_bb, "CHIR")
-        fun createCHIRPackage(builder: FlatBufferBuilder, nameOffset: Int, pathOffset: Int, pkgAccessLevel: UByte, typesTypeOffset: Int, typesOffset: Int, valuesTypeOffset: Int, valuesOffset: Int, exprsTypeOffset: Int, exprsOffset: Int, defsTypeOffset: Int, defsOffset: Int, packageInitFunc: UInt, phase: UByte, packageLiteralInitFunc: UInt, maxImportedValueId: UInt, maxImportedStructId: UInt, maxImportedClassId: UInt, maxImportedEnumId: UInt, maxImportedExtendId: UInt) : Int {
-            builder.startTable(19)
+        fun createCHIRPackage(builder: FlatBufferBuilder, nameOffset: Int, pathOffset: Int, pkgAccessLevel: UByte, typesTypeOffset: Int, typesOffset: Int, valuesTypeOffset: Int, valuesOffset: Int, exprsTypeOffset: Int, exprsOffset: Int, defsTypeOffset: Int, defsOffset: Int, packageInitFunc: UInt, phase: UByte, packageLiteralInitFunc: UInt, maxImportedValueId: UInt, maxImportedStructId: UInt, maxImportedClassId: UInt, maxImportedEnumId: UInt, maxImportedExtendId: UInt, modelConstantsOffset: Int, schemaVersion: UInt) : Int {
+            builder.startTable(21)
+            addSchemaVersion(builder, schemaVersion)
+            addModelConstants(builder, modelConstantsOffset)
             addMaxImportedExtendId(builder, maxImportedExtendId)
             addMaxImportedEnumId(builder, maxImportedEnumId)
             addMaxImportedClassId(builder, maxImportedClassId)
@@ -347,7 +376,7 @@ class CHIRPackage : Table() {
             addPkgAccessLevel(builder, pkgAccessLevel)
             return endCHIRPackage(builder)
         }
-        fun startCHIRPackage(builder: FlatBufferBuilder) = builder.startTable(19)
+        fun startCHIRPackage(builder: FlatBufferBuilder) = builder.startTable(21)
         fun addName(builder: FlatBufferBuilder, name: Int) = builder.addOffset(0, name, 0)
         fun addPath(builder: FlatBufferBuilder, path: Int) = builder.addOffset(1, path, 0)
         fun addPkgAccessLevel(builder: FlatBufferBuilder, pkgAccessLevel: UByte) = builder.addByte(2, pkgAccessLevel.toByte(), 0)
@@ -435,6 +464,16 @@ class CHIRPackage : Table() {
         fun addMaxImportedClassId(builder: FlatBufferBuilder, maxImportedClassId: UInt) = builder.addInt(16, maxImportedClassId.toInt(), 0)
         fun addMaxImportedEnumId(builder: FlatBufferBuilder, maxImportedEnumId: UInt) = builder.addInt(17, maxImportedEnumId.toInt(), 0)
         fun addMaxImportedExtendId(builder: FlatBufferBuilder, maxImportedExtendId: UInt) = builder.addInt(18, maxImportedExtendId.toInt(), 0)
+        fun addModelConstants(builder: FlatBufferBuilder, modelConstants: Int) = builder.addOffset(19, modelConstants, 0)
+        fun createModelConstantsVector(builder: FlatBufferBuilder, data: IntArray) : Int {
+            builder.startVector(4, data.size, 4)
+            for (i in data.size - 1 downTo 0) {
+                builder.addOffset(data[i])
+            }
+            return builder.endVector()
+        }
+        fun startModelConstantsVector(builder: FlatBufferBuilder, numElems: Int) = builder.startVector(4, numElems, 4)
+        fun addSchemaVersion(builder: FlatBufferBuilder, schemaVersion: UInt) = builder.addInt(20, schemaVersion.toInt(), 0)
         fun endCHIRPackage(builder: FlatBufferBuilder) : Int {
             val o = builder.endTable()
             return o
