@@ -35,6 +35,8 @@ import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.type.ChirStructType
 import org.cangnova.cangjie.chir.core.type.ChirTupleType
 import org.cangnova.cangjie.chir.core.type.ChirTypeRef
+import org.cangnova.cangjie.chir.core.value.ChirConstant
+import org.cangnova.cangjie.chir.core.value.ChirConstantSymbolKind
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
 import org.cangnova.cangjie.chir.core.value.ChirFunctionValue
 import org.cangnova.cangjie.chir.core.value.ChirGlobalValue
@@ -42,6 +44,7 @@ import org.cangnova.cangjie.chir.core.value.ChirImportedFunctionValue
 import org.cangnova.cangjie.chir.core.value.ChirImportedVariableValue
 import org.cangnova.cangjie.chir.core.value.ChirLocalValue
 import org.cangnova.cangjie.chir.core.value.ChirParameterValue
+import org.cangnova.cangjie.chir.core.value.ChirTypedConstant
 import org.cangnova.cangjie.chir.core.value.ChirValue
 import org.cangnova.cangjie.codegen.context.CGContext
 import org.cangnova.cangjie.codegen.diagnostics.CodegenLoweringException
@@ -192,6 +195,8 @@ internal class StructuredChirLowering(
                         sanitizeIdentifier(variable.name, if (variable in members.importedVariables) "imported_global" else "global") to
                             index
                     }.toMap(),
+                symbols.mapValues { it.value.index },
+                globalSymbols.mapValues { it.value.index },
             )
         val loweredGlobals =
             globals.map {
@@ -254,12 +259,16 @@ internal class StructuredChirLowering(
         val type = types.resolve(variable.type, id)
         if (types.kind(type) == PlanTypeKind.VOID) unsupported(id, "void global")
         val literal = attrs["initializer"]
-        if (imported && literal != null) unsupported(id, "initializer on imported global")
-        if (!imported && literal == null && types.kind(type) in setOf(PlanTypeKind.ARRAY, PlanTypeKind.STRUCT)) {
+        val typed = variable.initializer
+        if (typed != null && (typed.type != variable.type || literal != null)) unsupported(id, "conflicting typed initializer")
+        if (imported && (literal != null || typed != null)) unsupported(id, "initializer on imported global")
+        if (!imported && literal == null && typed == null && types.kind(type) in setOf(PlanTypeKind.ARRAY, PlanTypeKind.STRUCT)) {
             unsupported(id, "aggregate global requires an explicit initializer")
         }
         val constantIndex =
-            if (!imported && literal != null && constants.requiresTable(type, literal)) {
+            if (typed != null) {
+                constants.lowerTyped(typed, id)
+            } else if (!imported && literal != null && constants.requiresTable(type, literal)) {
                 constants.parse(type, literal, id)
             } else {
                 null
@@ -543,11 +552,114 @@ internal class StructuredChirLowering(
         private val types: TypeTable,
         private val functions: Map<String, Int>,
         private val globals: Map<String, Int>,
+        private val functionIds: Map<ChirSemanticId, Int>,
+        private val globalIds: Map<ChirSemanticId, Int>,
     ) {
         private val entries = mutableListOf<PlanConstant>()
         private val indices = mutableMapOf<PlanConstant, Int>()
 
         fun entries(): List<PlanConstant> = entries.toList()
+
+        private fun intern(
+            value: PlanConstant,
+            id: ChirSemanticId,
+        ): Int =
+            indices.getOrPut(value) {
+                if (entries.size >= 1_000_000) unsupported(id, "constant table too large")
+                entries.add(value)
+                entries.lastIndex
+            }
+
+        fun lowerTyped(
+            value: ChirTypedConstant,
+            id: ChirSemanticId,
+            depth: Int = 0,
+        ): Int {
+            if (depth > 64) unsupported(id, "constant nesting")
+            val type = types.resolve(value.type, id)
+            val record = types.record(type)
+            val kind = record.kind
+            val constant = value.constant
+
+            fun bits(number: Long): Int = intern(PlanConstant(type, PlanConstantKind.BITS, number), id)
+            return when (constant) {
+                is ChirConstant.Integer -> {
+                    if (kind != PlanTypeKind.INTEGER || constant.value.bitLength() > record.bitWidth ||
+                        (constant.value.signum() < 0 && constant.value.bitLength() >= record.bitWidth)
+                    ) {
+                        unsupported(id, "typed integer constant out of range or wrong type")
+                    }
+                    bits(constant.value.toLong())
+                }
+
+                is ChirConstant.Bool -> {
+                    if (value.type != ChirResolvedTypeRef(ChirPrimitiveType.BOOL)) unsupported(id, "typed bool constant type")
+                    bits(if (constant.value) 1 else 0)
+                }
+
+                is ChirConstant.Rune -> {
+                    if (value.type != ChirResolvedTypeRef(ChirPrimitiveType.RUNE)) unsupported(id, "typed rune constant type")
+                    bits(constant.codePoint.toLong())
+                }
+
+                is ChirConstant.Float32 -> {
+                    if (kind != PlanTypeKind.FLOAT) unsupported(id, "typed Float32 constant type")
+                    bits(constant.rawBits.toLong() and 0xffffffffL)
+                }
+
+                is ChirConstant.Float64 -> {
+                    if (kind != PlanTypeKind.DOUBLE) unsupported(id, "typed Float64 constant type")
+                    bits(constant.rawBits)
+                }
+
+                ChirConstant.Null -> {
+                    if (kind != PlanTypeKind.POINTER) unsupported(id, "typed null constant type")
+                    bits(0)
+                }
+
+                ChirConstant.Zero -> {
+                    if (kind == PlanTypeKind.VOID) unsupported(id, "typed void constant")
+                    bits(0)
+                }
+
+                is ChirConstant.Aggregate -> {
+                    if (kind != PlanTypeKind.ARRAY && kind != PlanTypeKind.STRUCT) unsupported(id, "typed aggregate constant type")
+                    val count = if (kind == PlanTypeKind.ARRAY) record.arrayLength else record.elements.size
+                    if (constant.elements.size != count) unsupported(id, "typed aggregate element count")
+                    val children =
+                        constant.elements.mapIndexed { index, child ->
+                            val expected = if (kind == PlanTypeKind.ARRAY) record.elements.single() else record.elements[index]
+                            if (types.resolve(child.type, id) != expected) unsupported(id, "typed aggregate element type")
+                            lowerTyped(child, id, depth + 1)
+                        }
+                    intern(PlanConstant(type, PlanConstantKind.AGGREGATE, references = children), id)
+                }
+
+                is ChirConstant.SymbolAddress -> {
+                    if (kind != PlanTypeKind.POINTER) unsupported(id, "typed address constant type")
+                    val function = constant.kind == ChirConstantSymbolKind.FUNCTION
+                    val index =
+                        (if (function) functionIds else globalIds)[constant.target]
+                            ?: unsupported(id, "unknown typed constant symbol ${constant.target}")
+                    intern(
+                        PlanConstant(
+                            type,
+                            if (function) PlanConstantKind.FUNCTION_ADDRESS else PlanConstantKind.GLOBAL_ADDRESS,
+                            references = listOf(index),
+                        ),
+                        id,
+                    )
+                }
+
+                is ChirConstant.Text -> {
+                    unsupported(id, "typed string requires runtime ABI")
+                }
+
+                is ChirConstant.LegacyText -> {
+                    unsupported(id, "legacy payload in typed constant")
+                }
+            }
+        }
 
         fun requiresTable(
             type: PlanTypeId,
@@ -1054,7 +1166,26 @@ internal class StructuredChirLowering(
             ) {
                 unsupported(value.semanticId, "aggregate index requires integer constant")
             }
-            val index = value.literal.toLongOrNull() ?: unsupported(value.semanticId, "invalid aggregate index")
+            val index =
+                when (val constant = value.constant) {
+                    is ChirConstant.Integer -> {
+                        try {
+                            constant.value.longValueExact()
+                        } catch (
+                            _: ArithmeticException,
+                        ) {
+                            unsupported(value.semanticId, "aggregate index out of range")
+                        }
+                    }
+
+                    is ChirConstant.LegacyText -> {
+                        constant.text.toLongOrNull() ?: unsupported(value.semanticId, "invalid aggregate index")
+                    }
+
+                    else -> {
+                        unsupported(value.semanticId, "invalid aggregate index")
+                    }
+                }
             if (index !in 0..Int.MAX_VALUE.toLong()) unsupported(value.semanticId, "aggregate index out of range")
             return index
         }
@@ -1206,7 +1337,11 @@ internal class StructuredChirLowering(
                     val operand =
                         when (value) {
                             is ChirConstantValue -> {
-                                if (constants.requiresTable(type, value.literal)) {
+                                if (value.constant !is ChirConstant.LegacyText) {
+                                    PlanOperand.Constant(
+                                        constants.lowerTyped(ChirTypedConstant(value.type, value.constant), value.semanticId),
+                                    )
+                                } else if (constants.requiresTable(type, value.literal)) {
                                     PlanOperand.Constant(constants.parse(type, value.literal, value.semanticId))
                                 } else {
                                     PlanOperand.SignedInteger(types.constantBits(value, type))
@@ -1295,6 +1430,11 @@ internal class StructuredChirLowering(
                 when (value) {
                     is ChirConstantValue -> {
                         val result = PlanValueId(nextValue++)
+                        if (value.constant !is ChirConstant.LegacyText) {
+                            val index = constants.lowerTyped(ChirTypedConstant(value.type, value.constant), value.semanticId)
+                            instructions += PlanInstruction(result, type, PlanOpcode.CONSTANT, listOf(PlanOperand.Constant(index)))
+                            return PlanOperand.Value(result)
+                        }
                         if (constants.requiresTable(type, value.literal)) {
                             val index = constants.parse(type, value.literal, value.semanticId)
                             instructions += PlanInstruction(result, type, PlanOpcode.CONSTANT, listOf(PlanOperand.Constant(index)))

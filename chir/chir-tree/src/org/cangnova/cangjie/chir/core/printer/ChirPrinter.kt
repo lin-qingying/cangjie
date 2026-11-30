@@ -125,7 +125,7 @@ object ChirPrinter {
      */
     private fun printValue(value: ChirValue): String {
         return when (value) {
-            is ChirConstantValue -> "const(id=${value.semanticId},type=${value.type.renderName},literal=${value.literal})"
+            is ChirConstantValue -> "const(id=${value.semanticId},type=${value.type.renderName},literal=${value.displayName})"
             is ChirLocalValue -> "local(id=${value.semanticId},type=${value.type.renderName},name=${value.name})"
             is ChirParameterValue -> "param(id=${value.semanticId},type=${value.type.renderName},name=${value.name},owner=${value.ownerFunctionId})"
             is ChirGlobalValue -> "global(id=${value.semanticId},type=${value.type.renderName},name=${value.name})"

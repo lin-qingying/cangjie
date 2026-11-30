@@ -5,6 +5,7 @@ import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.model.ChirNode
 import org.cangnova.cangjie.chir.core.type.ChirTypeRef
+import org.cangnova.cangjie.chir.core.value.ChirTypedConstant
 
 /**
  * CHIR 类型定义声明的分类。
@@ -71,6 +72,9 @@ interface ChirVariableDeclaration : ChirDeclaration {
      * 变量是否可变。
      */
     val mutable: Boolean
+
+    /** Static storage initializer. Dynamic initialization belongs to executable CHIR. */
+    val initializer: ChirTypedConstant? get() = null
 }
 
 /**
@@ -429,6 +433,8 @@ data class DefaultChirVariableDeclaration(
      * 变量声明属性集合。
      */
     override val attributes: Set<ChirAttribute> = emptySet(),
+
+    override val initializer: ChirTypedConstant? = null,
 ) : ChirVariableDeclaration
 
 /**
@@ -459,6 +465,8 @@ data class DefaultChirPropertyDeclaration(
      * 属性声明属性集合。
      */
     override val attributes: Set<ChirAttribute> = emptySet(),
+
+    override val initializer: ChirTypedConstant? = null,
 ) : ChirPropertyDeclaration
 
 /**

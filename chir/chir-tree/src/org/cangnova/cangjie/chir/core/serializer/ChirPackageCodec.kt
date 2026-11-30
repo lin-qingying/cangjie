@@ -4,6 +4,7 @@ import PackageFormat.*
 import com.google.flatbuffers.FlatBufferBuilder
 import org.cangnova.cangjie.chir.core.controlflow.*
 import org.cangnova.cangjie.chir.core.declaration.ChirFunctionDeclaration
+import org.cangnova.cangjie.chir.core.declaration.ChirVariableDeclaration
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirFunctionDeclaration
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirVariableDeclaration
 import org.cangnova.cangjie.chir.core.expression.*
@@ -12,7 +13,9 @@ import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.model.ChirPackage
 import org.cangnova.cangjie.chir.core.model.ChirPackageAccessLevel
 import org.cangnova.cangjie.chir.core.model.ChirPackageMembers
+import org.cangnova.cangjie.chir.core.model.allDeclarations
 import org.cangnova.cangjie.chir.core.type.*
+import org.cangnova.cangjie.chir.core.value.ChirConstant
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
 import org.cangnova.cangjie.chir.core.value.ChirGlobalValue
 import org.cangnova.cangjie.chir.core.value.ChirImportedFunctionValue
@@ -49,6 +52,10 @@ object ChirPackageCodec {
      */
     @OptIn(ExperimentalUnsignedTypes::class)
     fun serialize(chirPackage: ChirPackage): ByteArray {
+        if (chirPackage.allDeclarations.filterIsInstance<ChirVariableDeclaration>()
+                .any { it.initializer != null }) {
+            throw ChirSerializationException("typed declaration initializers require the next CHIR serialization schema")
+        }
         val builder = FlatBufferBuilder(4096)
         val ctx = EncodeContext(chirPackage)
 
@@ -320,6 +327,9 @@ object ChirPackageCodec {
             }
             EncValueKind.Constant -> {
                 val cv = v.value as ChirConstantValue
+                if (cv.constant !is ChirConstant.LegacyText) {
+                    throw ChirSerializationException("typed constants require the next CHIR serialization schema")
+                }
                 val literal = cv.literal.toULongOrNull()
                     ?: throw ChirSerializationException("unsupported integer literal for codec: '${cv.literal}'")
                 val base = Value.createValue(builder, 0, ctx.typeIdOf(cv.type), builder.createString(cv.semanticId.value), ValueKind.LITERAL, v.id, 0u, 0)
@@ -1142,6 +1152,7 @@ object ChirPackageCodec {
                 m.declarations.filterIsInstance<ChirFunctionDeclaration>().forEach { fn ->
                     registerValue(fn.semanticId.value, EncValueKind.Function, m.semanticId.value, m.name, fn.semanticId.value, fn, null, null, null)
                     typeIdOf(fn.returnType)
+                    if (fn.parameters.any { it.initializer != null }) throw ChirSerializationException("typed parameter initializer is unsupported")
                     fn.parameters.forEach { p -> registerValue(p.semanticId.value, EncValueKind.Parameter, m.semanticId.value, m.name, fn.semanticId.value, fn, p, null, null); typeIdOf(p.type) }
                     fn.blocks.forEach { b ->
                         registerValue(b.semanticId.value, EncValueKind.Block, m.semanticId.value, m.name, fn.semanticId.value, fn, null, b, null)
