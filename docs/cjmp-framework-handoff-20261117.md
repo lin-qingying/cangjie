@@ -8,6 +8,12 @@
 
 环境为 Debian 13.6、Temurin 21.0.13+9、Gradle 9.4.0、仓颉 SDK 1.1.0 cjnative；`std.core.cjo` SHA-256 `b1d655e54e4dd27b88ffc3cd62394c36ea7afd222916b73227efa74e4503d452`。JVM codegen 与 CHIR 显式排除；dry-run 和实际日志均无 Wasm、LLVM、native compiler、linker 任务。命令、环境、Gradle 流、dry-run 和 JUnit XML 已封存于 `/workspace/work/cjmp-pr17/validation/r41-core-test-464e051c1-evidence.tar.gz`，归档 SHA-256 `8f7aaca1ec1dd34762d481c7850f14e1e8d8c5c036b287d16812dabb9361fe49`；原 Gradle 流 SHA-256 `0336113fddb303c359b734d4c77ceda5e5b777710ae93310d14da30136fbb097`，JUnit XML SHA-256 `e590602e72e7231e7c76d3d2f59039f6e3bc33486558c82089f7d90f8f51fe47`。继续按 [Core 定义映射](validation/pr17-resume/core-definition-kotlin-mapping-20261130.md) 与 [官方语义边界](validation/pr17-resume/core-definition-official-authority-20261130.md) 接续；不得造 Object/Any 壳、按包名授权 `CURRENT` 或把未加载 body 当不存在。
 
+## 2026-11-30 R42-c providers snapshot 复验
+
+在 `ee4b8a8dfb52a542641e213e4de3227970c66d6d` 上重跑 `CfirExportAnalysisInputSnapshotTest`，64/64 通过、0 失败/错误/跳过，`BUILD SUCCESSFUL in 1m26s`。PR 描述 R42-c 指出的五个 alias fixture 初始化样本包含在该类中并全部通过；fixture 已注册 `CfirLanguageSettingsComponent` 和 `TypeComponents`。本结果关闭这五个已知夹具失败在该测试类中的失败记录；不替代其它 providers/definition snapshot、R41 Core 或全前端回归验收。
+
+该窗口 135 个 Gradle 任务中 18 个执行、19 个来自缓存、98 个 up-to-date。Temurin 21.0.13+9、Gradle 9.4.0、仓颉 SDK 1.1.0 cjnative。JVM codegen 与 CHIR 显式排除；dry-run 和实际日志无 Wasm、LLVM、native compiler、linker 任务。原命令、环境、任务图、Gradle 流和 JUnit XML 归档于 `/workspace/work/cjmp-pr17/validation/providers-snapshot-ee4b8a8-evidence.tar.gz`，SHA-256 `2cfb84d58b5553c021d6622e661043fec187d19ecf51b187f782fd33fe3c1ad4`；Gradle 流 SHA-256 `1c0f42765deb9260a77a8daccbb24109db52165284efbc0e1719d3d51d45240b`，JUnit XML SHA-256 `23282a9e55f57fc564bfc2b4f1351bca517c58e537568d3cbac35815f3f2c6dc`。
+
 ## 2026-11-30 按用户要求跳过后端的前端接续
 
 本轮继续验证 SOURCE/CJO、CFIR、providers、flow 和 LSP。用户要求跳过所有后端工作。本轮没有启动 Wasm、JVM codegen、LLVM、native/link 等后端 Gradle 任务；但我误把 `:compiler:frontend:test` 的任务图当成了纯前端套件。该套件包含 `EmitJvmExecutionTest.compiledProgramExecutesClassMethodAndWhileLoop`，实际触发一次 JVM 编译/执行并在 `EmitJvmExecutionTest.kt:170` 以 `PipelineStepException` 失败。这违反了本轮范围要求；发现后我停止该套件，不再启动任何后端执行用例。之后的测试均通过筛选具体前端用例并排除 JVM codegen 任务执行。本文下方历史记录中的后端结果仍是各自窗口的历史事实，不代表本轮重新执行。
