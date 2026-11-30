@@ -8,6 +8,7 @@ import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirFunctionDeclaration
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirVariableDeclaration
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
+import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
 import org.cangnova.cangjie.chir.core.expression.ChirUnaryExpression
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
@@ -856,6 +857,132 @@ class StructuredChirLoweringTest {
         val ir = StructuredLlvmNative.buildModuleFromPlan(encoded)[0].toString(Charsets.UTF_8)
         assertTrue(ir.contains("phi ptr [ %p, %left ], [ null, %right ]"), ir)
         assertTrue(ir.contains("select i1 %c, ptr"), ir)
+    }
+
+    @Test
+    fun `scalar memory operations preserve alignment and execute through native LLVM`() {
+        val plan = lower(createMemoryPackage()).copy(targetTriple = "", dataLayout = "")
+        val encoded = LlvmModulePlanCodec.encode(plan)
+        assertEquals(plan, LlvmModulePlanCodec.decode(encoded))
+        val instructions =
+            plan.functions
+                .single()
+                .blocks
+                .single()
+                .instructions
+        assertEquals(
+            listOf(PlanOpcode.ALLOCA, PlanOpcode.GEP, PlanOpcode.INBOUNDS_GEP, PlanOpcode.STORE, PlanOpcode.LOAD),
+            instructions.map { it.opcode }.filter { it in PlanOpcode.ALLOCA..PlanOpcode.INBOUNDS_GEP },
+        )
+        assumeTrue(System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true")
+        val library = System.getenv("CANGJIE_LLVM_JNI_LIBRARY_PATH")
+        if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
+        val result = StructuredLlvmNative.buildModuleFromPlan(encoded)
+        val ir = result[0].toString(Charsets.UTF_8)
+        assertTrue(ir.contains("alloca i32, i64 2, align 16"), ir)
+        assertTrue(ir.contains("getelementptr i32, ptr"), ir)
+        assertTrue(ir.contains("getelementptr inbounds i32, ptr"), ir)
+        assertTrue(ir.contains("store i32 42, ptr") && ir.contains("align 4"), ir)
+        assertTrue(ir.contains("load i32, ptr"), ir)
+        val llvmDir = System.getenv("LLVM_DIR").orEmpty()
+        assumeTrue(llvmDir.isNotBlank())
+        val directory = Files.createTempDirectory("cangjie-structured-memory-")
+        try {
+            val input = directory.resolve("input.bc")
+            val harness = directory.resolve("harness.ll")
+            val linked = directory.resolve("linked.bc")
+            val optimized = directory.resolve("optimized.bc")
+            Files.write(input, result[1])
+            Files.writeString(
+                harness,
+                """
+                declare i32 @memory()
+                define i32 @main() {
+                  %actual = call i32 @memory()
+                  %ok = icmp eq i32 %actual, 42
+                  %status = select i1 %ok, i32 0, i32 1
+                  ret i32 %status
+                }
+                """.trimIndent(),
+            )
+            runLlvmTool(llvmDir, directory, "llvm-link", input.toString(), harness.toString(), "-o", linked.toString())
+            runLlvmTool(llvmDir, directory, "opt", "-passes=default<O2>", linked.toString(), "-o", optimized.toString())
+            runLlvmTool(llvmDir, directory, "lli", linked.toString())
+            runLlvmTool(llvmDir, directory, "lli", optimized.toString())
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `rejects invalid memory alignment and mismatched store types`() {
+        assertThrows(CodegenLoweringException::class.java) { lower(createMemoryPackage(alignment = "3")) }
+        assertThrows(CodegenLoweringException::class.java) { lower(createMemoryPackage(wrongType = true)) }
+    }
+
+    private fun createMemoryPackage(
+        alignment: String = "16",
+        wrongType: Boolean = false,
+    ): ChirPackage {
+        val int = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
+        val long = ChirResolvedTypeRef(ChirPrimitiveType.INT64)
+        val pointer = ChirResolvedTypeRef(ChirCPointerType(int))
+        val alloc =
+            ChirMemoryExpression(
+                ChirSemanticId("expr:alloc"),
+                "alloca",
+                ChirConstantValue(ChirSemanticId("const:count"), long, "2", setOf(ChirStringAttribute("align", alignment))),
+                resultType = pointer,
+            )
+        val first =
+            ChirMemoryExpression(
+                ChirSemanticId("expr:first"),
+                "gep",
+                ChirLocalValue(alloc.semanticId, pointer, "alloc"),
+                ChirConstantValue(ChirSemanticId("const:zero"), int, "0"),
+                pointer,
+            )
+        val second =
+            ChirMemoryExpression(
+                ChirSemanticId("expr:second"),
+                "getelementptr.inbounds",
+                ChirLocalValue(first.semanticId, pointer, "first"),
+                ChirConstantValue(ChirSemanticId("const:one"), int, "1"),
+                pointer,
+            )
+        val address =
+            ChirLocalValue(
+                second.semanticId,
+                pointer,
+                "second",
+                attributes = setOf(ChirStringAttribute("align", "4")),
+            )
+        val store =
+            ChirMemoryExpression(
+                ChirSemanticId("expr:store"),
+                "store",
+                address,
+                ChirConstantValue(ChirSemanticId("const:value"), if (wrongType) long else int, "42"),
+            )
+        val load = ChirMemoryExpression(ChirSemanticId("expr:load"), "load", address, resultType = int)
+        val block =
+            ChirBlock(
+                ChirSemanticId("block:entry"),
+                "entry",
+                listOf(alloc, first, second, store, load),
+                ChirReturnTerminator(ChirSemanticId("term:return"), ChirLocalValue(load.semanticId, int, "loaded")),
+            )
+        val function =
+            DefaultChirFunctionDeclaration(
+                ChirSemanticId("fn:memory"),
+                "memory",
+                int,
+                emptyList(),
+                listOf(block),
+                block.semanticId,
+            )
+        val module = ChirModule(ChirSemanticId("mod:memory"), "memory", listOf(function))
+        return ChirPackage(ChirSemanticId("pkg:memory"), "memory", listOf(module))
     }
 
     private fun createOtherPackage(

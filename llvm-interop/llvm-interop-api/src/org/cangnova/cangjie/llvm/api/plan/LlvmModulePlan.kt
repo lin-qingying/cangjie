@@ -110,6 +110,11 @@ enum class PlanOpcode {
     NULL_POINTER,
     PTRTOINT,
     INTTOPTR,
+    ALLOCA,
+    LOAD,
+    STORE,
+    GEP,
+    INBOUNDS_GEP,
     ;
 
     val isIntegerComparison: Boolean
@@ -123,6 +128,11 @@ enum class PlanOpcode {
 }
 
 sealed interface PlanOperand {
+    /** Explicit pointee type for operations on opaque pointers. */
+    data class Type(
+        val id: PlanTypeId,
+    ) : PlanOperand
+
     data class Block(
         val id: PlanBlockId,
     ) : PlanOperand

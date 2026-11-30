@@ -130,7 +130,11 @@ object LlvmModulePlanValidator {
                             PlanOpcode.PTRTOINT, PlanOpcode.INTTOPTR,
                             -> 1
 
-                            PlanOpcode.CONDITIONAL_BRANCH, PlanOpcode.SELECT -> 3
+                            PlanOpcode.LOAD -> 2
+
+                            PlanOpcode.CONDITIONAL_BRANCH, PlanOpcode.SELECT, PlanOpcode.ALLOCA,
+                            PlanOpcode.STORE, PlanOpcode.GEP, PlanOpcode.INBOUNDS_GEP,
+                            -> 3
 
                             PlanOpcode.RETURN_VOID, PlanOpcode.NULL_POINTER -> 0
 
@@ -148,6 +152,16 @@ object LlvmModulePlanValidator {
                         }
                     }
                     when (instruction.opcode) {
+                        PlanOpcode.ALLOCA, PlanOpcode.LOAD, PlanOpcode.STORE, PlanOpcode.GEP, PlanOpcode.INBOUNDS_GEP -> {
+                            validateMemory(instruction, types, valueTypes)
+                            if (instruction.opcode != PlanOpcode.STORE) {
+                                val result = requireNotNull(instruction.result)
+                                require(result.value >= 0 && result !in valueTypes) { "invalid memory result ID" }
+                                valueTypes[result] = requireNotNull(instruction.resultType)
+                                definitionBlocks[result] = block.id
+                            }
+                        }
+
                         PlanOpcode.BRANCH, PlanOpcode.CONDITIONAL_BRANCH -> {
                             require(instruction.result == null && instruction.resultType == null) { "branch cannot define a result" }
                             val targets =
@@ -366,6 +380,69 @@ object LlvmModulePlanValidator {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    private fun validateMemory(
+        instruction: PlanInstruction,
+        types: Map<PlanTypeId, PlanType>,
+        values: Map<PlanValueId, PlanTypeId>,
+    ) {
+        fun operandKind(index: Int): PlanTypeKind {
+            val operand =
+                instruction.operands[index] as? PlanOperand.Value
+                    ?: throw IllegalArgumentException("memory operand must be an SSA value")
+            return types.getValue(values.getValue(operand.id)).kind
+        }
+
+        fun elementType(index: Int) {
+            val operand =
+                instruction.operands[index] as? PlanOperand.Type
+                    ?: throw IllegalArgumentException("memory operation requires an explicit element type")
+            require(types[operand.id]?.kind?.let { it != PlanTypeKind.VOID } == true) { "invalid memory element type" }
+        }
+
+        fun alignment(index: Int) {
+            val value =
+                (instruction.operands[index] as? PlanOperand.SignedInteger)?.value
+                    ?: throw IllegalArgumentException("alignment must be an integer")
+            require(value == 0L || (value in 1..(1L shl 32) && value and (value - 1) == 0L)) {
+                "alignment must be zero (default) or a supported power of two"
+            }
+        }
+
+        val result = instruction.resultType?.let(types::get)
+        when (instruction.opcode) {
+            PlanOpcode.ALLOCA -> {
+                elementType(0)
+                require(operandKind(1) == PlanTypeKind.INTEGER && result?.kind == PlanTypeKind.POINTER) { "invalid alloca types" }
+                alignment(2)
+            }
+
+            PlanOpcode.LOAD -> {
+                require(
+                    operandKind(0) == PlanTypeKind.POINTER && result != null && result.kind != PlanTypeKind.VOID,
+                ) { "invalid load types" }
+                alignment(1)
+            }
+
+            PlanOpcode.STORE -> {
+                require(instruction.result == null && instruction.resultType == null) { "store cannot define a result" }
+                require(operandKind(0) == PlanTypeKind.POINTER && operandKind(1) != PlanTypeKind.VOID) { "invalid store types" }
+                alignment(2)
+            }
+
+            PlanOpcode.GEP, PlanOpcode.INBOUNDS_GEP -> {
+                elementType(0)
+                require(
+                    operandKind(1) == PlanTypeKind.POINTER && operandKind(2) == PlanTypeKind.INTEGER &&
+                        result?.kind == PlanTypeKind.POINTER,
+                ) { "invalid GEP types" }
+            }
+
+            else -> {
+                error("not a memory instruction")
             }
         }
     }

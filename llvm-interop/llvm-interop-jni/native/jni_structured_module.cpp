@@ -125,7 +125,7 @@ struct PlanRecord {
 
 PlanRecord readPlan(PlanReader& reader) {
     if (reader.readU32() != 0x434A4C50U) throw std::runtime_error("invalid LLVM module plan magic");
-    if (reader.readU32() != 11U) throw std::runtime_error("unsupported LLVM module plan version");
+    if (reader.readU32() != 12U) throw std::runtime_error("unsupported LLVM module plan version");
 
     PlanRecord plan;
     plan.name = reader.readString();
@@ -160,8 +160,8 @@ PlanRecord readPlan(PlanReader& reader) {
                 const uint32_t operandCount = reader.readCount("operands");
                 for (uint32_t operandIndex = 0; operandIndex < operandCount; ++operandIndex) {
                     const uint8_t kind = reader.readByte();
-                    const uint64_t value = (kind == 0 || kind == 2) ? reader.readU32() : kind == 1 ? reader.readU64() : 0;
-                    if (kind > 2) throw std::runtime_error("unknown LLVM plan operand kind");
+                    const uint64_t value = (kind == 0 || kind == 2 || kind == 3) ? reader.readU32() : kind == 1 ? reader.readU64() : 0;
+                    if (kind > 3) throw std::runtime_error("unknown LLVM plan operand kind");
                     instruction.operands.push_back({kind, value});
                 }
                 block.instructions.push_back(std::move(instruction));
@@ -512,9 +512,65 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                         result = llvm::ConstantPointerNull::get(type);
                         break;
                     }
+                    case 60: case 61: case 62: case 63: case 64: {
+                        const auto& operands = instruction.operands;
+                        const auto count = instruction.opcode == 61 ? 2U : 3U;
+                        if (operands.size() != count) throw std::runtime_error("invalid memory operand count");
+                        auto valueAt = [&](size_t i) {
+                            if (operands[i].kind != 0) throw std::runtime_error("expected memory SSA operand");
+                            return resolveValue(static_cast<uint32_t>(operands[i].value), values);
+                        };
+                        auto elementAt = [&](size_t i) {
+                            if (operands[i].kind != 3) throw std::runtime_error("expected memory element type");
+                            auto* type = resolveType(static_cast<uint32_t>(operands[i].value), types);
+                            if (!type->isSized()) throw std::runtime_error("unsized memory element type");
+                            return type;
+                        };
+                        auto alignmentAt = [&](size_t i) {
+                            if (operands[i].kind != 1) throw std::runtime_error("expected alignment");
+                            const auto alignment = operands[i].value;
+                            if (alignment > (1ULL << 32) || (alignment && (alignment & (alignment - 1)))) {
+                                throw std::runtime_error("invalid memory alignment");
+                            }
+                            return llvm::MaybeAlign(alignment);
+                        };
+                        auto* type = instruction.opcode == 62 ? nullptr : resolveType(static_cast<uint32_t>(instruction.resultType), types);
+                        const auto name = "v" + std::to_string(instruction.result);
+                        if (instruction.opcode == 60) {
+                            auto* element = elementAt(0);
+                            auto* countValue = valueAt(1);
+                            auto alignment = alignmentAt(2);
+                            if (!type->isPointerTy() || !countValue->getType()->isIntegerTy()) throw std::runtime_error("invalid alloca types");
+                            auto* allocation = builder.CreateAlloca(element, countValue, name);
+                            if (alignment) allocation->setAlignment(*alignment);
+                            result = allocation;
+                        } else if (instruction.opcode == 61) {
+                            auto* pointer = valueAt(0);
+                            auto alignment = alignmentAt(1);
+                            if (!pointer->getType()->isPointerTy() || !type->isSized()) throw std::runtime_error("invalid load types");
+                            result = builder.CreateAlignedLoad(type, pointer, alignment, name);
+                        } else if (instruction.opcode == 62) {
+                            auto* pointer = valueAt(0);
+                            auto* value = valueAt(1);
+                            auto alignment = alignmentAt(2);
+                            if (instruction.result != -1 || instruction.resultType != -1 || !pointer->getType()->isPointerTy() ||
+                                !value->getType()->isSized()) throw std::runtime_error("invalid store types");
+                            builder.CreateAlignedStore(value, pointer, alignment);
+                        } else {
+                            auto* element = elementAt(0);
+                            auto* pointer = valueAt(1);
+                            auto* index = valueAt(2);
+                            if (!type->isPointerTy() || !pointer->getType()->isPointerTy() ||
+                                !index->getType()->isIntegerTy()) throw std::runtime_error("invalid GEP types");
+                            result = instruction.opcode == 64 ? builder.CreateInBoundsGEP(element, pointer, index, name)
+                                : builder.CreateGEP(element, pointer, index, name);
+                        }
+                        if (result && result->getType() != type) throw std::runtime_error("memory result type mismatch");
+                        break;
+                    }
                     default: throw std::runtime_error("unknown LLVM plan opcode");
                 }
-                if (instruction.opcode != 4 && instruction.opcode != 5 && instruction.opcode != 22 && instruction.opcode != 23) {
+                if (instruction.opcode != 4 && instruction.opcode != 5 && instruction.opcode != 22 && instruction.opcode != 23 && instruction.opcode != 62) {
                     if (instruction.result < 0 || result == nullptr || !values.emplace(static_cast<uint32_t>(instruction.result), result).second) {
                         throw std::runtime_error("invalid or duplicate LLVM plan result ID");
                     }

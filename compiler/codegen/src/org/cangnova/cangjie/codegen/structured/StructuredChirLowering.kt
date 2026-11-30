@@ -8,6 +8,8 @@ import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
 import org.cangnova.cangjie.chir.core.declaration.ChirFunctionDeclaration
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryOperator
+import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
+import org.cangnova.cangjie.chir.core.expression.ChirMemoryOperation
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
 import org.cangnova.cangjie.chir.core.expression.ChirOtherOperation
 import org.cangnova.cangjie.chir.core.expression.ChirUnaryExpression
@@ -156,6 +158,11 @@ internal class StructuredChirLowering(
             // Reserve SSA identities before lowering any block: PHI backedges may refer to later definitions.
             for (block in orderedBlocks) {
                 for (expression in block.expressions) {
+                    if (expression is ChirMemoryExpression &&
+                        ChirMemoryOperation.parse(expression.operation) == ChirMemoryOperation.STORE
+                    ) {
+                        continue
+                    }
                     val type = expression.resultType ?: unsupported(expression.semanticId, "expression without result")
                     define(expression.semanticId, types.resolve(type, expression.semanticId))
                 }
@@ -209,6 +216,10 @@ internal class StructuredChirLowering(
             blockIds: Map<ChirSemanticId, PlanBlockId>,
         ) {
             for (expression in block.expressions) {
+                if (expression is ChirMemoryExpression) {
+                    lowerMemory(expression)
+                    continue
+                }
                 if (expression is ChirUnaryExpression) {
                     lowerUnary(expression)
                     continue
@@ -340,6 +351,89 @@ internal class StructuredChirLowering(
                 unsupported(expression.semanticId, "unary operand or result type mismatch")
             }
             instructions += PlanInstruction(result, type, opcode, listOf(operand(expression.operand)))
+        }
+
+        private fun lowerMemory(expression: ChirMemoryExpression) {
+            val operation =
+                ChirMemoryOperation.parse(expression.operation)
+                    ?: unsupported(expression.semanticId, "memory operation ${expression.operation}")
+            val id = expression.semanticId
+            val address = expression.address
+            val value = expression.value
+            val alignmentValues = listOfNotNull(address, value).flatMap { it.attributes }
+            if (alignmentValues.any { it !is ChirStringAttribute || it.key != "align" }) {
+                unsupported(id, "memory operand attributes")
+            }
+            val alignment = alignmentValues.filterIsInstance<ChirStringAttribute>().firstOrNull()?.value
+            val align = alignment?.toLongOrNull() ?: if (alignment == null) 0L else unsupported(id, "invalid alignment")
+            if (alignment != null && (align <= 0 || align > (1L shl 32) || align and (align - 1) != 0L)) {
+                unsupported(id, "invalid alignment")
+            }
+
+            fun element(ref: ChirTypeRef): PlanTypeId {
+                val pointee =
+                    when (val resolved = (ref as? ChirResolvedTypeRef)?.type) {
+                        is ChirCPointerType -> resolved.pointeeType
+                        is ChirRefType -> resolved.referencedType
+                        else -> unsupported(id, "memory operation requires pointer/ref type")
+                    }
+                val type = types.resolve(pointee, id)
+                if (types.kind(type) == PlanTypeKind.VOID) unsupported(id, "void memory element")
+                return type
+            }
+
+            val definition = values[id]
+            val result = definition?.first
+            val resultType = definition?.second
+            val alignmentOperand = PlanOperand.SignedInteger(align)
+            val instruction =
+                when (operation) {
+                    ChirMemoryOperation.ALLOCA -> {
+                        val allocated = element(expression.resultType ?: unsupported(id, "missing alloca result type"))
+                        val count = value ?: address
+                        PlanInstruction(
+                            result,
+                            resultType,
+                            PlanOpcode.ALLOCA,
+                            listOf(PlanOperand.Type(allocated), operand(count, true), alignmentOperand),
+                        )
+                    }
+
+                    ChirMemoryOperation.LOAD -> {
+                        if (value != null || element(address.type) != resultType) unsupported(id, "load type mismatch")
+                        PlanInstruction(result, resultType, PlanOpcode.LOAD, listOf(operand(address, true), alignmentOperand))
+                    }
+
+                    ChirMemoryOperation.STORE -> {
+                        val stored = value ?: unsupported(id, "missing store value")
+                        if (element(address.type) != types.resolve(stored.type, id)) unsupported(id, "store type mismatch")
+                        if (expression.resultType?.let { types.kind(types.resolve(it, id)) != PlanTypeKind.VOID } == true) {
+                            unsupported(id, "store result type")
+                        }
+                        PlanInstruction(
+                            null,
+                            null,
+                            PlanOpcode.STORE,
+                            listOf(operand(address, true), operand(stored, true), alignmentOperand),
+                        )
+                    }
+
+                    ChirMemoryOperation.GET_ELEMENT_PTR, ChirMemoryOperation.GET_ELEMENT_PTR_INBOUNDS -> {
+                        val index = value ?: unsupported(id, "missing GEP index")
+                        val element = element(address.type)
+                        if (element(expression.resultType ?: unsupported(id, "missing GEP result type")) != element) {
+                            unsupported(id, "GEP element type mismatch")
+                        }
+                        val opcode = if (operation == ChirMemoryOperation.GET_ELEMENT_PTR) PlanOpcode.GEP else PlanOpcode.INBOUNDS_GEP
+                        PlanInstruction(
+                            result,
+                            resultType,
+                            opcode,
+                            listOf(PlanOperand.Type(element), operand(address, true), operand(index, true)),
+                        )
+                    }
+                }
+            instructions += instruction
         }
 
         private fun lowerOther(expression: ChirOtherExpression) {
@@ -516,8 +610,18 @@ internal class StructuredChirLowering(
                 }
             }
 
-        private fun operand(value: ChirValue): PlanOperand.Value {
-            if (value.attributes.isNotEmpty()) unsupported(value.semanticId, "value attributes")
+        private fun operand(value: ChirValue): PlanOperand.Value = operand(value, false)
+
+        private fun operand(
+            value: ChirValue,
+            allowAlignment: Boolean,
+        ): PlanOperand.Value {
+            if (value.attributes.any {
+                    !allowAlignment || it !is ChirStringAttribute || it.key != "align"
+                }
+            ) {
+                unsupported(value.semanticId, "value attributes")
+            }
             val type = types.resolve(value.type, value.semanticId)
             val id =
                 when (value) {
