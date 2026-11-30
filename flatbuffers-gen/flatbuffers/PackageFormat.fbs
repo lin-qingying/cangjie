@@ -1743,6 +1743,7 @@ table ModelDeclaration {
   entryBlock: string;
   constructedType: string;
   directSuperclass: string;
+  staticOwner: string;
 }
 
 table ModelModule {

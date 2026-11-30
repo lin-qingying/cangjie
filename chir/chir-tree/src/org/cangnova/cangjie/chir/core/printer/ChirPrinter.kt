@@ -20,6 +20,7 @@ import org.cangnova.cangjie.chir.core.expression.ChirSuperConstructorCallExpress
 import org.cangnova.cangjie.chir.core.expression.ChirObjectAllocateExpression
 import org.cangnova.cangjie.chir.core.expression.ChirObjectConstructExpression
 import org.cangnova.cangjie.chir.core.declaration.ChirClassDeclaration
+import org.cangnova.cangjie.chir.core.declaration.ChirVariableDeclaration
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
 import org.cangnova.cangjie.chir.core.expression.ChirUnaryExpression
@@ -79,6 +80,9 @@ object ChirPrinter {
         val function = declaration as? ChirFunctionDeclaration
         if (function == null) {
             appendLine("$prefix declaration ${declaration.name} id=${declaration.semanticId} kind=${declaration::class.simpleName}")
+            if (declaration is ChirVariableDeclaration && declaration.staticOwnerId != null) {
+                appendLine("$prefix  staticOwner=${declaration.staticOwnerId}")
+            }
             if (declaration is ChirClassDeclaration) {
                 appendLine("$prefix  directSuperclass=${declaration.directSuperclassId ?: "_"}")
             }

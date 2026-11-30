@@ -75,6 +75,9 @@ interface ChirVariableDeclaration : ChirDeclaration {
 
     /** Static storage initializer. Dynamic initialization belongs to executable CHIR. */
     val initializer: ChirTypedConstant? get() = null
+
+    /** Owning type of a shared static field; null for non-member storage. */
+    val staticOwnerId: ChirSemanticId? get() = null
 }
 
 /**
@@ -446,6 +449,7 @@ data class DefaultChirVariableDeclaration(
     override val attributes: Set<ChirAttribute> = emptySet(),
 
     override val initializer: ChirTypedConstant? = null,
+    override val staticOwnerId: ChirSemanticId? = null,
 ) : ChirVariableDeclaration
 
 /**

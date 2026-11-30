@@ -305,6 +305,17 @@ class ModelDeclaration : Table() {
         }
     val directSuperclassAsByteBuffer : ByteBuffer get() = __vector_as_bytebuffer(38, 1)
     fun directSuperclassInByteBuffer(_bb: ByteBuffer) : ByteBuffer = __vector_in_bytebuffer(_bb, 38, 1)
+    val staticOwner : String?
+        get() {
+            val o = __offset(40)
+            return if (o != 0) {
+                __string(o + bb_pos)
+            } else {
+                null
+            }
+        }
+    val staticOwnerAsByteBuffer : ByteBuffer get() = __vector_as_bytebuffer(40, 1)
+    fun staticOwnerInByteBuffer(_bb: ByteBuffer) : ByteBuffer = __vector_in_bytebuffer(_bb, 40, 1)
     companion object {
         fun validateVersion() = Constants.FLATBUFFERS_25_2_10()
         fun getRootAsModelDeclaration(_bb: ByteBuffer): ModelDeclaration = getRootAsModelDeclaration(_bb, ModelDeclaration())
@@ -312,8 +323,9 @@ class ModelDeclaration : Table() {
             _bb.order(ByteOrder.LITTLE_ENDIAN)
             return (obj.__assign(_bb.getInt(_bb.position()) + _bb.position(), _bb))
         }
-        fun createModelDeclaration(builder: FlatBufferBuilder, declarationId: UInt, kind: UByte, semanticIdOffset: Int, nameOffset: Int, attributesOffset: Int, typeId: UInt, mutable: Boolean, initializer: UInt, typeParametersOffset: Int, membersOffset: Int, fieldsOffset: Int, parametersOffset: Int, superTypesOffset: Int, implementedTypesOffset: Int, casesOffset: Int, entryBlockOffset: Int, constructedTypeOffset: Int, directSuperclassOffset: Int) : Int {
-            builder.startTable(18)
+        fun createModelDeclaration(builder: FlatBufferBuilder, declarationId: UInt, kind: UByte, semanticIdOffset: Int, nameOffset: Int, attributesOffset: Int, typeId: UInt, mutable: Boolean, initializer: UInt, typeParametersOffset: Int, membersOffset: Int, fieldsOffset: Int, parametersOffset: Int, superTypesOffset: Int, implementedTypesOffset: Int, casesOffset: Int, entryBlockOffset: Int, constructedTypeOffset: Int, directSuperclassOffset: Int, staticOwnerOffset: Int) : Int {
+            builder.startTable(19)
+            addStaticOwner(builder, staticOwnerOffset)
             addDirectSuperclass(builder, directSuperclassOffset)
             addConstructedType(builder, constructedTypeOffset)
             addEntryBlock(builder, entryBlockOffset)
@@ -334,7 +346,7 @@ class ModelDeclaration : Table() {
             addKind(builder, kind)
             return endModelDeclaration(builder)
         }
-        fun startModelDeclaration(builder: FlatBufferBuilder) = builder.startTable(18)
+        fun startModelDeclaration(builder: FlatBufferBuilder) = builder.startTable(19)
         fun addDeclarationId(builder: FlatBufferBuilder, declarationId: UInt) = builder.addInt(0, declarationId.toInt(), 0)
         fun addKind(builder: FlatBufferBuilder, kind: UByte) = builder.addByte(1, kind.toByte(), 0)
         fun addSemanticId(builder: FlatBufferBuilder, semanticId: Int) = builder.addOffset(2, semanticId, 0)
@@ -422,6 +434,7 @@ class ModelDeclaration : Table() {
         fun addEntryBlock(builder: FlatBufferBuilder, entryBlock: Int) = builder.addOffset(15, entryBlock, 0)
         fun addConstructedType(builder: FlatBufferBuilder, constructedType: Int) = builder.addOffset(16, constructedType, 0)
         fun addDirectSuperclass(builder: FlatBufferBuilder, directSuperclass: Int) = builder.addOffset(17, directSuperclass, 0)
+        fun addStaticOwner(builder: FlatBufferBuilder, staticOwner: Int) = builder.addOffset(18, staticOwner, 0)
         fun endModelDeclaration(builder: FlatBufferBuilder) : Int {
             val o = builder.endTable()
             return o

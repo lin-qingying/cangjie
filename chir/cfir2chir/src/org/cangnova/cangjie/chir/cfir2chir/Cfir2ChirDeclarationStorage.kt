@@ -272,7 +272,7 @@ data class ChirVariableHeader(
      */
     fun asAddressValue(): ChirValue {
         val addressType = ChirResolvedTypeRef(ChirRefType(declaration.type, declaration.mutable))
-        return if (isPackageGlobal) {
+        return if (isPackageGlobal || declaration.staticOwnerId != null) {
             ChirGlobalValue(
                 semanticId = declaration.semanticId,
                 type = addressType,

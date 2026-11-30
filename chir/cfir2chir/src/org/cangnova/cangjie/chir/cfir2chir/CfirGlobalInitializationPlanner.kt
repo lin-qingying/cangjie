@@ -1,12 +1,19 @@
 package org.cangnova.cangjie.chir.cfir2chir
 
 import org.cangnova.cangjie.cfir.CfirElement
+import org.cangnova.cangjie.cfir.declarations.CfirClass
+import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirConstructor
+import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirEnum
+import org.cangnova.cangjie.cfir.declarations.CfirStruct
 import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
 import org.cangnova.cangjie.cfir.declarations.CfirFunction
 import org.cangnova.cangjie.cfir.declarations.CfirPatternVariable
 import org.cangnova.cangjie.cfir.declarations.CfirVariable
 import org.cangnova.cangjie.cfir.expressions.CfirAnonymousFunctionExpression
 import org.cangnova.cangjie.cfir.expressions.CfirAssignment
+import org.cangnova.cangjie.cfir.expressions.CfirBlock
 import org.cangnova.cangjie.cfir.expressions.CfirConstantValueExpression
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirFunctionCall
@@ -39,73 +46,97 @@ import java.util.IdentityHashMap
  */
 internal object CfirGlobalInitializationPlanner {
     private data class Entry(
-        val symbol: CfirBasedSymbol<*>,
-        val target: ChirSemanticId,
-        val expression: CfirExpression,
-        val variable: CfirVariable,
+        val step: Cfir2ChirInitializationStep,
+        val initializedSymbols: List<CfirBasedSymbol<*>>,
         val fileIndex: Int,
         val declarationIndex: Int,
     )
 
-    fun plan(files: List<org.cangnova.cangjie.cfir.declarations.CfirFile>): List<Cfir2ChirGlobalInitializer> {
+    fun plan(files: List<org.cangnova.cangjie.cfir.declarations.CfirFile>): List<Cfir2ChirInitializationStep> {
         val entries = mutableListOf<Entry>()
         files.forEachIndexed { fileIndex, file ->
-            file.declarations.forEachIndexed { declarationIndex, declaration ->
+            var declarationIndex = 0
+
+            fun add(step: Cfir2ChirInitializationStep, symbols: List<CfirBasedSymbol<*>>) {
+                entries += Entry(step, symbols, fileIndex, declarationIndex++)
+            }
+
+            fun addField(variable: CfirVariable) {
+                variable.initializer?.takeIf(::isRuntimeExpression)?.let { expression ->
+                    add(
+                        Cfir2ChirGlobalInitializer(
+                            Cfir2ChirIds.declarationId(variable.symbol), expression, variable.returnTypeRef,
+                        ),
+                        listOf(variable.symbol),
+                    )
+                }
+            }
+
+            fun collect(declaration: CfirDeclaration) {
                 when (declaration) {
-                    is CfirFieldVariable -> {
-                        if (declaration.isPackageGlobal()) {
-                            declaration.initializer?.takeIf(::isRuntimeExpression)?.let { expression ->
-                                entries +=
-                                    Entry(
-                                        declaration.symbol,
-                                        Cfir2ChirIds.declarationId(declaration.symbol),
-                                        expression,
-                                        declaration,
-                                        fileIndex,
-                                        declarationIndex,
-                                    )
+                    is CfirFieldVariable -> if (declaration.isPackageGlobal()) addField(declaration)
+                    is CfirPatternVariable -> if (declaration.isPackageGlobal()) {
+                        val binding = declaration.pattern.wholeValueBindingOrNull()
+                        if (declaration.initializer != null && binding == null) {
+                            throw Cfir2ChirConversionException(
+                                "runtime initialization of destructuring global patterns requires explicit tuple binding lowering",
+                                declaration,
+                            )
+                        }
+                        binding?.let(::addField)
+                    }
+                    is CfirClassLikeDeclaration -> {
+                        if (declaration !is CfirClass && declaration !is CfirStruct && declaration !is CfirEnum) return
+                        val fields = declaration.declarations.filterIsInstance<CfirFieldVariable>()
+                            .filter { it.status.isStatic && !it.isLocal }
+                        for (member in declaration.declarations) {
+                            when {
+                                member is CfirFieldVariable && member in fields -> addField(member)
+                                member is CfirClassLikeDeclaration -> collect(member)
                             }
                         }
-                    }
-
-                    is CfirPatternVariable -> {
-                        if (declaration.isPackageGlobal()) {
-                            val binding = declaration.pattern.wholeValueBindingOrNull()
-                            if (declaration.initializer != null && binding == null) {
-                                throw Cfir2ChirConversionException(
-                                    "runtime initialization of destructuring global patterns requires explicit tuple binding lowering",
-                                    declaration,
-                                )
+                        val blocks = declaration.declarations.filterIsInstance<CfirConstructor>().filter { it.status.isStatic }
+                        if (blocks.size > 1) {
+                            throw Cfir2ChirConversionException("multiple static initializer blocks", declaration)
+                        }
+                        blocks.singleOrNull()?.let { initializer ->
+                            val body = initializer.body
+                                ?: throw Cfir2ChirConversionException("static initializer must have a body", initializer)
+                            if (initializer.valueParameters.isNotEmpty()) {
+                                throw Cfir2ChirConversionException("static initializer cannot have parameters", initializer)
                             }
-                            if (binding != null) {
-                                binding.initializer?.takeIf(::isRuntimeExpression)?.let { expression ->
-                                    entries +=
-                                        Entry(
-                                            binding.symbol,
-                                            Cfir2ChirIds.declarationId(binding.symbol),
-                                            expression,
-                                            binding,
-                                            fileIndex,
-                                            declarationIndex,
-                                        )
-                                }
-                            }
+                            val ownerId = Cfir2ChirIds.declarationId(declaration.symbol)
+                            add(
+                                Cfir2ChirStaticInitializer(
+                                    Cfir2ChirIds.generatedId("static_init", ownerId, 0), ownerId, body,
+                                ),
+                                fields.filter { it.initializer == null }.map { it.symbol },
+                            )
                         }
                     }
-
                     else -> Unit
                 }
             }
+            file.declarations.forEach(::collect)
         }
         if (entries.isEmpty()) return emptyList()
 
-        val bySymbol = entries.associateBy { it.symbol }
-        if (bySymbol.size != entries.size) {
-            throw Cfir2ChirConversionException("duplicate global initializer symbol in package")
+        val bySymbol = mutableMapOf<CfirBasedSymbol<*>, Entry>()
+        for (entry in entries) {
+            for (symbol in entry.initializedSymbols) {
+                if (bySymbol.put(symbol, entry) != null) {
+                    throw Cfir2ChirConversionException("duplicate static/global initializer symbol in package")
+                }
+            }
         }
         val dependencies =
             entries.associateWith { entry ->
-                collectDependencies(entry.expression, bySymbol).toMutableSet()
+                collectDependencies(entry.step.expression, bySymbol).toMutableSet().apply {
+                    // A static block can read its own fields after initializing them.
+                    // CFIR verifies definite assignment within the block; only external
+                    // initialization dependencies are scheduling edges here.
+                    if (entry.step is Cfir2ChirStaticInitializer) remove(entry)
+                }
             }
 
         // Preserve declaration order within each file, including variables whose
@@ -123,8 +154,8 @@ internal object CfirGlobalInitializationPlanner {
         fun visit(entry: Entry) {
             when (state[entry]) {
                 1 -> throw Cfir2ChirConversionException(
-                    "cyclic runtime global initialization dependency at ${entry.target.value}",
-                    entry.expression,
+                    "cyclic runtime global initialization dependency at ${entry.step.target.value}",
+                    entry.step.expression,
                 )
 
                 2 -> return
@@ -138,7 +169,7 @@ internal object CfirGlobalInitializationPlanner {
             result += entry
         }
         entries.sortedWith(compareBy<Entry>({ it.fileIndex }, { it.declarationIndex })).forEach(::visit)
-        return result.map { Cfir2ChirGlobalInitializer(it.target, it.expression, it.variable.returnTypeRef) }
+        return result.map { it.step }
     }
 
     private fun isRuntimeExpression(expression: CfirExpression): Boolean =
@@ -271,8 +302,20 @@ internal object CfirGlobalInitializationPlanner {
     }
 }
 
+/** Executable steps in the canonical package initialization schedule. */
+internal sealed interface Cfir2ChirInitializationStep {
+    val target: ChirSemanticId
+    val expression: CfirExpression
+}
+
 internal data class Cfir2ChirGlobalInitializer(
-    val target: ChirSemanticId,
-    val expression: CfirExpression,
+    override val target: ChirSemanticId,
+    override val expression: CfirExpression,
     val expectedType: CfirTypeRef,
-)
+) : Cfir2ChirInitializationStep
+
+internal data class Cfir2ChirStaticInitializer(
+    override val target: ChirSemanticId,
+    val owner: ChirSemanticId,
+    override val expression: CfirBlock,
+) : Cfir2ChirInitializationStep

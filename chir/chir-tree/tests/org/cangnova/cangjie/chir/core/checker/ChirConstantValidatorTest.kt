@@ -2,10 +2,16 @@ package org.cangnova.cangjie.chir.core.checker
 
 import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
+import org.cangnova.cangjie.chir.core.controlflow.ChirBranchTerminator
+import org.cangnova.cangjie.chir.core.controlflow.ChirConditionalBranchTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
+import org.cangnova.cangjie.chir.core.declaration.DefaultChirClassDeclaration
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirFunctionDeclaration
+import org.cangnova.cangjie.chir.core.declaration.DefaultChirStructDeclaration
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirVariableDeclaration
 import org.cangnova.cangjie.chir.core.expression.ChirGlobalInitializeExpression
+import org.cangnova.cangjie.chir.core.expression.ChirInstanceInitializeExpression
+import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.model.ChirPackage
@@ -15,6 +21,7 @@ import org.cangnova.cangjie.chir.core.type.ChirCPointerType
 import org.cangnova.cangjie.chir.core.type.ChirFunctionType
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirRawArrayType
+import org.cangnova.cangjie.chir.core.type.ChirRefType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.type.ChirTupleType
 import org.cangnova.cangjie.chir.core.type.ChirTypeRef
@@ -22,6 +29,7 @@ import org.cangnova.cangjie.chir.core.type.ChirVArrayType
 import org.cangnova.cangjie.chir.core.value.ChirConstant
 import org.cangnova.cangjie.chir.core.value.ChirConstantSymbolKind
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
+import org.cangnova.cangjie.chir.core.value.ChirGlobalValue
 import org.cangnova.cangjie.chir.core.value.ChirTypedConstant
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -186,6 +194,104 @@ class ChirConstantValidatorTest {
             pkg.copy(members = pkg.members.copy(globalFunctions = listOf(repeated))),
             "INVALID_GLOBAL_INITIALIZATION",
         )
+    }
+
+    private val staticOwner = ChirSemanticId("type:owner")
+    private val staticField = DefaultChirVariableDeclaration(
+        target, "shared", int, false, staticOwnerId = staticOwner,
+    )
+
+    private fun staticPackage(vararg blocks: ChirBlock): ChirPackage {
+        val owner = DefaultChirClassDeclaration(
+            staticOwner, "Owner", memberDeclarations = listOf(staticField),
+        )
+        val init = DefaultChirFunctionDeclaration(
+            ChirSemanticId("fn:static_init"), "initialize", ChirResolvedTypeRef(ChirPrimitiveType.UNIT),
+            emptyList(), blocks.toList(), blocks.first().semanticId,
+        )
+        return ChirPackage(
+            ChirSemanticId("pkg:static"), "static",
+            listOf(ChirModule(ChirSemanticId("mod:static"), "static", listOf(owner))),
+            ChirPackageMembers(globalFunctions = listOf(init)),
+            packageInitFunctionId = init.semanticId,
+        )
+    }
+
+    private fun staticWrite(site: String) = ChirGlobalInitializeExpression(
+        ChirSemanticId("expr:write:$site"), staticField.semanticId,
+        ChirConstantValue(ChirSemanticId("const:write:$site"), int, integer(42)),
+    )
+
+    @Test
+    fun `validates canonical static field ownership and excludes instance initialization`() {
+        val entry = ChirSemanticId("block:entry")
+        val original = staticPackage(ChirBlock(
+            entry, "entry", listOf(staticWrite("entry")), ChirReturnTerminator(ChirSemanticId("term:return")),
+        ))
+        assertFalse(DefaultChirValidator().validatePackage(original).hasErrors)
+        assertEquals(original, ChirPackageCodec.deserialize(ChirPackageCodec.serialize(original)))
+        val owner = original.modules.single().declarations.single() as DefaultChirClassDeclaration
+        fun withOwner(fieldOwner: org.cangnova.cangjie.chir.core.declaration.ChirDeclaration) =
+            original.copy(modules = listOf(original.modules.single().copy(declarations = listOf(fieldOwner))))
+
+        assertInvalid(
+            withOwner(owner.copy(memberDeclarations = listOf(staticField.copy(staticOwnerId = ChirSemanticId("type:missing"))))),
+            "INVALID_STATIC_FIELD_OWNER",
+        )
+        assertInvalid(original.copy(members = original.members.copy(globalVariables = listOf(staticField))), "INVALID_STATIC_FIELD_OWNER")
+        assertInvalid(
+            withOwner(DefaultChirStructDeclaration(staticOwner, "Owner", fieldDeclarations = listOf(staticField), memberDeclarations = listOf(staticField))),
+            "INVALID_STATIC_FIELD_OWNER",
+        )
+        assertInvalid(
+            original.copy(
+                modules = listOf(original.modules.single().copy(declarations = emptyList())),
+                importedTypeDefinitions = listOf(owner),
+            ),
+            "INVALID_STATIC_FIELD_OWNER",
+        )
+        val constructorBlock = ChirBlock(
+            ChirSemanticId("block:ctor"), "entry",
+            listOf(ChirInstanceInitializeExpression(ChirSemanticId("expr:ctor_write"), target, staticWrite("ctor").value)),
+            ChirReturnTerminator(ChirSemanticId("term:ctor")),
+        )
+        val constructor = DefaultChirFunctionDeclaration(
+            ChirSemanticId("fn:ctor"), "init", ChirResolvedTypeRef(ChirPrimitiveType.UNIT),
+            emptyList(), listOf(constructorBlock), constructorBlock.semanticId, constructedTypeId = staticOwner,
+        )
+        assertInvalid(withOwner(owner.copy(memberDeclarations = listOf(staticField, constructor))), "INVALID_INSTANCE_INITIALIZATION")
+    }
+
+    @Test
+    fun `allows alternative initializer sites but rejects skipped and repeated execution`() {
+        val entry = ChirSemanticId("block:entry")
+        val left = ChirSemanticId("block:left")
+        val right = ChirSemanticId("block:right")
+        val exit = ChirSemanticId("block:exit")
+        val condition = ChirConstantValue(
+            ChirSemanticId("const:condition"), ChirResolvedTypeRef(ChirPrimitiveType.BOOL), ChirConstant.Bool(true),
+        )
+        val start = ChirBlock(
+            entry, "entry", emptyList(), ChirConditionalBranchTerminator(ChirSemanticId("term:branch"), condition, left, right),
+        )
+        val a = ChirBlock(left, "left", listOf(staticWrite("left")), ChirBranchTerminator(ChirSemanticId("term:left"), exit))
+        val b = ChirBlock(right, "right", listOf(staticWrite("right")), ChirBranchTerminator(ChirSemanticId("term:right"), exit))
+        val end = ChirBlock(exit, "exit", emptyList(), ChirReturnTerminator(ChirSemanticId("term:return")))
+        val valid = staticPackage(start, a, b, end)
+        assertFalse(DefaultChirValidator().validatePackage(valid).hasErrors)
+        assertEquals(valid, ChirPackageCodec.deserialize(ChirPackageCodec.serialize(valid)))
+        assertInvalid(staticPackage(start, a, b.copy(expressions = emptyList()), end), "INVALID_GLOBAL_INITIALIZATION")
+        assertInvalid(staticPackage(start, a, b, end.copy(expressions = listOf(staticWrite("exit")))), "INVALID_GLOBAL_INITIALIZATION")
+        assertInvalid(
+            staticPackage(start, a.copy(terminator = ChirBranchTerminator(ChirSemanticId("term:loop"), left)), b, end),
+            "INVALID_GLOBAL_INITIALIZATION",
+        )
+        val read = ChirMemoryExpression(
+            ChirSemanticId("expr:read"), "load",
+            ChirGlobalValue(target, ChirResolvedTypeRef(ChirRefType(int, false)), "shared"),
+            resultType = int,
+        )
+        assertInvalid(staticPackage(start.copy(expressions = listOf(read)), a, b, end), "INVALID_GLOBAL_INITIALIZATION")
     }
 
     private fun assertInvalid(

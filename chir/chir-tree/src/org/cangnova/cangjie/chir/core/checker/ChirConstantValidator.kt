@@ -1,10 +1,16 @@
 package org.cangnova.cangjie.chir.core.checker
 
 import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
+import org.cangnova.cangjie.chir.core.controlflow.ChirBranchTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirConditionalBranchTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirThrowTerminator
+import org.cangnova.cangjie.chir.core.controlflow.ChirUnwindTerminator
 import org.cangnova.cangjie.chir.core.declaration.ChirDeclaration
+import org.cangnova.cangjie.chir.core.declaration.ChirClassDeclaration
+import org.cangnova.cangjie.chir.core.declaration.ChirEnumDeclaration
+import org.cangnova.cangjie.chir.core.declaration.ChirCustomTypeDeclaration
+import org.cangnova.cangjie.chir.core.declaration.ChirPropertyDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirFunctionDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirStructDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirVariableDeclaration
@@ -36,6 +42,7 @@ import org.cangnova.cangjie.chir.core.type.ChirVArrayType
 import org.cangnova.cangjie.chir.core.value.ChirConstant
 import org.cangnova.cangjie.chir.core.value.ChirConstantSymbolKind
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
+import org.cangnova.cangjie.chir.core.value.ChirGlobalValue
 import org.cangnova.cangjie.chir.core.value.ChirTypedConstant
 import org.cangnova.cangjie.chir.core.value.ChirValue
 
@@ -43,15 +50,33 @@ import org.cangnova.cangjie.chir.core.value.ChirValue
 object ChirConstantValidator {
     fun validate(pkg: ChirPackage): List<ChirValidationIssue> {
         val declarations = pkg.allDeclarations
+        val typeOwners = declarations.filterIsInstance<ChirCustomTypeDeclaration>().associateBy { it.semanticId }
+        val importedTypeIds = pkg.importedTypeDefinitions.mapTo(hashSetOf()) { it.semanticId }
+        val staticFields = declarations.filterIsInstance<ChirVariableDeclaration>().filter { it.staticOwnerId != null }
+        fun canonicalStaticField(field: ChirVariableDeclaration): Boolean {
+            val owner = typeOwners[field.staticOwnerId]
+            return owner != null && owner.semanticId !in importedTypeIds &&
+                (owner is ChirClassDeclaration || owner is ChirStructDeclaration || owner is ChirEnumDeclaration) &&
+                field !is ChirPropertyDeclaration &&
+                owner.memberDeclarations.any { it == field } &&
+                (owner !is ChirStructDeclaration || owner.fieldDeclarations.none { it.semanticId == field.semanticId })
+        }
         val globals =
             (
-                pkg.members.globalVariables + pkg.members.importedVariables +
+                pkg.members.globalVariables + pkg.members.importedVariables + staticFields.filter(::canonicalStaticField) +
                     pkg.modules.flatMap { it.declarations.filterIsInstance<ChirVariableDeclaration>() }
             ).associateBy { it.semanticId }
         val checker = Checker(declarations, globals, pkg.members.importedVariables.mapTo(hashSetOf()) { it.semanticId })
-        // Executable package initialization writes only canonical package storage.
-        val packageGlobals = pkg.members.globalVariables.associateBy { it.semanticId }
-        val initialized = hashSetOf<ChirSemanticId>()
+        // Both package globals and type-owned static fields share the package's
+        // execution schedule. Instance storage must never enter that schedule.
+        val packageGlobals = (pkg.members.globalVariables + staticFields.filter(::canonicalStaticField)).associateBy { it.semanticId }
+        for (field in staticFields) {
+            if (!canonicalStaticField(field) || field in pkg.members.globalVariables ||
+                field in pkg.members.importedVariables || pkg.modules.any { field in it.declarations }
+            ) {
+                checker.error(field.semanticId, "INVALID_STATIC_FIELD_OWNER", "static field must have one canonical local type owner and no instance layout slot")
+            }
+        }
         declarations.forEach { declaration ->
             when (declaration) {
                 is ChirVariableDeclaration -> {
@@ -59,7 +84,11 @@ object ChirConstantValidator {
                 }
 
                 is ChirFunctionDeclaration -> {
+                    if (declaration.semanticId == pkg.packageInitFunctionId) {
+                        checker.validateInitializationFlow(declaration)
+                    }
                     declaration.parameters.forEach {
+                        if (it.staticOwnerId != null) checker.error(it.semanticId, "INVALID_STATIC_FIELD_OWNER", "parameter cannot own static storage")
                         if (it.initializer !=
                             null
                         ) {
@@ -75,13 +104,12 @@ object ChirConstantValidator {
                                         target == null || target in pkg.members.importedVariables ||
                                         target.initializer != null ||
                                         target.attributes.any { it.key == "initializer" } ||
-                                        target.type != expression.value.type ||
-                                        !initialized.add(expression.target)
+                                        target.type != expression.value.type
                                 if (invalid) {
                                     checker.error(
                                         expression.semanticId,
                                         "INVALID_GLOBAL_INITIALIZATION",
-                                        "runtime initialization requires a unique package global, matching value type and package init owner",
+                                        "runtime initialization requires unique package or type-owned static storage, matching value type and package init owner",
                                     )
                                 }
                                 if (declaration.parameters.isNotEmpty() ||
@@ -140,6 +168,69 @@ object ChirConstantValidator {
             message: String,
         ) {
             issues += ChirValidationIssue(code, ChirValidationSeverity.ERROR, message, id)
+        }
+
+        /**
+         * Declaration initializers are single-execution operations, not unique
+         * syntactic instruction sites. Mutually exclusive branches may each
+         * initialize the same storage. Every normal completion must initialize
+         * it, and no reachable path may execute a second initialization.
+         */
+        fun validateInitializationFlow(function: ChirFunctionDeclaration) {
+            val blocks = function.blocks.associateBy { it.semanticId }
+            val targets = function.blocks.flatMap { block ->
+                block.expressions.filterIsInstance<ChirGlobalInitializeExpression>().map { it.target }
+            }.toSet()
+            for (target in targets) {
+                val queue = ArrayDeque<Pair<ChirSemanticId, Boolean>>()
+                val seen = hashSetOf<Pair<ChirSemanticId, Boolean>>()
+                val reported = hashSetOf<ChirSemanticId>()
+                queue.add(function.entryBlockId to false)
+
+                fun report(id: ChirSemanticId, message: String) {
+                    if (reported.add(id)) error(id, "INVALID_GLOBAL_INITIALIZATION", message)
+                }
+
+                while (queue.isNotEmpty()) {
+                    val state = queue.removeFirst()
+                    if (!seen.add(state)) continue
+                    val block = blocks[state.first] ?: continue
+                    var initialized = state.second
+                    for (expression in block.expressions) {
+                        when (expression) {
+                            is ChirGlobalInitializeExpression -> if (expression.target == target) {
+                                if (initialized) {
+                                    report(expression.semanticId, "storage initialization may execute more than once: $target")
+                                }
+                                initialized = true
+                            }
+                            is ChirMemoryExpression -> if (!initialized &&
+                                expression.operation == "load" &&
+                                (expression.address as? ChirGlobalValue)?.semanticId == target
+                            ) {
+                                report(expression.semanticId, "storage read precedes runtime initialization: $target")
+                            }
+                            else -> Unit
+                        }
+                    }
+                    val successors = when (val terminator = block.terminator) {
+                        is ChirBranchTerminator -> listOf(terminator.targetBlockId)
+                        is ChirConditionalBranchTerminator ->
+                            listOf(terminator.trueTargetBlockId, terminator.falseTargetBlockId)
+                        is ChirUnwindTerminator -> listOf(terminator.targetBlockId)
+                        is ChirThrowTerminator ->
+                            listOfNotNull(terminator.unwindTargetBlockId) + terminator.catchDispatches.map { it.catchBlockId }
+                        is ChirReturnTerminator -> {
+                            if (!initialized) {
+                                report(terminator.semanticId, "normal completion can skip storage initialization: $target")
+                            }
+                            emptyList()
+                        }
+                        else -> emptyList()
+                    }
+                    successors.forEach { queue.add(it to initialized) }
+                }
+            }
         }
 
         fun initializer(declaration: ChirVariableDeclaration) {

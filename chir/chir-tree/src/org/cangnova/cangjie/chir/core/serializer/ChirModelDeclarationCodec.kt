@@ -56,6 +56,7 @@ internal object ChirModelDeclarationCodec {
         val entry: ChirSemanticId? = null,
         val constructedType: ChirSemanticId? = null,
         val directSuperclass: ChirSemanticId? = null,
+        val staticOwner: ChirSemanticId? = null,
     )
 
     private fun shape(d: ChirDeclaration): Shape =
@@ -76,6 +77,7 @@ internal object ChirModelDeclarationCodec {
                     d.type,
                     d.mutable,
                     d.initializer,
+                    staticOwner = d.staticOwnerId,
                 )
             }
 
@@ -214,6 +216,7 @@ internal object ChirModelDeclarationCodec {
                             r.entry?.value?.let(b::createString) ?: 0,
                             r.constructedType?.value?.let(b::createString) ?: 0,
                             r.directSuperclass?.value?.let(b::createString) ?: 0,
+                            r.staticOwner?.value?.let(b::createString) ?: 0,
                         )
                     }.toIntArray()
             val modules =
@@ -308,14 +311,16 @@ internal object ChirModelDeclarationCodec {
                     r.entryBlock?.let(::semantic),
                     r.constructedType?.let(::semantic),
                     r.directSuperclass?.let(::semantic),
+                    r.staticOwner?.let(::semantic),
                 )
 
             fun requiredType() = s.type ?: fail("missing declaration type")
             if (s.initializer != null && s.initializer.type != s.type) fail("initializer type mismatch")
+            if (s.staticOwner != null && s.kind != ModelDeclarationKind.VARIABLE) fail("static owner is only valid for field storage")
             val declaration: ChirDeclaration =
                 when (s.kind) {
                     ModelDeclarationKind.VARIABLE -> {
-                        DefaultChirVariableDeclaration(id, name, requiredType(), s.mutable, attributes, s.initializer)
+                        DefaultChirVariableDeclaration(id, name, requiredType(), s.mutable, attributes, s.initializer, s.staticOwner)
                     }
 
                     ModelDeclarationKind.PROPERTY -> {

@@ -70,7 +70,7 @@ internal object ChirInstanceInitializationValidator {
             val initializers = expressions.filterIsInstance<ChirInstanceInitializeExpression>()
             for (expression in initializers) {
                 val field = fields[expression.target]
-                if (!validConstructor || field == null || field.type != expression.value.type ||
+                if (!validConstructor || field == null || field.staticOwnerId != null || field.type != expression.value.type ||
                     field.initializer != null
                 ) {
                     error(expression.semanticId, "instance initialization requires a directly owned field, matching type and constructor receiver")

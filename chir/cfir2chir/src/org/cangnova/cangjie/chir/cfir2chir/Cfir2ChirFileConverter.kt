@@ -195,12 +195,23 @@ internal class Cfir2ChirFileConverter(
                 }
                 var constructorIndex = 0
                 declaration.declarations.forEach { member ->
-                    if (member is CfirConstructor && (declaration is CfirClass || declaration is CfirStruct)) {
-                        registerFunctionHeader(
-                            member, Cfir2ChirIds.generatedId("constructor", ownerId, constructorIndex++), ownerId,
-                        )
-                    } else {
-                        registerDeclarationHeaders(member)
+                    when {
+                        member is CfirConstructor && member.status.isStatic -> {
+                            // Static initializer bodies belong to the package initialization schedule,
+                            // never to the instance constructor lookup table.
+                            if (declaration !is CfirClass && declaration !is CfirStruct) {
+                                throw Cfir2ChirConversionException("static initializer requires a class or struct owner", member)
+                            }
+                        }
+                        member is CfirConstructor && (declaration is CfirClass || declaration is CfirStruct) -> {
+                            registerFunctionHeader(
+                                member, Cfir2ChirIds.generatedId("constructor", ownerId, constructorIndex++), ownerId,
+                            )
+                        }
+                        member is CfirFieldVariable -> {
+                            registerVariableHeader(member, ownerId)
+                        }
+                        else -> registerDeclarationHeaders(member)
                     }
                 }
             }
@@ -268,12 +279,14 @@ internal class Cfir2ChirFileConverter(
     /**
      * 登记属性、字段或局部变量的 CHIR 变量 header。
      */
-    private fun registerVariableHeader(variable: CfirCallableDeclaration) {
+    private fun registerVariableHeader(variable: CfirCallableDeclaration, memberOwnerId: ChirSemanticId? = null) {
         val declaration =
             when (variable) {
                 is CfirProperty -> variable.toChirPropertyDeclaration()
 
-                is CfirVariable -> variable.toChirVariableDeclaration()
+                is CfirVariable -> variable.toChirVariableDeclaration().copy(
+                    staticOwnerId = memberOwnerId?.takeIf { variable is CfirFieldVariable && variable.status.isStatic },
+                )
 
                 is CfirErrorNamedValue -> throw Cfir2ChirConversionException(
                     "error CFIR named value cannot be lowered to CHIR: ${variable.diagnostic.reason}",
@@ -286,7 +299,8 @@ internal class Cfir2ChirFileConverter(
             variable.symbol,
             ChirVariableHeader(
                 declaration = declaration,
-                isPackageGlobal = variable is CfirVariable && !variable.isLocal && variable.symbol.callableId.classId == null,
+                isPackageGlobal = memberOwnerId == null && variable is CfirVariable &&
+                    !variable.isLocal && variable.symbol.callableId.classId == null,
             ),
         )
     }
@@ -407,7 +421,7 @@ internal class Cfir2ChirFileConverter(
                     semanticId = Cfir2ChirIds.declarationId(declaration.symbol),
                     name = declaration.name.asString(),
                     typeParameters = declaration.typeParameters.map { it.name.asString() },
-                    fieldDeclarations = members.filterIsInstance<ChirVariableDeclaration>(),
+                    fieldDeclarations = members.filterIsInstance<ChirVariableDeclaration>().filter { it.staticOwnerId == null },
                     memberDeclarations = members,
                 )
             }
@@ -489,7 +503,7 @@ internal class Cfir2ChirFileConverter(
                 Cfir2ChirInstanceInitializer(Cfir2ChirIds.declarationId(field.symbol), it, field.returnTypeRef)
             }
         }
-        val constructors = owner.declarations.filterIsInstance<CfirConstructor>()
+        val constructors = owner.declarations.filterIsInstance<CfirConstructor>().filterNot { it.status.isStatic }
         if (initializers.isNotEmpty() && constructors.isEmpty()) {
             throw Cfir2ChirConversionException("instance initialization requires a resolved constructor declaration", owner)
         }
@@ -500,12 +514,13 @@ internal class Cfir2ChirFileConverter(
                 member is CfirErrorPrimaryConstructor -> throw Cfir2ChirConversionException(
                     "error CFIR primary constructor cannot be lowered: ${member.diagnostic.reason}", member,
                 )
+                member is CfirConstructor && member.status.isStatic -> null
                 member is CfirConstructor -> {
                     val header = storage.getFunctionHeader(member.symbol)
                     val explicit = member.body?.statements?.firstOrNull() as? CfirFunctionCall
                     val implicitSuper = if (parent != null && explicit?.origin?.isConstructorDelegation != true) {
                         parent.declarations.filterIsInstance<CfirConstructor>()
-                            .filter { it.valueParameters.isEmpty() }
+                            .filter { !it.status.isStatic && it.valueParameters.isEmpty() }
                             .singleOrNull()?.let { storage.getFunctionHeader(it.symbol) }
                             ?: throw Cfir2ChirConversionException("implicit super requires a unique resolved zero-argument constructor", member)
                     } else null
@@ -638,10 +653,11 @@ internal class Cfir2ChirFileConverter(
         variable: CfirVariable,
         topLevel: Boolean,
     ): DefaultChirVariableDeclaration {
-        val declaration = variable.toChirVariableDeclaration()
+        val declaration = (storage.getVariableOrNull(variable.symbol)?.declaration as? DefaultChirVariableDeclaration)
+            ?: variable.toChirVariableDeclaration()
         val expression = variable.initializer ?: return declaration
         val packageGlobal = topLevel && !variable.isLocal && variable.symbol.callableId.classId == null
-        if (!packageGlobal) {
+        if (!packageGlobal && declaration.staticOwnerId == null) {
             throw Cfir2ChirConversionException(
                 "member or local initializer requires its own storage and constructor lowering",
                 expression,

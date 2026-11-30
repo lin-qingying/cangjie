@@ -154,7 +154,7 @@ internal class Cfir2ChirFunctionBodyConverter(
      * body 缺失或需要报告错误时使用的源 CFIR 元素。
      */
     private val bodySource: CfirElement,
-    private val globalInitializers: List<Cfir2ChirGlobalInitializer> = emptyList(),
+    private val globalInitializers: List<Cfir2ChirInitializationStep> = emptyList(),
     private val constructedTypeId: ChirSemanticId? = null,
     private val instanceInitializers: List<Cfir2ChirInstanceInitializer> = emptyList(),
     private val directSuperclassId: ChirSemanticId? = null,
@@ -185,7 +185,7 @@ internal class Cfir2ChirFunctionBodyConverter(
         components: Cfir2ChirComponents,
         packageName: String,
         header: ChirFunctionHeader,
-        globalInitializers: List<Cfir2ChirGlobalInitializer>,
+        globalInitializers: List<Cfir2ChirInitializationStep>,
     ) : this(
         components = components,
         packageName = packageName,
@@ -211,6 +211,9 @@ internal class Cfir2ChirFunctionBodyConverter(
      * 当前函数 body 的 CHIR block 构造器。
      */
     private val builder = FunctionBodyBuilder(header.semanticId)
+
+    // Set only while lowering the body of a source-level static initializer.
+    private var staticInitializerOwner: ChirSemanticId? = null
 
     /**
      * 当前活跃循环到 continue/break 目标 block 的映射。
@@ -358,7 +361,19 @@ internal class Cfir2ChirFunctionBodyConverter(
      * package dependency planner. The target remains a declaration identity.
      */
     private fun lowerGlobalInitializers(): ChirValue? {
-        for (initializer in globalInitializers) {
+        for (step in globalInitializers) {
+            if (!builder.hasOpenCurrentBlock) break
+            if (step is Cfir2ChirStaticInitializer) {
+                check(staticInitializerOwner == null)
+                staticInitializerOwner = step.owner
+                try {
+                    lowerBlock(step.expression)
+                } finally {
+                    staticInitializerOwner = null
+                }
+                continue
+            }
+            val initializer = step as Cfir2ChirGlobalInitializer
             val value =
                 lowerExpression(initializer.expression)
                     ?: throw Cfir2ChirConversionException(
@@ -504,6 +519,9 @@ internal class Cfir2ChirFunctionBodyConverter(
      * Lower return 表达式并终结当前 CHIR block。
      */
     private fun lowerReturnExpression(returnExpression: CfirReturnExpression) {
+        if (staticInitializerOwner != null) {
+            throw Cfir2ChirConversionException("static initializer cannot return", returnExpression)
+        }
         val result = lowerExpression(returnExpression.result)
         val returnValue =
             if (header.returnType.isUnit()) {
@@ -996,6 +1014,14 @@ internal class Cfir2ChirFunctionBodyConverter(
             expression.calleeReference as? CfirResolvedNamedReference
                 ?: throw Cfir2ChirConversionException("named access must be resolved before CHIR lowering", expression)
 
+        val staticField = storage.getVariableOrNull(reference.resolvedSymbol)
+        if (staticField?.declaration?.staticOwnerId != null) {
+            val symbol = reference.resolvedSymbol as? CfirVariableSymbol<*>
+                ?: throw Cfir2ChirConversionException("static storage must refer to a variable", expression)
+            // Resolved CFIR static receivers are compile-time qualifiers or tower
+            // receivers, never runtime values. Storage uses declaration identity.
+            return lowerLocalVariableAccess(symbol, expression)
+        }
         if (expression.dispatchReceiver != null || expression.explicitReceiver != null) {
             memberFieldAccessOrNull(expression, reference)?.let { return it }
             return emitOtherValue(
@@ -1068,14 +1094,19 @@ internal class Cfir2ChirFunctionBodyConverter(
     /**
      * Lower qualified access，并把接收者值作为 CFIR 专有操作数保留下来。
      */
-    private fun lowerQualifiedAccessExpression(expression: CfirQualifiedAccessExpression): ChirValue =
-        emitOtherValue(
+    private fun lowerQualifiedAccessExpression(expression: CfirQualifiedAccessExpression): ChirValue {
+        val symbol = (expression.calleeReference as? CfirResolvedNamedReference)?.resolvedSymbol as? CfirVariableSymbol<*>
+        if (symbol != null && storage.getVariableOrNull(symbol)?.declaration?.staticOwnerId != null) {
+            return lowerLocalVariableAccess(symbol, expression)
+        }
+        return emitOtherValue(
             operation = Cfir2ChirOperation.CFIR_QUALIFIED_ACCESS,
             source = expression,
             operands = expression.receiverOperands(),
             resultType = expression.requireResultType(),
             attributes = referenceAttributes(expression.calleeReference),
         ) ?: throw Cfir2ChirConversionException("qualified access produced no value", expression)
+    }
 
     /**
      * Lower super 接收者表达式。
@@ -1399,6 +1430,20 @@ internal class Cfir2ChirFunctionBodyConverter(
         val value =
             lowerExpression(expression.rValue)
                 ?: throw Cfir2ChirConversionException("assignment right hand side does not produce a CHIR value", expression.rValue)
+        val access = expression.lValue as? CfirQualifiedAccessExpression
+        val symbol = (access?.calleeReference as? CfirResolvedNamedReference)?.resolvedSymbol as? CfirVariableSymbol<*>
+        val field = symbol?.let(storage::getVariableOrNull)?.declaration
+        if (field != null && field.staticOwnerId != null &&
+            field.staticOwnerId == staticInitializerOwner && !field.mutable
+        ) {
+            val sourceField = symbol.cfir as? org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
+                ?: throw Cfir2ChirConversionException("static initializer target must be a field", expression)
+            if (sourceField.initializer != null || field.type != value.type) {
+                throw Cfir2ChirConversionException("invalid immutable static field initialization", expression)
+            }
+            builder.emit(ChirGlobalInitializeExpression(builder.nextElementId("static_initialize", expression), field.semanticId, value))
+            return
+        }
         val targetAddress = assignmentAddressOrNull(expression.lValue)
         if (targetAddress != null) {
             emitStore(
@@ -2837,11 +2882,13 @@ internal class Cfir2ChirFunctionBodyConverter(
      * 尝试把赋值左值解析为可 store 的地址值。
      */
     private fun assignmentAddressOrNull(lValue: CfirExpression): ChirValue? {
-        val namedAccess = lValue as? CfirNamedAccessExpression ?: return null
-        if (namedAccess.dispatchReceiver != null || namedAccess.explicitReceiver != null) return null
+        val access = lValue as? CfirQualifiedAccessExpression ?: return null
         val reference =
-            namedAccess.calleeReference as? CfirResolvedNamedReference
+            access.calleeReference as? CfirResolvedNamedReference
                 ?: throw Cfir2ChirConversionException("assignment target must be resolved before CHIR lowering", lValue)
+        val staticField = storage.getVariableOrNull(reference.resolvedSymbol)
+        if (staticField?.declaration?.staticOwnerId != null) return staticField.asAddressValue()
+        if (access !is CfirNamedAccessExpression || access.dispatchReceiver != null || access.explicitReceiver != null) return null
         return when (val symbol = reference.resolvedSymbol) {
             is CfirValueParameterSymbol -> {
                 storage.getParameter(symbol).asAddressValue()

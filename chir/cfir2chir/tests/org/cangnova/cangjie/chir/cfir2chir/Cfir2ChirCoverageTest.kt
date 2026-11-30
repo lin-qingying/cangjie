@@ -2175,6 +2175,155 @@ class Cfir2ChirCoverageTest {
         assertTrue(!DefaultChirValidator().validatePackage(pkg).hasErrors)
     }
 
+    private fun staticField(
+        owner: ClassId,
+        fieldName: String,
+        initializer: CfirExpression? = null,
+        mutable: Boolean = false,
+    ): CfirFieldVariable = buildFieldVariable {
+        val n = Name.identifier(fieldName)
+        commonFieldVariableDeclaration(CfirFieldVariableSymbol(CallableId(owner, n)))
+        name = n
+        status = CfirDeclarationStatusImpl().apply { isStatic = true }
+        returnTypeRef = intTypeRef()
+        this.initializer = initializer
+        isVar = mutable
+    }
+
+    private fun readField(field: CfirFieldVariable) = buildNamedAccessExpression {
+        coneTypeOrNull = ConePrimitiveType.INT32
+        calleeReference = buildResolvedNamedReference {
+            name = field.name
+            resolvedSymbol = field.symbol
+        }
+    }
+
+    private fun writeField(field: CfirFieldVariable, value: CfirExpression) = buildAssignment {
+        coneTypeOrNull = ConePrimitiveType.UNIT
+        lValue = readField(field)
+        rValue = value
+    }
+
+    private fun staticInitializer(owner: ClassId, vararg statements: CfirStatement) = buildConstructor {
+        moduleData = TestModuleData
+        resolvePhase = CfirResolvePhase.BODY_RESOLVE
+        origin = CfirDeclarationOrigin.Synthetic.Default
+        attributes = CfirDeclarationAttributes.EMPTY
+        isLocal = false
+        status = CfirDeclarationStatusImpl().apply { isStatic = true }
+        symbol = CfirConstructorSymbol(CallableId(owner, org.cangnova.cangjie.name.SpecialNames.INIT))
+        returnTypeRef = typeRef(ConePrimitiveType.UNIT)
+        body = blockOf(ConePrimitiveType.UNIT, *statements)
+    }
+
+    @Test
+    fun `schedules static initialization across types and files without instance storage`() {
+        val producerId = classId("Producer")
+        val consumerId = classId("Consumer")
+        val literal = staticField(producerId, "literal", intLiteral(40))
+        val dynamic = staticField(producerId, "dynamic", intAdd(readField(literal), intLiteral(1)))
+        val deferred = staticField(producerId, "deferred")
+        val producer = buildClass {
+            commonClassLikeDeclaration("Producer", CfirClassSymbol(producerId))
+            // The source static init can appear before field declarations. All
+            // declaration initializers must nevertheless run before its body.
+            declarations += staticInitializer(producerId, writeField(deferred, intAdd(readField(dynamic), intLiteral(1))))
+            declarations += listOf(literal, dynamic, deferred)
+            declarations += constructorFor(ConeClassLikeType(ConeClassLikeLookupTagImpl(producerId)))
+        }
+        val shared = staticField(consumerId, "shared", intAdd(readField(deferred), intLiteral(1)), mutable = true)
+        val consumer = buildStruct {
+            commonClassLikeDeclaration("Consumer", CfirStructSymbol(consumerId))
+            declarations += field("instance", ConePrimitiveType.INT32, mutable = true)
+            declarations += shared
+        }
+        val reader = functionReturningExpression("readShared", ConePrimitiveType.INT32, readField(shared))
+        val writer = functionWithBody("writeShared", ConePrimitiveType.UNIT, ConePrimitiveType.UNIT, listOf(writeField(shared, intLiteral(9))))
+        val pkg = DefaultCfir2ChirConverter().convert(
+            listOf(fileNamed("a.cj", consumer, reader, writer), fileNamed("z.cj", producer)),
+        )
+        val declarations = pkg.modules.flatMap { it.declarations }
+        val owner = declarations.filterIsInstance<ChirClassDeclaration>().single()
+        val struct = declarations.filterIsInstance<ChirStructDeclaration>().single()
+        val sharedField = struct.memberDeclarations.filterIsInstance<ChirVariableDeclaration>().single { it.name == "shared" }
+        assertEquals(struct.semanticId, sharedField.staticOwnerId)
+        assertEquals(listOf("instance"), struct.fieldDeclarations.map { it.name })
+        assertEquals(ChirConstant.Integer(BigInteger.valueOf(40)), owner.memberDeclarations.filterIsInstance<ChirVariableDeclaration>().single { it.name == "literal" }.initializer?.constant)
+        assertTrue(owner.memberDeclarations.filterIsInstance<ChirVariableDeclaration>().all { it.staticOwnerId == owner.semanticId })
+        assertTrue(owner.memberDeclarations.filterIsInstance<ChirFunctionDeclaration>().single().blocks.flatMap { it.expressions }.none { it is ChirInstanceInitializeExpression })
+        assertTrue(pkg.members.globalVariables.isEmpty())
+        val init = pkg.members.globalFunctions.single()
+        assertEquals(pkg.packageInitFunctionId, init.semanticId)
+        assertEquals(
+            listOf(dynamic, deferred, shared).map { Cfir2ChirIds.declarationId(it.symbol) },
+            init.blocks.flatMap { it.expressions }.filterIsInstance<ChirGlobalInitializeExpression>().map { it.target },
+        )
+        val read = declarations.filterIsInstance<ChirFunctionDeclaration>().single { it.name == "readShared" }
+        val write = declarations.filterIsInstance<ChirFunctionDeclaration>().single { it.name == "writeShared" }
+        for ((function, operation) in listOf(read to "load", write to "store")) {
+            val memory = function.blocks.flatMap { it.expressions }.filterIsInstance<ChirMemoryExpression>().single { it.operation == operation }
+            assertTrue(memory.address is org.cangnova.cangjie.chir.core.value.ChirGlobalValue)
+            assertEquals(sharedField.semanticId, memory.address?.semanticId)
+        }
+        assertEquals(pkg, ChirPackageCodec.deserialize(ChirPackageCodec.serialize(pkg)))
+        val report = DefaultChirValidator().validatePackage(pkg)
+        assertTrue(!report.hasErrors, report.issues.toString())
+    }
+
+    @Test
+    fun `rejects static initialization cycles across types and immutable reassignment`() {
+        val a = classId("A")
+        val b = classId("B")
+        val first = staticField(a, "first")
+        val second = staticField(b, "second")
+        first.replaceInitializer(intAdd(readField(second), intLiteral(1)))
+        second.replaceInitializer(intAdd(readField(first), intLiteral(1)))
+        val aDecl = buildClass {
+            commonClassLikeDeclaration("A", CfirClassSymbol(a))
+            declarations += first
+        }
+        val bDecl = buildClass {
+            commonClassLikeDeclaration("B", CfirClassSymbol(b))
+            declarations += second
+        }
+        assertThrows(Cfir2ChirConversionException::class.java) {
+            DefaultCfir2ChirConverter().convert(listOf(fileNamed("a.cj", aDecl), fileNamed("b.cj", bDecl)))
+        }
+
+        val owner = classId("Immutable")
+        val immutable = staticField(owner, "number", intLiteral(1))
+        val ownerDecl = buildClass {
+            commonClassLikeDeclaration("Immutable", CfirClassSymbol(owner))
+            declarations += immutable
+            declarations += staticInitializer(owner, writeField(immutable, intLiteral(2)))
+        }
+        assertThrows(Cfir2ChirConversionException::class.java) { convertModule(ownerDecl) }
+    }
+
+    @Test
+    fun `initializes immutable static field through exclusive control flow branches`() {
+        val owner = classId("Conditional")
+        val value = staticField(owner, "value")
+        val declaration = buildClass {
+            commonClassLikeDeclaration("Conditional", CfirClassSymbol(owner))
+            declarations += value
+            declarations += staticInitializer(owner, buildIfExpression {
+                coneTypeOrNull = ConePrimitiveType.UNIT
+                condition = boolLiteral(true)
+                thenBranch = blockOf(ConePrimitiveType.UNIT, writeField(value, intLiteral(1)))
+                elseBranch = blockOf(ConePrimitiveType.UNIT, writeField(value, intLiteral(2)))
+            })
+        }
+        val pkg = DefaultCfir2ChirConverter().convert(listOf(fileWith(declaration)))
+        val writes = pkg.members.globalFunctions.single().blocks.flatMap { it.expressions }
+            .filterIsInstance<ChirGlobalInitializeExpression>()
+        assertEquals(2, writes.size)
+        assertTrue(writes.all { it.target == Cfir2ChirIds.declarationId(value.symbol) })
+        val report = DefaultChirValidator().validatePackage(pkg)
+        assertTrue(!report.hasErrors, report.issues.toString())
+        assertEquals(pkg, ChirPackageCodec.deserialize(ChirPackageCodec.serialize(pkg)))
+    }
+
     private fun fileNamed(
         name: String,
         vararg declarations: CfirDeclaration,
