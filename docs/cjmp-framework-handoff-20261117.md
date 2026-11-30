@@ -10,6 +10,8 @@ SDK 1.1.0 的独立原生消费端运行返回 42。LSP 宏服务的动态链接
 
 候选 `8c144f34a2c229022e8b92c587ac5fe341d6579e` 的 PSI、Analysis API、宏进程和 LSP Gradle 联合定向在 `validation/focused-8c144f34a/`。生产代码 `f6a425eedba3d795b3242ed0ed89dd5fb42e7ffb` 的 [GitHub SDK 1.1.0 定向及全量窗口](https://github.com/lin-qingying/cangjie/actions/runs/46441480140) 已启动。保留原 70 项/P0–P10、R41 Core 和 SOURCE 实施入口。
 
+`658c75bb8` 将独立宏替换槽限定在专用构造树，普通 LL 文件缓存和局部重建仍采集实际声明的注解元数据。原注解实参提示用例独立复验 1/1，日志不再出现此前的 `CfirMacroExpansionDeclarationImpl` designation 或 TYPE 异常。新用例同时检查文件级和成员级槽位归属，以及正式结构和诊断。在同一工作树排队的正式 Gradle 日志为 `validation/focused-658c75bb8/`。独立复验证据 `validation/detached-macro-construction-evidence.tar.gz`，SHA-256 `7ea24ebe170ba2493ee3b841b8457863fc465aea8f71c1151d7994cf4b74bfb6`。
+
 ## PSI 与 LSP 正式复验
 
 Linux Gradle 在 `e6c1f043c269c45a6bcf62406e130226afbd1d7d` 正常结束，耗时 41m11s。PSI 定向 18/18 通过。LSP 全模块 249 项，225 通过、21 失败、3 跳过，先前中断窗口的解析自旋没有再出现。环境为 Ubuntu 22.04.5、Temurin 21.0.13+9、Gradle 9.4.0、LLVM 14、仓颉 SDK 1.1.0 cjnative。
