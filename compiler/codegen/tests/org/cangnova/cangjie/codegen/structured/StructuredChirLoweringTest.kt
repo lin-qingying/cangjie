@@ -30,6 +30,9 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
+import java.nio.file.Files
+import java.nio.file.Path
+import java.util.concurrent.TimeUnit
 
 class StructuredChirLoweringTest {
     @Test
@@ -45,7 +48,7 @@ class StructuredChirLoweringTest {
 
     @Test
     fun `rejects unsupported operator instead of falling back to text`() {
-        val failure = assertThrows(CodegenLoweringException::class.java) { lower(createPackage("div")) }
+        val failure = assertThrows(CodegenLoweringException::class.java) { lower(createPackage("unsupported-operator")) }
         assertEquals(ChirSemanticId("expr:add"), failure.semanticId)
     }
 
@@ -301,6 +304,115 @@ class StructuredChirLoweringTest {
         return ChirPackage(ChirSemanticId("pkg:loop"), "loop", listOf(module))
     }
 
+    @Test
+    fun `division and remainder select the correct signedness`() {
+        assumeTrue(System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true")
+        val library = System.getenv("CANGJIE_LLVM_JNI_LIBRARY_PATH")
+        if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
+        val cases =
+            listOf(
+                Triple(ChirPrimitiveType.INT32, "/", PlanOpcode.SDIV),
+                Triple(ChirPrimitiveType.INT32, "%", PlanOpcode.SREM),
+                Triple(ChirPrimitiveType.UINT32, "/", PlanOpcode.UDIV),
+                Triple(ChirPrimitiveType.UINT32, "%", PlanOpcode.UREM),
+                Triple(ChirPrimitiveType.UINT32, "udiv", PlanOpcode.UDIV),
+                Triple(ChirPrimitiveType.UINT32, "urem", PlanOpcode.UREM),
+            )
+        for ((primitive, operator, opcode) in cases) {
+            val plan = lower(createPackage(operator, primitive, rightParameter = true))
+            assertEquals(
+                opcode,
+                plan.functions
+                    .single()
+                    .blocks
+                    .single()
+                    .instructions
+                    .first()
+                    .opcode,
+            )
+            val ir = StructuredLlvmNative.buildModuleFromPlan(LlvmModulePlanCodec.encode(plan))[0].toString(Charsets.UTF_8)
+            assertTrue(ir.contains("${opcode.name.lowercase()} i32 %x,"), ir)
+            if (opcode == PlanOpcode.SREM) {
+                assertTrue(ir.contains("icmp eq i32 %y, -1"), ir)
+                assertTrue(ir.contains("select i1"), ir)
+            }
+        }
+    }
+
+    @Test
+    fun `executes structured signed minimum remainder before and after LLVM optimization`() {
+        assumeTrue(System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true")
+        val llvmDir = System.getenv("LLVM_DIR").orEmpty()
+        assumeTrue(llvmDir.isNotBlank(), "set LLVM_DIR to run LLVM execution regressions")
+        val library = System.getenv("CANGJIE_LLVM_JNI_LIBRARY_PATH")
+        if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
+
+        val directory = Files.createTempDirectory("cangjie-structured-remainder-")
+        try {
+            val cases =
+                listOf(
+                    Triple(ChirPrimitiveType.INT8, 8, "-128"),
+                    Triple(ChirPrimitiveType.INT16, 16, "-32768"),
+                    Triple(ChirPrimitiveType.INT32, 32, "-2147483648"),
+                    Triple(ChirPrimitiveType.INT64, 64, "-9223372036854775808"),
+                )
+            val input = directory.resolve("input.bc")
+            val harness = directory.resolve("harness.ll")
+            val linked = directory.resolve("linked.bc")
+            val optimized = directory.resolve("optimized.bc")
+            for ((primitive, width, minimum) in cases) {
+                val plan = lower(createPackage("%", primitive, rightParameter = true)).copy(targetTriple = "", dataLayout = "")
+                val bitcode = StructuredLlvmNative.buildModuleFromPlan(LlvmModulePlanCodec.encode(plan))[1]
+                Files.write(input, bitcode)
+                // The harness is test-only. The arithmetic function comes exclusively from native IRBuilder.
+                Files.writeString(
+                    harness,
+                    """
+                    declare i$width @increment(i$width, i$width)
+                    define i32 @main() {
+                    entry:
+                      %actual = call i$width @increment(i$width $minimum, i$width -1)
+                      %ordinary = call i$width @increment(i$width -7, i$width 2)
+                      %correct = icmp eq i$width %actual, 0
+                      %ordinary_ok = icmp eq i$width %ordinary, -1
+                      %ok = and i1 %correct, %ordinary_ok
+                      %status = select i1 %ok, i32 0, i32 1
+                      ret i32 %status
+                    }
+                    """.trimIndent(),
+                )
+                runLlvmTool(llvmDir, directory, "llvm-link", input.toString(), harness.toString(), "-o", linked.toString())
+                runLlvmTool(llvmDir, directory, "opt", "-passes=default<O2>", linked.toString(), "-o", optimized.toString())
+                runLlvmTool(llvmDir, directory, "lli", linked.toString())
+                runLlvmTool(llvmDir, directory, "lli", optimized.toString())
+            }
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
+    }
+
+    private fun runLlvmTool(
+        llvmDir: String,
+        directory: Path,
+        tool: String,
+        vararg args: String,
+    ) {
+        val executable = Path.of(llvmDir, "bin", tool)
+        assertTrue(Files.isExecutable(executable), "missing LLVM tool: $executable")
+        val log = directory.resolve("tool.log")
+        val process =
+            ProcessBuilder(listOf(executable.toString()) + args)
+                .redirectErrorStream(true)
+                .redirectOutput(log.toFile())
+                .start()
+        try {
+            assertTrue(process.waitFor(30, TimeUnit.SECONDS), "$tool timed out")
+            assertEquals(0, process.exitValue(), "$tool ${args.joinToString(" ")}: ${Files.readString(log)}")
+        } finally {
+            if (process.isAlive) process.destroyForcibly()
+        }
+    }
+
     private fun lower(pkg: ChirPackage) =
         StructuredChirLowering(
             CGContext(pkg, CodegenOptions(emitRuntimeDeclarations = false)),
@@ -310,6 +422,7 @@ class StructuredChirLoweringTest {
         operator: String,
         primitive: ChirPrimitiveType = ChirPrimitiveType.INT32,
         comparison: Boolean = false,
+        rightParameter: Boolean = false,
     ): ChirPackage {
         val type = ChirResolvedTypeRef(primitive)
         val resultType = if (comparison) ChirResolvedTypeRef(ChirPrimitiveType.BOOL) else type
@@ -318,12 +431,19 @@ class StructuredChirLoweringTest {
         val exprId = ChirSemanticId("expr:add")
         val blockId = ChirSemanticId("block:entry")
         val parameter = DefaultChirVariableDeclaration(parameterId, "x", type, false)
+        val rhsId = ChirSemanticId("param:y")
+        val rhs = DefaultChirVariableDeclaration(rhsId, "y", type, false)
         val expression =
             ChirBinaryExpression(
                 semanticId = exprId,
                 operator = operator,
                 left = ChirParameterValue(parameterId, type, "different-display-name", fnId),
-                right = ChirConstantValue(ChirSemanticId("const:one"), type, "1"),
+                right =
+                    if (rightParameter) {
+                        ChirParameterValue(rhsId, type, "y", fnId)
+                    } else {
+                        ChirConstantValue(ChirSemanticId("const:one"), type, "1")
+                    },
                 resultType = resultType,
             )
         val block =
@@ -337,7 +457,8 @@ class StructuredChirLoweringTest {
                         ChirLocalValue(exprId, resultType, "another-display-name"),
                     ),
             )
-        val function = DefaultChirFunctionDeclaration(fnId, "increment", resultType, listOf(parameter), listOf(block), blockId)
+        val params = if (rightParameter) listOf(parameter, rhs) else listOf(parameter)
+        val function = DefaultChirFunctionDeclaration(fnId, "increment", resultType, params, listOf(block), blockId)
         val module = ChirModule(ChirSemanticId("mod:test"), "test", listOf(function))
         return ChirPackage(ChirSemanticId("pkg:test"), "test", listOf(module))
     }

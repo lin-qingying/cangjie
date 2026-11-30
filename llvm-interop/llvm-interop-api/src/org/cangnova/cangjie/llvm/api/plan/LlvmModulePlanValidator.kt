@@ -116,6 +116,7 @@ object LlvmModulePlanValidator {
                             PlanOpcode.ICMP_EQ, PlanOpcode.ICMP_NE, PlanOpcode.ICMP_SLT, PlanOpcode.ICMP_SLE,
                             PlanOpcode.ICMP_SGT, PlanOpcode.ICMP_SGE, PlanOpcode.ICMP_ULT, PlanOpcode.ICMP_ULE,
                             PlanOpcode.ICMP_UGT, PlanOpcode.ICMP_UGE,
+                            PlanOpcode.SDIV, PlanOpcode.UDIV, PlanOpcode.SREM, PlanOpcode.UREM,
                             -> 2
 
                             PlanOpcode.RETURN, PlanOpcode.BRANCH -> 1

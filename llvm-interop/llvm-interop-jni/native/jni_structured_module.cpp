@@ -124,7 +124,7 @@ struct PlanRecord {
 
 PlanRecord readPlan(PlanReader& reader) {
     if (reader.readU32() != 0x434A4C50U) throw std::runtime_error("invalid LLVM module plan magic");
-    if (reader.readU32() != 4U) throw std::runtime_error("unsupported LLVM module plan version");
+    if (reader.readU32() != 5U) throw std::runtime_error("unsupported LLVM module plan version");
 
     PlanRecord plan;
     plan.name = reader.readString();
@@ -278,14 +278,18 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                     case 18:
                     case 19:
                     case 20:
-                    case 21: {
+                    case 21:
+                    case 25:
+                    case 26:
+                    case 27:
+                    case 28: {
                         if (instruction.operands.size() != 2 || instruction.operands[0].kind != 0 || instruction.operands[1].kind != 0) {
                             throw std::runtime_error("invalid binary instruction operands");
                         }
                         auto* left = resolveValue(static_cast<uint32_t>(instruction.operands[0].value), values);
                         auto* right = resolveValue(static_cast<uint32_t>(instruction.operands[1].value), values);
                         auto* resultType = resolveType(static_cast<uint32_t>(instruction.resultType), types);
-                        const bool comparison = instruction.opcode >= 12;
+                        const bool comparison = instruction.opcode >= 12 && instruction.opcode <= 21;
                         if (!left->getType()->isIntegerTy() || left->getType() != right->getType() ||
                             (comparison ? !resultType->isIntegerTy(1) : resultType != left->getType())) {
                             throw std::runtime_error("binary instruction type mismatch");
@@ -311,6 +315,20 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                             case 19: result = builder.CreateICmpULE(left, right, name); break;
                             case 20: result = builder.CreateICmpUGT(left, right, name); break;
                             case 21: result = builder.CreateICmpUGE(left, right, name); break;
+                            case 25: result = builder.CreateSDiv(left, right, name); break;
+                            case 26: result = builder.CreateUDiv(left, right, name); break;
+                            case 27: {
+                                // Preserve the existing Cangjie lowering contract: MIN % -1 is zero.
+                                // LLVM srem on that pair is undefined; replacing -1 with 1 is equivalent for every lhs.
+                                auto* type = llvm::cast<llvm::IntegerType>(left->getType());
+                                auto* minusOne = llvm::ConstantInt::getSigned(type, -1);
+                                auto* one = llvm::ConstantInt::get(type, 1);
+                                auto* isMinusOne = builder.CreateICmpEQ(right, minusOne);
+                                auto* divisor = builder.CreateSelect(isMinusOne, one, right);
+                                result = builder.CreateSRem(left, divisor, name);
+                                break;
+                            }
+                            case 28: result = builder.CreateURem(left, right, name); break;
                         }
                         break;
                     }

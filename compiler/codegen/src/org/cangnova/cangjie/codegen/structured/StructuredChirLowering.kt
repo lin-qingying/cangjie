@@ -190,6 +190,10 @@ internal class StructuredChirLowering(
                         ChirBinaryOperator.ADD -> PlanOpcode.ADD
                         ChirBinaryOperator.SUB -> PlanOpcode.SUBTRACT
                         ChirBinaryOperator.MUL -> PlanOpcode.MULTIPLY
+                        ChirBinaryOperator.SIGNED_DIV -> if (unsigned) PlanOpcode.UDIV else PlanOpcode.SDIV
+                        ChirBinaryOperator.UNSIGNED_DIV -> PlanOpcode.UDIV
+                        ChirBinaryOperator.SIGNED_REM -> if (unsigned) PlanOpcode.UREM else PlanOpcode.SREM
+                        ChirBinaryOperator.UNSIGNED_REM -> PlanOpcode.UREM
                         ChirBinaryOperator.BIT_AND -> PlanOpcode.AND
                         ChirBinaryOperator.BIT_OR -> PlanOpcode.OR
                         ChirBinaryOperator.BIT_XOR -> PlanOpcode.XOR

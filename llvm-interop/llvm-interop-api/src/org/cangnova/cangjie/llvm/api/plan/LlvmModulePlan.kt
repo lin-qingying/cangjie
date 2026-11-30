@@ -73,6 +73,10 @@ enum class PlanOpcode {
     BRANCH,
     CONDITIONAL_BRANCH,
     PHI,
+    SDIV,
+    UDIV,
+    SREM,
+    UREM,
     ;
 
     val isIntegerComparison: Boolean
