@@ -1,6 +1,7 @@
 package org.cangnova.cangjie.llvm.jni
 
 import org.cangnova.cangjie.llvm.api.LlvmContext
+import org.cangnova.cangjie.llvm.api.LlvmException
 import org.cangnova.cangjie.llvm.api.plan.LlvmModulePlan
 import org.cangnova.cangjie.llvm.api.plan.LlvmModulePlanCodec
 import org.cangnova.cangjie.llvm.api.plan.PlanBlock
@@ -8,6 +9,7 @@ import org.cangnova.cangjie.llvm.api.plan.PlanBlockId
 import org.cangnova.cangjie.llvm.api.plan.PlanFunction
 import org.cangnova.cangjie.llvm.api.plan.PlanInstruction
 import org.cangnova.cangjie.llvm.api.plan.PlanOpcode
+import org.cangnova.cangjie.llvm.api.plan.PlanParameter
 import org.cangnova.cangjie.llvm.api.plan.PlanOperand
 import org.cangnova.cangjie.llvm.api.plan.PlanType
 import org.cangnova.cangjie.llvm.api.plan.PlanTypeId
@@ -21,6 +23,7 @@ import org.cangnova.cangjie.llvm.api.LlvmTargetMachines
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeAll
@@ -129,8 +132,8 @@ class LlvmNativeIntegrationTest {
                     name = "main",
                     returnType = PlanTypeId(0),
                     parameters = listOf(
-                        org.cangnova.cangjie.llvm.api.plan.PlanParameter("lhs", PlanTypeId(0), PlanValueId(0)),
-                        org.cangnova.cangjie.llvm.api.plan.PlanParameter("rhs", PlanTypeId(0), PlanValueId(1)),
+                        PlanParameter("lhs", PlanTypeId(0), PlanValueId(0)),
+                        PlanParameter("rhs", PlanTypeId(0), PlanValueId(1)),
                     ),
                     blocks = listOf(
                         PlanBlock(
@@ -166,6 +169,9 @@ class LlvmNativeIntegrationTest {
         assertTrue(ir.contains("add i32 %lhs, %rhs"), ir)
         assertTrue(ir.contains("ret i32"), ir)
         assertTrue(artifacts[1].isNotEmpty())
+        assertThrows(LlvmException::class.java) {
+            LlvmNative.buildModuleFromPlan(byteArrayOf(0))
+        }
     }
 
     /**
@@ -336,4 +342,3 @@ class LlvmNativeIntegrationTest {
         }
     }
 }
-{­²Ö­ºÍ
