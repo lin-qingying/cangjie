@@ -67,7 +67,7 @@ class DefaultChirValidator : ChirValidator {
      * 校验包内声明、函数控制流、表达式类型、包初始化函数和上下文符号引用。
      */
     override fun validatePackage(chirPackage: ChirPackage, context: ChirReadOnlyContext?): ChirValidationReport {
-        val issues = mutableListOf<ChirValidationIssue>()
+        val issues = ChirConstantValidator.validate(chirPackage).toMutableList()
         val allDeclarations = chirPackage.allDeclarations
 
         allDeclarations.forEach { declaration ->

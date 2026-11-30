@@ -1,6 +1,7 @@
 package org.cangnova.cangjie.codegen.structured
 
 import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
+import org.cangnova.cangjie.chir.core.checker.ChirConstantValidator
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirBranchTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirConditionalBranchTerminator
@@ -77,6 +78,9 @@ internal class StructuredChirLowering(
         emitPackageDefinitions: Boolean = true,
     ): LlvmModulePlan {
         val pkg = context.inputPackage
+        ChirConstantValidator.validate(pkg).firstOrNull()?.let {
+            unsupported(it.nodeId ?: pkg.semanticId, it.message)
+        }
         val members = pkg.members
         if (context.options.emitRuntimeDeclarations) {
             unsupported(module.semanticId, "package declarations or runtime ABI")
