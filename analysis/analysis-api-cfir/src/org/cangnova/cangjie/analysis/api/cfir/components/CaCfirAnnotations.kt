@@ -1,8 +1,10 @@
 package org.cangnova.cangjie.analysis.api.cfir.components
 
+import com.intellij.openapi.project.Project
 import java.math.BigInteger
 import org.cangnova.cangjie.analysis.api.annotations.*
 import org.cangnova.cangjie.analysis.api.cfir.CaSymbolByCfirBuilder
+import org.cangnova.cangjie.analysis.api.cfir.restoreCurrentCompiledPsi
 import org.cangnova.cangjie.analysis.api.impl.base.annotations.*
 import org.cangnova.cangjie.analysis.api.lifetime.CaLifetimeToken
 import org.cangnova.cangjie.analysis.api.symbols.CaConstructorSymbol
@@ -29,10 +31,10 @@ internal fun CfirAnnotationCall.asPublicAnnotation(
 ): CaAnnotation = CaBaseAnnotationImpl(
     classId = annotationClassId,
     shortName = builtInDescriptor?.sourceName?.let(Name::identifier) ?: annotationClassId?.shortClassName,
-    psi = source?.psi as? CjAnnotation,
+    psi = source?.psi?.restoreCurrentCompiledPsi(builder.analysisSession.project) as? CjAnnotation,
     lazyArguments = lazy(LazyThreadSafetyMode.NONE) {
         argumentMapping.mapping.map { (name, value) ->
-            CaBaseNamedAnnotationValue(name, value.asPublicAnnotationValue(token))
+            CaBaseNamedAnnotationValue(name, value.asPublicAnnotationValue(builder.analysisSession.project, token))
         }
     },
     constructorSymbol = resolveAnnotationConstructorSymbol(builder),
@@ -85,17 +87,17 @@ internal fun CfirTypeRef.annotationClassIdOrNull(): ClassId? = coneTypeOrNull?.c
  * 内置 ABI 字面量各有专属转换；其余一律包装为 error value，
  * 不让未完成的常量求值伪装成合法结果。
  */
-private fun CfirExpression.asPublicAnnotationValue(token: CaLifetimeToken): CaAnnotationValue {
-    val psi = source?.psi as? CjElement
+private fun CfirExpression.asPublicAnnotationValue(project: Project, token: CaLifetimeToken): CaAnnotationValue {
+    val psi = source?.psi?.restoreCurrentCompiledPsi(project) as? CjElement
     return when (this) {
         is CfirConstantValueExpression -> constantValue.asPublicValue(psi, token)
         is CfirArrayLiteral -> CaBaseAnnotationValues.arrayValue(
-            values = elements.map { it.asPublicAnnotationValue(token) },
+            values = elements.map { it.asPublicAnnotationValue(project, token) },
             sourcePsi = psi,
             token = token,
         )
         is CfirTupleLiteral -> CaBaseAnnotationValues.tupleValue(
-            values = elements.map { it.asPublicAnnotationValue(token) },
+            values = elements.map { it.asPublicAnnotationValue(project, token) },
             sourcePsi = psi,
             token = token,
         )
