@@ -96,7 +96,6 @@ extern "C" void Java_org_cangnova_cangjie_llvm_jni_LlvmNative_writeBitcodeToMemo
 #pragma clang diagnostic ignored "-Wwritable-strings"
 #endif
 static JNINativeMethod kLlvmNativeMethods[] = {
-    {"buildModuleFromPlan", "([B)[[B", reinterpret_cast<void*>(Java_org_cangnova_cangjie_llvm_jni_StructuredLlvmNative_buildModuleFromPlan)},
     {"targetInitializeAll", "()V", reinterpret_cast<void*>(Java_org_cangnova_cangjie_llvm_jni_LlvmNative_targetInitializeAll)},
     {"targetDefaultTriple", "()Ljava/lang/String;", reinterpret_cast<void*>(Java_org_cangnova_cangjie_llvm_jni_LlvmNative_targetDefaultTriple)},
     {"targetCreateMachine", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;III)J", reinterpret_cast<void*>(Java_org_cangnova_cangjie_llvm_jni_LlvmNative_targetCreateMachine)},
@@ -215,3 +214,4 @@ extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
 
     return JNI_VERSION_1_8;
 }
+{­²Ö­ºÍ

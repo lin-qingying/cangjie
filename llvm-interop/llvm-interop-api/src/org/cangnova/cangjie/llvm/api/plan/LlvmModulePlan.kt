@@ -1,19 +1,16 @@
 package org.cangnova.cangjie.llvm.api.plan
 
 /** Stable, backend-neutral type references used by the structured LLVM construction protocol. */
-@JvmInline
-value class PlanTypeId(
+data class PlanTypeId(
     val value: Int,
 )
 
 /** Stable IDs are local to one module plan and never represent native pointers. */
-@JvmInline
-value class PlanValueId(
+data class PlanValueId(
     val value: Int,
 )
 
-@JvmInline
-value class PlanBlockId(
+data class PlanBlockId(
     val value: Int,
 )
 

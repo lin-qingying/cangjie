@@ -80,31 +80,39 @@ object LlvmModulePlanCodec {
             val moduleName = input.readUtf8()
             val triple = input.readUtf8()
             val layout = input.readUtf8()
-            val types = List(input.readCount("types")) {
+            val types =
+                List(input.readCount("types")) {
                 val id = PlanTypeId(input.readInt())
-                val kind = PlanTypeKind.entries.getOrNull(input.readInt())
+                val kind =
+                    PlanTypeKind.entries.getOrNull(input.readInt())
                     ?: error("unknown LLVM plan type kind")
                 PlanType(id, kind, input.readInt())
             }
-            val functions = List(input.readCount("functions")) {
+            val functions =
+                List(input.readCount("functions")) {
                 val name = input.readUtf8()
                 val returnType = PlanTypeId(input.readInt())
-                val parameters = List(input.readCount("parameters")) {
+                val parameters =
+                    List(input.readCount("parameters")) {
                     PlanParameter(
                         input.readUtf8(),
                         PlanTypeId(input.readInt()),
                         PlanValueId(input.readInt()),
                     )
                 }
-                val blocks = List(input.readCount("blocks")) {
+                val blocks =
+                    List(input.readCount("blocks")) {
                     val id = PlanBlockId(input.readInt())
                     val blockName = input.readUtf8()
-                    val instructions = List(input.readCount("instructions")) {
+                    val instructions =
+                        List(input.readCount("instructions")) {
                         val resultRaw = input.readInt()
                         val typeRaw = input.readInt()
-                        val opcode = PlanOpcode.entries.getOrNull(input.readInt())
+                        val opcode =
+                            PlanOpcode.entries.getOrNull(input.readInt())
                             ?: error("unknown LLVM plan opcode")
-                        val operands = List(input.readCount("operands")) {
+                        val operands =
+                            List(input.readCount("operands")) {
                             when (input.readUnsignedByte()) {
                                 0 -> PlanOperand.Value(PlanValueId(input.readInt()))
                                 1 -> PlanOperand.SignedInteger(input.readLong())
@@ -162,3 +170,4 @@ object LlvmModulePlanCodec {
             }
         }
 }
+{­²Ö­ºÍ

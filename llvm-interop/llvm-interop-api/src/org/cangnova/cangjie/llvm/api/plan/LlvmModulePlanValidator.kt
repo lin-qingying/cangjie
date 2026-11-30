@@ -64,7 +64,8 @@ object LlvmModulePlanValidator {
                     "function ${function.name} block ${block.name} has no instructions"
                 }
                 block.instructions.forEachIndexed { index, instruction ->
-                    val expectedOperands = when (instruction.opcode) {
+                    val expectedOperands =
+                        when (instruction.opcode) {
                         PlanOpcode.INTEGER_CONSTANT -> 1
                         PlanOpcode.ADD, PlanOpcode.SUBTRACT, PlanOpcode.MULTIPLY -> 2
                         PlanOpcode.RETURN -> 1
@@ -88,7 +89,8 @@ object LlvmModulePlanValidator {
                             require(instruction.result == null && instruction.resultType == null) {
                                 "return cannot define a result"
                             }
-                            val operand = instruction.operands.single() as? PlanOperand.Value
+                            val operand =
+                                instruction.operands.single() as? PlanOperand.Value
                                 ?: error("return operand must reference a value")
                             require(valueTypes[operand.id] == function.returnType) {
                                 "return value type mismatch in ${function.name}"
@@ -96,10 +98,12 @@ object LlvmModulePlanValidator {
                         }
 
                         else -> {
-                            val result = requireNotNull(instruction.result) {
+                            val result =
+                                requireNotNull(instruction.result) {
                                 "${instruction.opcode} must define a result"
                             }
-                            val resultType = requireNotNull(instruction.resultType) {
+                            val resultType =
+                                requireNotNull(instruction.resultType) {
                                 "${instruction.opcode} must specify a result type"
                             }
                             require(resultType in types) {

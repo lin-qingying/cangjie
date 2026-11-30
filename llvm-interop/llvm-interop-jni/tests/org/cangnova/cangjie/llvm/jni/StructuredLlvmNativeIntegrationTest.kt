@@ -25,18 +25,33 @@ class StructuredLlvmNativeIntegrationTest {
     fun `builds a module from a structured plan without parsing LLVM assembly`() {
         assumeTrue(LlvmNative.isAvailable, LlvmNative.loadDiagnostics)
 
-        val plan = LlvmModulePlan(
+        val plan =
+            LlvmModulePlan(
             moduleName = "structured_builder_module",
             targetTriple = "",
             dataLayout = "",
-            types = listOf(PlanType(PlanTypeId(0), PlanTypeKind.INTEGER, 32)),
+            types = listOf(
+                    PlanType(
+                        PlanTypeId(0),
+                        PlanTypeKind.INTEGER,
+                        32,
+                    ),
+                ),
             functions = listOf(
                 PlanFunction(
                     name = "sum",
                     returnType = PlanTypeId(0),
                     parameters = listOf(
-                        PlanParameter("lhs", PlanTypeId(0), PlanValueId(0)),
-                        PlanParameter("rhs", PlanTypeId(0), PlanValueId(1)),
+                        PlanParameter(
+                            "lhs",
+                            PlanTypeId(0),
+                            PlanValueId(0),
+                        ),
+                        PlanParameter(
+                            "rhs",
+                            PlanTypeId(0),
+                            PlanValueId(1),
+                        ),
                     ),
                     blocks = listOf(
                         PlanBlock(
@@ -82,3 +97,4 @@ class StructuredLlvmNativeIntegrationTest {
         }
     }
 }
+{­²Ö­ºÍ
