@@ -22,6 +22,12 @@
 
 本地全量的 LSP worker 长时间停在 teardown 等待写锁，后台诊断仍持有读锁并在 PSI 本地声明恢复处运行。实际线程抓样保存在 `validation/530780a44-ci-full/lsp-worker-at-5h.threads`。与早期 editor assist 超时和其他模块的结果分别保留，尚无此窗口的整仓终态。
 
+后续复现实例确认格式化夹具默认根为真实云端 `/workspace`，诊断先扫描该目录的宿主源码。格式化请求单独重放仍超时，原输入直接展开 lazy PSI 正文正常。修订 `7dcbf08f4` 使用现有临时工作区夹具，保留原文、协议请求、缩进宽度与编辑断言。原用例 1/1，20.105 秒，服务端正常退出。旧全量仍冻结在修订前 SHA。原日志和线程抓样归档 `lsp-formatting-workspace-evidence.tar.gz`，SHA-256 `13d919881a41cb2203afc555f998dc5f4d5a9b1df25c721a333a5015f3bbdd16`。
+
+`12640c064` 在 fresh lambda 接收者枚举时排除无法构建为实际接收者的错误类型。原崩溃的符号为 `std.core.CFunc`，缺少实际函数实参而产生错误类型。原名义类型校验与显式 CFunc 检查保持。SDK 1.1.0 编译并运行原 BigInt 样本成功，原始 AST 保留其 lambda 参数及操作符绑定。两个旧原因合计 33 项 CFIR 复验，29 通过；其余 4 项到达不同的诊断或 pattern owner 断言。证据 `fresh-receiver-type-evidence.tar.gz`，SHA-256 `961f821a617bb4042edf136f3bae2a253f5a001c4ab2cca770bcfdab98dd4e0a`。
+
+比较调用的 162 个原 key 已全部重放，128 通过，34 项到达不同断言。两份原日志均未再出现原调用栈下溢。逐例选择和日志归档 `comparison-original-162-evidence.tar.gz`，SHA-256 `3b52076bbcb717dacc3251d162f61b893c2b2041bdde82f5c1c8614dcea77520`。原 7 项异常 flow 需按原 key 独立对照。
+
 ## 2026-11-30 本地接续与 Linux 定向终态
 
 ### 主构造器定向收尾及完整回归入口
