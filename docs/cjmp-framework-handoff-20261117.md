@@ -8,6 +8,14 @@
 
 环境为 Debian 13.6、Temurin 21.0.13+9、Gradle 9.4.0、仓颉 SDK 1.1.0 cjnative；`std.core.cjo` SHA-256 `b1d655e54e4dd27b88ffc3cd62394c36ea7afd222916b73227efa74e4503d452`。JVM codegen 与 CHIR 显式排除；dry-run 和实际日志均无 Wasm、LLVM、native compiler、linker 任务。命令、环境、Gradle 流、dry-run 和 JUnit XML 已封存于 `/workspace/work/cjmp-pr17/validation/r41-core-test-464e051c1-evidence.tar.gz`，归档 SHA-256 `8f7aaca1ec1dd34762d481c7850f14e1e8d8c5c036b287d16812dabb9361fe49`；原 Gradle 流 SHA-256 `0336113fddb303c359b734d4c77ceda5e5b777710ae93310d14da30136fbb097`，JUnit XML SHA-256 `e590602e72e7231e7c76d3d2f59039f6e3bc33486558c82089f7d90f8f51fe47`。继续按 [Core 定义映射](validation/pr17-resume/core-definition-kotlin-mapping-20261130.md) 与 [官方语义边界](validation/pr17-resume/core-definition-official-authority-20261130.md) 接续；不得造 Object/Any 壳、按包名授权 `CURRENT` 或把未加载 body 当不存在。
 
+## 2026-11-30 当前分支 R41 前端复验（显式跳过全部后端）
+
+在分支 HEAD `587004dfa6b2d24f94850919ad152d139f4bdc11` 上，只运行 `CfirInitializationDependencySerializationTest.stdCoreProducerInjectsProviderBuiltinsAsPackageRoots`。终态为 1 项、0 通过、1 失败、0 错误/跳过，`BUILD FAILED in 2m 28s`；失败仍位于测试第 255 行原有 `metadata.imports.isEmpty()` 断言。仓库测试源、assertion、Core 字节及一致性检查均未修改。该测试读取的官方 Core 夹具是 `cfir/cfir-serialization/testResources/cjo-sdk/windows_x86_64_cjnative/std/std.core.cjo`，SHA-256 `e02d58b8af3ba450860c6d14edd37a927e54da3c88c037e0c86dfd7bf10351ad`；它与上一节的 Linux SDK Core 是不同输入，不能混记。
+
+Linux 工具链为 Debian、Temurin JDK 21.0.13+9、Gradle 9.4.0、仓颉 SDK 1.1.0 cjnative。当前目标 dry-run 枚举出 18 个 CHIR/JVM codegen 任务，实际命令逐项排除；实际日志 431 条任务记录中后端任务为 0，Gradle 191 个任务里 9 个执行、182 个 up-to-date。一个先前未加排除参数的中断尝试确实执行了 `:chir:cfir2chir:compileKotlin`，但在测试任务开始前被中断；该偏差已如实记录，本次终态测试没有执行任何后端任务。
+
+命令、环境、dry-run、实际 Gradle 流、JUnit XML、逐任务核对及 SHA 清单存于 [当前 R41 证据目录](../validation/pr17-resume/r41-backend-excluded-587004d/)。实际 Gradle 流 SHA-256 `1bb4a7cd3139d47bc7da9d88d84749f233351ad04f02b999a965c4cb59774823`，JUnit XML SHA-256 `97741bc54998fbf7d2becbd67a9ebd4c1ed9a71cf82f98e8289e1769866a5182`。R41 Core 定义产品和逐引用 `CURRENT` 授权仍未完成；这项单测失败不关闭原 70 项/P0–P10、完整 SOURCE 交付清单或其它前端回归。
+
 ## 2026-11-30 R42-c providers snapshot 复验
 
 在 `ee4b8a8dfb52a542641e213e4de3227970c66d6d` 上重跑 `CfirExportAnalysisInputSnapshotTest`，64/64 通过、0 失败/错误/跳过，`BUILD SUCCESSFUL in 1m26s`。PR 描述 R42-c 指出的五个 alias fixture 初始化样本包含在该类中并全部通过；fixture 已注册 `CfirLanguageSettingsComponent` 和 `TypeComponents`。本结果关闭这五个已知夹具失败在该测试类中的失败记录；不替代其它 providers/definition snapshot、R41 Core 或全前端回归验收。
