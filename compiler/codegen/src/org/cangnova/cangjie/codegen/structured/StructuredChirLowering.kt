@@ -24,6 +24,7 @@ import org.cangnova.cangjie.chir.core.expression.ChirUnaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirUnaryOperator
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.model.ChirModule
+import org.cangnova.cangjie.chir.core.model.allDeclarations
 import org.cangnova.cangjie.chir.core.type.ChirBoxType
 import org.cangnova.cangjie.chir.core.type.ChirCPointerType
 import org.cangnova.cangjie.chir.core.type.ChirCStringType
@@ -97,7 +98,7 @@ internal class StructuredChirLowering(
             (if (emitPackageDefinitions) members.globalFunctions else emptyList()) +
                 declarations.filterIsInstance<ChirFunctionDeclaration>()
         val typeDeclarations =
-            (pkg.typeDefinitions + pkg.importedTypeDefinitions + declarations.filterIsInstance<ChirTypeDeclaration>())
+            (pkg.allDeclarations.filterIsInstance<ChirTypeDeclaration>() + declarations.filterIsInstance<ChirTypeDeclaration>())
                 .distinctBy { it.semanticId }
         for (declaration in typeDeclarations) {
             if (declaration.typeParameters.isNotEmpty() || declaration.attributes.isNotEmpty()) {
@@ -105,14 +106,17 @@ internal class StructuredChirLowering(
             }
             when (declaration) {
                 is ChirStructDeclaration -> {
-                    if (declaration.memberDeclarations.any { it !in declaration.fieldDeclarations }) {
+                    if (declaration.memberDeclarations.any {
+                            it !in declaration.fieldDeclarations &&
+                                (it !is ChirVariableDeclaration || it.staticOwnerId != declaration.semanticId)
+                        }
+                    ) {
                         unsupported(declaration.semanticId, "struct members")
                     }
                 }
 
                 is ChirClassDeclaration -> {
                     if (declaration.superTypes.isNotEmpty() || declaration.implementedTypes.isNotEmpty() ||
-                        declaration.memberDeclarations.isEmpty() ||
                         declaration.memberDeclarations.any {
                             it !is ChirVariableDeclaration || it.attributes.isNotEmpty()
                         }
@@ -123,7 +127,7 @@ internal class StructuredChirLowering(
 
                 is ChirEnumDeclaration -> {
                     if (declaration.cases.isEmpty() || declaration.cases.distinct().size != declaration.cases.size ||
-                        declaration.memberDeclarations.isNotEmpty()
+                        declaration.memberDeclarations.any { it !is ChirVariableDeclaration || it.staticOwnerId != declaration.semanticId }
                     ) {
                         unsupported(declaration.semanticId, "enum layout requiring runtime ABI")
                     }
@@ -144,12 +148,10 @@ internal class StructuredChirLowering(
                     }
 
                     is ChirClassDeclaration -> {
-                        ChirClassType(
-                            it.name,
-                            it.memberDeclarations.filterIsInstance<ChirVariableDeclaration>().map { field ->
-                                field.type
-                            },
-                        )
+                        val fields = it.memberDeclarations.filterIsInstance<ChirVariableDeclaration>()
+                            .filter { field -> field.staticOwnerId == null }.map { field -> field.type }
+                        // Static-only classes need no instance ABI until actually used as values.
+                        if (fields.isEmpty()) null else ChirClassType(it.name, fields)
                     }
 
                     else -> {
@@ -161,10 +163,7 @@ internal class StructuredChirLowering(
         val definitions = functions.distinctBy { it.semanticId }
         val entries =
             if (emitPackageDefinitions) {
-                listOfNotNull(
-                    pkg.packageInitFunctionId?.let { "cangjie.package.init" to it },
-                    pkg.packageLiteralInitFunctionId?.let { "cangjie.package.literal_init" to it },
-                )
+                listOfNotNull(pkg.packageLiteralInitFunctionId, pkg.packageInitFunctionId).distinct()
             } else {
                 emptyList()
             }
@@ -176,7 +175,7 @@ internal class StructuredChirLowering(
                         .filterIsInstance<ChirFunctionDeclaration>()
             ).associateBy { it.semanticId }
         val entryTargets =
-            entries.map { (_, id) ->
+            entries.map { id ->
                 localFunctions[id] ?: unsupported(id, "missing package initialization function")
             }
         // The package partition may reference an initializer defined in a different module.
@@ -188,7 +187,10 @@ internal class StructuredChirLowering(
         val all = definitions + imports
         if (all.map { it.semanticId }.distinct().size != all.size) unsupported(module.semanticId, "duplicate function identity")
         val symbols = all.mapIndexed { index, declaration -> declaration.semanticId to FunctionSymbol(index, declaration) }.toMap()
-        val globals = (if (emitPackageDefinitions) members.globalVariables else emptyList()) + members.importedVariables
+        val staticFields = pkg.allDeclarations.filterIsInstance<ChirVariableDeclaration>()
+            .filter { it.staticOwnerId != null }
+        val packageStorage = members.globalVariables + staticFields
+        val globals = packageStorage + members.importedVariables
         if (globals.map { it.semanticId }.distinct().size != globals.size) unsupported(module.semanticId, "duplicate global identity")
         val globalSymbols = globals.mapIndexed { index, variable -> variable.semanticId to GlobalSymbol(index, variable) }.toMap()
         val constants =
@@ -197,33 +199,28 @@ internal class StructuredChirLowering(
                 all.mapIndexed { index, fn -> sanitizeIdentifier(fn.name, if (fn in imports) "imported_fn" else "fn") to index }.toMap(),
                 globals
                     .mapIndexed { index, variable ->
-                        sanitizeIdentifier(variable.name, if (variable in members.importedVariables) "imported_global" else "global") to
-                            index
+                        globalName(variable, variable in members.importedVariables) to index
                     }.toMap(),
                 symbols.mapValues { it.value.index },
                 globalSymbols.mapValues { it.value.index },
             )
         val runtimeTargets =
-            localFunctions[pkg.packageInitFunctionId]
-                ?.blocks
-                .orEmpty()
+            listOfNotNull(pkg.packageLiteralInitFunctionId, pkg.packageInitFunctionId)
+                .distinct()
+                .flatMap { localFunctions[it]?.blocks.orEmpty() }
                 .flatMap { it.expressions }
                 .filterIsInstance<ChirGlobalInitializeExpression>()
                 .mapTo(hashSetOf()) { it.target }
-        val loweredGlobals =
-            globals.map {
-                lowerGlobal(it, it in members.importedVariables, it.semanticId in runtimeTargets, types, constants)
-            } +
-                entries.map { (name, id) ->
-                    PlanGlobal(
-                        name = name,
-                        type = types.pointer(),
-                        mutable = false,
-                        initializerBits = null,
-                        linkage = PlanGlobalLinkage.INTERNAL,
-                        initializerFunctionIndex = symbols.getValue(id).index,
-                    )
-                }
+        val loweredGlobals = globals.map {
+            lowerGlobal(
+                it,
+                imported = it in members.importedVariables,
+                declarationOnly = !emitPackageDefinitions && it in packageStorage,
+                runtimeInitialized = it.semanticId in runtimeTargets,
+                types = types,
+                constants = constants,
+            )
+        }
         val lowered = all.map { FunctionLowering(it, types, symbols, globalSymbols, constants).lower(it in imports) }
         if (lowered.map { it.name }.distinct().size != lowered.size) unsupported(module.semanticId, "duplicate function symbol")
         return LlvmModulePlan(
@@ -234,12 +231,25 @@ internal class StructuredChirLowering(
             functions = lowered,
             globals = loweredGlobals,
             constants = constants.entries(),
+            initializerFunctions = entries.map { symbols.getValue(it).index },
         ).also { it.validate() }
     }
+
+    /** Use semantic identities rather than owner or field display names for static storage. */
+    private fun globalName(variable: ChirVariableDeclaration, imported: Boolean): String =
+        if (variable.staticOwnerId != null) {
+            val qualifiedId = "${context.inputPackage.semanticId.value}:${variable.semanticId.value}"
+            "cangjie.static." + qualifiedId.encodeToByteArray().joinToString("") { byte ->
+                (byte.toInt() and 0xff).toString(16).padStart(2, '0')
+            }
+        } else {
+            sanitizeIdentifier(variable.name, if (imported) "imported_global" else "global")
+        }
 
     private fun lowerGlobal(
         variable: ChirVariableDeclaration,
         imported: Boolean,
+        declarationOnly: Boolean,
         runtimeInitialized: Boolean,
         types: TypeTable,
         constants: ConstantTable,
@@ -271,6 +281,19 @@ internal class StructuredChirLowering(
         if (attrs.containsKey("align") && alignment <= 0) unsupported(id, "global alignment")
         val type = types.resolve(variable.type, id)
         if (types.kind(type) == PlanTypeKind.VOID) unsupported(id, "void global")
+        if (declarationOnly) {
+            // Every split module uses the same symbol; only the package partition defines it.
+            if (linkage != PlanGlobalLinkage.EXTERNAL) unsupported(id, "split module requires externally linked package storage")
+            return PlanGlobal(
+                name = globalName(variable, imported = false),
+                type = type,
+                mutable = variable.mutable || runtimeInitialized,
+                initializerBits = null,
+                linkage = linkage,
+                visibility = visibility,
+                alignment = alignment,
+            )
+        }
         val literal = attrs["initializer"]
         val typed = variable.initializer
         if (typed != null && (typed.type != variable.type || literal != null)) unsupported(id, "conflicting typed initializer")
@@ -297,7 +320,7 @@ internal class StructuredChirLowering(
                 types.constantBits(ChirConstantValue(id, variable.type, literal), type)
             }
         return PlanGlobal(
-            sanitizeIdentifier(variable.name, if (imported) "imported_global" else "global"),
+            globalName(variable, imported),
             type,
             imported || variable.mutable || runtimeInitialized,
             initializer,
@@ -374,7 +397,8 @@ internal class StructuredChirLowering(
                         unsupported(id, "generic or inherited class layout")
                     }
                     val name = llvmNominalTypeName(primitive)
-                    val declared = classes[name]?.memberDeclarations?.filterIsInstance<ChirVariableDeclaration>()?.map { it.type }
+                    val declared = classes[name]?.memberDeclarations?.filterIsInstance<ChirVariableDeclaration>()
+                        ?.filter { it.staticOwnerId == null }?.map { it.type }
                     val fields = if (primitive.fieldTypes.isEmpty()) declared.orEmpty() else primitive.fieldTypes
                     if (fields.isEmpty()) unsupported(id, "opaque class layout")
                     if (!resolving.add(name)) unsupported(id, "recursive by-value class $name")

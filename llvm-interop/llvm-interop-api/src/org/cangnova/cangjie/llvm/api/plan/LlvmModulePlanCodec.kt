@@ -7,7 +7,7 @@ import java.io.DataOutputStream
 
 /** Deterministic, length-delimited binary encoding for one module-level JNI transfer. */
 object LlvmModulePlanCodec {
-    const val CURRENT_VERSION = 20
+    const val CURRENT_VERSION = 21
 
     private const val MAGIC = 0x434A4C50 // CJLP
     private const val MAX_COLLECTION_SIZE = 1_000_000
@@ -114,6 +114,8 @@ object LlvmModulePlanCodec {
                     }
                 }
             }
+            output.writeInt(plan.initializerFunctions.size)
+            plan.initializerFunctions.forEach(output::writeInt)
         }
         return bytes.toByteArray()
     }
@@ -233,6 +235,7 @@ object LlvmModulePlanCodec {
                 functions += PlanFunction(name, returnType, parameters, blocks)
             }
 
+            val initializers = List(input.readCount("initializers")) { input.readInt() }
             require(input.available() == 0) {
                 "trailing bytes after LLVM module plan"
             }
@@ -245,6 +248,7 @@ object LlvmModulePlanCodec {
                 functions,
                 globals,
                 constants,
+                initializers,
             ).also { it.validate() }
         }
     }

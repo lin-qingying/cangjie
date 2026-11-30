@@ -65,6 +65,16 @@ object LlvmModulePlanValidator {
             "duplicate module symbol name"
         }
 
+        require(plan.initializerFunctions.distinct().size == plan.initializerFunctions.size) {
+            "duplicate module initializer"
+        }
+        for (index in plan.initializerFunctions) {
+            val function = plan.functions.getOrNull(index)
+            require(function != null && function.parameters.isEmpty() && types[function.returnType]?.kind == PlanTypeKind.VOID) {
+                "module initializer must reference a parameterless void function"
+            }
+        }
+
         for ((index, constant) in plan.constants.withIndex()) {
             val type = types[constant.type] ?: throw IllegalArgumentException("unknown constant type")
             require(type.kind != PlanTypeKind.VOID) { "void constant" }

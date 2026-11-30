@@ -11,12 +11,14 @@
 #include <llvm/IR/Module.h>
 #include <llvm/IR/Verifier.h>
 #include <llvm/Support/raw_ostream.h>
+#include <llvm/Transforms/Utils/ModuleUtils.h>
 #include <llvm/ADT/SmallVector.h>
 
 #include <cstdint>
 #include <limits>
 #include <memory>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace {
@@ -146,11 +148,12 @@ struct PlanRecord {
     std::vector<PlanFunctionRecord> functions;
     std::vector<PlanGlobalRecord> globals;
     std::vector<PlanConstantRecord> constants;
+    std::vector<uint32_t> initializerFunctions;
 };
 
 PlanRecord readPlan(PlanReader& reader) {
     if (reader.readU32() != 0x434A4C50U) throw std::runtime_error("invalid LLVM module plan magic");
-    if (reader.readU32() != 20U) throw std::runtime_error("unsupported LLVM module plan version");
+    if (reader.readU32() != 21U) throw std::runtime_error("unsupported LLVM module plan version");
 
     PlanRecord plan;
     plan.name = reader.readString();
@@ -227,6 +230,10 @@ PlanRecord readPlan(PlanReader& reader) {
             function.blocks.push_back(std::move(block));
         }
         plan.functions.push_back(std::move(function));
+    }
+    const auto initializerCount = reader.readCount("initializers");
+    for (uint32_t index = 0; index < initializerCount; ++index) {
+        plan.initializerFunctions.push_back(reader.readU32());
     }
     reader.requireFinished();
     return plan;
@@ -317,8 +324,16 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
         if (!types.emplace(record.id, type).second) throw std::runtime_error("duplicate LLVM plan type ID");
     }
 
+    std::unordered_set<uint32_t> moduleInitializerIndices;
+    for (const auto index : plan.initializerFunctions) {
+        if (index >= plan.functions.size() || !moduleInitializerIndices.insert(index).second) {
+            throw std::runtime_error("invalid or duplicate module initializer index");
+        }
+    }
+
     std::vector<llvm::Function*> functions;
-    for (const auto& functionRecord : plan.functions) {
+    for (size_t functionIndex = 0; functionIndex < plan.functions.size(); ++functionIndex) {
+        const auto& functionRecord = plan.functions[functionIndex];
         llvm::Type* returnType = resolveType(functionRecord.returnType, types);
         std::vector<llvm::Type*> parameterTypes;
         for (const auto& parameter : functionRecord.parameters) {
@@ -328,7 +343,10 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
         }
         auto* functionType = llvm::FunctionType::get(returnType, parameterTypes, false);
         if (functionRecord.name.empty() || module->getNamedValue(functionRecord.name)) throw std::runtime_error("duplicate or empty function name");
-        functions.push_back(llvm::Function::Create(functionType, llvm::Function::ExternalLinkage, functionRecord.name, module.get()));
+        const auto linkage = moduleInitializerIndices.count(static_cast<uint32_t>(functionIndex)) && !functionRecord.blocks.empty()
+            ? llvm::GlobalValue::InternalLinkage
+            : llvm::GlobalValue::ExternalLinkage;
+        functions.push_back(llvm::Function::Create(functionType, linkage, functionRecord.name, module.get()));
     }
     std::vector<llvm::GlobalVariable*> globals;
     for (const auto& record : plan.globals) {
@@ -932,6 +950,25 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                 phi->addIncoming(value, found->second);
             }
         }
+    }
+
+    // A single dispatcher preserves the plan's ordering even when the
+    // linker or JIT enumerates constructors without sorting by priority.
+    // Only the package-definition partition registers this dispatcher.
+    if (!plan.initializerFunctions.empty()) {
+        auto* signature = llvm::FunctionType::get(llvm::Type::getVoidTy(context), false);
+        auto* dispatcher = llvm::Function::Create(
+            signature, llvm::GlobalValue::InternalLinkage, "cangjie.module.initialize", module.get());
+        llvm::IRBuilder<> builder(llvm::BasicBlock::Create(context, "entry", dispatcher));
+        for (const auto index : plan.initializerFunctions) {
+            auto* initializer = functions[index];
+            if (initializer->getFunctionType() != signature) {
+                throw std::runtime_error("package initializer must have type void ()");
+            }
+            builder.CreateCall(initializer);
+        }
+        builder.CreateRetVoid();
+        llvm::appendToGlobalCtors(*module, dispatcher, 65535);
     }
 
     std::string verification;

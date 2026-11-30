@@ -227,6 +227,8 @@ data class LlvmModulePlan(
     val functions: List<PlanFunction>,
     val globals: List<PlanGlobal> = emptyList(),
     val constants: List<PlanConstant> = emptyList(),
+    /** Ordered function indices for automatic module initialization. */
+    val initializerFunctions: List<Int> = emptyList(),
 ) {
     fun validate() = LlvmModulePlanValidator.validate(this)
 }

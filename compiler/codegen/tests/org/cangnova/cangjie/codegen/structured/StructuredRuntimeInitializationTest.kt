@@ -66,7 +66,8 @@ class StructuredRuntimeInitializationTest {
         val ir = artifacts[0].toString(Charsets.UTF_8)
         assertTrue(ir.contains("@first = global i32 0"), ir)
         assertTrue(ir.contains("@second = global i32 0"), ir)
-        assertTrue(ir.contains("store i32 41, ptr @first"), ir)
+        assertTrue(ir.contains("@llvm.global_ctors"), ir)
+        assertTrue(ir.contains("store i32") && ir.contains("ptr @first"), ir)
         val directory = Files.createTempDirectory("cangjie-runtime-init-")
         try {
             val input = directory.resolve("input.bc")
@@ -79,17 +80,12 @@ class StructuredRuntimeInitializationTest {
                 """
                 @first = external global i32
                 @second = external global i32
-                declare void @pkg_init()
                 define i32 @main() {
-                  %before = load i32, ptr @second
-                  call void @pkg_init()
                   %a = load i32, ptr @first
                   %b = load i32, ptr @second
-                  %zero = icmp eq i32 %before, 0
                   %x = icmp eq i32 %a, 41
                   %y = icmp eq i32 %b, 42
-                  %both = and i1 %x, %y
-                  %ok = and i1 %zero, %both
+                  %ok = and i1 %x, %y
                   %status = select i1 %ok, i32 0, i32 1
                   ret i32 %status
                 }
@@ -139,7 +135,7 @@ class StructuredRuntimeInitializationTest {
         val pkg = fixture()
         val init = pkg.members.globalFunctions.single() as DefaultChirFunctionDeclaration
         val block = init.blocks.single()
-        val first = block.expressions.first() as ChirGlobalInitializeExpression
+        val first = block.expressions.filterIsInstance<ChirGlobalInitializeExpression>().first()
         val global = pkg.members.globalVariables.first() as DefaultChirVariableDeclaration
 
         fun changed(expression: ChirGlobalInitializeExpression): ChirPackage =
@@ -206,9 +202,13 @@ class StructuredRuntimeInitializationTest {
     private fun fixture(): ChirPackage {
         val first = DefaultChirVariableDeclaration(id("global:first"), "first", int, false)
         val second = DefaultChirVariableDeclaration(id("global:second"), "second", int, false)
-        val c = ChirConstantValue(id("const:41"), int, number(41))
-        val initFirst = ChirGlobalInitializeExpression(id("expr:init:first"), first.semanticId, c)
         val address = ChirGlobalValue(first.semanticId, ChirResolvedTypeRef(ChirRefType(int, false)), first.name)
+        val initFirst =
+            ChirGlobalInitializeExpression(
+                id("expr:init:first"),
+                first.semanticId,
+                ChirConstantValue(id("const:forty-one"), int, number(41)),
+            )
         val load = ChirMemoryExpression(id("expr:load"), "load", address, resultType = int)
         val sum =
             ChirBinaryExpression(
@@ -220,7 +220,13 @@ class StructuredRuntimeInitializationTest {
             )
         val initSecond =
             ChirGlobalInitializeExpression(id("expr:init:second"), second.semanticId, ChirLocalValue(sum.semanticId, int, "sum"))
-        val block = ChirBlock(id("block:entry"), "entry", listOf(initFirst, load, sum, initSecond), ChirReturnTerminator(id("term:return")))
+        val block =
+            ChirBlock(
+                id("block:entry"),
+                "entry",
+                listOf(initFirst, load, sum, initSecond),
+                ChirReturnTerminator(id("term:return")),
+            )
         val init = DefaultChirFunctionDeclaration(id("fn:init"), "pkg_init", unit, emptyList(), listOf(block), block.semanticId)
         return ChirPackage(
             id("pkg:runtime"),
