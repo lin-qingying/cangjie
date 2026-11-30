@@ -279,7 +279,7 @@ class MacroPackageCompilationOrchestrationTest {
             packageFqName = FqName("macros.pkg"),
             kind = MacroArtifactPackage.Kind.MACRO,
             cjoPath = "compiled/macros.pkg.cjo",
-            dynamicLibPath = "compiled/lib-macro_macros.pkg.dll",
+            dynamicLibPath = "compiled/lib-macro_macros.pkg.${dynamicLibraryExtension()}",
             dependenciesBchirPaths = emptyList(),
             origin = MacroArtifactPackage.Origin.ORCHESTRATION,
         )
@@ -529,9 +529,9 @@ class MacroPackageCompilationOrchestrationTest {
     fun sdkStdMacroPackageIsResolvedFromSdkWithoutSameProjectCompilation() {
         val sdkHome = Files.createDirectories(tempDir.resolve("sdk"))
         val modulesDir =
-            Files.createDirectories(sdkHome.resolve("modules").resolve("windows_x86_64_cjnative").resolve("std"))
+            Files.createDirectories(sdkHome.resolve("modules").resolve(defaultCangjieLibHost()).resolve("std"))
         val runtimeDir =
-            Files.createDirectories(sdkHome.resolve("runtime").resolve("lib").resolve("windows_x86_64_cjnative"))
+            Files.createDirectories(sdkHome.resolve("runtime").resolve("lib").resolve(defaultCangjieLibHost()))
         CjoPackageWriter.write(
             modulesDir.resolve("std.core.cjo"),
             CjoPackageMetadata(
@@ -573,7 +573,7 @@ class MacroPackageCompilationOrchestrationTest {
             packageFqName = FqName("macros.pkg"),
             kind = MacroArtifactPackage.Kind.MACRO,
             cjoPath = outputDir.resolve("macros.pkg.cjo").toString(),
-            dynamicLibPath = outputDir.resolve("lib-macro_macros.pkg.dll").toString(),
+            dynamicLibPath = outputDir.resolve("lib-macro_macros.pkg.${dynamicLibraryExtension()}").toString(),
             origin = MacroArtifactPackage.Origin.EXTERNAL_PATH,
         )
         val selections = listOf(
@@ -819,7 +819,7 @@ class MacroPackageCompilationOrchestrationTest {
                 declarations = listOf(CjoPackageDeclaration("Generated")),
             ),
         )
-        val dylib = outputDir.resolve("lib-macro_macros.pkg.dll")
+        val dylib = outputDir.resolve("lib-macro_macros.pkg.${dynamicLibraryExtension()}")
         Files.write(dylib, byteArrayOf(1, 2, 3))
         val depRoot = Files.createDirectories(tempDir.resolve("deps"))
         val depBchir = depRoot.resolve("std.core.bchir")
@@ -1328,7 +1328,7 @@ class MacroPackageCompilationOrchestrationTest {
             ),
         )
         Files.write(
-            outputDir.resolve("lib-macro_${toCjoFileName(FqName(packageFqName))}.dll"),
+            outputDir.resolve("lib-macro_${toCjoFileName(FqName(packageFqName))}.${dynamicLibraryExtension()}"),
             byteArrayOf(1, 2, 3),
         )
     }

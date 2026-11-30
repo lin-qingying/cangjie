@@ -69,6 +69,10 @@ class DependencyListForCliModule internal constructor(
          */
         private val allDependsOnDependencies: MutableSet<CfirBinaryDependenciesModuleData> = linkedSetOf()
 
+        /** 默认 DSL 的 regular 模块负责承接显式 common 路径之外的剩余来源。 */
+        @PublishedApi
+        internal val defaultRegularDependencies: MutableList<CfirBinaryDependenciesModuleData> = mutableListOf()
+
         /**
          * 依赖模块到库路径过滤器输入的映射。
          */
@@ -95,10 +99,12 @@ class DependencyListForCliModule internal constructor(
             mainModuleName: Name,
             init: BuilderForDefaultDependenciesModule.() -> Unit,
         ) {
-            BuilderForDefaultDependenciesModule(
+            val dependencies = BuilderForDefaultDependenciesModule(
                 regular = createData("<regular dependencies of ${mainModuleName.asString()}>"),
                 dependsOn = createData("<dependsOn dependencies of ${mainModuleName.asString()}>"),
-            ).apply(init)
+            )
+            defaultRegularDependencies += dependencies.regular
+            dependencies.apply(init)
         }
 
         /**
@@ -184,9 +190,20 @@ class DependencyListForCliModule internal constructor(
             val regularDependencies = allRegularDependencies.filterUsedModules(pathFiltersMap)
             val dependsOnDependencies = allDependsOnDependencies.filterUsedModules(pathFiltersMap)
 
+            defaultRegularDependencies.singleOrNull()?.let { defaultRegular ->
+                // depends-on 的精确 common 路径在前；默认 regular 接收剩余路径和无来源路径请求。
+                pathFiltersMap.putIfAbsent(defaultRegular, LibraryPathFilter.TakeAll)
+                if (defaultRegular !in regularDependencies) regularDependencies += defaultRegular
+            }
+
             allRegularDependencies.singleOrNull()?.let { regularModule ->
-                // 空依赖组仍属于该 source module，但不能认领任何未登记的二进制来源。
-                pathFiltersMap.putIfAbsent(regularModule, LibraryPathFilter.LibraryList(emptySet()))
+                // 显式 regular 模块即使暂时没有登记路径仍属于 source module，但不扩大来源边界。
+                val fallback = if (defaultRegularDependencies.any { it === regularModule }) {
+                    LibraryPathFilter.TakeAll
+                } else {
+                    LibraryPathFilter.LibraryList(emptySet())
+                }
+                pathFiltersMap.putIfAbsent(regularModule, fallback)
                 if (regularModule !in regularDependencies) {
                     regularDependencies += regularModule
                 }

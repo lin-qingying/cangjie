@@ -206,7 +206,8 @@ class MacroConstructionArchitectureGuardTest {
         )
 
         val violations = builderSourceGroups.flatMap { group ->
-            val source = group.relativePaths.joinToString(separator = "\n") { readRepoFile(it) }
+            val builderSources = group.relativePaths.map { it to readRepoFile(it) }
+            val source = builderSources.joinToString(separator = "\n") { it.second }
             buildList {
                 for ((surfaceName, constructionPattern) in requiredMacroSurfaceConstructions) {
                     if (!constructionPattern.containsMatchIn(source)) {
@@ -217,11 +218,17 @@ class MacroConstructionArchitectureGuardTest {
                 // 官方展开后的语义载体为 IfAvailableExpr；当前两 raw 必须保留真实 IR 分派。
                 // 此守卫不宣称展开前首次解析的阶段协议已经与官方完全对齐。
                 val nativeDispatch = Regex("""(?:is\s+CjIfAvailableExpression|CjNodeTypes\.IF_AVAILABLE_EXPRESSION)\s*->\s*convertIfAvailable""")
-                if (!nativeDispatch.containsMatchIn(source) || !Regex("""\bbuildIfAvailableExpression\s*\{""").containsMatchIn(source)) {
+                val nativeBuilder = builderSources.firstOrNull { nativeDispatch.containsMatchIn(it.second) }
+                val conversion = nativeBuilder?.let { (_, builderSource) ->
+                    functionRegion(builderSource, Regex("""private\s+fun\s+convertIfAvailable\s*\("""))
+                }
+                if (nativeBuilder == null || conversion == null ||
+                    !Regex("""\bbuildIfAvailableExpression\s*\{""").containsMatchIn(conversion)
+                ) {
                     add("${group.displayName}: missing native IfAvailable expression conversion")
                 }
-                if (Regex("""\bIfAvailableSurface\s*\(""").containsMatchIn(source)) {
-                    add("${group.displayName}: native IfAvailable must not create a second macro surface")
+                if (conversion != null && Regex("""\bIfAvailableSurface\s*\(""").containsMatchIn(conversion)) {
+                    add("${group.displayName}: native IfAvailable expression conversion must not create a second macro surface")
                 }
             }
         }
@@ -231,6 +238,23 @@ class MacroConstructionArchitectureGuardTest {
             "PSI and LightTree raw builders must not diverge in macro surface coverage:\n" +
             violations.joinToString(separator = "\n"),
         )
+    }
+
+    private fun functionRegion(source: String, signature: Regex): String? {
+        val match = signature.find(source) ?: return null
+        val openingBrace = source.indexOf('{', match.range.last + 1)
+        if (openingBrace < 0) return null
+        var depth = 0
+        for (index in openingBrace until source.length) {
+            when (source[index]) {
+                '{' -> depth++
+                '}' -> {
+                    depth--
+                    if (depth == 0) return source.substring(match.range.first, index + 1)
+                }
+            }
+        }
+        return null
     }
 
     /**
