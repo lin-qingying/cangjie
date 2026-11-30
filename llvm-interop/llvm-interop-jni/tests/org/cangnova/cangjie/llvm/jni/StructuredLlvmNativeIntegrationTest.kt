@@ -43,6 +43,30 @@ class StructuredLlvmNativeIntegrationTest {
         }
     }
 
+    @Test
+    fun `materializes address space preserving pointers and GEP`() {
+        assumeTrue(LlvmNative.isAvailable, LlvmNative.loadDiagnostics)
+        val int = PlanType(PlanTypeId(0), PlanTypeKind.INTEGER, 32)
+        val native = PlanType(PlanTypeId(1), PlanTypeKind.POINTER)
+        val managed = PlanType(PlanTypeId(2), PlanTypeKind.POINTER, addressSpace = 1)
+        val result = PlanValueId(2)
+        val index = PlanValueId(1)
+        val fn = PlanFunction("field", managed.id, listOf(PlanParameter("object", managed.id, PlanValueId(0))),
+            listOf(PlanBlock(PlanBlockId(0), "entry", listOf(
+                PlanInstruction(index, int.id, PlanOpcode.INTEGER_CONSTANT, listOf(PlanOperand.SignedInteger(2))),
+                PlanInstruction(result, managed.id, PlanOpcode.GEP,
+                    listOf(PlanOperand.Type(int.id), PlanOperand.Value(PlanValueId(0)), PlanOperand.Value(index))),
+                PlanInstruction(null, null, PlanOpcode.RETURN, listOf(PlanOperand.Value(result))),
+            ))))
+        val plan = LlvmModulePlan(moduleName = "address_spaces", targetTriple = "", dataLayout = "e-p:64:64-p1:64:64",
+            types = listOf(int, native, managed), functions = listOf(fn))
+        val artifacts = StructuredLlvmNative.buildModuleFromPlan(LlvmModulePlanCodec.encode(plan))
+        val ir = artifacts[0].toString(Charsets.UTF_8)
+        assertTrue(ir.contains("define ptr addrspace(1) @field(ptr addrspace(1)"), ir)
+        assertTrue(ir.contains("getelementptr i32, ptr addrspace(1)"), ir)
+        assertTrue(ir.contains("ret ptr addrspace(1)"), ir)
+    }
+
     private fun createPlan(): LlvmModulePlan {
         val integerType = PlanType(PlanTypeId(0), PlanTypeKind.INTEGER, 32)
         val parameters =

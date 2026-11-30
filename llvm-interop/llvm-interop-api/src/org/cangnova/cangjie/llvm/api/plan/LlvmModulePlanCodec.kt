@@ -7,7 +7,7 @@ import java.io.DataOutputStream
 
 /** Deterministic, length-delimited binary encoding for one module-level JNI transfer. */
 object LlvmModulePlanCodec {
-    const val CURRENT_VERSION = 21
+    const val CURRENT_VERSION = 22
 
     private const val MAGIC = 0x434A4C50 // CJLP
     private const val MAX_COLLECTION_SIZE = 1_000_000
@@ -29,6 +29,7 @@ object LlvmModulePlanCodec {
                 output.writeInt(type.bitWidth)
                 output.writeUtf8(type.name.orEmpty())
                 output.writeInt(type.arrayLength)
+                output.writeInt(type.addressSpace)
                 output.writeInt(type.elements.size)
                 type.elements.forEach { output.writeInt(it.value) }
             }
@@ -142,8 +143,9 @@ object LlvmModulePlanCodec {
                 val width = input.readInt()
                 val name = input.readUtf8().ifEmpty { null }
                 val length = input.readInt()
+                val addressSpace = input.readInt()
                 val elements = List(input.readCount("type elements")) { PlanTypeId(input.readInt()) }
-                types += PlanType(id, kind, width, name, elements, length)
+                types += PlanType(id, kind, width, name, elements, length, addressSpace)
             }
 
             val constants =

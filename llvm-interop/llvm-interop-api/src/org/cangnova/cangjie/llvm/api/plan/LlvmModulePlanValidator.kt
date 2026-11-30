@@ -18,6 +18,9 @@ object LlvmModulePlanValidator {
         val defined = mutableSetOf<PlanTypeId>()
         val nominalNames = mutableSetOf<String>()
         for (type in plan.types) {
+            require(type.addressSpace in 0..0xffffff &&
+                (type.kind == PlanTypeKind.POINTER || type.addressSpace == 0)
+            ) { "invalid pointer address space" }
             require(type.elements.all { it in defined && types.getValue(it).kind != PlanTypeKind.VOID }) {
                 "aggregate requires previously defined sized element types (no by-value cycles)"
             }
@@ -103,7 +106,7 @@ object LlvmModulePlanValidator {
                 PlanConstantKind.FUNCTION_ADDRESS, PlanConstantKind.GLOBAL_ADDRESS -> {
                     val count = if (constant.kind == PlanConstantKind.FUNCTION_ADDRESS) plan.functions.size else plan.globals.size
                     require(
-                        type.kind == PlanTypeKind.POINTER && constant.bits == 0L &&
+                        type.kind == PlanTypeKind.POINTER && type.addressSpace == 0 && constant.bits == 0L &&
                             constant.references.size == 1 && constant.references.single() in 0 until count,
                     ) { "invalid constant symbol reference" }
                 }
@@ -121,7 +124,7 @@ object LlvmModulePlanValidator {
                 ) { "invalid global constant initializer" }
             }
             if (functionIndex != null) {
-                require(global.initializerBits == null && type.kind == PlanTypeKind.POINTER && functionIndex in plan.functions.indices) {
+                require(global.initializerBits == null && type.kind == PlanTypeKind.POINTER && type.addressSpace == 0 && functionIndex in plan.functions.indices) {
                     "invalid global function initializer"
                 }
             }
@@ -309,7 +312,7 @@ object LlvmModulePlanValidator {
                             require(target.index in plan.globals.indices) { "unknown global address" }
                             val result = requireNotNull(instruction.result)
                             val type = requireNotNull(instruction.resultType)
-                            require(types[type]?.kind == PlanTypeKind.POINTER && result.value >= 0 && result !in valueTypes) {
+                            require(types[type]?.let { it.kind == PlanTypeKind.POINTER && it.addressSpace == 0 } == true && result.value >= 0 && result !in valueTypes) {
                                 "invalid global address result"
                             }
                             valueTypes[result] = type
@@ -323,7 +326,7 @@ object LlvmModulePlanValidator {
                             require(target.index in plan.functions.indices) { "unknown function address" }
                             val result = requireNotNull(instruction.result)
                             val type = requireNotNull(instruction.resultType)
-                            require(types[type]?.kind == PlanTypeKind.POINTER && result.value >= 0 && result !in valueTypes) {
+                            require(types[type]?.let { it.kind == PlanTypeKind.POINTER && it.addressSpace == 0 } == true && result.value >= 0 && result !in valueTypes) {
                                 "invalid function address result"
                             }
                             valueTypes[result] = type
@@ -336,7 +339,7 @@ object LlvmModulePlanValidator {
                             val callee =
                                 operands[0] as? PlanOperand.Value
                                     ?: throw IllegalArgumentException("indirect call requires an SSA pointer")
-                            require(types[valueTypes[callee.id]]?.kind == PlanTypeKind.POINTER) { "indirect call requires a pointer" }
+                            require(types[valueTypes[callee.id]]?.let { it.kind == PlanTypeKind.POINTER && it.addressSpace == 0 } == true) { "indirect call requires a pointer" }
                             val returnType =
                                 (operands[1] as? PlanOperand.Type)?.id
                                     ?: throw IllegalArgumentException("missing indirect call return type")
@@ -520,7 +523,8 @@ object LlvmModulePlanValidator {
                                     ) { "invalid pointer cast types" }
                                 } else if (instruction.opcode == PlanOpcode.BITCAST) {
                                     require(
-                                        (source.kind == PlanTypeKind.POINTER && target.kind == PlanTypeKind.POINTER) ||
+                                        (source.kind == PlanTypeKind.POINTER && target.kind == PlanTypeKind.POINTER &&
+                                            source.addressSpace == target.addressSpace) ||
                                             (scalarWidth(source) > 0 && scalarWidth(source) == scalarWidth(target)),
                                     ) {
                                         "bitcast requires scalar types of equal bit width"
@@ -642,12 +646,14 @@ object LlvmModulePlanValidator {
         types: Map<PlanTypeId, PlanType>,
         values: Map<PlanValueId, PlanTypeId>,
     ) {
-        fun operandKind(index: Int): PlanTypeKind {
+        fun operandType(index: Int): PlanType {
             val operand =
                 instruction.operands[index] as? PlanOperand.Value
                     ?: throw IllegalArgumentException("memory operand must be an SSA value")
-            return types.getValue(values.getValue(operand.id)).kind
+            return types.getValue(values.getValue(operand.id))
         }
+
+        fun operandKind(index: Int): PlanTypeKind = operandType(index).kind
 
         fun elementType(index: Int) {
             val operand =
@@ -669,7 +675,7 @@ object LlvmModulePlanValidator {
         when (instruction.opcode) {
             PlanOpcode.ALLOCA -> {
                 elementType(0)
-                require(operandKind(1) == PlanTypeKind.INTEGER && result?.kind == PlanTypeKind.POINTER) { "invalid alloca types" }
+                require(operandKind(1) == PlanTypeKind.INTEGER && result?.kind == PlanTypeKind.POINTER && result.addressSpace == 0) { "invalid alloca types" }
                 alignment(2)
             }
 
@@ -691,8 +697,8 @@ object LlvmModulePlanValidator {
                 elementType(0)
                 require(
                     operandKind(1) == PlanTypeKind.POINTER && operandKind(2) == PlanTypeKind.INTEGER &&
-                        result?.kind == PlanTypeKind.POINTER,
-                ) { "invalid GEP types" }
+                        result?.kind == PlanTypeKind.POINTER && result.addressSpace == operandType(1).addressSpace,
+                ) { "invalid GEP types or address space" }
                 var current = types.getValue((instruction.operands[0] as PlanOperand.Type).id)
                 for ((index, operand) in instruction.operands.withIndex().drop(3)) {
                     current =

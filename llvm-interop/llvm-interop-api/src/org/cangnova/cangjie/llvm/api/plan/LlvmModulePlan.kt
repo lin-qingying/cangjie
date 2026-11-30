@@ -31,6 +31,8 @@ data class PlanType(
     val name: String? = null,
     val elements: List<PlanTypeId> = emptyList(),
     val arrayLength: Int = 0,
+    /** LLVM pointer address space; zero for all non-pointer types. */
+    val addressSpace: Int = 0,
 )
 
 data class PlanParameter(

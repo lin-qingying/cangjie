@@ -12,6 +12,7 @@ import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.model.ChirPackage
+import org.cangnova.cangjie.chir.core.model.ChirPackageMembers
 import org.cangnova.cangjie.chir.core.serializer.ChirPackageCodec
 import org.cangnova.cangjie.chir.core.type.ChirClassType
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
@@ -109,6 +110,7 @@ class ClassFieldLayoutsTest {
         val signature = plan.functions.single { it.name == "identity" }
         assertEquals(signature.returnType, signature.parameters.single().type)
         assertEquals(PlanTypeKind.POINTER, plan.types.single { it.id == signature.returnType }.kind)
+        assertEquals(1, plan.types.single { it.id == signature.returnType }.addressSpace)
         val storage = plan.types.single { it.kind == PlanTypeKind.STRUCT }
         assertEquals(signature.returnType, storage.elements.single())
         assertEquals(plan, LlvmModulePlanCodec.decode(LlvmModulePlanCodec.encode(plan)))
@@ -117,8 +119,8 @@ class ClassFieldLayoutsTest {
         if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
         val artifacts = StructuredLlvmNative.buildModuleFromPlan(LlvmModulePlanCodec.encode(plan))
         val ir = artifacts[0].toString(Charsets.UTF_8)
-        assertTrue(ir.contains("define ptr @identity(ptr"), ir)
-        assertTrue(ir.contains("ret ptr"), ir)
+        assertTrue(ir.contains("define ptr addrspace(1) @identity(ptr addrspace(1)"), ir)
+        assertTrue(ir.contains("ret ptr addrspace(1)"), ir)
         assertTrue(!ir.contains("%class."), ir)
     }
 
@@ -146,6 +148,25 @@ class ClassFieldLayoutsTest {
         val make = DefaultChirFunctionDeclaration(id("fn:make"), "make", ref("Base"), emptyList(), listOf(makeBlock), makeBlock.semanticId)
         val managed = pkg.copy(modules = listOf(pkg.modules.single().copy(declarations = listOf(base.copy(memberDeclarations = base.memberDeclarations + ctor), make))))
         assertThrows(CodegenLoweringException::class.java) { lower(managed, managed.modules.single()) }
+    }
+
+    @Test
+    fun `rejects managed storage and forged references without GC support`() {
+        val module = ChirModule(id("mod:types"), "types", listOf(base))
+        val global = DefaultChirVariableDeclaration(id("global:ref"), "root", ref("Base"), true)
+        val pkg = ChirPackage(id("pkg:sample"), "sample", listOf(module),
+            ChirPackageMembers(globalVariables = listOf(global)))
+        val rootError = assertThrows(CodegenLoweringException::class.java) { lower(pkg, module) }
+        assertTrue(rootError.message.orEmpty().contains("GC root metadata"), rootError.message)
+        val cast = ChirOtherExpression(id("expr:forge"), "inttoptr",
+            listOf(ChirConstantValue(id("const:zero"), int, ChirConstant.Integer(BigInteger.ZERO))), ref("Base"))
+        val block = ChirBlock(id("block:forge"), "entry", listOf(cast),
+            ChirReturnTerminator(id("term:forge"), ChirLocalValue(cast.semanticId, ref("Base"), "object")))
+        val fn = DefaultChirFunctionDeclaration(id("fn:forge"), "forge", ref("Base"), emptyList(), listOf(block), block.semanticId)
+        val forgedModule = module.copy(declarations = module.declarations + fn)
+        val forged = pkg.copy(modules = listOf(forgedModule), members = ChirPackageMembers())
+        val castError = assertThrows(CodegenLoweringException::class.java) { lower(forged, forgedModule) }
+        assertTrue(castError.message.orEmpty().contains("managed reference casts"), castError.message)
     }
 
     private fun lower(pkg: ChirPackage, module: ChirModule) =

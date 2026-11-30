@@ -86,6 +86,7 @@ struct PlanTypeRecord {
     uint32_t bitWidth;
     std::string name;
     int32_t arrayLength;
+    uint32_t addressSpace;
     std::vector<uint32_t> elements;
 };
 
@@ -153,7 +154,7 @@ struct PlanRecord {
 
 PlanRecord readPlan(PlanReader& reader) {
     if (reader.readU32() != 0x434A4C50U) throw std::runtime_error("invalid LLVM module plan magic");
-    if (reader.readU32() != 21U) throw std::runtime_error("unsupported LLVM module plan version");
+    if (reader.readU32() != 22U) throw std::runtime_error("unsupported LLVM module plan version");
 
     PlanRecord plan;
     plan.name = reader.readString();
@@ -168,6 +169,7 @@ PlanRecord readPlan(PlanReader& reader) {
         type.bitWidth = reader.readU32();
         type.name = reader.readString();
         type.arrayLength = reader.readI32();
+        type.addressSpace = reader.readU32();
         const auto count = reader.readCount("type elements");
         for (uint32_t i = 0; i < count; ++i) type.elements.push_back(reader.readU32());
         plan.types.push_back(std::move(type));
@@ -285,6 +287,9 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
             throw std::runtime_error("unexpected scalar type metadata");
         }
         if (record.kind != 1 && record.bitWidth != 0) throw std::runtime_error("unexpected type width");
+        if (record.addressSpace > 0xffffffU || (record.kind != 4 && record.addressSpace != 0)) {
+            throw std::runtime_error("invalid pointer address space");
+        }
         switch (record.kind) {
             case 0: type = llvm::Type::getVoidTy(context); break;
             case 1:
@@ -293,7 +298,7 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                 break;
             case 2: type = llvm::Type::getFloatTy(context); break;
             case 3: type = llvm::Type::getDoubleTy(context); break;
-            case 4: type = llvm::PointerType::get(context, 0); break;
+            case 4: type = llvm::PointerType::get(context, record.addressSpace); break;
             case 5: {
                 if (!record.name.empty() || record.arrayLength < 0 || record.elements.size() != 1) throw std::runtime_error("invalid array type");
                 auto* element = resolveType(record.elements[0], types);
@@ -737,8 +742,9 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                             auto* element = elementAt(0);
                             auto* countValue = valueAt(1);
                             auto alignment = alignmentAt(2);
-                            if (!type->isPointerTy() || !countValue->getType()->isIntegerTy()) throw std::runtime_error("invalid alloca types");
-                            auto* allocation = builder.CreateAlloca(element, countValue, name);
+                            if (!type->isPointerTy() || type->getPointerAddressSpace() != 0 ||
+                                !countValue->getType()->isIntegerTy()) throw std::runtime_error("invalid alloca types");
+                            auto* allocation = builder.CreateAlloca(element, 0, countValue, name);
                             if (alignment) allocation->setAlignment(*alignment);
                             result = allocation;
                         } else if (instruction.opcode == 61) {
@@ -758,7 +764,10 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                             auto* pointer = valueAt(1);
                             auto* index = valueAt(2);
                             if (!type->isPointerTy() || !pointer->getType()->isPointerTy() ||
-                                !index->getType()->isIntegerTy()) throw std::runtime_error("invalid GEP types");
+                                !index->getType()->isIntegerTy() ||
+                                type->getPointerAddressSpace() != pointer->getType()->getPointerAddressSpace()) {
+                                throw std::runtime_error("invalid GEP types or address space");
+                            }
                             std::vector<llvm::Value*> indices{index};
                             auto* current = element;
                             for (size_t i = 3; i < operands.size(); ++i) {
@@ -827,7 +836,7 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                             throw std::runtime_error("invalid indirect call signature");
                         }
                         auto* callee = resolveValue(static_cast<uint32_t>(operands[0].value), values);
-                        if (!callee->getType()->isPointerTy()) throw std::runtime_error("indirect call requires pointer");
+                        if (!callee->getType()->isPointerTy() || callee->getType()->getPointerAddressSpace() != 0) throw std::runtime_error("indirect call requires native function pointer");
                         auto* returnType = resolveType(static_cast<uint32_t>(operands[1].value), types);
                         if (!llvm::FunctionType::isValidReturnType(returnType)) throw std::runtime_error("invalid indirect call return type");
                         std::vector<llvm::Type*> parameterTypes;

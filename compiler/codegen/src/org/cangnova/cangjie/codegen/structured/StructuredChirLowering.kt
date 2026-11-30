@@ -357,6 +357,7 @@ internal class StructuredChirLowering(
         if (attrs.containsKey("align") && alignment <= 0) unsupported(id, "global alignment")
         val type = types.resolve(variable.type, id)
         if (types.kind(type) == PlanTypeKind.VOID) unsupported(id, "void global")
+        if (types.containsManagedReference(type)) unsupported(id, "managed global storage requires GC root metadata")
         if (declarationOnly) {
             // Every split module uses the same symbol; only the package partition defines it.
             if (linkage != PlanGlobalLinkage.EXTERNAL) unsupported(id, "split module requires externally linked package storage")
@@ -483,9 +484,10 @@ internal class StructuredChirLowering(
 
                 is ChirClassType -> {
                     classLayouts.resolve(primitive, id)
-                    // Opaque reference transport only. Allocation, field addresses
-                    // and GC barriers require a runtime-specific object ABI.
-                    return pointer()
+                    // CJNative distinguishes managed references from native
+                    // pointers. This only transports an existing reference;
+                    // allocation, roots and barriers still require runtime support.
+                    return pointer(addressSpace = 1)
                 }
 
                 is ChirEnumType -> {
@@ -579,7 +581,16 @@ internal class StructuredChirLowering(
                 }.id
         }
 
-        fun pointer(): PlanTypeId = types.getOrPut(PlanTypeKind.POINTER to 0) { PlanType(PlanTypeId(types.size), PlanTypeKind.POINTER) }.id
+        fun pointer(addressSpace: Int = 0): PlanTypeId =
+            types.getOrPut(PlanTypeKind.POINTER to addressSpace) {
+                PlanType(PlanTypeId(types.size), PlanTypeKind.POINTER, addressSpace = addressSpace)
+            }.id
+
+        fun containsManagedReference(id: PlanTypeId): Boolean {
+            val type = record(id)
+            return (type.kind == PlanTypeKind.POINTER && type.addressSpace == 1) ||
+                type.elements.any(::containsManagedReference)
+        }
 
         fun entries(): List<PlanType> = types.values.toList()
 
@@ -943,6 +954,9 @@ internal class StructuredChirLowering(
             if (function.attributes.isNotEmpty()) unsupported(function.semanticId, "function attributes")
             val returnType = types.resolve(function.returnType, function.semanticId)
             val receiverParameter = receiverOwner?.let {
+                if (types.containsManagedReference(types.structLayout(it, function.semanticId))) {
+                    unsupported(function.semanticId, "struct constructor storage containing managed references requires GC support")
+                }
                 if (types.kind(returnType) != PlanTypeKind.VOID) unsupported(function.semanticId, "constructor must return Unit")
                 PlanParameter("receiver", types.pointer(), PlanValueId(nextValue++)).also { parameter ->
                     receiver = parameter.value
@@ -973,6 +987,9 @@ internal class StructuredChirLowering(
                             unsupported(expression.semanticId, "allocation type does not match struct owner")
                         }
                         val layout = types.structLayout(owner, expression.semanticId)
+                        if (types.containsManagedReference(layout)) {
+                            unsupported(expression.semanticId, "struct allocation containing managed references requires GC support")
+                        }
                         if (allocations.put(expression.semanticId, Allocation(PlanValueId(nextValue++), owner, layout)) != null) {
                             unsupported(expression.semanticId, "duplicate construction handle")
                         }
@@ -1357,6 +1374,7 @@ internal class StructuredChirLowering(
                     }
                 val type = types.resolve(pointee, id)
                 if (types.kind(type) == PlanTypeKind.VOID) unsupported(id, "void memory element")
+                if (types.containsManagedReference(type)) unsupported(id, "managed reference memory requires GC root or barrier support")
                 return type
             }
 
@@ -1566,6 +1584,9 @@ internal class StructuredChirLowering(
             if (expression.operands.size != expected || types.kind(type) == PlanTypeKind.VOID) {
                 unsupported(expression.semanticId, "invalid integer operation operands")
             }
+            if (opcode in setOf(PlanOpcode.PTRTOINT, PlanOpcode.INTTOPTR, PlanOpcode.BITCAST) &&
+                (types.containsManagedReference(type) || expression.operands.any { types.containsManagedReference(types.resolve(it.type, it.semanticId)) })
+            ) unsupported(expression.semanticId, "managed reference casts require runtime semantics")
             val operands = expression.operands.map(::operand)
             instructions += PlanInstruction(result, type, opcode, operands)
         }

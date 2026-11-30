@@ -69,6 +69,48 @@ class LlvmModulePlanCodecTest {
         }
     }
 
+    @Test
+    fun `pointer address spaces round trip and cannot be confused by bitcast or GEP`() {
+        val raw = PlanType(PlanTypeId(1), PlanTypeKind.POINTER)
+        val managed = PlanType(PlanTypeId(2), PlanTypeKind.POINTER, addressSpace = 1)
+        val int = plan.types.single()
+        val index = PlanInstruction(PlanValueId(1), int.id, PlanOpcode.INTEGER_CONSTANT, listOf(PlanOperand.SignedInteger(0)))
+        val gep = PlanInstruction(
+            PlanValueId(2), managed.id, PlanOpcode.GEP,
+            listOf(PlanOperand.Type(int.id), PlanOperand.Value(PlanValueId(0)), PlanOperand.Value(index.result!!)),
+        )
+        val ret = PlanInstruction(null, null, PlanOpcode.RETURN, listOf(PlanOperand.Value(gep.result!!)))
+        val fn = PlanFunction("field", managed.id, listOf(PlanParameter("object", managed.id, PlanValueId(0))),
+            listOf(PlanBlock(PlanBlockId(0), "entry", listOf(index, gep, ret))))
+        val valid = plan.copy(types = listOf(int, raw, managed), functions = listOf(fn))
+        assertEquals(valid, LlvmModulePlanCodec.decode(LlvmModulePlanCodec.encode(valid)))
+        fun withInstruction(instruction: PlanInstruction): LlvmModulePlan =
+            valid.copy(functions = listOf(fn.copy(returnType = raw.id,
+                blocks = listOf(fn.blocks.single().copy(instructions = listOf(index, instruction, ret))))))
+        assertThrows(IllegalArgumentException::class.java) { withInstruction(gep.copy(resultType = raw.id)).validate() }
+        assertThrows(IllegalArgumentException::class.java) {
+            withInstruction(gep.copy(resultType = raw.id, opcode = PlanOpcode.BITCAST,
+                operands = listOf(PlanOperand.Value(PlanValueId(0))))).validate()
+        }
+        val alloca = gep.copy(opcode = PlanOpcode.ALLOCA, operands =
+            listOf(PlanOperand.Type(int.id), PlanOperand.Value(index.result!!), PlanOperand.SignedInteger(0)))
+        assertThrows(IllegalArgumentException::class.java) {
+            valid.copy(functions = listOf(fn.copy(blocks = listOf(fn.blocks.single().copy(instructions = listOf(index, alloca, ret)))))).validate()
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            valid.copy(types = listOf(int.copy(addressSpace = 1), raw, managed)).validate()
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            valid.copy(types = listOf(int, raw, managed.copy(addressSpace = -1))).validate()
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            valid.copy(types = listOf(int, raw, managed.copy(addressSpace = 0x1000000))).validate()
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            valid.copy(globals = listOf(PlanGlobal("bad_function", managed.id, false, null, initializerFunctionIndex = 0))).validate()
+        }
+    }
+
     private fun createPlan(): LlvmModulePlan {
         val integerType = PlanType(PlanTypeId(0), PlanTypeKind.INTEGER, 32)
 
