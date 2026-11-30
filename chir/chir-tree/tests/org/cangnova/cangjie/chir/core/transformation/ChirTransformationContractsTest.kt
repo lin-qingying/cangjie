@@ -12,6 +12,8 @@ import org.cangnova.cangjie.chir.core.expression.ChirGlobalInitializeExpression
 import org.cangnova.cangjie.chir.core.expression.ChirInstanceInitializeExpression
 import org.cangnova.cangjie.chir.core.expression.ChirThisConstructorCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirSuperConstructorCallExpression
+import org.cangnova.cangjie.chir.core.expression.ChirObjectAllocateExpression
+import org.cangnova.cangjie.chir.core.expression.ChirObjectConstructExpression
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.model.ChirPackage
@@ -120,6 +122,8 @@ class ChirTransformationContractsTest {
             override fun handleInstanceInitialize(expression: ChirInstanceInitializeExpression): String = "instance-init"
             override fun handleThisConstructorCall(expression: ChirThisConstructorCallExpression): String = "constructor-this"
             override fun handleSuperConstructorCall(expression: ChirSuperConstructorCallExpression): String = "constructor-super"
+            override fun handleObjectAllocate(expression: ChirObjectAllocateExpression): String = "object-allocate"
+            override fun handleObjectConstruct(expression: ChirObjectConstructExpression): String = "object-construct"
             override fun handleCall(expression: ChirCallExpression): String = "call"
             override fun handleOthers(expression: org.cangnova.cangjie.chir.core.expression.ChirOtherExpression): String = "others"
         }

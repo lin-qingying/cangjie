@@ -13,6 +13,7 @@ import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirGlobalInitializeExpression
 import org.cangnova.cangjie.chir.core.expression.ChirInstanceInitializeExpression
 import org.cangnova.cangjie.chir.core.expression.ChirConstructorDelegationExpression
+import org.cangnova.cangjie.chir.core.expression.ChirObjectConstructExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
 import org.cangnova.cangjie.chir.core.expression.ChirUnaryExpression
@@ -98,6 +99,7 @@ object ChirConstantValidator {
                                     is ChirGlobalInitializeExpression -> listOf(expression.value)
                                     is ChirInstanceInitializeExpression -> listOf(expression.value)
                                     is ChirConstructorDelegationExpression -> expression.arguments
+                                    is ChirObjectConstructExpression -> expression.arguments
                                     is ChirUnaryExpression -> listOf(expression.operand)
                                     is ChirBinaryExpression -> listOf(expression.left, expression.right)
                                     is ChirMemoryExpression -> listOfNotNull(expression.address, expression.value)

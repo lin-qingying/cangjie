@@ -355,6 +355,19 @@ object ChirPackageCodec {
                     builder, base, builder.createString(operation.target.value),
                 )
             }
+            is ChirObjectAllocateExpression -> {
+                val base = encodeBaseExpression(builder, e, ctx, CHIRExprKind.MODEL_OBJECT_ALLOCATE, uintArrayOf(), 0u)
+                ExpressionElem.ModelObjectAllocate to ModelObjectAllocate.createModelObjectAllocate(
+                    builder, base, builder.createString(operation.allocatedTypeId.value), ctx.typeIdOf(operation.instanceType),
+                )
+            }
+            is ChirObjectConstructExpression -> {
+                val ops = operation.arguments.map { ctx.valueIdOf(it.semanticId.value) }.toUIntArray()
+                val base = encodeBaseExpression(builder, e, ctx, CHIRExprKind.MODEL_OBJECT_CONSTRUCT, ops, ctx.typeIdOf(operation.resultType))
+                ExpressionElem.ModelObjectConstruct to ModelObjectConstruct.createModelObjectConstruct(
+                    builder, base, builder.createString(operation.allocation.value), builder.createString(operation.constructor.value),
+                )
+            }
             is ChirSuperConstructorCallExpression -> {
                 val ops = operation.arguments.map { ctx.valueIdOf(it.semanticId.value) }.toUIntArray()
                 val base = encodeBaseExpression(builder, e, ctx, CHIRExprKind.MODEL_SUPER_CONSTRUCTOR_CALL, ops, 0u)
@@ -745,6 +758,35 @@ object ChirPackageCodec {
                         throw ChirSerializationException("invalid global initializer record")
                     }
                     out[base.expressionId] = ChirGlobalInitializeExpression(exprSid(base.expressionId), ChirSemanticId(target), operands(base).single())
+                }
+                ExpressionElem.ModelObjectAllocate -> {
+                    val record = root.exprs(ModelObjectAllocate(), i) as? ModelObjectAllocate
+                        ?: throw ChirSerializationException("missing object allocation record")
+                    val base = record.base ?: throw ChirSerializationException("missing object allocation base")
+                    val target = record.allocatedType?.takeIf { it.isNotBlank() }
+                        ?: throw ChirSerializationException("missing allocated type identity")
+                    if (base.kind != CHIRExprKind.MODEL_OBJECT_ALLOCATE || base.resultTy != 0u ||
+                        base.operandsLength != 0 || record.instanceType == 0u
+                    ) throw ChirSerializationException("invalid object allocation record")
+                    out[base.expressionId] = ChirObjectAllocateExpression(
+                        exprSid(base.expressionId), ChirSemanticId(target), typeOf(record.instanceType),
+                    )
+                }
+                ExpressionElem.ModelObjectConstruct -> {
+                    val record = root.exprs(ModelObjectConstruct(), i) as? ModelObjectConstruct
+                        ?: throw ChirSerializationException("missing object construction record")
+                    val base = record.base ?: throw ChirSerializationException("missing object construction base")
+                    val allocation = record.allocation?.takeIf { it.isNotBlank() }
+                        ?: throw ChirSerializationException("missing allocation identity")
+                    val constructor = record.constructor?.takeIf { it.isNotBlank() }
+                        ?: throw ChirSerializationException("missing constructor identity")
+                    if (base.kind != CHIRExprKind.MODEL_OBJECT_CONSTRUCT || base.resultTy == 0u) {
+                        throw ChirSerializationException("invalid object construction record")
+                    }
+                    out[base.expressionId] = ChirObjectConstructExpression(
+                        exprSid(base.expressionId), ChirSemanticId(allocation), ChirSemanticId(constructor),
+                        operands(base), typeOf(base.resultTy),
+                    )
                 }
                 ExpressionElem.ModelSuperConstructorCall -> {
                     val record = root.exprs(ModelSuperConstructorCall(), i) as? ModelSuperConstructorCall
@@ -1164,6 +1206,7 @@ object ChirPackageCodec {
                 is ChirGlobalInitializeExpression -> listOf(node.value)
                 is ChirInstanceInitializeExpression -> listOf(node.value)
                 is ChirConstructorDelegationExpression -> node.arguments
+                is ChirObjectConstructExpression -> node.arguments
                 is ChirMemoryExpression -> listOfNotNull(node.address, node.value)
                 is ChirCallExpression -> listOf(node.callee) + node.arguments
                 is ChirOtherExpression -> node.operands
@@ -1189,6 +1232,7 @@ object ChirPackageCodec {
                 typeIdOf(it.type)
             }
             if (node is ChirExpression) node.resultType?.let(::typeIdOf)
+            if (node is ChirObjectAllocateExpression) typeIdOf(node.instanceType)
         }
     }
 
@@ -1299,6 +1343,8 @@ object ChirPackageCodec {
         is ChirInstanceInitializeExpression -> "instance.initialize"
         is ChirThisConstructorCallExpression -> "constructor.this"
         is ChirSuperConstructorCallExpression -> "constructor.super"
+        is ChirObjectAllocateExpression -> "object.allocate"
+        is ChirObjectConstructExpression -> "object.construct"
         is ChirMemoryExpression -> node.operation
         is ChirOtherExpression -> node.operation
         else -> null

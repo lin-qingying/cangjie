@@ -65,5 +65,7 @@ class ExpressionElem private constructor() {
         const val ModelInstanceInitialize: UByte = 57u
         const val ModelThisConstructorCall: UByte = 58u
         const val ModelSuperConstructorCall: UByte = 59u
+        const val ModelObjectAllocate: UByte = 60u
+        const val ModelObjectConstruct: UByte = 61u
     }
 }

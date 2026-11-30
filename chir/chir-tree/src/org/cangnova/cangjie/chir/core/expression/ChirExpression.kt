@@ -192,6 +192,34 @@ data class ChirSuperConstructorCallExpression(
 ) : ChirConstructorDelegationExpression
 
 /**
+ * Reserve storage for one instance. Its semantic identity is a construction
+ * handle, not an ordinary SSA value. Placement and allocation strategy are
+ * backend decisions (including value-type storage and allocation elision).
+ */
+data class ChirObjectAllocateExpression(
+    override val semanticId: ChirSemanticId,
+    val allocatedTypeId: ChirSemanticId,
+    val instanceType: ChirTypeRef,
+) : ChirExpression {
+    override val domain: ChirExpressionDomain = ChirExpressionDomain.MEMORY
+    override val resultType: ChirTypeRef? = null
+}
+
+/**
+ * Consume a construction handle exactly once and produce an initialized value
+ * on normal completion. No reference to the raw storage can escape as a value.
+ */
+data class ChirObjectConstructExpression(
+    override val semanticId: ChirSemanticId,
+    val allocation: ChirSemanticId,
+    val constructor: ChirSemanticId,
+    val arguments: List<ChirValue>,
+    override val resultType: ChirTypeRef,
+) : ChirExpression {
+    override val domain: ChirExpressionDomain = ChirExpressionDomain.CALL
+}
+
+/**
  * 调用表达式。
  */
 data class ChirCallExpression(

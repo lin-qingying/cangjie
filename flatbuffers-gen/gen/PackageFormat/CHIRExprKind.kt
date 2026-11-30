@@ -85,5 +85,7 @@ class CHIRExprKind private constructor() {
         const val MODEL_INSTANCE_INITIALIZE: UByte = 77u
         const val MODEL_THIS_CONSTRUCTOR_CALL: UByte = 78u
         const val MODEL_SUPER_CONSTRUCTOR_CALL: UByte = 79u
+        const val MODEL_OBJECT_ALLOCATE: UByte = 80u
+        const val MODEL_OBJECT_CONSTRUCT: UByte = 81u
     }
 }
