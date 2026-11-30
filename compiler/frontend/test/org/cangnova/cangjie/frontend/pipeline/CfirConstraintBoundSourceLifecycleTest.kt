@@ -453,6 +453,8 @@ class CfirConstraintBoundSourceLifecycleTest {
             diagnosticsCollector = diagnostics
             moduleName = "constraint_bound_source"
             useLightTree = lightTree
+            MacroSdkSelector.select(macroSdkHome).requireSelected()
+            addHostSdkStdlibRoot()
             addCangJieSourceRoot(path.toString())
         }
         val artifact = CfirFrontendPipelinePhase.executePhase(ConfigurationPipelineArtifact(configuration, disposable))

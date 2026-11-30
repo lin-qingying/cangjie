@@ -111,6 +111,8 @@ class CfirNativeInitializationDiagnosticsSourceLifecycleTest {
                 moduleName = "initialization_boundary"
                 useLightTree = lightTree
                 assertTrue(configureLanguageVersionSettings("1.1.3"))
+                MacroSdkSelector.select(macroSdkHome).requireSelected()
+                addHostSdkStdlibRoot()
                 fixture.inputs.forEach { addCangJieSourceRoot(paths.getValue(it.name).toString()) }
             }
             val artifact = CfirFrontendPipelinePhase.executePhase(ConfigurationPipelineArtifact(configuration, disposable))
