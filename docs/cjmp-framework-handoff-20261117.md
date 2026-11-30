@@ -1,5 +1,15 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## LSP、宏加载和枚举引用接续
+
+干净输入 `ffa8e0cb89f87051fb2e1f81ba5bdee364f57ea8` 的正式 UTF-8 Linux Gradle 复跑用时 8m12s。LSP 18/22、Analysis API 7/9。原参数名 golden、中文路径、位置实参期望类型、限定枚举构造实参键均通过。其余 6 项在同 SDK 的 main 同用例通过，分别为真实 SDK 宏、两个语义 token、语义 token 范围请求超时，以及本地和外库两个枚举 pattern 引用视图。原窗口和独立进程日志归档 `validation/ffa8e0cb8-lsp-followup-evidence.tar.gz`，SHA-256 `cd0d01e27e89dac33a0aa5fb35ef2bd67e0f9512d8864928b6c1a192da9880fc`。
+
+`9c16665c2` 和 `7e9fc1718` 恢复注解及实参到源码 PSI 的身份，并由合法宏转义语法提供完整高亮范围。原注解及宏 token 用例在独立候选复跑 1/1。`12a756342` 从已完成调用的真实变量或属性符号发布函数值调用，原共享 token 用例独立复跑 1/1。`8c144f34a` 让枚举 pattern 名字映射到现有构造器引用，保留无关 PSI 重复检查。两个 pattern 用例的正式结果待收。
+
+SDK 1.1.0 的独立原生消费端运行返回 42。LSP 宏服务的动态链接器跟踪表明，向宿主搜索路径加入跨目标目录会加载 OHOS 的 `libcangjie-std-ast.so`，继而把 Linux 的 `libc.so` 链接脚本当作动态库打开。`b82a3a1ec` 和 `f6a425eed` 按宿主平台选择 SDK 运行库目录，并保留调用环境已给的搜索路径。原真实宏快照用例和宿主环境用例的独立候选复跑 4/4。SDK 宏子进程在成功产出后出现的 `double free or corruption` 退出日志仍保留。证据 `validation/macro-host-library-candidate-evidence.tar.gz`，SHA-256 `6c1050980b28f74920e1250f11ea9f7e78645f55d3283cf9db9351b040070b54`。
+
+候选 `8c144f34a2c229022e8b92c587ac5fe341d6579e` 的 PSI、Analysis API、宏进程和 LSP Gradle 联合定向在 `validation/focused-8c144f34a/`。生产代码 `f6a425eedba3d795b3242ed0ed89dd5fb42e7ffb` 的 [GitHub SDK 1.1.0 定向及全量窗口](https://github.com/lin-qingying/cangjie/actions/runs/46441480140) 已启动。保留原 70 项/P0–P10、R41 Core 和 SOURCE 实施入口。
+
 ## PSI 与 LSP 正式复验
 
 Linux Gradle 在 `e6c1f043c269c45a6bcf62406e130226afbd1d7d` 正常结束，耗时 41m11s。PSI 定向 18/18 通过。LSP 全模块 249 项，225 通过、21 失败、3 跳过，先前中断窗口的解析自旋没有再出现。环境为 Ubuntu 22.04.5、Temurin 21.0.13+9、Gradle 9.4.0、LLVM 14、仓颉 SDK 1.1.0 cjnative。
