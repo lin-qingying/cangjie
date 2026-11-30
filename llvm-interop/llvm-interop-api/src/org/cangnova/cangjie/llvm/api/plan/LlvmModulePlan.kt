@@ -116,6 +116,12 @@ enum class PlanOpcode {
     GEP,
     INBOUNDS_GEP,
     CALL,
+
+    /** Produces an opaque pointer to a function in the module table. */
+    FUNCTION_ADDRESS,
+
+    /** Operands: callee SSA value, return type, then (parameter type, argument value) pairs. */
+    INDIRECT_CALL,
     ;
 
     val isIntegerComparison: Boolean

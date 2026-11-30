@@ -1155,6 +1155,192 @@ class StructuredChirLoweringTest {
         return ChirPackage(ChirSemanticId("pkg:calls"), "calls", listOf(module), ChirPackageMembers(importedFunctions = listOf(sink)))
     }
 
+    @Test
+    fun `function address and indirect invocation execute through opaque pointers`() {
+        val plan = lower(createIndirectPackage()).copy(targetTriple = "", dataLayout = "")
+        val encoded = LlvmModulePlanCodec.encode(plan)
+        assertEquals(plan, LlvmModulePlanCodec.decode(encoded))
+        val instructions = plan.functions.flatMap { it.blocks }.flatMap { it.instructions }
+        assertTrue(instructions.any { it.opcode == PlanOpcode.FUNCTION_ADDRESS })
+        assertEquals(2, instructions.count { it.opcode == PlanOpcode.INDIRECT_CALL })
+        assumeTrue(System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true")
+        val library = System.getenv("CANGJIE_LLVM_JNI_LIBRARY_PATH")
+        if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
+        val artifacts = StructuredLlvmNative.buildModuleFromPlan(encoded)
+        val ir = artifacts[0].toString(Charsets.UTF_8)
+        assertTrue(ir.contains("call i32 %callback(i32"), ir)
+        assertTrue(ir.contains("call void %notify(i32"), ir)
+        assertTrue(ir.contains("ptr @increment") && ir.contains("ptr @sink"), ir)
+        val llvmDir = System.getenv("LLVM_DIR").orEmpty()
+        assumeTrue(llvmDir.isNotBlank())
+        val directory = Files.createTempDirectory("cangjie-structured-indirect-")
+        try {
+            val input = directory.resolve("input.bc")
+            val harness = directory.resolve("harness.ll")
+            val linked = directory.resolve("linked.bc")
+            val optimized = directory.resolve("optimized.bc")
+            Files.write(input, artifacts[1])
+            Files.writeString(
+                harness,
+                """
+                @seen = global i32 -1
+                define void @sink(i32 %v) {
+                  store i32 %v, ptr @seen
+                  ret void
+                }
+                declare i32 @entry_function()
+                define i32 @main() {
+                  %actual = call i32 @entry_function()
+                  %seen_value = load i32, ptr @seen
+                  %a = icmp eq i32 %actual, 42
+                  %b = icmp eq i32 %seen_value, 42
+                  %ok = and i1 %a, %b
+                  %status = select i1 %ok, i32 0, i32 1
+                  ret i32 %status
+                }
+                """.trimIndent(),
+            )
+            runLlvmTool(llvmDir, directory, "llvm-link", input.toString(), harness.toString(), "-o", linked.toString())
+            runLlvmTool(llvmDir, directory, "opt", "-passes=default<O2>", linked.toString(), "-o", optimized.toString())
+            runLlvmTool(llvmDir, directory, "lli", linked.toString())
+            runLlvmTool(llvmDir, directory, "lli", optimized.toString())
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `rejects incompatible indirect signatures and malformed plan operands`() {
+        assertThrows(CodegenLoweringException::class.java) { lower(createIndirectPackage(wrongSignature = true)) }
+        val plan = lower(createIndirectPackage())
+        val functions =
+            plan.functions.map { function ->
+                function.copy(
+                    blocks =
+                        function.blocks.map { block ->
+                            block.copy(
+                                instructions =
+                                    block.instructions.map { instruction ->
+                                        if (instruction.opcode == PlanOpcode.INDIRECT_CALL) {
+                                            instruction.copy(operands = instruction.operands.dropLast(1))
+                                        } else {
+                                            instruction
+                                        }
+                                    },
+                            )
+                        },
+                )
+            }
+        assertThrows(IllegalArgumentException::class.java) { plan.copy(functions = functions).validate() }
+    }
+
+    private fun createIndirectPackage(wrongSignature: Boolean = false): ChirPackage {
+        val int = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
+        val void = ChirResolvedTypeRef(ChirPrimitiveType.VOID)
+        val callbackType = ChirResolvedTypeRef(ChirFunctionType(listOf(int), int))
+        val notifyType = ChirResolvedTypeRef(ChirFunctionType(listOf(int), void))
+        val invokeType = ChirResolvedTypeRef(ChirFunctionType(listOf(callbackType, notifyType), int))
+        val incrementId = ChirSemanticId("fn:increment")
+        val sinkId = ChirSemanticId("fn:sink")
+        val invokeId = ChirSemanticId("fn:invoke")
+        val incrementParam = DefaultChirVariableDeclaration(ChirSemanticId("param:x"), "x", int, false)
+        val incrementValue = ChirParameterValue(incrementParam.semanticId, int, "x", incrementId)
+        val add =
+            ChirBinaryExpression(
+                ChirSemanticId("expr:add"),
+                "+",
+                incrementValue,
+                ChirConstantValue(ChirSemanticId("const:one"), int, "1"),
+                int,
+            )
+        val incrementBlock =
+            ChirBlock(
+                ChirSemanticId("block:increment"),
+                "entry",
+                listOf(add),
+                ChirReturnTerminator(ChirSemanticId("term:increment"), ChirLocalValue(add.semanticId, int, "result")),
+            )
+        val increment =
+            DefaultChirFunctionDeclaration(
+                incrementId,
+                "increment",
+                int,
+                listOf(incrementParam),
+                listOf(incrementBlock),
+                incrementBlock.semanticId,
+            )
+        val sink =
+            DefaultChirFunctionDeclaration(
+                sinkId,
+                "sink",
+                void,
+                listOf(incrementParam),
+                emptyList(),
+                ChirSemanticId("block:external"),
+            )
+        val callback = DefaultChirVariableDeclaration(ChirSemanticId("param:callback"), "callback", callbackType, false)
+        val notify = DefaultChirVariableDeclaration(ChirSemanticId("param:notify"), "notify", notifyType, false)
+        val call =
+            ChirCallExpression(
+                ChirSemanticId("expr:indirect"),
+                ChirParameterValue(callback.semanticId, if (wrongSignature) notifyType else callbackType, "callback", invokeId),
+                listOf(ChirConstantValue(ChirSemanticId("const:41"), int, "41")),
+                if (wrongSignature) void else int,
+            )
+        val result = ChirLocalValue(call.semanticId, int, "result")
+        val notification =
+            ChirCallExpression(
+                ChirSemanticId("expr:notify"),
+                ChirParameterValue(notify.semanticId, notifyType, "notify", invokeId),
+                listOf(result),
+                void,
+            )
+        val invokeBlock =
+            ChirBlock(
+                ChirSemanticId("block:invoke"),
+                "entry",
+                listOf(call, notification),
+                ChirReturnTerminator(ChirSemanticId("term:invoke"), result),
+            )
+        val invoke =
+            DefaultChirFunctionDeclaration(
+                invokeId,
+                "invoke",
+                int,
+                listOf(callback, notify),
+                listOf(invokeBlock),
+                invokeBlock.semanticId,
+            )
+        val entryCall =
+            ChirCallExpression(
+                ChirSemanticId("expr:entry"),
+                ChirFunctionValue(invokeId, invokeType, "invoke"),
+                listOf(
+                    ChirFunctionValue(incrementId, callbackType, "not_the_symbol"),
+                    ChirImportedFunctionValue(sinkId, notifyType, "not_sink"),
+                ),
+                int,
+            )
+        val entry =
+            ChirBlock(
+                ChirSemanticId("block:main"),
+                "entry",
+                listOf(entryCall),
+                ChirReturnTerminator(ChirSemanticId("term:main"), ChirLocalValue(entryCall.semanticId, int, "result")),
+            )
+        val main =
+            DefaultChirFunctionDeclaration(
+                ChirSemanticId("fn:main"),
+                "entry_function",
+                int,
+                emptyList(),
+                listOf(entry),
+                entry.semanticId,
+            )
+        val module = ChirModule(ChirSemanticId("mod:indirect"), "indirect", listOf(main, invoke, increment))
+        return ChirPackage(ChirSemanticId("pkg:indirect"), "indirect", listOf(module), ChirPackageMembers(importedFunctions = listOf(sink)))
+    }
+
     private fun createOtherPackage(
         operator: String,
         source: ChirType,

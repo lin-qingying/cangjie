@@ -98,7 +98,9 @@ internal class StructuredChirLowering(
             id: ChirSemanticId,
         ): PlanTypeId {
             val primitive = (ref as? ChirResolvedTypeRef)?.type
-            if (primitive is ChirCPointerType || primitive is ChirRefType || primitive is ChirCStringType) {
+            if (primitive is ChirCPointerType || primitive is ChirRefType || primitive is ChirCStringType ||
+                primitive is ChirFunctionType
+            ) {
                 return types.getOrPut(PlanTypeKind.POINTER to 0) { PlanType(PlanTypeId(types.size), PlanTypeKind.POINTER) }.id
             }
             val floatKind =
@@ -155,6 +157,7 @@ internal class StructuredChirLowering(
     ) {
         private val instructions = mutableListOf<PlanInstruction>()
         private val values = mutableMapOf<ChirSemanticId, Pair<PlanValueId, PlanTypeId>>()
+        private val sourceTypes = mutableMapOf<ChirSemanticId, ChirTypeRef>()
         private var nextValue = 0
 
         fun lower(imported: Boolean): PlanFunction {
@@ -165,7 +168,7 @@ internal class StructuredChirLowering(
                     if (parameter.attributes.isNotEmpty()) unsupported(parameter.semanticId, "parameter attributes")
                     val type = types.resolve(parameter.type, parameter.semanticId)
                     if (types.kind(type) == PlanTypeKind.VOID) unsupported(parameter.semanticId, "void parameter")
-                    val value = define(parameter.semanticId, type)
+                    val value = define(parameter.semanticId, type, parameter.type)
                     PlanParameter(sanitizeIdentifier(parameter.name, "arg"), type, value)
                 }
             val name = sanitizeIdentifier(function.name, if (imported) "imported_fn" else "fn")
@@ -183,7 +186,7 @@ internal class StructuredChirLowering(
                     val type = expression.resultType ?: unsupported(expression.semanticId, "expression without result")
                     val loweredType = types.resolve(type, expression.semanticId)
                     if (expression is ChirCallExpression && types.kind(loweredType) == PlanTypeKind.VOID) continue
-                    define(expression.semanticId, loweredType)
+                    define(expression.semanticId, loweredType, type)
                 }
             }
             val blocks =
@@ -376,35 +379,51 @@ internal class StructuredChirLowering(
             instructions += PlanInstruction(result, type, opcode, listOf(operand(expression.operand)))
         }
 
+        private fun callableSignature(value: ChirValue): ChirFunctionType {
+            val signature =
+                (value.type as? ChirResolvedTypeRef)?.type as? ChirFunctionType
+                    ?: unsupported(value.semanticId, "missing function signature")
+            if (signature.receiverType != null || signature.throws) unsupported(value.semanticId, "receiver or throwing function")
+            return signature
+        }
+
+        private fun directSymbol(
+            value: ChirValue,
+            signature: ChirFunctionType,
+        ): FunctionSymbol {
+            val symbol = symbols[value.semanticId] ?: unsupported(value.semanticId, "unknown direct function identity")
+            val target = symbol.declaration
+            if (signature.parameterTypes != target.parameters.map { it.type } || signature.returnType != target.returnType) {
+                unsupported(value.semanticId, "function signature mismatch")
+            }
+            return symbol
+        }
+
         private fun lowerCall(expression: ChirCallExpression) {
             val callee = expression.callee
-            if (callee !is ChirFunctionValue && callee !is ChirImportedFunctionValue) {
-                unsupported(expression.semanticId, "indirect call")
-            }
             if (callee.attributes.isNotEmpty()) unsupported(expression.semanticId, "call attributes")
-            val symbol = symbols[callee.semanticId] ?: unsupported(expression.semanticId, "unknown direct function identity")
-            val target = symbol.declaration
-            val signature =
-                (callee.type as? ChirResolvedTypeRef)?.type as? ChirFunctionType
-                    ?: unsupported(expression.semanticId, "missing function signature")
-            if (signature.receiverType != null || signature.throws) unsupported(expression.semanticId, "receiver or throwing function")
-            val parameterTypes = target.parameters.map { types.resolve(it.type, it.semanticId) }
-            val returnType = types.resolve(target.returnType, target.semanticId)
-            if (signature.parameterTypes.map { types.resolve(it, expression.semanticId) } != parameterTypes ||
-                types.resolve(signature.returnType, expression.semanticId) != returnType ||
-                types.resolve(expression.resultType, expression.semanticId) != returnType ||
-                expression.arguments.map { types.resolve(it.type, it.semanticId) } != parameterTypes
-            ) {
+            val signature = callableSignature(callee)
+            if (expression.arguments.map { it.type } != signature.parameterTypes || expression.resultType != signature.returnType) {
                 unsupported(expression.semanticId, "call signature mismatch")
             }
+            val parameterTypes = signature.parameterTypes.map { types.resolve(it, expression.semanticId) }
+            val returnType = types.resolve(signature.returnType, expression.semanticId)
             val args = expression.arguments.map(::operand)
             val definition = values[expression.semanticId]
+            val direct = callee is ChirFunctionValue || callee is ChirImportedFunctionValue
+            val operands =
+                if (direct) {
+                    listOf(PlanOperand.Function(directSymbol(callee, signature).index)) + args
+                } else {
+                    listOf(operand(callee), PlanOperand.Type(returnType)) +
+                        parameterTypes.zip(args).flatMap { (type, argument) -> listOf(PlanOperand.Type(type), argument) }
+                }
             instructions +=
                 PlanInstruction(
                     definition?.first,
                     definition?.second,
-                    PlanOpcode.CALL,
-                    listOf(PlanOperand.Function(symbol.index)) + args,
+                    if (direct) PlanOpcode.CALL else PlanOpcode.INDIRECT_CALL,
+                    operands,
                 )
         }
 
@@ -584,10 +603,12 @@ internal class StructuredChirLowering(
         private fun define(
             id: ChirSemanticId,
             type: PlanTypeId,
+            sourceType: ChirTypeRef,
         ): PlanValueId {
             if (id in values) unsupported(id, "duplicate SSA definition")
             val value = PlanValueId(nextValue++)
             values[id] = value to type
+            sourceTypes[id] = sourceType
             return value
         }
 
@@ -600,6 +621,14 @@ internal class StructuredChirLowering(
             }
             val definition = values[value.semanticId] ?: unsupported(value.semanticId, "undefined SSA value")
             if (definition.second != type) unsupported(value.semanticId, "SSA type mismatch")
+            val source = sourceTypes.getValue(value.semanticId)
+            if ((
+                    (source as? ChirResolvedTypeRef)?.type is ChirFunctionType ||
+                        (value.type as? ChirResolvedTypeRef)?.type is ChirFunctionType
+                ) && source != value.type
+            ) {
+                unsupported(value.semanticId, "SSA function signature mismatch")
+            }
             return PlanOperand.Value(definition.first)
         }
 
@@ -694,6 +723,14 @@ internal class StructuredChirLowering(
                                 },
                                 if (types.kind(type) == PlanTypeKind.POINTER) emptyList() else listOf(PlanOperand.SignedInteger(literal)),
                             )
+                        result
+                    }
+
+                    is ChirFunctionValue, is ChirImportedFunctionValue -> {
+                        val symbol = directSymbol(value, callableSignature(value))
+                        val result = PlanValueId(nextValue++)
+                        instructions +=
+                            PlanInstruction(result, type, PlanOpcode.FUNCTION_ADDRESS, listOf(PlanOperand.Function(symbol.index)))
                         result
                     }
 

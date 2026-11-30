@@ -142,7 +142,9 @@ object LlvmModulePlanValidator {
 
                             PlanOpcode.RETURN_VOID, PlanOpcode.NULL_POINTER -> 0
 
-                            PlanOpcode.CALL -> instruction.operands.size
+                            PlanOpcode.CALL, PlanOpcode.INDIRECT_CALL -> instruction.operands.size
+
+                            PlanOpcode.FUNCTION_ADDRESS -> 1
 
                             PlanOpcode.PHI -> error("PHI handled separately")
                         }
@@ -158,6 +160,54 @@ object LlvmModulePlanValidator {
                         }
                     }
                     when (instruction.opcode) {
+                        PlanOpcode.FUNCTION_ADDRESS -> {
+                            val target =
+                                instruction.operands.single() as? PlanOperand.Function
+                                    ?: throw IllegalArgumentException("function address requires a function reference")
+                            require(target.index in plan.functions.indices) { "unknown function address" }
+                            val result = requireNotNull(instruction.result)
+                            val type = requireNotNull(instruction.resultType)
+                            require(types[type]?.kind == PlanTypeKind.POINTER && result.value >= 0 && result !in valueTypes) {
+                                "invalid function address result"
+                            }
+                            valueTypes[result] = type
+                            definitionBlocks[result] = block.id
+                        }
+
+                        PlanOpcode.INDIRECT_CALL -> {
+                            val operands = instruction.operands
+                            require(operands.size >= 2 && operands.size % 2 == 0) { "invalid indirect call signature" }
+                            val callee =
+                                operands[0] as? PlanOperand.Value
+                                    ?: throw IllegalArgumentException("indirect call requires an SSA pointer")
+                            require(types[valueTypes[callee.id]]?.kind == PlanTypeKind.POINTER) { "indirect call requires a pointer" }
+                            val returnType =
+                                (operands[1] as? PlanOperand.Type)?.id
+                                    ?: throw IllegalArgumentException("missing indirect call return type")
+                            require(returnType in types) { "unknown indirect call return type" }
+                            for ((parameter, argument) in operands.drop(2).chunked(2)) {
+                                val type =
+                                    (parameter as? PlanOperand.Type)?.id
+                                        ?: throw IllegalArgumentException("missing indirect call parameter type")
+                                require(
+                                    types[type]?.kind?.let { it != PlanTypeKind.VOID } == true,
+                                ) { "invalid indirect call parameter type" }
+                                require(argument is PlanOperand.Value && valueTypes[argument.id] == type) {
+                                    "indirect call argument type mismatch"
+                                }
+                            }
+                            if (types.getValue(returnType).kind == PlanTypeKind.VOID) {
+                                require(instruction.result == null && instruction.resultType == null) { "void call cannot define a result" }
+                            } else {
+                                val result = requireNotNull(instruction.result)
+                                require(result.value >= 0 && result !in valueTypes && instruction.resultType == returnType) {
+                                    "invalid indirect call result"
+                                }
+                                valueTypes[result] = returnType
+                                definitionBlocks[result] = block.id
+                            }
+                        }
+
                         PlanOpcode.CALL -> {
                             val callee =
                                 instruction.operands.firstOrNull() as? PlanOperand.Function

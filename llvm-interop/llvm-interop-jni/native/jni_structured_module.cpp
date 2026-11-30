@@ -125,7 +125,7 @@ struct PlanRecord {
 
 PlanRecord readPlan(PlanReader& reader) {
     if (reader.readU32() != 0x434A4C50U) throw std::runtime_error("invalid LLVM module plan magic");
-    if (reader.readU32() != 13U) throw std::runtime_error("unsupported LLVM module plan version");
+    if (reader.readU32() != 14U) throw std::runtime_error("unsupported LLVM module plan version");
 
     PlanRecord plan;
     plan.name = reader.readString();
@@ -601,9 +601,56 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                         }
                         break;
                     }
+                    case 66: {
+                        const auto& operands = instruction.operands;
+                        if (operands.size() != 1 || operands[0].kind != 4 || operands[0].value >= functions.size()) {
+                            throw std::runtime_error("invalid function address");
+                        }
+                        result = functions[operands[0].value];
+                        if (resolveType(static_cast<uint32_t>(instruction.resultType), types) != result->getType()) {
+                            throw std::runtime_error("invalid function address type");
+                        }
+                        break;
+                    }
+                    case 67: {
+                        const auto& operands = instruction.operands;
+                        if (operands.size() < 2 || operands.size() % 2 != 0 || operands[0].kind != 0 || operands[1].kind != 3) {
+                            throw std::runtime_error("invalid indirect call signature");
+                        }
+                        auto* callee = resolveValue(static_cast<uint32_t>(operands[0].value), values);
+                        if (!callee->getType()->isPointerTy()) throw std::runtime_error("indirect call requires pointer");
+                        auto* returnType = resolveType(static_cast<uint32_t>(operands[1].value), types);
+                        if (!llvm::FunctionType::isValidReturnType(returnType)) throw std::runtime_error("invalid indirect call return type");
+                        std::vector<llvm::Type*> parameterTypes;
+                        std::vector<llvm::Value*> args;
+                        for (size_t i = 2; i < operands.size(); i += 2) {
+                            if (operands[i].kind != 3 || operands[i+1].kind != 0) throw std::runtime_error("invalid indirect call operand");
+                            auto* type = resolveType(static_cast<uint32_t>(operands[i].value), types);
+                            auto* argument = resolveValue(static_cast<uint32_t>(operands[i+1].value), values);
+                            if (!llvm::FunctionType::isValidArgumentType(type) || argument->getType() != type) {
+                                throw std::runtime_error("invalid indirect call parameter type");
+                            }
+                            parameterTypes.push_back(type);
+                            args.push_back(argument);
+                        }
+                        auto* signature = llvm::FunctionType::get(returnType, parameterTypes, false);
+                        if (auto* target = llvm::dyn_cast<llvm::Function>(callee)) {
+                            if (target->getFunctionType() != signature) throw std::runtime_error("indirect call signature mismatch");
+                        }
+                        if (returnType->isVoidTy()) {
+                            if (instruction.result != -1 || instruction.resultType != -1) throw std::runtime_error("invalid void indirect call result");
+                            builder.CreateCall(signature, callee, args);
+                        } else {
+                            if (instruction.result < 0 || resolveType(static_cast<uint32_t>(instruction.resultType), types) != returnType) {
+                                throw std::runtime_error("invalid indirect call result type");
+                            }
+                            result = builder.CreateCall(signature, callee, args, "v" + std::to_string(instruction.result));
+                        }
+                        break;
+                    }
                     default: throw std::runtime_error("unknown LLVM plan opcode");
                 }
-                if (instruction.opcode != 4 && instruction.opcode != 5 && instruction.opcode != 22 && instruction.opcode != 23 && instruction.opcode != 62 && !(instruction.opcode == 65 && instruction.result == -1)) {
+                if (instruction.opcode != 4 && instruction.opcode != 5 && instruction.opcode != 22 && instruction.opcode != 23 && instruction.opcode != 62 && !((instruction.opcode == 65 || instruction.opcode == 67) && instruction.result == -1)) {
                     if (instruction.result < 0 || result == nullptr || !values.emplace(static_cast<uint32_t>(instruction.result), result).second) {
                         throw std::runtime_error("invalid or duplicate LLVM plan result ID");
                     }
