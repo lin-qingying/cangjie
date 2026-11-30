@@ -1,5 +1,17 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## 2026-11-30 前端定向：CJO、FullId、providers 与双解析器消费
+
+在 PR SHA `2d5127bdd326c2bdcdd32502d830f356f1514a35`（代码与 `587004dfa6b2d24f94850919ad152d139f4bdc11` 等价）运行三组前端定向：`cfir:cfir-serialization` 选定 9 个 CJO/FullId/SOURCE 类，`cfir:providers` 的 `CfirExportAnalysisInputSnapshotTest`，以及 `cfir:analysis-tests` 选定 SOURCE→CJO 正式消费和 frozen-type 类（含 PSI 与 LightTree）。总计 20 个测试类、258 项：255 通过、3 失败、0 错误/跳过；`BUILD FAILED in 10m 33s`，失败均为断言，不是构建失败。
+
+- R41 `stdCoreProducerInjectsProviderBuiltinsAsPackageRoots` 仍在原第 255 行 `metadata.imports.isEmpty()` 失败。原断言、Core 字节、正文及一致性检查未改。
+- `CfirCjmpStoredMemberInstantiationCjoTest` 与 LightTree 变体各有 15 项；两者同一项 `inheritedCounterpartMarkerCollisionAndDefaultBit` 失败。原期望只有 `GENERIC_INSTANTIATION_CAUSES_AMBIGUOUS_FUNCTIONS` 与 `REDUNDANT_MODIFIER_FOR_TARGET`，实际多出 `SPECIFIC_HAS_DIFFERENT_SUPER_TYPE`，范围 `[249,327)`。这是真实诊断差异，尚未证明它由本次合并引入；没有改 fixture、期望或生产代码。处理器后续的“必须完成 12 fixture”断言也是前一检查中断后的伴随失败，不另计一个 testcase。
+- `CfirExportAnalysisInputSnapshotTest` 64/64 通过。其它所选 CJO/FullId/序列化与 PSI/LightTree SOURCE 图、表达式、冻结类型用例未报告失败。
+
+环境为 Debian Linux、Temurin JDK 21.0.13+9、Gradle 9.4.0、仓颉 SDK 1.1.0 cjnative；测试 worker heap 临时设为 2 GiB。显式排除 CHIR `:chir:chir-tree`、`:chir:cfir2chir` 和 JVM codegen `:compiler:jvm-codegen` 的 18 个任务路径，实际后端路径任务数为 0。Gradle 共 144 项 actionable（7 executed、137 up-to-date）。命令、dry-run、实际日志、20 份新鲜 JUnit XML、逐任务审计和校验和保存在 [前端定向归档](../validation/pr17-resume/frontend-targeted-2d5127bdd/)。
+
+下一步只在前端定位两项尚未分类的失败，保留诊断/SOURCE 期望并用同 key 对照确认回归来源；不启动 Wasm/JVM/LLVM/native 后端工作。原 70 项/P0–P10、完整 SOURCE 交付及主分支回归保持 OPEN；LSP 由用户本地处理，PR #17 仍为 Draft。
+
 ## 2026-11-30 前端模块完整复验（跳过所有后端工作）
 
 在 PR 分支 `codex/cjmp-main-integration` 的 SHA `63d293ac9c1d32b91be3c274367c0976b10c2996` 上运行完整 `:compiler:frontend:test`。该 SHA 相对代码等价 SHA `587004dfa6b2d24f94850919ad152d139f4bdc11` 只有文档/验证归档变更，没有生产代码差异。运行 `BUILD SUCCESSFUL in 19m 19s`；25 个 JUnit 类共 395 项，394 通过、0 失败、0 错误、1 跳过。唯一跳过是 `MacroPackageCompilationOrchestrationTest.externalCjcOrchestratorUsesCompactCacheForLongWindowsProjectPath()` 的平台 assumption。`CjmpTwoPhaseCompilationTest` 的 93 项全部通过，该类用时约 10m02s。

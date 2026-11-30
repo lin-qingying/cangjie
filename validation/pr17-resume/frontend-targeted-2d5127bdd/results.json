@@ -1,0 +1,229 @@
+{
+  "source_sha": "2d5127bdd326c2bdcdd32502d830f356f1514a35",
+  "code_equivalent_sha": "587004dfa6b2d24f94850919ad152d139f4bdc11",
+  "branch": "codex/cjmp-main-integration",
+  "commands": [
+    ":cfir:cfir-serialization:test",
+    ":cfir:providers:test",
+    ":cfir:analysis-tests:test"
+  ],
+  "result": "BUILD FAILED in 10m 33s (test assertions only)",
+  "task_records": 369,
+  "actionable_tasks": "144 actionable tasks: 7 executed, 137 up-to-date",
+  "junit_classes": 20,
+  "tests": 258,
+  "failures": 3,
+  "errors": 0,
+  "skipped": 0,
+  "backend_test_classes_run": [],
+  "explicit_backend_task_exclusions": [
+    "CHIR :chir:chir-tree (6 paths)",
+    "CHIR :chir:cfir2chir (6 paths)",
+    "JVM :compiler:jvm-codegen (6 paths)"
+  ],
+  "executed_backend_task_records": [],
+  "build_convention_native_compile_plugin_tasks": [],
+  "failure_cases": [
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CfirInitializationDependencySerializationTest",
+      "test": "stdCoreProducerInjectsProviderBuiltinsAsPackageRoots()",
+      "message": "junit.framework.AssertionFailedError",
+      "detail": "junit.framework.AssertionFailedError\n\tat junit.framework.Assert.fail(Assert.java:55)\n\tat junit.framework.Assert.assertTrue(Assert.java:22)\n\tat junit.framework.Assert.assertTrue(Assert.java:31)\n\tat junit.framework.TestCase.assertTrue(TestCase.java:200)\n\tat org.cangnova.cangjie.cfir.serialization.cjo.CfirInitializationDependencySerializationTest.stdCoreProducerInjectsProviderBuiltinsAsPackageRoots(CfirInitializationDependencySerializationTest.kt:255)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat java.base/java.util.ArrayList.forEach(ArrayList.java:1596)\n\tat java.base/java.util.ArrayList.forEach(ArrayList.java:1596)\n"
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.analysis.tests.CfirCjmpStoredMemberInstantiationCjoLightTreeTest",
+      "test": "inheritedCounterpartMarkerCollisionAndDefaultBit()",
+      "message": "org.opentest4j.MultipleFailuresError: Multiple Failures (2 failures)\n\torg.opentest4j.AssertionFailedError: binary 的类型范围、完整声明、public token 期望必须保持原样 ==> expected: <[ExpectedDiagnostic(tag=GENERIC_INSTANTIATION_CAUSES_AMBIGUOUS_FUNCTIONS, start=366, end=379), ExpectedDiagnostic(tag=REDUNDANT_MODIFIER_FOR_TARGET, start=203, end=209)]> but was: <[ExpectedDiagnostic(tag=GENERIC_INSTANTIATION_CAUSES_AMBIGUOUS_FUNCTIONS, start=366, end=379), ExpectedDiagnostic(tag=REDUNDANT_MODIFIER_FOR_TARGET, start=203, end=209), ExpectedDiagnostic(tag=SPECIFIC_HAS_DIFFERENT_SUPER_TYPE, start=249, end=327)]>\n\torg.opentest4j.AssertionFailedError: 原 12 fixture 都必须执行 SOURCE 与真实 CJO，不跳过 NONE/private 用例 ==> expected: <1> but was: <0>",
+      "detail": "org.opentest4j.MultipleFailuresError: Multiple Failures (2 failures)\n\torg.opentest4j.AssertionFailedError: binary 的类型范围、完整声明、public token 期望必须保持原样 ==> expected: <[ExpectedDiagnostic(tag=GENERIC_INSTANTIATION_CAUSES_AMBIGUOUS_FUNCTIONS, start=366, end=379), ExpectedDiagnostic(tag=REDUNDANT_MODIFIER_FOR_TARGET, start=203, end=209)]> but was: <[ExpectedDiagnostic(tag=GENERIC_INSTANTIATION_CAUSES_AMBIGUOUS_FUNCTIONS, start=366, end=379), ExpectedDiagnostic(tag=REDUNDANT_MODIFIER_FOR_TARGET, start=203, end=209), ExpectedDiagnostic(tag=SPECIFIC_HAS_DIFFERENT_SUPER_TYPE, start=249, end=327)]>\n\torg.opentest4j.AssertionFailedError: 原 12 fixture 都必须执行 SOURCE 与真实 CJO，不跳过 NONE/private 用例 ==> expected: <1> but was: <0>\n\tat org.cangnova.cangjie.test.services.impl.JUnit5Assertions.failAll(DefaultAssertionsService.kt:150)\n\tat org.cangnova.cangjie.test.TestRunner.reportFailures(TestRunner.kt:54)\n\tat org.cangnova.cangjie.test.NonGroupingTestRunner.runTestPipeline(NonGroupingTestRunner.kt:73)\n\tat org.cangnova.cangjie.test.NonGroupingTestRunner.runTest(NonGroupingTestRunner.kt:30)\n\tat org.cangnova.cangjie.test.NonGroupingTestRunner.runTest$default(NonGroupingTestRunner.kt:27)\n\tat org.cangnova.cangjie.test.runners.AbstractCangjieCompilerTest.runTest(AbstractCangjieCompilerTest.kt:89)\n\tat org.cangnova.cangjie.cfir.analysis.tests.AbstractCfirCjmpStoredMemberInstantiationCjoTest.runCase(CfirCjmpStoredMemberInstantiationCjoTest.kt:148)\n\tat org.cangnova.cangjie.cfir.analysis.tests.AbstractCfirCjmpStoredMemberInstantiationCjoTest.inheritedCounterpartMarkerCollisionAndDefaultBit(CfirCjmpStoredMemberInstantiationCjoTest.kt:123)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat java.base/java.util.ArrayList.forEach(ArrayList.java:1596)\n\tat java.base/java.util.ArrayList.forEach(ArrayList.java:1596)\n\tSuppressed: org.opentest4j.AssertionFailedError: binary 的类型范围、完整声明、public token 期望必须保持原样 ==> expected: <[ExpectedDiagnostic(tag=GENERIC_INSTANTIATION_CAUSES_AMBIGUOUS_FUNCTIONS, start=366, end=379), ExpectedDiagnostic(tag=REDUNDANT_MODIFIER_FOR_TARGET, start=203, end=209)]> but was: <[ExpectedDiagnostic(tag=GENERIC_INSTANTIATION_CAUSES_AMBIGUOUS_FUNCTIONS, start=366, end=379), ExpectedDiagnostic(tag=REDUNDANT_MODIFIER_FOR_TARGET, start=203, end=209), ExpectedDiagnostic(tag=SPECIFIC_HAS_DIFFERENT_SUPER_TYPE, start=249, end=327)]>\n\t\tat org.cangnova.cangjie.cfir.analysis.tests.StoredMemberInstantiationCjoHandler.assertDiagnostics(CfirCjmpStoredMemberInstantiationCjoTest.kt:770)\n\t\tat org.cangnova.cangjie.cfir.analysis.tests.StoredMemberInstantiationCjoHandler.checkCommonPart(CfirCjmpStoredMemberInstantiationCjoTest.kt:335)\n\t\tat org.cangnova.cangjie.cfir.analysis.tests.StoredMemberInstantiationCjoHandler.processModule(CfirCjmpStoredMemberInstantiationCjoTest.kt:298)\n\t\tat org.cangnova.cangjie.cfir.analysis.tests.StoredMemberInstantiationCjoHandler.processModule(CfirCjmpStoredMemberInstantiationCjoTest.kt:270)\n\t\tat org.cangnova.cangjie.test.TestStep$NonGroupingStep$HandlersStep.processModule(TestStep.kt:148)\n\t\tat org.cangnova.cangjie.test.TestStep$NonGroupingStep$HandlersStep.processModule(TestStep.kt:116)\n\t\tat org.cangnova.cangjie.test.NonGroupingTestRunner.processModule(NonGroupingTestRunner.kt:162)\n\t\tat org.cangnova.cangjie.test.NonGroupingTestRunner.hackyProcessModule(NonGroupingTestRunner.kt:150)\n\t\tat org.cangnova.cangjie.test.NonGroupingTestRunner.processModule$lambda$13(NonGroupingTestRunner.kt:130)\n\t\tat org.cangnova.cangjie.test.TestRunner.runPipelineOnSingleUnit(TestRunner.kt:98)\n\t\tat org.cangnova.cangjie.test.NonGroupingTestRunner.processModule(NonGroupingTestRunner.kt:126)\n\t\tat org.cangnova.cangjie.test.NonGroupingTestRunner.runSteps(NonGroupingTestRunner.kt:91)\n\t\tat org.cangnova.cangjie.test.NonGroupingTestRunner.runTestPipeline(NonGroupingTestRunner.kt:72)\n\t\t... 8 more\n\tSuppressed: org.opentest4j.AssertionFailedError: 原 12 fixture 都必须执行 SOURCE 与真实 CJO，不跳过 NONE/private 用例 ==> expected: <1> but was: <0>\n\t\tat org.cangnova.cangjie.cfir.analysis.tests.StoredMemberInstantiationCjoHandler.processAfterAllModules(CfirCjmpStoredMemberInstantiationCjoTest.kt:308)\n\t\tat org.cangnova.cangjie.test.NonGroupingTestRunner.runSteps(NonGroupingTestRunner.kt:100)\n\t\tat org.cangnova.cangjie.test.NonGroupingTestRunner.runTestPipeline(NonGroupingTestRunner.kt:72)\n\t\t... 8 more\n"
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.analysis.tests.CfirCjmpStoredMemberInstantiationCjoTest",
+      "test": "inheritedCounterpartMarkerCollisionAndDefaultBit()",
+      "message": "org.opentest4j.MultipleFailuresError: Multiple Failures (2 failures)\n\torg.opentest4j.AssertionFailedError: binary 的类型范围、完整声明、public token 期望必须保持原样 ==> expected: <[ExpectedDiagnostic(tag=GENERIC_INSTANTIATION_CAUSES_AMBIGUOUS_FUNCTIONS, start=366, end=379), ExpectedDiagnostic(tag=REDUNDANT_MODIFIER_FOR_TARGET, start=203, end=209)]> but was: <[ExpectedDiagnostic(tag=GENERIC_INSTANTIATION_CAUSES_AMBIGUOUS_FUNCTIONS, start=366, end=379), ExpectedDiagnostic(tag=REDUNDANT_MODIFIER_FOR_TARGET, start=203, end=209), ExpectedDiagnostic(tag=SPECIFIC_HAS_DIFFERENT_SUPER_TYPE, start=249, end=327)]>\n\torg.opentest4j.AssertionFailedError: 原 12 fixture 都必须执行 SOURCE 与真实 CJO，不跳过 NONE/private 用例 ==> expected: <1> but was: <0>",
+      "detail": "org.opentest4j.MultipleFailuresError: Multiple Failures (2 failures)\n\torg.opentest4j.AssertionFailedError: binary 的类型范围、完整声明、public token 期望必须保持原样 ==> expected: <[ExpectedDiagnostic(tag=GENERIC_INSTANTIATION_CAUSES_AMBIGUOUS_FUNCTIONS, start=366, end=379), ExpectedDiagnostic(tag=REDUNDANT_MODIFIER_FOR_TARGET, start=203, end=209)]> but was: <[ExpectedDiagnostic(tag=GENERIC_INSTANTIATION_CAUSES_AMBIGUOUS_FUNCTIONS, start=366, end=379), ExpectedDiagnostic(tag=REDUNDANT_MODIFIER_FOR_TARGET, start=203, end=209), ExpectedDiagnostic(tag=SPECIFIC_HAS_DIFFERENT_SUPER_TYPE, start=249, end=327)]>\n\torg.opentest4j.AssertionFailedError: 原 12 fixture 都必须执行 SOURCE 与真实 CJO，不跳过 NONE/private 用例 ==> expected: <1> but was: <0>\n\tat org.cangnova.cangjie.test.services.impl.JUnit5Assertions.failAll(DefaultAssertionsService.kt:150)\n\tat org.cangnova.cangjie.test.TestRunner.reportFailures(TestRunner.kt:54)\n\tat org.cangnova.cangjie.test.NonGroupingTestRunner.runTestPipeline(NonGroupingTestRunner.kt:73)\n\tat org.cangnova.cangjie.test.NonGroupingTestRunner.runTest(NonGroupingTestRunner.kt:30)\n\tat org.cangnova.cangjie.test.NonGroupingTestRunner.runTest$default(NonGroupingTestRunner.kt:27)\n\tat org.cangnova.cangjie.test.runners.AbstractCangjieCompilerTest.runTest(AbstractCangjieCompilerTest.kt:89)\n\tat org.cangnova.cangjie.cfir.analysis.tests.AbstractCfirCjmpStoredMemberInstantiationCjoTest.runCase(CfirCjmpStoredMemberInstantiationCjoTest.kt:148)\n\tat org.cangnova.cangjie.cfir.analysis.tests.AbstractCfirCjmpStoredMemberInstantiationCjoTest.inheritedCounterpartMarkerCollisionAndDefaultBit(CfirCjmpStoredMemberInstantiationCjoTest.kt:123)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat java.base/java.util.ArrayList.forEach(ArrayList.java:1596)\n\tat java.base/java.util.ArrayList.forEach(ArrayList.java:1596)\n\tSuppressed: org.opentest4j.AssertionFailedError: binary 的类型范围、完整声明、public token 期望必须保持原样 ==> expected: <[ExpectedDiagnostic(tag=GENERIC_INSTANTIATION_CAUSES_AMBIGUOUS_FUNCTIONS, start=366, end=379), ExpectedDiagnostic(tag=REDUNDANT_MODIFIER_FOR_TARGET, start=203, end=209)]> but was: <[ExpectedDiagnostic(tag=GENERIC_INSTANTIATION_CAUSES_AMBIGUOUS_FUNCTIONS, start=366, end=379), ExpectedDiagnostic(tag=REDUNDANT_MODIFIER_FOR_TARGET, start=203, end=209), ExpectedDiagnostic(tag=SPECIFIC_HAS_DIFFERENT_SUPER_TYPE, start=249, end=327)]>\n\t\tat org.cangnova.cangjie.cfir.analysis.tests.StoredMemberInstantiationCjoHandler.assertDiagnostics(CfirCjmpStoredMemberInstantiationCjoTest.kt:770)\n\t\tat org.cangnova.cangjie.cfir.analysis.tests.StoredMemberInstantiationCjoHandler.checkCommonPart(CfirCjmpStoredMemberInstantiationCjoTest.kt:335)\n\t\tat org.cangnova.cangjie.cfir.analysis.tests.StoredMemberInstantiationCjoHandler.processModule(CfirCjmpStoredMemberInstantiationCjoTest.kt:298)\n\t\tat org.cangnova.cangjie.cfir.analysis.tests.StoredMemberInstantiationCjoHandler.processModule(CfirCjmpStoredMemberInstantiationCjoTest.kt:270)\n\t\tat org.cangnova.cangjie.test.TestStep$NonGroupingStep$HandlersStep.processModule(TestStep.kt:148)\n\t\tat org.cangnova.cangjie.test.TestStep$NonGroupingStep$HandlersStep.processModule(TestStep.kt:116)\n\t\tat org.cangnova.cangjie.test.NonGroupingTestRunner.processModule(NonGroupingTestRunner.kt:162)\n\t\tat org.cangnova.cangjie.test.NonGroupingTestRunner.hackyProcessModule(NonGroupingTestRunner.kt:150)\n\t\tat org.cangnova.cangjie.test.NonGroupingTestRunner.processModule$lambda$13(NonGroupingTestRunner.kt:130)\n\t\tat org.cangnova.cangjie.test.TestRunner.runPipelineOnSingleUnit(TestRunner.kt:98)\n\t\tat org.cangnova.cangjie.test.NonGroupingTestRunner.processModule(NonGroupingTestRunner.kt:126)\n\t\tat org.cangnova.cangjie.test.NonGroupingTestRunner.runSteps(NonGroupingTestRunner.kt:91)\n\t\tat org.cangnova.cangjie.test.NonGroupingTestRunner.runTestPipeline(NonGroupingTestRunner.kt:72)\n\t\t... 8 more\n\tSuppressed: org.opentest4j.AssertionFailedError: 原 12 fixture 都必须执行 SOURCE 与真实 CJO，不跳过 NONE/private 用例 ==> expected: <1> but was: <0>\n\t\tat org.cangnova.cangjie.cfir.analysis.tests.StoredMemberInstantiationCjoHandler.processAfterAllModules(CfirCjmpStoredMemberInstantiationCjoTest.kt:308)\n\t\tat org.cangnova.cangjie.test.NonGroupingTestRunner.runSteps(NonGroupingTestRunner.kt:100)\n\t\tat org.cangnova.cangjie.test.NonGroupingTestRunner.runTestPipeline(NonGroupingTestRunner.kt:72)\n\t\t... 8 more\n"
+    }
+  ],
+  "skipped_cases": [],
+  "class_results": [
+    {
+      "name": "org.cangnova.cangjie.cfir.analysis.tests.CfirCjmpStoredMemberInstantiationCjoLightTreeTest",
+      "tests": "15",
+      "failures": "1",
+      "errors": "0",
+      "skipped": "0",
+      "time": "165.57",
+      "timestamp": "2026-11-30T21:17:26.465Z"
+    },
+    {
+      "name": "org.cangnova.cangjie.cfir.analysis.tests.CfirCjmpStoredMemberInstantiationCjoTest",
+      "tests": "15",
+      "failures": "1",
+      "errors": "0",
+      "skipped": "0",
+      "time": "162.662",
+      "timestamp": "2026-11-30T21:20:12.046Z"
+    },
+    {
+      "name": "org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphLightTreeTest",
+      "tests": "4",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "33.664",
+      "timestamp": "2026-11-30T21:22:54.711Z"
+    },
+    {
+      "name": "org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphTest",
+      "tests": "4",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "32.017",
+      "timestamp": "2026-11-30T21:23:28.378Z"
+    },
+    {
+      "name": "org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportLightTreeTest",
+      "tests": "7",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "59.471",
+      "timestamp": "2026-11-30T21:24:00.397Z"
+    },
+    {
+      "name": "org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportTest",
+      "tests": "7",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "54.404",
+      "timestamp": "2026-11-30T21:24:59.872Z"
+    },
+    {
+      "name": "org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportUnexportedSignatureLightTreeTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "3.89",
+      "timestamp": "2026-11-30T21:25:54.278Z"
+    },
+    {
+      "name": "org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportUnexportedSignatureTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "5.444",
+      "timestamp": "2026-11-30T21:25:58.172Z"
+    },
+    {
+      "name": "org.cangnova.cangjie.cfir.analysis.tests.CfirSourceFrozenTypesLightTreeTest",
+      "tests": "2",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "18.195",
+      "timestamp": "2026-11-30T21:26:03.619Z"
+    },
+    {
+      "name": "org.cangnova.cangjie.cfir.analysis.tests.CfirSourceFrozenTypesTest",
+      "tests": "2",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "15.673",
+      "timestamp": "2026-11-30T21:26:21.816Z"
+    },
+    {
+      "name": "org.cangnova.cangjie.cfir.resolve.providers.CfirExportAnalysisInputSnapshotTest",
+      "tests": "64",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "1.736",
+      "timestamp": "2026-11-30T21:16:17.560Z"
+    },
+    {
+      "name": "org.cangnova.cangjie.cfir.serialization.cjo.CfirInitializationDependencySerializationTest",
+      "tests": "11",
+      "failures": "1",
+      "errors": "0",
+      "skipped": "0",
+      "time": "12.961",
+      "timestamp": "2026-11-30T21:16:17.788Z"
+    },
+    {
+      "name": "org.cangnova.cangjie.cfir.serialization.cjo.CjoBodyDeserializerIntegrationTest",
+      "tests": "12",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.993",
+      "timestamp": "2026-11-30T21:16:30.752Z"
+    },
+    {
+      "name": "org.cangnova.cangjie.cfir.serialization.cjo.CjoDefinitionSnapshotTest",
+      "tests": "11",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.233",
+      "timestamp": "2026-11-30T21:16:31.745Z"
+    },
+    {
+      "name": "org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriterTest",
+      "tests": "26",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.07",
+      "timestamp": "2026-11-30T21:16:31.979Z"
+    },
+    {
+      "name": "org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceContentSelectionTest",
+      "tests": "12",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.062",
+      "timestamp": "2026-11-30T21:16:32.050Z"
+    },
+    {
+      "name": "org.cangnova.cangjie.cfir.serialization.cjo.CjoSourcePackageGraphTest",
+      "tests": "10",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.157",
+      "timestamp": "2026-11-30T21:16:32.112Z"
+    },
+    {
+      "name": "org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceEncoderTest",
+      "tests": "17",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "1.116",
+      "timestamp": "2026-11-30T21:16:32.280Z"
+    },
+    {
+      "name": "org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdResolverTest",
+      "tests": "5",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.072",
+      "timestamp": "2026-11-30T21:16:33.397Z"
+    },
+    {
+      "name": "org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest",
+      "tests": "32",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "1.319",
+      "timestamp": "2026-11-30T21:16:33.470Z"
+    }
+  ]
+}
