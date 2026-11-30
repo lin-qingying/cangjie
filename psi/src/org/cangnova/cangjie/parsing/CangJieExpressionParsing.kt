@@ -4195,11 +4195,16 @@ open class CangJieExpressionParsing(
      */
     context(context: ParsingContext)
     private fun parseMacroCallEscapeTokens(left: IElementType, right: IElementType, diagnosticKey: String): Boolean {
+        val startOffset = builder.currentOffset
+        val escape = mark()
         consumeMacroEscapePrefix()
         if (at(left) || at(right) || at(AT)) {
+            val isContiguous = builder.currentOffset == startOffset + 1
             advance()
+            if (isContiguous) escape.done(CjNodeTypes.MACRO_TOKEN_ESCAPE) else escape.drop()
             return true
         }
+        escape.drop()
         val message = CangJieParsingBundle.message(diagnosticKey)
         errorOnCurrentToken(message)
         while (at(LBRACKET) || at(LPAR) || at(DOT)) advance()

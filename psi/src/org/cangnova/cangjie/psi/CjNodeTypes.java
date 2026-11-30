@@ -180,6 +180,7 @@ public interface CjNodeTypes {
     IElementType MACRO_INPUT = new CjNodeType("MACRO_INPUT", CjMacroInput.class);
     IElementType MACRO_ATTR = new CjNodeType("MACRO_ATTR", CjMacroAttr.class);
     IElementType QUOTE_TOKENS = new CjNodeType("QUOTE_TOKENS", CjQuoteTokens.class);
+    IElementType MACRO_TOKEN_ESCAPE = new CjNodeType("MACRO_TOKEN_ESCAPE", CjContainerNode.class);
     IElementType QUOTE_PARAMETERS = new CjNodeType("QUOTE_PARAMETERS", CjQuoteParameters.class);
 
     IElementType LONG_STRING_TEMPLATE_ENTRY = CjStubElementTypes.LONG_STRING_TEMPLATE_ENTRY;

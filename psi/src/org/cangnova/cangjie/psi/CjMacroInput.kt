@@ -208,6 +208,10 @@ class CjQuoteTokens(node: ASTNode) : CjExpressionImpl(node) {
     val tokens: List<PsiElement>
         get() = node.getChildren(null)
             .asSequence()
+            .flatMap {
+                if (it.elementType == CjNodeTypes.MACRO_TOKEN_ESCAPE) it.getChildren(null).asSequence()
+                else sequenceOf(it)
+            }
             .filter {
                 it.firstChildNode == null &&
                     it.elementType != TokenType.WHITE_SPACE &&

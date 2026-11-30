@@ -535,6 +535,9 @@ object CangJieSemanticTokenCollector {
 
             override fun visitMacroExpression(expression: CjMacroExpression) {
                 CangJieSemanticHighlightingRules.macroEscapeTokenElements(expression).forEach { escapedToken ->
+                    for (part in escapedToken.node.getChildren(null)) {
+                        destination.remove(part.textRange.key())
+                    }
                     addSemanticToken(
                         destination,
                         escapedToken,
