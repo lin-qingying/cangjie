@@ -16,6 +16,7 @@ import org.cangnova.cangjie.chir.core.type.ChirRawArrayType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.type.ChirTupleType
 import org.cangnova.cangjie.chir.core.type.ChirTypeRef
+import org.cangnova.cangjie.chir.core.type.ChirVArrayType
 import org.cangnova.cangjie.chir.core.value.ChirConstant
 import org.cangnova.cangjie.chir.core.value.ChirConstantSymbolKind
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
@@ -39,6 +40,7 @@ class ChirConstantValidatorTest {
                 typed(int, integer(Int.MIN_VALUE.toLong())),
                 typed(int, integer(Int.MAX_VALUE.toLong())),
                 typed(uint64, ChirConstant.Integer(BigInteger.ONE.shiftLeft(64).subtract(BigInteger.ONE))),
+                typed(ChirResolvedTypeRef(ChirPrimitiveType.FLOAT16), ChirConstant.Float16(0x8000u)),
                 typed(double, ChirConstant.Float64(Long.MIN_VALUE)),
                 typed(double, ChirConstant.Float64(0x7ff8000000001234L)),
             )
@@ -53,6 +55,7 @@ class ChirConstantValidatorTest {
                 typed(int, integer(Int.MIN_VALUE.toLong() - 1)),
                 typed(uint64, integer(-1)),
                 typed(uint64, ChirConstant.Integer(BigInteger.ONE.shiftLeft(64))),
+                typed(int, ChirConstant.Float16(0u)),
                 typed(int, ChirConstant.Float64(0)),
                 typed(int, ChirConstant.Bool(true)),
                 typed(int, ChirConstant.Null),
@@ -74,6 +77,23 @@ class ChirConstantValidatorTest {
         assertInvalid(pkg(wrongType), "INVALID_TYPED_CONSTANT")
         val legacyChild = typed(array, ChirConstant.Aggregate(listOf(typed(int, ChirConstant.LegacyText("1")), typed(int, integer(2)))))
         assertInvalid(pkg(legacyChild), "INVALID_TYPED_CONSTANT")
+    }
+
+    @Test
+    fun `validates fixed VArray length including zero and nested aggregates`() {
+        val row = ChirResolvedTypeRef(ChirVArrayType(int, 2))
+        val matrix = ChirResolvedTypeRef(ChirVArrayType(row, 1))
+        val values = listOf(typed(int, integer(1)), typed(int, integer(2)))
+        val rowValue = typed(row, ChirConstant.Aggregate(values))
+        val valid = typed(matrix, ChirConstant.Aggregate(listOf(rowValue)))
+        assertFalse(DefaultChirValidator().validatePackage(pkg(valid)).hasErrors)
+        val empty = typed(ChirResolvedTypeRef(ChirVArrayType(int, 0)), ChirConstant.Aggregate(emptyList()))
+        assertFalse(DefaultChirValidator().validatePackage(pkg(empty)).hasErrors)
+        assertInvalid(pkg(typed(row, ChirConstant.Aggregate(values.take(1)))), "INVALID_TYPED_CONSTANT")
+        assertInvalid(
+            pkg(typed(row, ChirConstant.Aggregate(listOf(values.first(), typed(double, ChirConstant.Float64(0)))))),
+            "INVALID_TYPED_CONSTANT",
+        )
     }
 
     @Test

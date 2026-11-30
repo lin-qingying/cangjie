@@ -56,7 +56,11 @@ internal class Cfir2ChirConstantConverter(
                 }
 
                 is CfirConstantValue.VArray -> {
-                    fail("VArray constants require a length-preserving CHIR type model", source)
+                    ChirConstant.Aggregate(
+                        value.elements.map {
+                            evaluated(it, source, depth + 1) ?: fail("Unit VArray element requires a dedicated representation", source)
+                        },
+                    )
                 }
 
                 is CfirConstantValue.ArrayValue -> {
@@ -109,7 +113,7 @@ internal class Cfir2ChirConstantConverter(
                     }
 
                     ChirPrimitiveType.FLOAT16 -> {
-                        fail("Float16 requires a dedicated typed constant payload", source)
+                        ChirConstant.Float16.fromDouble(number)
                     }
 
                     else -> {

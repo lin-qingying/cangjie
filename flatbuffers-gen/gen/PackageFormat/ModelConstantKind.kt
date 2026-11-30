@@ -17,5 +17,6 @@ class ModelConstantKind private constructor() {
         const val AGGREGATE: UByte = 9u
         const val FUNCTION_ADDRESS: UByte = 10u
         const val GLOBAL_ADDRESS: UByte = 11u
+        const val FLOAT16: UByte = 12u
     }
 }

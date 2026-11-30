@@ -36,6 +36,7 @@ import java.nio.ByteBuffer
 class ChirModelConstantCodecTest {
     private val int = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
     private val uint = ChirResolvedTypeRef(ChirPrimitiveType.UINT64)
+    private val half = ChirResolvedTypeRef(ChirPrimitiveType.FLOAT16)
     private val float = ChirResolvedTypeRef(ChirPrimitiveType.FLOAT32)
     private val double = ChirResolvedTypeRef(ChirPrimitiveType.FLOAT64)
     private val pointer = ChirResolvedTypeRef(ChirCPointerType(int))
@@ -62,6 +63,8 @@ class ChirModelConstantCodecTest {
                 number(Int.MIN_VALUE.toLong()),
                 number(Int.MAX_VALUE.toLong()),
                 typed(uint, ChirConstant.Integer(BigInteger.ONE.shiftLeft(64).subtract(BigInteger.ONE))),
+                typed(half, ChirConstant.Float16(0x8000u)),
+                typed(half, ChirConstant.Float16(0x7e12u)),
                 typed(float, ChirConstant.Float32(Int.MIN_VALUE)),
                 typed(float, ChirConstant.Float32(0x7fc01234)),
                 typed(double, ChirConstant.Float64(Long.MIN_VALUE)),
@@ -108,6 +111,7 @@ class ChirModelConstantCodecTest {
             fixture(
                 listOf(
                     typed(array, ChirConstant.Aggregate(listOf(number(1), number(2)))),
+                    typed(half, ChirConstant.Float16(0x7e12u)),
                     typed(float, ChirConstant.Float32(0x7fc00001)),
                 ),
             )
@@ -126,6 +130,15 @@ class ChirModelConstantCodecTest {
                         )!!
                     }.single { it.kind == ModelConstantKind.AGGREGATE }
             aggregate.mutateChildren(0, aggregate.constantId)
+        }
+        corrupt { t ->
+            (0 until t.modelConstantsLength)
+                .map {
+                    t.modelConstants(
+                        it,
+                    )!!
+                }.single { it.kind == ModelConstantKind.FLOAT16 }
+                .mutateBits(0x10000uL)
         }
         corrupt { t -> t.modelConstants(0)!!.mutateTypeId(UInt.MAX_VALUE) }
         corrupt { t -> t.modelConstants(1)!!.mutateConstantId(1u) }

@@ -164,15 +164,15 @@ class ModelType : Table() {
             false
         }
     }
-    val size : Int
+    val size : Long
         get() {
             val o = __offset(20)
-            return if(o != 0) bb.getInt(o + bb_pos) else -1
+            return if(o != 0) bb.getLong(o + bb_pos) else -1L
         }
-    fun mutateSize(size: Int) : Boolean {
+    fun mutateSize(size: Long) : Boolean {
         val o = __offset(20)
         return if (o != 0) {
-            bb.putInt(o + bb_pos, size)
+            bb.putLong(o + bb_pos, size)
             true
         } else {
             false
@@ -212,10 +212,10 @@ class ModelType : Table() {
             _bb.order(ByteOrder.LITTLE_ENDIAN)
             return (obj.__assign(_bb.getInt(_bb.position()) + _bb.position(), _bb))
         }
-        fun createModelType(builder: FlatBufferBuilder, typeId: UInt, kind: UByte, nameOffset: Int, elementsOffset: Int, argumentsOffset: Int, superTypesOffset: Int, returnType: UInt, receiverType: UInt, size: Int, flag: Boolean, casesOffset: Int) : Int {
+        fun createModelType(builder: FlatBufferBuilder, typeId: UInt, kind: UByte, nameOffset: Int, elementsOffset: Int, argumentsOffset: Int, superTypesOffset: Int, returnType: UInt, receiverType: UInt, size: Long, flag: Boolean, casesOffset: Int) : Int {
             builder.startTable(11)
-            addCases(builder, casesOffset)
             addSize(builder, size)
+            addCases(builder, casesOffset)
             addReceiverType(builder, receiverType)
             addReturnType(builder, returnType)
             addSuperTypes(builder, superTypesOffset)
@@ -263,7 +263,7 @@ class ModelType : Table() {
         fun startSuperTypesVector(builder: FlatBufferBuilder, numElems: Int) = builder.startVector(4, numElems, 4)
         fun addReturnType(builder: FlatBufferBuilder, returnType: UInt) = builder.addInt(6, returnType.toInt(), 0)
         fun addReceiverType(builder: FlatBufferBuilder, receiverType: UInt) = builder.addInt(7, receiverType.toInt(), 0)
-        fun addSize(builder: FlatBufferBuilder, size: Int) = builder.addInt(8, size, -1)
+        fun addSize(builder: FlatBufferBuilder, size: Long) = builder.addLong(8, size, -1L)
         fun addFlag(builder: FlatBufferBuilder, flag: Boolean) = builder.addBoolean(9, flag, false)
         fun addCases(builder: FlatBufferBuilder, cases: Int) = builder.addOffset(10, cases, 0)
         fun createCasesVector(builder: FlatBufferBuilder, data: IntArray) : Int {

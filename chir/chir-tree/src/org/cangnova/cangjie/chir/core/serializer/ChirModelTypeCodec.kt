@@ -60,7 +60,7 @@ internal object ChirModelTypeCodec {
         val supers: List<ChirTypeRef> = emptyList(),
         val result: ChirTypeRef? = null,
         val receiver: ChirTypeRef? = null,
-        val size: Int = -1,
+        val size: Long = -1,
         val flag: Boolean = false,
         val cases: List<ChirEnumCaseType> = emptyList(),
     )
@@ -114,11 +114,11 @@ internal object ChirModelTypeCodec {
                     }
 
                     is ChirRawArrayType -> {
-                        Record(ModelTypeKind.RAW_ARRAY, elements = listOf(type.elementType), size = type.size ?: -1)
+                        Record(ModelTypeKind.RAW_ARRAY, elements = listOf(type.elementType), size = type.size?.toLong() ?: -1)
                     }
 
                     is ChirVArrayType -> {
-                        Record(ModelTypeKind.VARRAY, elements = listOf(type.elementType), size = type.rank)
+                        Record(ModelTypeKind.VARRAY, elements = listOf(type.elementType), size = type.size)
                     }
 
                     is ChirCPointerType -> {
@@ -134,7 +134,7 @@ internal object ChirModelTypeCodec {
                             ModelTypeKind.GENERIC,
                             name = type.identifier,
                             elements = type.upperBounds,
-                            size = type.declarationIndex ?: -1,
+                            size = type.declarationIndex?.toLong() ?: -1,
                         )
                     }
 
@@ -165,7 +165,7 @@ internal object ChirModelTypeCodec {
         idOf: (ChirTypeRef) -> UInt,
     ): Int {
         val r = record(ref)
-        if (r.size < -1 || (r.kind == ModelTypeKind.VARRAY && r.size < 1)) {
+        if (r.size < -1 || (r.kind == ModelTypeKind.VARRAY && r.size < 0)) {
             throw ChirSerializationException("invalid type size or index: ${ref.renderName}")
         }
         val name = r.name?.let(builder::createString) ?: 0
@@ -212,7 +212,7 @@ internal object ChirModelTypeCodec {
             return value
         }
         for (i in 0 until count(root.typesLength)) {
-            if (root.typesType(i) != TypeElem.ModelType) throw ChirSerializationException("expected v2 type record")
+            if (root.typesType(i) != TypeElem.ModelType) throw ChirSerializationException("expected structured type record")
             val t =
                 root.types(ModelType(), i) as? ModelType
                     ?: throw ChirSerializationException("missing type record $i")
@@ -280,12 +280,12 @@ internal object ChirModelTypeCodec {
                     }
 
                     ModelTypeKind.RAW_ARRAY -> {
-                        if (r.size < -1) throw ChirSerializationException("invalid array size")
-                        resolved(ChirRawArrayType(element(), r.size.takeIf { it >= 0 }))
+                        if (r.size !in -1L..Int.MAX_VALUE.toLong()) throw ChirSerializationException("invalid array size")
+                        resolved(ChirRawArrayType(element(), r.size.takeIf { it >= 0 }?.toInt()))
                     }
 
                     ModelTypeKind.VARRAY -> {
-                        if (r.size < 1) throw ChirSerializationException("invalid VArray rank")
+                        if (r.size < 0) throw ChirSerializationException("invalid VArray size")
                         resolved(ChirVArrayType(element(), r.size))
                     }
 
@@ -298,8 +298,8 @@ internal object ChirModelTypeCodec {
                     }
 
                     ModelTypeKind.GENERIC -> {
-                        if (r.size < -1) throw ChirSerializationException("invalid generic parameter index")
-                        resolved(ChirGenericType(name(), r.elements, r.size.takeIf { it >= 0 }))
+                        if (r.size !in -1L..Int.MAX_VALUE.toLong()) throw ChirSerializationException("invalid generic parameter index")
+                        resolved(ChirGenericType(name(), r.elements, r.size.takeIf { it >= 0 }?.toInt()))
                     }
 
                     ModelTypeKind.REF -> {

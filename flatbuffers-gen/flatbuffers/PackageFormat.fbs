@@ -1513,7 +1513,7 @@ table ModelType {
   superTypes: [uint32];
   returnType: uint32;
   receiverType: uint32;
-  size: int32 = -1;
+  size: int64 = -1;
   flag: bool = false;
   cases: [ModelEnumCase];
 }
@@ -1611,7 +1611,7 @@ union ExpressionElem {
 // Backend-neutral constant pool. IDs are one-based and children precede parents.
 enum ModelConstantKind: uint8 {
   INVALID, INTEGER, FLOAT32, FLOAT64, BOOL, RUNE, TEXT, NULL_VALUE, ZERO,
-  AGGREGATE, FUNCTION_ADDRESS, GLOBAL_ADDRESS,
+  AGGREGATE, FUNCTION_ADDRESS, GLOBAL_ADDRESS, FLOAT16,
 }
 
 table ModelConstant {

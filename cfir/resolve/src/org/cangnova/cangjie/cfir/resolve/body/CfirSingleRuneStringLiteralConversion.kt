@@ -3,13 +3,13 @@ package org.cangnova.cangjie.cfir.resolve.body
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirLiteralExpression
 import org.cangnova.cangjie.cfir.expressions.CfirLiteralKind
+import org.cangnova.cangjie.cfir.resolve.constants.decodedStringLiteralValueOrNull
 import org.cangnova.cangjie.cfir.resolve.fullyExpandedType
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.types.ConePrimitiveType
 import org.cangnova.cangjie.cfir.types.PrimitiveTypeKind
 import org.cangnova.cangjie.cfir.types.isRune
-import org.cangnova.cangjie.cfir.resolve.constants.decodedStringLiteralValueOrNull
 
 /**
  * 官方"单字符 String 字面量按目标类型改写"规则的共享判定。
@@ -29,10 +29,17 @@ internal fun CfirExpression.singleQuoteStringConversionTargetOrNull(
     if (literal.kind != CfirLiteralKind.STRING) return null
     val target = expectedType.fullyExpandedType(session)
     return when {
-        target.isRune -> ConePrimitiveType.RUNE.takeIf { literal.isSingleRuneStringLiteral() }
-        target is ConePrimitiveType && target.kind == PrimitiveTypeKind.UINT8 ->
+        target.isRune -> {
+            ConePrimitiveType.RUNE.takeIf { literal.isSingleRuneStringLiteral() }
+        }
+
+        target is ConePrimitiveType && target.kind == PrimitiveTypeKind.UINT8 -> {
             ConePrimitiveType.UINT8.takeIf { literal.isSingleByteStringLiteral() }
-        else -> null
+        }
+
+        else -> {
+            null
+        }
     }
 }
 

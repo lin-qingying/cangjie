@@ -118,6 +118,10 @@ internal object ChirModelConstantCodec {
                 Payload(ModelConstantKind.INTEGER, integer = bytes.toList())
             }
 
+            is ChirConstant.Float16 -> {
+                Payload(ModelConstantKind.FLOAT16, bits = value.rawBits.toULong())
+            }
+
             is ChirConstant.Float32 -> {
                 Payload(ModelConstantKind.FLOAT32, bits = value.rawBits.toUInt().toULong())
             }
@@ -198,6 +202,10 @@ internal object ChirModelConstantCodec {
                     ModelConstantKind.INTEGER -> {
                         if (r.integer.isEmpty()) fail("empty integer payload")
                         ChirConstant.Integer(BigInteger(r.integer.toByteArray()))
+                    }
+
+                    ModelConstantKind.FLOAT16 -> {
+                        ChirConstant.Float16(r.bits.toUShort())
                     }
 
                     ModelConstantKind.FLOAT32 -> {

@@ -7,7 +7,7 @@ object ChirSerializationSchema {
     /**
      * 当前支持的 schema 版本。
      */
-    const val CURRENT_VERSION: Int = 4
+    const val CURRENT_VERSION: Int = 5
 
     /**
      * 顶层记录头标记。
@@ -63,4 +63,6 @@ object ChirSerializationSchema {
 /**
  * CHIR 序列化或反序列化失败异常。
  */
-class ChirSerializationException(message: String) : IllegalArgumentException(message)
+class ChirSerializationException(
+    message: String,
+) : IllegalArgumentException(message)

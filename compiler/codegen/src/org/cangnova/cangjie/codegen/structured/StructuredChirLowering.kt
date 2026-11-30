@@ -606,6 +606,10 @@ internal class StructuredChirLowering(
                     bits(constant.codePoint.toLong())
                 }
 
+                is ChirConstant.Float16 -> {
+                    unsupported(id, "Float16 requires native half lowering")
+                }
+
                 is ChirConstant.Float32 -> {
                     if (kind != PlanTypeKind.FLOAT) unsupported(id, "typed Float32 constant type")
                     bits(constant.rawBits.toLong() and 0xffffffffL)

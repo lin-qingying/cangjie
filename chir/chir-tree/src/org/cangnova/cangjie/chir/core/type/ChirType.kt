@@ -64,7 +64,6 @@ enum class ChirPrimitiveType(
      * 原始类型对应的类型分类。
      */
     override val kind: ChirTypeKind,
-
     /**
      * 原始类型的稳定渲染名称。
      */
@@ -98,7 +97,6 @@ data class ChirNamedType(
      * 类型的名称或已解析显示名。
      */
     override val renderName: String,
-
     /**
      * 名称类型携带的类型实参。
      */
@@ -138,17 +136,14 @@ data class ChirFunctionType(
      * 函数参数类型列表。
      */
     val parameterTypes: List<ChirTypeRef>,
-
     /**
      * 函数返回类型。
      */
     val returnType: ChirTypeRef,
-
     /**
      * 扩展或成员函数的接收者类型；普通函数为 `null`。
      */
     val receiverType: ChirTypeRef? = null,
-
     /**
      * 函数类型是否声明抛出语义。
      */
@@ -162,16 +157,17 @@ data class ChirFunctionType(
     /**
      * 由接收者、参数、返回类型和 throws 标记组合出的函数类型渲染名。
      */
-    override val renderName: String = buildString {
-        if (receiverType != null) {
-            append(receiverType.renderName)
-            append('.')
+    override val renderName: String =
+        buildString {
+            if (receiverType != null) {
+                append(receiverType.renderName)
+                append('.')
+            }
+            append(parameterTypes.joinToString(prefix = "(", postfix = ")") { it.renderName })
+            append(" -> ")
+            append(returnType.renderName)
+            if (throws) append(" throws")
         }
-        append(parameterTypes.joinToString(prefix = "(", postfix = ")") { it.renderName })
-        append(" -> ")
-        append(returnType.renderName)
-        if (throws) append(" throws")
-    }
 }
 
 /**
@@ -182,12 +178,10 @@ data class ChirStructType(
      * 结构体名称。
      */
     val name: String,
-
     /**
      * 结构体字段类型列表。
      */
     val fieldTypes: List<ChirTypeRef> = emptyList(),
-
     /**
      * 结构体类型实参。
      */
@@ -212,17 +206,14 @@ data class ChirClassType(
      * 类名称。
      */
     val name: String,
-
     /**
      * 类字段类型列表。
      */
     val fieldTypes: List<ChirTypeRef> = emptyList(),
-
     /**
      * 类直接父类型列表。
      */
     val superTypes: List<ChirTypeRef> = emptyList(),
-
     /**
      * 类类型实参。
      */
@@ -247,7 +238,6 @@ data class ChirEnumCaseType(
      * 枚举 case 名称。
      */
     val name: String,
-
     /**
      * 枚举 case 携带的 payload 类型列表。
      */
@@ -262,12 +252,10 @@ data class ChirEnumType(
      * 枚举名称。
      */
     val name: String,
-
     /**
      * 枚举 case 列表。
      */
     val cases: List<ChirEnumCaseType> = emptyList(),
-
     /**
      * 枚举类型实参。
      */
@@ -292,7 +280,6 @@ data class ChirRawArrayType(
      * 数组元素类型。
      */
     val elementType: ChirTypeRef,
-
     /**
      * 固定数组大小；未知或动态大小时为 `null`。
      */
@@ -313,25 +300,16 @@ data class ChirRawArrayType(
  * VArray 类型。
  */
 data class ChirVArrayType(
-    /**
-     * VArray 元素类型。
-     */
     val elementType: ChirTypeRef,
-
-    /**
-     * VArray 维度或 rank。
-     */
-    val rank: Int = 1,
+    /** Compile-time element count, not an array rank. Nested VArrays express nested dimensions. */
+    val size: Long,
 ) : ChirType {
-    /**
-     * VArray 类型的固定分类。
-     */
-    override val kind: ChirTypeKind = ChirTypeKind.VARRAY
+    init {
+        require(size >= 0) { "VArray size must be nonnegative" }
+    }
 
-    /**
-     * VArray 类型渲染名。
-     */
-    override val renderName: String = "varray$rank<${elementType.renderName}>"
+    override val kind: ChirTypeKind = ChirTypeKind.VARRAY
+    override val renderName: String = "varray<${elementType.renderName},$size>"
 }
 
 /**
@@ -377,12 +355,10 @@ data class ChirGenericType(
      * 泛型参数标识符。
      */
     val identifier: String,
-
     /**
      * 泛型参数上界列表。
      */
     val upperBounds: List<ChirTypeRef> = emptyList(),
-
     /**
      * 泛型参数在声明中的索引；未知时为 `null`。
      */
@@ -407,7 +383,6 @@ data class ChirRefType(
      * 被引用的类型。
      */
     val referencedType: ChirTypeRef,
-
     /**
      * 引用是否可变。
      */

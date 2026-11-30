@@ -28,6 +28,7 @@ import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.type.ChirStructType
 import org.cangnova.cangjie.chir.core.type.ChirTupleType
 import org.cangnova.cangjie.chir.core.type.ChirType
+import org.cangnova.cangjie.chir.core.type.ChirVArrayType
 import org.cangnova.cangjie.chir.core.value.ChirConstant
 import org.cangnova.cangjie.chir.core.value.ChirConstantSymbolKind
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
@@ -159,6 +160,10 @@ object ChirConstantValidator {
                     }
                 }
 
+                is ChirConstant.Float16 -> {
+                    if (type != ChirPrimitiveType.FLOAT16) invalid("Float16 payload type mismatch")
+                }
+
                 is ChirConstant.Float32 -> {
                     if (type != ChirPrimitiveType.FLOAT32) invalid("Float32 payload type mismatch")
                 }
@@ -213,6 +218,14 @@ object ChirConstantValidator {
                                     return
                                 }
                                 List(count) { type.elementType }
+                            }
+
+                            is ChirVArrayType -> {
+                                if (type.size != constant.elements.size.toLong()) {
+                                    invalid("VArray requires a matching fixed length")
+                                    return
+                                }
+                                List(constant.elements.size) { type.elementType }
                             }
 
                             is ChirStructType -> {
