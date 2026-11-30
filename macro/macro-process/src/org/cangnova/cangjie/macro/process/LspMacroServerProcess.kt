@@ -672,9 +672,23 @@ internal fun cjcExecutable(sdkHome: String): File =
  * 覆盖 `<sdkHome>/runtime/lib/<platform>` 与 `<sdkHome>/lib/<platform>`；
  * 宏服务端 dlopen 宏库时依赖其中的仓颉运行时库。
  */
-internal fun unixDynamicLibraryDirectories(sdkHome: String): List<String> =
-    listOf(File(sdkHome, "runtime/lib"), File(sdkHome, "lib"))
+internal fun unixDynamicLibraryDirectories(
+    sdkHome: String,
+    osName: String = System.getProperty("os.name"),
+    osArch: String = System.getProperty("os.arch"),
+): List<String> {
+    val os = when {
+        osName.contains("Mac", ignoreCase = true) -> "darwin"
+        osName.contains("Linux", ignoreCase = true) -> "linux"
+        else -> return emptyList()
+    }
+    val arch = when (osArch.lowercase()) {
+        "amd64", "x86_64" -> "x86_64"
+        "aarch64", "arm64" -> "aarch64"
+        else -> return emptyList()
+    }
+    val platform = "${os}_${arch}_cjnative"
+    return listOf(File(sdkHome, "runtime/lib/$platform"), File(sdkHome, "lib/$platform"))
         .filter(File::isDirectory)
-        .flatMap { root -> root.listFiles()?.filter(File::isDirectory).orEmpty() }
         .map(File::getAbsolutePath)
-        .distinct()
+}
