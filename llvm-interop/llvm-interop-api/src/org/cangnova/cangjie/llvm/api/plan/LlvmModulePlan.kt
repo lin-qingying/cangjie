@@ -77,6 +77,11 @@ enum class PlanOpcode {
     UDIV,
     SREM,
     UREM,
+    TRUNC,
+    ZEXT,
+    SEXT,
+    BITCAST,
+    SELECT,
     ;
 
     val isIntegerComparison: Boolean

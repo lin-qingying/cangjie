@@ -124,7 +124,7 @@ struct PlanRecord {
 
 PlanRecord readPlan(PlanReader& reader) {
     if (reader.readU32() != 0x434A4C50U) throw std::runtime_error("invalid LLVM module plan magic");
-    if (reader.readU32() != 5U) throw std::runtime_error("unsupported LLVM module plan version");
+    if (reader.readU32() != 6U) throw std::runtime_error("unsupported LLVM module plan version");
 
     PlanRecord plan;
     plan.name = reader.readString();
@@ -367,6 +367,40 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                         auto* phi = builder.CreatePHI(type, instruction.operands.size() / 2, "v" + std::to_string(instruction.result));
                         pendingPhis.emplace_back(phi, &instruction);
                         result = phi;
+                        break;
+                    }
+                    case 29:
+                    case 30:
+                    case 31:
+                    case 32: {
+                        if (instruction.operands.size() != 1 || instruction.operands[0].kind != 0) throw std::runtime_error("invalid cast operand");
+                        auto* source = resolveValue(static_cast<uint32_t>(instruction.operands[0].value), values);
+                        auto* sourceType = llvm::dyn_cast<llvm::IntegerType>(source->getType());
+                        auto* targetType = llvm::dyn_cast<llvm::IntegerType>(resolveType(static_cast<uint32_t>(instruction.resultType), types));
+                        if (!sourceType || !targetType) throw std::runtime_error("integer cast requires integer types");
+                        auto from = sourceType->getBitWidth();
+                        auto to = targetType->getBitWidth();
+                        if ((instruction.opcode == 29 && from <= to) ||
+                            ((instruction.opcode == 30 || instruction.opcode == 31) && from >= to) ||
+                            (instruction.opcode == 32 && from != to)) throw std::runtime_error("invalid integer cast widths");
+                        const auto name = "v" + std::to_string(instruction.result);
+                        if (instruction.opcode == 29) result = builder.CreateTrunc(source, targetType, name);
+                        if (instruction.opcode == 30) result = builder.CreateZExt(source, targetType, name);
+                        if (instruction.opcode == 31) result = builder.CreateSExt(source, targetType, name);
+                        if (instruction.opcode == 32) result = builder.CreateBitCast(source, targetType, name);
+                        break;
+                    }
+                    case 33: {
+                        if (instruction.operands.size() != 3 || instruction.operands[0].kind != 0 ||
+                            instruction.operands[1].kind != 0 || instruction.operands[2].kind != 0) throw std::runtime_error("invalid select operands");
+                        auto* condition = resolveValue(static_cast<uint32_t>(instruction.operands[0].value), values);
+                        auto* left = resolveValue(static_cast<uint32_t>(instruction.operands[1].value), values);
+                        auto* right = resolveValue(static_cast<uint32_t>(instruction.operands[2].value), values);
+                        auto* type = resolveType(static_cast<uint32_t>(instruction.resultType), types);
+                        if (!condition->getType()->isIntegerTy(1) || !type->isIntegerTy() || left->getType() != type || right->getType() != type) {
+                            throw std::runtime_error("invalid select types");
+                        }
+                        result = builder.CreateSelect(condition, left, right, "v" + std::to_string(instruction.result));
                         break;
                     }
                     default: throw std::runtime_error("unknown LLVM plan opcode");

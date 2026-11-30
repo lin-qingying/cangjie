@@ -119,9 +119,11 @@ object LlvmModulePlanValidator {
                             PlanOpcode.SDIV, PlanOpcode.UDIV, PlanOpcode.SREM, PlanOpcode.UREM,
                             -> 2
 
-                            PlanOpcode.RETURN, PlanOpcode.BRANCH -> 1
+                            PlanOpcode.RETURN, PlanOpcode.BRANCH,
+                            PlanOpcode.TRUNC, PlanOpcode.ZEXT, PlanOpcode.SEXT, PlanOpcode.BITCAST,
+                            -> 1
 
-                            PlanOpcode.CONDITIONAL_BRANCH -> 3
+                            PlanOpcode.CONDITIONAL_BRANCH, PlanOpcode.SELECT -> 3
 
                             PlanOpcode.RETURN_VOID -> 0
 
@@ -214,20 +216,43 @@ object LlvmModulePlanValidator {
                                 }
                                 val operands = instruction.operands.filterIsInstance<PlanOperand.Value>()
                                 val operandType = valueTypes.getValue(operands.first().id)
-                                require(operands.all { valueTypes[it.id] == operandType }) {
-                                    "integer operand type mismatch"
-                                }
-                                require(types.getValue(operandType).kind == PlanTypeKind.INTEGER) {
-                                    "integer operation requires integer operands"
-                                }
-                                if (instruction.opcode.isIntegerComparison) {
-                                    val comparisonType = types.getValue(resultType)
-                                    require(comparisonType.kind == PlanTypeKind.INTEGER && comparisonType.bitWidth == 1) {
-                                        "integer comparison requires i1 result"
+                                val source = types.getValue(operandType)
+                                val target = types.getValue(resultType)
+                                if (instruction.opcode in PlanOpcode.TRUNC..PlanOpcode.BITCAST) {
+                                    require(source.kind == PlanTypeKind.INTEGER && target.kind == PlanTypeKind.INTEGER) {
+                                        "integer cast requires integer types"
+                                    }
+                                    require(
+                                        when (instruction.opcode) {
+                                            PlanOpcode.TRUNC -> source.bitWidth > target.bitWidth
+                                            PlanOpcode.ZEXT, PlanOpcode.SEXT -> source.bitWidth < target.bitWidth
+                                            PlanOpcode.BITCAST -> source.bitWidth == target.bitWidth
+                                            else -> false
+                                        },
+                                    ) { "invalid integer cast widths" }
+                                } else if (instruction.opcode == PlanOpcode.SELECT) {
+                                    require(source.kind == PlanTypeKind.INTEGER && source.bitWidth == 1) { "select condition must be i1" }
+                                    require(
+                                        target.kind == PlanTypeKind.INTEGER && operands.drop(1).all { valueTypes[it.id] == resultType },
+                                    ) {
+                                        "select values must match integer result type"
                                     }
                                 } else {
-                                    require(resultType == operandType) {
-                                        "integer operation result type mismatch"
+                                    require(operands.all { valueTypes[it.id] == operandType }) {
+                                        "integer operand type mismatch"
+                                    }
+                                    require(types.getValue(operandType).kind == PlanTypeKind.INTEGER) {
+                                        "integer operation requires integer operands"
+                                    }
+                                    if (instruction.opcode.isIntegerComparison) {
+                                        val comparisonType = types.getValue(resultType)
+                                        require(comparisonType.kind == PlanTypeKind.INTEGER && comparisonType.bitWidth == 1) {
+                                            "integer comparison requires i1 result"
+                                        }
+                                    } else {
+                                        require(resultType == operandType) {
+                                            "integer operation result type mismatch"
+                                        }
                                     }
                                 }
                             }

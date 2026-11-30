@@ -413,6 +413,90 @@ class StructuredChirLoweringTest {
         }
     }
 
+    @Test
+    fun `integer casts materialize native truncation and extensions`() {
+        assumeTrue(System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true")
+        val library = System.getenv("CANGJIE_LLVM_JNI_LIBRARY_PATH")
+        if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
+        val cases =
+            listOf(
+                Triple("trunc", ChirPrimitiveType.INT32, ChirPrimitiveType.INT8),
+                Triple("zext", ChirPrimitiveType.UINT8, ChirPrimitiveType.UINT32),
+                Triple("sext", ChirPrimitiveType.INT8, ChirPrimitiveType.INT32),
+                Triple("bitcast", ChirPrimitiveType.INT32, ChirPrimitiveType.UINT32),
+            )
+        for ((operator, source, target) in cases) {
+            val plan = lower(createOtherPackage(operator, source, target))
+            assertEquals(plan, LlvmModulePlanCodec.decode(LlvmModulePlanCodec.encode(plan)))
+            val ir = StructuredLlvmNative.buildModuleFromPlan(LlvmModulePlanCodec.encode(plan))[0].toString(Charsets.UTF_8)
+            // Equal-width integer bitcasts are folded into the original SSA value by LLVM.
+            if (operator == "bitcast") {
+                assertTrue(ir.contains("ret i32 %x"), ir)
+            } else {
+                assertTrue(ir.contains("$operator i"), ir)
+            }
+        }
+    }
+
+    @Test
+    fun `select uses an i1 condition and matching integer arms`() {
+        assumeTrue(System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true")
+        val library = System.getenv("CANGJIE_LLVM_JNI_LIBRARY_PATH")
+        if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
+        val plan = lower(createOtherPackage("select", ChirPrimitiveType.BOOL, ChirPrimitiveType.INT32))
+        val ir = StructuredLlvmNative.buildModuleFromPlan(LlvmModulePlanCodec.encode(plan))[0].toString(Charsets.UTF_8)
+        assertTrue(ir.contains("select i1 %x, i32 7, i32 11"), ir)
+    }
+
+    @Test
+    fun `rejects invalid cast widths and non boolean select conditions`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            lower(createOtherPackage("trunc", ChirPrimitiveType.INT8, ChirPrimitiveType.INT32))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            lower(createOtherPackage("sext", ChirPrimitiveType.INT32, ChirPrimitiveType.INT8))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            lower(createOtherPackage("select", ChirPrimitiveType.INT32, ChirPrimitiveType.INT32))
+        }
+    }
+
+    private fun createOtherPackage(
+        operator: String,
+        source: ChirPrimitiveType,
+        target: ChirPrimitiveType,
+    ): ChirPackage {
+        val fn = ChirSemanticId("fn:other")
+        val parameterId = ChirSemanticId("param:x")
+        val exprId = ChirSemanticId("expr:other")
+        val entry = ChirSemanticId("block:entry")
+        val sourceType = ChirResolvedTypeRef(source)
+        val targetType = ChirResolvedTypeRef(target)
+        val parameter = DefaultChirVariableDeclaration(parameterId, "x", sourceType, false)
+        val value = ChirParameterValue(parameterId, sourceType, "x", fn)
+        val operands =
+            if (operator == "select") {
+                listOf(
+                    value,
+                    ChirConstantValue(ChirSemanticId("const:left"), targetType, "7"),
+                    ChirConstantValue(ChirSemanticId("const:right"), targetType, "11"),
+                )
+            } else {
+                listOf(value)
+            }
+        val expression = ChirOtherExpression(exprId, operator, operands, targetType)
+        val block =
+            ChirBlock(
+                entry,
+                "entry",
+                listOf(expression),
+                ChirReturnTerminator(ChirSemanticId("term:return"), ChirLocalValue(exprId, targetType, "result")),
+            )
+        val function = DefaultChirFunctionDeclaration(fn, "other", targetType, listOf(parameter), listOf(block), entry)
+        val module = ChirModule(ChirSemanticId("mod:other"), "other", listOf(function))
+        return ChirPackage(ChirSemanticId("pkg:other"), "other", listOf(module))
+    }
+
     private fun lower(pkg: ChirPackage) =
         StructuredChirLowering(
             CGContext(pkg, CodegenOptions(emitRuntimeDeclarations = false)),

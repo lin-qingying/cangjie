@@ -179,8 +179,12 @@ internal class StructuredChirLowering(
             blockIds: Map<ChirSemanticId, PlanBlockId>,
         ) {
             for (expression in block.expressions) {
-                if (expression is ChirOtherExpression && ChirOtherOperation.parse(expression.operation) == ChirOtherOperation.PHI) {
-                    lowerPhi(expression, blockIds)
+                if (expression is ChirOtherExpression) {
+                    if (ChirOtherOperation.parse(expression.operation) == ChirOtherOperation.PHI) {
+                        lowerPhi(expression, blockIds)
+                    } else {
+                        lowerOther(expression)
+                    }
                     continue
                 }
                 if (expression !is ChirBinaryExpression) unsupported(expression.semanticId, "expression ${expression::class.simpleName}")
@@ -261,6 +265,26 @@ internal class StructuredChirLowering(
                     unsupported(terminator.semanticId, "terminator ${terminator::class.simpleName}")
                 }
             }
+        }
+
+        private fun lowerOther(expression: ChirOtherExpression) {
+            val (result, type) = values.getValue(expression.semanticId)
+            if (expression.attributes.isNotEmpty()) unsupported(expression.semanticId, "other expression attributes")
+            val opcode =
+                when (ChirOtherOperation.parse(expression.operation)) {
+                    ChirOtherOperation.TRUNC -> PlanOpcode.TRUNC
+                    ChirOtherOperation.ZEXT -> PlanOpcode.ZEXT
+                    ChirOtherOperation.SEXT -> PlanOpcode.SEXT
+                    ChirOtherOperation.BITCAST -> PlanOpcode.BITCAST
+                    ChirOtherOperation.SELECT -> PlanOpcode.SELECT
+                    else -> unsupported(expression.semanticId, "other operation ${expression.operation}")
+                }
+            val expected = if (opcode == PlanOpcode.SELECT) 3 else 1
+            if (expression.operands.size != expected || types.width(type) == 0) {
+                unsupported(expression.semanticId, "invalid integer operation operands")
+            }
+            val operands = expression.operands.map(::operand)
+            instructions += PlanInstruction(result, type, opcode, operands)
         }
 
         private fun lowerPhi(
