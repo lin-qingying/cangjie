@@ -1,5 +1,31 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## 2026-11-30 原七项异常 flow 与 Wasm
+
+找回 attempt 8 的原始 JUnit 日志 `validation/focused-attempt-8/standalone-return-type-junit.log`。原例使用 `958828c89d6ba939c0db15603a2b5fc0f7aaea50` 的 CFG／DFA，并叠加返回类型初始化修订。以下七项均在 `CfirDataFlowPositionLifecycleTest.assertFlowsCompleted` 报 `Missing analyzer flow: ExceptionTransferNode`。对每个方法单独核对 `b0440ef8d`、`fb9c47ae5`、`530780a44` 归档 JUnit XML，七项在三个 SHA 均通过。相同七项在 Linux Gradle 复验 `b9cd5efeda555c95c5997383b3894f988699d2af` 再次全部通过，同窗口的 position lifecycle 17/17、lifecycle 7/7，同时 Wasm 生产编译通过。
+
+| 原测试方法 | 历史复验 |
+| --- | --- |
+| `directLambdaUsesNaturalDeferredBodyBetweenCallEnterAndExit` | 三个 SHA 均通过 |
+| `inoutLambdaModelUsesSameDeferredEventsWithoutClaimingSemaLegality` | 三个 SHA 均通过 |
+| `namedLambdaUsesSameNaturalDeferredBodyAndKeepsWrapperIdentity` | 三个 SHA 均通过 |
+| `namedOptionalChainOfOptionScalarRetainsNestedOptionWithoutFlattening` | 三个 SHA 均通过 |
+| `namedOptionalChainScalarKeepsOriginalChainEntryAndControlReadySuccessors` | 三个 SHA 均通过 |
+| `passingThrowingClosureToIgnoringFunctionKeepsCallAndOuterSuccessorLive` | 三个 SHA 均通过 |
+| `unfinishedTupleNativeIteratorSourceCallAndOptionCastKeepSuccessorsControlReady` | 三个 SHA 均通过 |
+
+Wasm 功能修订为 `e65bceaecfb0ae46165010c92980e94da7a16c8b`，测试与格式整理为 `c908402b34153f7dea97b82153da7d11ad85efaf`。旧后端拒绝 CHIR 允许的孤立未终止块，合法的 `Float64 ** Int64` 也会误报操作数类型不匹配。符号、导入、静态数据、局部变量和 dispatcher 现在使用同一份可发射块集合，保留入口、正常分支和异常目标的无终结指令诊断。合法 POWER 签名现在明确报告 Wasm Core 缺少对应 lowering。新增测试同时执行按名内存操作诊断和 RawArray 的固定布局诊断。
+
+运行时测试调用公开 CHIR→Wasm 后端及产物写出器。Node.js 校验并实例化两个目标产物，运行 Core 导出的函数及两个分支，并通过真实 WASI Preview 1 `_start` 观察到退出码 42。可用以下命令独立复跑，`cangjie.wasm.node` 接收 Node.js 可执行文件路径。
+
+```bash
+./gradlew :compiler:wasm:wasm-codegen:test -Pcangjie.wasm.node="$(command -v node)"
+```
+
+Linux 定向窗口实际受测 SHA 为 `c908402b34153f7dea97b82153da7d11ad85efaf`，Gradle 成功退出。原七项逐例复验 7/7，所在的 position lifecycle 套件 17/17，另一组 lifecycle 7/7，Wasm 6/6。合计 30 项全部通过，无跳过。环境为 Ubuntu 22.04.5、Temurin 21.0.13+9、Gradle 9.4.0、Cangjie SDK 1.1.0 cjnative、LLVM 14、flatc 25.2.10 和 Node.js 24.19.0。运行时用例从 CHIR 生成 Wasm，完整 H6 运行时能力按原实施入口追踪。
+
+原失败日志、五次逐例通过的 JUnit XML 对照、本轮两次 Gradle 日志、工具链指纹和测试报告保存在 `validation/flow-wasm-pr17-evidence.tar.gz`，SHA-256 `1ac891e204659b7bf41bd4a7cbd370474e0e60f41288eba437e45760c0eb4ab0`。本轮两项定向范围无剩余失败。整仓全量、R41 Core 及原 70 项/P0–P10 和 SOURCE 清单继续按原交接入口记录。
+
 ## 2026-11-30 云端全量终态与构建复验
 
 接续远端 `530780a44543cf2ecb4ee39574f398bd2dd4d215`。该提交是 `76f693287` 的快进，保留主构造器与构造流程的本地修订。远端 main 仍为 `200142275d824efcb4d24f5f835e0376b0a357ad`。
@@ -26,7 +52,7 @@
 
 `12640c064` 在 fresh lambda 接收者枚举时排除无法构建为实际接收者的错误类型。原崩溃的符号为 `std.core.CFunc`，缺少实际函数实参而产生错误类型。原名义类型校验与显式 CFunc 检查保持。SDK 1.1.0 编译并运行原 BigInt 样本成功，原始 AST 保留其 lambda 参数及操作符绑定。两个旧原因合计 33 项 CFIR 复验，29 通过；其余 4 项到达不同的诊断或 pattern owner 断言。证据 `fresh-receiver-type-evidence.tar.gz`，SHA-256 `961f821a617bb4042edf136f3bae2a253f5a001c4ab2cca770bcfdab98dd4e0a`。
 
-比较调用的 162 个原 key 已全部重放，128 通过，34 项到达不同断言。两份原日志均未再出现原调用栈下溢。逐例选择和日志归档 `comparison-original-162-evidence.tar.gz`，SHA-256 `3b52076bbcb717dacc3251d162f61b893c2b2041bdde82f5c1c8614dcea77520`。原 7 项异常 flow 需按原 key 独立对照。
+比较调用的 162 个原 key 已全部重放，128 通过，34 项到达不同断言。两份原日志均未再出现原调用栈下溢。逐例选择和日志归档 `comparison-original-162-evidence.tar.gz`，SHA-256 `3b52076bbcb717dacc3251d162f61b893c2b2041bdde82f5c1c8614dcea77520`。原七项异常 flow 的独立逐例对照见本文件首节。
 
 ## 2026-11-30 本地接续与 Linux 定向终态
 
@@ -287,7 +313,7 @@ R41 Core 定义输入的已知失败、R42-c 的 provider fixture 历史比较�
 
 前一轮 Analysis API、低级 API、stubs、LSP 的测试 API 迁移已经通过测试编译；Analysis API、stubs、LSP 已进入执行，低级 API 在取消前没有测试执行证据，不能据此宣称这些模块行为全绿。receiver 后续新增 import 错用了 `cfir.common`，已修为实际 `cfir.deserialization` owner；旧 raw builder 和反编译 fixture API 沿当前完整 `PreMacroCfirFile`、session family aggregate/provider load facts、Common checker 和 stub owner context 迁移，保持原正文、source/identity/错误断言。CHIR/链接器/JVM 后端测试 API 与 LLVM 行为失败保留为本次全量发现，不扩原 H6 后端实施余额。
 
-原 `c4fc448c` 中 `Missing analyzer flow` 断言位于 `CfirDataFlowPositionLifecycleTest`，该类原13项均保留，并在本次17/17窗口覆盖通过；新增4项为成功 scalar 结果隔离和连续/嵌套 finally。原7条逐 key 失败档尚未取得，不把另一类 `CfirDataFlowLifecycleTest` 的7项当成原7条错误清单。只读历史对照另存 `build/pr17-resume/ci-b4da5b1-historical-comparison.md` 与 `ci-b4da5b1-partial-ledger.json`；原 XML之外145条已执行失败日志与未报告 key 独立保存，不拼接为全量终态。
+原 `c4fc448c` 中 `Missing analyzer flow` 断言位于 `CfirDataFlowPositionLifecycleTest`，该类原13项均保留，并在本次17/17窗口覆盖通过；新增4项为成功 scalar 结果隔离和连续/嵌套 finally。原七条失败的逐例键后来从 attempt 8 原始日志找回，见本文件首节。只读历史对照另存 `build/pr17-resume/ci-b4da5b1-historical-comparison.md` 与 `ci-b4da5b1-partial-ledger.json`；原 XML之外145条已执行失败日志与未报告 key 独立保存，不拼接为全量终态。
 
 raw API 静态迁移还发现独立宏生产合同差异：集成侧把 `MacroSurface*.hasParenthesis` 从实际 token 输入成功改成宏头出现左括号，缺闭括号/非法转义时不等价；固定 main 与官方 `14276740` 均以实际接受状态决定该标志。原宏正文和 `assertFalse` 保留，不能为入口编译删除。入口迁移不会修复这项生产差异，后续从 parser 输入成功、`MacroParsingJournal` 同次 occurrence/freeze 和两侧 raw 消费继续。证据与当前结构映射分别保存 `build/pr17-resume/raw-api-authority.md`、`raw-api-mapper.md`；catch/command 的旧快捷字段则按现有 `semanticTypeRef` 和真实 `nestedPattern` 读取，保留所有原类型、绑定、wildcard、owner/source 和零额外子节点检查。
 
