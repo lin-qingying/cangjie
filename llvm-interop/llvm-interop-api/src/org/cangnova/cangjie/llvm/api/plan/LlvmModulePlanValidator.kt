@@ -193,12 +193,14 @@ object LlvmModulePlanValidator {
                             PlanOpcode.LOAD -> 2
 
                             PlanOpcode.CONDITIONAL_BRANCH, PlanOpcode.SELECT, PlanOpcode.ALLOCA,
-                            PlanOpcode.STORE, PlanOpcode.GEP, PlanOpcode.INBOUNDS_GEP,
+                            PlanOpcode.STORE,
                             -> 3
 
                             PlanOpcode.RETURN_VOID, PlanOpcode.NULL_POINTER, PlanOpcode.ZERO_AGGREGATE -> 0
 
-                            PlanOpcode.CALL, PlanOpcode.INDIRECT_CALL -> instruction.operands.size
+                            PlanOpcode.CALL, PlanOpcode.INDIRECT_CALL, PlanOpcode.EXTRACT_VALUE, PlanOpcode.INSERT_VALUE,
+                            PlanOpcode.GEP, PlanOpcode.INBOUNDS_GEP,
+                            -> instruction.operands.size
 
                             PlanOpcode.FUNCTION_ADDRESS, PlanOpcode.GLOBAL_ADDRESS -> 1
 
@@ -216,6 +218,36 @@ object LlvmModulePlanValidator {
                         }
                     }
                     when (instruction.opcode) {
+                        PlanOpcode.EXTRACT_VALUE, PlanOpcode.INSERT_VALUE -> {
+                            val insert = instruction.opcode == PlanOpcode.INSERT_VALUE
+                            val start = if (insert) 2 else 1
+                            require(instruction.operands.size > start) { "missing aggregate indices" }
+                            val aggregate =
+                                instruction.operands[0] as? PlanOperand.Value
+                                    ?: throw IllegalArgumentException("aggregate must be an SSA value")
+                            val aggregateType = valueTypes.getValue(aggregate.id)
+                            var current = types.getValue(aggregateType)
+                            for (operand in instruction.operands.drop(start)) {
+                                val index =
+                                    (operand as? PlanOperand.SignedInteger)?.value
+                                        ?: throw IllegalArgumentException("aggregate index must be constant")
+                                current = indexedAggregateType(current, index, types)
+                            }
+                            val resultType = requireNotNull(instruction.resultType)
+                            if (insert) {
+                                val value =
+                                    instruction.operands[1] as? PlanOperand.Value
+                                        ?: throw IllegalArgumentException("insert value must be SSA")
+                                require(valueTypes[value.id] == current.id && resultType == aggregateType) { "insertvalue type mismatch" }
+                            } else {
+                                require(resultType == current.id) { "extractvalue type mismatch" }
+                            }
+                            val result = requireNotNull(instruction.result)
+                            require(result.value >= 0 && result !in valueTypes) { "invalid aggregate result" }
+                            valueTypes[result] = resultType
+                            definitionBlocks[result] = block.id
+                        }
+
                         PlanOpcode.GLOBAL_ADDRESS -> {
                             val target =
                                 instruction.operands.single() as? PlanOperand.Global
@@ -589,17 +621,54 @@ object LlvmModulePlanValidator {
             }
 
             PlanOpcode.GEP, PlanOpcode.INBOUNDS_GEP -> {
+                require(instruction.operands.size >= 3) { "GEP requires at least one index" }
                 elementType(0)
                 require(
                     operandKind(1) == PlanTypeKind.POINTER && operandKind(2) == PlanTypeKind.INTEGER &&
                         result?.kind == PlanTypeKind.POINTER,
                 ) { "invalid GEP types" }
+                var current = types.getValue((instruction.operands[0] as PlanOperand.Type).id)
+                for ((index, operand) in instruction.operands.withIndex().drop(3)) {
+                    current =
+                        when (current.kind) {
+                            PlanTypeKind.STRUCT -> {
+                                val field =
+                                    (operand as? PlanOperand.SignedInteger)?.value
+                                        ?: throw IllegalArgumentException("GEP struct index must be constant")
+                                indexedAggregateType(current, field, types)
+                            }
+
+                            PlanTypeKind.ARRAY -> {
+                                require(operandKind(index) == PlanTypeKind.INTEGER) { "GEP array index must be integer" }
+                                types.getValue(current.elements.single())
+                            }
+
+                            else -> {
+                                throw IllegalArgumentException("GEP index traverses nonaggregate")
+                            }
+                        }
+                }
             }
 
             else -> {
                 error("not a memory instruction")
             }
         }
+    }
+
+    private fun indexedAggregateType(
+        type: PlanType,
+        index: Long,
+        types: Map<PlanTypeId, PlanType>,
+    ): PlanType {
+        require(index >= 0 && index <= Int.MAX_VALUE) { "invalid aggregate index" }
+        val element =
+            when (type.kind) {
+                PlanTypeKind.STRUCT -> type.elements.getOrNull(index.toInt())
+                PlanTypeKind.ARRAY -> type.elements.single().takeIf { index < type.arrayLength }
+                else -> null
+            } ?: throw IllegalArgumentException("aggregate index out of bounds or nonaggregate")
+        return types.getValue(element)
     }
 
     private fun scalarWidth(type: PlanType): Int =

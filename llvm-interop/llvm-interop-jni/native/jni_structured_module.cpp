@@ -141,7 +141,7 @@ struct PlanRecord {
 
 PlanRecord readPlan(PlanReader& reader) {
     if (reader.readU32() != 0x434A4C50U) throw std::runtime_error("invalid LLVM module plan magic");
-    if (reader.readU32() != 17U) throw std::runtime_error("unsupported LLVM module plan version");
+    if (reader.readU32() != 18U) throw std::runtime_error("unsupported LLVM module plan version");
 
     PlanRecord plan;
     plan.name = reader.readString();
@@ -628,7 +628,7 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                     case 60: case 61: case 62: case 63: case 64: {
                         const auto& operands = instruction.operands;
                         const auto count = instruction.opcode == 61 ? 2U : 3U;
-                        if (operands.size() != count) throw std::runtime_error("invalid memory operand count");
+                        if ((instruction.opcode >= 63 ? operands.size() < 3 : operands.size() != count)) throw std::runtime_error("invalid memory operand count");
                         auto valueAt = [&](size_t i) {
                             if (operands[i].kind != 0) throw std::runtime_error("expected memory SSA operand");
                             return resolveValue(static_cast<uint32_t>(operands[i].value), values);
@@ -675,8 +675,27 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                             auto* index = valueAt(2);
                             if (!type->isPointerTy() || !pointer->getType()->isPointerTy() ||
                                 !index->getType()->isIntegerTy()) throw std::runtime_error("invalid GEP types");
-                            result = instruction.opcode == 64 ? builder.CreateInBoundsGEP(element, pointer, index, name)
-                                : builder.CreateGEP(element, pointer, index, name);
+                            std::vector<llvm::Value*> indices{index};
+                            auto* current = element;
+                            for (size_t i = 3; i < operands.size(); ++i) {
+                                if (auto* structure = llvm::dyn_cast<llvm::StructType>(current)) {
+                                    if (operands[i].kind != 1 || operands[i].value >= structure->getNumElements()) {
+                                        throw std::runtime_error("invalid GEP struct index");
+                                    }
+                                    auto field = static_cast<unsigned>(operands[i].value);
+                                    indices.push_back(builder.getInt32(field));
+                                    current = structure->getElementType(field);
+                                } else if (auto* array = llvm::dyn_cast<llvm::ArrayType>(current)) {
+                                    auto* item = valueAt(i);
+                                    if (!item->getType()->isIntegerTy()) throw std::runtime_error("invalid GEP array index");
+                                    indices.push_back(item);
+                                    current = array->getElementType();
+                                } else {
+                                    throw std::runtime_error("GEP index traverses nonaggregate");
+                                }
+                            }
+                            result = instruction.opcode == 64 ? builder.CreateInBoundsGEP(element, pointer, indices, name)
+                                : builder.CreateGEP(element, pointer, indices, name);
                         }
                         if (result && result->getType() != type) throw std::runtime_error("memory result type mismatch");
                         break;
@@ -771,6 +790,42 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                             throw std::runtime_error("invalid aggregate zero");
                         }
                         result = llvm::ConstantAggregateZero::get(type);
+                        break;
+                    }
+                    case 70: case 71: {
+                        const auto& operands = instruction.operands;
+                        const bool insert = instruction.opcode == 71;
+                        const size_t start = insert ? 2 : 1;
+                        if (operands.size() <= start || operands[0].kind != 0 || (insert && operands[1].kind != 0)) {
+                            throw std::runtime_error("invalid aggregate operands");
+                        }
+                        auto* aggregate = resolveValue(static_cast<uint32_t>(operands[0].value), values);
+                        auto* current = aggregate->getType();
+                        std::vector<unsigned> indices;
+                        for (size_t i = start; i < operands.size(); ++i) {
+                            if (operands[i].kind != 1 || operands[i].value > INT32_MAX) throw std::runtime_error("invalid aggregate index");
+                            auto index = static_cast<unsigned>(operands[i].value);
+                            if (auto* structure = llvm::dyn_cast<llvm::StructType>(current)) {
+                                if (index >= structure->getNumElements()) throw std::runtime_error("struct index out of bounds");
+                                current = structure->getElementType(index);
+                            } else if (auto* array = llvm::dyn_cast<llvm::ArrayType>(current)) {
+                                if (index >= array->getNumElements()) throw std::runtime_error("array index out of bounds");
+                                current = array->getElementType();
+                            } else {
+                                throw std::runtime_error("aggregate index traverses scalar");
+                            }
+                            indices.push_back(index);
+                        }
+                        auto* type = resolveType(static_cast<uint32_t>(instruction.resultType), types);
+                        const auto name = "v" + std::to_string(instruction.result);
+                        if (insert) {
+                            auto* value = resolveValue(static_cast<uint32_t>(operands[1].value), values);
+                            if (value->getType() != current || type != aggregate->getType()) throw std::runtime_error("insertvalue type mismatch");
+                            result = builder.CreateInsertValue(aggregate, value, indices, name);
+                        } else {
+                            if (type != current) throw std::runtime_error("extractvalue type mismatch");
+                            result = builder.CreateExtractValue(aggregate, indices, name);
+                        }
                         break;
                     }
                     default: throw std::runtime_error("unknown LLVM plan opcode");

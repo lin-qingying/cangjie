@@ -7,7 +7,7 @@ import java.io.DataOutputStream
 
 /** Deterministic, length-delimited binary encoding for one module-level JNI transfer. */
 object LlvmModulePlanCodec {
-    const val CURRENT_VERSION = 17
+    const val CURRENT_VERSION = 18
 
     private const val MAGIC = 0x434A4C50 // CJLP
     private const val MAX_COLLECTION_SIZE = 1_000_000

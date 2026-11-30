@@ -310,7 +310,9 @@ internal class StructuredChirLowering(
 
         fun entries(): List<PlanType> = types.values.toList()
 
-        fun kind(id: PlanTypeId): PlanTypeKind = types.values.single { it.id == id }.kind
+        fun record(id: PlanTypeId): PlanType = types.values.single { it.id == id }
+
+        fun kind(id: PlanTypeId): PlanTypeKind = record(id).kind
 
         fun isFloat(id: PlanTypeId): Boolean = kind(id) in setOf(PlanTypeKind.FLOAT, PlanTypeKind.DOUBLE)
 
@@ -760,11 +762,117 @@ internal class StructuredChirLowering(
             instructions += instruction
         }
 
+        private fun constantIndex(value: ChirValue): Long {
+            if (value !is ChirConstantValue || value.attributes.isNotEmpty() ||
+                types.kind(types.resolve(value.type, value.semanticId)) != PlanTypeKind.INTEGER
+            ) {
+                unsupported(value.semanticId, "aggregate index requires integer constant")
+            }
+            val index = value.literal.toLongOrNull() ?: unsupported(value.semanticId, "invalid aggregate index")
+            if (index !in 0..Int.MAX_VALUE.toLong()) unsupported(value.semanticId, "aggregate index out of range")
+            return index
+        }
+
+        private fun lowerAggregate(
+            expression: ChirOtherExpression,
+            operation: ChirOtherOperation,
+        ) {
+            val id = expression.semanticId
+            val (result, type) = values.getValue(id)
+            val operands = expression.operands
+            if (operation == ChirOtherOperation.TUPLE_PACK) {
+                val tuple =
+                    (expression.resultType as? ChirResolvedTypeRef)?.type as? ChirTupleType
+                        ?: unsupported(id, "tuple_pack requires tuple result")
+                if (tuple.elementTypes != operands.map { it.type }) unsupported(id, "tuple_pack element type mismatch")
+                var current = if (operands.isEmpty()) result else PlanValueId(nextValue++)
+                instructions += PlanInstruction(current, type, PlanOpcode.ZERO_AGGREGATE, emptyList())
+                operands.forEachIndexed { index, value ->
+                    val next = if (index == operands.lastIndex) result else PlanValueId(nextValue++)
+                    instructions +=
+                        PlanInstruction(
+                            next,
+                            type,
+                            PlanOpcode.INSERT_VALUE,
+                            listOf(PlanOperand.Value(current), operand(value), PlanOperand.SignedInteger(index.toLong())),
+                        )
+                    current = next
+                }
+                return
+            }
+            if (operation == ChirOtherOperation.INDEXED_GEP || operation == ChirOtherOperation.INDEXED_INBOUNDS_GEP) {
+                if (operands.size < 2) unsupported(id, "indexed GEP needs pointer and indices")
+
+                fun pointee(ref: ChirTypeRef): PlanTypeId {
+                    val target =
+                        when (val resolved = (ref as? ChirResolvedTypeRef)?.type) {
+                            is ChirCPointerType -> resolved.pointeeType
+                            is ChirRefType -> resolved.referencedType
+                            else -> unsupported(id, "indexed GEP requires pointer")
+                        }
+                    return types.resolve(target, id)
+                }
+                val element = pointee(operands[0].type)
+                var current = types.record(element)
+                val indices = mutableListOf<PlanOperand>(operand(operands[1]))
+                for (index in operands.drop(2)) {
+                    when (current.kind) {
+                        PlanTypeKind.STRUCT -> {
+                            val field = constantIndex(index)
+                            val next = current.elements.getOrNull(field.toInt()) ?: unsupported(id, "GEP field out of bounds")
+                            indices += PlanOperand.SignedInteger(field)
+                            current = types.record(next)
+                        }
+
+                        PlanTypeKind.ARRAY -> {
+                            indices += operand(index)
+                            current = types.record(current.elements.single())
+                        }
+
+                        else -> {
+                            unsupported(id, "GEP index traverses scalar")
+                        }
+                    }
+                }
+                if (pointee(expression.resultType ?: unsupported(id, "missing GEP result")) != current.id) {
+                    unsupported(id, "indexed GEP result element type mismatch")
+                }
+                val opcode = if (operation == ChirOtherOperation.INDEXED_GEP) PlanOpcode.GEP else PlanOpcode.INBOUNDS_GEP
+                instructions += PlanInstruction(result, type, opcode, listOf(PlanOperand.Type(element), operand(operands[0])) + indices)
+                return
+            }
+            val insert = operation == ChirOtherOperation.INSERT_VALUE
+            val start = if (insert) 2 else 1
+            if (operands.size <= start || (operation == ChirOtherOperation.TUPLE_EXTRACT && operands.size != 2)) {
+                unsupported(id, "malformed aggregate operation")
+            }
+            if (operation == ChirOtherOperation.TUPLE_EXTRACT && (operands[0].type as? ChirResolvedTypeRef)?.type !is ChirTupleType) {
+                unsupported(id, "tuple_extract requires tuple")
+            }
+            val indices = operands.drop(start).map { PlanOperand.SignedInteger(constantIndex(it)) }
+            val args = operands.take(start).map(::operand)
+            instructions += PlanInstruction(result, type, if (insert) PlanOpcode.INSERT_VALUE else PlanOpcode.EXTRACT_VALUE, args + indices)
+        }
+
         private fun lowerOther(expression: ChirOtherExpression) {
             val (result, type) = values.getValue(expression.semanticId)
             if (expression.attributes.isNotEmpty()) unsupported(expression.semanticId, "other expression attributes")
+            val operation = ChirOtherOperation.parse(expression.operation)
+            if (operation in
+                setOf(
+                    ChirOtherOperation.TUPLE_PACK,
+                    ChirOtherOperation.TUPLE_EXTRACT,
+                    ChirOtherOperation.INSERT_VALUE,
+                    ChirOtherOperation.EXTRACT_VALUE,
+                    ChirOtherOperation.INDEXED_GEP,
+                    ChirOtherOperation.INDEXED_INBOUNDS_GEP,
+                )
+            ) {
+                lowerAggregate(expression, requireNotNull(operation))
+                return
+            }
             val opcode =
-                when (ChirOtherOperation.parse(expression.operation)) {
+                when (operation) {
                     ChirOtherOperation.TRUNC -> PlanOpcode.TRUNC
                     ChirOtherOperation.ZEXT -> PlanOpcode.ZEXT
                     ChirOtherOperation.SEXT -> PlanOpcode.SEXT

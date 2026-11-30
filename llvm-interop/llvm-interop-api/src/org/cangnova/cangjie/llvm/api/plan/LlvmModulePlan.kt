@@ -153,6 +153,8 @@ enum class PlanOpcode {
     INDIRECT_CALL,
     GLOBAL_ADDRESS,
     ZERO_AGGREGATE,
+    EXTRACT_VALUE,
+    INSERT_VALUE,
     ;
 
     val isIntegerComparison: Boolean

@@ -17,7 +17,8 @@ enum class ChirUnaryOperator(
     FLOAT_NEG("fneg"),
     BIT_NOT("bitnot", "not"),
     LOGICAL_NOT("logical_not", "lnot"),
-    IDENTITY("identity", "copy", "mov");
+    IDENTITY("identity", "copy", "mov"),
+    ;
 
     /**
      * 当前操作可接受的所有规范化名称。
@@ -36,8 +37,7 @@ enum class ChirUnaryOperator(
         /**
          * 解析原始操作名，失败时抛出错误。
          */
-        fun require(raw: String): ChirUnaryOperator =
-            parse(raw) ?: error("unsupported unary operator '$raw'")
+        fun require(raw: String): ChirUnaryOperator = parse(raw) ?: error("unsupported unary operator '$raw'")
 
         /**
          * 所有一元操作可接受名称集合。
@@ -47,9 +47,10 @@ enum class ChirUnaryOperator(
         /**
          * 规范化名称到一元操作的索引。
          */
-        private val byName: Map<String, ChirUnaryOperator> = entries
-            .flatMap { operator -> operator.acceptedNames.map { it to operator } }
-            .toMap()
+        private val byName: Map<String, ChirUnaryOperator> =
+            entries
+                .flatMap { operator -> operator.acceptedNames.map { it to operator } }
+                .toMap()
     }
 }
 
@@ -61,7 +62,6 @@ enum class ChirBinaryOperator(
      * 操作的规范名称。
      */
     val canonicalName: String,
-
     /**
      * 二元操作族。
      */
@@ -96,7 +96,8 @@ enum class ChirBinaryOperator(
     FLOAT_LESS("flt", ChirBinaryOperatorFamily.COMPARISON),
     FLOAT_LESS_OR_EQUAL("fle", ChirBinaryOperatorFamily.COMPARISON),
     FLOAT_GREATER("fgt", ChirBinaryOperatorFamily.COMPARISON),
-    FLOAT_GREATER_OR_EQUAL("fge", ChirBinaryOperatorFamily.COMPARISON);
+    FLOAT_GREATER_OR_EQUAL("fge", ChirBinaryOperatorFamily.COMPARISON),
+    ;
 
     /**
      * 当前操作可接受的所有规范化名称。
@@ -115,8 +116,7 @@ enum class ChirBinaryOperator(
         /**
          * 解析原始操作名，失败时抛出错误。
          */
-        fun require(raw: String): ChirBinaryOperator =
-            parse(raw) ?: error("unsupported binary operator '$raw'")
+        fun require(raw: String): ChirBinaryOperator = parse(raw) ?: error("unsupported binary operator '$raw'")
 
         /**
          * 所有二元操作可接受名称集合。
@@ -126,9 +126,10 @@ enum class ChirBinaryOperator(
         /**
          * 规范化名称到二元操作的索引。
          */
-        private val byName: Map<String, ChirBinaryOperator> = entries
-            .flatMap { operator -> operator.acceptedNames.map { it to operator } }
-            .toMap()
+        private val byName: Map<String, ChirBinaryOperator> =
+            entries
+                .flatMap { operator -> operator.acceptedNames.map { it to operator } }
+                .toMap()
     }
 }
 
@@ -156,7 +157,8 @@ enum class ChirMemoryOperation(
     STORE("store"),
     ALLOCA("alloca"),
     GET_ELEMENT_PTR("gep", "getelementptr"),
-    GET_ELEMENT_PTR_INBOUNDS("getelementptr.inbounds", "getelementptr inbounds");
+    GET_ELEMENT_PTR_INBOUNDS("getelementptr.inbounds", "getelementptr inbounds"),
+    ;
 
     /**
      * 当前操作可接受的所有规范化名称。
@@ -175,8 +177,7 @@ enum class ChirMemoryOperation(
         /**
          * 解析原始操作名，失败时抛出错误。
          */
-        fun require(raw: String): ChirMemoryOperation =
-            parse(raw) ?: error("unsupported memory operation '$raw'")
+        fun require(raw: String): ChirMemoryOperation = parse(raw) ?: error("unsupported memory operation '$raw'")
 
         /**
          * 所有内存操作可接受名称集合。
@@ -186,9 +187,10 @@ enum class ChirMemoryOperation(
         /**
          * 规范化名称到内存操作的索引。
          */
-        private val byName: Map<String, ChirMemoryOperation> = entries
-            .flatMap { operation -> operation.acceptedNames.map { it to operation } }
-            .toMap()
+        private val byName: Map<String, ChirMemoryOperation> =
+            entries
+                .flatMap { operation -> operation.acceptedNames.map { it to operation } }
+                .toMap()
     }
 }
 
@@ -202,7 +204,6 @@ enum class ChirOtherOperation(
      * 操作的规范名称。
      */
     val canonicalName: String,
-
     /**
      * 其他操作族。
      */
@@ -238,7 +239,12 @@ enum class ChirOtherOperation(
     JVM_ARRAY_STORE("jvm.arraystore", ChirOtherOperationFamily.JVM),
     JVM_ARRAY_LENGTH("jvm.arraylength", ChirOtherOperationFamily.JVM),
     JVM_CHECKCAST("jvm.checkcast", ChirOtherOperationFamily.JVM),
-    JVM_INSTANCEOF("jvm.instanceof", ChirOtherOperationFamily.JVM);
+    JVM_INSTANCEOF("jvm.instanceof", ChirOtherOperationFamily.JVM),
+    EXTRACT_VALUE("extractvalue", ChirOtherOperationFamily.LLVM_VALUE),
+    INSERT_VALUE("insertvalue", ChirOtherOperationFamily.LLVM_VALUE),
+    INDEXED_GEP("gep.indices", ChirOtherOperationFamily.LLVM_VALUE),
+    INDEXED_INBOUNDS_GEP("gep.indices.inbounds", ChirOtherOperationFamily.LLVM_VALUE),
+    ;
 
     /**
      * 当前操作可接受的所有规范化名称。
@@ -257,8 +263,7 @@ enum class ChirOtherOperation(
         /**
          * 解析原始操作名，失败时抛出错误。
          */
-        fun require(raw: String): ChirOtherOperation =
-            parse(raw) ?: error("unsupported other operation '$raw'")
+        fun require(raw: String): ChirOtherOperation = parse(raw) ?: error("unsupported other operation '$raw'")
 
         /**
          * 所有其他操作可接受名称集合。
@@ -268,9 +273,10 @@ enum class ChirOtherOperation(
         /**
          * 规范化名称到其他操作的索引。
          */
-        private val byName: Map<String, ChirOtherOperation> = entries
-            .flatMap { operation -> operation.acceptedNames.map { it to operation } }
-            .toMap()
+        private val byName: Map<String, ChirOtherOperation> =
+            entries
+                .flatMap { operation -> operation.acceptedNames.map { it to operation } }
+                .toMap()
     }
 }
 
@@ -280,6 +286,7 @@ enum class ChirOtherOperation(
 enum class ChirOtherOperationFamily {
     LLVM_VALUE,
     LLVM_CAST,
+
     /**
      * 平台中立的字符串构建 intrinsic 族。
      *
@@ -287,6 +294,7 @@ enum class ChirOtherOperationFamily {
      * cfir2chir 发射操作序列，后端负责载体映射。
      */
     STRING,
+
     /**
      * 平台中立的元组打包/解包 intrinsic 族。
      *
