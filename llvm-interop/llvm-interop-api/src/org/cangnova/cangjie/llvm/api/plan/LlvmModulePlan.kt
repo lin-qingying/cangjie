@@ -20,12 +20,17 @@ enum class PlanTypeKind {
     FLOAT,
     DOUBLE,
     POINTER,
+    ARRAY,
+    STRUCT,
 }
 
 data class PlanType(
     val id: PlanTypeId,
     val kind: PlanTypeKind,
     val bitWidth: Int = 0,
+    val name: String? = null,
+    val elements: List<PlanTypeId> = emptyList(),
+    val arrayLength: Int = 0,
 )
 
 data class PlanParameter(
@@ -147,6 +152,7 @@ enum class PlanOpcode {
     /** Operands: callee SSA value, return type, then (parameter type, argument value) pairs. */
     INDIRECT_CALL,
     GLOBAL_ADDRESS,
+    ZERO_AGGREGATE,
     ;
 
     val isIntegerComparison: Boolean

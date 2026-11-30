@@ -82,6 +82,9 @@ struct PlanTypeRecord {
     uint32_t id;
     uint32_t kind;
     uint32_t bitWidth;
+    std::string name;
+    int32_t arrayLength;
+    std::vector<uint32_t> elements;
 };
 
 struct PlanOperandRecord {
@@ -138,7 +141,7 @@ struct PlanRecord {
 
 PlanRecord readPlan(PlanReader& reader) {
     if (reader.readU32() != 0x434A4C50U) throw std::runtime_error("invalid LLVM module plan magic");
-    if (reader.readU32() != 16U) throw std::runtime_error("unsupported LLVM module plan version");
+    if (reader.readU32() != 17U) throw std::runtime_error("unsupported LLVM module plan version");
 
     PlanRecord plan;
     plan.name = reader.readString();
@@ -147,7 +150,15 @@ PlanRecord readPlan(PlanReader& reader) {
 
     const uint32_t typeCount = reader.readCount("types");
     for (uint32_t index = 0; index < typeCount; ++index) {
-        plan.types.push_back({reader.readU32(), reader.readU32(), reader.readU32()});
+        PlanTypeRecord type;
+        type.id = reader.readU32();
+        type.kind = reader.readU32();
+        type.bitWidth = reader.readU32();
+        type.name = reader.readString();
+        type.arrayLength = reader.readI32();
+        const auto count = reader.readCount("type elements");
+        for (uint32_t i = 0; i < count; ++i) type.elements.push_back(reader.readU32());
+        plan.types.push_back(std::move(type));
     }
 
     const uint32_t globalCount = reader.readCount("globals");
@@ -224,6 +235,10 @@ llvm::Constant* scalarConstant(llvm::Type* type, uint64_t bits) {
         if (bits != 0) throw std::runtime_error("non-null pointer literal");
         return llvm::ConstantPointerNull::get(pointer);
     }
+    if (type->isAggregateType()) {
+        if (bits != 0 || !type->isSized()) throw std::runtime_error("invalid aggregate zero initializer");
+        return llvm::ConstantAggregateZero::get(type);
+    }
     if (!type->isFloatTy() && !type->isDoubleTy()) throw std::runtime_error("invalid scalar constant type");
     if (type->isFloatTy() && bits > 0xffffffffULL) throw std::runtime_error("invalid Float32 bits");
     const auto& semantics = type->isFloatTy() ? llvm::APFloat::IEEEsingle() : llvm::APFloat::IEEEdouble();
@@ -242,6 +257,10 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
     std::unordered_map<uint32_t, llvm::Type*> types;
     for (const auto& record : plan.types) {
         llvm::Type* type = nullptr;
+        if (record.kind < 5 && (!record.name.empty() || record.arrayLength != 0 || !record.elements.empty())) {
+            throw std::runtime_error("unexpected scalar type metadata");
+        }
+        if (record.kind != 1 && record.bitWidth != 0) throw std::runtime_error("unexpected type width");
         switch (record.kind) {
             case 0: type = llvm::Type::getVoidTy(context); break;
             case 1:
@@ -251,6 +270,31 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
             case 2: type = llvm::Type::getFloatTy(context); break;
             case 3: type = llvm::Type::getDoubleTy(context); break;
             case 4: type = llvm::PointerType::get(context, 0); break;
+            case 5: {
+                if (!record.name.empty() || record.arrayLength < 0 || record.elements.size() != 1) throw std::runtime_error("invalid array type");
+                auto* element = resolveType(record.elements[0], types);
+                if (!element->isSized() || !llvm::ArrayType::isValidElementType(element)) throw std::runtime_error("invalid array element");
+                type = llvm::ArrayType::get(element, record.arrayLength);
+                break;
+            }
+            case 6: {
+                if (record.arrayLength != 0) throw std::runtime_error("invalid struct metadata");
+                std::vector<llvm::Type*> elements;
+                for (auto id : record.elements) {
+                    auto* element = resolveType(id, types);
+                    if (!element->isSized() || !llvm::StructType::isValidElementType(element)) throw std::runtime_error("invalid struct element");
+                    elements.push_back(element);
+                }
+                if (record.name.empty()) {
+                    type = llvm::StructType::get(context, elements);
+                } else {
+                    if (llvm::StructType::getTypeByName(context, record.name)) throw std::runtime_error("duplicate struct name");
+                    auto* structure = llvm::StructType::create(context, record.name);
+                    structure->setBody(elements);
+                    type = structure;
+                }
+                break;
+            }
             default: throw std::runtime_error("unknown LLVM plan type kind");
         }
         if (!types.emplace(record.id, type).second) throw std::runtime_error("duplicate LLVM plan type ID");
@@ -719,6 +763,14 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                         if (resolveType(static_cast<uint32_t>(instruction.resultType), types) != result->getType()) {
                             throw std::runtime_error("invalid global address type");
                         }
+                        break;
+                    }
+                    case 69: {
+                        auto* type = resolveType(static_cast<uint32_t>(instruction.resultType), types);
+                        if (!instruction.operands.empty() || !type->isAggregateType() || !type->isSized()) {
+                            throw std::runtime_error("invalid aggregate zero");
+                        }
+                        result = llvm::ConstantAggregateZero::get(type);
                         break;
                     }
                     default: throw std::runtime_error("unknown LLVM plan opcode");

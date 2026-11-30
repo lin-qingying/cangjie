@@ -7,7 +7,7 @@ import java.io.DataOutputStream
 
 /** Deterministic, length-delimited binary encoding for one module-level JNI transfer. */
 object LlvmModulePlanCodec {
-    const val CURRENT_VERSION = 16
+    const val CURRENT_VERSION = 17
 
     private const val MAGIC = 0x434A4C50 // CJLP
     private const val MAX_COLLECTION_SIZE = 1_000_000
@@ -27,6 +27,10 @@ object LlvmModulePlanCodec {
                 output.writeInt(type.id.value)
                 output.writeInt(type.kind.ordinal)
                 output.writeInt(type.bitWidth)
+                output.writeUtf8(type.name.orEmpty())
+                output.writeInt(type.arrayLength)
+                output.writeInt(type.elements.size)
+                type.elements.forEach { output.writeInt(it.value) }
             }
             output.writeInt(plan.globals.size)
             plan.globals.forEach { global ->
@@ -119,7 +123,11 @@ object LlvmModulePlanCodec {
                 val kind =
                     PlanTypeKind.entries.getOrNull(input.readInt())
                         ?: error("unknown LLVM plan type kind")
-                types += PlanType(id, kind, input.readInt())
+                val width = input.readInt()
+                val name = input.readUtf8().ifEmpty { null }
+                val length = input.readInt()
+                val elements = List(input.readCount("type elements")) { PlanTypeId(input.readInt()) }
+                types += PlanType(id, kind, width, name, elements, length)
             }
 
             val globals = mutableListOf<PlanGlobal>()

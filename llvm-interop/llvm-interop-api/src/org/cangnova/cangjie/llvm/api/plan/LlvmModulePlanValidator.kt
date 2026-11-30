@@ -15,7 +15,33 @@ object LlvmModulePlanValidator {
         require(types.size == plan.types.size) {
             "duplicate type ID"
         }
+        val defined = mutableSetOf<PlanTypeId>()
+        val nominalNames = mutableSetOf<String>()
         for (type in plan.types) {
+            require(type.elements.all { it in defined && types.getValue(it).kind != PlanTypeKind.VOID }) {
+                "aggregate requires previously defined sized element types (no by-value cycles)"
+            }
+            when (type.kind) {
+                PlanTypeKind.ARRAY -> {
+                    require(type.name == null && type.arrayLength >= 0 && type.elements.size == 1) {
+                        "invalid array type"
+                    }
+                }
+
+                PlanTypeKind.STRUCT -> {
+                    require(
+                        type.arrayLength == 0 && (
+                            type.name == null ||
+                                (type.name.isNotBlank() && nominalNames.add(type.name))
+                        ),
+                    ) { "invalid or duplicate struct name" }
+                }
+
+                else -> {
+                    require(type.name == null && type.elements.isEmpty() && type.arrayLength == 0) { "unexpected scalar type metadata" }
+                }
+            }
+            defined.add(type.id)
             when (type.kind) {
                 PlanTypeKind.INTEGER -> {
                     require(type.bitWidth in 1..8_388_608) {
@@ -61,6 +87,7 @@ object LlvmModulePlanValidator {
             global.initializerBits?.let { bits ->
                 require(type.kind != PlanTypeKind.POINTER || bits == 0L) { "unsupported pointer initializer" }
                 require(type.kind != PlanTypeKind.FLOAT || bits in 0..0xffffffffL) { "invalid Float32 initializer" }
+                require(type.kind !in setOf(PlanTypeKind.ARRAY, PlanTypeKind.STRUCT) || bits == 0L) { "aggregate initializer must be zero" }
             }
         }
 
@@ -125,7 +152,11 @@ object LlvmModulePlanValidator {
                         val result = requireNotNull(instruction.result)
                         val type = requireNotNull(instruction.resultType)
                         require(result.value >= 0 && result !in valueTypes) { "invalid PHI result" }
-                        require(types[type]?.kind?.let { it != PlanTypeKind.VOID } == true) { "PHI requires a scalar type" }
+                        require(
+                            types[type]?.kind?.let {
+                                it !in setOf(PlanTypeKind.VOID, PlanTypeKind.ARRAY, PlanTypeKind.STRUCT)
+                            } == true,
+                        ) { "PHI requires a scalar type" }
                         require(instruction.operands.isNotEmpty() && instruction.operands.size % 2 == 0) {
                             "PHI requires incoming value/block pairs"
                         }
@@ -165,7 +196,7 @@ object LlvmModulePlanValidator {
                             PlanOpcode.STORE, PlanOpcode.GEP, PlanOpcode.INBOUNDS_GEP,
                             -> 3
 
-                            PlanOpcode.RETURN_VOID, PlanOpcode.NULL_POINTER -> 0
+                            PlanOpcode.RETURN_VOID, PlanOpcode.NULL_POINTER, PlanOpcode.ZERO_AGGREGATE -> 0
 
                             PlanOpcode.CALL, PlanOpcode.INDIRECT_CALL -> instruction.operands.size
 
@@ -344,7 +375,11 @@ object LlvmModulePlanValidator {
                                     "instruction $index references undefined value ${operand.id.value}"
                                 }
                             }
-                            if (instruction.opcode == PlanOpcode.NULL_POINTER) {
+                            if (instruction.opcode == PlanOpcode.ZERO_AGGREGATE) {
+                                require(types.getValue(resultType).kind in setOf(PlanTypeKind.ARRAY, PlanTypeKind.STRUCT)) {
+                                    "zero aggregate requires an aggregate type"
+                                }
+                            } else if (instruction.opcode == PlanOpcode.NULL_POINTER) {
                                 require(types.getValue(resultType).kind == PlanTypeKind.POINTER) { "null requires pointer type" }
                             } else if (instruction.opcode == PlanOpcode.INTEGER_CONSTANT) {
                                 require(types.getValue(resultType).kind == PlanTypeKind.INTEGER) {
@@ -425,7 +460,7 @@ object LlvmModulePlanValidator {
                                 } else if (instruction.opcode == PlanOpcode.SELECT) {
                                     require(source.kind == PlanTypeKind.INTEGER && source.bitWidth == 1) { "select condition must be i1" }
                                     require(
-                                        target.kind != PlanTypeKind.VOID &&
+                                        target.kind !in setOf(PlanTypeKind.VOID, PlanTypeKind.ARRAY, PlanTypeKind.STRUCT) &&
                                             operands.drop(1).all { valueTypes[it.id] == resultType },
                                     ) {
                                         "select values must match scalar result type"
