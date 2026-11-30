@@ -31,12 +31,31 @@ object LlvmModulePlanValidator {
             }
         }
 
-        val functionNames = plan.functions.map { it.name }
+        val functionNames = plan.functions.map { it.name } + plan.globals.map { it.name }
         require(functionNames.all(String::isNotBlank)) {
             "function name must not be blank"
         }
         require(functionNames.distinct().size == functionNames.size) {
-            "duplicate function name"
+            "duplicate module symbol name"
+        }
+
+        for (global in plan.globals) {
+            val type = types[global.type] ?: throw IllegalArgumentException("unknown global type")
+            require(type.kind != PlanTypeKind.VOID) { "global requires a sized type" }
+            require(global.initializerBits != null || global.linkage == PlanGlobalLinkage.EXTERNAL) {
+                "local linkage requires a definition"
+            }
+            require(global.linkage == PlanGlobalLinkage.EXTERNAL || global.visibility == PlanGlobalVisibility.DEFAULT) {
+                "local linkage requires default visibility"
+            }
+            val align = global.alignment
+            require(align == 0L || (align in 1..(1L shl 32) && align and (align - 1) == 0L)) {
+                "invalid global alignment"
+            }
+            global.initializerBits?.let { bits ->
+                require(type.kind != PlanTypeKind.POINTER || bits == 0L) { "unsupported pointer initializer" }
+                require(type.kind != PlanTypeKind.FLOAT || bits in 0..0xffffffffL) { "invalid Float32 initializer" }
+            }
         }
 
         for (function in plan.functions) {
@@ -144,7 +163,7 @@ object LlvmModulePlanValidator {
 
                             PlanOpcode.CALL, PlanOpcode.INDIRECT_CALL -> instruction.operands.size
 
-                            PlanOpcode.FUNCTION_ADDRESS -> 1
+                            PlanOpcode.FUNCTION_ADDRESS, PlanOpcode.GLOBAL_ADDRESS -> 1
 
                             PlanOpcode.PHI -> error("PHI handled separately")
                         }
@@ -160,6 +179,20 @@ object LlvmModulePlanValidator {
                         }
                     }
                     when (instruction.opcode) {
+                        PlanOpcode.GLOBAL_ADDRESS -> {
+                            val target =
+                                instruction.operands.single() as? PlanOperand.Global
+                                    ?: throw IllegalArgumentException("global address requires a global reference")
+                            require(target.index in plan.globals.indices) { "unknown global address" }
+                            val result = requireNotNull(instruction.result)
+                            val type = requireNotNull(instruction.resultType)
+                            require(types[type]?.kind == PlanTypeKind.POINTER && result.value >= 0 && result !in valueTypes) {
+                                "invalid global address result"
+                            }
+                            valueTypes[result] = type
+                            definitionBlocks[result] = block.id
+                        }
+
                         PlanOpcode.FUNCTION_ADDRESS -> {
                             val target =
                                 instruction.operands.single() as? PlanOperand.Function

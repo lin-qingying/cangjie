@@ -7,7 +7,7 @@ import java.io.DataOutputStream
 
 /** Deterministic, length-delimited binary encoding for one module-level JNI transfer. */
 object LlvmModulePlanCodec {
-    const val CURRENT_VERSION = 14
+    const val CURRENT_VERSION = 15
 
     private const val MAGIC = 0x434A4C50 // CJLP
     private const val MAX_COLLECTION_SIZE = 1_000_000
@@ -27,6 +27,17 @@ object LlvmModulePlanCodec {
                 output.writeInt(type.id.value)
                 output.writeInt(type.kind.ordinal)
                 output.writeInt(type.bitWidth)
+            }
+            output.writeInt(plan.globals.size)
+            plan.globals.forEach { global ->
+                output.writeUtf8(global.name)
+                output.writeInt(global.type.value)
+                output.writeBoolean(global.mutable)
+                output.writeBoolean(global.initializerBits != null)
+                global.initializerBits?.let(output::writeLong)
+                output.writeInt(global.linkage.ordinal)
+                output.writeInt(global.visibility.ordinal)
+                output.writeLong(global.alignment)
             }
             output.writeInt(plan.functions.size)
             plan.functions.forEach { function ->
@@ -53,6 +64,11 @@ object LlvmModulePlanCodec {
                                 is PlanOperand.Value -> {
                                     output.writeByte(0)
                                     output.writeInt(operand.id.value)
+                                }
+
+                                is PlanOperand.Global -> {
+                                    output.writeByte(5)
+                                    output.writeInt(operand.index)
                                 }
 
                                 is PlanOperand.Function -> {
@@ -105,6 +121,20 @@ object LlvmModulePlanCodec {
                 types += PlanType(id, kind, input.readInt())
             }
 
+            val globals = mutableListOf<PlanGlobal>()
+            repeat(input.readCount("globals")) {
+                val name = input.readUtf8()
+                val type = PlanTypeId(input.readInt())
+                val mutable = input.readBoolean()
+                val initializer = if (input.readBoolean()) input.readLong() else null
+                val linkage =
+                    PlanGlobalLinkage.entries.getOrNull(input.readInt())
+                        ?: throw IllegalArgumentException("invalid global linkage")
+                val visibility =
+                    PlanGlobalVisibility.entries.getOrNull(input.readInt())
+                        ?: throw IllegalArgumentException("invalid global visibility")
+                globals += PlanGlobal(name, type, mutable, initializer, linkage, visibility, input.readLong())
+            }
             val functions = mutableListOf<PlanFunction>()
             repeat(input.readCount("functions")) {
                 val name = input.readUtf8()
@@ -138,6 +168,7 @@ object LlvmModulePlanCodec {
                                 2 -> operands += PlanOperand.Block(PlanBlockId(input.readInt()))
                                 3 -> operands += PlanOperand.Type(PlanTypeId(input.readInt()))
                                 4 -> operands += PlanOperand.Function(input.readInt())
+                                5 -> operands += PlanOperand.Global(input.readInt())
                                 else -> error("unknown LLVM plan operand kind")
                             }
                         }
@@ -164,6 +195,7 @@ object LlvmModulePlanCodec {
                 layout,
                 types,
                 functions,
+                globals,
             ).also { it.validate() }
         }
     }

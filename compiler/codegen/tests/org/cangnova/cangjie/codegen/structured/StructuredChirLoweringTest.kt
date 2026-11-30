@@ -19,11 +19,14 @@ import org.cangnova.cangjie.chir.core.model.ChirPackageMembers
 import org.cangnova.cangjie.chir.core.type.ChirCPointerType
 import org.cangnova.cangjie.chir.core.type.ChirFunctionType
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
+import org.cangnova.cangjie.chir.core.type.ChirRefType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.type.ChirType
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
 import org.cangnova.cangjie.chir.core.value.ChirFunctionValue
+import org.cangnova.cangjie.chir.core.value.ChirGlobalValue
 import org.cangnova.cangjie.chir.core.value.ChirImportedFunctionValue
+import org.cangnova.cangjie.chir.core.value.ChirImportedVariableValue
 import org.cangnova.cangjie.chir.core.value.ChirLocalValue
 import org.cangnova.cangjie.chir.core.value.ChirParameterValue
 import org.cangnova.cangjie.codegen.api.CodegenOptions
@@ -1339,6 +1342,162 @@ class StructuredChirLoweringTest {
             )
         val module = ChirModule(ChirSemanticId("mod:indirect"), "indirect", listOf(main, invoke, increment))
         return ChirPackage(ChirSemanticId("pkg:indirect"), "indirect", listOf(module), ChirPackageMembers(importedFunctions = listOf(sink)))
+    }
+
+    @Test
+    fun `global definitions and external declarations execute native loads and stores`() {
+        val plan = lower(createGlobalPackage()).copy(targetTriple = "", dataLayout = "")
+        val encoded = LlvmModulePlanCodec.encode(plan)
+        assertEquals(plan, LlvmModulePlanCodec.decode(encoded))
+        assertEquals(listOf(40L, 1L, 0L, Long.MIN_VALUE, null), plan.globals.map { it.initializerBits })
+        assumeTrue(System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true")
+        val library = System.getenv("CANGJIE_LLVM_JNI_LIBRARY_PATH")
+        if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
+        val artifacts = StructuredLlvmNative.buildModuleFromPlan(encoded)
+        val ir = artifacts[0].toString(Charsets.UTF_8)
+        assertTrue(ir.contains("@counter = internal global i32 40, align 8"), ir)
+        assertTrue(ir.contains("@step = private constant i32 1"), ir)
+        assertTrue(ir.contains("@zero = hidden global ptr null"), ir)
+        assertTrue(ir.contains("@negative_zero = constant double -0.000000e+00"), ir)
+        assertTrue(ir.contains("@external_counter = external global i32"), ir)
+        assertTrue(ir.contains("load i32, ptr @counter"), ir)
+        assertTrue(ir.contains("store i32") && ir.contains("ptr @external_counter"), ir)
+        val llvmDir = System.getenv("LLVM_DIR").orEmpty()
+        assumeTrue(llvmDir.isNotBlank())
+        val directory = Files.createTempDirectory("cangjie-structured-globals-")
+        try {
+            val input = directory.resolve("input.bc")
+            val harness = directory.resolve("harness.ll")
+            val linked = directory.resolve("linked.bc")
+            val optimized = directory.resolve("optimized.bc")
+            Files.write(input, artifacts[1])
+            Files.writeString(
+                harness,
+                """
+                @external_counter = global i32 1
+                declare i32 @update_counter()
+                define i32 @main() {
+                  %actual = call i32 @update_counter()
+                  %seen = load i32, ptr @external_counter
+                  %a = icmp eq i32 %actual, 42
+                  %b = icmp eq i32 %seen, 42
+                  %ok = and i1 %a, %b
+                  %status = select i1 %ok, i32 0, i32 1
+                  ret i32 %status
+                }
+                """.trimIndent(),
+            )
+            runLlvmTool(llvmDir, directory, "llvm-link", input.toString(), harness.toString(), "-o", linked.toString())
+            runLlvmTool(llvmDir, directory, "opt", "-passes=default<O2>", linked.toString(), "-o", optimized.toString())
+            runLlvmTool(llvmDir, directory, "lli", linked.toString())
+            runLlvmTool(llvmDir, directory, "lli", optimized.toString())
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `rejects unknown global identity invalid initializer and invalid alignment`() {
+        assertThrows(CodegenLoweringException::class.java) { lower(createGlobalPackage(unknown = true)) }
+        assertThrows(CodegenLoweringException::class.java) { lower(createGlobalPackage(initializer = "not_a_constant")) }
+        assertThrows(IllegalArgumentException::class.java) { lower(createGlobalPackage(alignment = "3")) }
+        val plan = lower(createGlobalPackage())
+        assertThrows(IllegalArgumentException::class.java) { plan.copy(globals = plan.globals + plan.globals.first()).validate() }
+    }
+
+    private fun createGlobalPackage(
+        unknown: Boolean = false,
+        initializer: String = "40",
+        alignment: String = "8",
+    ): ChirPackage {
+        val int = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
+        val ref = ChirResolvedTypeRef(ChirRefType(int, mutable = true))
+        val pointer = ChirResolvedTypeRef(ChirCPointerType(int))
+        val double = ChirResolvedTypeRef(ChirPrimitiveType.FLOAT64)
+        val counter =
+            DefaultChirVariableDeclaration(
+                ChirSemanticId("global:counter"),
+                "counter",
+                int,
+                true,
+                setOf(
+                    ChirStringAttribute("initializer", initializer),
+                    ChirStringAttribute("linkage", "internal"),
+                    ChirStringAttribute("align", alignment),
+                ),
+            )
+        val step =
+            DefaultChirVariableDeclaration(
+                ChirSemanticId("global:step"),
+                "step",
+                int,
+                false,
+                setOf(ChirStringAttribute("initializer", "1"), ChirStringAttribute("linkage", "private")),
+            )
+        val zero =
+            DefaultChirVariableDeclaration(
+                ChirSemanticId("global:zero"),
+                "zero",
+                pointer,
+                true,
+                setOf(ChirStringAttribute("visibility", "hidden")),
+            )
+        val negativeZero =
+            DefaultChirVariableDeclaration(
+                ChirSemanticId("global:negative_zero"),
+                "negative_zero",
+                double,
+                false,
+                setOf(ChirStringAttribute("initializer", "-0.0")),
+            )
+        val external = DefaultChirVariableDeclaration(ChirSemanticId("global:external"), "external_counter", int, true)
+        val counterAddress = ChirGlobalValue(if (unknown) ChirSemanticId("global:missing") else counter.semanticId, ref, "wrong_counter")
+        val stepAddress = ChirGlobalValue(step.semanticId, ref, "wrong_step")
+        val externalAddress = ChirImportedVariableValue(external.semanticId, ref, "wrong_external")
+        val a = ChirMemoryExpression(ChirSemanticId("expr:a"), "load", counterAddress, resultType = int)
+        val b = ChirMemoryExpression(ChirSemanticId("expr:b"), "load", stepAddress, resultType = int)
+        val c = ChirMemoryExpression(ChirSemanticId("expr:c"), "load", externalAddress, resultType = int)
+        val sum =
+            ChirBinaryExpression(
+                ChirSemanticId("expr:sum"),
+                "+",
+                ChirLocalValue(a.semanticId, int, "a"),
+                ChirLocalValue(b.semanticId, int, "b"),
+                int,
+            )
+        val total =
+            ChirBinaryExpression(
+                ChirSemanticId("expr:total"),
+                "+",
+                ChirLocalValue(sum.semanticId, int, "sum"),
+                ChirLocalValue(c.semanticId, int, "c"),
+                int,
+            )
+        val value = ChirLocalValue(total.semanticId, int, "total")
+        val store = ChirMemoryExpression(ChirSemanticId("expr:store"), "store", externalAddress, value)
+        val block =
+            ChirBlock(
+                ChirSemanticId("block:entry"),
+                "entry",
+                listOf(a, b, c, sum, total, store),
+                ChirReturnTerminator(ChirSemanticId("term:return"), value),
+            )
+        val function =
+            DefaultChirFunctionDeclaration(
+                ChirSemanticId("fn:update"),
+                "update_counter",
+                int,
+                emptyList(),
+                listOf(block),
+                block.semanticId,
+            )
+        val module = ChirModule(ChirSemanticId("mod:globals"), "globals", listOf(function))
+        return ChirPackage(
+            ChirSemanticId("pkg:globals"),
+            "globals",
+            listOf(module),
+            ChirPackageMembers(globalVariables = listOf(counter, step, zero, negativeZero), importedVariables = listOf(external)),
+        )
     }
 
     private fun createOtherPackage(

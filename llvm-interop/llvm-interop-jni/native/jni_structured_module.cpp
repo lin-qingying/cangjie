@@ -115,17 +115,29 @@ struct PlanFunctionRecord {
     std::vector<PlanBlockRecord> blocks;
 };
 
+struct PlanGlobalRecord {
+    std::string name;
+    uint32_t type;
+    bool mutableValue;
+    bool hasInitializer;
+    uint64_t bits;
+    uint32_t linkage;
+    uint32_t visibility;
+    uint64_t alignment;
+};
+
 struct PlanRecord {
     std::string name;
     std::string triple;
     std::string dataLayout;
     std::vector<PlanTypeRecord> types;
     std::vector<PlanFunctionRecord> functions;
+    std::vector<PlanGlobalRecord> globals;
 };
 
 PlanRecord readPlan(PlanReader& reader) {
     if (reader.readU32() != 0x434A4C50U) throw std::runtime_error("invalid LLVM module plan magic");
-    if (reader.readU32() != 14U) throw std::runtime_error("unsupported LLVM module plan version");
+    if (reader.readU32() != 15U) throw std::runtime_error("unsupported LLVM module plan version");
 
     PlanRecord plan;
     plan.name = reader.readString();
@@ -137,6 +149,22 @@ PlanRecord readPlan(PlanReader& reader) {
         plan.types.push_back({reader.readU32(), reader.readU32(), reader.readU32()});
     }
 
+    const uint32_t globalCount = reader.readCount("globals");
+    for (uint32_t index = 0; index < globalCount; ++index) {
+        PlanGlobalRecord global;
+        global.name = reader.readString();
+        global.type = reader.readU32();
+        const auto mutableValue = reader.readByte();
+        const auto hasInitializer = reader.readByte();
+        if (mutableValue > 1 || hasInitializer > 1) throw std::runtime_error("invalid global flags");
+        global.mutableValue = mutableValue != 0;
+        global.hasInitializer = hasInitializer != 0;
+        global.bits = global.hasInitializer ? reader.readU64() : 0;
+        global.linkage = reader.readU32();
+        global.visibility = reader.readU32();
+        global.alignment = reader.readU64();
+        plan.globals.push_back(std::move(global));
+    }
     const uint32_t functionCount = reader.readCount("functions");
     for (uint32_t functionIndex = 0; functionIndex < functionCount; ++functionIndex) {
         PlanFunctionRecord function;
@@ -160,8 +188,8 @@ PlanRecord readPlan(PlanReader& reader) {
                 const uint32_t operandCount = reader.readCount("operands");
                 for (uint32_t operandIndex = 0; operandIndex < operandCount; ++operandIndex) {
                     const uint8_t kind = reader.readByte();
-                    const uint64_t value = (kind == 0 || kind == 2 || kind == 3 || kind == 4) ? reader.readU32() : kind == 1 ? reader.readU64() : 0;
-                    if (kind > 4) throw std::runtime_error("unknown LLVM plan operand kind");
+                    const uint64_t value = (kind == 0 || kind == 2 || kind == 3 || kind == 4 || kind == 5) ? reader.readU32() : kind == 1 ? reader.readU64() : 0;
+                    if (kind > 5) throw std::runtime_error("unknown LLVM plan operand kind");
                     instruction.operands.push_back({kind, value});
                 }
                 block.instructions.push_back(std::move(instruction));
@@ -224,6 +252,29 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
             default: throw std::runtime_error("unknown LLVM plan type kind");
         }
         if (!types.emplace(record.id, type).second) throw std::runtime_error("duplicate LLVM plan type ID");
+    }
+
+    std::vector<llvm::GlobalVariable*> globals;
+    for (const auto& record : plan.globals) {
+        auto* type = resolveType(record.type, types);
+        if (!type->isSized() || record.name.empty() || module->getNamedValue(record.name)) {
+            throw std::runtime_error("invalid global type or name");
+        }
+        if (record.linkage > 2 || record.visibility > 2 ||
+            (record.linkage != 0 && (!record.hasInitializer || record.visibility != 0))) {
+            throw std::runtime_error("invalid global linkage or visibility");
+        }
+        if (record.alignment > (1ULL << 32) || (record.alignment && (record.alignment & (record.alignment - 1)))) {
+            throw std::runtime_error("invalid global alignment");
+        }
+        const auto linkage = record.linkage == 1 ? llvm::GlobalValue::InternalLinkage
+            : record.linkage == 2 ? llvm::GlobalValue::PrivateLinkage : llvm::GlobalValue::ExternalLinkage;
+        auto* initializer = record.hasInitializer ? scalarConstant(type, record.bits) : nullptr;
+        auto* global = new llvm::GlobalVariable(*module, type, !record.mutableValue, linkage, initializer, record.name);
+        if (record.visibility == 1) global->setVisibility(llvm::GlobalValue::HiddenVisibility);
+        if (record.visibility == 2) global->setVisibility(llvm::GlobalValue::ProtectedVisibility);
+        if (record.alignment) global->setAlignment(llvm::Align(record.alignment));
+        globals.push_back(global);
     }
 
     std::vector<llvm::Function*> functions;
@@ -645,6 +696,17 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                                 throw std::runtime_error("invalid indirect call result type");
                             }
                             result = builder.CreateCall(signature, callee, args, "v" + std::to_string(instruction.result));
+                        }
+                        break;
+                    }
+                    case 68: {
+                        const auto& operands = instruction.operands;
+                        if (operands.size() != 1 || operands[0].kind != 5 || operands[0].value >= globals.size()) {
+                            throw std::runtime_error("invalid global address");
+                        }
+                        result = globals[operands[0].value];
+                        if (resolveType(static_cast<uint32_t>(instruction.resultType), types) != result->getType()) {
+                            throw std::runtime_error("invalid global address type");
                         }
                         break;
                     }

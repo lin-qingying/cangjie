@@ -6,6 +6,7 @@ import org.cangnova.cangjie.chir.core.controlflow.ChirBranchTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirConditionalBranchTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
 import org.cangnova.cangjie.chir.core.declaration.ChirFunctionDeclaration
+import org.cangnova.cangjie.chir.core.declaration.ChirVariableDeclaration
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryOperator
 import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
@@ -26,7 +27,9 @@ import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.type.ChirTypeRef
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
 import org.cangnova.cangjie.chir.core.value.ChirFunctionValue
+import org.cangnova.cangjie.chir.core.value.ChirGlobalValue
 import org.cangnova.cangjie.chir.core.value.ChirImportedFunctionValue
+import org.cangnova.cangjie.chir.core.value.ChirImportedVariableValue
 import org.cangnova.cangjie.chir.core.value.ChirLocalValue
 import org.cangnova.cangjie.chir.core.value.ChirParameterValue
 import org.cangnova.cangjie.chir.core.value.ChirValue
@@ -37,6 +40,9 @@ import org.cangnova.cangjie.llvm.api.plan.LlvmModulePlan
 import org.cangnova.cangjie.llvm.api.plan.PlanBlock
 import org.cangnova.cangjie.llvm.api.plan.PlanBlockId
 import org.cangnova.cangjie.llvm.api.plan.PlanFunction
+import org.cangnova.cangjie.llvm.api.plan.PlanGlobal
+import org.cangnova.cangjie.llvm.api.plan.PlanGlobalLinkage
+import org.cangnova.cangjie.llvm.api.plan.PlanGlobalVisibility
 import org.cangnova.cangjie.llvm.api.plan.PlanInstruction
 import org.cangnova.cangjie.llvm.api.plan.PlanOpcode
 import org.cangnova.cangjie.llvm.api.plan.PlanOperand
@@ -57,11 +63,9 @@ internal class StructuredChirLowering(
         val pkg = context.inputPackage
         val members = pkg.members
         if (pkg.typeDefinitions.isNotEmpty() || pkg.importedTypeDefinitions.isNotEmpty() ||
-            members.importedVariables.isNotEmpty() ||
             (
                 emitPackageDefinitions && (
-                    members.globalVariables.isNotEmpty() ||
-                        pkg.packageInitFunctionId != null || pkg.packageLiteralInitFunctionId != null
+                    pkg.packageInitFunctionId != null || pkg.packageLiteralInitFunctionId != null
                 )
             ) ||
             context.options.emitRuntimeDeclarations
@@ -79,7 +83,11 @@ internal class StructuredChirLowering(
         val all = definitions + imports
         if (all.map { it.semanticId }.distinct().size != all.size) unsupported(module.semanticId, "duplicate function identity")
         val symbols = all.mapIndexed { index, declaration -> declaration.semanticId to FunctionSymbol(index, declaration) }.toMap()
-        val lowered = all.map { FunctionLowering(it, types, symbols).lower(it in imports) }
+        val globals = (if (emitPackageDefinitions) members.globalVariables else emptyList()) + members.importedVariables
+        if (globals.map { it.semanticId }.distinct().size != globals.size) unsupported(module.semanticId, "duplicate global identity")
+        val globalSymbols = globals.mapIndexed { index, variable -> variable.semanticId to GlobalSymbol(index, variable) }.toMap()
+        val loweredGlobals = globals.map { lowerGlobal(it, it in members.importedVariables, types) }
+        val lowered = all.map { FunctionLowering(it, types, symbols, globalSymbols).lower(it in imports) }
         if (lowered.map { it.name }.distinct().size != lowered.size) unsupported(module.semanticId, "duplicate function symbol")
         return LlvmModulePlan(
             moduleName = context.moduleName(module),
@@ -87,7 +95,61 @@ internal class StructuredChirLowering(
             dataLayout = context.options.targetDataLayout,
             types = types.entries(),
             functions = lowered,
+            globals = loweredGlobals,
         ).also { it.validate() }
+    }
+
+    private fun lowerGlobal(
+        variable: ChirVariableDeclaration,
+        imported: Boolean,
+        types: TypeTable,
+    ): PlanGlobal {
+        val id = variable.semanticId
+        val attributes = variable.attributes.filterIsInstance<ChirStringAttribute>()
+        if (attributes.size != variable.attributes.size ||
+            attributes.any { it.key !in setOf("initializer", "linkage", "visibility", "align") } ||
+            attributes.map { it.key }.distinct().size != attributes.size
+        ) {
+            unsupported(id, "global attributes")
+        }
+        val attrs = attributes.associate { it.key to it.value }
+        val linkage =
+            when (attrs["linkage"]) {
+                null, "external" -> PlanGlobalLinkage.EXTERNAL
+                "internal" -> PlanGlobalLinkage.INTERNAL
+                "private" -> PlanGlobalLinkage.PRIVATE
+                else -> unsupported(id, "global linkage")
+            }
+        val visibility =
+            when (attrs["visibility"]) {
+                null, "default" -> PlanGlobalVisibility.DEFAULT
+                "hidden" -> PlanGlobalVisibility.HIDDEN
+                "protected" -> PlanGlobalVisibility.PROTECTED
+                else -> unsupported(id, "global visibility")
+            }
+        val alignment = attrs["align"]?.let { it.toLongOrNull() ?: unsupported(id, "global alignment") } ?: 0L
+        if (attrs.containsKey("align") && alignment <= 0) unsupported(id, "global alignment")
+        val type = types.resolve(variable.type, id)
+        if (types.kind(type) == PlanTypeKind.VOID) unsupported(id, "void global")
+        val literal = attrs["initializer"]
+        if (imported && literal != null) unsupported(id, "initializer on imported global")
+        val initializer =
+            if (imported) {
+                null
+            } else if (literal == null || literal == "zeroinitializer") {
+                0L
+            } else {
+                types.constantBits(ChirConstantValue(id, variable.type, literal), type)
+            }
+        return PlanGlobal(
+            sanitizeIdentifier(variable.name, if (imported) "imported_global" else "global"),
+            type,
+            imported || variable.mutable,
+            initializer,
+            linkage,
+            visibility,
+            alignment,
+        )
     }
 
     private class TypeTable {
@@ -143,7 +205,74 @@ internal class StructuredChirLowering(
                 PlanTypeKind.DOUBLE -> 64
                 else -> types.values.single { it.id == id }.bitWidth
             }
+
+        private fun integerLiteral(
+            value: ChirConstantValue,
+            type: PlanTypeId,
+        ): Long {
+            val width = width(type)
+            if (width == 0) unsupported(value.semanticId, "void constant")
+            val literalText =
+                when (value.literal.lowercase()) {
+                    "true" -> if (width == 1) "1" else unsupported(value.semanticId, "boolean literal type")
+                    "false" -> if (width == 1) "0" else unsupported(value.semanticId, "boolean literal type")
+                    else -> value.literal
+                }
+            val integer = literalText.toBigIntegerOrNull() ?: unsupported(value.semanticId, "integer literal $literalText")
+            if (integer.bitLength() > width || (integer.signum() < 0 && integer.bitLength() >= width)) {
+                unsupported(value.semanticId, "integer literal out of range")
+            }
+            val literal = integer.toLong()
+            return literal
+        }
+
+        /** Transport IEEE 754 bits, not a decimal string, across JNI. LLVM hex literals use double encoding. */
+        private fun floatingLiteral(
+            value: ChirConstantValue,
+            type: PlanTypeId,
+        ): Long {
+            val text = value.literal
+            val isFloat32 = kind(type) == PlanTypeKind.FLOAT
+            if (text.startsWith("0x", ignoreCase = true) && !text.contains('p', ignoreCase = true)) {
+                val bits =
+                    text.substring(2).toULongOrNull(16)?.toLong()
+                        ?: unsupported(value.semanticId, "invalid floating hex literal $text")
+                val double = Double.fromBits(bits)
+                return if (isFloat32) double.toFloat().toRawBits().toLong() and 0xffffffffL else bits
+            }
+            return if (isFloat32) {
+                val number = text.toFloatOrNull() ?: unsupported(value.semanticId, "invalid Float32 literal $text")
+                number.toRawBits().toLong() and 0xffffffffL
+            } else {
+                val number = text.toDoubleOrNull() ?: unsupported(value.semanticId, "invalid Float64 literal $text")
+                number.toRawBits()
+            }
+        }
+
+        fun constantBits(
+            value: ChirConstantValue,
+            type: PlanTypeId,
+        ): Long =
+            when (kind(type)) {
+                PlanTypeKind.POINTER -> {
+                    if (!value.literal.equals("null", ignoreCase = true)) unsupported(value.semanticId, "non-null pointer constant")
+                    0L
+                }
+
+                PlanTypeKind.FLOAT, PlanTypeKind.DOUBLE -> {
+                    floatingLiteral(value, type)
+                }
+
+                else -> {
+                    integerLiteral(value, type)
+                }
+            }
     }
+
+    private data class GlobalSymbol(
+        val index: Int,
+        val declaration: ChirVariableDeclaration,
+    )
 
     private data class FunctionSymbol(
         val index: Int,
@@ -154,6 +283,7 @@ internal class StructuredChirLowering(
         private val function: ChirFunctionDeclaration,
         private val types: TypeTable,
         private val symbols: Map<ChirSemanticId, FunctionSymbol>,
+        private val globals: Map<ChirSemanticId, GlobalSymbol>,
     ) {
         private val instructions = mutableListOf<PlanInstruction>()
         private val values = mutableMapOf<ChirSemanticId, Pair<PlanValueId, PlanTypeId>>()
@@ -563,7 +693,7 @@ internal class StructuredChirLowering(
                         when (value) {
                             is ChirConstantValue -> {
                                 PlanOperand.SignedInteger(
-                                    constantBits(value, type),
+                                    types.constantBits(value, type),
                                 )
                             }
 
@@ -632,68 +762,6 @@ internal class StructuredChirLowering(
             return PlanOperand.Value(definition.first)
         }
 
-        private fun integerLiteral(
-            value: ChirConstantValue,
-            type: PlanTypeId,
-        ): Long {
-            val width = types.width(type)
-            if (width == 0) unsupported(value.semanticId, "void constant")
-            val literalText =
-                when (value.literal.lowercase()) {
-                    "true" -> if (width == 1) "1" else unsupported(value.semanticId, "boolean literal type")
-                    "false" -> if (width == 1) "0" else unsupported(value.semanticId, "boolean literal type")
-                    else -> value.literal
-                }
-            val integer = literalText.toBigIntegerOrNull() ?: unsupported(value.semanticId, "integer literal $literalText")
-            if (integer.bitLength() > width || (integer.signum() < 0 && integer.bitLength() >= width)) {
-                unsupported(value.semanticId, "integer literal out of range")
-            }
-            val literal = integer.toLong()
-            return literal
-        }
-
-        /** Transport IEEE 754 bits, not a decimal string, across JNI. LLVM hex literals use double encoding. */
-        private fun floatingLiteral(
-            value: ChirConstantValue,
-            type: PlanTypeId,
-        ): Long {
-            val text = value.literal
-            val isFloat32 = types.kind(type) == PlanTypeKind.FLOAT
-            if (text.startsWith("0x", ignoreCase = true) && !text.contains('p', ignoreCase = true)) {
-                val bits =
-                    text.substring(2).toULongOrNull(16)?.toLong()
-                        ?: unsupported(value.semanticId, "invalid floating hex literal $text")
-                val double = Double.fromBits(bits)
-                return if (isFloat32) double.toFloat().toRawBits().toLong() and 0xffffffffL else bits
-            }
-            return if (isFloat32) {
-                val number = text.toFloatOrNull() ?: unsupported(value.semanticId, "invalid Float32 literal $text")
-                number.toRawBits().toLong() and 0xffffffffL
-            } else {
-                val number = text.toDoubleOrNull() ?: unsupported(value.semanticId, "invalid Float64 literal $text")
-                number.toRawBits()
-            }
-        }
-
-        private fun constantBits(
-            value: ChirConstantValue,
-            type: PlanTypeId,
-        ): Long =
-            when (types.kind(type)) {
-                PlanTypeKind.POINTER -> {
-                    if (!value.literal.equals("null", ignoreCase = true)) unsupported(value.semanticId, "non-null pointer constant")
-                    0L
-                }
-
-                PlanTypeKind.FLOAT, PlanTypeKind.DOUBLE -> {
-                    floatingLiteral(value, type)
-                }
-
-                else -> {
-                    integerLiteral(value, type)
-                }
-            }
-
         private fun operand(value: ChirValue): PlanOperand.Value = operand(value, false)
 
         private fun operand(
@@ -710,7 +778,7 @@ internal class StructuredChirLowering(
             val id =
                 when (value) {
                     is ChirConstantValue -> {
-                        val literal = constantBits(value, type)
+                        val literal = types.constantBits(value, type)
                         val result = PlanValueId(nextValue++)
                         instructions +=
                             PlanInstruction(
@@ -723,6 +791,20 @@ internal class StructuredChirLowering(
                                 },
                                 if (types.kind(type) == PlanTypeKind.POINTER) emptyList() else listOf(PlanOperand.SignedInteger(literal)),
                             )
+                        result
+                    }
+
+                    is ChirGlobalValue, is ChirImportedVariableValue -> {
+                        val symbol = globals[value.semanticId] ?: unsupported(value.semanticId, "unknown global identity")
+                        val pointee =
+                            when (val ref = (value.type as? ChirResolvedTypeRef)?.type) {
+                                is ChirCPointerType -> ref.pointeeType
+                                is ChirRefType -> ref.referencedType
+                                else -> unsupported(value.semanticId, "global address requires reference type")
+                            }
+                        if (pointee != symbol.declaration.type) unsupported(value.semanticId, "global address type mismatch")
+                        val result = PlanValueId(nextValue++)
+                        instructions += PlanInstruction(result, type, PlanOpcode.GLOBAL_ADDRESS, listOf(PlanOperand.Global(symbol.index)))
                         result
                     }
 

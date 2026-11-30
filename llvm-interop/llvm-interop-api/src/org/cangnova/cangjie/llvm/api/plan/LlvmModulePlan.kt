@@ -47,6 +47,29 @@ data class PlanBlock(
     val instructions: List<PlanInstruction>,
 )
 
+enum class PlanGlobalLinkage {
+    EXTERNAL,
+    INTERNAL,
+    PRIVATE,
+}
+
+enum class PlanGlobalVisibility {
+    DEFAULT,
+    HIDDEN,
+    PROTECTED,
+}
+
+/** A null initializer means an external declaration; zero is an explicit initializer. */
+data class PlanGlobal(
+    val name: String,
+    val type: PlanTypeId,
+    val mutable: Boolean,
+    val initializerBits: Long?,
+    val linkage: PlanGlobalLinkage = PlanGlobalLinkage.EXTERNAL,
+    val visibility: PlanGlobalVisibility = PlanGlobalVisibility.DEFAULT,
+    val alignment: Long = 0,
+)
+
 enum class PlanOpcode {
     INTEGER_CONSTANT,
     ADD,
@@ -122,6 +145,7 @@ enum class PlanOpcode {
 
     /** Operands: callee SSA value, return type, then (parameter type, argument value) pairs. */
     INDIRECT_CALL,
+    GLOBAL_ADDRESS,
     ;
 
     val isIntegerComparison: Boolean
@@ -135,6 +159,10 @@ enum class PlanOpcode {
 }
 
 sealed interface PlanOperand {
+    data class Global(
+        val index: Int,
+    ) : PlanOperand
+
     /** Index in the module function table; independent of display names. */
     data class Function(
         val index: Int,
@@ -172,6 +200,7 @@ data class LlvmModulePlan(
     val dataLayout: String,
     val types: List<PlanType>,
     val functions: List<PlanFunction>,
+    val globals: List<PlanGlobal> = emptyList(),
 ) {
     fun validate() = LlvmModulePlanValidator.validate(this)
 }
