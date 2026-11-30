@@ -10,6 +10,8 @@ import org.cangnova.cangjie.cfir.builder.toParsingContext
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
+import org.cangnova.cangjie.descriptors.Visibilities
+import org.cangnova.cangjie.descriptors.Visibility
 import org.cangnova.cangjie.cfir.resolve.providers.macro.CfirAnnotationMetadataBuilder
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroFragmentPayload
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroFragmentReparseResult
@@ -32,6 +34,9 @@ import kotlin.test.assertFailsWith
 /** 宏首个声明根的前缀与片段内修饰符共同决定 extend 属性。 */
 @RunWith(JUnit3RunnerWithInners::class)
 class CjmpMacroExtendPrefixRawCfirTest : AbstractLightTree2CfirConverterTestCase() {
+    fun testPsiMacroFragmentInheritsCarrierDefaultVisibilityOnlyAtRoot() = checkMacroFragmentVisibility(false)
+    fun testLightTreeMacroFragmentInheritsCarrierDefaultVisibilityOnlyAtRoot() = checkMacroFragmentVisibility(true)
+
     fun testPsiUsesSeedEntryRoleAfterParserRestoration() = checkSeedEntryRole(false)
     fun testLightTreeUsesSeedEntryRoleAfterParserRestoration() = checkSeedEntryRole(true)
 
@@ -87,6 +92,32 @@ class CjmpMacroExtendPrefixRawCfirTest : AbstractLightTree2CfirConverterTestCase
         }
     }
 
+    private fun checkMacroFragmentVisibility(lightTree: Boolean) {
+        val generated = assertIs<CfirNamedFunction>(
+            buildRoot(
+                lightTree,
+                "func generated() { func nested() {} }",
+                COMMON_ORIGIN,
+                generatedDeclarationVisibility = Visibilities.Public,
+            ),
+        )
+        assertEquals(Visibilities.Public, generated.status.visibility)
+        assertEquals(false, generated.status.isVisibilityExplicit)
+        val nested = checkNotNull(generated.body).statements.filterIsInstance<CfirNamedFunction>().single()
+        assertEquals(Visibilities.Local, nested.status.visibility)
+
+        val explicit = assertIs<CfirNamedFunction>(
+            buildRoot(
+                lightTree,
+                "internal func generated() {}",
+                COMMON_ORIGIN,
+                generatedDeclarationVisibility = Visibilities.Public,
+            ),
+        )
+        assertEquals(Visibilities.Internal, explicit.status.visibility)
+        assertTrue(explicit.status.isVisibilityExplicit)
+    }
+
     private fun checkExtend(lightTree: Boolean, text: String, common: Boolean, specific: Boolean) {
         val extension = assertIs<CfirExtend>(buildRoot(lightTree, text, COMMON_ORIGIN))
         assertEquals(common, extension.status.isCommon)
@@ -108,6 +139,7 @@ class CjmpMacroExtendPrefixRawCfirTest : AbstractLightTree2CfirConverterTestCase
     private fun buildRoot(
         lightTree: Boolean, text: String, prefixSource: String, syntaxOnly: Boolean = false,
         entryRole: CjmpFileRole = CjmpFileRole.NONE,
+        generatedDeclarationVisibility: Visibility? = null,
     ): org.cangnova.cangjie.cfir.declarations.CfirDeclaration {
         val settings = LanguageVersionSettingsImpl(LanguageVersion.CANGJIE_1_1_3)
         val session = createTestSession(settings)
@@ -121,7 +153,10 @@ class CjmpMacroExtendPrefixRawCfirTest : AbstractLightTree2CfirConverterTestCase
             ParsingFileFacts(CjSourceKind.SOURCE, entryRole),
             if (syntaxOnly) CjmpParsingContext.SyntaxOnly else cjmp.toParsingContext(settings), entry,
         )
-        val owner = MacroRawOwnerSnapshot(FqName.ROOT, emptyList(), null, false, null, null, null, emptyList(), emptyList())
+        val owner = MacroRawOwnerSnapshot(
+            FqName.ROOT, emptyList(), null, false, null, null, null, emptyList(), emptyList(),
+            generatedDeclarationVisibility,
+        )
         val metadata = CfirAnnotationMetadataBuilder()
         val payload = if (lightTree) {
             val psiBuilder = PsiBuilderFactory.getInstance().createBuilder(CangJieParserDefinition(), CangJieLexer(), text)
