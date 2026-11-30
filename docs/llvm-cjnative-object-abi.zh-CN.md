@@ -61,7 +61,19 @@ Payload 计算本身不包含对象头，也不代表运行时可变类的最终
 - 标准长位图常量结构，原生 LLVM 计算其计数与字节数组的偏移；短位图在计划引用模型中保留已验证的标签字；
 - 不同声明遍历顺序产生一致的计划，缺少名称或字段符号绑定时直接拒绝生成。
 
-这些配套全局量可以直接经现有 JNI Builder 构建并验证为 LLVM module，但目前仅为隔离的支撑模块：TypeInfo 本身是 external declaration，私有常量表尚未由完整 TypeInfo 定义引用。未生成 SDK 特有全局属性、注册表、方法表、短位图的指针常量表达式或 GC statepoint；因此不能作为可直接加载的 CJNative 模块，不改变正常生产入口。当前严格限定已实测 Linux x64 target triple 和 TypeInfo 布局。实际 SDK LLVM 15 工具没有开发头文件，现有 JNI 原生测试仍使用通用 LLVM 14。
+这些配套全局量可以直接经现有 JNI Builder 构建并验证为 LLVM module，但目前仅为隔离的支撑模块：TypeInfo 本身是 external declaration，配套常量表尚未由完整 TypeInfo 定义引用。因此不能作为可直接加载的 CJNative 模块，不改变正常生产入口。当前严格限定已实测 Linux x64 target triple 和 TypeInfo 布局。实际 SDK LLVM 15 工具没有开发头文件，现有 JNI 原生测试仍使用通用 LLVM 14。
+
+### LLVM Module Plan v23：TypeInfo 属性、RelatedType 与 GC 常量
+
+协议 v23 增加结构化 global 字符串属性、`unnamed_addr`、`linkonce_odr` 链接方式、基于类型 ID 的 RelatedType 关联与短 GCTib 常量。没有兼容 v22 的解码分支。
+
+- 类 TypeInfo 声明附加 `CFileKlass` 属性与 RelatedType 元数据，关联 `ObjLayout.<runtime-name>` 的实际命名 Payload 结构体；该结构体从原候选类型图导入，保留普通/托管指针地址空间，并再次用 DataLayout 核对布局。
+- 只用字符串元数据引用类型名称不足以让 LLVM 序列化保留类型。JNI 创建一个 private、noinline、optnone、不可调用的类型载体函数，签名引用这些结构体，函数体仅 unreachable，并通过 llvm.used 保留。该函数不分配对象、不执行 GC、不作为初始化入口。当前仅验证独立模块内的类型关联及 bitcode 保存；跨模块链接后的命名合并与 CJNative GC pass 尚待验证。
+- 类型名称、字段偏移、字段类型数组分别携带 SDK 实测的 `CJTypeName`、`CJTIOffsets`、`CJTIFields`，采用 private unnamed_addr constant。
+- 长位图按 SDK 1.2.1 的实际 IR 使用 i32 计数和扁平 i8 字段，定义为带 `CFileGCTib` 属性的 linkonce_odr hidden global。短位图由 `TAGGED_NATIVE_POINTER` 常量产生 inttoptr 表达式，不再保留独立的候选标签引用类型。Kotlin 验证标签、原生指针类型及显式 DataLayout，JNI 进一步拒绝非 64 位或非整数指针地址空间；该常量不能表示托管引用。
+- v23 测试检查非法属性、关联类型、链接方式、GC 标签和目标指针宽度；JNI 验证实际短位图常量表达式。生成的 TypeInfo 支撑模块经过普通 LLVM 14 与 SDK 自带 LLVM 15 llvm-dis 反汇编，RelatedType、命名布局、属性、llvm.used 都得到保留。
+
+完整 TypeInfo 定义、HasExtPart、NotModifiableClass 的语义判定、扩展定义表、方法表、注册表、GC statepoint 与运行时对象分配仍未实现。通过反汇编并不代表已经接入 CJNative 优化器或可以执行这些模块。
 
 可重复执行的 SDK ABI 测试（需要已解压的 1.2.1 Linux x64 SDK 和 Linux 的 nm）：
 
@@ -75,7 +87,7 @@ CANGJIE_SDK_ABI_PROBE_HOME=/path/to/cangjie ./gradlew :compiler:codegen:test --t
 
 1. 已固定并实测 SDK 1.2.1 Linux x64 的 TypeInfo 结构和分配 lowering；仍需接入 CJNative LLVM fork 的开发环境，确认并实现注册与链接协议。
 2. 固定本地类的 Payload 候选布局计算已实现；仍需按实际 SDK 验证布局规则，并接入运行时可变类及动态字段偏移。
-3. 固定类 GCTib 编码、TypeInfo 候选及支撑全局量已实现；下一步完善全局属性、关联类型元数据、短位图指针常量、扩展定义表和完整 TypeInfo 定义，再接入注册、托管分配、this/super 以及字段访问。
+3. 固定类 GCTib、TypeInfo 候选、支撑全局量、属性、关联类型与短位图常量已实现；下一步核实扩展定义和继承/方法表约定，生成完整 TypeInfo 定义，再接入注册、托管分配、this/super 以及字段访问。
 4. 使用对应的 CJNative LLVM intrinsic/GC lowering、safepoint 和栈图机制实现对象生命周期及屏障。
 5. 使用真实 SDK 运行跨模块构造、GC 存活、对象移动与优化前后行为测试。
 

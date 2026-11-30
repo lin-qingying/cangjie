@@ -19,6 +19,7 @@ import org.cangnova.cangjie.codegen.diagnostics.CodegenLoweringException
 import org.cangnova.cangjie.llvm.api.plan.LlvmModulePlanCodec
 import org.cangnova.cangjie.llvm.api.plan.PlanConstantKind
 import org.cangnova.cangjie.llvm.api.plan.PlanGlobalLinkage
+import org.cangnova.cangjie.llvm.api.plan.PlanGlobalVisibility
 import org.cangnova.cangjie.llvm.jni.StructuredLlvmNative
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -27,6 +28,9 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
+import java.nio.file.Files
+import java.nio.file.Path
+import java.util.concurrent.TimeUnit
 
 class CjNativeClassTypeInfoTest {
     private fun id(text: String) = ChirSemanticId(text)
@@ -204,7 +208,13 @@ class CjNativeClassTypeInfoTest {
         assertEquals(setOf("Int32.ti", "Int64.ti", "sample:Base.ti", "sample:Derived.ti",
             "sample:Empty.ti", "sample:Wide.ti", "sample:Holder.ti"), declared.map { it.name }.toSet())
         assertTrue(declared.all { it.type == support.typeInfoType && it.linkage == PlanGlobalLinkage.EXTERNAL })
-        assertTrue(plan.globals.filterNot { it in declared }.all { !it.mutable && it.linkage == PlanGlobalLinkage.PRIVATE })
+        val tables = plan.globals.filterNot { it in declared }
+        assertTrue(tables.filterNot { it.name.endsWith(".bitmap") }.all {
+            !it.mutable && it.linkage == PlanGlobalLinkage.PRIVATE && it.unnamedAddress
+        })
+        val marked = declared.filter { it.relatedType != null }
+        assertEquals(4, marked.size)
+        assertTrue(marked.all { it.attributes.single().name == "CFileKlass" })
         assertTrue(plan.functions.isEmpty() && plan.initializerFunctions.isEmpty())
 
         fun tableChildren(address: Int): List<Int> {
@@ -219,30 +229,72 @@ class CjNativeClassTypeInfoTest {
             tableChildren(derived.fieldTypesPointer).map { plan.globals[plan.constants[it].references.single()].name })
         val name = tableChildren(derived.namePointer).map { plan.constants[it].bits.toByte() }.toByteArray()
         assertArrayEquals("sample:Derived".encodeToByteArray() + byteArrayOf(0), name)
-        assertEquals(ClassGcTibSupport.Inline(0x800000000000000auL), derived.gcTib)
+        val tag = plan.constants[derived.gcTibPointer]
+        assertEquals(PlanConstantKind.TAGGED_NATIVE_POINTER, tag.kind)
+        assertEquals(0x800000000000000auL.toLong(), tag.bits)
         val empty = support.classes.getValue(emptyId)
         for (index in listOf(empty.fieldOffsetsPointer, empty.fieldTypesPointer)) {
             assertEquals(PlanConstantKind.BITS, plan.constants[index].kind)
             assertEquals(0L, plan.constants[index].bits)
         }
         assertFalse(plan.globals.any { it.name.startsWith("sample:Empty.ti.") })
-        val bitmap = support.classes.getValue(wideId).gcTib as ClassGcTibSupport.Standard
-        val record = tableChildren(bitmap.addressConstantIndex)
+        val record = tableChildren(support.classes.getValue(wideId).gcTibPointer)
         assertEquals(8L, plan.constants[record[0]].bits)
-        assertEquals(List(7) { 0L } + 128L, plan.constants[record[1]].references.map { plan.constants[it].bits })
+        assertEquals(List(7) { 0L } + 128L, record.drop(1).map { plan.constants[it].bits })
         val layout = StructuredLlvmNative.queryTypeLayouts(target, plan.types)
         val ti = layout.getValue(support.typeInfoType)
         assertEquals(96L, ti.allocationSize)
         assertEquals(8L, ti.abiAlignment)
         val bitmapGlobal = plan.globals.single { it.name == "sample:Wide.ti.bitmap" }
         assertEquals(12L, layout.getValue(bitmapGlobal.type).allocationSize)
-        assertEquals(listOf(0L, 4L), layout.getValue(bitmapGlobal.type).fieldOffsets)
-        val ir = StructuredLlvmNative.buildModuleFromPlan(LlvmModulePlanCodec.encode(plan))[0].toString(Charsets.UTF_8)
+        assertEquals(listOf(0L) + (4L..11L).toList(), layout.getValue(bitmapGlobal.type).fieldOffsets)
+        assertEquals(PlanGlobalLinkage.LINK_ONCE_ODR, bitmapGlobal.linkage)
+        assertEquals(PlanGlobalVisibility.HIDDEN, bitmapGlobal.visibility)
+        assertTrue(bitmapGlobal.mutable)
+        assertEquals("CFileGCTib", bitmapGlobal.attributes.single().name)
+        val artifacts = StructuredLlvmNative.buildModuleFromPlan(LlvmModulePlanCodec.encode(plan))
+        val ir = artifacts[0].toString(Charsets.UTF_8)
         assertTrue(ir.contains("%TypeInfo = type { ptr, i8, i8, i16, i32, ptr, i32, i8, i8, i16, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr }"), ir)
         assertTrue(ir.contains("""@"sample:Derived.ti" = external global %TypeInfo"""), ir)
-        assertTrue(ir.contains("""@"sample:Derived.ti.offsets" = private constant [3 x i32] [i32 0, i32 8, i32 16]"""), ir)
-        assertTrue(ir.contains("""@"sample:Derived.ti.fields" = private constant [3 x ptr]"""), ir)
-        assertTrue(ir.contains("""@"sample:Wide.ti.bitmap" = private constant { i32, [8 x i8] }"""), ir)
+        assertTrue(ir.contains("""@"sample:Derived.ti.offsets" = private unnamed_addr constant [3 x i32] [i32 0, i32 8, i32 16]"""), ir)
+        assertTrue(ir.contains("""@"sample:Derived.ti.fields" = private unnamed_addr constant [3 x ptr]"""), ir)
+        assertTrue(ir.contains("""@"sample:Wide.ti.bitmap" = linkonce_odr hidden global { i32, i8, i8, i8, i8, i8, i8, i8, i8 }"""), ir)
+
+        assertTrue(ir.contains("!RelatedType") && ir.contains("ObjLayout.sample:Derived"), ir)
+        assertTrue(ir.contains("CJTypeName") && ir.contains("CJTIOffsets") && ir.contains("CJTIFields"), ir)
+        assertTrue(ir.contains("CFileGCTib") && ir.contains("CFileKlass"), ir)
+        assertTrue(ir.contains("@llvm.used") && ir.contains("define private void @cangjie.related_types"), ir)
+        // Read the emitted bitcode rather than relying only on the builder's IR printout.
+        val directory = Files.createTempDirectory("typeinfo-support-")
+        try {
+            val bc = directory.resolve("support.bc")
+            Files.write(bc, artifacts[1])
+            fun verify(vararg command: String) {
+                val output = directory.resolve("tool.log")
+                val process = ProcessBuilder(command.toList()).redirectErrorStream(true)
+                    .redirectOutput(output.toFile()).start()
+                try {
+                    assertTrue(process.waitFor(30, TimeUnit.SECONDS), "LLVM disassembly timed out")
+                    val text = Files.readString(output)
+                    assertEquals(0, process.exitValue(), text)
+                    assertTrue(text.contains("ObjLayout.sample:Derived") && text.contains("!RelatedType") &&
+                        text.contains("CFileGCTib") && text.contains("@llvm.used"), text)
+                } finally {
+                    if (process.isAlive) process.destroyForcibly()
+                }
+            }
+            System.getenv("LLVM_DIR")?.takeIf { it.isNotBlank() }?.let {
+                verify(Path.of(it, "bin", "llvm-dis").toString(), "-opaque-pointers", bc.toString(), "-o", "-")
+            }
+            System.getenv("CANGJIE_SDK_ABI_PROBE_HOME")?.takeIf { it.isNotBlank() }?.let {
+                val sdk = Path.of(it).toAbsolutePath()
+                verify("bash", "-c", """source "$1/envsetup.sh" >/dev/null && shift && exec "$@"""",
+                    "sdk-dis", sdk.toString(), sdk.resolve("third_party/llvm/bin/llvm-dis").toString(),
+                    "-opaque-pointers", bc.toString(), "-o", "-")
+            }
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
 
         val reverse = pkg.copy(modules = listOf(pkg.modules.single().copy(declarations = pkg.modules.single().declarations.reversed())))
         val again = StructuredChirLowering(CGContext(reverse, options)).buildClassTypeInfoSupportPlan(names, fieldSymbols)

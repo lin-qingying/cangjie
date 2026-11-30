@@ -7,7 +7,9 @@ import org.cangnova.cangjie.llvm.api.plan.LlvmModulePlan
 import org.cangnova.cangjie.llvm.api.plan.PlanConstant
 import org.cangnova.cangjie.llvm.api.plan.PlanConstantKind
 import org.cangnova.cangjie.llvm.api.plan.PlanGlobal
+import org.cangnova.cangjie.llvm.api.plan.PlanGlobalAttribute
 import org.cangnova.cangjie.llvm.api.plan.PlanGlobalLinkage
+import org.cangnova.cangjie.llvm.api.plan.PlanGlobalVisibility
 import org.cangnova.cangjie.llvm.api.plan.PlanType
 import org.cangnova.cangjie.llvm.api.plan.PlanTypeId
 import org.cangnova.cangjie.llvm.api.plan.PlanTypeKind
@@ -20,12 +22,6 @@ internal enum class CjNative64TypeInfoField {
     TYPE_ARGUMENTS, FIELD_TYPES, SUPER_TYPE, EXTENSION_DEFINITIONS, METHOD_TABLE, REFLECTION,
 }
 
-/** References into the support plan, not runtime pointers. */
-internal sealed interface ClassGcTibSupport {
-    data class Inline(val taggedWord: ULong) : ClassGcTibSupport
-    data class Standard(val addressConstantIndex: Int) : ClassGcTibSupport
-}
-
 /** Constants intended for incorporation into a future complete TypeInfo initializer. */
 internal data class ClassTypeInfoSupport(
     val ownerId: ChirSemanticId,
@@ -34,7 +30,7 @@ internal data class ClassTypeInfoSupport(
     val namePointer: Int,
     val fieldOffsetsPointer: Int,
     val fieldTypesPointer: Int,
-    val gcTib: ClassGcTibSupport,
+    val gcTibPointer: Int,
 )
 
 internal data class ClassTypeInfoSupportPlan(
@@ -44,7 +40,7 @@ internal data class ClassTypeInfoSupportPlan(
 )
 
 /**
- * Prepare immutable TypeInfo support tables in an isolated module plan.
+ * Prepare TypeInfo support tables in an isolated module plan.
  * TypeInfo itself remains an external declaration; no object allocation or
  * runtime registration is emitted. All names must be supplied explicitly.
  */
@@ -74,14 +70,15 @@ internal object CjNative64TypeInfoSupportGlobals {
             name: String? = null,
             elements: List<PlanTypeId> = emptyList(),
             count: Int = 0,
+            addressSpace: Int = 0,
         ): PlanTypeId {
             val existing = types.firstOrNull {
                 it.kind == kind && it.bitWidth == bits && it.name == name &&
-                    it.elements == elements && it.arrayLength == count
+                    it.elements == elements && it.arrayLength == count && it.addressSpace == addressSpace
             }
             if (existing != null) return existing.id
             val id = PlanTypeId(types.size)
-            types += PlanType(id, kind, bits, name, elements, count)
+            types += PlanType(id, kind, bits, name, elements, count, addressSpace)
             return id
         }
 
@@ -99,6 +96,14 @@ internal object CjNative64TypeInfoSupportGlobals {
             }
         }
         val tiType = type(PlanTypeKind.STRUCT, name = "TypeInfo", elements = typeInfoFields)
+        val payloadTypes = metadata.payloads.types.associateBy { it.id }
+        val importedTypes = mutableMapOf<PlanTypeId, PlanTypeId>()
+        fun importType(id: PlanTypeId): PlanTypeId = importedTypes.getOrPut(id) {
+            val source = payloadTypes.getValue(id)
+            type(source.kind, source.bitWidth, source.name, source.elements.map(::importType),
+                source.arrayLength, source.addressSpace)
+        }
+
         val globals = mutableListOf<PlanGlobal>()
         val constants = mutableListOf<PlanConstant>()
         val constantIndices = linkedMapOf<PlanConstant, Int>()
@@ -115,22 +120,44 @@ internal object CjNative64TypeInfoSupportGlobals {
         fun declareTypeInfo(symbol: String): Int = declarations.getOrPut(symbol) {
             globals.size.also { globals += PlanGlobal(symbol, tiType, true, null) }
         }
-        fun defineTable(name: String, t: PlanTypeId, initializer: Int): Int {
+        fun defineTable(
+            name: String,
+            t: PlanTypeId,
+            initializer: Int,
+            attribute: String,
+            bitmap: Boolean = false,
+            alignment: Long = 0,
+        ): Int {
             val index = globals.size
-            globals += PlanGlobal(name, t, false, null, linkage = PlanGlobalLinkage.PRIVATE,
-                initializerConstantIndex = initializer)
+            globals += PlanGlobal(name, t, bitmap, null,
+                linkage = if (bitmap) PlanGlobalLinkage.LINK_ONCE_ODR else PlanGlobalLinkage.PRIVATE,
+                visibility = if (bitmap) PlanGlobalVisibility.HIDDEN else PlanGlobalVisibility.DEFAULT,
+                alignment = alignment,
+                initializerConstantIndex = initializer,
+                attributes = listOf(PlanGlobalAttribute(attribute)),
+                unnamedAddress = !bitmap)
             return address(index)
         }
-        fun arrayTable(name: String, element: PlanTypeId, values: List<Int>): Int {
+        fun arrayTable(name: String, element: PlanTypeId, values: List<Int>, attribute: String, alignment: Long = 0): Int {
             if (values.isEmpty()) return bits(ptr, 0)
             val array = type(PlanTypeKind.ARRAY, elements = listOf(element), count = values.size)
-            return defineTable(name, array, aggregate(array, values))
+            return defineTable(name, array, aggregate(array, values), attribute, alignment = alignment)
         }
 
         // Canonical order prevents declaration traversal from changing symbol indices.
         val ordered = metadata.candidates.values.sortedBy { it.ownerId.value }
         val ownerSymbols = runtimeNames.mapValues { "${it.value}.ti" }
-        ordered.forEach { declareTypeInfo(ownerSymbols.getValue(it.ownerId)) }
+        ordered.forEach { candidate ->
+            val index = declareTypeInfo(ownerSymbols.getValue(candidate.ownerId))
+            val source = payloadTypes.getValue(candidate.payloadType)
+            check(source.kind == PlanTypeKind.STRUCT)
+            val layoutName = "ObjLayout.${runtimeNames.getValue(candidate.ownerId)}"
+            val layout = type(PlanTypeKind.STRUCT, name = layoutName, elements = source.elements.map(::importType))
+            globals[index] = globals[index].copy(
+                attributes = listOf(PlanGlobalAttribute("CFileKlass")),
+                relatedType = layout,
+            )
+        }
         val classes = linkedMapOf<ChirSemanticId, ClassTypeInfoSupport>()
         for (candidate in ordered) {
             val runtimeName = runtimeNames.getValue(candidate.ownerId)
@@ -141,30 +168,38 @@ internal object CjNative64TypeInfoSupportGlobals {
                 address(declareTypeInfo(fieldSymbol))
             }
             val namePointer = arrayTable("$runtimeName.name", i8,
-                (runtimeName.encodeToByteArray() + byteArrayOf(0)).map { bits(i8, it.toLong() and 255) })
+                (runtimeName.encodeToByteArray() + byteArrayOf(0)).map { bits(i8, it.toLong() and 255) },
+                "CJTypeName", alignment = 1)
             val offsets = arrayTable("$symbol.offsets", i32,
-                candidate.fields.map { bits(i32, it.payloadOffset.toLong()) })
-            val fieldTypes = arrayTable("$symbol.fields", ptr, fieldPointers)
-            val gcTib = when (val tib = candidate.gcTib) {
-                is CjNative64GcTib.Inline -> ClassGcTibSupport.Inline(tib.taggedWord)
+                candidate.fields.map { bits(i32, it.payloadOffset.toLong()) }, "CJTIOffsets")
+            val fieldTypes = arrayTable("$symbol.fields", ptr, fieldPointers, "CJTIFields")
+            val gcTibPointer = when (val tib = candidate.gcTib) {
+                is CjNative64GcTib.Inline -> constant(PlanConstant(ptr, PlanConstantKind.TAGGED_NATIVE_POINTER,
+                    tib.taggedWord.toLong()))
                 is CjNative64GcTib.Standard -> {
                     val bitmap = tib.bitmapWords()
-                    val bytesType = type(PlanTypeKind.ARRAY, elements = listOf(i8), count = bitmap.size)
-                    val bitmapType = type(PlanTypeKind.STRUCT, elements = listOf(i32, bytesType))
-                    val bytes = aggregate(bytesType, bitmap.map { bits(i8, it.toLong() and 255) })
-                    ClassGcTibSupport.Standard(defineTable("$symbol.bitmap", bitmapType,
-                        aggregate(bitmapType, listOf(bits(i32, tib.wordCount.toLong()), bytes))))
+                    // SDK 1.2.1 emits a flat record with an i32 count and i8 fields.
+                    val bitmapType = type(PlanTypeKind.STRUCT, elements = listOf(i32) + List(bitmap.size) { i8 })
+                    val initializer = aggregate(bitmapType, listOf(bits(i32, tib.wordCount.toLong())) +
+                        bitmap.map { bits(i8, it.toLong() and 255) })
+                    defineTable("$symbol.bitmap", bitmapType, initializer, "CFileGCTib", bitmap = true)
                 }
             }
             classes[candidate.ownerId] = ClassTypeInfoSupport(candidate.ownerId, symbol, declarations.getValue(symbol),
-                namePointer, offsets, fieldTypes, gcTib)
+                namePointer, offsets, fieldTypes, gcTibPointer)
         }
         val plan = LlvmModulePlan(moduleName = moduleName, targetTriple = targetTriple,
             dataLayout = metadata.payloads.dataLayout, types = types, functions = emptyList(),
             globals = globals, constants = constants)
         plan.validate()
         // Confirm the exact storage shape including padding using native LLVM.
-        val layout = StructuredLlvmNative.queryTypeLayouts(plan.dataLayout, types).getValue(tiType)
+        val layouts = StructuredLlvmNative.queryTypeLayouts(plan.dataLayout, types)
+        for (candidate in ordered) {
+            val original = metadata.payloads.typeLayouts.getValue(candidate.payloadType)
+            val related = requireNotNull(globals[declarations.getValue(ownerSymbols.getValue(candidate.ownerId))].relatedType)
+            require(layouts.getValue(related) == original) { "RelatedType payload layout mismatch" }
+        }
+        val layout = layouts.getValue(tiType)
         require(layout.allocationSize == 96L && layout.abiAlignment == 8L &&
             layout.fieldOffsets == listOf(0L, 8L, 9L, 10L, 12L, 16L, 24L, 28L, 29L, 30L,
                 32L, 40L, 48L, 56L, 64L, 72L, 80L, 88L)
