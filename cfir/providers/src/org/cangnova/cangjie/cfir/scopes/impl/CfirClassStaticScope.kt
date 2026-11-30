@@ -33,10 +33,13 @@ import org.cangnova.cangjie.cfir.ScopeSessionOwnedId
 import org.cangnova.cangjie.cfir.resolve.fullyExpandedType
 import org.cangnova.cangjie.cfir.resolve.providers.isBareOrDeclarationSelfTypeOf
 import org.cangnova.cangjie.cfir.resolve.substitution.ConeSubstitutor
+import org.cangnova.cangjie.cfir.scopes.CfirCallableLookupProvenanceScope
+import org.cangnova.cangjie.cfir.scopes.CfirCallableWithLookupProvenance
 import org.cangnova.cangjie.cfir.scopes.CfirContainingNamesAwareScope
 import org.cangnova.cangjie.cfir.scopes.CfirPreparedScopeProduct
 import org.cangnova.cangjie.cfir.scopes.CfirTypeScope
 import org.cangnova.cangjie.cfir.scopes.overrideSignatureKey
+import org.cangnova.cangjie.cfir.scopes.processCallablesByNameWithLookupProvenance
 import org.cangnova.cangjie.cfir.scopes.scopeSessionKey
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.session.ProcessorAction
@@ -73,7 +76,7 @@ class CfirClassStaticScope(
     private val delegateScope: CfirContainingNamesAwareScope,
     /** 类型限定符和无 this 的静态语境保留实例成员用于访问错误诊断。 */
     private val includeInstanceMemberDiagnostics: Boolean = true,
-) : CfirTypeScope(), CfirMemberLookupCompletenessScope {
+) : CfirTypeScope(), CfirMemberLookupCompletenessScope, CfirCallableLookupProvenanceScope {
     private val staticOnlyView by lazy(LazyThreadSafetyMode.NONE) {
         if (includeInstanceMemberDiagnostics) CfirClassStaticScope(delegateScope, false) else this
     }
@@ -140,6 +143,7 @@ class CfirClassStaticScope(
     override fun processFunctionsByName(name: Name, processor: (CfirNamedFunctionSymbol) -> Unit) {
         processStaticOrNonStatic(
             processFromDelegate = { process -> delegateScope.processFunctionsByName(name, process) },
+            symbol = { it },
             processor = processor,
         )
     }
@@ -150,6 +154,7 @@ class CfirClassStaticScope(
     override fun processPropertiesByName(name: Name, processor: (CfirPropertySymbol) -> Unit) {
         processStaticOrNonStatic(
             processFromDelegate = { process -> delegateScope.processPropertiesByName(name, process) },
+            symbol = { it },
             processor = processor,
         )
     }
@@ -160,6 +165,18 @@ class CfirClassStaticScope(
     override fun processCallablesByName(name: Name, processor: (CfirCallableSymbol<*>) -> Unit) {
         processStaticOrNonStatic(
             processFromDelegate = { process -> delegateScope.processCallablesByName(name, process) },
+            symbol = { it },
+            processor = processor,
+        )
+    }
+
+    override fun processCallablesByNameWithLookupProvenance(
+        name: Name,
+        processor: (CfirCallableWithLookupProvenance) -> Unit,
+    ) {
+        processStaticOrNonStatic(
+            processFromDelegate = { process -> delegateScope.processCallablesByNameWithLookupProvenance(name, process) },
+            symbol = { it.symbol },
             processor = processor,
         )
     }
@@ -202,14 +219,15 @@ class CfirClassStaticScope(
      *
      * 因此 scope 层只在没有同名 static 时暴露实例候选，避免实例成员污染正常静态调用解析。
      */
-    private fun <S : CfirCallableSymbol<*>> processStaticOrNonStatic(
+    private fun <S> processStaticOrNonStatic(
         processFromDelegate: (((S) -> Unit) -> Unit),
+        symbol: (S) -> CfirCallableSymbol<*>,
         processor: (S) -> Unit,
     ) {
         var hasStatic = false
         val nonStaticCandidates = mutableListOf<S>()
         processFromDelegate { callable ->
-            if (callable.isStaticCallableForClassQualifier()) {
+            if (symbol(callable).isStaticCallableForClassQualifier()) {
                 hasStatic = true
                 processor(callable)
             } else if (includeInstanceMemberDiagnostics) {
@@ -457,7 +475,7 @@ private class CfirCompositeContainingNamesAwareScope(
      * 被组合的 scope 列表。
      */
     private val scopes: List<CfirContainingNamesAwareScope>,
-) : CfirTypeScope() {
+) : CfirTypeScope(), CfirCallableLookupProvenanceScope {
     /**
      * 返回 callable 名称并集。
      */
@@ -536,6 +554,13 @@ private class CfirCompositeContainingNamesAwareScope(
      */
     override fun processCallablesByName(name: Name, processor: (CfirCallableSymbol<*>) -> Unit) {
         scopes.forEach { it.processCallablesByName(name, processor) }
+    }
+
+    override fun processCallablesByNameWithLookupProvenance(
+        name: Name,
+        processor: (CfirCallableWithLookupProvenance) -> Unit,
+    ) {
+        scopes.forEach { it.processCallablesByNameWithLookupProvenance(name, processor) }
     }
 
     /**
