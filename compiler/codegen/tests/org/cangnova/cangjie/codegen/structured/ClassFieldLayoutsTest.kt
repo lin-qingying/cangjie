@@ -15,6 +15,9 @@ import org.cangnova.cangjie.chir.core.model.ChirPackage
 import org.cangnova.cangjie.chir.core.model.ChirPackageMembers
 import org.cangnova.cangjie.chir.core.serializer.ChirPackageCodec
 import org.cangnova.cangjie.chir.core.type.ChirClassType
+import org.cangnova.cangjie.chir.core.type.ChirCPointerType
+import org.cangnova.cangjie.chir.core.type.ChirStructType
+import org.cangnova.cangjie.chir.core.type.ChirTupleType
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.value.ChirConstant
@@ -167,6 +170,76 @@ class ClassFieldLayoutsTest {
         val forged = pkg.copy(modules = listOf(forgedModule), members = ChirPackageMembers())
         val castError = assertThrows(CodegenLoweringException::class.java) { lower(forged, forgedModule) }
         assertTrue(castError.message.orEmpty().contains("managed reference casts"), castError.message)
+    }
+
+    @Test
+    fun `class payload sizes and nested managed references are calculated by target DataLayout`() {
+        assumeTrue(System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true")
+        val library = System.getenv("CANGJIE_LLVM_JNI_LIBRARY_PATH")
+        if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
+        val holder = DefaultChirStructDeclaration(id("type:Holder"), "Holder", fieldDeclarations = listOf(
+            DefaultChirVariableDeclaration(id("field:Holder.tag"), "tag", ChirResolvedTypeRef(ChirPrimitiveType.UINT8), false),
+            DefaultChirVariableDeclaration(id("field:Holder.tuple"), "tuple",
+                ChirResolvedTypeRef(ChirTupleType(listOf(int, ref("Base")))), false),
+            DefaultChirVariableDeclaration(id("field:Holder.native"), "native",
+                ChirResolvedTypeRef(ChirCPointerType(int)), false),
+        ))
+        val nested = DefaultChirVariableDeclaration(id("field:Leaf.nested"), "nested",
+            ChirResolvedTypeRef(ChirStructType("sample.Holder")), false)
+        val derived = leaf.copy(memberDeclarations = leaf.memberDeclarations + nested)
+        val emptyId = id("type:Empty")
+        val pkg = ChirPackage(id("pkg:sample"), "sample", listOf(
+            ChirModule(id("mod:types"), "types", listOf(derived, child, base, holder,
+                DefaultChirClassDeclaration(emptyId, "Empty"))),
+        ))
+        fun calculate(layout: String) =
+            StructuredChirLowering(CGContext(pkg, CodegenOptions(emitRuntimeDeclarations = false, targetDataLayout = layout)))
+                .calculateClassPayloadLayouts()
+        val wide = calculate("e-p:64:64-p1:64:64-i64:64")
+        val large = wide.layouts.getValue(leafId)
+        assertEquals(listOf(baseField.semanticId, childField.semanticId, leafField.semanticId, nested.semanticId),
+            large.fields.map { it.slot.field.semanticId })
+        assertEquals(listOf(0L, 8L, 16L, 24L), large.fields.map { it.offset })
+        assertEquals(listOf(4L, 8L, 8L, 32L), large.fields.map { it.size })
+        assertEquals(56L, large.size)
+        assertEquals(8L, large.alignment)
+        assertEquals(listOf(8L, 16L, 40L), large.managedReferenceOffsets)
+        assertEquals(wide.layouts.getValue(childId).fields, large.fields.take(2))
+        assertEquals(0L, wide.layouts.getValue(emptyId).size)
+        assertTrue(wide.layouts.getValue(emptyId).managedReferenceOffsets.isEmpty())
+        val narrow = calculate("e-p:32:32-p1:32:32-i64:64")
+        val small = narrow.layouts.getValue(leafId)
+        assertEquals(listOf(0L, 4L, 8L, 12L), small.fields.map { it.offset })
+        assertEquals(28L, small.size)
+        assertEquals(4L, small.alignment)
+        assertEquals(listOf(4L, 8L, 20L), small.managedReferenceOffsets)
+        assertEquals(narrow.layouts.getValue(childId).fields, small.fields.take(2))
+        // The same field identities must survive serialization, but physical
+        // layouts are separately calculated for each target.
+        val roundTrip = ChirPackageCodec.deserialize(ChirPackageCodec.serialize(pkg))
+        val restored = StructuredChirLowering(CGContext(roundTrip,
+            CodegenOptions(emitRuntimeDeclarations = false, targetDataLayout = wide.dataLayout))).calculateClassPayloadLayouts()
+        assertEquals(wide, restored)
+    }
+
+    @Test
+    fun `fixed payload computation rejects missing layout and unknown runtime dependent fields`() {
+        val unknown = DefaultChirVariableDeclaration(id("field:Base.unknown"), "unknown",
+            ChirResolvedTypeRef(ChirStructType("Missing")), false)
+        val module = ChirModule(id("mod:types"), "types", listOf(base.copy(memberDeclarations = listOf(unknown))))
+        val pkg = ChirPackage(id("pkg:sample"), "sample", listOf(module))
+        assertThrows(CodegenLoweringException::class.java) {
+            StructuredChirLowering(CGContext(pkg, CodegenOptions(emitRuntimeDeclarations = false))).calculateClassPayloadLayouts()
+        }
+        assertThrows(CodegenLoweringException::class.java) {
+            StructuredChirLowering(CGContext(pkg, CodegenOptions(emitRuntimeDeclarations = false,
+                targetDataLayout = "e-p:64:64"))).calculateClassPayloadLayouts()
+        }
+        val imported = pkg.copy(modules = listOf(module.copy(declarations = listOf(child))), importedTypeDefinitions = listOf(base))
+        assertThrows(CodegenLoweringException::class.java) {
+            StructuredChirLowering(CGContext(imported, CodegenOptions(emitRuntimeDeclarations = false,
+                targetDataLayout = "e-p:64:64"))).calculateClassPayloadLayouts()
+        }
     }
 
     private fun lower(pkg: ChirPackage, module: ChirModule) =

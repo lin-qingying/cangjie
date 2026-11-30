@@ -81,6 +81,24 @@ import org.cangnova.cangjie.llvm.api.plan.PlanValueId
 internal class StructuredChirLowering(
     private val context: CGContext,
 ) {
+    /**
+     * Derive fixed class payload candidates for an explicit target. This does
+     * not allocate objects or assert that a dynamic runtime TypeInfo has the
+     * same field offsets. The real runtime ABI must select these layouts.
+     */
+    fun calculateClassPayloadLayouts(): ClassPayloadLayoutSet {
+        val pkg = context.inputPackage
+        val dataLayout = context.options.targetDataLayout
+        if (dataLayout.isBlank()) unsupported(pkg.semanticId, "class payload requires explicit target DataLayout")
+        val imported = pkg.importedTypeDefinitions.mapTo(hashSetOf()) { it.semanticId }
+        val declarations = pkg.allDeclarations.filterIsInstance<ChirTypeDeclaration>().distinctBy { it.semanticId }
+        val types = TypeTable(declarations, pkg.name)
+        val shapes = declarations.filterIsInstance<ChirClassDeclaration>()
+            .filter { it.semanticId !in imported }
+            .map { types.prepareClassPayload(it.semanticId, imported) }
+        return ClassPayloadLayouts.calculate(dataLayout, types.entries(), shapes)
+    }
+
     fun lower(
         module: ChirModule,
         emitPackageDefinitions: Boolean = true,
@@ -433,6 +451,55 @@ internal class StructuredChirLowering(
 
         init {
             require(structs.size + classes.size + enums.size == declarations.size) { "duplicate nominal type name" }
+        }
+
+        fun prepareClassPayload(id: ChirSemanticId, imported: Set<ChirSemanticId>): ClassPayloadShape {
+            val logical = classLayouts.layout(id)
+            var cursor: ClassFieldLayout? = logical
+            while (cursor != null) {
+                val declaration = cursor.declaration
+                if (declaration.semanticId in imported || declaration.attributes.isNotEmpty() ||
+                    declaration.implementedTypes.isNotEmpty()
+                ) unsupported(id, "fixed payload requires a local, unattributed class hierarchy")
+                cursor = cursor.parentId?.let(classLayouts::layout)
+            }
+            val validated = hashSetOf<ChirSemanticId>()
+            val active = hashSetOf<ChirSemanticId>()
+            fun validateField(ref: ChirTypeRef, fieldId: ChirSemanticId) {
+                when (val type = (ref as? ChirResolvedTypeRef)?.type) {
+                    is ChirPrimitiveType -> if (type == ChirPrimitiveType.UNIT || type == ChirPrimitiveType.VOID) {
+                        unsupported(fieldId, "zero-size primitive payload semantics are not established")
+                    }
+                    is ChirClassType, is ChirCPointerType, ChirCStringType -> Unit
+                    is ChirTupleType -> type.elementTypes.forEach { validateField(it, fieldId) }
+                    is ChirStructType -> {
+                        val owner = structDeclarations.singleOrNull {
+                            type.name == it.name || (packageName.isNotBlank() && type.name == "$packageName.${it.name}")
+                        } ?: unsupported(fieldId, "payload struct requires a canonical declaration")
+                        if (owner.semanticId in imported || type.typeArguments.isNotEmpty() ||
+                            owner.typeParameters.isNotEmpty() || owner.attributes.isNotEmpty() ||
+                            (type.fieldTypes.isNotEmpty() && type.fieldTypes != owner.fieldDeclarations.map { it.type })
+                        ) unsupported(fieldId, "unsupported fixed payload struct metadata")
+                        if (owner.semanticId in validated) return
+                        if (!active.add(owner.semanticId)) unsupported(fieldId, "recursive by-value payload struct")
+                        owner.fieldDeclarations.forEach { member ->
+                            if (member.attributes.isNotEmpty() || member.staticOwnerId != null) {
+                                unsupported(member.semanticId, "unsupported payload struct field metadata")
+                            }
+                            validateField(member.type, member.semanticId)
+                        }
+                        active.remove(owner.semanticId)
+                        validated.add(owner.semanticId)
+                    }
+                    else -> unsupported(fieldId, "type has no verified fixed CJNative payload representation: $ref")
+                }
+            }
+            val elements = logical.slots.map { slot ->
+                if (slot.field.attributes.isNotEmpty()) unsupported(slot.field.semanticId, "attributed class payload field")
+                validateField(slot.field.type, slot.field.semanticId)
+                resolve(slot.field.type, slot.field.semanticId)
+            }
+            return ClassPayloadShape(logical, aggregate(PlanTypeKind.STRUCT, elements))
         }
 
         fun structLayout(owner: ChirStructDeclaration, id: ChirSemanticId): PlanTypeId =

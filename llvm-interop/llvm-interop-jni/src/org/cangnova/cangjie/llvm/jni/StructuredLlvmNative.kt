@@ -1,6 +1,12 @@
 package org.cangnova.cangjie.llvm.jni
 
 import org.cangnova.cangjie.llvm.api.LlvmBackendUnavailableException
+import org.cangnova.cangjie.llvm.api.plan.LlvmModulePlan
+import org.cangnova.cangjie.llvm.api.plan.LlvmModulePlanCodec
+import org.cangnova.cangjie.llvm.api.plan.PlanType
+import org.cangnova.cangjie.llvm.api.plan.PlanTypeId
+import org.cangnova.cangjie.llvm.api.plan.PlanTypeKind
+import org.cangnova.cangjie.llvm.api.plan.PlanTypeLayout
 
 /** Module-batched entry point for the structured LLVM construction protocol. */
 object StructuredLlvmNative {
@@ -13,6 +19,47 @@ object StructuredLlvmNative {
         }
         return buildModuleFromPlanNative(plan)
     }
+
+    /**
+     * Query fixed-size types in one native call using the explicit target DataLayout.
+     * Void has no storage and is omitted. No native pointers escape this call.
+     */
+    fun queryTypeLayouts(dataLayout: String, types: List<PlanType>): Map<PlanTypeId, PlanTypeLayout> {
+        require(dataLayout.isNotBlank()) { "an explicit target DataLayout is required" }
+        if (!LlvmNative.isAvailable) {
+            throw LlvmBackendUnavailableException("LLVM type layout queries are unavailable: ${LlvmNative.loadDiagnostics}")
+        }
+        val plan = LlvmModulePlan(
+            moduleName = "type_layout_query",
+            targetTriple = "",
+            dataLayout = dataLayout,
+            types = types,
+            functions = emptyList(),
+        )
+        val raw = queryTypeLayoutsNative(LlvmModulePlanCodec.encode(plan))
+        var cursor = 0
+        val result = linkedMapOf<PlanTypeId, PlanTypeLayout>()
+        for (type in types.filter { it.kind != PlanTypeKind.VOID }) {
+            check(raw.size - cursor >= 4 && raw[cursor++] == type.id.value.toLong()) { "invalid native type layout identity" }
+            val size = raw[cursor++]
+            val align = raw[cursor++]
+            val count = raw[cursor++]
+            val expected = if (type.kind == PlanTypeKind.STRUCT) type.elements.size else 0
+            check(size >= 0 && align > 0 && align and (align - 1) == 0L &&
+                count == expected.toLong() && raw.size - cursor >= expected
+            ) { "invalid native type layout record" }
+            val offsets = List(expected) { raw[cursor++] }
+            check(offsets.all { it in 0..size } && offsets.zipWithNext().all { (a, b) -> a <= b }) {
+                "invalid native field offsets"
+            }
+            result[type.id] = PlanTypeLayout(size, align, offsets)
+        }
+        check(cursor == raw.size) { "unexpected trailing native layout data" }
+        return result
+    }
+
+    @JvmStatic
+    private external fun queryTypeLayoutsNative(plan: ByteArray): LongArray
 
     @JvmStatic
     private external fun buildModuleFromPlanNative(plan: ByteArray): Array<ByteArray>

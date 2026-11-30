@@ -67,6 +67,52 @@ class StructuredLlvmNativeIntegrationTest {
         assertTrue(ir.contains("ret ptr addrspace(1)"), ir)
     }
 
+    @Test
+    fun `queries target allocation size alignment and struct offsets without constructing a module`() {
+        assumeTrue(LlvmNative.isAvailable, LlvmNative.loadDiagnostics)
+        val byte = PlanType(PlanTypeId(0), PlanTypeKind.INTEGER, 8)
+        val int = PlanType(PlanTypeId(1), PlanTypeKind.INTEGER, 32)
+        val raw = PlanType(PlanTypeId(2), PlanTypeKind.POINTER)
+        val managed = PlanType(PlanTypeId(3), PlanTypeKind.POINTER, addressSpace = 1)
+        val structure = PlanType(PlanTypeId(4), PlanTypeKind.STRUCT,
+            elements = listOf(byte.id, managed.id, int.id, raw.id))
+        val array = PlanType(PlanTypeId(5), PlanTypeKind.ARRAY, elements = listOf(structure.id), arrayLength = 3)
+        val void = PlanType(PlanTypeId(6), PlanTypeKind.VOID)
+        val types = listOf(byte, int, raw, managed, structure, array, void)
+        val wide = StructuredLlvmNative.queryTypeLayouts("e-p:64:64-p1:64:64-i64:64", types)
+        assertEquals(32L, wide.getValue(structure.id).allocationSize)
+        assertEquals(8L, wide.getValue(structure.id).abiAlignment)
+        assertEquals(listOf(0L, 8L, 16L, 24L), wide.getValue(structure.id).fieldOffsets)
+        assertEquals(96L, wide.getValue(array.id).allocationSize)
+        assertTrue(void.id !in wide)
+        val narrow = StructuredLlvmNative.queryTypeLayouts("e-p:32:32-p1:32:32-i64:64", types)
+        assertEquals(16L, narrow.getValue(structure.id).allocationSize)
+        assertEquals(4L, narrow.getValue(structure.id).abiAlignment)
+        assertEquals(listOf(0L, 4L, 8L, 12L), narrow.getValue(structure.id).fieldOffsets)
+        assertEquals(48L, narrow.getValue(array.id).allocationSize)
+        val mixed = StructuredLlvmNative.queryTypeLayouts("e-p:64:64-p1:32:32-i64:64", types)
+        assertEquals(8L, mixed.getValue(raw.id).allocationSize)
+        assertEquals(4L, mixed.getValue(managed.id).allocationSize)
+        assertEquals(listOf(0L, 4L, 8L, 16L), mixed.getValue(structure.id).fieldOffsets)
+        assertEquals(24L, mixed.getValue(structure.id).allocationSize)
+    }
+
+    @Test
+    fun `layout queries reject invalid target layouts and oversized aggregates`() {
+        assumeTrue(LlvmNative.isAvailable, LlvmNative.loadDiagnostics)
+        val integer = PlanType(PlanTypeId(0), PlanTypeKind.INTEGER, 32)
+        val huge = PlanType(PlanTypeId(1), PlanTypeKind.ARRAY, elements = listOf(integer.id), arrayLength = Int.MAX_VALUE)
+        assertThrows(IllegalArgumentException::class.java) {
+            StructuredLlvmNative.queryTypeLayouts("", listOf(integer))
+        }
+        assertThrows(LlvmException::class.java) {
+            StructuredLlvmNative.queryTypeLayouts("invalid-layout", listOf(integer))
+        }
+        assertThrows(LlvmException::class.java) {
+            StructuredLlvmNative.queryTypeLayouts("e-p:64:64", listOf(integer, huge))
+        }
+    }
+
     private fun createPlan(): LlvmModulePlan {
         val integerType = PlanType(PlanTypeId(0), PlanTypeKind.INTEGER, 32)
         val parameters =

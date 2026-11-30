@@ -21,10 +21,20 @@ LLVM Plan v22 携带独立的指针地址空间。Class 引用使用 addrspace(1
 
 `ClassFieldLayouts` 提供逻辑字段身份与继承顺序；ordinal 不表示实际字节偏移。
 
+### 固定 Payload 布局计算
+
+`StructuredChirLowering.calculateClassPayloadLayouts()` 将本地类层次的逻辑字段展平为 LLVM 结构体类型，由 `StructuredLlvmNative.queryTypeLayouts()` 通过一次 JNI 批量查询获取目标 DataLayout 对应的 allocation size、ABI alignment 和字段偏移。查询与模块生成共享 LLVM 类型构建代码，不解析文本 IR，不使用 JVM 进程的指针宽度推测目标布局。查询接口要求显式 DataLayout，拒绝无效布局和超过 32 位大小范围的类型。
+
+返回的 `ClassPayloadLayoutSet` 保留所使用的目标布局、结构化类型和每个类的字段身份、大小、对齐、payload 相对偏移以及 addrspace(1) 引用的递归字节偏移。继承字段偏移必须与父类保持一致，静态字段不参与布局。
+
+目前仅对具有明确本地声明的非泛型、无特殊布局属性的固定类、标量、托管引用、普通 C 指针、嵌套 Struct/Tuple 计算候选布局。拒绝未知或导入的按值布局、导入父类、运行时依赖的字段表示和未支持的数组等类型。测试覆盖不同目标指针宽度以及普通指针与托管指针宽度不同的 DataLayout。这些测试布局并不表示所有对应架构均已支持 CJNative SDK。
+
+结果不包含对象头、不编码 GCTib，也不代表运行时可变类的最终字段偏移；真实 TypeInfo 生成、运行时注册和对象分配尚未接入。当前计算接口不改变普通模块生成行为。
+
 ## 后续实现与验收
 
 1. 固定目标 SDK、运行时和 LLVM fork 版本，确认实际 TypeInfo 定义、注册与链接方式及可调用分配接口。
-2. 以目标 DataLayout 计算 payload 字段偏移、大小、对齐；明确继承字段、布局可变类和运行时字段偏移的区别。
+2. 固定本地类的 Payload 候选布局计算已实现；仍需按实际 SDK 验证布局规则，并接入运行时可变类及动态字段偏移。
 3. 生成版本对应的 TypeInfo、GC 引用描述和初始化注册；实现托管分配、this/super 以及字段访问。
 4. 使用对应的 CJNative LLVM intrinsic/GC lowering、safepoint 和栈图机制实现对象生命周期及屏障。
 5. 使用真实 SDK 运行跨模块构造、GC 存活、对象移动与优化前后行为测试。

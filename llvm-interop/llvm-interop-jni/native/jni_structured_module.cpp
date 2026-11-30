@@ -5,6 +5,8 @@
 #include <llvm/Config/llvm-config.h>
 #include <llvm/IR/BasicBlock.h>
 #include <llvm/IR/Constants.h>
+#include <llvm/IR/DataLayout.h>
+#include <llvm/Support/Error.h>
 #include <llvm/IR/Function.h>
 #include <llvm/IR/IRBuilder.h>
 #include <llvm/IR/LLVMContext.h>
@@ -271,15 +273,8 @@ llvm::Constant* scalarConstant(llvm::Type* type, uint64_t bits) {
     return llvm::ConstantFP::get(type->getContext(), llvm::APFloat(semantics, llvm::APInt(type->isFloatTy() ? 32 : 64, bits)));
 }
 
-std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
-    llvm::LLVMContext context;
-#if LLVM_VERSION_MAJOR == 14
-    context.enableOpaquePointers();
-#endif
-    auto module = std::make_unique<llvm::Module>(plan.name, context);
-    if (!plan.triple.empty()) module->setTargetTriple(plan.triple);
-    if (!plan.dataLayout.empty()) module->setDataLayout(plan.dataLayout);
-
+// Use exactly the same type construction for module generation and layout queries.
+std::unordered_map<uint32_t, llvm::Type*> buildTypes(const PlanRecord& plan, llvm::LLVMContext& context) {
     std::unordered_map<uint32_t, llvm::Type*> types;
     for (const auto& record : plan.types) {
         llvm::Type* type = nullptr;
@@ -328,6 +323,20 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
         }
         if (!types.emplace(record.id, type).second) throw std::runtime_error("duplicate LLVM plan type ID");
     }
+
+    return types;
+}
+
+std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
+    llvm::LLVMContext context;
+#if LLVM_VERSION_MAJOR == 14
+    context.enableOpaquePointers();
+#endif
+    auto module = std::make_unique<llvm::Module>(plan.name, context);
+    if (!plan.triple.empty()) module->setTargetTriple(plan.triple);
+    if (!plan.dataLayout.empty()) module->setDataLayout(plan.dataLayout);
+
+    const auto types = buildTypes(plan, context);
 
     std::unordered_set<uint32_t> moduleInitializerIndices;
     for (const auto index : plan.initializerFunctions) {
@@ -997,7 +1006,88 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
     return std::vector<uint8_t>(bitcode.begin(), bitcode.end());
 }
 
+std::vector<jlong> queryTypeLayouts(const PlanRecord& plan) {
+    if (plan.dataLayout.empty() || !plan.functions.empty() || !plan.globals.empty() ||
+        !plan.constants.empty() || !plan.initializerFunctions.empty()) {
+        throw std::runtime_error("layout query requires an explicit DataLayout and a type-only plan");
+    }
+    auto parsed = llvm::DataLayout::parse(plan.dataLayout);
+    if (!parsed) throw std::runtime_error("invalid LLVM DataLayout: " + llvm::toString(parsed.takeError()));
+    const auto& layout = *parsed;
+    llvm::LLVMContext context;
+#if LLVM_VERSION_MAJOR == 14
+    context.enableOpaquePointers();
+#endif
+    const auto types = buildTypes(plan, context);
+    std::vector<jlong> result;
+    // Bound aggregate sizes before asking LLVM to calculate layouts. This also
+    // prevents overflow in LLVM's fixed-size array and structure calculations.
+    std::unordered_map<uint32_t, uint64_t> sizes;
+    constexpr uint64_t maxSize = std::numeric_limits<uint32_t>::max();
+    for (const auto& record : plan.types) {
+        auto* type = resolveType(record.id, types);
+        if (type->isVoidTy()) continue;
+        if (!type->isSized()) throw std::runtime_error("unsized layout type");
+        if (record.kind == 5) {
+            const auto element = sizes.at(record.elements.front());
+            if (element != 0 && static_cast<uint64_t>(record.arrayLength) > maxSize / element) {
+                throw std::runtime_error("array layout exceeds supported size");
+            }
+        } else if (record.kind == 6) {
+            uint64_t upperBound = 0;
+            for (const auto id : record.elements) {
+                auto* field = resolveType(id, types);
+                const auto align = layout.getABITypeAlign(field).value();
+                upperBound += sizes.at(id) + align - 1;
+                if (upperBound > maxSize) throw std::runtime_error("struct layout exceeds supported size");
+            }
+        }
+        const auto size = layout.getTypeAllocSize(type).getFixedValue();
+        const auto align = layout.getABITypeAlign(type).value();
+        if (size > maxSize) throw std::runtime_error("type layout exceeds supported size");
+        sizes.emplace(record.id, size);
+        auto* structure = llvm::dyn_cast<llvm::StructType>(type);
+        const auto count = structure ? structure->getNumElements() : 0;
+        if (result.size() + 4ULL + count > static_cast<size_t>(std::numeric_limits<jsize>::max())) {
+            throw std::runtime_error("layout query result too large");
+        }
+        result.insert(result.end(), {static_cast<jlong>(record.id), static_cast<jlong>(size),
+            static_cast<jlong>(align), static_cast<jlong>(count)});
+        if (structure) {
+            const auto* fields = layout.getStructLayout(structure);
+            for (unsigned index = 0; index < count; ++index) {
+                result.push_back(static_cast<jlong>(fields->getElementOffset(index)));
+            }
+        }
+    }
+    return result;
+}
+
 } // namespace
+
+extern "C" JNIEXPORT jlongArray JNICALL Java_org_cangnova_cangjie_llvm_jni_StructuredLlvmNative_queryTypeLayouts(
+    JNIEnv* env, jclass, jbyteArray plan_bytes
+) {
+    try {
+        if (!plan_bytes) throw std::runtime_error("layout query plan must not be null");
+        const jsize size = env->GetArrayLength(plan_bytes);
+        std::vector<jbyte> bytes(static_cast<size_t>(size));
+        env->GetByteArrayRegion(plan_bytes, 0, size, bytes.data());
+        if (env->ExceptionCheck()) return nullptr;
+        PlanReader reader(bytes.data(), size);
+        const auto values = queryTypeLayouts(readPlan(reader));
+        auto result = env->NewLongArray(static_cast<jsize>(values.size()));
+        if (!result) return nullptr;
+        env->SetLongArrayRegion(result, 0, static_cast<jsize>(values.size()), values.data());
+        return result;
+    } catch (const std::exception& error) {
+        throw_llvm_exception(env, error.what());
+        return nullptr;
+    } catch (...) {
+        throw_llvm_exception(env, "unexpected LLVM type layout query error");
+        return nullptr;
+    }
+}
 
 extern "C" JNIEXPORT jobjectArray JNICALL Java_org_cangnova_cangjie_llvm_jni_StructuredLlvmNative_buildModuleFromPlan(
     JNIEnv* env,

@@ -3,6 +3,8 @@
 
 extern "C" JNIEXPORT jobjectArray JNICALL Java_org_cangnova_cangjie_llvm_jni_StructuredLlvmNative_buildModuleFromPlan(
     JNIEnv*, jclass, jbyteArray);
+extern "C" JNIEXPORT jlongArray JNICALL Java_org_cangnova_cangjie_llvm_jni_StructuredLlvmNative_queryTypeLayouts(
+    JNIEnv*, jclass, jbyteArray);
 extern "C" void Java_org_cangnova_cangjie_llvm_jni_LlvmNative_targetInitializeAll();
 extern "C" void Java_org_cangnova_cangjie_llvm_jni_LlvmNative_targetDefaultTriple();
 extern "C" void Java_org_cangnova_cangjie_llvm_jni_LlvmNative_targetCreateMachine();
@@ -210,8 +212,10 @@ extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
     if (structuredClass == nullptr) return JNI_ERR;
     JNINativeMethod structuredMethods[] = {
         {const_cast<char*>("buildModuleFromPlanNative"), const_cast<char*>("([B)[[B"), reinterpret_cast<void*>(Java_org_cangnova_cangjie_llvm_jni_StructuredLlvmNative_buildModuleFromPlan)},
+        {const_cast<char*>("queryTypeLayoutsNative"), const_cast<char*>("([B)[J"), reinterpret_cast<void*>(Java_org_cangnova_cangjie_llvm_jni_StructuredLlvmNative_queryTypeLayouts)},
     };
-    if (env->RegisterNatives(structuredClass, structuredMethods, 1) != 0) return JNI_ERR;
+    if (env->RegisterNatives(structuredClass, structuredMethods,
+            static_cast<jint>(sizeof(structuredMethods) / sizeof(structuredMethods[0]))) != 0) return JNI_ERR;
 
     return JNI_VERSION_1_8;
 }
