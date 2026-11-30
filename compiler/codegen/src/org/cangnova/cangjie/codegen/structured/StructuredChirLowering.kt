@@ -5,6 +5,8 @@ import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirBranchTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirConditionalBranchTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
+import org.cangnova.cangjie.chir.core.declaration.ChirClassDeclaration
+import org.cangnova.cangjie.chir.core.declaration.ChirEnumDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirFunctionDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirStructDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirTypeDeclaration
@@ -20,8 +22,11 @@ import org.cangnova.cangjie.chir.core.expression.ChirUnaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirUnaryOperator
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.model.ChirModule
+import org.cangnova.cangjie.chir.core.type.ChirBoxType
 import org.cangnova.cangjie.chir.core.type.ChirCPointerType
 import org.cangnova.cangjie.chir.core.type.ChirCStringType
+import org.cangnova.cangjie.chir.core.type.ChirClassType
+import org.cangnova.cangjie.chir.core.type.ChirEnumType
 import org.cangnova.cangjie.chir.core.type.ChirFunctionType
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirRawArrayType
@@ -75,7 +80,7 @@ internal class StructuredChirLowering(
         }
         val declarations = module.declarations
         if (declarations.any {
-                it !is ChirFunctionDeclaration && it !is ChirStructDeclaration
+                it !is ChirFunctionDeclaration && it !is ChirTypeDeclaration
             }
         ) {
             unsupported(module.semanticId, "non-function declaration")
@@ -86,18 +91,64 @@ internal class StructuredChirLowering(
         val typeDeclarations =
             (pkg.typeDefinitions + pkg.importedTypeDefinitions + declarations.filterIsInstance<ChirTypeDeclaration>())
                 .distinctBy { it.semanticId }
-        val structures =
-            typeDeclarations.map {
-                if (it !is ChirStructDeclaration || it.typeParameters.isNotEmpty() || it.attributes.isNotEmpty() ||
-                    it.memberDeclarations.any { member -> member !in it.fieldDeclarations }
-                ) {
-                    unsupported(it.semanticId, "unsupported type declaration")
-                }
-                it
+        for (declaration in typeDeclarations) {
+            if (declaration.typeParameters.isNotEmpty() || declaration.attributes.isNotEmpty()) {
+                unsupported(declaration.semanticId, "generic or attributed type declaration")
             }
-        val types = TypeTable(structures)
-        structures.forEach {
-            types.resolve(ChirResolvedTypeRef(ChirStructType(it.name, it.fieldDeclarations.map { field -> field.type })), it.semanticId)
+            when (declaration) {
+                is ChirStructDeclaration -> {
+                    if (declaration.memberDeclarations.any { it !in declaration.fieldDeclarations }) {
+                        unsupported(declaration.semanticId, "struct members")
+                    }
+                }
+
+                is ChirClassDeclaration -> {
+                    if (declaration.superTypes.isNotEmpty() || declaration.implementedTypes.isNotEmpty() ||
+                        declaration.memberDeclarations.isEmpty() ||
+                        declaration.memberDeclarations.any {
+                            it !is ChirVariableDeclaration || it.attributes.isNotEmpty()
+                        }
+                    ) {
+                        unsupported(declaration.semanticId, "class layout requiring runtime ABI")
+                    }
+                }
+
+                is ChirEnumDeclaration -> {
+                    if (declaration.cases.isEmpty() || declaration.cases.distinct().size != declaration.cases.size ||
+                        declaration.memberDeclarations.isNotEmpty()
+                    ) {
+                        unsupported(declaration.semanticId, "enum layout requiring runtime ABI")
+                    }
+                }
+
+                else -> {
+                    unsupported(declaration.semanticId, "unsupported type declaration")
+                }
+            }
+        }
+        val types = TypeTable(typeDeclarations)
+        typeDeclarations.forEach {
+            // Enum declarations carry names only, not payload metadata. Resolve them at typed uses.
+            val type =
+                when (it) {
+                    is ChirStructDeclaration -> {
+                        ChirStructType(it.name, it.fieldDeclarations.map { field -> field.type })
+                    }
+
+                    is ChirClassDeclaration -> {
+                        ChirClassType(
+                            it.name,
+                            it.memberDeclarations.filterIsInstance<ChirVariableDeclaration>().map { field ->
+                                field.type
+                            },
+                        )
+                    }
+
+                    else -> {
+                        null
+                    }
+                }
+            if (type != null) types.resolve(ChirResolvedTypeRef(type), it.semanticId)
         }
         val definitions = functions.distinctBy { it.semanticId }
         val entries =
@@ -234,14 +285,27 @@ internal class StructuredChirLowering(
     }
 
     private class TypeTable(
-        declarations: List<ChirStructDeclaration>,
+        declarations: List<ChirTypeDeclaration>,
     ) {
         private val types = linkedMapOf<Any, PlanType>()
-        private val structs = declarations.associateBy { llvmNominalTypeName(ChirStructType(it.name)) }
+        private val structs =
+            declarations.filterIsInstance<ChirStructDeclaration>().associateBy {
+                llvmNominalTypeName(
+                    ChirStructType(it.name),
+                )
+            }
+        private val classes =
+            declarations.filterIsInstance<ChirClassDeclaration>().associateBy {
+                llvmNominalTypeName(
+                    ChirClassType(it.name),
+                )
+            }
+        private val enums = declarations.filterIsInstance<ChirEnumDeclaration>().associateBy { llvmNominalTypeName(ChirEnumType(it.name)) }
         private val resolving = mutableSetOf<String>()
+        private val enumCases = mutableMapOf<String, List<String>>()
 
         init {
-            require(structs.size == declarations.size) { "duplicate nominal struct name" }
+            require(structs.size + classes.size + enums.size == declarations.size) { "duplicate nominal type name" }
         }
 
         private fun aggregate(
@@ -252,6 +316,17 @@ internal class StructuredChirLowering(
         ): PlanTypeId {
             val key = PlanType(PlanTypeId(-1), kind, name = name, elements = elements, arrayLength = length)
             return types.getOrPut(key) { key.copy(id = PlanTypeId(types.size)) }.id
+        }
+
+        private fun nominal(
+            name: String,
+            elements: List<PlanTypeId>,
+            id: ChirSemanticId,
+        ): PlanTypeId {
+            val normalized = name.removePrefix("%")
+            val previous = types.values.firstOrNull { it.name == normalized }
+            if (previous != null && previous.elements != elements) unsupported(id, "conflicting nominal layout $name")
+            return aggregate(PlanTypeKind.STRUCT, elements, normalized)
         }
 
         fun resolve(
@@ -268,6 +343,55 @@ internal class StructuredChirLowering(
 
                 is ChirTupleType -> {
                     return aggregate(PlanTypeKind.STRUCT, primitive.elementTypes.map { resolve(it, id) })
+                }
+
+                is ChirClassType -> {
+                    if (primitive.typeArguments.isNotEmpty() || primitive.superTypes.isNotEmpty()) {
+                        unsupported(id, "generic or inherited class layout")
+                    }
+                    val name = llvmNominalTypeName(primitive)
+                    val declared = classes[name]?.memberDeclarations?.filterIsInstance<ChirVariableDeclaration>()?.map { it.type }
+                    val fields = if (primitive.fieldTypes.isEmpty()) declared.orEmpty() else primitive.fieldTypes
+                    if (fields.isEmpty()) unsupported(id, "opaque class layout")
+                    if (!resolving.add(name)) unsupported(id, "recursive by-value class $name")
+                    try {
+                        val elements = fields.map { resolve(it, id) }
+                        if (declared != null && declared.map { resolve(it, id) } != elements) {
+                            unsupported(id, "conflicting class layout $name")
+                        }
+                        return nominal(name, elements, id)
+                    } finally {
+                        resolving.remove(name)
+                    }
+                }
+
+                is ChirEnumType -> {
+                    // This is the legacy tag-only value representation, not the native runtime enum ABI.
+                    if (primitive.typeArguments.isNotEmpty() || primitive.cases.isEmpty() ||
+                        primitive.cases.any { it.payloadTypes.isNotEmpty() } ||
+                        primitive.cases
+                            .map { it.name }
+                            .distinct()
+                            .size != primitive.cases.size
+                    ) {
+                        unsupported(id, "enum requires explicit payload-free case metadata")
+                    }
+                    val name = llvmNominalTypeName(primitive)
+                    val names = primitive.cases.map { it.name }
+                    if (enums[name]?.cases?.let { it != names } == true) unsupported(id, "conflicting enum cases $name")
+                    val previous = enumCases.putIfAbsent(name, names)
+                    if (previous != null && previous != names) unsupported(id, "conflicting enum cases $name")
+                    return nominal(name, listOf(resolve(ChirResolvedTypeRef(ChirPrimitiveType.INT32), id)), id)
+                }
+
+                is ChirBoxType -> {
+                    val name = llvmNominalTypeName(primitive)
+                    if (!resolving.add(name)) unsupported(id, "recursive by-value box $name")
+                    try {
+                        return nominal(name, listOf(resolve(primitive.boxedType, id)), id)
+                    } finally {
+                        resolving.remove(name)
+                    }
                 }
 
                 is ChirStructType -> {
