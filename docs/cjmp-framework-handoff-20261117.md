@@ -14,6 +14,14 @@
 
 `d70bbfe5f` 以结构化名义声明身份生成 JVM owner，实例夹具的 `this` 引用拥有它的实际 class symbol。冻结依赖复验 CFIR→CHIR 与 JVM 两个原类共 50 项，36 通过、14 失败。原 enum case 的 CHIR 指令与可执行 JVM 用例已通过。JVM 实例方法 ABI 和剩余 CHIR 断言仍开放，原生成与执行期望保留。归档 `jvm-nominal-owner-evidence.tar.gz`，SHA-256 `f09381d3c2ab9f16d6582fab526ab634a77fb0e1c0f11b3e45d180b1064d14e2`。
 
+云端 `530780a44` 的 CI 原定向已结束，36m34s，444 项中 443 通过。两 parser 的 SOURCE 与正式消费、frontend 137、providers 70 均通过，唯一失败仍为 R41 Core 原断言。完整日志、工具链和 XML 归档 `530780a44-ci-targeted-evidence.tar.gz`，SHA-256 `2db6968b5b0b80477201ded6410ecde346ab180a75ddc17e09d3eeda49603266`。同 SHA 本地全量仍在执行，[包含比较修复的 GitHub SDK 1.1.0 窗口](https://github.com/lin-qingying/cangjie/actions/runs/46317847430) 实际受测 `3068e14e6`。
+
+`556f73261` 的 85 个原 PSI 栈下溢 key 已全部复验，67 通过，剩余 18 项到达不同的诊断或一致性断言，未再次观察到原栈下溢。另一批 77 项原重放进程中断，使用相同选择在独立容器重跑，结果保存在 `validation/comparison-call-frame/final/`。
+
+`109b3425d` 在静态过滤和多上界组合中转发已有候选与真实上界类型，保留静态优先、实例候选诊断与原调用完成校验。用冻结依赖和 SDK 1.1.0 复验 19 项，原 11 项静态查找错误全部通过，另外 8 项仍失败于名义根查询。固定 native 对照用原始 Cangjie 文本，实际选择具体 class 或 interface 的原声明。原补丁、编译及复验归档 `static-bound-provenance-evidence.tar.gz`，SHA-256 `cec2fc04069e87272f48a3b400a6ddaccfdda053ecb69ff522b051534d617362`。
+
+本地全量的 LSP worker 长时间停在 teardown 等待写锁，后台诊断仍持有读锁并在 PSI 本地声明恢复处运行。实际线程抓样保存在 `validation/530780a44-ci-full/lsp-worker-at-5h.threads`。与早期 editor assist 超时和其他模块的结果分别保留，尚无此窗口的整仓终态。
+
 ## 2026-11-30 本地接续与 Linux 定向终态
 
 ### 主构造器定向收尾及完整回归入口
