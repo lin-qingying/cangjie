@@ -625,6 +625,98 @@ class StructuredChirLoweringTest {
         }
     }
 
+    @Test
+    fun `floating casts materialize LLVM numeric conversions and bitcasts`() {
+        assumeTrue(System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true")
+        val library = System.getenv("CANGJIE_LLVM_JNI_LIBRARY_PATH")
+        if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
+        val cases =
+            listOf(
+                Triple("fptrunc", ChirPrimitiveType.FLOAT64, ChirPrimitiveType.FLOAT32),
+                Triple("fpext", ChirPrimitiveType.FLOAT32, ChirPrimitiveType.FLOAT64),
+                Triple("sitofp", ChirPrimitiveType.INT32, ChirPrimitiveType.FLOAT32),
+                Triple("uitofp", ChirPrimitiveType.UINT32, ChirPrimitiveType.FLOAT64),
+                Triple("fptosi", ChirPrimitiveType.FLOAT32, ChirPrimitiveType.INT32),
+                Triple("fptoui", ChirPrimitiveType.FLOAT64, ChirPrimitiveType.UINT64),
+                Triple("bitcast", ChirPrimitiveType.FLOAT32, ChirPrimitiveType.UINT32),
+                Triple("bitcast", ChirPrimitiveType.UINT64, ChirPrimitiveType.FLOAT64),
+            )
+        for ((operator, source, target) in cases) {
+            val plan = lower(createOtherPackage(operator, source, target))
+            val encoded = LlvmModulePlanCodec.encode(plan)
+            assertEquals(plan, LlvmModulePlanCodec.decode(encoded))
+            val ir = StructuredLlvmNative.buildModuleFromPlan(encoded)[0].toString(Charsets.UTF_8)
+            assertTrue(ir.contains("$operator "), ir)
+        }
+    }
+
+    @Test
+    fun `rejects floating casts with invalid source or result kinds and widths`() {
+        val cases =
+            listOf(
+                Triple("fptrunc", ChirPrimitiveType.FLOAT32, ChirPrimitiveType.FLOAT64),
+                Triple("fpext", ChirPrimitiveType.FLOAT64, ChirPrimitiveType.FLOAT32),
+                Triple("sitofp", ChirPrimitiveType.FLOAT32, ChirPrimitiveType.FLOAT64),
+                Triple("fptosi", ChirPrimitiveType.INT32, ChirPrimitiveType.INT64),
+                Triple("bitcast", ChirPrimitiveType.FLOAT64, ChirPrimitiveType.INT32),
+            )
+        for ((operator, source, target) in cases) {
+            assertThrows(IllegalArgumentException::class.java) {
+                lower(createOtherPackage(operator, source, target))
+            }
+        }
+    }
+
+    @Test
+    fun `native scalar casts execute signed unsigned and negative zero cases`() {
+        assumeTrue(System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true")
+        val llvmDir = System.getenv("LLVM_DIR").orEmpty()
+        assumeTrue(llvmDir.isNotBlank())
+        val library = System.getenv("CANGJIE_LLVM_JNI_LIBRARY_PATH")
+        if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
+        val directory = Files.createTempDirectory("cangjie-structured-casts-")
+        try {
+            val cases =
+                listOf(
+                    Triple("sitofp", ChirPrimitiveType.INT32, ChirPrimitiveType.FLOAT64) to "i32 -1|double|-1.0",
+                    Triple("uitofp", ChirPrimitiveType.UINT32, ChirPrimitiveType.FLOAT64) to "i32 -1|double|4294967295.0",
+                    Triple("fptosi", ChirPrimitiveType.FLOAT64, ChirPrimitiveType.INT32) to "double -7.75|i32|-7",
+                    Triple("fptoui", ChirPrimitiveType.FLOAT64, ChirPrimitiveType.UINT32) to "double 4294967295.0|i32|-1",
+                    Triple("bitcast", ChirPrimitiveType.FLOAT32, ChirPrimitiveType.UINT32) to "float -0.0|i32|-2147483648",
+                )
+            for ((cast, signature) in cases) {
+                val (operator, source, target) = cast
+                val (argument, llvmResult, expected) = signature.split('|')
+                val llvmSource = argument.substringBefore(' ')
+                val predicate = if (llvmResult == "double" || llvmResult == "float") "fcmp oeq" else "icmp eq"
+                val plan = lower(createOtherPackage(operator, source, target)).copy(targetTriple = "", dataLayout = "")
+                val input = directory.resolve("input.bc")
+                val harness = directory.resolve("harness.ll")
+                val linked = directory.resolve("linked.bc")
+                val optimized = directory.resolve("optimized.bc")
+                Files.write(input, StructuredLlvmNative.buildModuleFromPlan(LlvmModulePlanCodec.encode(plan))[1])
+                Files.writeString(
+                    harness,
+                    """
+                    declare $llvmResult @other($llvmSource)
+                    define i32 @main() {
+                      %actual = call $llvmResult @other($argument)
+                      %ok = $predicate $llvmResult %actual, $expected
+                      %status = select i1 %ok, i32 0, i32 1
+                      ret i32 %status
+                    }
+                    """.trimIndent(),
+                )
+                runLlvmTool(llvmDir, directory, "llvm-link", input.toString(), harness.toString(), "-o", linked.toString())
+                runLlvmTool(llvmDir, directory, "opt", "-passes=default<O2>", linked.toString(), "-o", optimized.toString())
+                runLlvmTool(llvmDir, directory, "lli", linked.toString())
+                runLlvmTool(llvmDir, directory, "lli", optimized.toString())
+            }
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
+    }
+
     private fun createOtherPackage(
         operator: String,
         source: ChirPrimitiveType,

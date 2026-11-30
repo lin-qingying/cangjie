@@ -124,7 +124,7 @@ struct PlanRecord {
 
 PlanRecord readPlan(PlanReader& reader) {
     if (reader.readU32() != 0x434A4C50U) throw std::runtime_error("invalid LLVM module plan magic");
-    if (reader.readU32() != 8U) throw std::runtime_error("unsupported LLVM module plan version");
+    if (reader.readU32() != 9U) throw std::runtime_error("unsupported LLVM module plan version");
 
     PlanRecord plan;
     plan.name = reader.readString();
@@ -371,8 +371,7 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                     }
                     case 29:
                     case 30:
-                    case 31:
-                    case 32: {
+                    case 31: {
                         if (instruction.operands.size() != 1 || instruction.operands[0].kind != 0) throw std::runtime_error("invalid cast operand");
                         auto* source = resolveValue(static_cast<uint32_t>(instruction.operands[0].value), values);
                         auto* sourceType = llvm::dyn_cast<llvm::IntegerType>(source->getType());
@@ -381,13 +380,11 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                         auto from = sourceType->getBitWidth();
                         auto to = targetType->getBitWidth();
                         if ((instruction.opcode == 29 && from <= to) ||
-                            ((instruction.opcode == 30 || instruction.opcode == 31) && from >= to) ||
-                            (instruction.opcode == 32 && from != to)) throw std::runtime_error("invalid integer cast widths");
+                            ((instruction.opcode == 30 || instruction.opcode == 31) && from >= to)) throw std::runtime_error("invalid integer cast widths");
                         const auto name = "v" + std::to_string(instruction.result);
                         if (instruction.opcode == 29) result = builder.CreateTrunc(source, targetType, name);
                         if (instruction.opcode == 30) result = builder.CreateZExt(source, targetType, name);
                         if (instruction.opcode == 31) result = builder.CreateSExt(source, targetType, name);
-                        if (instruction.opcode == 32) result = builder.CreateBitCast(source, targetType, name);
                         break;
                     }
                     case 33: {
@@ -464,6 +461,31 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                             case 49: result = builder.CreateFCmpOGT(lhs, rhs, name); break;
                             case 50: result = builder.CreateFCmpOGE(lhs, rhs, name); break;
                         }
+                        break;
+                    }
+                    case 32:
+                    case 51: case 52: case 53: case 54: case 55: case 56: {
+                        if (instruction.operands.size() != 1 || instruction.operands[0].kind != 0) throw std::runtime_error("invalid cast operand");
+                        auto* value = resolveValue(static_cast<uint32_t>(instruction.operands[0].value), values);
+                        auto* source = value->getType();
+                        auto* target = resolveType(static_cast<uint32_t>(instruction.resultType), types);
+                        llvm::Instruction::CastOps cast;
+                        switch (instruction.opcode) {
+                            case 32: cast = llvm::Instruction::BitCast; break;
+                            case 51: cast = llvm::Instruction::FPTrunc; break;
+                            case 52: cast = llvm::Instruction::FPExt; break;
+                            case 53: cast = llvm::Instruction::SIToFP; break;
+                            case 54: cast = llvm::Instruction::UIToFP; break;
+                            case 55: cast = llvm::Instruction::FPToSI; break;
+                            case 56: cast = llvm::Instruction::FPToUI; break;
+                            default: throw std::runtime_error("unknown cast");
+                        }
+                        if ((!source->isIntegerTy() && !source->isFloatingPointTy()) ||
+                            (!target->isIntegerTy() && !target->isFloatingPointTy()) ||
+                            !llvm::CastInst::castIsValid(cast, source, target)) {
+                            throw std::runtime_error("invalid scalar cast types");
+                        }
+                        result = builder.CreateCast(cast, value, target, "v" + std::to_string(instruction.result));
                         break;
                     }
                     default: throw std::runtime_error("unknown LLVM plan opcode");

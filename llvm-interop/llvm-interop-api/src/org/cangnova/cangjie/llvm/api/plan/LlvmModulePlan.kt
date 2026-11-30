@@ -101,6 +101,12 @@ enum class PlanOpcode {
     FCMP_OLE,
     FCMP_OGT,
     FCMP_OGE,
+    FPTRUNC,
+    FPEXT,
+    SITOFP,
+    UITOFP,
+    FPTOSI,
+    FPTOUI,
     ;
 
     val isIntegerComparison: Boolean

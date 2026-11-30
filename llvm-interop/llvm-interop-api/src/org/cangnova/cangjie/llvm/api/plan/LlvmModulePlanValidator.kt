@@ -125,6 +125,8 @@ object LlvmModulePlanValidator {
                             PlanOpcode.RETURN, PlanOpcode.BRANCH,
                             PlanOpcode.TRUNC, PlanOpcode.ZEXT, PlanOpcode.SEXT, PlanOpcode.BITCAST,
                             PlanOpcode.NEG, PlanOpcode.BIT_NOT, PlanOpcode.LOGICAL_NOT, PlanOpcode.IDENTITY, PlanOpcode.FNEG,
+                            PlanOpcode.FPTRUNC, PlanOpcode.FPEXT, PlanOpcode.SITOFP,
+                            PlanOpcode.UITOFP, PlanOpcode.FPTOSI, PlanOpcode.FPTOUI,
                             -> 1
 
                             PlanOpcode.CONDITIONAL_BRANCH, PlanOpcode.SELECT -> 3
@@ -245,7 +247,23 @@ object LlvmModulePlanValidator {
                                     (source.kind == PlanTypeKind.FLOAT || source.kind == PlanTypeKind.DOUBLE)
                                 ) {
                                     require(resultType == operandType) { "floating identity type mismatch" }
-                                } else if (instruction.opcode in PlanOpcode.TRUNC..PlanOpcode.BITCAST) {
+                                } else if (instruction.opcode == PlanOpcode.BITCAST) {
+                                    require(scalarWidth(source) > 0 && scalarWidth(source) == scalarWidth(target)) {
+                                        "bitcast requires scalar types of equal bit width"
+                                    }
+                                } else if (instruction.opcode in PlanOpcode.FPTRUNC..PlanOpcode.FPTOUI) {
+                                    val sourceFloat = source.kind == PlanTypeKind.FLOAT || source.kind == PlanTypeKind.DOUBLE
+                                    val targetFloat = target.kind == PlanTypeKind.FLOAT || target.kind == PlanTypeKind.DOUBLE
+                                    require(
+                                        when (instruction.opcode) {
+                                            PlanOpcode.FPTRUNC -> source.kind == PlanTypeKind.DOUBLE && target.kind == PlanTypeKind.FLOAT
+                                            PlanOpcode.FPEXT -> source.kind == PlanTypeKind.FLOAT && target.kind == PlanTypeKind.DOUBLE
+                                            PlanOpcode.SITOFP, PlanOpcode.UITOFP -> source.kind == PlanTypeKind.INTEGER && targetFloat
+                                            PlanOpcode.FPTOSI, PlanOpcode.FPTOUI -> sourceFloat && target.kind == PlanTypeKind.INTEGER
+                                            else -> false
+                                        },
+                                    ) { "invalid floating cast types" }
+                                } else if (instruction.opcode in PlanOpcode.TRUNC..PlanOpcode.SEXT) {
                                     require(source.kind == PlanTypeKind.INTEGER && target.kind == PlanTypeKind.INTEGER) {
                                         "integer cast requires integer types"
                                     }
@@ -253,7 +271,6 @@ object LlvmModulePlanValidator {
                                         when (instruction.opcode) {
                                             PlanOpcode.TRUNC -> source.bitWidth > target.bitWidth
                                             PlanOpcode.ZEXT, PlanOpcode.SEXT -> source.bitWidth < target.bitWidth
-                                            PlanOpcode.BITCAST -> source.bitWidth == target.bitWidth
                                             else -> false
                                         },
                                     ) { "invalid integer cast widths" }
@@ -332,6 +349,14 @@ object LlvmModulePlanValidator {
             }
         }
     }
+
+    private fun scalarWidth(type: PlanType): Int =
+        when (type.kind) {
+            PlanTypeKind.INTEGER -> type.bitWidth
+            PlanTypeKind.FLOAT -> 32
+            PlanTypeKind.DOUBLE -> 64
+            else -> 0
+        }
 
     private class Dominators(
         private val intervals: Map<PlanBlockId, Pair<Int, Int>>,

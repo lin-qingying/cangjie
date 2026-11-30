@@ -345,6 +345,12 @@ internal class StructuredChirLowering(
                     ChirOtherOperation.ZEXT -> PlanOpcode.ZEXT
                     ChirOtherOperation.SEXT -> PlanOpcode.SEXT
                     ChirOtherOperation.BITCAST -> PlanOpcode.BITCAST
+                    ChirOtherOperation.FPTRUNC -> PlanOpcode.FPTRUNC
+                    ChirOtherOperation.FPEXT -> PlanOpcode.FPEXT
+                    ChirOtherOperation.SITOFP -> PlanOpcode.SITOFP
+                    ChirOtherOperation.UITOFP -> PlanOpcode.UITOFP
+                    ChirOtherOperation.FPTOSI -> PlanOpcode.FPTOSI
+                    ChirOtherOperation.FPTOUI -> PlanOpcode.FPTOUI
                     ChirOtherOperation.SELECT -> PlanOpcode.SELECT
                     else -> unsupported(expression.semanticId, "other operation ${expression.operation}")
                 }
