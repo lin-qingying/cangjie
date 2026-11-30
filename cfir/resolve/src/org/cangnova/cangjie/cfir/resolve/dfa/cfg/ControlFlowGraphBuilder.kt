@@ -7,6 +7,7 @@ import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.CfirFunctionBodyOwner
 import org.cangnova.cangjie.cfir.resolve.body.CfirDataFlowAnalyzer
 import org.cangnova.cangjie.cfir.declarations.CfirAnonymousFunction
+import org.cangnova.cangjie.cfir.declarations.isInsideFailedArgumentMapping
 import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirCodeFragment
 import org.cangnova.cangjie.cfir.declarations.CfirControlFlowGraphOwner
@@ -712,7 +713,16 @@ class ControlFlowGraphBuilder private constructor(
         check(function is CfirAnonymousFunction)
         val accessor = completedAnalysisGraph
         val reference = if (accessor == null) function.controlFlowGraphReference else accessor(function)
-        val graph = checkNotNull(reference?.controlFlowGraph) { "Postponed lambda must have its actual completed graph" }
+        val graph = reference?.controlFlowGraph
+        if (graph == null) {
+            check(function.isInsideFailedArgumentMapping == true) {
+                "Postponed lambda must have its actual completed graph"
+            }
+            // Failed argument mapping deliberately leaves the body unresolved. The existing
+            // split-to-exit edge represents the branch where this argument is not executed.
+            anonymousFunctionCaptureNodes.remove(symbol)
+            return exit
+        }
         if (graph.kind == ControlFlowGraph.Kind.AnonymousFunctionCalledInPlace) {
             // 调用点取得立即执行的匿名函数正常出口；异常沿原有异常通路传播。
             addEdge(graph.exitNode, exit)
