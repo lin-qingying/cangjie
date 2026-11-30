@@ -147,6 +147,21 @@ data class ChirGlobalInitializeExpression(
 }
 
 /**
+ * Initialize a directly owned instance field of the current constructor receiver.
+ * The field is identified by its declaration, not a backend layout or field name.
+ * This instruction can initialize immutable storage; it is not ordinary assignment.
+ * Its placement in the constructor CFG determines when evaluation and storage occur.
+ */
+data class ChirInstanceInitializeExpression(
+    override val semanticId: ChirSemanticId,
+    val target: ChirSemanticId,
+    val value: ChirValue,
+) : ChirExpression {
+    override val domain: ChirExpressionDomain = ChirExpressionDomain.MEMORY
+    override val resultType: ChirTypeRef? = null
+}
+
+/**
  * 调用表达式。
  */
 data class ChirCallExpression(

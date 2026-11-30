@@ -105,6 +105,13 @@ interface ChirFunctionDeclaration : ChirDeclaration {
      * 函数入口基本块语义标识。
      */
     val entryBlockId: ChirSemanticId
+
+    /**
+     * The declaration identity of the class or struct constructed by this
+     * function. A constructor operates on its own implicit instance receiver.
+     * Ordinary functions have no constructed type.
+     */
+    val constructedTypeId: ChirSemanticId?
 }
 
 /**
@@ -507,4 +514,5 @@ data class DefaultChirFunctionDeclaration(
      * 函数声明属性集合。
      */
     override val attributes: Set<ChirAttribute> = emptySet(),
+    override val constructedTypeId: ChirSemanticId? = null,
 ) : ChirFunctionDeclaration

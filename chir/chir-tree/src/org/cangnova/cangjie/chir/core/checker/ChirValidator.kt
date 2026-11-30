@@ -19,6 +19,7 @@ import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryOperator
 import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirGlobalInitializeExpression
+import org.cangnova.cangjie.chir.core.expression.ChirInstanceInitializeExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryOperation
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
@@ -68,7 +69,7 @@ class DefaultChirValidator : ChirValidator {
      * 校验包内声明、函数控制流、表达式类型、包初始化函数和上下文符号引用。
      */
     override fun validatePackage(chirPackage: ChirPackage, context: ChirReadOnlyContext?): ChirValidationReport {
-        val issues = ChirConstantValidator.validate(chirPackage).toMutableList()
+        val issues = (ChirConstantValidator.validate(chirPackage) + ChirInstanceInitializationValidator.validate(chirPackage)).toMutableList()
         val allDeclarations = chirPackage.allDeclarations
 
         allDeclarations.forEach { declaration ->
@@ -224,6 +225,7 @@ class DefaultChirValidator : ChirValidator {
                         }
                     }
                     is ChirGlobalInitializeExpression -> validateTypeRef(expression.value.type, expression.semanticId, "global.initializer", issues)
+                    is ChirInstanceInitializeExpression -> validateTypeRef(expression.value.type, expression.semanticId, "instance.initializer", issues)
                     is ChirMemoryExpression -> {
                         val operation = ChirMemoryOperation.parse(expression.operation)
                         validateTypeRef(expression.address.type, expression.address.semanticId, "memory.address", issues)

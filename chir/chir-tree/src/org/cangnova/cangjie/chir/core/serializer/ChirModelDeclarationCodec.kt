@@ -54,6 +54,7 @@ internal object ChirModelDeclarationCodec {
         val implementations: List<ChirTypeRef> = emptyList(),
         val cases: List<String> = emptyList(),
         val entry: ChirSemanticId? = null,
+        val constructedType: ChirSemanticId? = null,
     )
 
     private fun shape(d: ChirDeclaration): Shape =
@@ -64,6 +65,7 @@ internal object ChirModelDeclarationCodec {
                     type = d.returnType,
                     parameters = d.parameters,
                     entry = d.entryBlockId,
+                    constructedType = d.constructedTypeId,
                 )
             }
 
@@ -208,6 +210,7 @@ internal object ChirModelDeclarationCodec {
                             ModelDeclaration.createImplementedTypesVector(b, r.implementations.map(typeIdOf).toUIntArray()),
                             ModelDeclaration.createCasesVector(b, r.cases.map(b::createString).toIntArray()),
                             r.entry?.value?.let(b::createString) ?: 0,
+                            r.constructedType?.value?.let(b::createString) ?: 0,
                         )
                     }.toIntArray()
             val modules =
@@ -300,6 +303,7 @@ internal object ChirModelDeclarationCodec {
                     typeRefs(r.implementedTypesLength, r::implementedTypes),
                     names(r.casesLength, r::cases),
                     r.entryBlock?.let(::semantic),
+                    r.constructedType?.let(::semantic),
                 )
 
             fun requiredType() = s.type ?: fail("missing declaration type")
@@ -320,7 +324,7 @@ internal object ChirModelDeclarationCodec {
                         val blocks = bodies[id] ?: emptyList()
                         if (id in bodies) usedBodies.add(id)
                         if (blocks.isNotEmpty() && blocks.none { it.semanticId == entry }) fail("unknown function entry block")
-                        DefaultChirFunctionDeclaration(id, name, requiredType(), s.parameters, blocks, entry, attributes)
+                        DefaultChirFunctionDeclaration(id, name, requiredType(), s.parameters, blocks, entry, attributes, s.constructedType)
                     }
 
                     ModelDeclarationKind.TYPE -> {

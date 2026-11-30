@@ -283,6 +283,17 @@ class ModelDeclaration : Table() {
         }
     val entryBlockAsByteBuffer : ByteBuffer get() = __vector_as_bytebuffer(34, 1)
     fun entryBlockInByteBuffer(_bb: ByteBuffer) : ByteBuffer = __vector_in_bytebuffer(_bb, 34, 1)
+    val constructedType : String?
+        get() {
+            val o = __offset(36)
+            return if (o != 0) {
+                __string(o + bb_pos)
+            } else {
+                null
+            }
+        }
+    val constructedTypeAsByteBuffer : ByteBuffer get() = __vector_as_bytebuffer(36, 1)
+    fun constructedTypeInByteBuffer(_bb: ByteBuffer) : ByteBuffer = __vector_in_bytebuffer(_bb, 36, 1)
     companion object {
         fun validateVersion() = Constants.FLATBUFFERS_25_2_10()
         fun getRootAsModelDeclaration(_bb: ByteBuffer): ModelDeclaration = getRootAsModelDeclaration(_bb, ModelDeclaration())
@@ -290,8 +301,9 @@ class ModelDeclaration : Table() {
             _bb.order(ByteOrder.LITTLE_ENDIAN)
             return (obj.__assign(_bb.getInt(_bb.position()) + _bb.position(), _bb))
         }
-        fun createModelDeclaration(builder: FlatBufferBuilder, declarationId: UInt, kind: UByte, semanticIdOffset: Int, nameOffset: Int, attributesOffset: Int, typeId: UInt, mutable: Boolean, initializer: UInt, typeParametersOffset: Int, membersOffset: Int, fieldsOffset: Int, parametersOffset: Int, superTypesOffset: Int, implementedTypesOffset: Int, casesOffset: Int, entryBlockOffset: Int) : Int {
-            builder.startTable(16)
+        fun createModelDeclaration(builder: FlatBufferBuilder, declarationId: UInt, kind: UByte, semanticIdOffset: Int, nameOffset: Int, attributesOffset: Int, typeId: UInt, mutable: Boolean, initializer: UInt, typeParametersOffset: Int, membersOffset: Int, fieldsOffset: Int, parametersOffset: Int, superTypesOffset: Int, implementedTypesOffset: Int, casesOffset: Int, entryBlockOffset: Int, constructedTypeOffset: Int) : Int {
+            builder.startTable(17)
+            addConstructedType(builder, constructedTypeOffset)
             addEntryBlock(builder, entryBlockOffset)
             addCases(builder, casesOffset)
             addImplementedTypes(builder, implementedTypesOffset)
@@ -310,7 +322,7 @@ class ModelDeclaration : Table() {
             addKind(builder, kind)
             return endModelDeclaration(builder)
         }
-        fun startModelDeclaration(builder: FlatBufferBuilder) = builder.startTable(16)
+        fun startModelDeclaration(builder: FlatBufferBuilder) = builder.startTable(17)
         fun addDeclarationId(builder: FlatBufferBuilder, declarationId: UInt) = builder.addInt(0, declarationId.toInt(), 0)
         fun addKind(builder: FlatBufferBuilder, kind: UByte) = builder.addByte(1, kind.toByte(), 0)
         fun addSemanticId(builder: FlatBufferBuilder, semanticId: Int) = builder.addOffset(2, semanticId, 0)
@@ -396,6 +408,7 @@ class ModelDeclaration : Table() {
         }
         fun startCasesVector(builder: FlatBufferBuilder, numElems: Int) = builder.startVector(4, numElems, 4)
         fun addEntryBlock(builder: FlatBufferBuilder, entryBlock: Int) = builder.addOffset(15, entryBlock, 0)
+        fun addConstructedType(builder: FlatBufferBuilder, constructedType: Int) = builder.addOffset(16, constructedType, 0)
         fun endModelDeclaration(builder: FlatBufferBuilder) : Int {
             val o = builder.endTable()
             return o

@@ -21,6 +21,8 @@ interface ChirExpressionDomainHandler<T> {
 
     fun handleGlobalInitialize(expression: ChirGlobalInitializeExpression): T
 
+    fun handleInstanceInitialize(expression: ChirInstanceInitializeExpression): T
+
     /**
      * 处理调用表达式。
      */
@@ -48,6 +50,7 @@ object ChirExpressionDispatcher {
             is ChirBinaryExpression -> handler.handleBinary(expression)
             is ChirMemoryExpression -> handler.handleMemory(expression)
             is ChirGlobalInitializeExpression -> handler.handleGlobalInitialize(expression)
+            is ChirInstanceInitializeExpression -> handler.handleInstanceInitialize(expression)
             is ChirCallExpression -> handler.handleCall(expression)
             is ChirOtherExpression -> handler.handleOthers(expression)
             else -> error("unsupported expression type: ${expression::class.qualifiedName}")

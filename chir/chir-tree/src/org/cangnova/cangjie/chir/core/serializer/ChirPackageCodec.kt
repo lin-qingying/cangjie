@@ -355,6 +355,13 @@ object ChirPackageCodec {
                     builder, base, builder.createString(operation.target.value),
                 )
             }
+            is ChirInstanceInitializeExpression -> {
+                val ops = uintArrayOf(ctx.valueIdOf(operation.value.semanticId.value))
+                val base = encodeBaseExpression(builder, e, ctx, CHIRExprKind.MODEL_INSTANCE_INITIALIZE, ops, 0u)
+                ExpressionElem.ModelInstanceInitialize to ModelInstanceInitialize.createModelInstanceInitialize(
+                    builder, base, builder.createString(operation.target.value),
+                )
+            }
             is ChirMemoryExpression -> {
                 val memoryOperation = ChirMemoryOperation.parse(operation.operation)
                     ?: throw ChirSerializationException("unsupported memory operation: ${operation.operation}")
@@ -724,6 +731,19 @@ object ChirPackageCodec {
                         throw ChirSerializationException("invalid global initializer record")
                     }
                     out[base.expressionId] = ChirGlobalInitializeExpression(exprSid(base.expressionId), ChirSemanticId(target), operands(base).single())
+                }
+                ExpressionElem.ModelInstanceInitialize -> {
+                    val record = root.exprs(ModelInstanceInitialize(), i) as? ModelInstanceInitialize
+                        ?: throw ChirSerializationException("missing instance initializer record")
+                    val base = record.base ?: throw ChirSerializationException("missing instance initializer base")
+                    val target = record.target?.takeIf { it.isNotBlank() }
+                        ?: throw ChirSerializationException("missing instance initializer target")
+                    if (base.kind != CHIRExprKind.MODEL_INSTANCE_INITIALIZE || base.resultTy != 0u || base.operandsLength != 1) {
+                        throw ChirSerializationException("invalid instance initializer record")
+                    }
+                    out[base.expressionId] = ChirInstanceInitializeExpression(
+                        exprSid(base.expressionId), ChirSemanticId(target), operands(base).single(),
+                    )
                 }
                 ExpressionElem.UnaryExpression -> root.exprs(UnaryExpression(), i)?.let { t ->
                     val base = (t as UnaryExpression).base ?: return@let
@@ -1102,6 +1122,7 @@ object ChirPackageCodec {
                 is ChirUnaryExpression -> listOf(node.operand)
                 is ChirBinaryExpression -> listOf(node.left, node.right)
                 is ChirGlobalInitializeExpression -> listOf(node.value)
+                is ChirInstanceInitializeExpression -> listOf(node.value)
                 is ChirMemoryExpression -> listOfNotNull(node.address, node.value)
                 is ChirCallExpression -> listOf(node.callee) + node.arguments
                 is ChirOtherExpression -> node.operands
@@ -1234,6 +1255,7 @@ object ChirPackageCodec {
         is ChirUnaryExpression -> node.operator
         is ChirBinaryExpression -> node.operator
         is ChirGlobalInitializeExpression -> "global.initialize"
+        is ChirInstanceInitializeExpression -> "instance.initialize"
         is ChirMemoryExpression -> node.operation
         is ChirOtherExpression -> node.operation
         else -> null

@@ -11,6 +11,7 @@ import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirExpression
 import org.cangnova.cangjie.chir.core.expression.ChirGlobalInitializeExpression
+import org.cangnova.cangjie.chir.core.expression.ChirInstanceInitializeExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
 import org.cangnova.cangjie.chir.core.expression.ChirUnaryExpression
@@ -54,6 +55,7 @@ object ChirRoundTripAssert {
                 require(leftFunction.name == rightFunction.name) { "function name mismatch" }
                 require(leftFunction.returnType == rightFunction.returnType) { "function return type mismatch" }
                 require(leftFunction.entryBlockId == rightFunction.entryBlockId) { "entry block mismatch" }
+                require(leftFunction.constructedTypeId == rightFunction.constructedTypeId) { "constructed type mismatch" }
                 require(leftFunction.blocks.size == rightFunction.blocks.size) { "block count mismatch" }
 
                 leftFunction.blocks.zip(rightFunction.blocks).forEach { (leftBlock, rightBlock) ->
@@ -93,6 +95,11 @@ object ChirRoundTripAssert {
                 actual as ChirGlobalInitializeExpression
                 require(expected.target == actual.target) { "global initializer target mismatch" }
                 assertValueEquivalent(expected.value, actual.value, "global initializer value")
+            }
+            is ChirInstanceInitializeExpression -> {
+                actual as ChirInstanceInitializeExpression
+                require(expected.target == actual.target) { "instance initializer target mismatch" }
+                assertValueEquivalent(expected.value, actual.value, "instance initializer value")
             }
             is ChirMemoryExpression -> {
                 actual as ChirMemoryExpression
