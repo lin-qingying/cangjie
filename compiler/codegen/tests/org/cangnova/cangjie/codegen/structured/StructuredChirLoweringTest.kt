@@ -58,13 +58,71 @@ class StructuredChirLoweringTest {
         assertEquals(listOf(0x42, 0x43, 0xc0, 0xde), result[1].take(4).map { it.toInt() and 0xff })
     }
 
+    @Test
+    fun `integer operations preserve signedness and materialize all native opcodes`() {
+        assumeTrue(System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true")
+        val library = System.getenv("CANGJIE_LLVM_JNI_LIBRARY_PATH")
+        if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
+        val cases =
+            listOf(
+                Triple("-", "sub", false),
+                Triple("*", "mul", false),
+                Triple("and", "and", false),
+                Triple("or", "or", false),
+                Triple("xor", "xor", false),
+                Triple("shl", "shl", false),
+                Triple("ashr", "ashr", false),
+                Triple("lshr", "lshr", false),
+                Triple("eq", "icmp eq", true),
+                Triple("ne", "icmp ne", true),
+                Triple("lt", "icmp slt", true),
+                Triple("le", "icmp sle", true),
+                Triple("gt", "icmp sgt", true),
+                Triple("ge", "icmp sge", true),
+                Triple("ult", "icmp ult", true),
+                Triple("ule", "icmp ule", true),
+                Triple("ugt", "icmp ugt", true),
+                Triple("uge", "icmp uge", true),
+            )
+        for ((operator, mnemonic, comparison) in cases) {
+            val plan = lower(createPackage(operator, comparison = comparison))
+            val encoded = LlvmModulePlanCodec.encode(plan)
+            assertEquals(plan, LlvmModulePlanCodec.decode(encoded))
+            val ir = StructuredLlvmNative.buildModuleFromPlan(encoded)[0].toString(Charsets.UTF_8)
+            assertTrue(ir.contains("$mnemonic i32 %x, 1"), ir)
+        }
+        val unsigned = lower(createPackage("lt", ChirPrimitiveType.UINT32, comparison = true))
+        assertEquals(
+            PlanOpcode.ICMP_ULT,
+            unsigned.functions
+                .single()
+                .blocks
+                .single()
+                .instructions[1]
+                .opcode,
+        )
+        val ir = StructuredLlvmNative.buildModuleFromPlan(LlvmModulePlanCodec.encode(unsigned))[0].toString(Charsets.UTF_8)
+        assertTrue(ir.contains("icmp ult i32 %x, 1"), ir)
+    }
+
+    @Test
+    fun `rejects comparisons with non boolean result`() {
+        val failure = assertThrows(CodegenLoweringException::class.java) { lower(createPackage("eq")) }
+        assertEquals(ChirSemanticId("expr:add"), failure.semanticId)
+    }
+
     private fun lower(pkg: ChirPackage) =
         StructuredChirLowering(
             CGContext(pkg, CodegenOptions(emitRuntimeDeclarations = false)),
         ).lower(pkg.modules.single())
 
-    private fun createPackage(operator: String): ChirPackage {
-        val type = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
+    private fun createPackage(
+        operator: String,
+        primitive: ChirPrimitiveType = ChirPrimitiveType.INT32,
+        comparison: Boolean = false,
+    ): ChirPackage {
+        val type = ChirResolvedTypeRef(primitive)
+        val resultType = if (comparison) ChirResolvedTypeRef(ChirPrimitiveType.BOOL) else type
         val fnId = ChirSemanticId("fn:increment")
         val parameterId = ChirSemanticId("param:x")
         val exprId = ChirSemanticId("expr:add")
@@ -76,7 +134,7 @@ class StructuredChirLoweringTest {
                 operator = operator,
                 left = ChirParameterValue(parameterId, type, "different-display-name", fnId),
                 right = ChirConstantValue(ChirSemanticId("const:one"), type, "1"),
-                resultType = type,
+                resultType = resultType,
             )
         val block =
             ChirBlock(
@@ -86,10 +144,10 @@ class StructuredChirLoweringTest {
                 terminator =
                     ChirReturnTerminator(
                         ChirSemanticId("term:return"),
-                        ChirLocalValue(exprId, type, "another-display-name"),
+                        ChirLocalValue(exprId, resultType, "another-display-name"),
                     ),
             )
-        val function = DefaultChirFunctionDeclaration(fnId, "increment", type, listOf(parameter), listOf(block), blockId)
+        val function = DefaultChirFunctionDeclaration(fnId, "increment", resultType, listOf(parameter), listOf(block), blockId)
         val module = ChirModule(ChirSemanticId("mod:test"), "test", listOf(function))
         return ChirPackage(ChirSemanticId("pkg:test"), "test", listOf(module))
     }

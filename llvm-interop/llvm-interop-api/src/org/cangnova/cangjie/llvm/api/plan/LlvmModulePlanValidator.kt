@@ -73,8 +73,17 @@ object LlvmModulePlanValidator {
                     val expectedOperands =
                         when (instruction.opcode) {
                             PlanOpcode.INTEGER_CONSTANT -> 1
-                            PlanOpcode.ADD, PlanOpcode.SUBTRACT, PlanOpcode.MULTIPLY -> 2
+
+                            PlanOpcode.ADD, PlanOpcode.SUBTRACT, PlanOpcode.MULTIPLY,
+                            PlanOpcode.AND, PlanOpcode.OR, PlanOpcode.XOR,
+                            PlanOpcode.SHL, PlanOpcode.ASHR, PlanOpcode.LSHR,
+                            PlanOpcode.ICMP_EQ, PlanOpcode.ICMP_NE, PlanOpcode.ICMP_SLT, PlanOpcode.ICMP_SLE,
+                            PlanOpcode.ICMP_SGT, PlanOpcode.ICMP_SGE, PlanOpcode.ICMP_ULT, PlanOpcode.ICMP_ULE,
+                            PlanOpcode.ICMP_UGT, PlanOpcode.ICMP_UGE,
+                            -> 2
+
                             PlanOpcode.RETURN -> 1
+
                             PlanOpcode.RETURN_VOID -> 0
                         }
                     require(instruction.operands.size == expectedOperands) {
@@ -135,13 +144,23 @@ object LlvmModulePlanValidator {
                                 require(instruction.operands.all { it is PlanOperand.Value }) {
                                     "arithmetic operands must reference values"
                                 }
-                                for (operand in instruction.operands.filterIsInstance<PlanOperand.Value>()) {
-                                    require(valueTypes[operand.id] == resultType) {
-                                        "arithmetic operand type mismatch"
-                                    }
+                                val operands = instruction.operands.filterIsInstance<PlanOperand.Value>()
+                                val operandType = valueTypes.getValue(operands.first().id)
+                                require(operands.all { valueTypes[it.id] == operandType }) {
+                                    "integer operand type mismatch"
                                 }
-                                require(types.getValue(resultType).kind == PlanTypeKind.INTEGER) {
-                                    "integer arithmetic requires integer type"
+                                require(types.getValue(operandType).kind == PlanTypeKind.INTEGER) {
+                                    "integer operation requires integer operands"
+                                }
+                                if (instruction.opcode.isIntegerComparison) {
+                                    val comparisonType = types.getValue(resultType)
+                                    require(comparisonType.kind == PlanTypeKind.INTEGER && comparisonType.bitWidth == 1) {
+                                        "integer comparison requires i1 result"
+                                    }
+                                } else {
+                                    require(resultType == operandType) {
+                                        "integer operation result type mismatch"
+                                    }
                                 }
                             }
                             valueTypes[result] = resultType

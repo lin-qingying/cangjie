@@ -119,18 +119,37 @@ internal class StructuredChirLowering(
                 }
             for (expression in block.expressions) {
                 if (expression !is ChirBinaryExpression) unsupported(expression.semanticId, "expression ${expression::class.simpleName}")
+                val unsigned = (expression.left.type as? ChirResolvedTypeRef)?.type in unsignedTypes
                 val opcode =
                     when (ChirBinaryOperator.parse(expression.operator)) {
                         ChirBinaryOperator.ADD -> PlanOpcode.ADD
                         ChirBinaryOperator.SUB -> PlanOpcode.SUBTRACT
                         ChirBinaryOperator.MUL -> PlanOpcode.MULTIPLY
+                        ChirBinaryOperator.BIT_AND -> PlanOpcode.AND
+                        ChirBinaryOperator.BIT_OR -> PlanOpcode.OR
+                        ChirBinaryOperator.BIT_XOR -> PlanOpcode.XOR
+                        ChirBinaryOperator.SHIFT_LEFT -> PlanOpcode.SHL
+                        ChirBinaryOperator.SIGNED_SHIFT_RIGHT -> PlanOpcode.ASHR
+                        ChirBinaryOperator.UNSIGNED_SHIFT_RIGHT -> PlanOpcode.LSHR
+                        ChirBinaryOperator.EQUAL -> PlanOpcode.ICMP_EQ
+                        ChirBinaryOperator.NOT_EQUAL -> PlanOpcode.ICMP_NE
+                        ChirBinaryOperator.SIGNED_LESS -> if (unsigned) PlanOpcode.ICMP_ULT else PlanOpcode.ICMP_SLT
+                        ChirBinaryOperator.SIGNED_LESS_OR_EQUAL -> if (unsigned) PlanOpcode.ICMP_ULE else PlanOpcode.ICMP_SLE
+                        ChirBinaryOperator.SIGNED_GREATER -> if (unsigned) PlanOpcode.ICMP_UGT else PlanOpcode.ICMP_SGT
+                        ChirBinaryOperator.SIGNED_GREATER_OR_EQUAL -> if (unsigned) PlanOpcode.ICMP_UGE else PlanOpcode.ICMP_SGE
+                        ChirBinaryOperator.UNSIGNED_LESS -> PlanOpcode.ICMP_ULT
+                        ChirBinaryOperator.UNSIGNED_LESS_OR_EQUAL -> PlanOpcode.ICMP_ULE
+                        ChirBinaryOperator.UNSIGNED_GREATER -> PlanOpcode.ICMP_UGT
+                        ChirBinaryOperator.UNSIGNED_GREATER_OR_EQUAL -> PlanOpcode.ICMP_UGE
                         else -> unsupported(expression.semanticId, "binary operator ${expression.operator}")
                     }
                 val type = types.resolve(expression.resultType, expression.semanticId)
-                if (types.width(type) == 0 || types.resolve(expression.left.type, expression.left.semanticId) != type ||
-                    types.resolve(expression.right.type, expression.right.semanticId) != type
+                val leftType = types.resolve(expression.left.type, expression.left.semanticId)
+                val rightType = types.resolve(expression.right.type, expression.right.semanticId)
+                if (types.width(leftType) == 0 || leftType != rightType ||
+                    (if (opcode.isIntegerComparison) types.width(type) != 1 else type != leftType)
                 ) {
-                    unsupported(expression.semanticId, "integer arithmetic type mismatch")
+                    unsupported(expression.semanticId, "integer operation type mismatch")
                 }
                 val left = operand(expression.left)
                 val right = operand(expression.right)
@@ -214,6 +233,14 @@ internal class StructuredChirLowering(
     }
 
     private companion object {
+        val unsignedTypes =
+            setOf(
+                ChirPrimitiveType.UINT8,
+                ChirPrimitiveType.UINT16,
+                ChirPrimitiveType.UINT32,
+                ChirPrimitiveType.UINT64,
+            )
+
         fun unsupported(
             id: ChirSemanticId,
             detail: String,

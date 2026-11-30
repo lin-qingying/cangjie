@@ -19,7 +19,7 @@ class LlvmModulePlanCodecTest {
     @Test
     fun `decoder rejects unknown protocol version`() {
         val encoded = LlvmModulePlanCodec.encode(plan).copyOf()
-        encoded[7] = 2
+        encoded[7] = 127
         assertThrows(IllegalArgumentException::class.java) {
             LlvmModulePlanCodec.decode(encoded)
         }

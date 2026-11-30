@@ -54,6 +54,26 @@ enum class PlanOpcode {
     MULTIPLY,
     RETURN,
     RETURN_VOID,
+    AND,
+    OR,
+    XOR,
+    SHL,
+    ASHR,
+    LSHR,
+    ICMP_EQ,
+    ICMP_NE,
+    ICMP_SLT,
+    ICMP_SLE,
+    ICMP_SGT,
+    ICMP_SGE,
+    ICMP_ULT,
+    ICMP_ULE,
+    ICMP_UGT,
+    ICMP_UGE,
+    ;
+
+    val isIntegerComparison: Boolean
+        get() = this in ICMP_EQ..ICMP_UGE
 }
 
 sealed interface PlanOperand {

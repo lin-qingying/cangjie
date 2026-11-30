@@ -124,7 +124,7 @@ struct PlanRecord {
 
 PlanRecord readPlan(PlanReader& reader) {
     if (reader.readU32() != 0x434A4C50U) throw std::runtime_error("invalid LLVM module plan magic");
-    if (reader.readU32() != 1U) throw std::runtime_error("unsupported LLVM module plan version");
+    if (reader.readU32() != 2U) throw std::runtime_error("unsupported LLVM module plan version");
 
     PlanRecord plan;
     plan.name = reader.readString();
@@ -245,16 +245,56 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                     }
                     case 1:
                     case 2:
-                    case 3: {
-                        if (instruction.operands.size() != 2) throw std::runtime_error("invalid binary instruction operand count");
+                    case 3:
+                    case 6:
+                    case 7:
+                    case 8:
+                    case 9:
+                    case 10:
+                    case 11:
+                    case 12:
+                    case 13:
+                    case 14:
+                    case 15:
+                    case 16:
+                    case 17:
+                    case 18:
+                    case 19:
+                    case 20:
+                    case 21: {
+                        if (instruction.operands.size() != 2 || instruction.operands[0].kind != 0 || instruction.operands[1].kind != 0) {
+                            throw std::runtime_error("invalid binary instruction operands");
+                        }
                         auto* left = resolveValue(static_cast<uint32_t>(instruction.operands[0].value), values);
                         auto* right = resolveValue(static_cast<uint32_t>(instruction.operands[1].value), values);
-                        if (left->getType() != right->getType() || left->getType() != resolveType(static_cast<uint32_t>(instruction.resultType), types)) {
+                        auto* resultType = resolveType(static_cast<uint32_t>(instruction.resultType), types);
+                        const bool comparison = instruction.opcode >= 12;
+                        if (!left->getType()->isIntegerTy() || left->getType() != right->getType() ||
+                            (comparison ? !resultType->isIntegerTy(1) : resultType != left->getType())) {
                             throw std::runtime_error("binary instruction type mismatch");
                         }
-                        if (instruction.opcode == 1) result = builder.CreateAdd(left, right, "v" + std::to_string(instruction.result));
-                        if (instruction.opcode == 2) result = builder.CreateSub(left, right, "v" + std::to_string(instruction.result));
-                        if (instruction.opcode == 3) result = builder.CreateMul(left, right, "v" + std::to_string(instruction.result));
+                        const auto name = "v" + std::to_string(instruction.result);
+                        switch (instruction.opcode) {
+                            case 1: result = builder.CreateAdd(left, right, name); break;
+                            case 2: result = builder.CreateSub(left, right, name); break;
+                            case 3: result = builder.CreateMul(left, right, name); break;
+                            case 6: result = builder.CreateAnd(left, right, name); break;
+                            case 7: result = builder.CreateOr(left, right, name); break;
+                            case 8: result = builder.CreateXor(left, right, name); break;
+                            case 9: result = builder.CreateShl(left, right, name); break;
+                            case 10: result = builder.CreateAShr(left, right, name); break;
+                            case 11: result = builder.CreateLShr(left, right, name); break;
+                            case 12: result = builder.CreateICmpEQ(left, right, name); break;
+                            case 13: result = builder.CreateICmpNE(left, right, name); break;
+                            case 14: result = builder.CreateICmpSLT(left, right, name); break;
+                            case 15: result = builder.CreateICmpSLE(left, right, name); break;
+                            case 16: result = builder.CreateICmpSGT(left, right, name); break;
+                            case 17: result = builder.CreateICmpSGE(left, right, name); break;
+                            case 18: result = builder.CreateICmpULT(left, right, name); break;
+                            case 19: result = builder.CreateICmpULE(left, right, name); break;
+                            case 20: result = builder.CreateICmpUGT(left, right, name); break;
+                            case 21: result = builder.CreateICmpUGE(left, right, name); break;
+                        }
                         break;
                     }
                     case 4:
@@ -266,7 +306,7 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                         break;
                     default: throw std::runtime_error("unknown LLVM plan opcode");
                 }
-                if (instruction.opcode <= 3) {
+                if (instruction.opcode != 4 && instruction.opcode != 5) {
                     if (instruction.result < 0 || result == nullptr || !values.emplace(static_cast<uint32_t>(instruction.result), result).second) {
                         throw std::runtime_error("invalid or duplicate LLVM plan result ID");
                     }
