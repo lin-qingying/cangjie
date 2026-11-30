@@ -62,7 +62,7 @@ object ChirPackageCodec {
         val typeTags = UByteArray(ctx.types.size)
         val typeOffsets = IntArray(ctx.types.size)
         ctx.types.forEachIndexed { index, t ->
-            val built = encodeType(builder, t.id, t.ref)
+            val built = TypeElem.ModelType to ChirModelTypeCodec.encode(builder, t.id, t.ref, ctx::typeIdOf)
             typeTags[index] = built.first
             typeOffsets[index] = built.second
         }
@@ -130,7 +130,7 @@ object ChirPackageCodec {
         }
 
         val (packageSemanticId, exprMetadata) = parsePathMetadata(root.path)
-        val typeById = decodeTypes(root)
+        val typeById = ChirModelTypeCodec.decode(root)
         val valueState = decodeValues(root, typeById)
         val exprById = decodeExpressions(root, typeById, valueState, exprMetadata)
 
@@ -210,64 +210,6 @@ object ChirPackageCodec {
         1 -> ChirPackageAccessLevel.INTERNAL
         2 -> ChirPackageAccessLevel.PUBLIC
         else -> throw ChirSerializationException("unsupported package access level: $encoded")
-    }
-
-    /**
-     * 编码单个类型引用并返回 union tag 与 table offset。
-     */
-    private fun encodeType(builder: FlatBufferBuilder, id: UInt, ref: ChirTypeRef): Pair<UByte, Int> {
-        val kind = when ((ref as? ChirResolvedTypeRef)?.type) {
-            ChirPrimitiveType.BOOL -> CHIRTypeKind.BOOLEAN
-            ChirPrimitiveType.UNIT -> CHIRTypeKind.UNIT
-            ChirPrimitiveType.NOTHING -> CHIRTypeKind.NOTHING
-            ChirPrimitiveType.VOID -> CHIRTypeKind.VOID
-            ChirPrimitiveType.RUNE -> CHIRTypeKind.RUNE
-            ChirPrimitiveType.FLOAT16 -> CHIRTypeKind.FLOAT16
-            ChirPrimitiveType.FLOAT32 -> CHIRTypeKind.FLOAT32
-            ChirPrimitiveType.FLOAT64 -> CHIRTypeKind.FLOAT64
-            ChirPrimitiveType.INT8 -> CHIRTypeKind.INT8
-            ChirPrimitiveType.INT16 -> CHIRTypeKind.INT16
-            ChirPrimitiveType.INT32 -> CHIRTypeKind.INT32
-            ChirPrimitiveType.INT64 -> CHIRTypeKind.INT64
-            ChirPrimitiveType.INT_NATIVE -> CHIRTypeKind.INT_NATIVE
-            ChirPrimitiveType.UINT8 -> CHIRTypeKind.UINT8
-            ChirPrimitiveType.UINT16 -> CHIRTypeKind.UINT16
-            ChirPrimitiveType.UINT32 -> CHIRTypeKind.UINT32
-            ChirPrimitiveType.UINT64 -> CHIRTypeKind.UINT64
-            ChirPrimitiveType.UINT_NATIVE -> CHIRTypeKind.UINT_NATIVE
-            else -> CHIRTypeKind.GENERIC
-        }
-        val base = Type.createType(builder, kind, id, 0, 0u)
-        return when (kind) {
-            CHIRTypeKind.BOOLEAN -> TypeElem.BooleanType to BooleanType.createBooleanType(builder, base, 0)
-            CHIRTypeKind.UNIT -> TypeElem.UnitType to UnitType.createUnitType(builder, base, 0)
-            CHIRTypeKind.NOTHING -> TypeElem.NothingType to NothingType.createNothingType(builder, base, 0)
-            CHIRTypeKind.VOID -> TypeElem.VoidType to VoidType.createVoidType(builder, base)
-            CHIRTypeKind.RUNE -> TypeElem.RuneType to RuneType.createRuneType(builder, base, 0)
-            CHIRTypeKind.FLOAT16, CHIRTypeKind.FLOAT32, CHIRTypeKind.FLOAT64 -> {
-                val num = NumericType.createNumericType(builder, base, 0)
-                TypeElem.FloatType to FloatType.createFloatType(builder, num)
-            }
-            CHIRTypeKind.INT8, CHIRTypeKind.INT16, CHIRTypeKind.INT32, CHIRTypeKind.INT64,
-            CHIRTypeKind.INT_NATIVE,
-            CHIRTypeKind.UINT8, CHIRTypeKind.UINT16, CHIRTypeKind.UINT32, CHIRTypeKind.UINT64,
-            CHIRTypeKind.UINT_NATIVE,
-            -> {
-                val num = NumericType.createNumericType(builder, base, 0)
-                TypeElem.IntType to IntType.createIntType(builder, num)
-            }
-            else -> {
-                TypeElem.GenericType to GenericType.createGenericType(
-                    builder,
-                    base,
-                    false,
-                    false,
-                    builder.createString(ref.renderName),
-                    builder.createString(ref.renderName),
-                    0,
-                )
-            }
-        }
     }
 
     /**
@@ -630,85 +572,6 @@ object ChirPackageCodec {
         ChirOtherOperation.FPTOUI,
         -> CHIRExprKind.TYPECAST
         else -> CHIRExprKind.DEBUGEXPR
-    }
-
-    /**
-     * 从 FlatBuffers 根节点解码全部类型引用。
-     */
-    private fun decodeTypes(root: CHIRPackage): Map<UInt, ChirTypeRef> {
-        val result = linkedMapOf<UInt, ChirTypeRef>()
-        for (i in 0 until root.typesLength) {
-            when (root.typesType(i)) {
-                TypeElem.IntType -> root.types(IntType(), i)?.let { t ->
-                    val base = (t as IntType).base?.base
-                        ?: throw ChirSerializationException("damaged payload: int type #$i has no base")
-                    result[base.typeId] = ChirResolvedTypeRef(decodePrimitiveType(base.kind))
-                }
-                TypeElem.FloatType -> root.types(FloatType(), i)?.let { t ->
-                    val base = (t as FloatType).base?.base
-                        ?: throw ChirSerializationException("damaged payload: float type #$i has no base")
-                    result[base.typeId] = ChirResolvedTypeRef(decodePrimitiveType(base.kind))
-                }
-                TypeElem.BooleanType -> root.types(BooleanType(), i)?.let { t ->
-                    val base = (t as BooleanType).base
-                        ?: throw ChirSerializationException("damaged payload: boolean type #$i has no base")
-                    result[base.typeId] = ChirResolvedTypeRef(ChirPrimitiveType.BOOL)
-                }
-                TypeElem.UnitType -> root.types(UnitType(), i)?.let { t ->
-                    val base = (t as UnitType).base
-                        ?: throw ChirSerializationException("damaged payload: unit type #$i has no base")
-                    result[base.typeId] = ChirResolvedTypeRef(ChirPrimitiveType.UNIT)
-                }
-                TypeElem.NothingType -> root.types(NothingType(), i)?.let { t ->
-                    val base = (t as NothingType).base
-                        ?: throw ChirSerializationException("damaged payload: nothing type #$i has no base")
-                    result[base.typeId] = ChirResolvedTypeRef(ChirPrimitiveType.NOTHING)
-                }
-                TypeElem.VoidType -> root.types(VoidType(), i)?.let { t ->
-                    val base = (t as VoidType).base
-                        ?: throw ChirSerializationException("damaged payload: void type #$i has no base")
-                    result[base.typeId] = ChirResolvedTypeRef(ChirPrimitiveType.VOID)
-                }
-                TypeElem.RuneType -> root.types(RuneType(), i)?.let { t ->
-                    val base = (t as RuneType).base
-                        ?: throw ChirSerializationException("damaged payload: rune type #$i has no base")
-                    result[base.typeId] = ChirResolvedTypeRef(ChirPrimitiveType.RUNE)
-                }
-                TypeElem.GenericType -> root.types(GenericType(), i)?.let { t ->
-                    val g = t as GenericType
-                    val base = g.base
-                        ?: throw ChirSerializationException("damaged payload: generic type #$i has no base")
-                    val identifier = g.identifier
-                        ?: throw ChirSerializationException("damaged payload: generic type #$i has no identifier")
-                    result[base.typeId] = ChirResolvedTypeRef(ChirGenericType(identifier))
-                }
-            }
-        }
-        return result
-    }
-
-    /**
-     * 将 FlatBuffers 类型 kind 解码为 CHIR 原始类型。
-     */
-    private fun decodePrimitiveType(kind: UByte): ChirPrimitiveType = when (kind) {
-        CHIRTypeKind.BOOLEAN -> ChirPrimitiveType.BOOL
-        CHIRTypeKind.UNIT -> ChirPrimitiveType.UNIT
-        CHIRTypeKind.NOTHING -> ChirPrimitiveType.NOTHING
-        CHIRTypeKind.VOID -> ChirPrimitiveType.VOID
-        CHIRTypeKind.FLOAT16 -> ChirPrimitiveType.FLOAT16
-        CHIRTypeKind.FLOAT32 -> ChirPrimitiveType.FLOAT32
-        CHIRTypeKind.FLOAT64 -> ChirPrimitiveType.FLOAT64
-        CHIRTypeKind.INT8 -> ChirPrimitiveType.INT8
-        CHIRTypeKind.INT16 -> ChirPrimitiveType.INT16
-        CHIRTypeKind.INT32 -> ChirPrimitiveType.INT32
-        CHIRTypeKind.INT64 -> ChirPrimitiveType.INT64
-        CHIRTypeKind.INT_NATIVE -> ChirPrimitiveType.INT_NATIVE
-        CHIRTypeKind.UINT8 -> ChirPrimitiveType.UINT8
-        CHIRTypeKind.UINT16 -> ChirPrimitiveType.UINT16
-        CHIRTypeKind.UINT32 -> ChirPrimitiveType.UINT32
-        CHIRTypeKind.UINT64 -> ChirPrimitiveType.UINT64
-        CHIRTypeKind.UINT_NATIVE -> ChirPrimitiveType.UINT_NATIVE
-        else -> throw ChirSerializationException("cannot decode primitive type kind $kind")
     }
 
     /**
@@ -1136,7 +999,8 @@ object ChirPackageCodec {
         /**
          * 类型渲染名到本地编号的索引。
          */
-        private val typeByName = linkedMapOf<String, UInt>()
+        private val typeByRef = linkedMapOf<ChirTypeRef, UInt>()
+        private var frozenTypes = false
 
         /**
          * 值语义标识到本地编号的索引。
@@ -1148,6 +1012,7 @@ object ChirPackageCodec {
          */
         private val exprBySemantic = linkedMapOf<String, UInt>()
         init {
+            typeIdOf(unitType)
             pkg.modules.forEach { m ->
                 m.declarations.filterIsInstance<ChirFunctionDeclaration>().forEach { fn ->
                     registerValue(fn.semanticId.value, EncValueKind.Function, m.semanticId.value, m.name, fn.semanticId.value, fn, null, null, null)
@@ -1161,11 +1026,20 @@ object ChirPackageCodec {
                     }
                 }
             }
+            frozenTypes = true
         }
         /**
          * 返回类型引用的本地编号，不存在时自动登记。
          */
-        fun typeIdOf(type: ChirTypeRef): UInt = typeByName.getOrPut(type.renderName) { val id = (typeByName.size + 1).toUInt(); types += EncType(id, type); id }
+        fun typeIdOf(type: ChirTypeRef): UInt {
+            typeByRef[type]?.let { return it }
+            if (frozenTypes) throw ChirSerializationException("unregistered type: ${type.renderName}")
+            ChirModelTypeCodec.children(type).forEach(::typeIdOf)
+            val id = (typeByRef.size + 1).toUInt()
+            typeByRef[type] = id
+            types += EncType(id, type)
+            return id
+        }
 
         /**
          * 按值语义标识读取本地编号。

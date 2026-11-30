@@ -27,5 +27,6 @@ class TypeElem private constructor() {
         const val BoxType: UByte = 19u
         const val VoidType: UByte = 20u
         const val ThisType: UByte = 21u
+        const val ModelType: UByte = 22u
     }
 }

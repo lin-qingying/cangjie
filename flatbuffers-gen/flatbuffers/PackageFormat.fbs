@@ -1489,6 +1489,35 @@ table GetRTTIStatic {
   rttiType: uint32; // use type id
 }
 
+// Lossless representation of the Kotlin CHIR type model. Appended union tag
+// preserves all legacy discriminants; child ids reference earlier entries.
+enum ModelTypeKind: uint8 {
+  INVALID, INT8, INT16, INT32, INT64, INT_NATIVE,
+  UINT8, UINT16, UINT32, UINT64, UINT_NATIVE,
+  FLOAT16, FLOAT32, FLOAT64, RUNE, BOOLEAN, UNIT, NOTHING, VOID,
+  TUPLE, STRUCT, ENUM, FUNCTION, CLASS, RAW_ARRAY, VARRAY,
+  C_POINTER, C_STRING, GENERIC, REF, BOX, THIS, NAMED, UNRESOLVED,
+}
+
+table ModelEnumCase {
+  name: string;
+  payloadTypes: [uint32];
+}
+
+table ModelType {
+  typeId: uint32;
+  kind: ModelTypeKind;
+  name: string;
+  elements: [uint32];
+  arguments: [uint32];
+  superTypes: [uint32];
+  returnType: uint32;
+  receiverType: uint32;
+  size: int32 = -1;
+  flag: bool = false;
+  cases: [ModelEnumCase];
+}
+
 union TypeElem {
   RuneType,
   BooleanType,
@@ -1511,6 +1540,7 @@ union TypeElem {
   BoxType,
   VoidType,
   ThisType,
+  ModelType,
 }
 
 union CustomTypeDefElem {
