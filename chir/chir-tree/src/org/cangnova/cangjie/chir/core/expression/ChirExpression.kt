@@ -162,6 +162,21 @@ data class ChirInstanceInitializeExpression(
 }
 
 /**
+ * Delegate construction to another constructor of the current instance.
+ * This is a call on the existing, not yet initialized receiver, not an
+ * allocation and not an ordinary function call. Only the callee initializes
+ * declaration-owned instance fields.
+ */
+data class ChirThisConstructorCallExpression(
+    override val semanticId: ChirSemanticId,
+    val constructor: ChirSemanticId,
+    val arguments: List<ChirValue>,
+) : ChirExpression {
+    override val domain: ChirExpressionDomain = ChirExpressionDomain.CALL
+    override val resultType: ChirTypeRef? = null
+}
+
+/**
  * 调用表达式。
  */
 data class ChirCallExpression(

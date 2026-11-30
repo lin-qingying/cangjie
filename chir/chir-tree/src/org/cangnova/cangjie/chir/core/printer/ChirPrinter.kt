@@ -15,6 +15,7 @@ import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirExpression
 import org.cangnova.cangjie.chir.core.expression.ChirGlobalInitializeExpression
 import org.cangnova.cangjie.chir.core.expression.ChirInstanceInitializeExpression
+import org.cangnova.cangjie.chir.core.expression.ChirThisConstructorCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
 import org.cangnova.cangjie.chir.core.expression.ChirUnaryExpression
@@ -108,6 +109,7 @@ object ChirPrinter {
             is ChirBinaryExpression -> "binary id=${expression.semanticId} op=${expression.operator} left=${printValue(expression.left)} right=${printValue(expression.right)} type=${expression.resultType.renderName}"
             is ChirGlobalInitializeExpression -> "global-init id=${expression.semanticId} target=${expression.target} value=${printValue(expression.value)}"
             is ChirInstanceInitializeExpression -> "instance-init id=${expression.semanticId} target=${expression.target} value=${printValue(expression.value)}"
+            is ChirThisConstructorCallExpression -> "constructor-this id=${expression.semanticId} target=${expression.constructor} args=[${expression.arguments.joinToString { printValue(it) }}]"
             is ChirMemoryExpression -> "memory id=${expression.semanticId} op=${expression.operation} address=${printValue(expression.address)} value=${expression.value?.let(::printValue) ?: "_"} type=${expression.resultType?.renderName ?: "_"}"
             is ChirCallExpression -> "call id=${expression.semanticId} callee=${printValue(expression.callee)} args=[${expression.arguments.joinToString { printValue(it) }}] type=${expression.resultType.renderName}"
             is ChirOtherExpression -> "other id=${expression.semanticId} op=${expression.operation} operands=[${expression.operands.joinToString { printValue(it) }}] type=${expression.resultType?.renderName ?: "_"}"

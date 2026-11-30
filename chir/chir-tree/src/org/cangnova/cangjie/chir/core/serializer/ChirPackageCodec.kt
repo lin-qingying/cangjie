@@ -355,6 +355,13 @@ object ChirPackageCodec {
                     builder, base, builder.createString(operation.target.value),
                 )
             }
+            is ChirThisConstructorCallExpression -> {
+                val ops = operation.arguments.map { ctx.valueIdOf(it.semanticId.value) }.toUIntArray()
+                val base = encodeBaseExpression(builder, e, ctx, CHIRExprKind.MODEL_THIS_CONSTRUCTOR_CALL, ops, 0u)
+                ExpressionElem.ModelThisConstructorCall to ModelThisConstructorCall.createModelThisConstructorCall(
+                    builder, base, builder.createString(operation.constructor.value),
+                )
+            }
             is ChirInstanceInitializeExpression -> {
                 val ops = uintArrayOf(ctx.valueIdOf(operation.value.semanticId.value))
                 val base = encodeBaseExpression(builder, e, ctx, CHIRExprKind.MODEL_INSTANCE_INITIALIZE, ops, 0u)
@@ -731,6 +738,19 @@ object ChirPackageCodec {
                         throw ChirSerializationException("invalid global initializer record")
                     }
                     out[base.expressionId] = ChirGlobalInitializeExpression(exprSid(base.expressionId), ChirSemanticId(target), operands(base).single())
+                }
+                ExpressionElem.ModelThisConstructorCall -> {
+                    val record = root.exprs(ModelThisConstructorCall(), i) as? ModelThisConstructorCall
+                        ?: throw ChirSerializationException("missing constructor delegation record")
+                    val base = record.base ?: throw ChirSerializationException("missing constructor delegation base")
+                    val target = record.constructor?.takeIf { it.isNotBlank() }
+                        ?: throw ChirSerializationException("missing constructor delegation target")
+                    if (base.kind != CHIRExprKind.MODEL_THIS_CONSTRUCTOR_CALL || base.resultTy != 0u) {
+                        throw ChirSerializationException("invalid constructor delegation record")
+                    }
+                    out[base.expressionId] = ChirThisConstructorCallExpression(
+                        exprSid(base.expressionId), ChirSemanticId(target), operands(base),
+                    )
                 }
                 ExpressionElem.ModelInstanceInitialize -> {
                     val record = root.exprs(ModelInstanceInitialize(), i) as? ModelInstanceInitialize
@@ -1123,6 +1143,7 @@ object ChirPackageCodec {
                 is ChirBinaryExpression -> listOf(node.left, node.right)
                 is ChirGlobalInitializeExpression -> listOf(node.value)
                 is ChirInstanceInitializeExpression -> listOf(node.value)
+                is ChirThisConstructorCallExpression -> node.arguments
                 is ChirMemoryExpression -> listOfNotNull(node.address, node.value)
                 is ChirCallExpression -> listOf(node.callee) + node.arguments
                 is ChirOtherExpression -> node.operands
@@ -1256,6 +1277,7 @@ object ChirPackageCodec {
         is ChirBinaryExpression -> node.operator
         is ChirGlobalInitializeExpression -> "global.initialize"
         is ChirInstanceInitializeExpression -> "instance.initialize"
+        is ChirThisConstructorCallExpression -> "constructor.this"
         is ChirMemoryExpression -> node.operation
         is ChirOtherExpression -> node.operation
         else -> null

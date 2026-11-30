@@ -63,5 +63,6 @@ class ExpressionElem private constructor() {
         const val GetRTTIStatic: UByte = 55u
         const val ModelGlobalInitialize: UByte = 56u
         const val ModelInstanceInitialize: UByte = 57u
+        const val ModelThisConstructorCall: UByte = 58u
     }
 }

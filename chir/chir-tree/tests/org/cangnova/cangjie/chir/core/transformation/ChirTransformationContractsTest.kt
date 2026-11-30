@@ -10,6 +10,7 @@ import org.cangnova.cangjie.chir.core.expression.ChirExpressionDispatcher
 import org.cangnova.cangjie.chir.core.expression.ChirExpressionDomainHandler
 import org.cangnova.cangjie.chir.core.expression.ChirGlobalInitializeExpression
 import org.cangnova.cangjie.chir.core.expression.ChirInstanceInitializeExpression
+import org.cangnova.cangjie.chir.core.expression.ChirThisConstructorCallExpression
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.model.ChirPackage
@@ -116,6 +117,7 @@ class ChirTransformationContractsTest {
             override fun handleMemory(expression: org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression): String = "memory"
             override fun handleGlobalInitialize(expression: ChirGlobalInitializeExpression): String = "global-init"
             override fun handleInstanceInitialize(expression: ChirInstanceInitializeExpression): String = "instance-init"
+            override fun handleThisConstructorCall(expression: ChirThisConstructorCallExpression): String = "constructor-this"
             override fun handleCall(expression: ChirCallExpression): String = "call"
             override fun handleOthers(expression: org.cangnova.cangjie.chir.core.expression.ChirOtherExpression): String = "others"
         }

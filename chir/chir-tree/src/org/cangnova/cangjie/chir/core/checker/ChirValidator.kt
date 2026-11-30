@@ -20,6 +20,7 @@ import org.cangnova.cangjie.chir.core.expression.ChirBinaryOperator
 import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirGlobalInitializeExpression
 import org.cangnova.cangjie.chir.core.expression.ChirInstanceInitializeExpression
+import org.cangnova.cangjie.chir.core.expression.ChirThisConstructorCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryOperation
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
@@ -226,6 +227,9 @@ class DefaultChirValidator : ChirValidator {
                     }
                     is ChirGlobalInitializeExpression -> validateTypeRef(expression.value.type, expression.semanticId, "global.initializer", issues)
                     is ChirInstanceInitializeExpression -> validateTypeRef(expression.value.type, expression.semanticId, "instance.initializer", issues)
+                    is ChirThisConstructorCallExpression -> expression.arguments.forEach {
+                        validateTypeRef(it.type, it.semanticId, "constructor.argument", issues)
+                    }
                     is ChirMemoryExpression -> {
                         val operation = ChirMemoryOperation.parse(expression.operation)
                         validateTypeRef(expression.address.type, expression.address.semanticId, "memory.address", issues)

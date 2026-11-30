@@ -12,6 +12,7 @@ import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirExpression
 import org.cangnova.cangjie.chir.core.expression.ChirGlobalInitializeExpression
 import org.cangnova.cangjie.chir.core.expression.ChirInstanceInitializeExpression
+import org.cangnova.cangjie.chir.core.expression.ChirThisConstructorCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
 import org.cangnova.cangjie.chir.core.expression.ChirUnaryExpression
@@ -95,6 +96,12 @@ object ChirRoundTripAssert {
                 actual as ChirGlobalInitializeExpression
                 require(expected.target == actual.target) { "global initializer target mismatch" }
                 assertValueEquivalent(expected.value, actual.value, "global initializer value")
+            }
+            is ChirThisConstructorCallExpression -> {
+                actual as ChirThisConstructorCallExpression
+                require(expected.constructor == actual.constructor) { "delegated constructor mismatch" }
+                require(expected.arguments.size == actual.arguments.size) { "constructor argument count mismatch" }
+                expected.arguments.zip(actual.arguments).forEach { (a, b) -> assertValueEquivalent(a, b, "constructor argument") }
             }
             is ChirInstanceInitializeExpression -> {
                 actual as ChirInstanceInitializeExpression
