@@ -160,8 +160,9 @@ private class UnixLspMacroServerProcess(
                 cjc.absolutePath, ProcessHandle.current().pid().toString())
             val builder = ProcessBuilder(command).directory(File(sdkHome)).redirectErrorStream(false)
             val environment = mergeMacroProcessEnvironment(builder.environment().toMap(), processEnvironment, false).toMutableMap()
-            val libraryKey = unixDynamicLibraryPathVariable(System.getProperty("os.name"))
-            val directories = unixDynamicLibraryDirectories(sdkHome)
+            val osName = System.getProperty("os.name")
+            val libraryKey = unixDynamicLibraryPathVariable(osName)
+            val directories = unixDynamicLibraryDirectories(sdkHome, osName, System.getProperty("os.arch"))
             if (directories.isNotEmpty()) {
                 environment[libraryKey] = (directories + listOfNotNull(environment[libraryKey]?.takeIf(String::isNotBlank)))
                     .joinToString(File.pathSeparator)
@@ -674,8 +675,8 @@ internal fun cjcExecutable(sdkHome: String): File =
  */
 internal fun unixDynamicLibraryDirectories(
     sdkHome: String,
-    osName: String = System.getProperty("os.name"),
-    osArch: String = System.getProperty("os.arch"),
+    osName: String,
+    osArch: String,
 ): List<String> {
     val os = when {
         osName.contains("Mac", ignoreCase = true) -> "darwin"

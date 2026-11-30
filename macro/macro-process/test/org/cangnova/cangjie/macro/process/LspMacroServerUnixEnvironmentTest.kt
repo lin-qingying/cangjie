@@ -29,6 +29,6 @@ class LspMacroServerUnixEnvironmentTest {
 
     @Test
     fun `missing sdk dirs produce empty list`(@TempDir sdk: File) {
-        assertTrue(unixDynamicLibraryDirectories(sdk.absolutePath).isEmpty())
+        assertTrue(unixDynamicLibraryDirectories(sdk.absolutePath, "Linux", "amd64").isEmpty())
     }
 }
