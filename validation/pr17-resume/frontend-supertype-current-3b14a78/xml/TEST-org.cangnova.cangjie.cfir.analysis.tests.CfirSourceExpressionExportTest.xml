@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-11-30T22:12:57.863Z" hostname="fe66f76f080c" time="56.091">
+  <properties/>
+  <testcase name="controlFlow()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportTest" time="6.635"/>
+  <testcase name="operatorsConversions()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportTest" time="12.513"/>
+  <testcase name="declarationsCalls()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportTest" time="7.187"/>
+  <testcase name="referenceInstantiation()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportTest" time="8.598"/>
+  <testcase name="exceptionsResources()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportTest" time="8.457"/>
+  <testcase name="originalDefaultAssignmentFactsAndFinalSelection()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportTest" time="4.124"/>
+  <testcase name="referenceDerivedInstantiation()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportTest" time="8.566"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

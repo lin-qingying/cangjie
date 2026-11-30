@@ -49,6 +49,7 @@ import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.session.CfirCjmpMatchingMode
 import org.cangnova.cangjie.cfir.session.getContainingCjmpDeclaration
 import org.cangnova.cangjie.cfir.session.languageVersionSettings
+import org.cangnova.cangjie.cfir.session.cjmpTypeComparisonContext
 import org.cangnova.cangjie.cfir.declarations.cjmpHasCommonDefault
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirTypeParameterSymbol
@@ -110,6 +111,8 @@ class CfirCjmpMatchingContext(
     CfirTypeParameterSymbol,
     ConeCangJieType,
 >, CjmpAnnotationMatchingContext<CfirBasedSymbol<*>, CfirCjmpAnnotationKey, CfirAnnotation> {
+    private val cjmpTypeSystemContext = cjmpTypeComparisonContext(session)
+
     private fun CfirBasedSymbol<*>.declaration(): CfirDeclaration = cfir
 
     /** 将配对存储中的声明类型参数映射转换为共享 matcher 使用的符号映射。 */
@@ -241,7 +244,13 @@ class CfirCjmpMatchingContext(
         common: ConeCangJieType?,
         typeParameterMapping: Map<CfirTypeParameterSymbol, CfirTypeParameterSymbol>,
     ): CjmpTypeCompatibility =
-        CfirCjmpMatcher.typesEquivalent(specific, common, typeParameterMapping.toCfirTypeParameters(), session)
+        CfirCjmpMatcher.typesEquivalent(
+            specific,
+            common,
+            typeParameterMapping.toCfirTypeParameters(),
+            session,
+            cjmpTypeSystemContext,
+        )
 
     override fun areReturnTypesCompatible(
         specific: CfirBasedSymbol<*>,
@@ -271,12 +280,12 @@ class CfirCjmpMatchingContext(
 
         val cfirTypeParameterMapping = typeParameterMapping.toCfirTypeParameters()
         val substitutedCommon = CfirCjmpMatcher.substituteCommonType(commonType, cfirTypeParameterMapping, session)
-        when (CfirCjmpMatcher.typesEquivalent(specificType, substitutedCommon, emptyMap(), session)) {
+        when (CfirCjmpMatcher.typesEquivalent(specificType, substitutedCommon, emptyMap(), session, cjmpTypeSystemContext)) {
             CjmpTypeCompatibility.COMPATIBLE -> return CjmpTypeCompatibility.COMPATIBLE
             CjmpTypeCompatibility.UNRESOLVED -> return CjmpTypeCompatibility.UNRESOLVED
             CjmpTypeCompatibility.INCOMPATIBLE -> Unit
         }
-        return if (AbstractTypeChecker.isSubtypeOf(session.typeContext, specificType, substitutedCommon)) {
+        return if (AbstractTypeChecker.isSubtypeOf(cjmpTypeSystemContext, specificType, substitutedCommon)) {
             CjmpTypeCompatibility.COMPATIBLE
         } else {
             CjmpTypeCompatibility.INCOMPATIBLE
@@ -464,7 +473,7 @@ class CfirCjmpMatchingContext(
             session,
         )
         return if (!specificType.containsErrorType() &&
-            AbstractTypeChecker.isSubtypeOf(session.typeContext, specificType, mappedCommonType)
+            AbstractTypeChecker.isSubtypeOf(cjmpTypeSystemContext, specificType, mappedCommonType)
         ) {
             CjmpTypeCompatibility.COMPATIBLE
         } else {

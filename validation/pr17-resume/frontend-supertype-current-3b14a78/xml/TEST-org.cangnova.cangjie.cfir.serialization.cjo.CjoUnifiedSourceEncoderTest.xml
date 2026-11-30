@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceEncoderTest" tests="17" skipped="0" failures="0" errors="0" timestamp="2026-11-30T22:04:53.552Z" hostname="fe66f76f080c" time="0.738">
+  <properties/>
+  <testcase name="sourceAndTwoSnapshotsWithEqualRawOrdinalsHaveIndependentIdentities(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceEncoderTest" time="0.119"/>
+  <testcase name="sourceInitializerWithoutAFunctionSurvivesFormalCommonReexport(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceEncoderTest" time="0.019"/>
+  <testcase name="externalPositionsRelocateWithoutLoadingAMissingDiagnosticPackage(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceEncoderTest" time="0.026"/>
+  <testcase name="mapAndLoopReferencesReuseTheOwnedExpressionIdentity(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceEncoderTest" time="0.026"/>
+  <testcase name="repeatedSourceGraphsDoNotDuplicateDefinitionsOrExpressions(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceEncoderTest" time="0.022"/>
+  <testcase name="defaultExpressionAndHelperRetainDistinctOwnedSlots(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceEncoderTest" time="0.029"/>
+  <testcase name="arrayAndCompositeTupleRepresentationsRemainDistinct(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceEncoderTest" time="0.038"/>
+  <testcase name="int16AndFloat16KeepTheirActualTypesAndOriginalBits(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceEncoderTest" time="0.075"/>
+  <testcase name="sharedLoadedPackageRetainsBothDeclarationBinders(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceEncoderTest" time="0.017"/>
+  <testcase name="ordinaryImportedTargetRemainsAnExternalBorrowedReference(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceEncoderTest" time="0.023"/>
+  <testcase name="typedConstantSelfAndMutualCyclesKeepTheirCanonicalShells(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceEncoderTest" time="0.047"/>
+  <testcase name="annotationOnlyPackageUsesItsRealOwnerAndArgumentIdentity(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceEncoderTest" time="0.055"/>
+  <testcase name="compatibleFieldStorageTypesArePreservedInsteadOfUsingChildOrDeclaredType(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceEncoderTest" time="0.063"/>
+  <testcase name="patternPositionsAndSelectorSurviveButNativeNonemptyValuesAreRejected(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceEncoderTest" time="0.067"/>
+  <testcase name="expressionPositionSlotsKeepPresenceInvalidCoordinatesAndIgnore(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceEncoderTest" time="0.043"/>
+  <testcase name="groupedBodylessHeaderKeepsParameterObjectsAndZeroReturnSlot(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceEncoderTest" time="0.023"/>
+  <testcase name="typedVarInfoValuesKeepZeroSharingAndDistinctEqualObjects(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceEncoderTest" time="0.031"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

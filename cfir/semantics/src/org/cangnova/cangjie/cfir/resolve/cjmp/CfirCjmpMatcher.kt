@@ -29,9 +29,10 @@ import org.cangnova.cangjie.cfir.declarations.CfirVariable
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.resolve.substitution.substitutorByMap
 import org.cangnova.cangjie.cfir.session.CfirSession
+import org.cangnova.cangjie.cfir.session.cjmpTypeComparisonContext
 import org.cangnova.cangjie.cfir.symbols.constructType
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
-import org.cangnova.cangjie.cfir.types.typeContext
+import org.cangnova.cangjie.cfir.types.ConeTypeContext
 import org.cangnova.cangjie.cfir.types.coneTypeOrNull
 import org.cangnova.cangjie.cfir.types.containsErrorType
 import org.cangnova.cangjie.type.AbstractTypeChecker
@@ -70,15 +71,15 @@ object CfirCjmpMatcher {
         commonType: ConeCangJieType?,
         typeParameterMapping: Map<CfirTypeParameter, CfirTypeParameter>,
         session: CfirSession,
+        typeSystemContext: ConeTypeContext = cjmpTypeComparisonContext(session),
     ): CjmpTypeCompatibility {
-        val typeContext = session.typeContext
         if (specificType == null || commonType == null) return CjmpTypeCompatibility.UNRESOLVED
         if (specificType.containsErrorType() || commonType.containsErrorType()) return CjmpTypeCompatibility.UNRESOLVED
 
         // 先按类型参数身份递归替换，再使用统一类型系统比较。不能只递归 class-like：
         // enum/struct/function/tuple 等同样可以包含外层参数，直接 == 会丢掉这些映射。
         val substitutedCommon = substituteCommonType(commonType, typeParameterMapping, session)
-        return if (AbstractTypeChecker.equalTypes(typeContext, specificType, substitutedCommon)) {
+        return if (AbstractTypeChecker.equalTypes(typeSystemContext, specificType, substitutedCommon)) {
             CjmpTypeCompatibility.COMPATIBLE
         } else {
             CjmpTypeCompatibility.INCOMPATIBLE

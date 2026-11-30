@@ -1,5 +1,25 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## 2026-11-30 跳过后端后的 CJMP CJO 匹配回归修复
+
+用户要求本轮跳过所有后端工作；本节只记录前端匹配、序列化、providers 定向结果，LSP 继续由用户本地处理。
+
+在 PR 分支基线 SHA `3b14a78f16b886dfd2b607a24eabcaa4b41077a8` 上，原始 PSI CJO 继承用例复现额外的 `SPECIFIC_HAS_DIFFERENT_SUPER_TYPE [249,327)`。临时只读探针比较普通 SOURCE、CJO 加载和 specific SOURCE 的父类型参数，确认三方参数绑定正确；差别是 CJO 反序列化使用固定 library symbol lookup tag，specific SOURCE 使用本地 symbol lookup tag，通用类型检查器因此将同一个已实际化名义声明判为不同构造器。探针随后完整撤销，生产测试源码、输入正文、断言与一致性检查均未修改。
+
+修复复用现有 CJMP exact-family counterpart 授权逻辑：`cjmpTypeComparisonContext` 只在 Source 且 specific compilation 时创建比较上下文；它继续验证 class id、specific/common 状态、模块依赖、物理根声明和 `CjmpFamily` 的精确配对关系。它用于匹配上下文中的参数类型相等、返回类型等价/子类型和约束子类型检查，以及已存在的 extend-key 等价比较。Library、ordinary Source 与未启用 CJMP specific 的情况仍返回原 session type context；没有按包名或 ClassId 授权名义相等。生产改动限于 `CfirCjmpExtendKeySemantics.kt`、`CfirCjmpMatcher.kt`、`CfirCjmpMatchingContext.kt`。
+
+| 定向组 | 结果 |
+| --- | --- |
+| CJO inherited counterpart collision，PSI 与 LightTree 各自完整测试类 | 30/30 通过；此前各有 1 项失败的 `inheritedCounterpartMarkerCollisionAndDefaultBit` 现均通过，原诊断期望保留。 |
+| 三模块组合定向：9 个序列化类、1 个 provider 类、10 个 SOURCE/消费类 | 258 项：257 通过、1 失败、0 错误/跳过。20 份 XML 已独立复核。 |
+| provider `CfirExportAnalysisInputSnapshotTest` | 64/64 通过。 |
+| SOURCE/分析类 | 58/58 通过，包含 PSI 和 LightTree 的 canonical graph、expression export、frozen types 及上述 CJO 消费用例。 |
+| 序列化类 | 136 项：135 通过；唯一失败仍是 R41 `stdCoreProducerInjectsProviderBuiltinsAsPackageRoots` 的原 `metadata.imports.isEmpty()` 断言。未修改断言、官方 Core 输入、正文或一致性检查。 |
+
+组合定向运行于基线 SHA 加以上未提交生产补丁；补丁 SHA-256 为 `9581b9bfb5b4445f3e2e86ce0d991eaf3a8efafb87279bf154aab10ea5878f94`。单独 PSI/LightTree 复验 `BUILD SUCCESSFUL in 7m21s`；组合定向 `BUILD FAILED in 13m52s`，唯一测试失败为上述 R41 断言。环境为 Debian 13.6、Temurin JDK 21.0.13+9、Gradle 9.4.0、仓颉 SDK 1.1.0 cjnative；测试 worker heap 为 2 GiB。Gradle 流记录 454 个任务条目，其中 8 个任务名包含 native/CHIR 关键词，全部为 SKIPPED、NO-SOURCE 或 UP-TO-DATE，0 个执行 task action；CHIR/JVM codegen 编译、运行任务路径显式排除。命令、环境、原始日志、20 份 XML、XML 复核和逐任务审计保存在 [本轮前端定向证据](../validation/pr17-resume/frontend-supertype-current-3b14a78/)。
+
+R41 Core 定义产品与逐引用 `CURRENT` 授权仍 OPEN；该失败不能通过删 import、放宽断言或按包名授权来消除。完整 SOURCE→CJO→正式消费链、原 70 项/P0–P10、主分支同 key 回归与其余全量验收仍 OPEN；本轮跳过 Wasm/JVM/LLVM/native 后端工作，PR #17 保持 Draft。
+
 ## 2026-11-30 前端定向：CJO、FullId、providers 与双解析器消费
 
 在 PR SHA `2d5127bdd326c2bdcdd32502d830f356f1514a35`（代码与 `587004dfa6b2d24f94850919ad152d139f4bdc11` 等价）运行三组前端定向：`cfir:cfir-serialization` 选定 9 个 CJO/FullId/SOURCE 类，`cfir:providers` 的 `CfirExportAnalysisInputSnapshotTest`，以及 `cfir:analysis-tests` 选定 SOURCE→CJO 正式消费和 frozen-type 类（含 PSI 与 LightTree）。总计 20 个测试类、258 项：255 通过、3 失败、0 错误/跳过；`BUILD FAILED in 10m 33s`，失败均为断言，不是构建失败。

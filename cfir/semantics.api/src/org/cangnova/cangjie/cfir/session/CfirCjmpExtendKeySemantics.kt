@@ -31,16 +31,20 @@ fun CfirExtend.cjmpOriginalExtendKey(): CfirCjmpExtendKey? {
     return CfirCjmpExtendKey(target, typeParameters.map { it.symbol }, interfaces, bounds)
 }
 
+/** CJMP 的名义身份比较只在 specific compilation 且确认了精确 common/specific 配对时开放。 */
+fun cjmpTypeComparisonContext(session: CfirSession): ConeTypeContext =
+    if (session.kind == CfirSession.Kind.Source && session.isCjmpSpecificCompilationEnabled()) {
+        CfirCjmpTypeComparisonContext(session, session.typeContext)
+    } else {
+        session.typeContext
+    }
+
 /** 官方 extend 键的类型等价关系；只用于缓存外的准备，不能用打印文本或 ClassId 代替。 */
 fun CfirCjmpExtendKey.sameKeyAs(other: CfirCjmpExtendKey, session: CfirSession): Boolean {
     if (typeParameters.size != other.typeParameters.size) return false
     val mapping = other.typeParameters.zip(typeParameters).associate { (common, specific) -> common.cfir to specific.cfir }
     val substitutor = substitutorByMap((mapping).entries.associate { (origin, target) -> origin.symbol to target.symbol.constructType() }, session)
-    val comparisonContext = if (session.kind == CfirSession.Kind.Source && session.isCjmpSpecificCompilationEnabled()) {
-        CfirCjmpExtendTypeContext(session, session.typeContext)
-    } else {
-        session.typeContext
-    }
+    val comparisonContext = cjmpTypeComparisonContext(session)
     fun equal(first: ConeCangJieType, second: ConeCangJieType): Boolean =
         AbstractTypeChecker.equalTypes(comparisonContext, first, substitutor.substituteOrSelf(second))
     fun sameSet(first: List<ConeCangJieType>, second: List<ConeCangJieType>): Boolean {
@@ -57,8 +61,8 @@ fun CfirCjmpExtendKey.sameKeyAs(other: CfirCjmpExtendKey, session: CfirSession):
             bounds.indices.all { sameSet(bounds[it], other.bounds[it]) }
 }
 
-/** Extend 的名义键通过实际化声明关系比较，原固定符号和类型仍属于各自声明。 */
-private class CfirCjmpExtendTypeContext(
+/** CJMP 类型比较仅将已确认的实际化声明对视为同一名义构造器。 */
+internal class CfirCjmpTypeComparisonContext(
     override val session: CfirSession,
     private val original: ConeTypeContext,
 ) : ConeTypeContext by original {
