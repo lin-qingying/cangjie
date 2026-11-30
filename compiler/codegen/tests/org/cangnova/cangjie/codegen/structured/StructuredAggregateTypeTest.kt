@@ -2,6 +2,8 @@ package org.cangnova.cangjie.codegen.structured
 
 import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
+import org.cangnova.cangjie.chir.core.controlflow.ChirBranchTerminator
+import org.cangnova.cangjie.chir.core.controlflow.ChirConditionalBranchTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirFunctionDeclaration
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirStructDeclaration
@@ -364,6 +366,187 @@ class StructuredAggregateTypeTest {
             ChirSemanticId("pkg:indexed"),
             "indexed",
             listOf(ChirModule(ChirSemanticId("mod:indexed"), "indexed", listOf(function))),
+        )
+    }
+
+    @Test
+    fun `aggregate PHI and select merge array and tuple values and execute correctly`() {
+        assumeTrue(System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true")
+        val llvmDir = System.getenv("LLVM_DIR").orEmpty()
+        assumeTrue(llvmDir.isNotBlank())
+        val library = System.getenv("CANGJIE_LLVM_JNI_LIBRARY_PATH")
+        if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
+        for (array in listOf(false, true)) {
+            val plan = lower(createMergePackage(array)).copy(targetTriple = "", dataLayout = "")
+            val encoded = LlvmModulePlanCodec.encode(plan)
+            assertEquals(plan, LlvmModulePlanCodec.decode(encoded))
+            val artifacts = StructuredLlvmNative.buildModuleFromPlan(encoded)
+            val ir = artifacts[0].toString(Charsets.UTF_8)
+            val type = if (array) "[2 x i32]" else "{ i32, i32 }"
+            assertTrue(ir.contains("phi $type"), ir)
+            assertTrue(ir.contains("select i1") && ir.contains("$type zeroinitializer"), ir)
+            val directory = Files.createTempDirectory("cangjie-aggregate-merge-")
+            try {
+                val input = directory.resolve("input.bc")
+                val harness = directory.resolve("harness.ll")
+                val linked = directory.resolve("linked.bc")
+                val optimized = directory.resolve("optimized.bc")
+                Files.write(input, artifacts[1])
+                Files.writeString(
+                    harness,
+                    """
+                    declare i32 @merge(i1, i1, i32)
+                    define i32 @main() {
+                      %a = call i32 @merge(i1 true, i1 true, i32 42)
+                      %b = call i32 @merge(i1 false, i1 true, i32 42)
+                      %c = call i32 @merge(i1 true, i1 false, i32 42)
+                      %d = call i32 @merge(i1 false, i1 false, i32 42)
+                      %x = icmp eq i32 %a, 42
+                      %y = icmp eq i32 %b, 0
+                      %z = icmp eq i32 %c, 0
+                      %w = icmp eq i32 %d, 0
+                      %xy = and i1 %x, %y
+                      %zw = and i1 %z, %w
+                      %ok = and i1 %xy, %zw
+                      %status = select i1 %ok, i32 0, i32 1
+                      ret i32 %status
+                    }
+                    """.trimIndent(),
+                )
+                val bin = Path.of(llvmDir, "bin")
+                val version = ProcessBuilder(bin.resolve("llvm-config").toString(), "--version").start()
+                assertTrue(version.waitFor(10, TimeUnit.SECONDS))
+                assertEquals(0, version.exitValue())
+                val major =
+                    version.inputStream
+                        .bufferedReader()
+                        .use { it.readText() }
+                        .trim()
+                        .substringBefore('.')
+                        .toInt()
+                val pointerMode = if (major == 14) listOf("-opaque-pointers") else emptyList()
+
+                fun run(
+                    tool: String,
+                    vararg args: String,
+                ) {
+                    val log = directory.resolve("tool.log")
+                    val process =
+                        ProcessBuilder(listOf(bin.resolve(tool).toString()) + pointerMode + args)
+                            .redirectErrorStream(true)
+                            .redirectOutput(log.toFile())
+                            .start()
+                    try {
+                        assertTrue(process.waitFor(30, TimeUnit.SECONDS), "$tool timed out")
+                        assertEquals(0, process.exitValue(), "$tool: ${Files.readString(log)}")
+                    } finally {
+                        if (process.isAlive) process.destroyForcibly()
+                    }
+                }
+                run("llvm-link", input.toString(), harness.toString(), "-o", linked.toString())
+                run("opt", "-passes=default<O2>", linked.toString(), "-o", optimized.toString())
+                run("lli", linked.toString())
+                run("lli", optimized.toString())
+            } finally {
+                directory.toFile().deleteRecursively()
+            }
+        }
+    }
+
+    @Test
+    fun `rejects invalid aggregate PHI literals and incompatible select arms`() {
+        val plan = lower(createMergePackage(false))
+
+        fun modified(
+            opcode: PlanOpcode,
+            change: (List<PlanOperand>) -> List<PlanOperand>,
+        ) = plan.copy(
+            functions =
+                plan.functions.map { fn ->
+                    fn.copy(
+                        blocks =
+                            fn.blocks.map { block ->
+                                block.copy(
+                                    instructions =
+                                        block.instructions.map { ins ->
+                                            if (ins.opcode == opcode) ins.copy(operands = change(ins.operands)) else ins
+                                        },
+                                )
+                            },
+                    )
+                },
+        )
+        val invalid =
+            modified(PlanOpcode.PHI) { operands ->
+                operands.map { if (it is PlanOperand.SignedInteger) PlanOperand.SignedInteger(1) else it }
+            }
+        assertThrows(IllegalArgumentException::class.java) { invalid.validate() }
+        val wrongArm =
+            modified(PlanOpcode.SELECT) { operands ->
+                listOf(operands[0], operands[0], operands[2])
+            }
+        assertThrows(IllegalArgumentException::class.java) { wrongArm.validate() }
+    }
+
+    private fun createMergePackage(array: Boolean): ChirPackage {
+        val int = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
+        val bool = ChirResolvedTypeRef(ChirPrimitiveType.BOOL)
+        val aggregate = ChirResolvedTypeRef(if (array) ChirRawArrayType(int, 2) else ChirTupleType(listOf(int, int)))
+        val fn = ChirSemanticId("fn:merge")
+        val branch = DefaultChirVariableDeclaration(ChirSemanticId("param:branch"), "branch", bool, false)
+        val choose = DefaultChirVariableDeclaration(ChirSemanticId("param:choose"), "choose", bool, false)
+        val number = DefaultChirVariableDeclaration(ChirSemanticId("param:number"), "number", int, false)
+        val branchValue = ChirParameterValue(branch.semanticId, bool, "branch", fn)
+        val chooseValue = ChirParameterValue(choose.semanticId, bool, "choose", fn)
+        val numberValue = ChirParameterValue(number.semanticId, int, "number", fn)
+        val entry = ChirSemanticId("block:entry")
+        val yes = ChirSemanticId("block:yes")
+        val no = ChirSemanticId("block:no")
+        val join = ChirSemanticId("block:join")
+        val zero = ChirConstantValue(ChirSemanticId("const:zero"), aggregate, "zeroinitializer")
+        val index = ChirConstantValue(ChirSemanticId("const:index"), int, "0")
+        val insert = ChirOtherExpression(ChirSemanticId("expr:insert"), "insertvalue", listOf(zero, numberValue, index), aggregate)
+        val phi =
+            ChirOtherExpression(
+                ChirSemanticId("expr:phi"),
+                "phi",
+                listOf(
+                    ChirLocalValue(insert.semanticId, aggregate, "inserted", attributes = setOf(ChirStringAttribute("pred", yes.value))),
+                    zero.copy(attributes = setOf(ChirStringAttribute("pred", no.value))),
+                ),
+                aggregate,
+            )
+        val select =
+            ChirOtherExpression(
+                ChirSemanticId("expr:select"),
+                "select",
+                listOf(chooseValue, ChirLocalValue(phi.semanticId, aggregate, "merged"), zero),
+                aggregate,
+            )
+        val extract =
+            ChirOtherExpression(
+                ChirSemanticId("expr:extract"),
+                "extractvalue",
+                listOf(ChirLocalValue(select.semanticId, aggregate, "selected"), index),
+                int,
+            )
+        val blocks =
+            listOf(
+                ChirBlock(entry, "entry", emptyList(), ChirConditionalBranchTerminator(ChirSemanticId("term:entry"), branchValue, yes, no)),
+                ChirBlock(yes, "yes", listOf(insert), ChirBranchTerminator(ChirSemanticId("term:yes"), join)),
+                ChirBlock(no, "no", emptyList(), ChirBranchTerminator(ChirSemanticId("term:no"), join)),
+                ChirBlock(
+                    join,
+                    "join",
+                    listOf(phi, select, extract),
+                    ChirReturnTerminator(ChirSemanticId("term:return"), ChirLocalValue(extract.semanticId, int, "result")),
+                ),
+            )
+        val function = DefaultChirFunctionDeclaration(fn, "merge", int, listOf(branch, choose, number), blocks, entry)
+        return ChirPackage(
+            ChirSemanticId("pkg:merge"),
+            "merge",
+            listOf(ChirModule(ChirSemanticId("mod:merge"), "merge", listOf(function))),
         )
     }
 

@@ -141,7 +141,7 @@ struct PlanRecord {
 
 PlanRecord readPlan(PlanReader& reader) {
     if (reader.readU32() != 0x434A4C50U) throw std::runtime_error("invalid LLVM module plan magic");
-    if (reader.readU32() != 18U) throw std::runtime_error("unsupported LLVM module plan version");
+    if (reader.readU32() != 19U) throw std::runtime_error("unsupported LLVM module plan version");
 
     PlanRecord plan;
     plan.name = reader.readString();
@@ -492,7 +492,7 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                     }
                     case 24: {
                         auto* type = resolveType(static_cast<uint32_t>(instruction.resultType), types);
-                        if (seenNonPhi || (!type->isIntegerTy() && !type->isFloatingPointTy() && !type->isPointerTy()) || instruction.operands.empty() || instruction.operands.size() % 2 != 0) {
+                        if (seenNonPhi || !type->isFirstClassType() || !type->isSized() || instruction.operands.empty() || instruction.operands.size() % 2 != 0) {
                             throw std::runtime_error("invalid PHI instruction");
                         }
                         auto* phi = builder.CreatePHI(type, instruction.operands.size() / 2, "v" + std::to_string(instruction.result));
@@ -525,7 +525,7 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                         auto* left = resolveValue(static_cast<uint32_t>(instruction.operands[1].value), values);
                         auto* right = resolveValue(static_cast<uint32_t>(instruction.operands[2].value), values);
                         auto* type = resolveType(static_cast<uint32_t>(instruction.resultType), types);
-                        if (!condition->getType()->isIntegerTy(1) || (!type->isIntegerTy() && !type->isFloatingPointTy() && !type->isPointerTy()) || left->getType() != type || right->getType() != type) {
+                        if (!condition->getType()->isIntegerTy(1) || !type->isFirstClassType() || !type->isSized() || left->getType() != type || right->getType() != type) {
                             throw std::runtime_error("invalid select types");
                         }
                         result = builder.CreateSelect(condition, left, right, "v" + std::to_string(instruction.result));

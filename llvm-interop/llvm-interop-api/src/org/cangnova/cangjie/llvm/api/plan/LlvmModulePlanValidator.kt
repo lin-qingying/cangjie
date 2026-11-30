@@ -154,9 +154,9 @@ object LlvmModulePlanValidator {
                         require(result.value >= 0 && result !in valueTypes) { "invalid PHI result" }
                         require(
                             types[type]?.kind?.let {
-                                it !in setOf(PlanTypeKind.VOID, PlanTypeKind.ARRAY, PlanTypeKind.STRUCT)
+                                it != PlanTypeKind.VOID
                             } == true,
-                        ) { "PHI requires a scalar type" }
+                        ) { "PHI requires a non-void type" }
                         require(instruction.operands.isNotEmpty() && instruction.operands.size % 2 == 0) {
                             "PHI requires incoming value/block pairs"
                         }
@@ -492,10 +492,10 @@ object LlvmModulePlanValidator {
                                 } else if (instruction.opcode == PlanOpcode.SELECT) {
                                     require(source.kind == PlanTypeKind.INTEGER && source.bitWidth == 1) { "select condition must be i1" }
                                     require(
-                                        target.kind !in setOf(PlanTypeKind.VOID, PlanTypeKind.ARRAY, PlanTypeKind.STRUCT) &&
+                                        target.kind != PlanTypeKind.VOID &&
                                             operands.drop(1).all { valueTypes[it.id] == resultType },
                                     ) {
-                                        "select values must match scalar result type"
+                                        "select values must match result type"
                                     }
                                 } else {
                                     if (instruction.opcode == PlanOpcode.LOGICAL_NOT) {
@@ -551,6 +551,9 @@ object LlvmModulePlanValidator {
                             }
                             require(type.kind != PlanTypeKind.POINTER || value.value == 0L) {
                                 "only null pointer literals are supported in PHI"
+                            }
+                            require(type.kind !in setOf(PlanTypeKind.ARRAY, PlanTypeKind.STRUCT) || value.value == 0L) {
+                                "only zero aggregate literals are supported in PHI"
                             }
                         }
 
