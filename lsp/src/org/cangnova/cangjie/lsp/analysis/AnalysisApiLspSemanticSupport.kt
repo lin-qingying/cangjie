@@ -346,7 +346,7 @@ internal class AnalysisApiLspSemanticSupport(
      * 将公开符号或源码声明规约成可跨文档比较的稳定语义键。
      */
     fun CaSession.targetKeyFor(reference: CjReferenceExpression): AnalysisApiLspTargetKey? =
-        reference.resolveToSymbol()?.let(::targetKeyFor)
+        reference.resolveToSymbol()?.let { symbolTargetKey(it) }
 
     /**
      * 优先用当前位置的引用表达式解析目标键。
@@ -386,10 +386,10 @@ internal class AnalysisApiLspSemanticSupport(
      * 将声明 PSI 元素规约成可跨文档比较的目标键。
      */
     fun CaSession.targetKeyFor(declaration: PsiElement?): AnalysisApiLspTargetKey? {
-        if (declaration is CjFile) return targetKeyFor(declaration.symbol)
+        if (declaration is CjFile) return symbolTargetKey(declaration.symbol)
         val canonical = declaration?.let(::namedDeclarationTarget) as? CjElement ?: return null
         val success = canonical.tryResolveSymbols() as? CaSymbolResolutionSuccess ?: return null
-        return success.symbols.singleOrNull()?.let(::targetKeyFor)
+        return success.symbols.singleOrNull()?.let { symbolTargetKey(it) }
     }
 
     /**
@@ -409,7 +409,7 @@ internal class AnalysisApiLspSemanticSupport(
             .firstOrNull()
             ?.resolveToSymbols()
             .orEmpty()
-            .mapNotNull { symbol -> symbol.psi?.let { it to targetKeyFor(symbol) } }
+            .mapNotNull { symbol -> symbol.psi?.let { it to symbolTargetKey(symbol) } }
 
         return element.references.asSequence()
             .flatMap { reference ->
@@ -427,7 +427,7 @@ internal class AnalysisApiLspSemanticSupport(
                     }?.second
                 } else {
                     val success = canonical?.tryResolveSymbols() as? CaSymbolResolutionSuccess
-                    success?.symbols?.singleOrNull()?.let(::targetKeyFor)
+                    success?.symbols?.singleOrNull()?.let { symbolTargetKey(it) }
                 }
                 targets.any { it.matches(this, canonicalKey) }
             }
@@ -495,7 +495,7 @@ internal class AnalysisApiLspSemanticSupport(
     }
 
     /** 身份由 Analysis API 的声明模块和专用 pointer 承载，不在 LSP 重建名称或文本坐标。 */
-    private fun CaSession.targetKeyFor(symbol: CaSymbol): AnalysisApiLspTargetKey =
+    private fun CaSession.symbolTargetKey(symbol: CaSymbol): AnalysisApiLspTargetKey =
         AnalysisApiLspTargetKey(
             sourceSession = this,
             sourceSymbol = symbol,
