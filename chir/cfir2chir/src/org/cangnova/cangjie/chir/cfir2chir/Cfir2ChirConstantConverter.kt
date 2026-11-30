@@ -6,13 +6,12 @@ import org.cangnova.cangjie.cfir.expressions.CfirLiteralExpression
 import org.cangnova.cangjie.cfir.expressions.CfirLiteralKind
 import org.cangnova.cangjie.cfir.resolve.constants.CfirFloatConstantEvalUtils
 import org.cangnova.cangjie.cfir.resolve.constants.CfirIntConstantEvalUtils
-import org.cangnova.cangjie.cfir.resolve.constants.decodeCfirEscapedLiteral
-import org.cangnova.cangjie.cfir.resolve.constants.decodedStringLiteralValueOrNull
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.type.ChirTypeRef
 import org.cangnova.cangjie.chir.core.value.ChirConstant
 import org.cangnova.cangjie.chir.core.value.ChirTypedConstant
+import org.cangnova.cangjie.source.text
 import java.math.BigInteger
 
 /** Materialize semantic constants exactly once at the CFIR-to-CHIR boundary. */
@@ -217,4 +216,83 @@ internal class Cfir2ChirConstantConverter(
         message: String,
         source: CfirElement,
     ): Nothing = throw Cfir2ChirConversionException(message, source)
+}
+
+/** Decode source literal payloads locally; CFIR remains an immutable input model. */
+private fun CfirLiteralExpression.decodedStringLiteralValueOrNull(): String? {
+    val literal = value as? String ?: return null
+    val sourceText =
+        source
+            ?.text
+            ?.toString()
+            ?.trimStart()
+            .orEmpty()
+    val tripleQuoted = sourceText.startsWith("\"\"\"") || sourceText.startsWith("'''")
+    val hashQuoted = sourceText.startsWith("#")
+    if (hashQuoted) return literal
+    if (tripleQuoted) {
+        return when {
+            literal.startsWith("\r\n") -> literal.substring(2)
+            literal.startsWith('\n') || literal.startsWith('\r') -> literal.substring(1)
+            else -> literal
+        }
+    }
+    return decodeCfirEscapedLiteral(literal)
+}
+
+private fun decodeCfirEscapedLiteral(value: String): String? {
+    if ('\\' !in value) return value
+    val result = StringBuilder(value.length)
+    var index = 0
+    while (index < value.length) {
+        val character = value[index++]
+        if (character != '\\') {
+            result.append(character)
+            continue
+        }
+        if (index >= value.length) return null
+        when (val escaped = value[index++]) {
+            'b' -> {
+                result.append('\b')
+            }
+
+            'f' -> {
+                result.append('\u000C')
+            }
+
+            'n' -> {
+                result.append('\n')
+            }
+
+            'r' -> {
+                result.append('\r')
+            }
+
+            't' -> {
+                result.append('\t')
+            }
+
+            '0' -> {
+                result.append('\u0000')
+            }
+
+            'u' -> {
+                if (index >= value.length || value[index] != '{') {
+                    result.append('u')
+                    continue
+                }
+                val closingBrace = value.indexOf('}', startIndex = index + 1)
+                if (closingBrace < 0) return null
+                val codePoint = value.substring(index + 1, closingBrace).toIntOrNull(16) ?: return null
+                if (!Character.isValidCodePoint(codePoint) || codePoint in 0xd800..0xdfff) return null
+                result.appendCodePoint(codePoint)
+                index = closingBrace + 1
+            }
+
+            else -> {
+                result.append(escaped)
+            }
+        }
+    }
+    return result.toString()
 }
