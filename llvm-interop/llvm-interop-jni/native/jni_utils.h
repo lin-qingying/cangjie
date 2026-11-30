@@ -82,4 +82,3 @@ inline void throw_llvm_exception(JNIEnv* env, const std::string& message) {
     } catch (...) { \
         throw_llvm_exception((env), "unexpected native LLVM error"); \
     }
-{­²Ö­ºÍ
