@@ -107,6 +107,19 @@ internal class StructuredChirLowering(
     fun calculateClassTypeInfoCandidates(): ClassTypeInfoCandidateSet =
         CjNative64TypeInfoCandidates.calculate(calculateClassPayloadLayouts())
 
+    /** Build support tables without defining or registering runtime TypeInfo. */
+    fun buildClassTypeInfoSupportPlan(
+        runtimeNames: Map<ChirSemanticId, String>,
+        fieldTypeSymbols: Map<ChirTypeRef, String>,
+    ): ClassTypeInfoSupportPlan =
+        CjNative64TypeInfoSupportGlobals.build(
+            calculateClassTypeInfoCandidates(),
+            "${context.inputPackage.name}.typeinfo.support",
+            context.options.targetTriple,
+            runtimeNames,
+            fieldTypeSymbols,
+        )
+
     fun lower(
         module: ChirModule,
         emitPackageDefinitions: Boolean = true,

@@ -12,9 +12,14 @@ import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.type.ChirStructType
 import org.cangnova.cangjie.chir.core.type.ChirTupleType
+import org.cangnova.cangjie.chir.core.type.ChirTypeRef
 import org.cangnova.cangjie.codegen.api.CodegenOptions
 import org.cangnova.cangjie.codegen.context.CGContext
 import org.cangnova.cangjie.codegen.diagnostics.CodegenLoweringException
+import org.cangnova.cangjie.llvm.api.plan.LlvmModulePlanCodec
+import org.cangnova.cangjie.llvm.api.plan.PlanConstantKind
+import org.cangnova.cangjie.llvm.api.plan.PlanGlobalLinkage
+import org.cangnova.cangjie.llvm.jni.StructuredLlvmNative
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -177,6 +182,78 @@ class CjNativeClassTypeInfoTest {
         assertTrue(wide.gcTib is CjNative64GcTib.Standard)
         assertEquals(listOf(504L), visit(wide.gcTib))
         assertEquals(metadata, calculate(ChirPackageCodec.deserialize(ChirPackageCodec.serialize(pkg)), target))
+    }
+
+    @Test
+    fun `materializes real TypeInfo support tables without emitting incomplete TypeInfo definitions`() {
+        requireNative()
+        val pkg = fixture()
+        // This layout and triple were observed in cjc 1.2.1 Linux x64 output.
+        val target = "e-m:e-p270:32:32-p271:32:32-p272:64:64-i64:64-f80:128-n8:16:32:64-S128"
+        val names = mapOf(baseId to "sample:Base", derivedId to "sample:Derived",
+            emptyId to "sample:Empty", wideId to "sample:Wide")
+        val fieldSymbols: Map<ChirTypeRef, String> = mapOf(int to "Int32.ti", long to "Int64.ti", baseRef to "sample:Base.ti",
+            derivedRef to "sample:Derived.ti", ChirResolvedTypeRef(ChirStructType("sample.Holder")) to "sample:Holder.ti")
+        val options = CodegenOptions(emitRuntimeDeclarations = false, targetDataLayout = target,
+            targetTriple = "x86_64-unknown-linux-gnu")
+        val support = StructuredChirLowering(CGContext(pkg, options)).buildClassTypeInfoSupportPlan(names, fieldSymbols)
+        val plan = support.plan
+        assertEquals(plan, LlvmModulePlanCodec.decode(LlvmModulePlanCodec.encode(plan)))
+        assertEquals(18, plan.types.single { it.id == support.typeInfoType }.elements.size)
+        val declared = plan.globals.filter { it.initializerConstantIndex == null }
+        assertEquals(setOf("Int32.ti", "Int64.ti", "sample:Base.ti", "sample:Derived.ti",
+            "sample:Empty.ti", "sample:Wide.ti", "sample:Holder.ti"), declared.map { it.name }.toSet())
+        assertTrue(declared.all { it.type == support.typeInfoType && it.linkage == PlanGlobalLinkage.EXTERNAL })
+        assertTrue(plan.globals.filterNot { it in declared }.all { !it.mutable && it.linkage == PlanGlobalLinkage.PRIVATE })
+        assertTrue(plan.functions.isEmpty() && plan.initializerFunctions.isEmpty())
+
+        fun tableChildren(address: Int): List<Int> {
+            val pointer = plan.constants[address]
+            assertEquals(PlanConstantKind.GLOBAL_ADDRESS, pointer.kind)
+            val global = plan.globals[pointer.references.single()]
+            return plan.constants[requireNotNull(global.initializerConstantIndex)].references
+        }
+        val derived = support.classes.getValue(derivedId)
+        assertEquals(listOf(0L, 8L, 16L), tableChildren(derived.fieldOffsetsPointer).map { plan.constants[it].bits })
+        assertEquals(listOf("Int32.ti", "sample:Base.ti", "sample:Holder.ti"),
+            tableChildren(derived.fieldTypesPointer).map { plan.globals[plan.constants[it].references.single()].name })
+        val name = tableChildren(derived.namePointer).map { plan.constants[it].bits.toByte() }.toByteArray()
+        assertArrayEquals("sample:Derived".encodeToByteArray() + byteArrayOf(0), name)
+        assertEquals(ClassGcTibSupport.Inline(0x800000000000000auL), derived.gcTib)
+        val empty = support.classes.getValue(emptyId)
+        for (index in listOf(empty.fieldOffsetsPointer, empty.fieldTypesPointer)) {
+            assertEquals(PlanConstantKind.BITS, plan.constants[index].kind)
+            assertEquals(0L, plan.constants[index].bits)
+        }
+        assertFalse(plan.globals.any { it.name.startsWith("sample:Empty.ti.") })
+        val bitmap = support.classes.getValue(wideId).gcTib as ClassGcTibSupport.Standard
+        val record = tableChildren(bitmap.addressConstantIndex)
+        assertEquals(8L, plan.constants[record[0]].bits)
+        assertEquals(List(7) { 0L } + 128L, plan.constants[record[1]].references.map { plan.constants[it].bits })
+        val layout = StructuredLlvmNative.queryTypeLayouts(target, plan.types)
+        val ti = layout.getValue(support.typeInfoType)
+        assertEquals(96L, ti.allocationSize)
+        assertEquals(8L, ti.abiAlignment)
+        val bitmapGlobal = plan.globals.single { it.name == "sample:Wide.ti.bitmap" }
+        assertEquals(12L, layout.getValue(bitmapGlobal.type).allocationSize)
+        assertEquals(listOf(0L, 4L), layout.getValue(bitmapGlobal.type).fieldOffsets)
+        val ir = StructuredLlvmNative.buildModuleFromPlan(LlvmModulePlanCodec.encode(plan))[0].toString(Charsets.UTF_8)
+        assertTrue(ir.contains("%TypeInfo = type { ptr, i8, i8, i16, i32, ptr, i32, i8, i8, i16, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr }"), ir)
+        assertTrue(ir.contains("""@"sample:Derived.ti" = external global %TypeInfo"""), ir)
+        assertTrue(ir.contains("""@"sample:Derived.ti.offsets" = private constant [3 x i32] [i32 0, i32 8, i32 16]"""), ir)
+        assertTrue(ir.contains("""@"sample:Derived.ti.fields" = private constant [3 x ptr]"""), ir)
+        assertTrue(ir.contains("""@"sample:Wide.ti.bitmap" = private constant { i32, [8 x i8] }"""), ir)
+
+        val reverse = pkg.copy(modules = listOf(pkg.modules.single().copy(declarations = pkg.modules.single().declarations.reversed())))
+        val again = StructuredChirLowering(CGContext(reverse, options)).buildClassTypeInfoSupportPlan(names, fieldSymbols)
+        assertEquals(support, again)
+        val lower = StructuredChirLowering(CGContext(pkg, options))
+        assertThrows(CodegenLoweringException::class.java) { lower.buildClassTypeInfoSupportPlan(names, fieldSymbols - int) }
+        assertThrows(IllegalArgumentException::class.java) { lower.buildClassTypeInfoSupportPlan(names - emptyId, fieldSymbols) }
+        assertThrows(IllegalArgumentException::class.java) {
+            StructuredChirLowering(CGContext(pkg, options.copy(targetTriple = "aarch64-unknown-linux-gnu")))
+                .buildClassTypeInfoSupportPlan(names, fieldSymbols)
+        }
     }
 
     @Test

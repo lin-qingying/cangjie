@@ -43,11 +43,39 @@ Payload 计算本身不包含对象头，也不代表运行时可变类的最终
 
 测试对短/长位图边界、引用扫描语义、空对象、嵌套聚合、跨继承字段与不同目标指针布局进行验证。当前 GCTib 只在候选模型和测试中计算，尚未生成 LLVM 常量、链接符号、GC 注册或运行时对象。TypeInfo 的类型名称、运行时类型标记、最终化、方法表、反射、UUID 与注册协议仍须按具体 SDK/LLVM fork 确定，不能以空壳填充。
 
+### SDK 1.2.1 Linux x64 实测与 TypeInfo 支撑全局量
+
+在实际 SDK 而非模拟运行时上验证：
+
+- 下载源：[cangjie-linux-x64-1.2.1.zip](https://repo.huaweicloud.com/openharmony/compiler/cangjie/1.2.1/cangjie-linux-x64-1.2.1.zip)，SHA-256：`ed3832aedf23819cbd7d7572cbfd65fbcbbd0dda5f9b27366e8ac60c789da6d4`，校验通过。
+- cjc 1.2.1 (cjnative)，target triple 为 `x86_64-unknown-linux-gnu`，随附 LLVM 15.0.4；目标 DataLayout 为 `e-m:e-p270:32:32-p271:32:32-p272:64:64-i64:64-f80:128-n8:16:32:64-S128`。
+- 使用 `--save-temps` 保留原始及优化后 bitcode，由 SDK 自带 llvm-dis 检查。实际可执行文件返回 42。
+- TypeInfo 为 18 字段结构，最终 ELF 中 Base、Child、Node、Wide 的 TypeInfo 符号大小均为 96 字节。原始 IR 中 Child 的继承字段偏移表为 [0, 8]、payload 为 16 字节。优化后 Node 的引用位图为 0x8000000000000001；Wide（63 个 Int64 加一个可空引用）的 payload 为 512 字节，长位图计数 8，字节为 [0, 0, 0, 0, 0, 0, 0, 128]，实际位图符号为 12 字节。
+- 原始 IR 的类分配调用 `llvm.cj.malloc.object`，优化后产生 `llvm.cj.gc.statepoint` 与 `CJ_MCC_NewObject`，传递含对象头的分配大小。不能只移植普通 malloc 或省略 statepoint 处理。
+- SDK 会通过 `RelatedType` 等元数据、全局属性、扩展定义表和 packageInfo 等对象完成后续处理。长位图真实定义带有 `CFileGCTib` 属性以及 linkonce_odr/hidden 语义。根类的父类符号可以是 `std.core:Object.ti`，不能因 CHIR 缺少显式父类而直接推断为空。
+
+`buildClassTypeInfoSupportPlan(runtimeNames, fieldTypeSymbols)` 现生成独立的 LLVM 结构化计划，使用显式的 SDK 类型名称和字段 TypeInfo 符号绑定，不根据 LLVM 指针类型猜测名义类型。该阶段包括：
+
+- 精确的 18 字段 TypeInfo 存储类型（96 字节，8 字节对齐），通过原生 LLVM DataLayout 核对所有字段偏移；
+- 以 NUL 结束的 UTF-8 类型名称数组、i32 字段偏移数组、指向 TypeInfo 声明的字段类型数组；
+- 标准长位图常量结构，原生 LLVM 计算其计数与字节数组的偏移；短位图在计划引用模型中保留已验证的标签字；
+- 不同声明遍历顺序产生一致的计划，缺少名称或字段符号绑定时直接拒绝生成。
+
+这些配套全局量可以直接经现有 JNI Builder 构建并验证为 LLVM module，但目前仅为隔离的支撑模块：TypeInfo 本身是 external declaration，私有常量表尚未由完整 TypeInfo 定义引用。未生成 SDK 特有全局属性、注册表、方法表、短位图的指针常量表达式或 GC statepoint；因此不能作为可直接加载的 CJNative 模块，不改变正常生产入口。当前严格限定已实测 Linux x64 target triple 和 TypeInfo 布局。实际 SDK LLVM 15 工具没有开发头文件，现有 JNI 原生测试仍使用通用 LLVM 14。
+
+可重复执行的 SDK ABI 测试（需要已解压的 1.2.1 Linux x64 SDK 和 Linux 的 nm）：
+
+```sh
+CANGJIE_SDK_ABI_PROBE_HOME=/path/to/cangjie ./gradlew :compiler:codegen:test --tests '*CjNativeSdkTypeInfoProbeTest'
+```
+
+测试会生成源文件、调用官方 cjc、实际运行可执行文件，再验证原始/优化后 bitcode 和 ELF 符号大小。无显式 SDK 路径时跳过该 SDK 专项测试；不自动下载 SDK。
+
 ## 后续实现与验收
 
-1. 固定目标 SDK、运行时和 LLVM fork 版本，确认实际 TypeInfo 定义、注册与链接方式及可调用分配接口。
+1. 已固定并实测 SDK 1.2.1 Linux x64 的 TypeInfo 结构和分配 lowering；仍需接入 CJNative LLVM fork 的开发环境，确认并实现注册与链接协议。
 2. 固定本地类的 Payload 候选布局计算已实现；仍需按实际 SDK 验证布局规则，并接入运行时可变类及动态字段偏移。
-3. 固定类的 GCTib 编码及 TypeInfo 布局候选已实现；继续确定真实 SDK 的完整 TypeInfo 全局量、GC 元数据和注册协议，再实现托管分配、this/super 以及字段访问。
+3. 固定类 GCTib 编码、TypeInfo 候选及支撑全局量已实现；下一步完善全局属性、关联类型元数据、短位图指针常量、扩展定义表和完整 TypeInfo 定义，再接入注册、托管分配、this/super 以及字段访问。
 4. 使用对应的 CJNative LLVM intrinsic/GC lowering、safepoint 和栈图机制实现对象生命周期及屏障。
 5. 使用真实 SDK 运行跨模块构造、GC 存活、对象移动与优化前后行为测试。
 
