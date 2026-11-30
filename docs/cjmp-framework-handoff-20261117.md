@@ -2,18 +2,20 @@
 
 ## 2026-11-30 按用户要求跳过后端的前端接续
 
-本轮继续验证 SOURCE/CJO、CFIR、providers、flow 和 LSP。用户要求跳过所有后端工作，本轮未启动 Wasm、JVM codegen、LLVM、native/link 或其他后端测试任务；Gradle 调用排除了 `:compiler:jvm-codegen` 任务。本文下方历史记录中的后端结果仍是各自窗口的历史事实，不代表本轮重新执行。
+本轮继续验证 SOURCE/CJO、CFIR、providers、flow 和 LSP。用户要求跳过所有后端工作。本轮没有启动 Wasm、JVM codegen、LLVM、native/link 等后端 Gradle 任务；但我误把 `:compiler:frontend:test` 的任务图当成了纯前端套件。该套件包含 `EmitJvmExecutionTest.compiledProgramExecutesClassMethodAndWhileLoop`，实际触发一次 JVM 编译/执行并在 `EmitJvmExecutionTest.kt:170` 以 `PipelineStepException` 失败。这违反了本轮范围要求；发现后我停止了后续套件，不再启动任何后端执行用例。本文下方历史记录中的后端结果仍是各自窗口的历史事实，不代表本轮重新执行。
 
 代码验证以 `647d489f92cb2632d87f69cc2e20304d8a2f6bee` 为最新 SHA；LSP 宏导航定向在其祖先 `16169b2238f7d0a95393ea8a52813e7d0e36f4c4` 执行。Linux 环境为 Debian 13、Temurin JDK 21.0.13+9、Gradle 9.4.0、仓颉 SDK 1.1.0 cjnative；Core 输入 SHA-256 为 `b1d655e54e4dd27b88ffc3cd62394c36ea7afd222916b73227efa74e4503d452`。
 
 | 前端定向 | 实际受测 SHA | 结果 |
 | --- | --- | --- |
 | SOURCE/CJO 序列化、FullId、限定 definition snapshot、providers、resolve、分析测试、frontend source 生命周期 | `647d489f92cb2632d87f69cc2e20304d8a2f6bee` | 404 项：403 通过、1 失败、0 错误/跳过。唯一失败是已知 R41 `CfirInitializationDependencySerializationTest.stdCoreProducerInjectsProviderBuiltinsAsPackageRoots()`，仍落在原 `metadata.imports.isEmpty()` 断言；原断言、Core 输入和一致性检查均保留。 |
+| `compiler:frontend:test` 模块套件 | `fab1247d72022c36549d626f05f1dabf1b1639ba`（代码与 `647d489` 相同；该 SHA 仅追加交接文档） | 399 项：316 通过、82 失败、1 跳过。失败包含生命周期/宏编排用例；多项 lifecycle 断言报告 `CFIR_NO_CORE_OBJECT`。该完整套件没有同 SHA 的 main 同 key 对照，不能据此断言这些失败是集成新回归。套件包含上述一次超出范围的 JVM 执行用例。 |
+| `cfir:analysis-tests:test` 模块套件 | `fab1247d72022c36549d626f05f1dabf1b1639ba`（代码与 `647d489` 相同；该 SHA 仅追加交接文档） | 9,549 个测试的生成套件运行超过 33 分钟后被手动中断，任务没有终态、没有全量计数；退出码 130 是中断状态。过程中 `CfirAnalysisDiagnostics2PsiTestGenerated` 已输出部分 golden 失败；不将该部分输出计为完整回归结果。 |
 | PSI/LightTree 宏片段可见性 | `647d489f92cb2632d87f69cc2e20304d8a2f6bee` | `CjmpMacroExtendPrefixRawCfirTest` 15/15 通过，覆盖根片段默认继承 carrier 可见性、显式 `internal` 优先，以及嵌套局部声明保持 Local。 |
 | 原七项异常 flow 与两个生命周期类 | `647d489f92cb2632d87f69cc2e20304d8a2f6bee` | `CfirDataFlowPositionLifecycleTest` 17/17、`CfirDataFlowLifecycleTest` 7/7，共 24/24 通过；原七项 key 全部通过。 |
 | LSP 宏展开 definition/hover | `16169b2238f7d0a95393ea8a52813e7d0e36f4c4` | 3/3 通过，原 `public` hover golden 保留。 |
 
-三个 `647d489` 窗口的 Gradle 原始日志、环境、退出码和 JUnit XML 分别归档在 `validation/frontend-regression-647d489/`、`validation/cfir-macro-visibility-647d489/`、`validation/flow-lifecycle-647d489/`；LSP 证据在 `validation/lsp-macro-navigation-16169-verified/`。代码修改让宏片段根声明仅在缺省时继承 carrier 可见性，显式修饰符仍优先，嵌套声明语义保持原样。
+三个 `647d489` 窗口的 Gradle 原始日志、环境、退出码和 JUnit XML 分别归档在 `validation/frontend-regression-647d489/`、`validation/cfir-macro-visibility-647d489/`、`validation/flow-lifecycle-647d489/`；LSP 证据在 `validation/lsp-macro-navigation-16169-verified/`。本轮模块套件日志、命令、环境、退出状态及 `compiler:frontend` JUnit XML 归档在 `validation/analysis-frontend-full-647d489/`；JUnit XML 归档 SHA-256 `403692088562ec769b507d3a32afbc8d777d769802f8b5275ce2db85e47a06b5`，Gradle 流 SHA-256 `f984824ba8310c7666c618a4cc766a82a637c9c0ec5865b346232e265e3d6216`。环境为 Debian 13.6、Temurin JDK 21.0.13+9、Gradle 9.4.0、仓颉 SDK 1.1.0 cjnative；Core 文件 SHA-256 `b1d655e54e4dd27b88ffc3cd62394c36ea7afd222916b73227efa74e4503d452`。合并 Gradle 命令退出 130，因为 `cfir:analysis-tests` 长跑由我中断；`compiler:frontend` 已有独立完整的 JUnit 报告。代码修改让宏片段根声明仅在缺省时继承 carrier 可见性，显式修饰符仍优先，嵌套声明语义保持原样。
 
 剩余工作仍包括 R41 Core 实际定义产品与逐引用 `CURRENT` 授权、SOURCE 的完整交付入口、原 70 项/P0–P10、完整主分支回归及交接中列出的其他未关闭事项。此定向窗口不能替代完整全量；PR #17 继续保持 Draft，等待最终审阅和合入确认。
 
