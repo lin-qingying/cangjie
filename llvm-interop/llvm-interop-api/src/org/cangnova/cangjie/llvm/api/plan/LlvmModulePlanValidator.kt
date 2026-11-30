@@ -96,7 +96,7 @@ object LlvmModulePlanValidator {
                         val result = requireNotNull(instruction.result)
                         val type = requireNotNull(instruction.resultType)
                         require(result.value >= 0 && result !in valueTypes) { "invalid PHI result" }
-                        require(types[type]?.let { scalarWidth(it) > 0 } == true) { "PHI requires a scalar type" }
+                        require(types[type]?.kind?.let { it != PlanTypeKind.VOID } == true) { "PHI requires a scalar type" }
                         require(instruction.operands.isNotEmpty() && instruction.operands.size % 2 == 0) {
                             "PHI requires incoming value/block pairs"
                         }
@@ -127,11 +127,12 @@ object LlvmModulePlanValidator {
                             PlanOpcode.NEG, PlanOpcode.BIT_NOT, PlanOpcode.LOGICAL_NOT, PlanOpcode.IDENTITY, PlanOpcode.FNEG,
                             PlanOpcode.FPTRUNC, PlanOpcode.FPEXT, PlanOpcode.SITOFP,
                             PlanOpcode.UITOFP, PlanOpcode.FPTOSI, PlanOpcode.FPTOUI,
+                            PlanOpcode.PTRTOINT, PlanOpcode.INTTOPTR,
                             -> 1
 
                             PlanOpcode.CONDITIONAL_BRANCH, PlanOpcode.SELECT -> 3
 
-                            PlanOpcode.RETURN_VOID -> 0
+                            PlanOpcode.RETURN_VOID, PlanOpcode.NULL_POINTER -> 0
 
                             PlanOpcode.PHI -> error("PHI handled separately")
                         }
@@ -209,7 +210,9 @@ object LlvmModulePlanValidator {
                                     "instruction $index references undefined value ${operand.id.value}"
                                 }
                             }
-                            if (instruction.opcode == PlanOpcode.INTEGER_CONSTANT) {
+                            if (instruction.opcode == PlanOpcode.NULL_POINTER) {
+                                require(types.getValue(resultType).kind == PlanTypeKind.POINTER) { "null requires pointer type" }
+                            } else if (instruction.opcode == PlanOpcode.INTEGER_CONSTANT) {
                                 require(types.getValue(resultType).kind == PlanTypeKind.INTEGER) {
                                     "integer constant requires integer result type"
                                 }
@@ -247,8 +250,19 @@ object LlvmModulePlanValidator {
                                     (source.kind == PlanTypeKind.FLOAT || source.kind == PlanTypeKind.DOUBLE)
                                 ) {
                                     require(resultType == operandType) { "floating identity type mismatch" }
+                                } else if (instruction.opcode == PlanOpcode.PTRTOINT || instruction.opcode == PlanOpcode.INTTOPTR) {
+                                    require(
+                                        if (instruction.opcode == PlanOpcode.PTRTOINT) {
+                                            source.kind == PlanTypeKind.POINTER && target.kind == PlanTypeKind.INTEGER
+                                        } else {
+                                            source.kind == PlanTypeKind.INTEGER && target.kind == PlanTypeKind.POINTER
+                                        },
+                                    ) { "invalid pointer cast types" }
                                 } else if (instruction.opcode == PlanOpcode.BITCAST) {
-                                    require(scalarWidth(source) > 0 && scalarWidth(source) == scalarWidth(target)) {
+                                    require(
+                                        (source.kind == PlanTypeKind.POINTER && target.kind == PlanTypeKind.POINTER) ||
+                                            (scalarWidth(source) > 0 && scalarWidth(source) == scalarWidth(target)),
+                                    ) {
                                         "bitcast requires scalar types of equal bit width"
                                     }
                                 } else if (instruction.opcode in PlanOpcode.FPTRUNC..PlanOpcode.FPTOUI) {
@@ -277,7 +291,7 @@ object LlvmModulePlanValidator {
                                 } else if (instruction.opcode == PlanOpcode.SELECT) {
                                     require(source.kind == PlanTypeKind.INTEGER && source.bitWidth == 1) { "select condition must be i1" }
                                     require(
-                                        target.kind in setOf(PlanTypeKind.INTEGER, PlanTypeKind.FLOAT, PlanTypeKind.DOUBLE) &&
+                                        target.kind != PlanTypeKind.VOID &&
                                             operands.drop(1).all { valueTypes[it.id] == resultType },
                                     ) {
                                         "select values must match scalar result type"
@@ -333,6 +347,9 @@ object LlvmModulePlanValidator {
                             val type = types.getValue(requireNotNull(phi.resultType))
                             require(type.kind != PlanTypeKind.FLOAT || value.value in 0..0xffffffffL) {
                                 "invalid Float32 PHI bits"
+                            }
+                            require(type.kind != PlanTypeKind.POINTER || value.value == 0L) {
+                                "only null pointer literals are supported in PHI"
                             }
                         }
 

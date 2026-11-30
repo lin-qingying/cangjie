@@ -13,8 +13,10 @@ import org.cangnova.cangjie.chir.core.expression.ChirUnaryExpression
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.model.ChirPackage
+import org.cangnova.cangjie.chir.core.type.ChirCPointerType
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
+import org.cangnova.cangjie.chir.core.type.ChirType
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
 import org.cangnova.cangjie.chir.core.value.ChirLocalValue
 import org.cangnova.cangjie.chir.core.value.ChirParameterValue
@@ -445,8 +447,19 @@ class StructuredChirLoweringTest {
         val executable = Path.of(llvmDir, "bin", tool)
         assertTrue(Files.isExecutable(executable), "missing LLVM tool: $executable")
         val log = directory.resolve("tool.log")
+        val versionProcess = ProcessBuilder(Path.of(llvmDir, "bin", "llvm-config").toString(), "--version").start()
+        assertTrue(versionProcess.waitFor(10, TimeUnit.SECONDS), "llvm-config timed out")
+        assertEquals(0, versionProcess.exitValue())
+        val major =
+            versionProcess.inputStream
+                .bufferedReader()
+                .use { it.readText() }
+                .trim()
+                .substringBefore('.')
+                .toInt()
+        val pointerMode = if (major == 14) listOf("-opaque-pointers") else emptyList()
         val process =
-            ProcessBuilder(listOf(executable.toString()) + args)
+            ProcessBuilder(listOf(executable.toString()) + pointerMode + args)
                 .redirectErrorStream(true)
                 .redirectOutput(log.toFile())
                 .start()
@@ -761,10 +774,94 @@ class StructuredChirLoweringTest {
         }
     }
 
+    @Test
+    fun `opaque pointer conversions materialize native types`() {
+        assumeTrue(System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true")
+        val library = System.getenv("CANGJIE_LLVM_JNI_LIBRARY_PATH")
+        if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
+        val integer = ChirPrimitiveType.UINT64
+        val pointer = ChirCPointerType(ChirResolvedTypeRef(integer))
+        val cases =
+            listOf(
+                Triple("ptrtoint", pointer, integer) to "ptrtoint ptr %x to i64",
+                Triple("inttoptr", integer, pointer) to "inttoptr i64 %x to ptr",
+                Triple("bitcast", pointer, pointer) to "ret ptr %x",
+            )
+        for ((cast, expected) in cases) {
+            val (operator, source, target) = cast
+            val plan = lower(createOtherPackage(operator, source, target))
+            val encoded = LlvmModulePlanCodec.encode(plan)
+            assertEquals(plan, LlvmModulePlanCodec.decode(encoded))
+            val ir = StructuredLlvmNative.buildModuleFromPlan(encoded)[0].toString(Charsets.UTF_8)
+            assertTrue(ir.contains(expected), ir)
+        }
+    }
+
+    @Test
+    fun `opaque pointer PHI and select accept null constants`() {
+        assumeTrue(System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true")
+        val library = System.getenv("CANGJIE_LLVM_JNI_LIBRARY_PATH")
+        if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
+        val pointer = ChirResolvedTypeRef(ChirCPointerType(ChirResolvedTypeRef(ChirPrimitiveType.INT32)))
+        val bool = ChirResolvedTypeRef(ChirPrimitiveType.BOOL)
+        val fn = ChirSemanticId("fn:choose")
+        val p = DefaultChirVariableDeclaration(ChirSemanticId("param:p"), "p", pointer, false)
+        val c = DefaultChirVariableDeclaration(ChirSemanticId("param:c"), "c", bool, false)
+        val value = ChirParameterValue(p.semanticId, pointer, "p", fn)
+        val condition = ChirParameterValue(c.semanticId, bool, "c", fn)
+        val entry = ChirSemanticId("block:entry")
+        val left = ChirSemanticId("block:left")
+        val right = ChirSemanticId("block:right")
+        val exit = ChirSemanticId("block:exit")
+        val nil = ChirConstantValue(ChirSemanticId("const:nil"), pointer, "null")
+        val phi =
+            ChirOtherExpression(
+                ChirSemanticId("expr:phi"),
+                "phi",
+                listOf(
+                    value.copy(attributes = setOf(ChirStringAttribute("pred", left.value))),
+                    nil.copy(attributes = setOf(ChirStringAttribute("pred", right.value))),
+                ),
+                pointer,
+            )
+        val select =
+            ChirOtherExpression(
+                ChirSemanticId("expr:select"),
+                "select",
+                listOf(condition, ChirLocalValue(phi.semanticId, pointer, "merged"), nil),
+                pointer,
+            )
+        val blocks =
+            listOf(
+                ChirBlock(
+                    entry,
+                    "entry",
+                    emptyList(),
+                    ChirConditionalBranchTerminator(ChirSemanticId("term:entry"), condition, left, right),
+                ),
+                ChirBlock(left, "left", emptyList(), ChirBranchTerminator(ChirSemanticId("term:left"), exit)),
+                ChirBlock(right, "right", emptyList(), ChirBranchTerminator(ChirSemanticId("term:right"), exit)),
+                ChirBlock(
+                    exit,
+                    "exit",
+                    listOf(phi, select),
+                    ChirReturnTerminator(ChirSemanticId("term:exit"), ChirLocalValue(select.semanticId, pointer, "result")),
+                ),
+            )
+        val function = DefaultChirFunctionDeclaration(fn, "choose", pointer, listOf(p, c), blocks, entry)
+        val module = ChirModule(ChirSemanticId("mod:choose"), "choose", listOf(function))
+        val plan = lower(ChirPackage(ChirSemanticId("pkg:choose"), "choose", listOf(module)))
+        val encoded = LlvmModulePlanCodec.encode(plan)
+        assertEquals(plan, LlvmModulePlanCodec.decode(encoded))
+        val ir = StructuredLlvmNative.buildModuleFromPlan(encoded)[0].toString(Charsets.UTF_8)
+        assertTrue(ir.contains("phi ptr [ %p, %left ], [ null, %right ]"), ir)
+        assertTrue(ir.contains("select i1 %c, ptr"), ir)
+    }
+
     private fun createOtherPackage(
         operator: String,
-        source: ChirPrimitiveType,
-        target: ChirPrimitiveType,
+        source: ChirType,
+        target: ChirType,
         unary: Boolean = false,
     ): ChirPackage {
         val fn = ChirSemanticId("fn:other")

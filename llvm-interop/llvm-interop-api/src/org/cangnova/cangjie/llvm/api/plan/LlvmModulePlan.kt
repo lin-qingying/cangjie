@@ -107,6 +107,9 @@ enum class PlanOpcode {
     UITOFP,
     FPTOSI,
     FPTOUI,
+    NULL_POINTER,
+    PTRTOINT,
+    INTTOPTR,
     ;
 
     val isIntegerComparison: Boolean

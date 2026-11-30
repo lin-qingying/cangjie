@@ -2,6 +2,7 @@
 #include "jni_utils.h"
 
 #include <llvm/Bitcode/BitcodeWriter.h>
+#include <llvm/Config/llvm-config.h>
 #include <llvm/IR/BasicBlock.h>
 #include <llvm/IR/Constants.h>
 #include <llvm/IR/Function.h>
@@ -124,7 +125,7 @@ struct PlanRecord {
 
 PlanRecord readPlan(PlanReader& reader) {
     if (reader.readU32() != 0x434A4C50U) throw std::runtime_error("invalid LLVM module plan magic");
-    if (reader.readU32() != 10U) throw std::runtime_error("unsupported LLVM module plan version");
+    if (reader.readU32() != 11U) throw std::runtime_error("unsupported LLVM module plan version");
 
     PlanRecord plan;
     plan.name = reader.readString();
@@ -189,6 +190,10 @@ llvm::Constant* scalarConstant(llvm::Type* type, uint64_t bits) {
     if (auto* integer = llvm::dyn_cast<llvm::IntegerType>(type)) {
         return llvm::ConstantInt::get(integer, bits, true);
     }
+    if (auto* pointer = llvm::dyn_cast<llvm::PointerType>(type)) {
+        if (bits != 0) throw std::runtime_error("non-null pointer literal");
+        return llvm::ConstantPointerNull::get(pointer);
+    }
     if (!type->isFloatTy() && !type->isDoubleTy()) throw std::runtime_error("invalid scalar constant type");
     if (type->isFloatTy() && bits > 0xffffffffULL) throw std::runtime_error("invalid Float32 bits");
     const auto& semantics = type->isFloatTy() ? llvm::APFloat::IEEEsingle() : llvm::APFloat::IEEEdouble();
@@ -197,6 +202,9 @@ llvm::Constant* scalarConstant(llvm::Type* type, uint64_t bits) {
 
 std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
     llvm::LLVMContext context;
+#if LLVM_VERSION_MAJOR == 14
+    context.enableOpaquePointers();
+#endif
     auto module = std::make_unique<llvm::Module>(plan.name, context);
     if (!plan.triple.empty()) module->setTargetTriple(plan.triple);
     if (!plan.dataLayout.empty()) module->setDataLayout(plan.dataLayout);
@@ -371,7 +379,7 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                     }
                     case 24: {
                         auto* type = resolveType(static_cast<uint32_t>(instruction.resultType), types);
-                        if (seenNonPhi || (!type->isIntegerTy() && !type->isFloatingPointTy()) || instruction.operands.empty() || instruction.operands.size() % 2 != 0) {
+                        if (seenNonPhi || (!type->isIntegerTy() && !type->isFloatingPointTy() && !type->isPointerTy()) || instruction.operands.empty() || instruction.operands.size() % 2 != 0) {
                             throw std::runtime_error("invalid PHI instruction");
                         }
                         auto* phi = builder.CreatePHI(type, instruction.operands.size() / 2, "v" + std::to_string(instruction.result));
@@ -404,7 +412,7 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                         auto* left = resolveValue(static_cast<uint32_t>(instruction.operands[1].value), values);
                         auto* right = resolveValue(static_cast<uint32_t>(instruction.operands[2].value), values);
                         auto* type = resolveType(static_cast<uint32_t>(instruction.resultType), types);
-                        if (!condition->getType()->isIntegerTy(1) || (!type->isIntegerTy() && !type->isFloatingPointTy()) || left->getType() != type || right->getType() != type) {
+                        if (!condition->getType()->isIntegerTy(1) || (!type->isIntegerTy() && !type->isFloatingPointTy() && !type->isPointerTy()) || left->getType() != type || right->getType() != type) {
                             throw std::runtime_error("invalid select types");
                         }
                         result = builder.CreateSelect(condition, left, right, "v" + std::to_string(instruction.result));
@@ -471,7 +479,8 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                         break;
                     }
                     case 32:
-                    case 51: case 52: case 53: case 54: case 55: case 56: {
+                    case 51: case 52: case 53: case 54: case 55: case 56:
+                    case 58: case 59: {
                         if (instruction.operands.size() != 1 || instruction.operands[0].kind != 0) throw std::runtime_error("invalid cast operand");
                         auto* value = resolveValue(static_cast<uint32_t>(instruction.operands[0].value), values);
                         auto* source = value->getType();
@@ -485,14 +494,22 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                             case 54: cast = llvm::Instruction::UIToFP; break;
                             case 55: cast = llvm::Instruction::FPToSI; break;
                             case 56: cast = llvm::Instruction::FPToUI; break;
+                            case 58: cast = llvm::Instruction::PtrToInt; break;
+                            case 59: cast = llvm::Instruction::IntToPtr; break;
                             default: throw std::runtime_error("unknown cast");
                         }
-                        if ((!source->isIntegerTy() && !source->isFloatingPointTy()) ||
-                            (!target->isIntegerTy() && !target->isFloatingPointTy()) ||
+                        if ((!source->isIntegerTy() && !source->isFloatingPointTy() && !source->isPointerTy()) ||
+                            (!target->isIntegerTy() && !target->isFloatingPointTy() && !target->isPointerTy()) ||
                             !llvm::CastInst::castIsValid(cast, source, target)) {
                             throw std::runtime_error("invalid scalar cast types");
                         }
                         result = builder.CreateCast(cast, value, target, "v" + std::to_string(instruction.result));
+                        break;
+                    }
+                    case 57: {
+                        auto* type = llvm::dyn_cast<llvm::PointerType>(resolveType(static_cast<uint32_t>(instruction.resultType), types));
+                        if (!type || !instruction.operands.empty()) throw std::runtime_error("invalid null pointer");
+                        result = llvm::ConstantPointerNull::get(type);
                         break;
                     }
                     default: throw std::runtime_error("unknown LLVM plan opcode");
