@@ -60,6 +60,7 @@ import org.cangnova.cangjie.cfir.expressions.CfirResolvable
 import org.cangnova.cangjie.cfir.analysis.diagnostics.toCfirDiagnostics
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirEnumConstructor
+import org.cangnova.cangjie.cfir.declarations.CfirProperty
 import org.cangnova.cangjie.cfir.declarations.CfirTypeParameterRef
 import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
 import org.cangnova.cangjie.cfir.declarations.CfirVariable
@@ -252,7 +253,7 @@ internal class CaCfirResolver(
             return buildSuccessfulEnumConstructorCall(functionCall, enumConstructorSymbol)
         }
 
-        functionCall.calleeReference.resolvedFunctionValueSymbol()?.let { variableSymbol ->
+        functionCall.resolvedFunctionValueSymbol()?.let { variableSymbol ->
             return buildFunctionValueCall(variableSymbol)
         }
 
@@ -324,19 +325,10 @@ internal class CaCfirResolver(
     }
 
     /** 从已解析引用中恢复函数值调用的变量符号。 */
-    private fun CfirReference.resolvedFunctionValueSymbol(): CfirCallableSymbol<*>? {
-        val callableSymbol = when (this) {
-            is CfirResolvedAppliedCallableReference -> {
-                if (!isFunctionValue) return null
-                resolvedSymbol as? CfirCallableSymbol<*>
-            }
-
-            is CfirResolvedNamedReference -> resolvedSymbol as? CfirCallableSymbol<*>
-            else -> null
-        } ?: return null
-
-        return callableSymbol.takeIf { it.cfir is CfirVariable }
-    }
+    private fun CfirFunctionCall.resolvedFunctionValueSymbol(): CfirCallableSymbol<*>? =
+        (calleeReference as? CfirResolvedNamedReference)?.resolvedSymbol
+            ?.let { it as? CfirCallableSymbol<*> }
+            ?.takeIf { it.cfir is CfirVariable || it.cfir is CfirProperty }
 
     /** 从解析后的 CFIR 引用中提取枚举构造器符号。 */
     private fun CfirReference.resolvedEnumConstructorSymbol(): CfirEnumConstructorSymbol? = when (this) {
@@ -581,7 +573,9 @@ internal class CaCfirResolver(
 
     /** 构造错误 attempt 中一个可公开表示的真实候选调用。 */
     private fun buildCandidateCall(candidate: Candidate): CaCall? {
-        if (candidate.callInfo.isImplicitInvoke && candidate.symbol.cfir is CfirVariable) {
+        if (candidate.callInfo.isImplicitInvoke &&
+            (candidate.symbol.cfir is CfirVariable || candidate.symbol.cfir is CfirProperty)
+        ) {
             val callableSymbol = candidate.symbol as? CfirCallableSymbol<*> ?: return null
             return buildFunctionValueCall(callableSymbol)
         }
