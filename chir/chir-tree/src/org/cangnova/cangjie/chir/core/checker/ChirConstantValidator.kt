@@ -10,6 +10,7 @@ import org.cangnova.cangjie.chir.core.declaration.ChirStructDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirVariableDeclaration
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
+import org.cangnova.cangjie.chir.core.expression.ChirGlobalInitializeExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
 import org.cangnova.cangjie.chir.core.expression.ChirUnaryExpression
@@ -45,6 +46,7 @@ object ChirConstantValidator {
                     pkg.modules.flatMap { it.declarations.filterIsInstance<ChirVariableDeclaration>() }
             ).associateBy { it.semanticId }
         val checker = Checker(declarations, globals, pkg.members.importedVariables.mapTo(hashSetOf()) { it.semanticId })
+        val initialized = hashSetOf<ChirSemanticId>()
         declarations.forEach { declaration ->
             when (declaration) {
                 is ChirVariableDeclaration -> {
@@ -61,8 +63,35 @@ object ChirConstantValidator {
                     }
                     declaration.blocks.forEach { block ->
                         block.expressions.forEach { expression ->
+                            if (expression is ChirGlobalInitializeExpression) {
+                                val target = globals[expression.target]
+                                val invalid =
+                                    declaration.semanticId != pkg.packageInitFunctionId ||
+                                        target == null || target in pkg.members.importedVariables ||
+                                        target.initializer != null ||
+                                        target.attributes.any { it.key == "initializer" } ||
+                                        target.type != expression.value.type ||
+                                        !initialized.add(expression.target)
+                                if (invalid) {
+                                    checker.error(
+                                        expression.semanticId,
+                                        "INVALID_GLOBAL_INITIALIZATION",
+                                        "runtime initialization requires a unique local global, matching value type and package init owner",
+                                    )
+                                }
+                                if (declaration.parameters.isNotEmpty() ||
+                                    declaration.returnType != ChirResolvedTypeRef(ChirPrimitiveType.UNIT)
+                                ) {
+                                    checker.error(
+                                        expression.semanticId,
+                                        "INVALID_GLOBAL_INITIALIZATION",
+                                        "initializer must be parameterless Unit",
+                                    )
+                                }
+                            }
                             val operands =
                                 when (expression) {
+                                    is ChirGlobalInitializeExpression -> listOf(expression.value)
                                     is ChirUnaryExpression -> listOf(expression.operand)
                                     is ChirBinaryExpression -> listOf(expression.left, expression.right)
                                     is ChirMemoryExpression -> listOfNotNull(expression.address, expression.value)

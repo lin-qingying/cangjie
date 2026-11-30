@@ -81,5 +81,6 @@ class CHIRExprKind private constructor() {
         const val UNBOX_TO_REF: UByte = 73u
         const val GET_RTTI: UByte = 74u
         const val GET_RTTI_STATIC: UByte = 75u
+        const val MODEL_GLOBAL_INITIALIZE: UByte = 76u
     }
 }

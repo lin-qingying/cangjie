@@ -133,6 +133,20 @@ data class ChirMemoryExpression(
 }
 
 /**
+ * Initialize package storage with an executable value, distinct from ordinary
+ * assignment. The target is a declaration identity, not an SSA address or a
+ * backend symbol name. Only the package initializer may contain this instruction.
+ */
+data class ChirGlobalInitializeExpression(
+    override val semanticId: ChirSemanticId,
+    val target: ChirSemanticId,
+    val value: ChirValue,
+) : ChirExpression {
+    override val domain: ChirExpressionDomain = ChirExpressionDomain.MEMORY
+    override val resultType: ChirTypeRef? = null
+}
+
+/**
  * 调用表达式。
  */
 data class ChirCallExpression(

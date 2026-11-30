@@ -726,6 +726,7 @@ enum CHIRExprKind: uint8 {
   UNBOX_TO_REF,
   GET_RTTI,
   GET_RTTI_STATIC,
+  MODEL_GLOBAL_INITIALIZE,
 }
 
 enum IntrinsicKind: uint16 {
@@ -1550,6 +1551,11 @@ union CustomTypeDefElem {
   ExtendDef,
 }
 
+table ModelGlobalInitialize {
+  base: Expression;
+  target: string;
+}
+
 union ExpressionElem {
   UnaryExpression,
   BinaryExpression,
@@ -1606,6 +1612,7 @@ union ExpressionElem {
   UnBoxToRef,
   GetRTTI,
   GetRTTIStatic,
+  ModelGlobalInitialize,
 }
 
 // Backend-neutral constant pool. IDs are one-based and children precede parents.

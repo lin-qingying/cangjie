@@ -10,6 +10,7 @@ import org.cangnova.cangjie.chir.core.declaration.ChirFunctionDeclaration
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirExpression
+import org.cangnova.cangjie.chir.core.expression.ChirGlobalInitializeExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
 import org.cangnova.cangjie.chir.core.expression.ChirUnaryExpression
@@ -87,6 +88,11 @@ object ChirRoundTripAssert {
                 require(expected.operator == actual.operator) { "binary operator mismatch in ${expected.semanticId.value}" }
                 assertValueEquivalent(expected.left, actual.left, "binary left")
                 assertValueEquivalent(expected.right, actual.right, "binary right")
+            }
+            is ChirGlobalInitializeExpression -> {
+                actual as ChirGlobalInitializeExpression
+                require(expected.target == actual.target) { "global initializer target mismatch" }
+                assertValueEquivalent(expected.value, actual.value, "global initializer value")
             }
             is ChirMemoryExpression -> {
                 actual as ChirMemoryExpression

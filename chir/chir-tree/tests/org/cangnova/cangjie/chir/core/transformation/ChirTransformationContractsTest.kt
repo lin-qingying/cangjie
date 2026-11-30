@@ -8,6 +8,7 @@ import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirExpressionDispatcher
 import org.cangnova.cangjie.chir.core.expression.ChirExpressionDomainHandler
+import org.cangnova.cangjie.chir.core.expression.ChirGlobalInitializeExpression
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.model.ChirPackage
@@ -108,15 +109,18 @@ class ChirTransformationContractsTest {
             resultType = intType,
         )
 
-        val tag = ChirExpressionDispatcher.dispatch(expression, object : ChirExpressionDomainHandler<String> {
+        val handler = object : ChirExpressionDomainHandler<String> {
             override fun handleUnary(expression: org.cangnova.cangjie.chir.core.expression.ChirUnaryExpression): String = "unary"
             override fun handleBinary(expression: ChirBinaryExpression): String = "binary"
             override fun handleMemory(expression: org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression): String = "memory"
+            override fun handleGlobalInitialize(expression: ChirGlobalInitializeExpression): String = "global-init"
             override fun handleCall(expression: ChirCallExpression): String = "call"
             override fun handleOthers(expression: org.cangnova.cangjie.chir.core.expression.ChirOtherExpression): String = "others"
-        })
+        }
 
-        assertEquals("binary", tag)
+        assertEquals("binary", ChirExpressionDispatcher.dispatch(expression, handler))
+        val init = ChirGlobalInitializeExpression(ChirSemanticId("expr:init"), ChirSemanticId("global:x"), expression.left)
+        assertEquals("global-init", ChirExpressionDispatcher.dispatch(init, handler))
     }
 
     /**

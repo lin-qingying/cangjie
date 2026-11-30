@@ -15,6 +15,7 @@ import org.cangnova.cangjie.chir.core.declaration.ChirVariableDeclaration
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryOperator
 import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
+import org.cangnova.cangjie.chir.core.expression.ChirGlobalInitializeExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryOperation
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
@@ -202,9 +203,16 @@ internal class StructuredChirLowering(
                 symbols.mapValues { it.value.index },
                 globalSymbols.mapValues { it.value.index },
             )
+        val runtimeTargets =
+            localFunctions[pkg.packageInitFunctionId]
+                ?.blocks
+                .orEmpty()
+                .flatMap { it.expressions }
+                .filterIsInstance<ChirGlobalInitializeExpression>()
+                .mapTo(hashSetOf()) { it.target }
         val loweredGlobals =
             globals.map {
-                lowerGlobal(it, it in members.importedVariables, types, constants)
+                lowerGlobal(it, it in members.importedVariables, it.semanticId in runtimeTargets, types, constants)
             } +
                 entries.map { (name, id) ->
                     PlanGlobal(
@@ -232,6 +240,7 @@ internal class StructuredChirLowering(
     private fun lowerGlobal(
         variable: ChirVariableDeclaration,
         imported: Boolean,
+        runtimeInitialized: Boolean,
         types: TypeTable,
         constants: ConstantTable,
     ): PlanGlobal {
@@ -266,7 +275,9 @@ internal class StructuredChirLowering(
         val typed = variable.initializer
         if (typed != null && (typed.type != variable.type || literal != null)) unsupported(id, "conflicting typed initializer")
         if (imported && (literal != null || typed != null)) unsupported(id, "initializer on imported global")
-        if (!imported && literal == null && typed == null && types.kind(type) in setOf(PlanTypeKind.ARRAY, PlanTypeKind.STRUCT)) {
+        if (!imported && !runtimeInitialized && literal == null && typed == null &&
+            types.kind(type) in setOf(PlanTypeKind.ARRAY, PlanTypeKind.STRUCT)
+        ) {
             unsupported(id, "aggregate global requires an explicit initializer")
         }
         val constantIndex =
@@ -288,7 +299,7 @@ internal class StructuredChirLowering(
         return PlanGlobal(
             sanitizeIdentifier(variable.name, if (imported) "imported_global" else "global"),
             type,
-            imported || variable.mutable,
+            imported || variable.mutable || runtimeInitialized,
             initializer,
             linkage,
             visibility,
@@ -836,6 +847,7 @@ internal class StructuredChirLowering(
             // Reserve SSA identities before lowering any block: PHI backedges may refer to later definitions.
             for (block in orderedBlocks) {
                 for (expression in block.expressions) {
+                    if (expression is ChirGlobalInitializeExpression) continue
                     if (expression is ChirMemoryExpression &&
                         ChirMemoryOperation.parse(expression.operation) == ChirMemoryOperation.STORE
                     ) {
@@ -898,6 +910,20 @@ internal class StructuredChirLowering(
             for (expression in block.expressions) {
                 if (expression is ChirCallExpression) {
                     lowerCall(expression)
+                    continue
+                }
+                if (expression is ChirGlobalInitializeExpression) {
+                    val target = globals[expression.target] ?: unsupported(expression.semanticId, "unknown runtime initialization target")
+                    val address = PlanValueId(nextValue++)
+                    instructions +=
+                        PlanInstruction(address, types.pointer(), PlanOpcode.GLOBAL_ADDRESS, listOf(PlanOperand.Global(target.index)))
+                    instructions +=
+                        PlanInstruction(
+                            null,
+                            null,
+                            PlanOpcode.STORE,
+                            listOf(PlanOperand.Value(address), operand(expression.value), PlanOperand.SignedInteger(0)),
+                        )
                     continue
                 }
                 if (expression is ChirMemoryExpression) {
