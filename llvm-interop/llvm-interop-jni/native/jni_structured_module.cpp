@@ -124,7 +124,7 @@ struct PlanRecord {
 
 PlanRecord readPlan(PlanReader& reader) {
     if (reader.readU32() != 0x434A4C50U) throw std::runtime_error("invalid LLVM module plan magic");
-    if (reader.readU32() != 9U) throw std::runtime_error("unsupported LLVM module plan version");
+    if (reader.readU32() != 10U) throw std::runtime_error("unsupported LLVM module plan version");
 
     PlanRecord plan;
     plan.name = reader.readString();
@@ -183,6 +183,16 @@ llvm::Value* resolveValue(uint32_t id, const std::unordered_map<uint32_t, llvm::
     const auto found = values.find(id);
     if (found == values.end()) throw std::runtime_error("LLVM plan references an undefined SSA value");
     return found->second;
+}
+
+llvm::Constant* scalarConstant(llvm::Type* type, uint64_t bits) {
+    if (auto* integer = llvm::dyn_cast<llvm::IntegerType>(type)) {
+        return llvm::ConstantInt::get(integer, bits, true);
+    }
+    if (!type->isFloatTy() && !type->isDoubleTy()) throw std::runtime_error("invalid scalar constant type");
+    if (type->isFloatTy() && bits > 0xffffffffULL) throw std::runtime_error("invalid Float32 bits");
+    const auto& semantics = type->isFloatTy() ? llvm::APFloat::IEEEsingle() : llvm::APFloat::IEEEdouble();
+    return llvm::ConstantFP::get(type->getContext(), llvm::APFloat(semantics, llvm::APInt(type->isFloatTy() ? 32 : 64, bits)));
 }
 
 std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
@@ -361,7 +371,7 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                     }
                     case 24: {
                         auto* type = resolveType(static_cast<uint32_t>(instruction.resultType), types);
-                        if (seenNonPhi || !type->isIntegerTy() || instruction.operands.empty() || instruction.operands.size() % 2 != 0) {
+                        if (seenNonPhi || (!type->isIntegerTy() && !type->isFloatingPointTy()) || instruction.operands.empty() || instruction.operands.size() % 2 != 0) {
                             throw std::runtime_error("invalid PHI instruction");
                         }
                         auto* phi = builder.CreatePHI(type, instruction.operands.size() / 2, "v" + std::to_string(instruction.result));
@@ -422,10 +432,7 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                         auto* type = resolveType(static_cast<uint32_t>(instruction.resultType), types);
                         if ((!type->isFloatTy() && !type->isDoubleTy()) || instruction.operands.size() != 1 ||
                             instruction.operands[0].kind != 1) throw std::runtime_error("invalid floating constant");
-                        const auto bits = instruction.operands[0].value;
-                        if (type->isFloatTy() && bits > 0xffffffffULL) throw std::runtime_error("invalid Float32 bits");
-                        const auto& semantics = type->isFloatTy() ? llvm::APFloat::IEEEsingle() : llvm::APFloat::IEEEdouble();
-                        result = llvm::ConstantFP::get(context, llvm::APFloat(semantics, llvm::APInt(type->isFloatTy() ? 32 : 64, bits)));
+                        result = scalarConstant(type, instruction.operands[0].value);
                         break;
                     }
                     case 39: {
@@ -509,7 +516,7 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                 if (found == blocks.end()) throw std::runtime_error("unknown PHI predecessor");
                 llvm::Value* value = incoming.kind == 0
                     ? resolveValue(static_cast<uint32_t>(incoming.value), values)
-                    : llvm::ConstantInt::get(llvm::cast<llvm::IntegerType>(phi->getType()), incoming.value, true);
+                    : scalarConstant(phi->getType(), incoming.value);
                 if (value->getType() != phi->getType()) throw std::runtime_error("PHI type mismatch");
                 phi->addIncoming(value, found->second);
             }

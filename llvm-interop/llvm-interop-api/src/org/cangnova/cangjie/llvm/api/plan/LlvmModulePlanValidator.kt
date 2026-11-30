@@ -96,7 +96,7 @@ object LlvmModulePlanValidator {
                         val result = requireNotNull(instruction.result)
                         val type = requireNotNull(instruction.resultType)
                         require(result.value >= 0 && result !in valueTypes) { "invalid PHI result" }
-                        require(types[type]?.kind == PlanTypeKind.INTEGER) { "PHI requires an integer type" }
+                        require(types[type]?.let { scalarWidth(it) > 0 } == true) { "PHI requires a scalar type" }
                         require(instruction.operands.isNotEmpty() && instruction.operands.size % 2 == 0) {
                             "PHI requires incoming value/block pairs"
                         }
@@ -330,7 +330,10 @@ object LlvmModulePlanValidator {
                     val predecessor = targets[index]
                     when (val value = pair[0]) {
                         is PlanOperand.SignedInteger -> {
-                            Unit
+                            val type = types.getValue(requireNotNull(phi.resultType))
+                            require(type.kind != PlanTypeKind.FLOAT || value.value in 0..0xffffffffL) {
+                                "invalid Float32 PHI bits"
+                            }
                         }
 
                         is PlanOperand.Value -> {

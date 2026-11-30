@@ -239,11 +239,55 @@ class StructuredChirLoweringTest {
         assertThrows(IllegalArgumentException::class.java) { lower(createLoopPackage(invalidValue = true)) }
     }
 
+    @Test
+    fun `floating PHI loop executes through native builder before and after optimization`() {
+        assumeTrue(System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true")
+        val llvmDir = System.getenv("LLVM_DIR").orEmpty()
+        assumeTrue(llvmDir.isNotBlank())
+        val library = System.getenv("CANGJIE_LLVM_JNI_LIBRARY_PATH")
+        if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
+        val directory = Files.createTempDirectory("cangjie-structured-float-phi-")
+        try {
+            for ((primitive, llvmType) in listOf(ChirPrimitiveType.FLOAT32 to "float", ChirPrimitiveType.FLOAT64 to "double")) {
+                val plan = lower(createLoopPackage(primitive = primitive)).copy(targetTriple = "", dataLayout = "")
+                val encoded = LlvmModulePlanCodec.encode(plan)
+                assertEquals(plan, LlvmModulePlanCodec.decode(encoded))
+                val artifacts = StructuredLlvmNative.buildModuleFromPlan(encoded)
+                val ir = artifacts[0].toString(Charsets.UTF_8)
+                assertTrue(ir.contains("phi $llvmType"), ir)
+                val input = directory.resolve("input.bc")
+                val harness = directory.resolve("harness.ll")
+                val linked = directory.resolve("linked.bc")
+                val optimized = directory.resolve("optimized.bc")
+                Files.write(input, artifacts[1])
+                Files.writeString(
+                    harness,
+                    """
+                    declare $llvmType @loop()
+                    define i32 @main() {
+                      %actual = call $llvmType @loop()
+                      %ok = fcmp oeq $llvmType %actual, 4.0
+                      %status = select i1 %ok, i32 0, i32 1
+                      ret i32 %status
+                    }
+                    """.trimIndent(),
+                )
+                runLlvmTool(llvmDir, directory, "llvm-link", input.toString(), harness.toString(), "-o", linked.toString())
+                runLlvmTool(llvmDir, directory, "opt", "-passes=default<O2>", linked.toString(), "-o", optimized.toString())
+                runLlvmTool(llvmDir, directory, "lli", linked.toString())
+                runLlvmTool(llvmDir, directory, "lli", optimized.toString())
+            }
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
+    }
+
     private fun createLoopPackage(
         invalidPred: Boolean = false,
         invalidValue: Boolean = false,
+        primitive: ChirPrimitiveType = ChirPrimitiveType.INT32,
     ): ChirPackage {
-        val int = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
+        val int = ChirResolvedTypeRef(primitive)
         val bool = ChirResolvedTypeRef(ChirPrimitiveType.BOOL)
         val entryId = ChirSemanticId("block:entry")
         val headerId = ChirSemanticId("block:header")

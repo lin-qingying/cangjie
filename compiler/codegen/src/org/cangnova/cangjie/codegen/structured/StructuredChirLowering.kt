@@ -367,7 +367,7 @@ internal class StructuredChirLowering(
             blockIds: Map<ChirSemanticId, PlanBlockId>,
         ) {
             val (result, type) = values.getValue(expression.semanticId)
-            if (types.kind(type) != PlanTypeKind.INTEGER || expression.attributes.isNotEmpty()) {
+            if (types.width(type) == 0 || expression.attributes.isNotEmpty()) {
                 unsupported(expression.semanticId, "PHI type or attributes")
             }
             val incoming =
@@ -385,9 +385,19 @@ internal class StructuredChirLowering(
                     if (types.resolve(value.type, value.semanticId) != type) unsupported(value.semanticId, "PHI incoming type")
                     val operand =
                         when (value) {
-                            is ChirConstantValue -> PlanOperand.SignedInteger(integerLiteral(value, type))
-                            is ChirLocalValue, is ChirParameterValue -> resolveReference(value, type)
-                            else -> unsupported(value.semanticId, "PHI incoming value")
+                            is ChirConstantValue -> {
+                                PlanOperand.SignedInteger(
+                                    if (types.isFloat(type)) floatingLiteral(value, type) else integerLiteral(value, type),
+                                )
+                            }
+
+                            is ChirLocalValue, is ChirParameterValue -> {
+                                resolveReference(value, type)
+                            }
+
+                            else -> {
+                                unsupported(value.semanticId, "PHI incoming value")
+                            }
                         }
                     listOf(operand, PlanOperand.Block(predecessor))
                 }
