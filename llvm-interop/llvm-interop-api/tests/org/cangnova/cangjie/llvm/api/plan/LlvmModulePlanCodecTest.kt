@@ -10,7 +10,13 @@ class LlvmModulePlanCodecTest {
         moduleName = "arithmetic",
         targetTriple = "x86_64-unknown-linux-gnu",
         dataLayout = "",
-        types = listOf(PlanType(PlanTypeId(0), PlanTypeKind.INTEGER, 32)),
+        types = listOf(
+            PlanType(
+                PlanTypeId(0),
+                PlanTypeKind.INTEGER,
+                32,
+            ),
+        ),
         functions = listOf(
             PlanFunction(
                 name = "answer",
@@ -21,10 +27,33 @@ class LlvmModulePlanCodecTest {
                         PlanBlockId(0),
                         "entry",
                         listOf(
-                            PlanInstruction(PlanValueId(0), PlanTypeId(0), PlanOpcode.INTEGER_CONSTANT, listOf(PlanOperand.SignedInteger(20))),
-                            PlanInstruction(PlanValueId(1), PlanTypeId(0), PlanOpcode.INTEGER_CONSTANT, listOf(PlanOperand.SignedInteger(22))),
-                            PlanInstruction(PlanValueId(2), PlanTypeId(0), PlanOpcode.ADD, listOf(PlanOperand.Value(PlanValueId(0)), PlanOperand.Value(PlanValueId(1)))),
-                            PlanInstruction(null, null, PlanOpcode.RETURN, listOf(PlanOperand.Value(PlanValueId(2)))),
+                            PlanInstruction(
+                                PlanValueId(0),
+                                PlanTypeId(0),
+                                PlanOpcode.INTEGER_CONSTANT,
+                                listOf(PlanOperand.SignedInteger(20)),
+                            ),
+                            PlanInstruction(
+                                PlanValueId(1),
+                                PlanTypeId(0),
+                                PlanOpcode.INTEGER_CONSTANT,
+                                listOf(PlanOperand.SignedInteger(22)),
+                            ),
+                            PlanInstruction(
+                                PlanValueId(2),
+                                PlanTypeId(0),
+                                PlanOpcode.ADD,
+                                listOf(
+                                    PlanOperand.Value(PlanValueId(0)),
+                                    PlanOperand.Value(PlanValueId(1)),
+                                ),
+                            ),
+                            PlanInstruction(
+                                null,
+                                null,
+                                PlanOpcode.RETURN,
+                                listOf(PlanOperand.Value(PlanValueId(2))),
+                            ),
                         ),
                     ),
                 ),
@@ -44,23 +73,46 @@ class LlvmModulePlanCodecTest {
     fun `decoder rejects unknown protocol version`() {
         val encoded = LlvmModulePlanCodec.encode(plan).copyOf()
         encoded[7] = 2
-        assertThrows(IllegalArgumentException::class.java) { LlvmModulePlanCodec.decode(encoded) }
+        assertThrows(IllegalArgumentException::class.java) {
+            LlvmModulePlanCodec.decode(encoded)
+        }
     }
 
     @Test
     fun `validator rejects undefined SSA values`() {
-        val invalid = plan.copy(functions = plan.functions.map { function ->
-            function.copy(blocks = function.blocks.map { block ->
-                block.copy(instructions = block.instructions.mapIndexed { index, instruction ->
-                    if (index == 2) instruction.copy(operands = listOf(PlanOperand.Value(PlanValueId(99)), PlanOperand.Value(PlanValueId(1)))) else instruction
-                })
-            })
-        })
-        assertThrows(IllegalArgumentException::class.java) { LlvmModulePlanCodec.encode(invalid) }
+        val invalid = plan.copy(
+            functions = plan.functions.map { function ->
+                function.copy(
+                    blocks = function.blocks.map { block ->
+                        block.copy(
+                            instructions = block.instructions.mapIndexed { index, instruction ->
+                                if (index == 2) {
+                                    instruction.copy(
+                                        operands = listOf(
+                                            PlanOperand.Value(PlanValueId(99)),
+                                            PlanOperand.Value(PlanValueId(1)),
+                                        ),
+                                    )
+                                } else {
+                                    instruction
+                                }
+                            },
+                        )
+                    },
+                )
+            },
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            LlvmModulePlanCodec.encode(invalid)
+        }
     }
 
     @Test
     fun `decoder rejects trailing bytes`() {
-        assertThrows(IllegalArgumentException::class.java) { LlvmModulePlanCodec.decode(LlvmModulePlanCodec.encode(plan) + byteArrayOf(1)) }
+        val encoded = LlvmModulePlanCodec.encode(plan) + byteArrayOf(1)
+        assertThrows(IllegalArgumentException::class.java) {
+            LlvmModulePlanCodec.decode(encoded)
+        }
     }
 }
+{­²Ö­ºÍ

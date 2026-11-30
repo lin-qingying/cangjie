@@ -294,7 +294,7 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
 
 } // namespace
 
-extern "C" JNIEXPORT jobjectArray JNICALL Java_org_cangnova_cangjie_llvm_jni_LlvmNative_buildModuleFromPlan(
+extern "C" JNIEXPORT jobjectArray JNICALL Java_org_cangnova_cangjie_llvm_jni_StructuredLlvmNative_buildModuleFromPlan(
     JNIEnv* env,
     jclass,
     jbyteArray plan_bytes
@@ -332,4 +332,3 @@ extern "C" JNIEXPORT jobjectArray JNICALL Java_org_cangnova_cangjie_llvm_jni_Llv
         return nullptr;
     }
 }
-{­²Ö­ºÍ

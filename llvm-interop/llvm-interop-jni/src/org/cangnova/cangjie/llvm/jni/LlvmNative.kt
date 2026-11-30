@@ -37,8 +37,6 @@ object LlvmNative {
         installLlvmBindings(JniLlvmBindings)
     }
 
-    @JvmStatic external fun buildModuleFromPlan(plan: ByteArray): Array<ByteArray>
-
     @JvmStatic external fun targetInitializeAll()
     @JvmStatic external fun targetDefaultTriple(): String
     @JvmStatic external fun targetCreateMachine(

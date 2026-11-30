@@ -2,20 +2,40 @@ package org.cangnova.cangjie.llvm.api.plan
 
 /** Stable, backend-neutral type references used by the structured LLVM construction protocol. */
 @JvmInline
-value class PlanTypeId(val value: Int)
+value class PlanTypeId(
+    val value: Int,
+)
 
 /** Stable IDs are local to one module plan and never represent native pointers. */
 @JvmInline
-value class PlanValueId(val value: Int)
+value class PlanValueId(
+    val value: Int,
+)
 
 @JvmInline
-value class PlanBlockId(val value: Int)
+value class PlanBlockId(
+    val value: Int,
+)
 
-enum class PlanTypeKind { VOID, INTEGER, FLOAT, DOUBLE, POINTER }
+enum class PlanTypeKind {
+    VOID,
+    INTEGER,
+    FLOAT,
+    DOUBLE,
+    POINTER,
+}
 
-data class PlanType(val id: PlanTypeId, val kind: PlanTypeKind, val bitWidth: Int = 0)
+data class PlanType(
+    val id: PlanTypeId,
+    val kind: PlanTypeKind,
+    val bitWidth: Int = 0,
+)
 
-data class PlanParameter(val name: String, val type: PlanTypeId, val value: PlanValueId)
+data class PlanParameter(
+    val name: String,
+    val type: PlanTypeId,
+    val value: PlanValueId,
+)
 
 data class PlanFunction(
     val name: String,
@@ -24,13 +44,29 @@ data class PlanFunction(
     val blocks: List<PlanBlock>,
 )
 
-data class PlanBlock(val id: PlanBlockId, val name: String, val instructions: List<PlanInstruction>)
+data class PlanBlock(
+    val id: PlanBlockId,
+    val name: String,
+    val instructions: List<PlanInstruction>,
+)
 
-enum class PlanOpcode { INTEGER_CONSTANT, ADD, SUBTRACT, MULTIPLY, RETURN, RETURN_VOID }
+enum class PlanOpcode {
+    INTEGER_CONSTANT,
+    ADD,
+    SUBTRACT,
+    MULTIPLY,
+    RETURN,
+    RETURN_VOID,
+}
 
 sealed interface PlanOperand {
-    data class Value(val id: PlanValueId) : PlanOperand
-    data class SignedInteger(val value: Long) : PlanOperand
+    data class Value(
+        val id: PlanValueId,
+    ) : PlanOperand
+
+    data class SignedInteger(
+        val value: Long,
+    ) : PlanOperand
 }
 
 data class PlanInstruction(
@@ -50,3 +86,4 @@ data class LlvmModulePlan(
 ) {
     fun validate() = LlvmModulePlanValidator.validate(this)
 }
+{­²Ö­ºÍ

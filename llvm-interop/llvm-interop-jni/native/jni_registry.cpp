@@ -1,7 +1,7 @@
 // JNI 动态注册入口与方法表。
 #include <jni.h>
 
-extern "C" void Java_org_cangnova_cangjie_llvm_jni_LlvmNative_buildModuleFromPlan();
+extern "C" void Java_org_cangnova_cangjie_llvm_jni_StructuredLlvmNative_buildModuleFromPlan();
 extern "C" void Java_org_cangnova_cangjie_llvm_jni_LlvmNative_targetInitializeAll();
 extern "C" void Java_org_cangnova_cangjie_llvm_jni_LlvmNative_targetDefaultTriple();
 extern "C" void Java_org_cangnova_cangjie_llvm_jni_LlvmNative_targetCreateMachine();
@@ -96,7 +96,7 @@ extern "C" void Java_org_cangnova_cangjie_llvm_jni_LlvmNative_writeBitcodeToMemo
 #pragma clang diagnostic ignored "-Wwritable-strings"
 #endif
 static JNINativeMethod kLlvmNativeMethods[] = {
-    {"buildModuleFromPlan", "([B)[[B", reinterpret_cast<void*>(Java_org_cangnova_cangjie_llvm_jni_LlvmNative_buildModuleFromPlan)},
+    {"buildModuleFromPlan", "([B)[[B", reinterpret_cast<void*>(Java_org_cangnova_cangjie_llvm_jni_StructuredLlvmNative_buildModuleFromPlan)},
     {"targetInitializeAll", "()V", reinterpret_cast<void*>(Java_org_cangnova_cangjie_llvm_jni_LlvmNative_targetInitializeAll)},
     {"targetDefaultTriple", "()Ljava/lang/String;", reinterpret_cast<void*>(Java_org_cangnova_cangjie_llvm_jni_LlvmNative_targetDefaultTriple)},
     {"targetCreateMachine", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;III)J", reinterpret_cast<void*>(Java_org_cangnova_cangjie_llvm_jni_LlvmNative_targetCreateMachine)},
@@ -205,6 +205,13 @@ extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
             static_cast<jint>(sizeof(kLlvmNativeMethods) / sizeof(kLlvmNativeMethods[0]))) != 0) {
         return JNI_ERR;
     }
+
+    jclass structuredClass = env->FindClass("org/cangnova/cangjie/llvm/jni/StructuredLlvmNative");
+    if (structuredClass == nullptr) return JNI_ERR;
+    JNINativeMethod structuredMethods[] = {
+        {"buildModuleFromPlan", "([B)[[B", reinterpret_cast<void*>(Java_org_cangnova_cangjie_llvm_jni_StructuredLlvmNative_buildModuleFromPlan)},
+    };
+    if (env->RegisterNatives(structuredClass, structuredMethods, 1) != 0) return JNI_ERR;
 
     return JNI_VERSION_1_8;
 }
