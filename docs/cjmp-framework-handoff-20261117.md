@@ -1,5 +1,13 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## 2026-11-30 LSP 接续与调用实参映射
+
+- `0d274099b` 修复局部内置注解导致的 PSI 自旋。两次 Linux 测试的线程抓样均见后台诊断在 `parseWhenAnnotation` 附近重复解析，同时关闭会话等待写锁。独立 JUnit 在旧 PSI 上复现了单独一行 `@Deprecated` 和带实参变体的停滞。修订保留无效声明边界和下一条语句，在后续真实词元上报告诊断，并保留注解 lambda 的原解析入口。SDK 1.1.0 原始诊断已归档。
+- `e6c1f043c` 把两条真实诊断测试移入各自的临时工作区，保留诊断刷新和清除断言。用冻结依赖和候选覆盖类复验，PSI **15/15**、LSP 格式化和诊断 **5/5**。精确 SHA `e6c1f043c269c45a6bcf62406e130226afbd1d7d` 的正式 Linux Gradle PSI 定向和 LSP 全模块窗口已启动，日志在 `validation/psi-lsp-e6c1f043c/`，交接时仍在编译依赖。环境为 Temurin 21.0.13、Gradle 9.4.0、仓颉 SDK 1.1.0 cjnative。
+- `549a77125` 让 Analysis API 通过现有编译产品源码对应关系发布普通调用与枚举 payload 的实参键，并让期望类型和命名实参查表采用同一源码身份。原 LSP golden 保留。修订前 `greet(1, 2)` 的形参绑定正确，返回的是不同的编译树 PSI，编辑树的精确查表失败。修订已独立编译，原 LSP 用例两次复跑超时，Analysis API 测试仍待确认。复验先选 `CangjieInlayHintIntegrationTest` 的原参数名提示用例，再跑 `AnalysisApiCfirExpectedParameterTypeTest` 和 `EnumConstructorReferenceViewsTest`。
+- 两个持续自旋的旧 LSP worker 在保存线程抓样后单独终止。旧全量 `530780a44` 留存 12,741 条 XML 执行，10,838 通过、1,338 失败、565 跳过。失败中 1,089 项在同 SDK 的 main 同用例通过、62 项同用例失败、187 项未覆盖。原 LSP 窗口 `3d341445f` 留存 120 条，108 通过、8 失败、4 跳过。8 个失败中有 4 个在 main 同样失败，其余是参数名提示、两个语义 token 用例及真实 SDK 宏展开。旧窗口日志、原 XML、同用例对照、SDK 诊断和线程抓样已封存为 `validation/lsp-parser-stall-baselines-evidence.tar.gz`，SHA-256 `3cb597fffc2aa82bd7246929458fd6684901b2fb48a7f3e5d092df5ba1c66252`。
+- 后续从最新 SHA 收齐全量及 SDK 矩阵，复核低级 API designation 遇到 `CfirMacroExpansionDeclarationImpl` 的异常，以及剩余语义 token 和宏用例。旧 PR 检查的 `ktlint` 报告 141,876 条，涉及 1,997 个文件。整仓检查、R41 Core、原 70 项/P0–P10、SOURCE 和 H6 实施入口继续保留。PR 保持 Draft。
+
 ## 2026-11-30 原七项异常 flow 与 Wasm
 
 找回 attempt 8 的原始 JUnit 日志 `validation/focused-attempt-8/standalone-return-type-junit.log`。原例使用 `958828c89d6ba939c0db15603a2b5fc0f7aaea50` 的 CFG／DFA，并叠加返回类型初始化修订。以下七项均在 `CfirDataFlowPositionLifecycleTest.assertFlowsCompleted` 报 `Missing analyzer flow: ExceptionTransferNode`。对每个方法单独核对 `b0440ef8d`、`fb9c47ae5`、`530780a44` 归档 JUnit XML，七项在三个 SHA 均通过。相同七项在 Linux Gradle 复验 `b9cd5efeda555c95c5997383b3894f988699d2af` 再次全部通过，同窗口的 position lifecycle 17/17、lifecycle 7/7，同时 Wasm 生产编译通过。
