@@ -74,6 +74,17 @@ data class PlanGlobal(
     val visibility: PlanGlobalVisibility = PlanGlobalVisibility.DEFAULT,
     val alignment: Long = 0,
     val initializerFunctionIndex: Int? = null,
+    val initializerConstantIndex: Int? = null,
+)
+
+/** Child indices refer only to earlier entries, so the constant table is acyclic. */
+enum class PlanConstantKind { BITS, AGGREGATE, FUNCTION_ADDRESS, GLOBAL_ADDRESS }
+
+data class PlanConstant(
+    val type: PlanTypeId,
+    val kind: PlanConstantKind,
+    val bits: Long = 0,
+    val references: List<Int> = emptyList(),
 )
 
 enum class PlanOpcode {
@@ -155,6 +166,7 @@ enum class PlanOpcode {
     ZERO_AGGREGATE,
     EXTRACT_VALUE,
     INSERT_VALUE,
+    CONSTANT,
     ;
 
     val isIntegerComparison: Boolean
@@ -168,6 +180,10 @@ enum class PlanOpcode {
 }
 
 sealed interface PlanOperand {
+    data class Constant(
+        val index: Int,
+    ) : PlanOperand
+
     data class Global(
         val index: Int,
     ) : PlanOperand
@@ -210,6 +226,7 @@ data class LlvmModulePlan(
     val types: List<PlanType>,
     val functions: List<PlanFunction>,
     val globals: List<PlanGlobal> = emptyList(),
+    val constants: List<PlanConstant> = emptyList(),
 ) {
     fun validate() = LlvmModulePlanValidator.validate(this)
 }

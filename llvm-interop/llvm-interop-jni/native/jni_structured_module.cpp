@@ -128,6 +128,14 @@ struct PlanGlobalRecord {
     uint32_t visibility;
     uint64_t alignment;
     int32_t initializerFunctionIndex;
+    int32_t initializerConstantIndex;
+};
+
+struct PlanConstantRecord {
+    uint32_t type;
+    uint32_t kind;
+    uint64_t bits;
+    std::vector<uint32_t> references;
 };
 
 struct PlanRecord {
@@ -137,11 +145,12 @@ struct PlanRecord {
     std::vector<PlanTypeRecord> types;
     std::vector<PlanFunctionRecord> functions;
     std::vector<PlanGlobalRecord> globals;
+    std::vector<PlanConstantRecord> constants;
 };
 
 PlanRecord readPlan(PlanReader& reader) {
     if (reader.readU32() != 0x434A4C50U) throw std::runtime_error("invalid LLVM module plan magic");
-    if (reader.readU32() != 19U) throw std::runtime_error("unsupported LLVM module plan version");
+    if (reader.readU32() != 20U) throw std::runtime_error("unsupported LLVM module plan version");
 
     PlanRecord plan;
     plan.name = reader.readString();
@@ -161,6 +170,13 @@ PlanRecord readPlan(PlanReader& reader) {
         plan.types.push_back(std::move(type));
     }
 
+    const auto constantCount = reader.readCount("constants");
+    for (uint32_t i = 0; i < constantCount; ++i) {
+        PlanConstantRecord constant{reader.readU32(), reader.readU32(), reader.readU64(), {}};
+        const auto count = reader.readCount("constant references");
+        for (uint32_t j = 0; j < count; ++j) constant.references.push_back(reader.readU32());
+        plan.constants.push_back(std::move(constant));
+    }
     const uint32_t globalCount = reader.readCount("globals");
     for (uint32_t index = 0; index < globalCount; ++index) {
         PlanGlobalRecord global;
@@ -176,6 +192,7 @@ PlanRecord readPlan(PlanReader& reader) {
         global.visibility = reader.readU32();
         global.alignment = reader.readU64();
         global.initializerFunctionIndex = reader.readI32();
+        global.initializerConstantIndex = reader.readI32();
         plan.globals.push_back(std::move(global));
     }
     const uint32_t functionCount = reader.readCount("functions");
@@ -201,8 +218,8 @@ PlanRecord readPlan(PlanReader& reader) {
                 const uint32_t operandCount = reader.readCount("operands");
                 for (uint32_t operandIndex = 0; operandIndex < operandCount; ++operandIndex) {
                     const uint8_t kind = reader.readByte();
-                    const uint64_t value = (kind == 0 || kind == 2 || kind == 3 || kind == 4 || kind == 5) ? reader.readU32() : kind == 1 ? reader.readU64() : 0;
-                    if (kind > 5) throw std::runtime_error("unknown LLVM plan operand kind");
+                    const uint64_t value = (kind == 0 || kind == 2 || kind == 3 || kind == 4 || kind == 5 || kind == 6) ? reader.readU32() : kind == 1 ? reader.readU64() : 0;
+                    if (kind > 6) throw std::runtime_error("unknown LLVM plan operand kind");
                     instruction.operands.push_back({kind, value});
                 }
                 block.instructions.push_back(std::move(instruction));
@@ -320,12 +337,17 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
             throw std::runtime_error("invalid global type or name");
         }
         const auto functionIndex = record.initializerFunctionIndex;
+        const auto constantIndex = record.initializerConstantIndex;
+        if (constantIndex < -1 || (constantIndex >= 0 &&
+            (record.hasInitializer || functionIndex >= 0 || static_cast<size_t>(constantIndex) >= plan.constants.size()))) {
+            throw std::runtime_error("invalid global constant initializer");
+        }
         if (functionIndex < -1 || (functionIndex >= 0 &&
             (record.hasInitializer || !type->isPointerTy() || static_cast<size_t>(functionIndex) >= functions.size()))) {
             throw std::runtime_error("invalid global function initializer");
         }
         if (record.linkage > 2 || record.visibility > 2 ||
-            (record.linkage != 0 && ((!record.hasInitializer && functionIndex < 0) || record.visibility != 0))) {
+            (record.linkage != 0 && ((!record.hasInitializer && functionIndex < 0 && constantIndex < 0) || record.visibility != 0))) {
             throw std::runtime_error("invalid global linkage or visibility");
         }
         if (record.alignment > (1ULL << 32) || (record.alignment && (record.alignment & (record.alignment - 1)))) {
@@ -343,6 +365,50 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
         if (record.visibility == 2) global->setVisibility(llvm::GlobalValue::ProtectedVisibility);
         if (record.alignment) global->setAlignment(llvm::Align(record.alignment));
         globals.push_back(global);
+    }
+
+    // Register every global before materializing address constants, including forward references.
+    std::vector<llvm::Constant*> constants;
+    for (const auto& record : plan.constants) {
+        auto* type = resolveType(record.type, types);
+        if (!type->isSized()) throw std::runtime_error("invalid constant type");
+        llvm::Constant* constant = nullptr;
+        if (record.kind == 0) {
+            if (!record.references.empty()) throw std::runtime_error("unexpected constant references");
+            constant = scalarConstant(type, record.bits);
+        } else if (record.kind == 1) {
+            auto* array = llvm::dyn_cast<llvm::ArrayType>(type);
+            auto* structure = llvm::dyn_cast<llvm::StructType>(type);
+            if (record.bits != 0 || (!array && !structure) ||
+                record.references.size() != (array ? array->getNumElements() : structure->getNumElements())) {
+                throw std::runtime_error("invalid aggregate constant");
+            }
+            std::vector<llvm::Constant*> fields;
+            for (size_t i = 0; i < record.references.size(); ++i) {
+                auto index = record.references[i];
+                if (index >= constants.size()) throw std::runtime_error("invalid constant dependency");
+                auto* child = constants[index];
+                if (child->getType() != (array ? array->getElementType() : structure->getElementType(i))) {
+                    throw std::runtime_error("constant element type mismatch");
+                }
+                fields.push_back(child);
+            }
+            constant = array ? llvm::ConstantArray::get(array, fields) : llvm::ConstantStruct::get(structure, fields);
+        } else if (record.kind == 2 || record.kind == 3) {
+            if (!type->isPointerTy() || record.bits != 0 || record.references.size() != 1) throw std::runtime_error("invalid address constant");
+            auto index = record.references[0];
+            if (record.kind == 2 && index < functions.size()) constant = functions[index];
+            if (record.kind == 3 && index < globals.size()) constant = globals[index];
+        }
+        if (!constant || constant->getType() != type) throw std::runtime_error("invalid constant");
+        constants.push_back(constant);
+    }
+    for (size_t i = 0; i < plan.globals.size(); ++i) {
+        auto index = plan.globals[i].initializerConstantIndex;
+        if (index >= 0) {
+            if (constants[index]->getType() != globals[i]->getValueType()) throw std::runtime_error("global initializer type mismatch");
+            globals[i]->setInitializer(constants[index]);
+        }
     }
 
     for (size_t functionIndex = 0; functionIndex < plan.functions.size(); ++functionIndex) {
@@ -828,6 +894,17 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                         }
                         break;
                     }
+                    case 72: {
+                        const auto& operands = instruction.operands;
+                        if (operands.size() != 1 || operands[0].kind != 6 || operands[0].value >= constants.size()) {
+                            throw std::runtime_error("invalid constant reference");
+                        }
+                        result = constants[operands[0].value];
+                        if (result->getType() != resolveType(static_cast<uint32_t>(instruction.resultType), types)) {
+                            throw std::runtime_error("constant result type mismatch");
+                        }
+                        break;
+                    }
                     default: throw std::runtime_error("unknown LLVM plan opcode");
                 }
                 if (instruction.opcode != 4 && instruction.opcode != 5 && instruction.opcode != 22 && instruction.opcode != 23 && instruction.opcode != 62 && !((instruction.opcode == 65 || instruction.opcode == 67) && instruction.result == -1)) {
@@ -844,10 +921,11 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
             for (size_t index = 0; index < operands.size(); index += 2) {
                 const auto& incoming = operands[index];
                 const auto& predecessor = operands[index + 1];
-                if (predecessor.kind != 2 || incoming.kind > 1) throw std::runtime_error("invalid PHI operand");
+                if (predecessor.kind != 2 || (incoming.kind > 1 && incoming.kind != 6)) throw std::runtime_error("invalid PHI operand");
                 auto found = blocks.find(static_cast<uint32_t>(predecessor.value));
                 if (found == blocks.end()) throw std::runtime_error("unknown PHI predecessor");
-                llvm::Value* value = incoming.kind == 0
+                if (incoming.kind == 6 && incoming.value >= constants.size()) throw std::runtime_error("invalid PHI constant reference");
+                llvm::Value* value = incoming.kind == 6 ? constants[incoming.value] : incoming.kind == 0
                     ? resolveValue(static_cast<uint32_t>(incoming.value), values)
                     : scalarConstant(phi->getType(), incoming.value);
                 if (value->getType() != phi->getType()) throw std::runtime_error("PHI type mismatch");

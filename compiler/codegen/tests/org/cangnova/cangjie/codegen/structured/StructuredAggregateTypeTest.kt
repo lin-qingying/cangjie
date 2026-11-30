@@ -28,6 +28,7 @@ import org.cangnova.cangjie.codegen.api.CodegenOptions
 import org.cangnova.cangjie.codegen.context.CGContext
 import org.cangnova.cangjie.codegen.diagnostics.CodegenLoweringException
 import org.cangnova.cangjie.llvm.api.plan.LlvmModulePlanCodec
+import org.cangnova.cangjie.llvm.api.plan.PlanConstantKind
 import org.cangnova.cangjie.llvm.api.plan.PlanOpcode
 import org.cangnova.cangjie.llvm.api.plan.PlanOperand
 import org.cangnova.cangjie.llvm.api.plan.PlanTypeKind
@@ -550,12 +551,151 @@ class StructuredAggregateTypeTest {
         )
     }
 
+    @Test
+    fun `nonzero nested aggregate and symbol initializers execute native bitcode`() {
+        val literal =
+            "{ i32 42, ptr @later, [3 x { i8, double }] " +
+                "[{ i8, double } { i8 7, double -0.0 }, { i8, double } zeroinitializer, { i8, double } { i8 9, double 2.5 }] }"
+        val pkg = createConstantPackage(literal)
+        val plan = lower(pkg).copy(targetTriple = "", dataLayout = "")
+        val encoded = LlvmModulePlanCodec.encode(plan)
+        assertEquals(plan, LlvmModulePlanCodec.decode(encoded))
+        assertTrue(plan.constants.any { it.kind == PlanConstantKind.GLOBAL_ADDRESS })
+        assertTrue(plan.constants.any { it.kind == PlanConstantKind.FUNCTION_ADDRESS })
+        assertTrue(plan.constants.any { it.kind == PlanConstantKind.AGGREGATE })
+        assertTrue(plan.globals.first().initializerConstantIndex != null)
+        assumeTrue(System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true")
+        val llvmDir = System.getenv("LLVM_DIR").orEmpty()
+        assumeTrue(llvmDir.isNotBlank())
+        val library = System.getenv("CANGJIE_LLVM_JNI_LIBRARY_PATH")
+        if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
+        val artifacts = StructuredLlvmNative.buildModuleFromPlan(encoded)
+        val ir = artifacts[0].toString(Charsets.UTF_8)
+        assertTrue(ir.contains("@root = global %struct.Node { i32 42, ptr @later"), ir)
+        assertTrue(ir.contains("@callback = constant ptr @make_zero"), ir)
+        assertTrue(ir.contains("double -0.000000e+00"), ir)
+        val directory = Files.createTempDirectory("cangjie-constant-table-")
+        try {
+            val input = directory.resolve("input.bc")
+            val harness = directory.resolve("harness.ll")
+            val linked = directory.resolve("linked.bc")
+            val optimized = directory.resolve("optimized.bc")
+            Files.write(input, artifacts[1])
+            Files.writeString(
+                harness,
+                """
+                %struct.Node = type { i32, ptr, [3 x { i8, double }] }
+                @root = external global %struct.Node
+                @callback = external constant ptr
+                define i32 @main() {
+                  %node = load %struct.Node, ptr @root
+                  %v = extractvalue %struct.Node %node, 0
+                  %p = extractvalue %struct.Node %node, 1
+                  %later = load i32, ptr %p
+                  %f = extractvalue %struct.Node %node, 2, 2, 1
+                  %zero = extractvalue %struct.Node %node, 2, 0, 1
+                  %bits = bitcast double %zero to i64
+                  %fn = load ptr, ptr @callback
+                  %result = call %struct.Node %fn()
+                  %field = extractvalue %struct.Node %result, 0
+                  %a = icmp eq i32 %v, 42
+                  %b = icmp eq i32 %later, 17
+                  %c = fcmp oeq double %f, 2.5
+                  %d = icmp eq i64 %bits, -9223372036854775808
+                  %e = icmp eq i32 %field, 42
+                  %ab = and i1 %a, %b
+                  %cd = and i1 %c, %d
+                  %abcd = and i1 %ab, %cd
+                  %ok = and i1 %abcd, %e
+                  %status = select i1 %ok, i32 0, i32 1
+                  ret i32 %status
+                }
+                """.trimIndent(),
+            )
+            val bin = Path.of(llvmDir, "bin")
+            val version = ProcessBuilder(bin.resolve("llvm-config").toString(), "--version").start()
+            assertTrue(version.waitFor(10, TimeUnit.SECONDS))
+            assertEquals(0, version.exitValue())
+            val major =
+                version.inputStream
+                    .bufferedReader()
+                    .use { it.readText() }
+                    .trim()
+                    .substringBefore('.')
+                    .toInt()
+            val pointerMode = if (major == 14) listOf("-opaque-pointers") else emptyList()
+
+            fun run(
+                tool: String,
+                vararg args: String,
+            ) {
+                val log = directory.resolve("tool.log")
+                val process =
+                    ProcessBuilder(listOf(bin.resolve(tool).toString()) + pointerMode + args)
+                        .redirectErrorStream(true)
+                        .redirectOutput(log.toFile())
+                        .start()
+                try {
+                    assertTrue(process.waitFor(30, TimeUnit.SECONDS), "$tool timed out")
+                    assertEquals(0, process.exitValue(), "$tool: ${Files.readString(log)}")
+                } finally {
+                    if (process.isAlive) process.destroyForcibly()
+                }
+            }
+            run("llvm-link", input.toString(), harness.toString(), "-o", linked.toString())
+            run("opt", "-passes=default<O2>", linked.toString(), "-o", optimized.toString())
+            run("lli", linked.toString())
+            run("lli", optimized.toString())
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `rejects malformed aggregate literals and invalid constant dependencies`() {
+        assertThrows(CodegenLoweringException::class.java) { lower(createConstantPackage("{ i64 42 }")) }
+        assertThrows(CodegenLoweringException::class.java) {
+            lower(createConstantPackage("{ i32 42, ptr @missing, [3 x { i8, double }] zeroinitializer }"))
+        }
+        val plan = lower(createConstantPackage("{ i32 42, ptr @later, [3 x { i8, double }] zeroinitializer }"))
+        val root = plan.globals.first().initializerConstantIndex!!
+        val broken =
+            plan.constants.mapIndexed { index, constant ->
+                if (index == root) constant.copy(references = listOf(root) + constant.references.drop(1)) else constant
+            }
+        assertThrows(IllegalArgumentException::class.java) { plan.copy(constants = broken).validate() }
+    }
+
+    private fun createConstantPackage(literal: String): ChirPackage {
+        val pkg = createPackage(initializer = literal)
+        val int = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
+        val pointer = ChirResolvedTypeRef(ChirCPointerType(int))
+        val callback =
+            DefaultChirVariableDeclaration(
+                ChirSemanticId("global:callback"),
+                "callback",
+                pointer,
+                false,
+                setOf(ChirStringAttribute("initializer", "@make_zero")),
+            )
+        val later =
+            DefaultChirVariableDeclaration(
+                ChirSemanticId("global:later"),
+                "later",
+                int,
+                true,
+                setOf(ChirStringAttribute("initializer", "17")),
+            )
+        return pkg.copy(members = pkg.members.copy(globalVariables = pkg.members.globalVariables + listOf(callback, later)))
+    }
+
     private fun lower(pkg: ChirPackage) =
         StructuredChirLowering(CGContext(pkg, CodegenOptions(emitRuntimeDeclarations = false))).lower(pkg.modules.single())
 
     private fun createPackage(
         length: Int? = 3,
         byValue: Boolean = false,
+        initializer: String = "zeroinitializer",
     ): ChirPackage {
         val int = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
         val byte = ChirResolvedTypeRef(ChirPrimitiveType.INT8)
@@ -574,7 +714,7 @@ class StructuredAggregateTypeTest {
                 "root",
                 node,
                 true,
-                setOf(ChirStringAttribute("initializer", "zeroinitializer")),
+                setOf(ChirStringAttribute("initializer", initializer)),
             )
         val alloc =
             ChirMemoryExpression(
@@ -589,7 +729,7 @@ class StructuredAggregateTypeTest {
                 ChirSemanticId("expr:store"),
                 "store",
                 address,
-                ChirConstantValue(ChirSemanticId("const:zero"), node, "zeroinitializer"),
+                ChirConstantValue(ChirSemanticId("const:zero"), node, initializer),
             )
         val load = ChirMemoryExpression(ChirSemanticId("expr:load"), "load", address, resultType = node)
         val block =

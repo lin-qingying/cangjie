@@ -65,16 +65,60 @@ object LlvmModulePlanValidator {
             "duplicate module symbol name"
         }
 
+        for ((index, constant) in plan.constants.withIndex()) {
+            val type = types[constant.type] ?: throw IllegalArgumentException("unknown constant type")
+            require(type.kind != PlanTypeKind.VOID) { "void constant" }
+            when (constant.kind) {
+                PlanConstantKind.BITS -> {
+                    require(constant.references.isEmpty()) { "unexpected constant references" }
+                    require(type.kind != PlanTypeKind.FLOAT || constant.bits in 0..0xffffffffL) { "invalid Float32 bits" }
+                    require(type.kind !in setOf(PlanTypeKind.POINTER, PlanTypeKind.ARRAY, PlanTypeKind.STRUCT) || constant.bits == 0L) {
+                        "invalid zero constant"
+                    }
+                }
+
+                PlanConstantKind.AGGREGATE -> {
+                    require(
+                        constant.bits == 0L && type.kind in setOf(PlanTypeKind.ARRAY, PlanTypeKind.STRUCT),
+                    ) { "invalid aggregate constant" }
+                    val count = if (type.kind == PlanTypeKind.ARRAY) type.arrayLength else type.elements.size
+                    require(constant.references.size == count) { "constant element count mismatch" }
+                    constant.references.forEachIndexed { field, child ->
+                        require(child in 0 until index) { "invalid constant dependency" }
+                        val expected = if (type.kind == PlanTypeKind.ARRAY) type.elements.single() else type.elements[field]
+                        require(plan.constants[child].type == expected) { "constant element type mismatch" }
+                    }
+                }
+
+                PlanConstantKind.FUNCTION_ADDRESS, PlanConstantKind.GLOBAL_ADDRESS -> {
+                    val count = if (constant.kind == PlanConstantKind.FUNCTION_ADDRESS) plan.functions.size else plan.globals.size
+                    require(
+                        type.kind == PlanTypeKind.POINTER && constant.bits == 0L &&
+                            constant.references.size == 1 && constant.references.single() in 0 until count,
+                    ) { "invalid constant symbol reference" }
+                }
+            }
+        }
         for (global in plan.globals) {
             val type = types[global.type] ?: throw IllegalArgumentException("unknown global type")
             require(type.kind != PlanTypeKind.VOID) { "global requires a sized type" }
             val functionIndex = global.initializerFunctionIndex
+            val constantIndex = global.initializerConstantIndex
+            if (constantIndex != null) {
+                require(
+                    global.initializerBits == null && functionIndex == null &&
+                        plan.constants.getOrNull(constantIndex)?.type == global.type,
+                ) { "invalid global constant initializer" }
+            }
             if (functionIndex != null) {
                 require(global.initializerBits == null && type.kind == PlanTypeKind.POINTER && functionIndex in plan.functions.indices) {
                     "invalid global function initializer"
                 }
             }
-            require(global.initializerBits != null || functionIndex != null || global.linkage == PlanGlobalLinkage.EXTERNAL) {
+            require(
+                global.initializerBits != null || functionIndex != null || constantIndex != null ||
+                    global.linkage == PlanGlobalLinkage.EXTERNAL,
+            ) {
                 "local linkage requires a definition"
             }
             require(global.linkage == PlanGlobalLinkage.EXTERNAL || global.visibility == PlanGlobalVisibility.DEFAULT) {
@@ -202,7 +246,7 @@ object LlvmModulePlanValidator {
                             PlanOpcode.GEP, PlanOpcode.INBOUNDS_GEP,
                             -> instruction.operands.size
 
-                            PlanOpcode.FUNCTION_ADDRESS, PlanOpcode.GLOBAL_ADDRESS -> 1
+                            PlanOpcode.FUNCTION_ADDRESS, PlanOpcode.GLOBAL_ADDRESS, PlanOpcode.CONSTANT -> 1
 
                             PlanOpcode.PHI -> error("PHI handled separately")
                         }
@@ -407,7 +451,12 @@ object LlvmModulePlanValidator {
                                     "instruction $index references undefined value ${operand.id.value}"
                                 }
                             }
-                            if (instruction.opcode == PlanOpcode.ZERO_AGGREGATE) {
+                            if (instruction.opcode == PlanOpcode.CONSTANT) {
+                                val constant =
+                                    instruction.operands.single() as? PlanOperand.Constant
+                                        ?: throw IllegalArgumentException("missing constant reference")
+                                require(plan.constants.getOrNull(constant.index)?.type == resultType) { "constant result type mismatch" }
+                            } else if (instruction.opcode == PlanOpcode.ZERO_AGGREGATE) {
                                 require(types.getValue(resultType).kind in setOf(PlanTypeKind.ARRAY, PlanTypeKind.STRUCT)) {
                                     "zero aggregate requires an aggregate type"
                                 }
@@ -544,6 +593,10 @@ object LlvmModulePlanValidator {
                 for ((index, pair) in incoming.withIndex()) {
                     val predecessor = targets[index]
                     when (val value = pair[0]) {
+                        is PlanOperand.Constant -> {
+                            require(plan.constants.getOrNull(value.index)?.type == phi.resultType) { "PHI constant type mismatch" }
+                        }
+
                         is PlanOperand.SignedInteger -> {
                             val type = types.getValue(requireNotNull(phi.resultType))
                             require(type.kind != PlanTypeKind.FLOAT || value.value in 0..0xffffffffL) {

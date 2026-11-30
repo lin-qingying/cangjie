@@ -7,7 +7,7 @@ import java.io.DataOutputStream
 
 /** Deterministic, length-delimited binary encoding for one module-level JNI transfer. */
 object LlvmModulePlanCodec {
-    const val CURRENT_VERSION = 19
+    const val CURRENT_VERSION = 20
 
     private const val MAGIC = 0x434A4C50 // CJLP
     private const val MAX_COLLECTION_SIZE = 1_000_000
@@ -32,6 +32,14 @@ object LlvmModulePlanCodec {
                 output.writeInt(type.elements.size)
                 type.elements.forEach { output.writeInt(it.value) }
             }
+            output.writeInt(plan.constants.size)
+            plan.constants.forEach { constant ->
+                output.writeInt(constant.type.value)
+                output.writeInt(constant.kind.ordinal)
+                output.writeLong(constant.bits)
+                output.writeInt(constant.references.size)
+                constant.references.forEach(output::writeInt)
+            }
             output.writeInt(plan.globals.size)
             plan.globals.forEach { global ->
                 output.writeUtf8(global.name)
@@ -43,6 +51,7 @@ object LlvmModulePlanCodec {
                 output.writeInt(global.visibility.ordinal)
                 output.writeLong(global.alignment)
                 output.writeInt(global.initializerFunctionIndex ?: -1)
+                output.writeInt(global.initializerConstantIndex ?: -1)
             }
             output.writeInt(plan.functions.size)
             plan.functions.forEach { function ->
@@ -69,6 +78,11 @@ object LlvmModulePlanCodec {
                                 is PlanOperand.Value -> {
                                     output.writeByte(0)
                                     output.writeInt(operand.id.value)
+                                }
+
+                                is PlanOperand.Constant -> {
+                                    output.writeByte(6)
+                                    output.writeInt(operand.index)
                                 }
 
                                 is PlanOperand.Global -> {
@@ -130,6 +144,14 @@ object LlvmModulePlanCodec {
                 types += PlanType(id, kind, width, name, elements, length)
             }
 
+            val constants =
+                List(input.readCount("constants")) {
+                    val type = PlanTypeId(input.readInt())
+                    val kind =
+                        PlanConstantKind.entries.getOrNull(input.readInt())
+                            ?: throw IllegalArgumentException("unknown constant kind")
+                    PlanConstant(type, kind, input.readLong(), List(input.readCount("constant references")) { input.readInt() })
+                }
             val globals = mutableListOf<PlanGlobal>()
             repeat(input.readCount("globals")) {
                 val name = input.readUtf8()
@@ -145,7 +167,20 @@ object LlvmModulePlanCodec {
                 val alignment = input.readLong()
                 val functionIndex = input.readInt()
                 require(functionIndex >= -1) { "invalid global function initializer index" }
-                globals += PlanGlobal(name, type, mutable, initializer, linkage, visibility, alignment, functionIndex.takeIf { it >= 0 })
+                val constantIndex = input.readInt()
+                require(constantIndex >= -1) { "invalid global constant initializer index" }
+                globals +=
+                    PlanGlobal(
+                        name,
+                        type,
+                        mutable,
+                        initializer,
+                        linkage,
+                        visibility,
+                        alignment,
+                        functionIndex.takeIf { it >= 0 },
+                        constantIndex.takeIf { it >= 0 },
+                    )
             }
             val functions = mutableListOf<PlanFunction>()
             repeat(input.readCount("functions")) {
@@ -181,6 +216,7 @@ object LlvmModulePlanCodec {
                                 3 -> operands += PlanOperand.Type(PlanTypeId(input.readInt()))
                                 4 -> operands += PlanOperand.Function(input.readInt())
                                 5 -> operands += PlanOperand.Global(input.readInt())
+                                6 -> operands += PlanOperand.Constant(input.readInt())
                                 else -> error("unknown LLVM plan operand kind")
                             }
                         }
@@ -208,6 +244,7 @@ object LlvmModulePlanCodec {
                 types,
                 functions,
                 globals,
+                constants,
             ).also { it.validate() }
         }
     }

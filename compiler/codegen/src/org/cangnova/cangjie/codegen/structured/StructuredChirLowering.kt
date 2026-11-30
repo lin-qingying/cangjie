@@ -45,6 +45,8 @@ import org.cangnova.cangjie.codegen.types.llvmNominalTypeName
 import org.cangnova.cangjie.llvm.api.plan.LlvmModulePlan
 import org.cangnova.cangjie.llvm.api.plan.PlanBlock
 import org.cangnova.cangjie.llvm.api.plan.PlanBlockId
+import org.cangnova.cangjie.llvm.api.plan.PlanConstant
+import org.cangnova.cangjie.llvm.api.plan.PlanConstantKind
 import org.cangnova.cangjie.llvm.api.plan.PlanFunction
 import org.cangnova.cangjie.llvm.api.plan.PlanGlobal
 import org.cangnova.cangjie.llvm.api.plan.PlanGlobalLinkage
@@ -130,8 +132,20 @@ internal class StructuredChirLowering(
         val globals = (if (emitPackageDefinitions) members.globalVariables else emptyList()) + members.importedVariables
         if (globals.map { it.semanticId }.distinct().size != globals.size) unsupported(module.semanticId, "duplicate global identity")
         val globalSymbols = globals.mapIndexed { index, variable -> variable.semanticId to GlobalSymbol(index, variable) }.toMap()
+        val constants =
+            ConstantTable(
+                types,
+                all.mapIndexed { index, fn -> sanitizeIdentifier(fn.name, if (fn in imports) "imported_fn" else "fn") to index }.toMap(),
+                globals
+                    .mapIndexed { index, variable ->
+                        sanitizeIdentifier(variable.name, if (variable in members.importedVariables) "imported_global" else "global") to
+                            index
+                    }.toMap(),
+            )
         val loweredGlobals =
-            globals.map { lowerGlobal(it, it in members.importedVariables, types) } +
+            globals.map {
+                lowerGlobal(it, it in members.importedVariables, types, constants)
+            } +
                 entries.map { (name, id) ->
                     PlanGlobal(
                         name = name,
@@ -142,7 +156,7 @@ internal class StructuredChirLowering(
                         initializerFunctionIndex = symbols.getValue(id).index,
                     )
                 }
-        val lowered = all.map { FunctionLowering(it, types, symbols, globalSymbols).lower(it in imports) }
+        val lowered = all.map { FunctionLowering(it, types, symbols, globalSymbols, constants).lower(it in imports) }
         if (lowered.map { it.name }.distinct().size != lowered.size) unsupported(module.semanticId, "duplicate function symbol")
         return LlvmModulePlan(
             moduleName = context.moduleName(module),
@@ -151,6 +165,7 @@ internal class StructuredChirLowering(
             types = types.entries(),
             functions = lowered,
             globals = loweredGlobals,
+            constants = constants.entries(),
         ).also { it.validate() }
     }
 
@@ -158,6 +173,7 @@ internal class StructuredChirLowering(
         variable: ChirVariableDeclaration,
         imported: Boolean,
         types: TypeTable,
+        constants: ConstantTable,
     ): PlanGlobal {
         val id = variable.semanticId
         val attributes = variable.attributes.filterIsInstance<ChirStringAttribute>()
@@ -191,8 +207,14 @@ internal class StructuredChirLowering(
         if (!imported && literal == null && types.kind(type) in setOf(PlanTypeKind.ARRAY, PlanTypeKind.STRUCT)) {
             unsupported(id, "aggregate global requires an explicit initializer")
         }
+        val constantIndex =
+            if (!imported && literal != null && constants.requiresTable(type, literal)) {
+                constants.parse(type, literal, id)
+            } else {
+                null
+            }
         val initializer =
-            if (imported) {
+            if (imported || constantIndex != null) {
                 null
             } else if (literal == null || literal == "zeroinitializer") {
                 0L
@@ -207,6 +229,7 @@ internal class StructuredChirLowering(
             linkage,
             visibility,
             alignment,
+            initializerConstantIndex = constantIndex,
         )
     }
 
@@ -391,6 +414,144 @@ internal class StructuredChirLowering(
             }
     }
 
+    /** Restricted typed literal grammar for legacy CHIR string initializers, not an LLVM IR parser. */
+    private class ConstantTable(
+        private val types: TypeTable,
+        private val functions: Map<String, Int>,
+        private val globals: Map<String, Int>,
+    ) {
+        private val entries = mutableListOf<PlanConstant>()
+        private val indices = mutableMapOf<PlanConstant, Int>()
+
+        fun entries(): List<PlanConstant> = entries.toList()
+
+        fun requiresTable(
+            type: PlanTypeId,
+            literal: String,
+        ): Boolean =
+            when (types.kind(type)) {
+                PlanTypeKind.ARRAY, PlanTypeKind.STRUCT -> literal.trim() != "zeroinitializer"
+                PlanTypeKind.POINTER -> literal.trim().startsWith("@")
+                else -> false
+            }
+
+        fun parse(
+            type: PlanTypeId,
+            text: String,
+            id: ChirSemanticId,
+        ): Int {
+            if (text.length > 1_000_000) unsupported(id, "constant literal too large")
+            val tokens = Regex("[^\\s,{}\\[\\]]+|[,{}\\[\\]]").findAll(text).map { it.value }.toList()
+            var cursor = 0
+
+            fun take(): String = tokens.getOrNull(cursor++) ?: unsupported(id, "truncated constant literal")
+
+            fun expect(token: String) {
+                if (take() != token) unsupported(id, "expected constant token $token")
+            }
+
+            fun typeTokens(
+                ref: PlanTypeId,
+                depth: Int,
+            ) {
+                if (depth > 64) unsupported(id, "constant type nesting")
+                val record = types.record(ref)
+                when (record.kind) {
+                    PlanTypeKind.INTEGER -> {
+                        expect("i${record.bitWidth}")
+                    }
+
+                    PlanTypeKind.FLOAT -> {
+                        expect("float")
+                    }
+
+                    PlanTypeKind.DOUBLE -> {
+                        expect("double")
+                    }
+
+                    PlanTypeKind.POINTER -> {
+                        expect("ptr")
+                    }
+
+                    PlanTypeKind.ARRAY -> {
+                        expect("[")
+                        expect(record.arrayLength.toString())
+                        expect("x")
+                        typeTokens(record.elements.single(), depth + 1)
+                        expect("]")
+                    }
+
+                    PlanTypeKind.STRUCT -> {
+                        if (record.name != null) {
+                            expect("%${record.name}")
+                        } else {
+                            expect("{")
+                            record.elements.forEachIndexed { i, child ->
+                                if (i != 0) expect(",")
+                                typeTokens(child, depth + 1)
+                            }
+                            expect("}")
+                        }
+                    }
+
+                    else -> {
+                        unsupported(id, "constant type")
+                    }
+                }
+            }
+
+            fun intern(value: PlanConstant): Int =
+                indices.getOrPut(value) {
+                    if (entries.size >= 1_000_000) unsupported(id, "constant table too large")
+                    entries.add(value)
+                    entries.lastIndex
+                }
+
+            fun read(
+                ref: PlanTypeId,
+                depth: Int,
+            ): Int {
+                if (depth > 64) unsupported(id, "constant nesting")
+                val record = types.record(ref)
+                val token = take()
+                if (token == "zeroinitializer") return intern(PlanConstant(ref, PlanConstantKind.BITS))
+                if (record.kind == PlanTypeKind.ARRAY || record.kind == PlanTypeKind.STRUCT) {
+                    val array = record.kind == PlanTypeKind.ARRAY
+                    if (token != if (array) "[" else "{") unsupported(id, "aggregate literal delimiter")
+                    val count = if (array) record.arrayLength else record.elements.size
+                    if (count > tokens.size) unsupported(id, "aggregate literal element count")
+                    val children =
+                        List(count) { index ->
+                            if (index != 0) expect(",")
+                            val child = if (array) record.elements.single() else record.elements[index]
+                            typeTokens(child, depth + 1)
+                            read(child, depth + 1)
+                        }
+                    expect(if (array) "]" else "}")
+                    return intern(PlanConstant(ref, PlanConstantKind.AGGREGATE, references = children))
+                }
+                if (record.kind == PlanTypeKind.POINTER && token.startsWith("@")) {
+                    val name = token.drop(1)
+                    val function = functions[name]
+                    val global = globals[name]
+                    if (function != null && global == null) {
+                        return intern(PlanConstant(ref, PlanConstantKind.FUNCTION_ADDRESS, references = listOf(function)))
+                    }
+                    if (global != null && function == null) {
+                        return intern(PlanConstant(ref, PlanConstantKind.GLOBAL_ADDRESS, references = listOf(global)))
+                    }
+                    unsupported(id, "unknown or ambiguous constant symbol $name")
+                }
+                // The existing scalar decoder uses the resolved plan type, not the source type.
+                val bits = types.constantBits(ChirConstantValue(id, ChirResolvedTypeRef(ChirPrimitiveType.VOID), token), ref)
+                return intern(PlanConstant(ref, PlanConstantKind.BITS, bits))
+            }
+            val result = read(type, 0)
+            if (cursor != tokens.size) unsupported(id, "trailing constant literal tokens")
+            return result
+        }
+    }
+
     private data class GlobalSymbol(
         val index: Int,
         val declaration: ChirVariableDeclaration,
@@ -406,6 +567,7 @@ internal class StructuredChirLowering(
         private val types: TypeTable,
         private val symbols: Map<ChirSemanticId, FunctionSymbol>,
         private val globals: Map<ChirSemanticId, GlobalSymbol>,
+        private val constants: ConstantTable,
     ) {
         private val instructions = mutableListOf<PlanInstruction>()
         private val values = mutableMapOf<ChirSemanticId, Pair<PlanValueId, PlanTypeId>>()
@@ -920,9 +1082,11 @@ internal class StructuredChirLowering(
                     val operand =
                         when (value) {
                             is ChirConstantValue -> {
-                                PlanOperand.SignedInteger(
-                                    types.constantBits(value, type),
-                                )
+                                if (constants.requiresTable(type, value.literal)) {
+                                    PlanOperand.Constant(constants.parse(type, value.literal, value.semanticId))
+                                } else {
+                                    PlanOperand.SignedInteger(types.constantBits(value, type))
+                                }
                             }
 
                             is ChirLocalValue, is ChirParameterValue -> {
@@ -1006,8 +1170,13 @@ internal class StructuredChirLowering(
             val id =
                 when (value) {
                     is ChirConstantValue -> {
-                        val literal = types.constantBits(value, type)
                         val result = PlanValueId(nextValue++)
+                        if (constants.requiresTable(type, value.literal)) {
+                            val index = constants.parse(type, value.literal, value.semanticId)
+                            instructions += PlanInstruction(result, type, PlanOpcode.CONSTANT, listOf(PlanOperand.Constant(index)))
+                            return PlanOperand.Value(result)
+                        }
+                        val literal = types.constantBits(value, type)
                         instructions +=
                             PlanInstruction(
                                 result,
