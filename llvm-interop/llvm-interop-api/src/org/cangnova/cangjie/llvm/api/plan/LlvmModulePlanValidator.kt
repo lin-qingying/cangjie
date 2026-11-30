@@ -108,7 +108,7 @@ object LlvmModulePlanValidator {
                     seenNonPhi = true
                     val expectedOperands =
                         when (instruction.opcode) {
-                            PlanOpcode.INTEGER_CONSTANT -> 1
+                            PlanOpcode.INTEGER_CONSTANT, PlanOpcode.FLOAT_CONSTANT -> 1
 
                             PlanOpcode.ADD, PlanOpcode.SUBTRACT, PlanOpcode.MULTIPLY,
                             PlanOpcode.AND, PlanOpcode.OR, PlanOpcode.XOR,
@@ -117,11 +117,14 @@ object LlvmModulePlanValidator {
                             PlanOpcode.ICMP_SGT, PlanOpcode.ICMP_SGE, PlanOpcode.ICMP_ULT, PlanOpcode.ICMP_ULE,
                             PlanOpcode.ICMP_UGT, PlanOpcode.ICMP_UGE,
                             PlanOpcode.SDIV, PlanOpcode.UDIV, PlanOpcode.SREM, PlanOpcode.UREM,
+                            PlanOpcode.FADD, PlanOpcode.FSUB, PlanOpcode.FMUL, PlanOpcode.FDIV, PlanOpcode.FREM,
+                            PlanOpcode.FCMP_OEQ, PlanOpcode.FCMP_UNE, PlanOpcode.FCMP_OLT,
+                            PlanOpcode.FCMP_OLE, PlanOpcode.FCMP_OGT, PlanOpcode.FCMP_OGE,
                             -> 2
 
                             PlanOpcode.RETURN, PlanOpcode.BRANCH,
                             PlanOpcode.TRUNC, PlanOpcode.ZEXT, PlanOpcode.SEXT, PlanOpcode.BITCAST,
-                            PlanOpcode.NEG, PlanOpcode.BIT_NOT, PlanOpcode.LOGICAL_NOT, PlanOpcode.IDENTITY,
+                            PlanOpcode.NEG, PlanOpcode.BIT_NOT, PlanOpcode.LOGICAL_NOT, PlanOpcode.IDENTITY, PlanOpcode.FNEG,
                             -> 1
 
                             PlanOpcode.CONDITIONAL_BRANCH, PlanOpcode.SELECT -> 3
@@ -211,6 +214,13 @@ object LlvmModulePlanValidator {
                                 require(instruction.operands.single() is PlanOperand.SignedInteger) {
                                     "integer constant requires signed integer literal"
                                 }
+                            } else if (instruction.opcode == PlanOpcode.FLOAT_CONSTANT) {
+                                val kind = types.getValue(resultType).kind
+                                val bits = instruction.operands.single() as? PlanOperand.SignedInteger
+                                require(kind == PlanTypeKind.FLOAT || kind == PlanTypeKind.DOUBLE) { "float constant requires FP type" }
+                                require(bits != null && (kind != PlanTypeKind.FLOAT || bits.value in 0..0xffffffffL)) {
+                                    "invalid floating constant bit pattern"
+                                }
                             } else {
                                 require(instruction.operands.all { it is PlanOperand.Value }) {
                                     "arithmetic operands must reference values"
@@ -219,7 +229,23 @@ object LlvmModulePlanValidator {
                                 val operandType = valueTypes.getValue(operands.first().id)
                                 val source = types.getValue(operandType)
                                 val target = types.getValue(resultType)
-                                if (instruction.opcode in PlanOpcode.TRUNC..PlanOpcode.BITCAST) {
+                                if (instruction.opcode in PlanOpcode.FNEG..PlanOpcode.FCMP_OGE) {
+                                    require(source.kind == PlanTypeKind.FLOAT || source.kind == PlanTypeKind.DOUBLE) {
+                                        "floating operation requires FP operands"
+                                    }
+                                    require(operands.all { valueTypes[it.id] == operandType }) { "floating operand type mismatch" }
+                                    if (instruction.opcode.isFloatComparison) {
+                                        require(target.kind == PlanTypeKind.INTEGER && target.bitWidth == 1) {
+                                            "floating comparison requires i1 result"
+                                        }
+                                    } else {
+                                        require(resultType == operandType) { "floating result type mismatch" }
+                                    }
+                                } else if (instruction.opcode == PlanOpcode.IDENTITY &&
+                                    (source.kind == PlanTypeKind.FLOAT || source.kind == PlanTypeKind.DOUBLE)
+                                ) {
+                                    require(resultType == operandType) { "floating identity type mismatch" }
+                                } else if (instruction.opcode in PlanOpcode.TRUNC..PlanOpcode.BITCAST) {
                                     require(source.kind == PlanTypeKind.INTEGER && target.kind == PlanTypeKind.INTEGER) {
                                         "integer cast requires integer types"
                                     }
@@ -234,9 +260,10 @@ object LlvmModulePlanValidator {
                                 } else if (instruction.opcode == PlanOpcode.SELECT) {
                                     require(source.kind == PlanTypeKind.INTEGER && source.bitWidth == 1) { "select condition must be i1" }
                                     require(
-                                        target.kind == PlanTypeKind.INTEGER && operands.drop(1).all { valueTypes[it.id] == resultType },
+                                        target.kind in setOf(PlanTypeKind.INTEGER, PlanTypeKind.FLOAT, PlanTypeKind.DOUBLE) &&
+                                            operands.drop(1).all { valueTypes[it.id] == resultType },
                                     ) {
-                                        "select values must match integer result type"
+                                        "select values must match scalar result type"
                                     }
                                 } else {
                                     if (instruction.opcode == PlanOpcode.LOGICAL_NOT) {

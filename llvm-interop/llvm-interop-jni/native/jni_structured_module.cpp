@@ -124,7 +124,7 @@ struct PlanRecord {
 
 PlanRecord readPlan(PlanReader& reader) {
     if (reader.readU32() != 0x434A4C50U) throw std::runtime_error("invalid LLVM module plan magic");
-    if (reader.readU32() != 7U) throw std::runtime_error("unsupported LLVM module plan version");
+    if (reader.readU32() != 8U) throw std::runtime_error("unsupported LLVM module plan version");
 
     PlanRecord plan;
     plan.name = reader.readString();
@@ -397,7 +397,7 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                         auto* left = resolveValue(static_cast<uint32_t>(instruction.operands[1].value), values);
                         auto* right = resolveValue(static_cast<uint32_t>(instruction.operands[2].value), values);
                         auto* type = resolveType(static_cast<uint32_t>(instruction.resultType), types);
-                        if (!condition->getType()->isIntegerTy(1) || !type->isIntegerTy() || left->getType() != type || right->getType() != type) {
+                        if (!condition->getType()->isIntegerTy(1) || (!type->isIntegerTy() && !type->isFloatingPointTy()) || left->getType() != type || right->getType() != type) {
                             throw std::runtime_error("invalid select types");
                         }
                         result = builder.CreateSelect(condition, left, right, "v" + std::to_string(instruction.result));
@@ -410,12 +410,60 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                         if (instruction.operands.size() != 1 || instruction.operands[0].kind != 0) throw std::runtime_error("invalid unary operand");
                         auto* value = resolveValue(static_cast<uint32_t>(instruction.operands[0].value), values);
                         auto* type = resolveType(static_cast<uint32_t>(instruction.resultType), types);
-                        if (!type->isIntegerTy() || value->getType() != type ||
+                        if ((!type->isIntegerTy() && !(instruction.opcode == 37 && type->isFloatingPointTy())) || value->getType() != type ||
                             (instruction.opcode == 36 && !type->isIntegerTy(1))) throw std::runtime_error("invalid unary type");
                         const auto name = "v" + std::to_string(instruction.result);
                         if (instruction.opcode == 34) result = builder.CreateNeg(value, name);
                         if (instruction.opcode == 35 || instruction.opcode == 36) result = builder.CreateNot(value, name);
-                        if (instruction.opcode == 37) result = value;
+                        if (instruction.opcode == 37) {
+                            // Preserve the existing text backend's floating identity (fadd +0).
+                            result = type->isFloatingPointTy() ? builder.CreateFAdd(value, llvm::ConstantFP::get(type, 0.0), name) : value;
+                        }
+                        break;
+                    }
+                    case 38: {
+                        auto* type = resolveType(static_cast<uint32_t>(instruction.resultType), types);
+                        if ((!type->isFloatTy() && !type->isDoubleTy()) || instruction.operands.size() != 1 ||
+                            instruction.operands[0].kind != 1) throw std::runtime_error("invalid floating constant");
+                        const auto bits = instruction.operands[0].value;
+                        if (type->isFloatTy() && bits > 0xffffffffULL) throw std::runtime_error("invalid Float32 bits");
+                        const auto& semantics = type->isFloatTy() ? llvm::APFloat::IEEEsingle() : llvm::APFloat::IEEEdouble();
+                        result = llvm::ConstantFP::get(context, llvm::APFloat(semantics, llvm::APInt(type->isFloatTy() ? 32 : 64, bits)));
+                        break;
+                    }
+                    case 39: {
+                        if (instruction.operands.size() != 1 || instruction.operands[0].kind != 0) throw std::runtime_error("invalid fneg operand");
+                        auto* value = resolveValue(static_cast<uint32_t>(instruction.operands[0].value), values);
+                        auto* type = resolveType(static_cast<uint32_t>(instruction.resultType), types);
+                        if (!type->isFloatingPointTy() || value->getType() != type) throw std::runtime_error("invalid fneg type");
+                        result = builder.CreateFNeg(value, "v" + std::to_string(instruction.result));
+                        break;
+                    }
+                    case 40: case 41: case 42: case 43: case 44:
+                    case 45: case 46: case 47: case 48: case 49: case 50: {
+                        if (instruction.operands.size() != 2 || instruction.operands[0].kind != 0 ||
+                            instruction.operands[1].kind != 0) throw std::runtime_error("invalid floating operands");
+                        auto* lhs = resolveValue(static_cast<uint32_t>(instruction.operands[0].value), values);
+                        auto* rhs = resolveValue(static_cast<uint32_t>(instruction.operands[1].value), values);
+                        auto* type = resolveType(static_cast<uint32_t>(instruction.resultType), types);
+                        if (!lhs->getType()->isFloatingPointTy() || lhs->getType() != rhs->getType() ||
+                            (instruction.opcode >= 45 ? !type->isIntegerTy(1) : lhs->getType() != type)) {
+                            throw std::runtime_error("invalid floating operation types");
+                        }
+                        const auto name = "v" + std::to_string(instruction.result);
+                        switch (instruction.opcode) {
+                            case 40: result = builder.CreateFAdd(lhs, rhs, name); break;
+                            case 41: result = builder.CreateFSub(lhs, rhs, name); break;
+                            case 42: result = builder.CreateFMul(lhs, rhs, name); break;
+                            case 43: result = builder.CreateFDiv(lhs, rhs, name); break;
+                            case 44: result = builder.CreateFRem(lhs, rhs, name); break;
+                            case 45: result = builder.CreateFCmpOEQ(lhs, rhs, name); break;
+                            case 46: result = builder.CreateFCmpUNE(lhs, rhs, name); break;
+                            case 47: result = builder.CreateFCmpOLT(lhs, rhs, name); break;
+                            case 48: result = builder.CreateFCmpOLE(lhs, rhs, name); break;
+                            case 49: result = builder.CreateFCmpOGT(lhs, rhs, name); break;
+                            case 50: result = builder.CreateFCmpOGE(lhs, rhs, name); break;
+                        }
                         break;
                     }
                     default: throw std::runtime_error("unknown LLVM plan opcode");

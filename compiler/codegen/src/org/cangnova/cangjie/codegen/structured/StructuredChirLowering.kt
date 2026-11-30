@@ -77,14 +77,27 @@ internal class StructuredChirLowering(
     }
 
     private class TypeTable {
-        private val types = linkedMapOf<Int, PlanType>()
+        private val types = linkedMapOf<Pair<PlanTypeKind, Int>, PlanType>()
 
         fun resolve(
             ref: ChirTypeRef,
             id: ChirSemanticId,
         ): PlanTypeId {
+            val primitive = (ref as? ChirResolvedTypeRef)?.type
+            val floatKind =
+                when (primitive) {
+                    ChirPrimitiveType.FLOAT32 -> PlanTypeKind.FLOAT
+                    ChirPrimitiveType.FLOAT64 -> PlanTypeKind.DOUBLE
+                    else -> null
+                }
+            if (floatKind != null) {
+                return types
+                    .getOrPut(floatKind to 0) {
+                        PlanType(PlanTypeId(types.size), floatKind)
+                    }.id
+            }
             val width =
-                when ((ref as? ChirResolvedTypeRef)?.type) {
+                when (primitive) {
                     ChirPrimitiveType.UNIT, ChirPrimitiveType.VOID -> 0
                     ChirPrimitiveType.BOOL -> 1
                     ChirPrimitiveType.INT8, ChirPrimitiveType.UINT8 -> 8
@@ -94,14 +107,23 @@ internal class StructuredChirLowering(
                     else -> unsupported(id, "type $ref")
                 }
             return types
-                .getOrPut(width) {
+                .getOrPut((if (width == 0) PlanTypeKind.VOID else PlanTypeKind.INTEGER) to width) {
                     PlanType(PlanTypeId(types.size), if (width == 0) PlanTypeKind.VOID else PlanTypeKind.INTEGER, width)
                 }.id
         }
 
         fun entries(): List<PlanType> = types.values.toList()
 
-        fun width(id: PlanTypeId): Int = types.values.single { it.id == id }.bitWidth
+        fun kind(id: PlanTypeId): PlanTypeKind = types.values.single { it.id == id }.kind
+
+        fun isFloat(id: PlanTypeId): Boolean = kind(id) in setOf(PlanTypeKind.FLOAT, PlanTypeKind.DOUBLE)
+
+        fun width(id: PlanTypeId): Int =
+            when (kind(id)) {
+                PlanTypeKind.FLOAT -> 32
+                PlanTypeKind.DOUBLE -> 64
+                else -> types.values.single { it.id == id }.bitWidth
+            }
     }
 
     private class FunctionLowering(
@@ -195,40 +217,44 @@ internal class StructuredChirLowering(
                 }
                 if (expression !is ChirBinaryExpression) unsupported(expression.semanticId, "expression ${expression::class.simpleName}")
                 val unsigned = (expression.left.type as? ChirResolvedTypeRef)?.type in unsignedTypes
+                val leftType = types.resolve(expression.left.type, expression.left.semanticId)
                 val opcode =
-                    when (ChirBinaryOperator.parse(expression.operator)) {
-                        ChirBinaryOperator.ADD -> PlanOpcode.ADD
-                        ChirBinaryOperator.SUB -> PlanOpcode.SUBTRACT
-                        ChirBinaryOperator.MUL -> PlanOpcode.MULTIPLY
-                        ChirBinaryOperator.SIGNED_DIV -> if (unsigned) PlanOpcode.UDIV else PlanOpcode.SDIV
-                        ChirBinaryOperator.UNSIGNED_DIV -> PlanOpcode.UDIV
-                        ChirBinaryOperator.SIGNED_REM -> if (unsigned) PlanOpcode.UREM else PlanOpcode.SREM
-                        ChirBinaryOperator.UNSIGNED_REM -> PlanOpcode.UREM
-                        ChirBinaryOperator.BIT_AND -> PlanOpcode.AND
-                        ChirBinaryOperator.BIT_OR -> PlanOpcode.OR
-                        ChirBinaryOperator.BIT_XOR -> PlanOpcode.XOR
-                        ChirBinaryOperator.SHIFT_LEFT -> PlanOpcode.SHL
-                        ChirBinaryOperator.SIGNED_SHIFT_RIGHT -> PlanOpcode.ASHR
-                        ChirBinaryOperator.UNSIGNED_SHIFT_RIGHT -> PlanOpcode.LSHR
-                        ChirBinaryOperator.EQUAL -> PlanOpcode.ICMP_EQ
-                        ChirBinaryOperator.NOT_EQUAL -> PlanOpcode.ICMP_NE
-                        ChirBinaryOperator.SIGNED_LESS -> if (unsigned) PlanOpcode.ICMP_ULT else PlanOpcode.ICMP_SLT
-                        ChirBinaryOperator.SIGNED_LESS_OR_EQUAL -> if (unsigned) PlanOpcode.ICMP_ULE else PlanOpcode.ICMP_SLE
-                        ChirBinaryOperator.SIGNED_GREATER -> if (unsigned) PlanOpcode.ICMP_UGT else PlanOpcode.ICMP_SGT
-                        ChirBinaryOperator.SIGNED_GREATER_OR_EQUAL -> if (unsigned) PlanOpcode.ICMP_UGE else PlanOpcode.ICMP_SGE
-                        ChirBinaryOperator.UNSIGNED_LESS -> PlanOpcode.ICMP_ULT
-                        ChirBinaryOperator.UNSIGNED_LESS_OR_EQUAL -> PlanOpcode.ICMP_ULE
-                        ChirBinaryOperator.UNSIGNED_GREATER -> PlanOpcode.ICMP_UGT
-                        ChirBinaryOperator.UNSIGNED_GREATER_OR_EQUAL -> PlanOpcode.ICMP_UGE
-                        else -> unsupported(expression.semanticId, "binary operator ${expression.operator}")
+                    if (types.isFloat(leftType)) {
+                        floatBinaryOpcode(expression)
+                    } else {
+                        when (ChirBinaryOperator.parse(expression.operator)) {
+                            ChirBinaryOperator.ADD -> PlanOpcode.ADD
+                            ChirBinaryOperator.SUB -> PlanOpcode.SUBTRACT
+                            ChirBinaryOperator.MUL -> PlanOpcode.MULTIPLY
+                            ChirBinaryOperator.SIGNED_DIV -> if (unsigned) PlanOpcode.UDIV else PlanOpcode.SDIV
+                            ChirBinaryOperator.UNSIGNED_DIV -> PlanOpcode.UDIV
+                            ChirBinaryOperator.SIGNED_REM -> if (unsigned) PlanOpcode.UREM else PlanOpcode.SREM
+                            ChirBinaryOperator.UNSIGNED_REM -> PlanOpcode.UREM
+                            ChirBinaryOperator.BIT_AND -> PlanOpcode.AND
+                            ChirBinaryOperator.BIT_OR -> PlanOpcode.OR
+                            ChirBinaryOperator.BIT_XOR -> PlanOpcode.XOR
+                            ChirBinaryOperator.SHIFT_LEFT -> PlanOpcode.SHL
+                            ChirBinaryOperator.SIGNED_SHIFT_RIGHT -> PlanOpcode.ASHR
+                            ChirBinaryOperator.UNSIGNED_SHIFT_RIGHT -> PlanOpcode.LSHR
+                            ChirBinaryOperator.EQUAL -> PlanOpcode.ICMP_EQ
+                            ChirBinaryOperator.NOT_EQUAL -> PlanOpcode.ICMP_NE
+                            ChirBinaryOperator.SIGNED_LESS -> if (unsigned) PlanOpcode.ICMP_ULT else PlanOpcode.ICMP_SLT
+                            ChirBinaryOperator.SIGNED_LESS_OR_EQUAL -> if (unsigned) PlanOpcode.ICMP_ULE else PlanOpcode.ICMP_SLE
+                            ChirBinaryOperator.SIGNED_GREATER -> if (unsigned) PlanOpcode.ICMP_UGT else PlanOpcode.ICMP_SGT
+                            ChirBinaryOperator.SIGNED_GREATER_OR_EQUAL -> if (unsigned) PlanOpcode.ICMP_UGE else PlanOpcode.ICMP_SGE
+                            ChirBinaryOperator.UNSIGNED_LESS -> PlanOpcode.ICMP_ULT
+                            ChirBinaryOperator.UNSIGNED_LESS_OR_EQUAL -> PlanOpcode.ICMP_ULE
+                            ChirBinaryOperator.UNSIGNED_GREATER -> PlanOpcode.ICMP_UGT
+                            ChirBinaryOperator.UNSIGNED_GREATER_OR_EQUAL -> PlanOpcode.ICMP_UGE
+                            else -> unsupported(expression.semanticId, "binary operator ${expression.operator}")
+                        }
                     }
                 val type = types.resolve(expression.resultType, expression.semanticId)
-                val leftType = types.resolve(expression.left.type, expression.left.semanticId)
                 val rightType = types.resolve(expression.right.type, expression.right.semanticId)
                 if (types.width(leftType) == 0 || leftType != rightType ||
-                    (if (opcode.isIntegerComparison) types.width(type) != 1 else type != leftType)
+                    (if (opcode.isIntegerComparison || opcode.isFloatComparison) types.width(type) != 1 else type != leftType)
                 ) {
-                    unsupported(expression.semanticId, "integer operation type mismatch")
+                    unsupported(expression.semanticId, "binary operation type mismatch")
                 }
                 val left = operand(expression.left)
                 val right = operand(expression.right)
@@ -273,11 +299,28 @@ internal class StructuredChirLowering(
             }
         }
 
+        private fun floatBinaryOpcode(expression: ChirBinaryExpression): PlanOpcode =
+            when (ChirBinaryOperator.parse(expression.operator)) {
+                ChirBinaryOperator.ADD -> PlanOpcode.FADD
+                ChirBinaryOperator.SUB -> PlanOpcode.FSUB
+                ChirBinaryOperator.MUL -> PlanOpcode.FMUL
+                ChirBinaryOperator.SIGNED_DIV -> PlanOpcode.FDIV
+                ChirBinaryOperator.SIGNED_REM -> PlanOpcode.FREM
+                ChirBinaryOperator.EQUAL, ChirBinaryOperator.FLOAT_EQUAL -> PlanOpcode.FCMP_OEQ
+                ChirBinaryOperator.NOT_EQUAL, ChirBinaryOperator.FLOAT_NOT_EQUAL -> PlanOpcode.FCMP_UNE
+                ChirBinaryOperator.SIGNED_LESS, ChirBinaryOperator.FLOAT_LESS -> PlanOpcode.FCMP_OLT
+                ChirBinaryOperator.SIGNED_LESS_OR_EQUAL, ChirBinaryOperator.FLOAT_LESS_OR_EQUAL -> PlanOpcode.FCMP_OLE
+                ChirBinaryOperator.SIGNED_GREATER, ChirBinaryOperator.FLOAT_GREATER -> PlanOpcode.FCMP_OGT
+                ChirBinaryOperator.SIGNED_GREATER_OR_EQUAL, ChirBinaryOperator.FLOAT_GREATER_OR_EQUAL -> PlanOpcode.FCMP_OGE
+                else -> unsupported(expression.semanticId, "floating operator ${expression.operator}")
+            }
+
         private fun lowerUnary(expression: ChirUnaryExpression) {
             val (result, type) = values.getValue(expression.semanticId)
             val opcode =
                 when (ChirUnaryOperator.parse(expression.operator)) {
                     ChirUnaryOperator.INT_NEG -> PlanOpcode.NEG
+                    ChirUnaryOperator.FLOAT_NEG -> PlanOpcode.FNEG
                     ChirUnaryOperator.BIT_NOT -> PlanOpcode.BIT_NOT
                     ChirUnaryOperator.LOGICAL_NOT -> PlanOpcode.LOGICAL_NOT
                     ChirUnaryOperator.IDENTITY -> PlanOpcode.IDENTITY
@@ -285,6 +328,7 @@ internal class StructuredChirLowering(
                 }
             val source = types.resolve(expression.operand.type, expression.operand.semanticId)
             if (types.width(type) == 0 || source != type ||
+                (opcode != PlanOpcode.IDENTITY && (opcode == PlanOpcode.FNEG) != types.isFloat(type)) ||
                 (opcode == PlanOpcode.LOGICAL_NOT && types.width(type) != 1)
             ) {
                 unsupported(expression.semanticId, "unary operand or result type mismatch")
@@ -317,7 +361,9 @@ internal class StructuredChirLowering(
             blockIds: Map<ChirSemanticId, PlanBlockId>,
         ) {
             val (result, type) = values.getValue(expression.semanticId)
-            if (types.width(type) == 0 || expression.attributes.isNotEmpty()) unsupported(expression.semanticId, "PHI type or attributes")
+            if (types.kind(type) != PlanTypeKind.INTEGER || expression.attributes.isNotEmpty()) {
+                unsupported(expression.semanticId, "PHI type or attributes")
+            }
             val incoming =
                 expression.operands.flatMap { value ->
                     val pred =
@@ -398,19 +444,42 @@ internal class StructuredChirLowering(
             return literal
         }
 
+        /** Transport IEEE 754 bits, not a decimal string, across JNI. LLVM hex literals use double encoding. */
+        private fun floatingLiteral(
+            value: ChirConstantValue,
+            type: PlanTypeId,
+        ): Long {
+            val text = value.literal
+            val isFloat32 = types.kind(type) == PlanTypeKind.FLOAT
+            if (text.startsWith("0x", ignoreCase = true) && !text.contains('p', ignoreCase = true)) {
+                val bits =
+                    text.substring(2).toULongOrNull(16)?.toLong()
+                        ?: unsupported(value.semanticId, "invalid floating hex literal $text")
+                val double = Double.fromBits(bits)
+                return if (isFloat32) double.toFloat().toRawBits().toLong() and 0xffffffffL else bits
+            }
+            return if (isFloat32) {
+                val number = text.toFloatOrNull() ?: unsupported(value.semanticId, "invalid Float32 literal $text")
+                number.toRawBits().toLong() and 0xffffffffL
+            } else {
+                val number = text.toDoubleOrNull() ?: unsupported(value.semanticId, "invalid Float64 literal $text")
+                number.toRawBits()
+            }
+        }
+
         private fun operand(value: ChirValue): PlanOperand.Value {
             if (value.attributes.isNotEmpty()) unsupported(value.semanticId, "value attributes")
             val type = types.resolve(value.type, value.semanticId)
             val id =
                 when (value) {
                     is ChirConstantValue -> {
-                        val literal = integerLiteral(value, type)
+                        val literal = if (types.isFloat(type)) floatingLiteral(value, type) else integerLiteral(value, type)
                         val result = PlanValueId(nextValue++)
                         instructions +=
                             PlanInstruction(
                                 result,
                                 type,
-                                PlanOpcode.INTEGER_CONSTANT,
+                                if (types.isFloat(type)) PlanOpcode.FLOAT_CONSTANT else PlanOpcode.INTEGER_CONSTANT,
                                 listOf(PlanOperand.SignedInteger(literal)),
                             )
                         result

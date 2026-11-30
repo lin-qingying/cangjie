@@ -86,10 +86,28 @@ enum class PlanOpcode {
     BIT_NOT,
     LOGICAL_NOT,
     IDENTITY,
+
+    /** SignedInteger payload carries the raw IEEE 754 bits, not a numeric integer. */
+    FLOAT_CONSTANT,
+    FNEG,
+    FADD,
+    FSUB,
+    FMUL,
+    FDIV,
+    FREM,
+    FCMP_OEQ,
+    FCMP_UNE,
+    FCMP_OLT,
+    FCMP_OLE,
+    FCMP_OGT,
+    FCMP_OGE,
     ;
 
     val isIntegerComparison: Boolean
         get() = this in ICMP_EQ..ICMP_UGE
+
+    val isFloatComparison: Boolean
+        get() = this in FCMP_OEQ..FCMP_OGE
 
     val isTerminator: Boolean
         get() = this == RETURN || this == RETURN_VOID || this == BRANCH || this == CONDITIONAL_BRANCH

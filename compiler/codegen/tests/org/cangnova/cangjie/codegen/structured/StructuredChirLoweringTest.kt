@@ -492,6 +492,139 @@ class StructuredChirLoweringTest {
         }
     }
 
+    @Test
+    fun `floating arithmetic and comparisons materialize both LLVM floating types`() {
+        assumeTrue(System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true")
+        val library = System.getenv("CANGJIE_LLVM_JNI_LIBRARY_PATH")
+        if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
+        val cases =
+            listOf(
+                Triple("+", "fadd", false),
+                Triple("-", "fsub", false),
+                Triple("*", "fmul", false),
+                Triple("/", "fdiv", false),
+                Triple("%", "frem", false),
+                Triple("eq", "fcmp oeq", true),
+                Triple("ne", "fcmp une", true),
+                Triple("flt", "fcmp olt", true),
+                Triple("le", "fcmp ole", true),
+                Triple("fgt", "fcmp ogt", true),
+                Triple("ge", "fcmp oge", true),
+            )
+        for ((primitive, llvmType) in listOf(ChirPrimitiveType.FLOAT32 to "float", ChirPrimitiveType.FLOAT64 to "double")) {
+            for ((operator, mnemonic, comparison) in cases) {
+                val plan = lower(createPackage(operator, primitive, comparison, rightParameter = true))
+                val encoded = LlvmModulePlanCodec.encode(plan)
+                assertEquals(plan, LlvmModulePlanCodec.decode(encoded))
+                val ir = StructuredLlvmNative.buildModuleFromPlan(encoded)[0].toString(Charsets.UTF_8)
+                assertTrue(ir.contains("$mnemonic $llvmType %x, %y"), ir)
+            }
+            val neg = lower(createOtherPackage("fneg", primitive, primitive, unary = true))
+            val ir = StructuredLlvmNative.buildModuleFromPlan(LlvmModulePlanCodec.encode(neg))[0].toString(Charsets.UTF_8)
+            assertTrue(ir.contains("fneg $llvmType %x"), ir)
+        }
+    }
+
+    @Test
+    fun `floating constants retain negative zero and special values in protocol bits`() {
+        val cases =
+            mapOf(
+                ChirPrimitiveType.FLOAT32 to
+                    listOf(
+                        "-0.0" to 0x80000000L,
+                        "Infinity" to 0x7f800000L,
+                        "0x7FF8000000000000" to 0x7fc00000L,
+                    ),
+                ChirPrimitiveType.FLOAT64 to
+                    listOf(
+                        "-0.0" to Long.MIN_VALUE,
+                        "Infinity" to 0x7ff0000000000000L,
+                        "0x7FF8000000000000" to 0x7ff8000000000000L,
+                    ),
+            )
+        for ((primitive, literals) in cases) {
+            for ((literal, expected) in literals) {
+                val plan = lower(createPackage("+", primitive, rightLiteral = literal))
+                val constant =
+                    plan.functions
+                        .single()
+                        .blocks
+                        .single()
+                        .instructions
+                        .first()
+                assertEquals(PlanOpcode.FLOAT_CONSTANT, constant.opcode)
+                assertEquals(PlanOperand.SignedInteger(expected), constant.operands.single())
+                assertEquals(plan, LlvmModulePlanCodec.decode(LlvmModulePlanCodec.encode(plan)))
+            }
+        }
+    }
+
+    @Test
+    fun `native floating constants preserve IEEE special values`() {
+        assumeTrue(System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true")
+        val library = System.getenv("CANGJIE_LLVM_JNI_LIBRARY_PATH")
+        if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
+        for ((primitive, llvmType) in listOf(ChirPrimitiveType.FLOAT32 to "float", ChirPrimitiveType.FLOAT64 to "double")) {
+            for ((literal, irLiteral) in listOf(
+                "-0.0" to "-0.000000e+00",
+                "Infinity" to "0x7FF0000000000000",
+                "0x7FF8000000000000" to "0x7FF8000000000000",
+            )) {
+                val plan = lower(createPackage("+", primitive, rightLiteral = literal))
+                val ir = StructuredLlvmNative.buildModuleFromPlan(LlvmModulePlanCodec.encode(plan))[0].toString(Charsets.UTF_8)
+                assertTrue(ir.contains("fadd $llvmType %x, $irLiteral"), ir)
+            }
+            val select = lower(createOtherPackage("select", ChirPrimitiveType.BOOL, primitive))
+            val ir = StructuredLlvmNative.buildModuleFromPlan(LlvmModulePlanCodec.encode(select))[0].toString(Charsets.UTF_8)
+            assertTrue(ir.contains("select i1 %x, $llvmType"), ir)
+        }
+    }
+
+    @Test
+    fun `native floating comparisons execute NaN and signed zero correctly before and after optimization`() {
+        assumeTrue(System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true")
+        val llvmDir = System.getenv("LLVM_DIR").orEmpty()
+        assumeTrue(llvmDir.isNotBlank())
+        val library = System.getenv("CANGJIE_LLVM_JNI_LIBRARY_PATH")
+        if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
+        val directory = Files.createTempDirectory("cangjie-structured-float-")
+        try {
+            for ((primitive, llvmType) in listOf(ChirPrimitiveType.FLOAT32 to "float", ChirPrimitiveType.FLOAT64 to "double")) {
+                for ((operator, nanExpected, zeroExpected) in listOf(Triple("eq", false, true), Triple("ne", true, false))) {
+                    val plan =
+                        lower(createPackage(operator, primitive, comparison = true, rightParameter = true))
+                            .copy(targetTriple = "", dataLayout = "")
+                    val input = directory.resolve("input.bc")
+                    val harness = directory.resolve("harness.ll")
+                    val linked = directory.resolve("linked.bc")
+                    val optimized = directory.resolve("optimized.bc")
+                    Files.write(input, StructuredLlvmNative.buildModuleFromPlan(LlvmModulePlanCodec.encode(plan))[1])
+                    Files.writeString(
+                        harness,
+                        """
+                        declare i1 @increment($llvmType, $llvmType)
+                        define i32 @main() {
+                          %nan = call i1 @increment($llvmType 0x7FF8000000000000, $llvmType 1.0)
+                          %zero = call i1 @increment($llvmType -0.0, $llvmType 0.0)
+                          %a = icmp eq i1 %nan, $nanExpected
+                          %b = icmp eq i1 %zero, $zeroExpected
+                          %ok = and i1 %a, %b
+                          %status = select i1 %ok, i32 0, i32 1
+                          ret i32 %status
+                        }
+                        """.trimIndent(),
+                    )
+                    runLlvmTool(llvmDir, directory, "llvm-link", input.toString(), harness.toString(), "-o", linked.toString())
+                    runLlvmTool(llvmDir, directory, "opt", "-passes=default<O2>", linked.toString(), "-o", optimized.toString())
+                    runLlvmTool(llvmDir, directory, "lli", linked.toString())
+                    runLlvmTool(llvmDir, directory, "lli", optimized.toString())
+                }
+            }
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
+    }
+
     private fun createOtherPackage(
         operator: String,
         source: ChirPrimitiveType,
@@ -544,6 +677,7 @@ class StructuredChirLoweringTest {
         primitive: ChirPrimitiveType = ChirPrimitiveType.INT32,
         comparison: Boolean = false,
         rightParameter: Boolean = false,
+        rightLiteral: String = "1",
     ): ChirPackage {
         val type = ChirResolvedTypeRef(primitive)
         val resultType = if (comparison) ChirResolvedTypeRef(ChirPrimitiveType.BOOL) else type
@@ -563,7 +697,7 @@ class StructuredChirLoweringTest {
                     if (rightParameter) {
                         ChirParameterValue(rhsId, type, "y", fnId)
                     } else {
-                        ChirConstantValue(ChirSemanticId("const:one"), type, "1")
+                        ChirConstantValue(ChirSemanticId("const:one"), type, rightLiteral)
                     },
                 resultType = resultType,
             )
