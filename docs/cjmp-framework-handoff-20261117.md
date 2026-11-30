@@ -48,6 +48,24 @@ Linux 环境为 Debian、Temurin JDK 21.0.13+9、Gradle 9.4.0、仓颉 SDK 1.1.0
 
 实际受测 SHA、JDK/SDK/Gradle 版本、命令、init script、dry-run、完整 Gradle 流、25 份 JUnit XML、逐任务核对及 SHA-256 清单保存在 [前端模块完整复验归档](../validation/pr17-resume/frontend-module-filtered-2g-63d293/)。本结果关闭此前“前端模块整套尚无完整终态”的状态，但不关闭 R41 Core 输入单测（原 `metadata.imports.isEmpty()` 仍失败）、原 70 项/P0–P10、完整 SOURCE 交付、`cfir:analysis-tests` 全量或主分支同 key 回归。按用户要求不启动后端工作；LSP 继续由用户本地处理，PR #17 保持 Draft。
 
+## 2026-12-01 当前远端接续与 Linux 回归
+
+本轮初始从远端 `64e320ce17dacdc8f15a317a01a09bd5350d30b6` 接续，保留其完整首轮结果；验证期间远端推进至 `464e051c1`，新增前端/LSP/宏修订已纳入后续候选，随后 `587004dfa` 的 R41/R42 记录亦完整保留。原初始 SHA 包含旧交接 `c4fc448c575b7d96a5fe258639d96aa54aec8d64`。共同基线 `6b6573fd9`、已合入 main `200142275d824efcb4d24f5f835e0376b0a357ad` 和已解决的 332 个初始冲突路径不重新处理。原主 checkout 留在 main，IDE 配置和未跟踪文件保持；旧实现工作树的 CJO/provider/交接修改也未搬移或覆盖。新工作树仅承接当前远端。
+
+实际 Linux 工具链为 Ubuntu 22.04.5、Temurin 21.0.13+9、Gradle 9.4.0、官方 SDK 1.1.0 cjnative、LLVM 14、真实 flatc 25.2.10、Node.js 24.19.0。旧 flatc 包装器虚报版本，已用正式二进制替换验证输入，SHA-256 为 `7f440daf84bb9dbff08492a3e22db3fb7848e6c99789a989a482ada332e0c48c`。Wasm 和 CI 定向均使用显式 executable 路径，不改变原测试断言。
+
+首轮 SHA `64e320ce1` 的 Wasm 生产编译成功，6/6、0 跳过，包含 Core/WASI 实际执行、入口/terminator、POWER/按名内存操作和 RawArray 固定布局拒绝；原 H6 余额不关闭。成功窗口 `wasm-64e320ce1-r3` 用时 4m49s，输入无漂移。旧缓存锁失败的两个前置窗口保留为 0 项测试结果。完整日志、命令、环境和 XML 在本地 `build/pr17-evidence/wasm-64e320ce1-evidence.tar.gz`，SHA-256 `36ce881f04ce1611a68abc0bc191b0674d803de0f5c50d691eb32aaf0a1d7791`。
+
+首轮 SHA `64e320ce1` 的完整 CI 定向 `ci-targeted-64e320ce1-r3` 已结束，36m59s，444 项中 443 通过、1 失败、0 跳过，输入无漂移。序列化部分 164 项中 163 通过。原七项 `ExceptionTransferNode` 用例全部通过，两组 DFA 生命周期合计 24/24；catch/finally/资源清理、正常调用成功前异常输入和原一致性断言保持。PSI/LightTree SOURCE→CJO→正式消费、FullId、providers、限定快照、词法高亮和 CFG 均通过。唯一失败仍是 R41 `stdCoreProducerInjectsProviderBuiltinsAsPackageRoots` 在 `metadata.imports.isEmpty()`，255 行；后续全量终态另行记录，不把此定向窗口记成整仓通过。
+
+R41 已沿真实当前定义输入复核：原 Windows Core 测试资源自报 **1.0.5**、格式 **0.1.0**，不是宿主 SDK 1.1.0。官方 v1.1.0 的 60 个真实 Core 源文件以 `--no-prelude` 重编译成功，nominal/generic FullId 为 CURRENT，仍因声明 Position 保有 `imports=[std.core]`。因此定义引用与位置来源分别核验，原 emptyImports、Box/CType、五 builtin/泛型/属性及正文断言保持。新增三项正式限定 snapshot 回归覆盖 Object/Any 的选中与借用、真实 Box<T> 自有泛型/F、原 CURRENT 类型与外部 FILE/Position 的不同身份；生产当前定义产品仍按完整入口推进，不按同包名改身份或过滤 imports。
+
+新的 [官方证据及实施入口](../validation/pr17-resume/core-definition-evidence-20261201.md) 与 [限定设计门](../validation/pr17-resume/core-definition-design-gate-20261201.md) 保留全部 owner/逐 use/FILE 授权合同。官方命令、60 源、诊断、CJO 和独立解码器的本地归档 SHA-256 为 `796189e49c14d8095e807157f8f17eb361291b14e865f7242767a13a8df445ff`。
+
+已取回 main `200142275d` 的 SDK 1.1.0 原 Actions 工件：run `46109990741`，artifact `15252265476`，原 ZIP SHA-256 `deecd8dcc75eb6ab0d73bff0f36a05cbb441a12c0274ffbd8bc67ce7129a9975`。按 class+testcase 的完整 key 对照，历史 R41/R42 无覆盖的 key 不推断为通过。当前远端的 `main-tests` run `46448024547` 和旧 run `46445174474` 均已取消；只当作部分/基础设施证据，不作为全量通过。
+
+原 70 项/P0–P10、完整 SOURCE S0–S7、R41/R42 和 H6 的剩余工作及下方实施入口全部保留。接续提交将重跑同一 CI 定向清单及完整 `test --continue`，逐窗口保存实际 SHA、版本、命令、原始日志、真实 XML 和尚待处理失败；PR 保持 Draft。
+
 ## 2026-11-30 当前 PR SHA 的前端 R41 复验
 
 在 PR 最新 SHA `464e051c167121215c99d932a42f8eaf3bee18e3` 上，重跑 `CfirInitializationDependencySerializationTest.stdCoreProducerInjectsProviderBuiltinsAsPackageRoots`。结果 1 项、0 通过、1 失败、0 跳过，`BUILD FAILED in 4m 15s`；191 个任务中 12 个执行、1 个来自缓存、178 个 up-to-date。用例仍在保留的 `metadata.imports.isEmpty()` 断言失败（测试行 255），未改源文本、期望或一致性检查。故 R41 当前 Core 定义产品和逐 use `CURRENT` 授权仍未完成；该单例不能代表完整前端回归。

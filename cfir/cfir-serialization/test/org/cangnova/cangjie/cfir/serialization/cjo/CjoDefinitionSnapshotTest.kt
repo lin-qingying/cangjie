@@ -5,10 +5,13 @@ package org.cangnova.cangjie.cfir.serialization.cjo
 import org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeserializationMode
 import org.cangnova.cangjie.test.cjoFixtureModuleDataProvider
 import PackageFormat.ClassInfo
+import PackageFormat.CompositeTyInfo
 import PackageFormat.DeclKind
 import PackageFormat.ExprInfo
 import PackageFormat.ExprKind
 import PackageFormat.FuncInfo
+import PackageFormat.GenericTyInfo
+import PackageFormat.InterfaceInfo
 import PackageFormat.LitConstKind
 import PackageFormat.Package
 import PackageFormat.PatternKind
@@ -21,12 +24,16 @@ import org.cangnova.cangjie.cfir.common.CfirModuleData
 import org.cangnova.cangjie.cfir.common.CfirPlatform
 import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
 import org.cangnova.cangjie.cfir.declarations.CfirFunction
 import org.cangnova.cangjie.cfir.declarations.CfirInterface
 import org.cangnova.cangjie.cfir.declarations.CfirPatternVariable
+import org.cangnova.cangjie.cfir.declarations.CfirTypeParameter
+import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
 import org.cangnova.cangjie.cfir.declarations.CfirVariable
 import org.cangnova.cangjie.cfir.declarations.builder.buildClassCopy
 import org.cangnova.cangjie.cfir.declarations.cjoDeclarationOrigin
+import org.cangnova.cangjie.cfir.declarations.exportFacts
 import org.cangnova.cangjie.cfir.resolve.providers.CfirLibrarySessionProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
@@ -74,8 +81,222 @@ import kotlin.test.assertTrue
  * 和 core-file-binding-authority。固定 K 的 body policy 与 N LoadFuncBody 将 header/body 分开。
  * 资源 R 不是运行 SDK H：所有 d/e/F/P 身份从实际 source 和原 canonical 对象取得。
  * 本测试只证明限定选择、原正文/位置与原子发布，不证明 Core output-use 或 FILE 投影闭合。
+ * 新增 Core 输入用例依据 core-definition-evidence-20261201 与已接受设计门，保留原 R41 合同。
  */
 class CjoDefinitionSnapshotTest {
+    /** 原 Current FullId 只属于 SDK binder；同包、已加载和已有 canonical d 都不能代替定义请求。 */
+    @Test
+    fun officialCoreObjectBorrowsAnyUntilItsDefinitionIsExplicitlySelected(@TempDir root: Path) {
+        val core = sdk(root)
+        val source = assertNotNull(core.fixture.provider.loadedPackageSnapshot(Path.of(
+            assertNotNull(core.objectDeclaration.cjoDeclarationOrigin).packagePath,
+        )))
+        assertSame(core.fixture.source, source)
+        assertSame(source, core.fixture.manager.loadedPackageSnapshot(source.sourcePath))
+        assertEquals("std.core", source.header.fullPkgName)
+        assertEquals(CjoModuleVersion(0u, 1u, 0u), source.header.cjoVersion, "CJO 格式版本与 cjc 发行版本分开")
+        assertEquals("1.0.5", source.pkg.version, "必须读取资源自报的 cjc 版本，不能用宿主 SDK 版本替代")
+        assertEquals(listOf("std.core"), source.header.imports)
+        val canonical = listOf(core.objectDeclaration, core.anyDeclaration, core.constructor)
+        val originalFacts = canonical.associateWith { it.exportFacts }
+        val originalSources = canonical.associateWith { it.source }
+        val owner = assertIs<CjoSourceGraphPublicationOwner>(core.objectDeclaration.contentSource)
+        val objectRequest = core.fixture.request(listOf(core.objectDeclaration))
+        val anyRequest = core.fixture.request(listOf(core.anyDeclaration))
+        assertSame(source, objectRequest.source)
+        assertSame(owner.binderIdentity, objectRequest.binderIdentity)
+        assertSame(core.fixture.module.session, objectRequest.domain)
+        assertIs<CjoDefinitionSnapshotResult.Failure>(core.fixture.provider.completedDefinitionExportSnapshotOf(anyRequest))
+
+        val objectOnly = complete(core.fixture, objectRequest)
+        assertEquals(setOf(index(core.objectDeclaration), index(core.constructor)), objectOnly.selection.definitions.keys)
+        assertSame(core.anyDeclaration, objectOnly.snapshot.declarations.getValue(index(core.anyDeclaration)))
+        assertSame(core.anyDeclaration, objectOnly.selection.borrowedHeaders.getValue(index(core.anyDeclaration)))
+        assertFalse(index(core.anyDeclaration) in objectOnly.selection.definitions,
+            "原 t 的 Current Any 只证明库 binder 绑定，不能由已有 d 取得本请求定义资格")
+        assertOriginalCurrentAnyBinding(core, objectOnly)
+        assertEquals(setOf(core.functionPosition), objectOnly.selection.functions.keys)
+        assertSame(core.constructor, objectOnly.selection.functions.getValue(core.functionPosition))
+        assertSame(core.objectDeclaration, objectOnly.selection.owners.getValue(core.constructor))
+        assertNull(objectOnly.selection.owners.getValue(core.objectDeclaration))
+        val objectGraph = assertNotNull(objectOnly.snapshot.graph)
+        assertSame(objectOnly.snapshot.headers.getValue(core.constructor), objectGraph.functionHeaders.getValue(core.constructor))
+        assertTrue(objectGraph.functionHeaders.getValue(core.constructor).bodyAvailable)
+        assertTrue(objectGraph.expressions.isEmpty())
+        assertTrue(objectGraph.functionBodies.isEmpty())
+        assertNull(core.constructor.body)
+        for (declaration in canonical) {
+            assertNull(assertNotNull(source.pkg.allDecls(index(declaration))).generic,
+                "实际 Object/Any/ctor 没有 TP，不能为补闭包制造泛型参数")
+        }
+        assertTrue(core.objectDeclaration.typeParameters.isEmpty())
+        assertTrue(core.anyDeclaration.typeParameters.isEmpty())
+        assertTrue(core.constructor.typeParameters.isEmpty())
+        val anyInfo = assertIs<InterfaceInfo>(assertNotNull(source.pkg.allDecls(index(core.anyDeclaration))).info(InterfaceInfo()))
+        assertEquals(0, anyInfo.bodyLength)
+        assertEquals(0, anyInfo.inheritedTypesLength)
+
+        val selected = complete(core.fixture, core.request())
+        assertSdkHeaderScope(core, selected)
+        assertOriginalCurrentAnyBinding(core, selected)
+        assertSame(core.anyDeclaration, selected.selection.definitions.getValue(index(core.anyDeclaration)))
+        assertFalse(index(core.anyDeclaration) in selected.selection.borrowedHeaders)
+        assertNotSame(objectOnly.selection.identity, selected.selection.identity)
+        assertUnchangedSelection(objectOnly, passive(core.fixture, objectRequest))
+        assertSame(core.anyDeclaration, objectOnly.selection.borrowedHeaders.getValue(index(core.anyDeclaration)))
+        assertIs<CjoDefinitionSnapshotResult.Failure>(core.fixture.provider.completedDefinitionExportSnapshotOf(anyRequest),
+            "另一请求已选择 Any 仍不完成此 request，库存与本次选择必须分开")
+        for (declaration in canonical) {
+            assertSame(declaration, declaration.symbol.cfir)
+            assertSame(owner, declaration.contentSource)
+            assertSame(core.fixture.module, declaration.moduleData)
+            assertSame(originalSources.getValue(declaration), declaration.source)
+            assertEquals(CfirDeclarationOrigin.Library, declaration.origin)
+            assertEquals(originalFacts.getValue(declaration), declaration.exportFacts)
+            assertTrue(declaration.exportFacts.isImported, "限定定义选择不改原 semantic IMPORTED 身份")
+        }
+    }
+
+    /** 同一个真实 Core 来源具有 Current 类型和 self-import Position；FILE 授权不能由 FullId 推导。 */
+    @Test
+    fun officialCoreBodyFileDomainStaysSeparateFromOriginalCurrentAny(@TempDir root: Path) {
+        val core = sdk(root)
+        val headerRequest = core.request()
+        val header = complete(core.fixture, headerRequest)
+        val body = complete(core.fixture, core.request(listOf(
+            CjoDefinitionContentRequirement(core.constructor, CjoDefinitionContentSlot.FUNCTION_BODY),
+        )))
+        assertOriginalCurrentAnyBinding(core, body)
+        assertRealConstructorBody(core, body)
+        val pkg = core.fixture.source.pkg
+        val block = assertNotNull(pkg.allExprs(core.bodyReference.toInt() - 1))
+        val returned = assertNotNull(pkg.allExprs(block.operands(0).toInt() - 1))
+        val unitWire = assertNotNull(pkg.allExprs(returned.operands(0).toInt() - 1))
+        val unit = assertNotNull(body.snapshot.graph).expressions.values.single {
+            it.payload is CfirSourceExpressionPayload.Literal
+        }
+        val originalPosition = assertNotNull(unit.importedPosition)
+        for ((identity, wire) in listOf(assertNotNull(originalPosition.beginIdentity) to assertNotNull(unitWire.begin),
+            assertNotNull(originalPosition.endIdentity) to assertNotNull(unitWire.end))) {
+            val position = body.snapshot.positions.getValue(identity)
+            assertEquals(saved(wire), position)
+            assertEquals(1u, position.pkgId)
+            assertEquals("std.core", pkg.imports(position.pkgId.toInt() - 1), "Position 的 import 槽为一基")
+            val reference = CjoSavedFileReference(position.pkgId, position.file)
+            val binding = assertLoadedFileBinding(core.fixture, body, reference, core.fixture.source, position.file.toInt())
+            assertTrue(binding.belongsToOriginalContext)
+            assertEquals(pkg.allFiles(position.file.toInt()), binding.file.snapshot.pkg.allFiles(binding.file.rawIndex))
+            assertEquals("std.core/comparable.cj", pkg.allFiles(binding.file.rawIndex))
+            assertFalse(reference in header.selection.positionFiles, "原 FILE 已存在不授未选 header scope 的位置资格")
+            assertFalse(reference in header.snapshot.positionFileBindings)
+            assertEquals(position.file.toInt(), binding.file.rawIndex, "外包 Position 的 FILE 为零基，不是本包的一基 FILE")
+        }
+        val objectPosition = assertNotNull(assertNotNull(pkg.allDecls(index(core.objectDeclaration))).begin)
+        assertEquals(0u, objectPosition.pkgId)
+        val local = assertLoadedFileBinding(core.fixture, body, CjoSavedFileReference(0u, objectPosition.file),
+            core.fixture.source, objectPosition.file.toInt() - 1)
+        assertTrue(local.belongsToOriginalContext)
+        assertEquals("std.core/object.cj", pkg.allFiles(local.file.rawIndex))
+        assertUnchangedSelection(header, passive(core.fixture, headerRequest))
+    }
+
+    /** 真实 Box<T> 的 TP/F owning 闭包与借用的 Object/Any 分离；缓存中的 TP 不扩入 Core 根请求。 */
+    @Test
+    fun officialCoreGenericSeedOwnsRealTypeParameterWithoutPromotingBorrowedHeaders(@TempDir root: Path) {
+        val core = sdk(root)
+        val box = assertIs<CfirClass>(assertNotNull(core.fixture.provider.getClassLikeSymbolByClassId(
+            ClassId.topLevel(FqName("std.core.Box")),
+        )).cfir)
+        val pkg = core.fixture.source.pkg
+        val boxWire = assertNotNull(pkg.allDecls(index(box)))
+        val info = assertIs<ClassInfo>(boxWire.info(ClassInfo()))
+        val generic = assertNotNull(boxWire.generic)
+        assertEquals(1, generic.typeParametersLength)
+        val parameterIndex = generic.typeParameters(0).toInt() - 1
+        val request = core.fixture.request(listOf(box))
+        val result = complete(core.fixture, request)
+        val parameter = assertIs<CfirTypeParameter>(result.selection.definitions.getValue(parameterIndex))
+        assertSame(parameter, box.typeParameters.single())
+        assertSame(box.symbol, parameter.containingDeclarationSymbol)
+        assertSame(box, result.selection.owners.getValue(parameter))
+        assertSame(parameter, result.snapshot.declarations.getValue(parameterIndex))
+        assertSame(box.contentSource, parameter.contentSource)
+        assertSame(request.binderIdentity, result.snapshot.binderIdentity)
+        assertSame(request.domain, result.snapshot.domain)
+        assertSame(core.fixture.source, result.snapshot.source)
+        assertEquals(DeclKind.GenericParamDecl, assertNotNull(pkg.allDecls(parameterIndex)).kind)
+        val parameterWire = assertNotNull(pkg.allDecls(parameterIndex))
+        val parameterType = assertNotNull(pkg.allTypes(parameterWire.type.toInt() - 1))
+        val parameterTarget = assertNotNull(assertIs<GenericTyInfo>(parameterType.info(GenericTyInfo())).declPtr)
+        assertEquals(PackageIndex.CURRENT.value, parameterTarget.pkgId)
+        assertEquals(generic.typeParameters(0), parameterTarget.index)
+        val targetBinding = result.selection.declarationBindings.single {
+            it.site == CjoSourceBindingSite.Type(parameterWire.type, CjoSourceBindingSlot.CLASSIFIER)
+        }
+        assertEquals(parameterTarget.pkgId, targetBinding.target.pkgId)
+        assertEquals(parameterTarget.index, targetBinding.target.index)
+
+        val members = (0 until info.bodyLength).map { result.selection.definitions.getValue(info.body(it).toInt() - 1) }
+        val constructor = members.filterIsInstance<CfirFunction>().single()
+        val constructorWire = assertNotNull(pkg.allDecls(index(constructor)))
+        val functionBody = assertNotNull(assertIs<FuncInfo>(constructorWire.info(FuncInfo())).funcBody)
+        val expectedDefinitions = buildSet {
+            add(index(box))
+            add(parameterIndex)
+            members.forEach { add(index(it)) }
+            for (ordinal in 0 until functionBody.paramListsLength) {
+                val group = assertNotNull(functionBody.paramLists(ordinal))
+                for (index in 0 until group.paramsLength) {
+                    val parameterIndex = group.params(index).toInt() - 1
+                    add(parameterIndex)
+                    val valueParameter = assertIs<CfirValueParameter>(result.selection.definitions.getValue(parameterIndex))
+                    assertSame(constructor.symbol, valueParameter.containingDeclarationSymbol)
+                    assertSame(constructor, result.selection.owners.getValue(valueParameter))
+                }
+                for (index in 0 until group.desugarsLength) if (group.desugars(index) != 0u) add(group.desugars(index).toInt() - 1)
+            }
+        }
+        assertEquals(expectedDefinitions, result.selection.definitions.keys)
+        members.forEach { assertSame(box, result.selection.owners.getValue(it)) }
+        val functionPosition = assertIs<CjoSourceTable>(constructorWire.info(CjoSourceTable())).tablePosition(4)
+        assertEquals(setOf(functionPosition), result.selection.functions.keys)
+        assertSame(constructor, result.selection.functions.getValue(functionPosition))
+        val graph = assertNotNull(result.snapshot.graph)
+        assertSame(result.snapshot.headers.getValue(constructor), graph.functionHeaders.getValue(constructor))
+        for (ordinal in 0 until functionBody.paramListsLength) {
+            val group = assertNotNull(functionBody.paramLists(ordinal))
+            assertEquals((0 until group.paramsLength).map { result.selection.definitions.getValue(group.params(it).toInt() - 1) },
+                graph.functionHeaders.getValue(constructor).parameterLists[ordinal])
+        }
+        assertEquals(0u, functionBody.body, "Box 的真实 body=0 与 Object 的非零未选 body 不同")
+        assertFalse(graph.functionHeaders.getValue(constructor).bodyAvailable)
+        assertTrue(graph.functionBodies.isEmpty())
+        assertTrue(graph.initializers.isEmpty())
+        assertTrue(graph.expressions.isEmpty())
+        for (borrowed in listOf(core.objectDeclaration, core.anyDeclaration, core.constructor)) {
+            assertSame(borrowed, result.selection.borrowedHeaders.getValue(index(borrowed)))
+            assertFalse(index(borrowed) in result.selection.definitions)
+        }
+        assertOriginalCurrentAnyBinding(core, result)
+        val expectedFiles = result.selection.definitions.keys.flatMap { index ->
+            val wire = assertNotNull(pkg.allDecls(index))
+            listOfNotNull(wire.begin, wire.end, wire.identifierPos).map { CjoSavedFileReference(it.pkgId, it.file) }
+        }.toSet()
+        assertEquals(expectedFiles, result.selection.positionFiles.keys)
+        expectedFiles.forEach { reference ->
+            assertEquals(0u, reference.packageIndex)
+            assertTrue(assertLoadedFileBinding(core.fixture, result, reference, core.fixture.source,
+                reference.fileIndex.toInt() - 1).belongsToOriginalContext)
+        }
+        val selectedCore = complete(core.fixture, core.request())
+        assertSdkHeaderScope(core, selectedCore)
+        assertSame(parameter, selectedCore.snapshot.declarations.getValue(parameterIndex))
+        assertFalse(parameterIndex in selectedCore.selection.definitions, "已完成 TP d 不属于另一个 owning closure")
+        assertFalse(parameterIndex in selectedCore.selection.borrowedHeaders, "完成库存也不能冒充该请求的借用边")
+        assertFalse(index(box) in selectedCore.selection.definitions)
+        assertUnchangedSelection(result, passive(core.fixture, request))
+    }
+
     @Test
     fun sdkObjectAnyHeadersSelectOnlyTheirOwningClosure(@TempDir root: Path) {
         val core = sdk(root)
@@ -492,6 +713,31 @@ class CjoDefinitionSnapshotTest {
         assertTrue(header.selection.positionFiles.isEmpty())
         assertTrue(header.snapshot.positionFileBindings.isEmpty())
         assertUnchangedSelection(header, passive(fixture, headerRequest))
+    }
+
+    /** 逐个原 inherited/type classifier 槽核验，避免把任意一个 Current Any 引用当成 Object 父边证据。 */
+    private fun assertOriginalCurrentAnyBinding(core: SdkFixture, result: CjoDefinitionSnapshotResult.Completed) {
+        val wire = assertNotNull(core.fixture.source.pkg.allDecls(index(core.objectDeclaration)))
+        val info = assertIs<ClassInfo>(wire.info(ClassInfo()))
+        assertEquals(1, info.inheritedTypesLength)
+        val reference = info.inheritedTypes(0)
+        val type = assertNotNull(core.fixture.source.pkg.allTypes(reference.toInt() - 1))
+        assertEquals(TypeKind.Interface, type.kind)
+        val target = assertNotNull(assertIs<CompositeTyInfo>(type.info(CompositeTyInfo())).declPtr)
+        assertEquals(PackageIndex.CURRENT.value, target.pkgId)
+        assertEquals((index(core.anyDeclaration) + 1).toUInt(), target.index)
+        val typeBinding = result.selection.typeBindings.single {
+            it.site == CjoSourceBindingSite.Declaration((index(core.objectDeclaration) + 1).toUInt(), CjoSourceBindingSlot.INHERITED_TYPE)
+        }
+        assertEquals(reference, typeBinding.originalReference)
+        assertSame(result.snapshot.types.getValue(reference.toInt() - 1), typeBinding.type)
+        val declarationBinding = result.selection.declarationBindings.single {
+            it.site == CjoSourceBindingSite.Type(reference, CjoSourceBindingSlot.CLASSIFIER)
+        }
+        assertEquals(target.pkgId, declarationBinding.target.pkgId)
+        assertEquals(target.index, declarationBinding.target.index)
+        assertEquals(target.decl, declarationBinding.target.decl)
+        assertSame(core.anyDeclaration, result.snapshot.declarations.getValue(target.index.toInt() - 1))
     }
 
     private fun assertSdkHeaderScope(core: SdkFixture, result: CjoDefinitionSnapshotResult.Completed) {
