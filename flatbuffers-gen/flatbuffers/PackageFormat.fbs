@@ -732,6 +732,7 @@ enum CHIRExprKind: uint8 {
   MODEL_SUPER_CONSTRUCTOR_CALL,
   MODEL_OBJECT_ALLOCATE,
   MODEL_OBJECT_CONSTRUCT,
+  MODEL_PHI,
 }
 
 enum IntrinsicKind: uint16 {
@@ -1588,6 +1589,12 @@ table ModelObjectConstruct {
   constructor: string;
 }
 
+// Incoming predecessors are properties of PHI operand uses, not of shared SSA values.
+table ModelPhi {
+  base: Expression;
+  predecessors: [uint32]; // block value IDs, one per operand
+}
+
 union ExpressionElem {
   UnaryExpression,
   BinaryExpression,
@@ -1650,6 +1657,7 @@ union ExpressionElem {
   ModelSuperConstructorCall,
   ModelObjectAllocate,
   ModelObjectConstruct,
+  ModelPhi,
 }
 
 // Backend-neutral constant pool. IDs are one-based and children precede parents.
@@ -1686,6 +1694,17 @@ table ModelConstantValue {
   userIds: [string];
 }
 
+// Executable references are separate from declaration records. Two uses of
+// one semantic identity can carry different predecessor or alignment metadata.
+table ModelReferenceValue {
+  base: Value;
+  name: string;
+  ownerFunction: string;
+  attributes: [ModelAttribute];
+  annotations: [string];
+  userIds: [string];
+}
+
 union ValueElem {
   BoolLiteral,
   RuneLiteral,
@@ -1703,6 +1722,7 @@ union ValueElem {
   Block,
   BlockGroup,
   ModelConstantValue,
+  ModelReferenceValue,
 }
 
 enum PackageAccessLevel: uint8 {

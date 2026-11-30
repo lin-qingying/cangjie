@@ -3,6 +3,11 @@
 import PackageFormat.*
 import com.google.flatbuffers.FlatBufferBuilder
 import org.cangnova.cangjie.chir.core.controlflow.*
+import org.cangnova.cangjie.chir.core.attribute.ChirAttribute
+import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
+import org.cangnova.cangjie.chir.core.value.ChirFunctionValue
+import org.cangnova.cangjie.chir.core.value.ChirBlockValue
+import org.cangnova.cangjie.chir.core.value.ChirBlockGroupValue
 import org.cangnova.cangjie.chir.core.declaration.ChirFunctionDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirVariableDeclaration
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirFunctionDeclaration
@@ -46,6 +51,28 @@ object ChirPackageCodec {
      * FlatBuffers 中表示无值结果的 Unit 类型引用。
      */
     private val unitType = ChirResolvedTypeRef(ChirPrimitiveType.UNIT)
+
+    private fun phiPredecessor(value: ChirValue): ChirSemanticId {
+        val predecessor = value.attributes.filterIsInstance<ChirStringAttribute>()
+            .singleOrNull { it.key == "pred" }?.value?.takeIf { it.isNotBlank() }
+            ?: throw ChirSerializationException("PHI operand requires exactly one predecessor")
+        return ChirSemanticId(predecessor)
+    }
+
+    private fun ChirValue.withoutPhiPredecessor(): ChirValue =
+        withAttributes(attributes.filterNot { it is ChirStringAttribute && it.key == "pred" }.toSet())
+
+    private fun ChirValue.withAttributes(attributes: Set<ChirAttribute>): ChirValue = when (this) {
+        is ChirLocalValue -> copy(attributes = attributes)
+        is ChirConstantValue -> copy(attributes = attributes)
+        is ChirParameterValue -> copy(attributes = attributes)
+        is ChirGlobalValue -> copy(attributes = attributes)
+        is ChirImportedFunctionValue -> copy(attributes = attributes)
+        is ChirImportedVariableValue -> copy(attributes = attributes)
+        is ChirFunctionValue -> copy(attributes = attributes)
+        is ChirBlockValue -> copy(attributes = attributes)
+        is ChirBlockGroupValue -> copy(attributes = attributes)
+    }
 
     /**
      * 将 [chirPackage] 序列化为当前 CHIR FlatBuffers schema 的二进制 payload。
@@ -260,12 +287,7 @@ object ChirPackageCodec {
                 val base = Value.createValue(builder, 0, ctx.typeIdOf(unitType), builder.createString(idAndName), ValueKind.BLOCK, v.id, 0u, 0)
                 ValueElem.Block to Block.createBlock(builder, base, ctx.valueIdOf(v.ownerFunctionSemanticId!!), Block.createExprsVector(builder, exprIds.toUIntArray()), 0, false, 0)
             }
-            EncValueKind.Local -> {
-                val lv = v.value as ChirLocalValue
-                val idAndName = "${lv.semanticId.value}|${lv.name}"
-                val base = Value.createValue(builder, 0, ctx.typeIdOf(lv.type), builder.createString(idAndName), ValueKind.LOCALVAR, v.id, 0u, 0)
-                ValueElem.LocalVar to LocalVar.createLocalVar(builder, base, 0u, false)
-            }
+            EncValueKind.Reference -> ValueElem.ModelReferenceValue to ChirModelReferenceCodec.encode(builder, v.id, v.value!!, ctx::typeIdOf)
             EncValueKind.Constant -> {
                 val cv = v.value as ChirConstantValue
                 val base = Value.createValue(builder, 0, ctx.typeIdOf(cv.type), builder.createString(cv.semanticId.value), ValueKind.LITERAL, v.id, 0u, 0)
@@ -273,57 +295,7 @@ object ChirPackageCodec {
                     builder, base, ctx.constants.idOf(ChirTypedConstant(cv.type, cv.constant)), cv,
                 )
             }
-            EncValueKind.Global -> {
-                val gv = v.value as ChirGlobalValue
-                val idAndName = "${gv.semanticId.value}|${gv.name}"
-                val base = Value.createValue(builder, 0, ctx.typeIdOf(gv.type), builder.createString(idAndName), ValueKind.GLOBALVAR, v.id, 0u, 0)
-                ValueElem.GlobalVar to GlobalVar.createGlobalVar(
-                    builder,
-                    base,
-                    builder.createString(gv.name),
-                    builder.createString(gv.semanticId.value),
-                    builder.createString(""),
-                    0u,
-                    0u,
-                    0u,
-                )
-            }
-            EncValueKind.ImportedFunction -> {
-                val fv = v.value as ChirImportedFunctionValue
-                val idAndName = "${fv.semanticId.value}|${fv.name}"
-                val base = Value.createValue(builder, 0, ctx.typeIdOf(fv.type), builder.createString(idAndName), ValueKind.IMPORTED_FUNC, v.id, 0u, 0)
-                val imported = ImportedValue.createImportedValue(builder, base)
-                ValueElem.ImportedFunc to ImportedFunc.createImportedFunc(
-                    builder,
-                    imported,
-                    builder.createString(fv.semanticId.value),
-                    builder.createString(fv.name),
-                    builder.createString(""),
-                    0u,
-                    0u,
-                    FuncKind.DEFAULT,
-                    false,
-                    false,
-                    0u,
-                    0,
-                    0,
-                    0u,
-                    0,
-                )
-            }
-            EncValueKind.ImportedVariable -> {
-                val iv = v.value as ChirImportedVariableValue
-                val idAndName = "${iv.semanticId.value}|${iv.name}"
-                val base = Value.createValue(builder, 0, ctx.typeIdOf(iv.type), builder.createString(idAndName), ValueKind.IMPORTED_VAR, v.id, 0u, 0)
-                val imported = ImportedValue.createImportedValue(builder, base)
-                ValueElem.ImportedVar to ImportedVar.createImportedVar(
-                    builder,
-                    imported,
-                    builder.createString(""),
-                    builder.createString(iv.semanticId.value),
-                    builder.createString(iv.name),
-                )
-            }
+
         }
     }
 
@@ -337,19 +309,19 @@ object ChirPackageCodec {
             is ChirUnaryExpression -> {
                 val operator = ChirUnaryOperator.parse(operation.operator)
                     ?: throw ChirSerializationException("unsupported unary operator: ${operation.operator}")
-                val ops = uintArrayOf(ctx.valueIdOf(operation.operand.semanticId.value))
+                val ops = uintArrayOf(ctx.operandIdOf(operation.operand))
                 val base = encodeBaseExpression(builder, e, ctx, encodeUnaryExprKind(operator), ops, ctx.typeIdOf(operation.resultType))
                 ExpressionElem.UnaryExpression to UnaryExpression.createUnaryExpression(builder, base, OverflowStrategy.NA)
             }
             is ChirBinaryExpression -> {
                 val operator = ChirBinaryOperator.parse(operation.operator)
                     ?: throw ChirSerializationException("unsupported binary operator: ${operation.operator}")
-                val ops = uintArrayOf(ctx.valueIdOf(operation.left.semanticId.value), ctx.valueIdOf(operation.right.semanticId.value))
+                val ops = uintArrayOf(ctx.operandIdOf(operation.left), ctx.operandIdOf(operation.right))
                 val base = encodeBaseExpression(builder, e, ctx, encodeBinaryExprKind(operator), ops, ctx.typeIdOf(operation.resultType))
                 ExpressionElem.BinaryExpression to BinaryExpression.createBinaryExpression(builder, base, OverflowStrategy.NA)
             }
             is ChirGlobalInitializeExpression -> {
-                val ops = uintArrayOf(ctx.valueIdOf(operation.value.semanticId.value))
+                val ops = uintArrayOf(ctx.operandIdOf(operation.value))
                 val base = encodeBaseExpression(builder, e, ctx, CHIRExprKind.MODEL_GLOBAL_INITIALIZE, ops, 0u)
                 ExpressionElem.ModelGlobalInitialize to ModelGlobalInitialize.createModelGlobalInitialize(
                     builder, base, builder.createString(operation.target.value),
@@ -362,28 +334,28 @@ object ChirPackageCodec {
                 )
             }
             is ChirObjectConstructExpression -> {
-                val ops = operation.arguments.map { ctx.valueIdOf(it.semanticId.value) }.toUIntArray()
+                val ops = operation.arguments.map { ctx.operandIdOf(it) }.toUIntArray()
                 val base = encodeBaseExpression(builder, e, ctx, CHIRExprKind.MODEL_OBJECT_CONSTRUCT, ops, ctx.typeIdOf(operation.resultType))
                 ExpressionElem.ModelObjectConstruct to ModelObjectConstruct.createModelObjectConstruct(
                     builder, base, builder.createString(operation.allocation.value), builder.createString(operation.constructor.value),
                 )
             }
             is ChirSuperConstructorCallExpression -> {
-                val ops = operation.arguments.map { ctx.valueIdOf(it.semanticId.value) }.toUIntArray()
+                val ops = operation.arguments.map { ctx.operandIdOf(it) }.toUIntArray()
                 val base = encodeBaseExpression(builder, e, ctx, CHIRExprKind.MODEL_SUPER_CONSTRUCTOR_CALL, ops, 0u)
                 ExpressionElem.ModelSuperConstructorCall to ModelSuperConstructorCall.createModelSuperConstructorCall(
                     builder, base, builder.createString(operation.constructor.value),
                 )
             }
             is ChirThisConstructorCallExpression -> {
-                val ops = operation.arguments.map { ctx.valueIdOf(it.semanticId.value) }.toUIntArray()
+                val ops = operation.arguments.map { ctx.operandIdOf(it) }.toUIntArray()
                 val base = encodeBaseExpression(builder, e, ctx, CHIRExprKind.MODEL_THIS_CONSTRUCTOR_CALL, ops, 0u)
                 ExpressionElem.ModelThisConstructorCall to ModelThisConstructorCall.createModelThisConstructorCall(
                     builder, base, builder.createString(operation.constructor.value),
                 )
             }
             is ChirInstanceInitializeExpression -> {
-                val ops = uintArrayOf(ctx.valueIdOf(operation.value.semanticId.value))
+                val ops = uintArrayOf(ctx.operandIdOf(operation.value))
                 val base = encodeBaseExpression(builder, e, ctx, CHIRExprKind.MODEL_INSTANCE_INITIALIZE, ops, 0u)
                 ExpressionElem.ModelInstanceInitialize to ModelInstanceInitialize.createModelInstanceInitialize(
                     builder, base, builder.createString(operation.target.value),
@@ -393,7 +365,7 @@ object ChirPackageCodec {
                 val memoryOperation = ChirMemoryOperation.parse(operation.operation)
                     ?: throw ChirSerializationException("unsupported memory operation: ${operation.operation}")
                 val ops = listOfNotNull(operation.address, operation.value)
-                    .map { ctx.valueIdOf(it.semanticId.value) }
+                    .map { ctx.operandIdOf(it) }
                     .toUIntArray()
                 val resultType = operation.resultType?.let(ctx::typeIdOf) ?: 0u
                 val base = encodeBaseExpression(builder, e, ctx, encodeMemoryExprKind(memoryOperation), ops, resultType)
@@ -411,7 +383,7 @@ object ChirPackageCodec {
             }
             is ChirCallExpression -> {
                 val ops = (listOf(operation.callee) + operation.arguments)
-                    .map { ctx.valueIdOf(it.semanticId.value) }
+                    .map { ctx.operandIdOf(it) }
                     .toUIntArray()
                 val base = encodeBaseExpression(builder, e, ctx, CHIRExprKind.APPLY, ops, ctx.typeIdOf(operation.resultType))
                 ExpressionElem.Apply to Apply.createApply(builder, base, false, 0, 0u)
@@ -419,10 +391,24 @@ object ChirPackageCodec {
             is ChirOtherExpression -> {
                 val otherOperation = ChirOtherOperation.parse(operation.operation)
                     ?: throw ChirSerializationException("unsupported other operation: ${operation.operation}")
-                val ops = operation.operands.map { ctx.valueIdOf(it.semanticId.value) }.toUIntArray()
+                val ops = operation.operands.map {
+                    ctx.operandIdOf(if (otherOperation == ChirOtherOperation.PHI) it.withoutPhiPredecessor() else it)
+                }.toUIntArray()
                 val resultType = operation.resultType?.let(ctx::typeIdOf) ?: 0u
                 val base = encodeBaseExpression(builder, e, ctx, encodeOtherExprKind(otherOperation), ops, resultType)
                 when (otherOperation) {
+                    ChirOtherOperation.PHI -> {
+                        if (resultType == 0u || operation.operands.isEmpty()) {
+                            throw ChirSerializationException("PHI requires a result type and incoming values")
+                        }
+                        val predecessors = operation.operands.map { ctx.valueIdOf(phiPredecessor(it).value) }
+                        if (predecessors.distinct().size != predecessors.size) {
+                            throw ChirSerializationException("duplicate PHI predecessor")
+                        }
+                        ExpressionElem.ModelPhi to ModelPhi.createModelPhi(
+                            builder, base, ModelPhi.createPredecessorsVector(builder, predecessors.toUIntArray()),
+                        )
+                    }
                     ChirOtherOperation.BITCAST,
                     ChirOtherOperation.PTRTOINT,
                     ChirOtherOperation.INTTOPTR,
@@ -451,7 +437,7 @@ object ChirPackageCodec {
                     e = e,
                     ctx = ctx,
                     kind = CHIRExprKind.BRANCH,
-                    operands = uintArrayOf(ctx.valueIdOf(operation.condition.semanticId.value)),
+                    operands = uintArrayOf(ctx.operandIdOf(operation.condition)),
                     resultType = 0u,
                 )
                 val successors = Terminator.createSuccessorsVector(
@@ -465,7 +451,7 @@ object ChirPackageCodec {
                 ExpressionElem.Branch to Branch.createBranch(builder, term, 0u)
             }
             is ChirReturnTerminator -> {
-                val ops = operation.returnValue?.let { uintArrayOf(ctx.valueIdOf(it.semanticId.value)) }
+                val ops = operation.returnValue?.let { uintArrayOf(ctx.operandIdOf(it)) }
                 val baseExpr = encodeBaseExpression(builder, e, ctx, CHIRExprKind.EXIT, ops ?: uintArrayOf(), 0u)
                 val term = Terminator.createTerminator(builder, baseExpr, 0)
                 ExpressionElem.Exit to Exit.createExit(builder, term)
@@ -476,7 +462,7 @@ object ChirPackageCodec {
                     e = e,
                     ctx = ctx,
                     kind = CHIRExprKind.RAISE_EXCEPTION,
-                    operands = uintArrayOf(ctx.valueIdOf(operation.exceptionValue.semanticId.value)),
+                    operands = uintArrayOf(ctx.operandIdOf(operation.exceptionValue)),
                     resultType = 0u,
                 )
                 val successors = operation.unwindTargetBlockId?.let {
@@ -593,7 +579,7 @@ object ChirPackageCodec {
      */
     private fun encodeOtherExprKind(operation: ChirOtherOperation): UByte = when (operation) {
         ChirOtherOperation.SELECT -> CHIRExprKind.IF
-        ChirOtherOperation.PHI -> CHIRExprKind.DEBUGEXPR
+        ChirOtherOperation.PHI -> CHIRExprKind.MODEL_PHI
         ChirOtherOperation.BITCAST,
         ChirOtherOperation.PTRTOINT,
         ChirOtherOperation.INTTOPTR,
@@ -635,12 +621,7 @@ object ChirPackageCodec {
                     )
                     parameterOwners[b.valueId] = t.ownedFunc
                     out.parameters[b.valueId] = DecodedParam(ChirSemanticId(parts[0]), parts.getOrElse(1) { parts[0] }, typeOf(b.type), (b.attributes and 1uL) == 1uL)
-                    out.values[b.valueId] = ChirParameterValue(
-                        semanticId = ChirSemanticId(parts[0]),
-                        type = typeOf(b.type),
-                        name = parts.getOrElse(1) { parts[0] },
-                        ownerFunctionId = ChirSemanticId("fn-owner:${t.ownedFunc}"),
-                    )
+
                 }
                 ValueElem.Func -> root.values(Func(), i)?.let { t ->
                     val f = t as Func
@@ -668,60 +649,18 @@ object ChirPackageCodec {
                     out.blocks[base.valueId] = DecodedBlock(sid, parts.getOrElse(1) { "block" }, b.parentGroup, List(b.exprsLength) { b.exprs(it) })
                     out.blockSemanticByValueId[base.valueId] = sid
                 }
-                ValueElem.LocalVar -> root.values(LocalVar(), i)?.let { t ->
-                    val b = (t as LocalVar).base
-                        ?: throw ChirSerializationException("damaged payload: local value #$i has no base")
-                    val parts = valueIdentifierParts(
-                        b.identifier ?: throw ChirSerializationException("damaged payload: local value ${b.valueId} has no identifier"),
-                    )
-                    out.values[b.valueId] = ChirLocalValue(ChirSemanticId(parts[0]), typeOf(b.type), parts.getOrElse(1) { parts[0] })
-                }
-                ValueElem.GlobalVar -> root.values(GlobalVar(), i)?.let { t ->
-                    val gv = t as GlobalVar
-                    val b = gv.base
-                        ?: throw ChirSerializationException("damaged payload: global value #$i has no base")
-                    val parts = valueIdentifierParts(
-                        b.identifier ?: throw ChirSerializationException("damaged payload: global value ${b.valueId} has no identifier"),
-                    )
-                    out.values[b.valueId] = ChirGlobalValue(
-                        semanticId = ChirSemanticId(parts[0]),
-                        type = typeOf(b.type),
-                        name = parts.getOrElse(1) { parts[0] },
-                    )
-                }
-                ValueElem.ImportedFunc -> root.values(ImportedFunc(), i)?.let { t ->
-                    val importedFunction = t as ImportedFunc
-                    val b = importedFunction.base?.base
-                        ?: throw ChirSerializationException("damaged payload: imported function value #$i has no base")
-                    val parts = valueIdentifierParts(
-                        b.identifier ?: throw ChirSerializationException("damaged payload: imported function value ${b.valueId} has no identifier"),
-                    )
-                    out.values[b.valueId] = ChirImportedFunctionValue(
-                        semanticId = ChirSemanticId(parts[0]),
-                        type = typeOf(b.type),
-                        name = parts.getOrElse(1) { parts[0] },
-                    )
-                }
-                ValueElem.ImportedVar -> root.values(ImportedVar(), i)?.let { t ->
-                    val importedVariable = t as ImportedVar
-                    val b = importedVariable.base?.base
-                        ?: throw ChirSerializationException("damaged payload: imported variable value #$i has no base")
-                    val parts = valueIdentifierParts(
-                        b.identifier ?: throw ChirSerializationException("damaged payload: imported variable value ${b.valueId} has no identifier"),
-                    )
-                    out.values[b.valueId] = ChirImportedVariableValue(
-                        semanticId = ChirSemanticId(parts[0]),
-                        type = typeOf(b.type),
-                        name = parts.getOrElse(1) { parts[0] },
-                    )
+                ValueElem.ModelReferenceValue -> {
+                    val record = root.values(ModelReferenceValue(), i) as? ModelReferenceValue
+                        ?: throw ChirSerializationException("missing reference value")
+                    val value = ChirModelReferenceCodec.decode(record, typeById)
+                    val id = record.base!!.valueId
+                    if (id == 0u || out.values.put(id, value) != null) throw ChirSerializationException("invalid or duplicate reference value id")
                 }
                 else -> throw ChirSerializationException("unsupported value tag ${root.valuesType(i)}")
             }
         }
-        for ((valueId, ownerId) in parameterOwners) {
-            val parameter = out.values[valueId] as ChirParameterValue
-            out.values[valueId] = parameter.copy(ownerFunctionId = out.functionSemanticByValueId[ownerId]
-                ?: throw ChirSerializationException("unknown parameter owner"))
+        for (ownerId in parameterOwners.values) {
+            if (ownerId !in out.functionSemanticByValueId) throw ChirSerializationException("unknown parameter owner")
         }
         return out
     }
@@ -748,6 +687,27 @@ object ChirPackageCodec {
         fun operationOf(id: UInt) = exprMetadata[id]?.operation
         for (i in 0 until root.exprsLength) {
             when (root.exprsType(i)) {
+                ExpressionElem.ModelPhi -> {
+                    val record = root.exprs(ModelPhi(), i) as? ModelPhi
+                        ?: throw ChirSerializationException("missing PHI record")
+                    val base = record.base ?: throw ChirSerializationException("missing PHI base")
+                    if (base.kind != CHIRExprKind.MODEL_PHI || base.resultTy == 0u ||
+                        base.operandsLength == 0 || record.predecessorsLength != base.operandsLength
+                    ) throw ChirSerializationException("invalid PHI record")
+                    val predecessors = List(record.predecessorsLength) { index ->
+                        values.blockSemanticByValueId[record.predecessors(index)]
+                            ?: throw ChirSerializationException("PHI references unknown predecessor block")
+                    }
+                    if (predecessors.distinct().size != predecessors.size) {
+                        throw ChirSerializationException("duplicate PHI predecessor")
+                    }
+                    val incoming = operands(base).zip(predecessors).map { (value, predecessor) ->
+                        value.withAttributes(value.attributes + ChirStringAttribute("pred", predecessor.value))
+                    }
+                    out[base.expressionId] = ChirOtherExpression(
+                        exprSid(base.expressionId), ChirOtherOperation.PHI.canonicalName, incoming, typeOf(base.resultTy),
+                    )
+                }
                 ExpressionElem.ModelGlobalInitialize -> {
                     val record = root.exprs(ModelGlobalInitialize(), i) as? ModelGlobalInitialize
                         ?: throw ChirSerializationException("missing global initializer record")
@@ -972,6 +932,9 @@ object ChirPackageCodec {
                     val ops = operands(base)
                     val operation = operationOf(base.expressionId) ?: t.srcCodeIdentifier
                         ?: throw ChirSerializationException("debug expression ${base.expressionId} is missing operation metadata")
+                    if (ChirOtherOperation.parse(operation) == ChirOtherOperation.PHI) {
+                        throw ChirSerializationException("PHI requires a structured predecessor record")
+                    }
                     val resultType = if (base.resultTy == 0u) null else typeOf(base.resultTy)
                     out[base.expressionId] = ChirOtherExpression(exprSid(base.expressionId), operation, ops, resultType)
                 }
@@ -1039,11 +1002,8 @@ object ChirPackageCodec {
         Function,
         Parameter,
         Block,
-        Local,
+        Reference,
         Constant,
-        Global,
-        ImportedFunction,
-        ImportedVariable,
     }
     /**
      * 序列化阶段登记的值节点及其所属上下文。
@@ -1131,6 +1091,9 @@ object ChirPackageCodec {
          * 值语义标识到本地编号的索引。
          */
         private val valueBySemantic = linkedMapOf<String, UInt>()
+        private val operandIds = linkedMapOf<ChirValue, UInt>()
+        private val constantsBySemantic = linkedMapOf<ChirSemanticId, ChirConstantValue>()
+
 
         /**
          * 表达式语义标识到本地编号的索引。
@@ -1171,6 +1134,9 @@ object ChirPackageCodec {
          */
         fun valueIdOf(semantic: String): UInt = valueBySemantic[semantic] ?: throw ChirSerializationException("missing value id: $semantic")
 
+        fun operandIdOf(value: ChirValue): UInt =
+            operandIds[value] ?: throw ChirSerializationException("missing operand id: ${value.semanticId}")
+
         /**
          * 按表达式语义标识读取本地编号。
          */
@@ -1181,7 +1147,7 @@ object ChirPackageCodec {
          */
         private fun registerValue(semantic: String, kind: EncValueKind, moduleSid: String?, moduleName: String?, ownerFn: String?, fn: ChirFunctionDeclaration?, p: org.cangnova.cangjie.chir.core.declaration.ChirVariableDeclaration?, b: ChirBlock?, value: ChirValue?) {
             if (valueBySemantic.containsKey(semantic)) return
-            val id = (valueBySemantic.size + 1).toUInt()
+            val id = (values.size + 1).toUInt()
             valueBySemantic[semantic] = id
             values += EncValue(id, kind, moduleSid, moduleName, ownerFn, fn, p, b, value)
         }
@@ -1215,19 +1181,24 @@ object ChirPackageCodec {
                 is ChirThrowTerminator -> listOf(node.exceptionValue)
                 else -> emptyList()
             }
-            valuesToAdd.forEach {
-                when (it) {
-                    is ChirLocalValue -> registerValue(it.semanticId.value, EncValueKind.Local, null, null, null, null, null, null, it)
-                    is ChirConstantValue -> {
-                        constants.register(ChirTypedConstant(it.type, it.constant))
-                        val previous = valueBySemantic[it.semanticId.value]?.let { id -> values[id.toInt() - 1].value }
-                        if (previous != null && previous != it) throw ChirSerializationException("conflicting constant identity: ${it.semanticId}")
-                        registerValue(it.semanticId.value, EncValueKind.Constant, null, null, null, null, null, null, it)
-                    }
-                    is ChirGlobalValue -> registerValue(it.semanticId.value, EncValueKind.Global, null, null, null, null, null, null, it)
-                    is ChirImportedFunctionValue -> registerValue(it.semanticId.value, EncValueKind.ImportedFunction, null, null, null, null, null, null, it)
-                    is ChirImportedVariableValue -> registerValue(it.semanticId.value, EncValueKind.ImportedVariable, null, null, null, null, null, null, it)
-                    else -> Unit
+            val isPhi = node is ChirOtherExpression && ChirOtherOperation.parse(node.operation) == ChirOtherOperation.PHI
+            valuesToAdd.forEach { incoming ->
+                // Store a PHI's edge separately so reusing the same value in
+                // another block (or another PHI) cannot change its identity.
+                val it = if (isPhi) {
+                    phiPredecessor(incoming)
+                    incoming.withoutPhiPredecessor()
+                } else incoming
+                if (it is ChirConstantValue) {
+                    constants.register(ChirTypedConstant(it.type, it.constant))
+                    val previous = constantsBySemantic.putIfAbsent(it.semanticId, it)
+                    if (previous != null && previous != it) throw ChirSerializationException("conflicting constant identity: ${it.semanticId}")
+                }
+                operandIds.getOrPut(it) {
+                    val id = (values.size + 1).toUInt()
+                    val kind = if (it is ChirConstantValue) EncValueKind.Constant else EncValueKind.Reference
+                    values += EncValue(id, kind, value = it)
+                    id
                 }
                 typeIdOf(it.type)
             }

@@ -398,7 +398,7 @@ internal object ChirModelDeclarationCodec {
     private inline fun <reified T : ChirDeclaration> requireKind(values: List<ChirDeclaration>): List<T> =
         values.map { it as? T ?: fail("incorrect declaration reference kind") }
 
-    private fun encodeAttributes(
+    internal fun encodeAttributes(
         b: FlatBufferBuilder,
         values: Set<ChirAttribute>,
     ): IntArray =
@@ -427,7 +427,7 @@ internal object ChirModelDeclarationCodec {
                 }
             }.toIntArray()
 
-    private fun decodeAttributes(
+    internal fun decodeAttributes(
         n: Int,
         get: (Int) -> ModelAttribute?,
     ): Set<ChirAttribute> {
