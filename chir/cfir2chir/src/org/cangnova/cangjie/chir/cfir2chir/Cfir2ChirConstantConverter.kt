@@ -162,7 +162,7 @@ internal class Cfir2ChirConstantConverter(
                 val text = value as? String ?: fail("invalid text literal", source)
                 when (resolved) {
                     ChirPrimitiveType.RUNE -> rune(singleCodePoint(text, source), source)
-                    ChirPrimitiveType.UINT8 -> integerConstant(BigInteger.valueOf(singleCodePoint(text, source).toLong()), resolved, source)
+                    ChirPrimitiveType.UINT8 -> integerConstant(BigInteger.valueOf(singleCodePoint(text, source).toLong()), ChirPrimitiveType.UINT8, source)
                     else -> ChirConstant.Text(text)
                 }
             }

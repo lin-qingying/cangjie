@@ -1,6 +1,7 @@
 package org.cangnova.cangjie.chir.cfir2chir
 
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirCodeFragment
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
@@ -17,6 +18,7 @@ import org.cangnova.cangjie.cfir.declarations.CfirFunction
 import org.cangnova.cangjie.cfir.declarations.CfirInterface
 import org.cangnova.cangjie.cfir.declarations.CfirInvalidDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirMacroDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirPatternVariable
 import org.cangnova.cangjie.cfir.declarations.CfirPrimitiveTypeDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirProperty
 import org.cangnova.cangjie.cfir.declarations.CfirPropertyAccessor
@@ -27,6 +29,12 @@ import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
 import org.cangnova.cangjie.cfir.declarations.CfirVariable
 import org.cangnova.cangjie.cfir.expressions.CfirConstantValueExpression
 import org.cangnova.cangjie.cfir.expressions.CfirLiteralExpression
+import org.cangnova.cangjie.cfir.expressions.CfirFunctionCall
+import org.cangnova.cangjie.cfir.patterns.bindingVariables
+import org.cangnova.cangjie.cfir.patterns.wholeValueBindingOrNull
+import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
+import org.cangnova.cangjie.cfir.types.ConeAnyType
+import org.cangnova.cangjie.cfir.types.ConeClassLikeType
 import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
@@ -91,13 +99,63 @@ internal class Cfir2ChirFileConverter(
      * 将已经登记 header 的 CFIR 文件转换为完整 CHIR module。
      */
     fun convertFile(file: CfirFile): ChirModule {
-        val declarations = file.declarations.mapNotNull { convertDeclaration(it, topLevel = true) }
+        val declarations =
+            file.declarations
+                .filterNot(::isPackageGlobalDeclaration)
+                .mapNotNull { convertDeclaration(it, topLevel = true) }
         return ChirModule(
             semanticId = Cfir2ChirIds.moduleId(file),
             name = Cfir2ChirIds.moduleName(file),
             declarations = declarations,
         )
     }
+
+    /**
+     * Convert package-scope storage declarations. They live in ChirPackageMembers,
+     * not in a file module, so every source global has one canonical owner.
+     */
+    fun convertPackageGlobalVariables(file: CfirFile): List<DefaultChirVariableDeclaration> =
+        file.declarations.flatMap { declaration ->
+            when (declaration) {
+                is CfirFieldVariable -> {
+                    if (declaration.isPackageGlobal()) {
+                        listOf(convertVariableDefinition(declaration, topLevel = true))
+                    } else {
+                        emptyList()
+                    }
+                }
+
+                is CfirPatternVariable -> {
+                    if (!declaration.isPackageGlobal()) {
+                        emptyList()
+                    } else {
+                        val bindings = declaration.pattern.bindingVariables()
+                        if (declaration.initializer != null && declaration.pattern.wholeValueBindingOrNull() == null) {
+                            throw Cfir2ChirConversionException(
+                                "package destructuring initializer requires explicit tuple binding lowering",
+                                declaration,
+                            )
+                        }
+                        bindings.map { convertVariableDefinition(it, topLevel = true) }
+                    }
+                }
+
+                else -> {
+                    emptyList()
+                }
+            }
+        }
+
+    private fun isPackageGlobalDeclaration(declaration: CfirDeclaration): Boolean =
+        when (declaration) {
+            is CfirFieldVariable -> declaration.isPackageGlobal()
+            is CfirPatternVariable -> declaration.isPackageGlobal()
+            else -> false
+        }
+
+    private fun CfirFieldVariable.isPackageGlobal(): Boolean = !isLocal && symbol.callableId.classId == null
+
+    private fun CfirPatternVariable.isPackageGlobal(): Boolean = !isLocal && symbol.callableId.classId == null
 
     /**
      * 递归登记声明 header，保证函数体转换前所有可调用/变量符号已经可查。
@@ -118,6 +176,10 @@ internal class Cfir2ChirFileConverter(
                 declaration.setter?.let(::registerDeclarationHeaders)
             }
 
+            is CfirPatternVariable -> {
+                declaration.pattern.bindingVariables().forEach(::registerVariableHeader)
+            }
+
             is CfirVariable -> {
                 registerVariableHeader(declaration)
             }
@@ -127,7 +189,20 @@ internal class Cfir2ChirFileConverter(
             }
 
             is CfirClassLikeDeclaration -> {
-                declaration.declarations.forEach(::registerDeclarationHeaders)
+                val ownerId = Cfir2ChirIds.declarationId(declaration.symbol)
+                if (declaration is CfirClass || declaration is CfirStruct) {
+                    storage.registerConstructibleType(declaration)
+                }
+                var constructorIndex = 0
+                declaration.declarations.forEach { member ->
+                    if (member is CfirConstructor && (declaration is CfirClass || declaration is CfirStruct)) {
+                        registerFunctionHeader(
+                            member, Cfir2ChirIds.generatedId("constructor", ownerId, constructorIndex++), ownerId,
+                        )
+                    } else {
+                        registerDeclarationHeaders(member)
+                    }
+                }
             }
 
             is CfirExtend -> {
@@ -143,9 +218,13 @@ internal class Cfir2ChirFileConverter(
     /**
      * 登记普通 CFIR 函数的 CHIR 函数 header。
      */
-    internal fun registerFunctionHeader(function: CfirFunction) {
+    internal fun registerFunctionHeader(
+        function: CfirFunction,
+        constructorId: ChirSemanticId? = null,
+        constructedTypeId: ChirSemanticId? = null,
+    ) {
         if (storage.hasFunctionHeader(function.symbol)) return
-        val functionId = Cfir2ChirIds.callableId(function)
+        val functionId = constructorId ?: Cfir2ChirIds.callableId(function)
         val parameters =
             function.valueParameters.map { parameter ->
                 convertValueParameter(functionId, parameter)
@@ -154,9 +233,12 @@ internal class Cfir2ChirFileConverter(
             ChirFunctionHeader(
                 semanticId = functionId,
                 name = function.nameForChir(),
-                returnType = typeMapper.mapTypeRef(function.returnTypeRef),
+                returnType = if (function is CfirConstructor) ChirResolvedTypeRef(ChirPrimitiveType.UNIT)
+                    else typeMapper.mapTypeRef(function.returnTypeRef),
                 parameters = parameters,
-                receiverType = function.dispatchReceiverType?.let(typeMapper::mapConeTypeRef),
+                receiverType = function.dispatchReceiverType?.let(typeMapper::mapConeTypeRef)
+                    ?: if (function is CfirConstructor) typeMapper.mapTypeRef(function.returnTypeRef) else null,
+                constructedTypeId = constructedTypeId,
             )
         storage.registerFunctionHeader(function.symbol, header)
     }
@@ -200,7 +282,13 @@ internal class Cfir2ChirFileConverter(
 
                 else -> return
             }
-        storage.registerVariable(variable.symbol, ChirVariableHeader(declaration))
+        storage.registerVariable(
+            variable.symbol,
+            ChirVariableHeader(
+                declaration = declaration,
+                isPackageGlobal = variable is CfirVariable && !variable.isLocal && variable.symbol.callableId.classId == null,
+            ),
+        )
     }
 
     /**
@@ -212,7 +300,7 @@ internal class Cfir2ChirFileConverter(
     ): ChirVariableDeclaration {
         val declaration =
             DefaultChirVariableDeclaration(
-                semanticId = Cfir2ChirIds.parameterId(parameter),
+                semanticId = ChirSemanticId("${ownerFunctionId.value}:parameter:${parameter.name.asString()}"),
                 name = parameter.name.asString(),
                 type = typeMapper.mapTypeRef(parameter.returnTypeRef),
                 mutable = parameter.isVar,
@@ -230,7 +318,7 @@ internal class Cfir2ChirFileConverter(
     /**
      * 将单个 CFIR 声明转换为 CHIR 声明。
      *
-     * 无 body 的隐式构造器返回 null（由 JVM 后端的默认构造器生成路径接管）。
+     * Constructors are lowered with their owning type.
      */
     private fun convertDeclaration(
         declaration: CfirDeclaration,
@@ -261,6 +349,13 @@ internal class Cfir2ChirFileConverter(
 
             is CfirProperty -> {
                 declaration.toChirPropertyDeclaration()
+            }
+
+            is CfirPatternVariable -> {
+                throw Cfir2ChirConversionException(
+                    "pattern variables must be lowered through their binding declarations",
+                    declaration,
+                )
             }
 
             is CfirVariable -> {
@@ -295,18 +390,19 @@ internal class Cfir2ChirFileConverter(
                 )
             }
 
-            is org.cangnova.cangjie.cfir.declarations.CfirClass -> {
+            is CfirClass -> {
                 DefaultChirClassDeclaration(
                     semanticId = Cfir2ChirIds.declarationId(declaration.symbol),
                     name = declaration.name.asString(),
                     typeParameters = declaration.typeParameters.map { it.name.asString() },
                     superTypes = declaration.superTypeRefs.map(typeMapper::mapTypeRef),
-                    memberDeclarations = declaration.declarations.mapNotNull(::convertMemberDeclaration),
+                    memberDeclarations = convertConstructibleMembers(declaration),
+                    directSuperclassId = directSuperclass(declaration)?.let { Cfir2ChirIds.declarationId(it.symbol) },
                 )
             }
 
             is CfirStruct -> {
-                val members = declaration.declarations.mapNotNull(::convertMemberDeclaration)
+                val members = convertConstructibleMembers(declaration)
                 DefaultChirStructDeclaration(
                     semanticId = Cfir2ChirIds.declarationId(declaration.symbol),
                     name = declaration.name.asString(),
@@ -381,14 +477,79 @@ internal class Cfir2ChirFileConverter(
         if (declaration is CfirEnumConstructor) null else convertDeclaration(declaration, topLevel = false)
 
     /**
-     * 将 CFIR 函数及其 body 转换为 CHIR 函数声明。
-     *
-     * 无 body 的构造器是类的隐式默认构造器：JVM 后端在无显式构造器时
-     * 自动生成 `public <init>()`（generateDefaultConstructor），CHIR 侧
-     * 跳过以避免产出无语义的 absent_body 函数体。
+     * Instance storage is declared without a static constant. Its initializer is
+     * executable code at the start of each non-delegating constructor.
      */
-    private fun convertFunction(function: CfirFunction): DefaultChirFunctionDeclaration? {
-        if (function is CfirConstructor && function.body == null) return null
+    private fun convertConstructibleMembers(owner: CfirClassLikeDeclaration): List<ChirDeclaration> {
+        val ownerId = Cfir2ChirIds.declarationId(owner.symbol)
+        val fields = owner.declarations.filterIsInstance<CfirFieldVariable>()
+            .filter { !it.status.isStatic && !it.isLocal }
+        val initializers = fields.mapNotNull { field ->
+            field.initializer?.let {
+                Cfir2ChirInstanceInitializer(Cfir2ChirIds.declarationId(field.symbol), it, field.returnTypeRef)
+            }
+        }
+        val constructors = owner.declarations.filterIsInstance<CfirConstructor>()
+        if (initializers.isNotEmpty() && constructors.isEmpty()) {
+            throw Cfir2ChirConversionException("instance initialization requires a resolved constructor declaration", owner)
+        }
+        val parent = (owner as? CfirClass)?.let(::directSuperclass)
+        val parentId = parent?.let { Cfir2ChirIds.declarationId(it.symbol) }
+        return owner.declarations.mapNotNull { member ->
+            when {
+                member is CfirErrorPrimaryConstructor -> throw Cfir2ChirConversionException(
+                    "error CFIR primary constructor cannot be lowered: ${member.diagnostic.reason}", member,
+                )
+                member is CfirConstructor -> {
+                    val header = storage.getFunctionHeader(member.symbol)
+                    val explicit = member.body?.statements?.firstOrNull() as? CfirFunctionCall
+                    val implicitSuper = if (parent != null && explicit?.origin?.isConstructorDelegation != true) {
+                        parent.declarations.filterIsInstance<CfirConstructor>()
+                            .filter { it.valueParameters.isEmpty() }
+                            .singleOrNull()?.let { storage.getFunctionHeader(it.symbol) }
+                            ?: throw Cfir2ChirConversionException("implicit super requires a unique resolved zero-argument constructor", member)
+                    } else null
+                    val declaration = Cfir2ChirFunctionBodyConverter(
+                        components = components,
+                        packageName = packageName,
+                        function = member,
+                        header = header,
+                        constructedTypeId = ownerId,
+                        instanceInitializers = initializers,
+                        directSuperclassId = parentId,
+                        implicitSuper = implicitSuper,
+                    ).convert()
+                    storage.registerFunction(member.symbol, declaration)
+                    declaration
+                }
+                member is CfirFieldVariable && member in fields -> member.toChirVariableDeclaration()
+                else -> convertMemberDeclaration(member)
+            }
+        }
+    }
+
+    /** Resolve the canonical superclass identity using already registered CFIR declarations. */
+    private fun directSuperclass(owner: CfirClass): CfirClass? {
+        val parents = owner.superTypeRefs.mapNotNull { ref ->
+            val type = (ref as? CfirResolvedTypeRef)?.coneType
+                ?: throw Cfir2ChirConversionException("unresolved superclass type", owner)
+            when {
+                type == ConeAnyType -> null
+                type is ConeClassLikeType && type.isInterface -> null
+                type is ConeClassLikeType -> storage.constructibleType(type.classId) as? CfirClass
+                    ?: throw Cfir2ChirConversionException("superclass must be available as a CHIR class declaration: ${type.classId}", owner)
+                else -> throw Cfir2ChirConversionException("unsupported concrete superclass type", owner)
+            }
+        }
+        if (parents.size > 1) throw Cfir2ChirConversionException("multiple concrete superclasses", owner)
+        return parents.singleOrNull()
+    }
+
+    /** Lower ordinary functions. Constructors require an explicit owning type. */
+    private fun convertFunction(function: CfirFunction): DefaultChirFunctionDeclaration {
+        if (function is CfirConstructor) {
+            throw Cfir2ChirConversionException("constructor has no constructible CHIR owner", function)
+        }
         val header = storage.getFunctionHeader(function.symbol)
         val declaration =
             Cfir2ChirFunctionBodyConverter(
@@ -451,7 +612,7 @@ internal class Cfir2ChirFileConverter(
             }
 
             is CfirConstructor -> {
-                if (isPrimary) "<init>" else symbol.name.asString()
+                symbol.name.asString()
             }
 
             is CfirPropertyAccessor -> {
@@ -479,30 +640,25 @@ internal class Cfir2ChirFileConverter(
     ): DefaultChirVariableDeclaration {
         val declaration = variable.toChirVariableDeclaration()
         val expression = variable.initializer ?: return declaration
-        if (variable !is CfirFieldVariable || variable.isLocal) {
-            throw Cfir2ChirConversionException("non-field declaration initializer requires binding lowering", variable)
-        }
-        if (!topLevel && !variable.status.isStatic) {
-            throw Cfir2ChirConversionException("instance field initializer requires constructor lowering", variable)
-        }
-        if (!topLevel) {
-            // Static member storage and ownership must be represented before emitting its initializer.
-            throw Cfir2ChirConversionException("static member initializer requires explicit member storage lowering", variable)
+        val packageGlobal = topLevel && !variable.isLocal && variable.symbol.callableId.classId == null
+        if (!packageGlobal) {
+            throw Cfir2ChirConversionException(
+                "member or local initializer requires its own storage and constructor lowering",
+                expression,
+            )
         }
         val converter = Cfir2ChirConstantConverter(typeMapper)
         val initializer =
             when (expression) {
                 is CfirLiteralExpression -> converter.literal(expression)
-
                 is CfirConstantValueExpression -> converter.evaluated(expression.constantValue, expression)
-
-                else -> throw Cfir2ChirConversionException(
-                    "dynamic global initializer requires executable initialization lowering",
-                    expression,
-                )
+                else -> return declaration
             } ?: throw Cfir2ChirConversionException("initializer requires a materializable value", expression)
         if (initializer.type != declaration.type) {
-            throw Cfir2ChirConversionException("initializer type differs from resolved declaration type", expression)
+            throw Cfir2ChirConversionException(
+                "initializer type differs from resolved declaration type",
+                expression,
+            )
         }
         return declaration.copy(initializer = initializer)
     }

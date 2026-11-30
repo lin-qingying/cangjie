@@ -5,6 +5,7 @@ import org.cangnova.cangjie.cfir.common.CfirModuleCapabilities
 import org.cangnova.cangjie.cfir.common.CfirModuleData
 import org.cangnova.cangjie.cfir.common.CfirPlatform
 import org.cangnova.cangjie.cfir.declarations.CfirClass
+import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclarationAttributes
 import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
@@ -26,6 +27,7 @@ import org.cangnova.cangjie.cfir.declarations.builder.CfirStructBuilder
 import org.cangnova.cangjie.cfir.declarations.builder.CfirTypeAliasBuilder
 import org.cangnova.cangjie.cfir.declarations.builder.buildAnonymousFunction
 import org.cangnova.cangjie.cfir.declarations.builder.buildClass
+import org.cangnova.cangjie.cfir.declarations.builder.buildConstructor
 import org.cangnova.cangjie.cfir.declarations.builder.buildCodeFragment
 import org.cangnova.cangjie.cfir.declarations.builder.buildExtend
 import org.cangnova.cangjie.cfir.declarations.builder.buildFieldVariable
@@ -36,6 +38,7 @@ import org.cangnova.cangjie.cfir.declarations.builder.buildPackageDirective
 import org.cangnova.cangjie.cfir.declarations.builder.buildPatternBindingVariable
 import org.cangnova.cangjie.cfir.declarations.builder.buildStruct
 import org.cangnova.cangjie.cfir.declarations.builder.buildTypeAlias
+import org.cangnova.cangjie.cfir.declarations.builder.buildValueParameter
 import org.cangnova.cangjie.cfir.declarations.impl.CfirDeclarationStatusImpl
 import org.cangnova.cangjie.cfir.expressions.CfirBinaryOpKind
 import org.cangnova.cangjie.cfir.expressions.CfirCatch
@@ -78,6 +81,7 @@ import org.cangnova.cangjie.cfir.expressions.builder.buildTypeConversion
 import org.cangnova.cangjie.cfir.expressions.builder.buildTypeOperator
 import org.cangnova.cangjie.cfir.patterns.builder.buildCatchPattern
 import org.cangnova.cangjie.cfir.references.builder.buildResolvedNamedReference
+import org.cangnova.cangjie.cfir.references.builder.buildNamedReference
 import org.cangnova.cangjie.cfir.references.builder.buildSuperReference
 import org.cangnova.cangjie.cfir.references.builder.buildThisReference
 import org.cangnova.cangjie.cfir.scopes.CfirScope
@@ -86,6 +90,7 @@ import org.cangnova.cangjie.cfir.scopes.CfirTypeScope
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.symbols.CfirAnonymousFunctionSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirConstructorSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirCodeFragmentSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirEnumConstructorSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirExtendSymbol
@@ -97,6 +102,7 @@ import org.cangnova.cangjie.cfir.symbols.CfirPatternBindingSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPrimitiveTypeSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirStructSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirTypeAliasSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirValueParameterSymbol
 import org.cangnova.cangjie.cfir.symbols.ConeClassLikeLookupTagImpl
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.ConeAnyType
@@ -113,6 +119,7 @@ import org.cangnova.cangjie.cfir.types.ConeVArrayType
 import org.cangnova.cangjie.cfir.types.PrimitiveTypeKind
 import org.cangnova.cangjie.cfir.types.builder.buildResolvedTypeRef
 import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
+import org.cangnova.cangjie.chir.core.checker.DefaultChirValidator
 import org.cangnova.cangjie.chir.core.controlflow.ChirCatchDispatchEntry
 import org.cangnova.cangjie.chir.core.controlflow.ChirThrowTerminator
 import org.cangnova.cangjie.chir.core.declaration.ChirClassDeclaration
@@ -124,6 +131,12 @@ import org.cangnova.cangjie.chir.core.declaration.ChirTypeDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirTypeDefinitionKind
 import org.cangnova.cangjie.chir.core.declaration.ChirVariableDeclaration
 import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
+import org.cangnova.cangjie.chir.core.expression.ChirGlobalInitializeExpression
+import org.cangnova.cangjie.chir.core.expression.ChirInstanceInitializeExpression
+import org.cangnova.cangjie.chir.core.expression.ChirObjectAllocateExpression
+import org.cangnova.cangjie.chir.core.expression.ChirObjectConstructExpression
+import org.cangnova.cangjie.chir.core.expression.ChirSuperConstructorCallExpression
+import org.cangnova.cangjie.chir.core.expression.ChirThisConstructorCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
 import org.cangnova.cangjie.chir.core.model.ChirModule
@@ -1855,7 +1868,7 @@ class Cfir2ChirCoverageTest {
     }
 
     @Test
-    fun `preserves static global initializers and declaration ownership through CHIR serialization`() {
+    fun `preserves package globals and static initializers through CHIR serialization`() {
         val n = field("n", ConePrimitiveType.INT32, mutable = true)
         n.replaceInitializer(intLiteral(42))
         val evaluated = field("evaluated", ConePrimitiveType.FLOAT64, mutable = false)
@@ -1867,22 +1880,104 @@ class Cfir2ChirCoverageTest {
         )
         val uninitialized = field("uninitialized", ConePrimitiveType.INT32, mutable = true)
         val pkg = DefaultCfir2ChirConverter().convert(listOf(fileWith(n, evaluated, uninitialized)))
-        val globals =
-            pkg.modules
-                .single()
-                .declarations
-                .filterIsInstance<ChirVariableDeclaration>()
+        val globals = pkg.members.globalVariables
         assertEquals(listOf("n", "evaluated", "uninitialized"), globals.map { it.name })
         assertEquals(ChirConstant.Integer(BigInteger.valueOf(42)), globals[0].initializer?.constant)
         assertEquals(ChirConstant.Float64(Long.MIN_VALUE), globals[1].initializer?.constant)
         assertEquals(null, globals[2].initializer)
+        assertTrue(pkg.members.globalFunctions.isEmpty())
         assertEquals(pkg, ChirPackageCodec.deserialize(ChirPackageCodec.serialize(pkg)))
     }
 
+    private fun intAdd(left: CfirExpression, right: CfirExpression) = buildFunctionCall {
+        coneTypeOrNull = ConePrimitiveType.INT32
+        origin = CfirFunctionCallOrigin.Operator
+        calleeReference = buildNamedReference { name = Name.identifier("*operator_plus") }
+        explicitReceiver = left
+        argumentList = buildArgumentList { arguments += right }
+    }
+
     @Test
-    fun `rejects dynamic global and instance initializers instead of silently discarding them`() {
-        val dynamic = field("dynamic", ConePrimitiveType.BOOLEAN, mutable = true)
-        dynamic.replaceInitializer(
+    fun `lowers dynamic globals in deterministic cross file dependency order`() {
+        val dependency = field("dependency", ConePrimitiveType.INT32, mutable = false)
+        dependency.replaceInitializer(
+            intAdd(
+                intLiteral(40),
+                intLiteral(1),
+            ),
+        )
+        val consumer = field("consumer", ConePrimitiveType.INT32, mutable = false)
+        consumer.replaceInitializer(
+            intAdd(
+                buildNamedAccessExpression {
+                        coneTypeOrNull = ConePrimitiveType.INT32
+                        calleeReference =
+                            buildResolvedNamedReference {
+                                name = dependency.name
+                                resolvedSymbol = dependency.symbol
+                            }
+                    },
+                intLiteral(1),
+            ),
+        )
+        val pkg =
+            DefaultCfir2ChirConverter().convert(
+                listOf(fileNamed("a.cj", consumer), fileNamed("z.cj", dependency)),
+            )
+        val init = pkg.members.globalFunctions.single()
+        val stores =
+            init.blocks
+                .single()
+                .expressions
+                .filterIsInstance<ChirGlobalInitializeExpression>()
+        assertEquals(listOf(dependency, consumer).map { Cfir2ChirIds.declarationId(it.symbol) }, stores.map { it.target })
+        assertEquals(listOf("consumer", "dependency"), pkg.members.globalVariables.map { it.name })
+        val loads = init.blocks.flatMap { it.expressions }.filterIsInstance<ChirMemoryExpression>()
+            .filter { it.operation == "load" }
+        assertTrue(loads.any {
+            val address = it.address as? org.cangnova.cangjie.chir.core.value.ChirGlobalValue
+            address?.semanticId == Cfir2ChirIds.declarationId(dependency.symbol)
+        })
+        assertEquals(pkg, ChirPackageCodec.deserialize(ChirPackageCodec.serialize(pkg)))
+        assertTrue(DefaultChirValidator().validatePackage(pkg).issues.isEmpty())
+    }
+
+    @Test
+    fun `rejects cyclic dependencies and mismatched dynamic global initializer types`() {
+        val first = field("first", ConePrimitiveType.INT32, mutable = false)
+        val second = field("second", ConePrimitiveType.INT32, mutable = false)
+        first.replaceInitializer(
+            intAdd(
+                buildNamedAccessExpression {
+                        coneTypeOrNull = ConePrimitiveType.INT32
+                        calleeReference =
+                            buildResolvedNamedReference {
+                                name = second.name
+                                resolvedSymbol = second.symbol
+                            }
+                    },
+                intLiteral(1),
+            ),
+        )
+        second.replaceInitializer(
+            intAdd(
+                buildNamedAccessExpression {
+                        coneTypeOrNull = ConePrimitiveType.INT32
+                        calleeReference =
+                            buildResolvedNamedReference {
+                                name = first.name
+                                resolvedSymbol = first.symbol
+                            }
+                    },
+                intLiteral(1),
+            ),
+        )
+        assertThrows(Cfir2ChirConversionException::class.java) {
+            DefaultCfir2ChirConverter().convert(listOf(fileWith(first, second)))
+        }
+
+        val mismatch = field("mismatch", ConePrimitiveType.INT32, mutable = false)
+        mismatch.replaceInitializer(
             buildBinaryOp {
                 kind = CfirBinaryOpKind.AND
                 left = boolLiteral(true)
@@ -1890,10 +1985,8 @@ class Cfir2ChirCoverageTest {
                 coneTypeOrNull = ConePrimitiveType.BOOLEAN
             },
         )
-        assertThrows(Cfir2ChirConversionException::class.java) { convertModule(dynamic) }
-        val mismatch = field("mismatch", ConePrimitiveType.INT32, mutable = true)
-        mismatch.replaceInitializer(boolLiteral(true))
         assertThrows(Cfir2ChirConversionException::class.java) { convertModule(mismatch) }
+
         val instance = field("instance", ConePrimitiveType.INT32, mutable = true)
         instance.replaceInitializer(intLiteral(7))
         val struct =
@@ -1903,6 +1996,200 @@ class Cfir2ChirCoverageTest {
             }
         assertThrows(Cfir2ChirConversionException::class.java) { convertModule(struct) }
     }
+
+    @Test
+    fun `lowers field initialization into implicit constructor body`() {
+        val field = field("value", ConePrimitiveType.INT32, mutable = false)
+        field.replaceInitializer(intLiteral(7))
+        val ownerType = ConeClassLikeType(ConeClassLikeLookupTagImpl(classId("Initialized")))
+        val constructor = buildConstructor {
+            moduleData = TestModuleData
+            resolvePhase = CfirResolvePhase.BODY_RESOLVE
+            origin = CfirDeclarationOrigin.Synthetic.Default
+            attributes = CfirDeclarationAttributes.EMPTY
+            isLocal = false
+            status = CfirDeclarationStatusImpl()
+            symbol = CfirConstructorSymbol(CallableId(PackageName, org.cangnova.cangjie.name.SpecialNames.INIT))
+            returnTypeRef = typeRef(ownerType)
+            dispatchReceiverType = ownerType
+            body = null
+        }
+        val owner = buildClass {
+            commonClassLikeDeclaration("Initialized", CfirClassSymbol(classId("Initialized")))
+            declarations += field
+            declarations += constructor
+        }
+        val pkg = DefaultCfir2ChirConverter().convert(listOf(fileWith(owner)))
+        val declaration = pkg.modules.single().declarations.filterIsInstance<ChirClassDeclaration>().single()
+        val fn = declaration.memberDeclarations.filterIsInstance<ChirFunctionDeclaration>().single()
+        assertEquals(declaration.semanticId, fn.constructedTypeId)
+        assertEquals(ChirResolvedTypeRef(ChirPrimitiveType.UNIT), fn.returnType)
+        val init = fn.blocks.flatMap { it.expressions }.filterIsInstance<ChirInstanceInitializeExpression>().single()
+        assertEquals(declaration.memberDeclarations.filterIsInstance<ChirVariableDeclaration>().single().semanticId, init.target)
+        assertEquals(pkg, ChirPackageCodec.deserialize(ChirPackageCodec.serialize(pkg)))
+        assertTrue(!DefaultChirValidator().validatePackage(pkg).hasErrors)
+    }
+
+    private fun constructorFor(
+        ownerType: ConeClassLikeType,
+        statements: List<CfirStatement> = emptyList(),
+        withParameter: Boolean = false,
+    ): CfirConstructor {
+        val constructorSymbol = CfirConstructorSymbol(
+            CallableId(ownerType.classId, org.cangnova.cangjie.name.SpecialNames.INIT),
+        )
+        return buildConstructor {
+            moduleData = TestModuleData
+            resolvePhase = CfirResolvePhase.BODY_RESOLVE
+            origin = CfirDeclarationOrigin.Synthetic.Default
+            attributes = CfirDeclarationAttributes.EMPTY
+            isLocal = false
+            status = CfirDeclarationStatusImpl()
+            symbol = constructorSymbol
+            returnTypeRef = typeRef(ownerType)
+            dispatchReceiverType = ownerType
+            if (withParameter) {
+                valueParameters += buildValueParameter {
+                    moduleData = TestModuleData
+                    resolvePhase = CfirResolvePhase.BODY_RESOLVE
+                    origin = CfirDeclarationOrigin.Synthetic.Default
+                    attributes = CfirDeclarationAttributes.EMPTY
+                    isLocal = true
+                    isNamed = false
+                    name = Name.identifier("argument")
+                    symbol = CfirValueParameterSymbol(CallableId(ownerType.classId, name))
+                    containingDeclarationSymbol = constructorSymbol
+                    returnTypeRef = intTypeRef()
+                }
+            }
+            body = blockOf(ConePrimitiveType.UNIT, *statements.toTypedArray())
+        }
+    }
+
+    private fun constructorCall(
+        target: CfirConstructor,
+        result: ConeCangJieType,
+        callOrigin: CfirFunctionCallOrigin,
+        vararg args: CfirExpression,
+    ) = buildFunctionCall {
+        coneTypeOrNull = result
+        origin = callOrigin
+        calleeReference = buildResolvedNamedReference {
+            name = target.symbol.name
+            resolvedSymbol = target.symbol
+        }
+        argumentList = buildArgumentList { arguments += args }
+    }
+
+    @Test
+    fun `lowers construction and constructor delegation across files without duplicate field initialization`() {
+        val parentType = ConeClassLikeType(ConeClassLikeLookupTagImpl(classId("Parent")))
+        val childType = ConeClassLikeType(ConeClassLikeLookupTagImpl(classId("Child")))
+        val parentCtor = constructorFor(parentType)
+        val parent = buildClass {
+            commonClassLikeDeclaration("Parent", CfirClassSymbol(parentType.classId))
+            declarations += parentCtor
+        }
+        val root = constructorFor(
+            childType,
+            listOf(constructorCall(parentCtor, ConePrimitiveType.UNIT, CfirFunctionCallOrigin.ConstructorDelegationSuper)),
+        )
+        val delegated = constructorFor(
+            childType,
+            listOf(constructorCall(root, ConePrimitiveType.UNIT, CfirFunctionCallOrigin.ConstructorDelegationThis)),
+            withParameter = true,
+        )
+        val child = buildClass {
+            commonClassLikeDeclaration("Child", CfirClassSymbol(childType.classId))
+            superTypeRefs += typeRef(parentType)
+            declarations += buildFieldVariable {
+                val fieldName = Name.identifier("value")
+                commonFieldVariableDeclaration(CfirFieldVariableSymbol(CallableId(childType.classId, fieldName)))
+                name = fieldName
+                returnTypeRef = intTypeRef()
+                initializer = intLiteral(7)
+                isVar = false
+            }
+            declarations += root
+            declarations += delegated
+        }
+        val maker = buildNamedFunction {
+            val functionName = Name.identifier("makeChild")
+            commonNamedFunctionDeclaration(CfirNamedFunctionSymbol(CallableId(PackageName, functionName)))
+            name = functionName
+            returnTypeRef = typeRef(childType)
+            body = buildBlock {
+                coneTypeOrNull = childType
+                statements += constructorCall(delegated, childType, CfirFunctionCallOrigin.Regular, intLiteral(42))
+            }
+        }
+        val pkg = DefaultCfir2ChirConverter().convert(
+            listOf(fileNamed("a.cj", maker, child), fileNamed("z.cj", parent)),
+        )
+        val classes = pkg.modules.flatMap { it.declarations }.filterIsInstance<ChirClassDeclaration>()
+        val base = classes.single { it.name == "Parent" }
+        val derived = classes.single { it.name == "Child" }
+        assertEquals(base.semanticId, derived.directSuperclassId)
+        val baseCtor = base.memberDeclarations.filterIsInstance<ChirFunctionDeclaration>().single()
+        val constructors = derived.memberDeclarations.filterIsInstance<ChirFunctionDeclaration>()
+        val direct = constructors.single { it.parameters.isEmpty() }
+        val indirect = constructors.single { it.parameters.size == 1 }
+        val directExpressions = direct.blocks.flatMap { it.expressions }
+        assertEquals(baseCtor.semanticId, (directExpressions.first() as ChirSuperConstructorCallExpression).constructor)
+        assertEquals(1, directExpressions.filterIsInstance<ChirInstanceInitializeExpression>().size)
+        val indirectExpressions = indirect.blocks.flatMap { it.expressions }
+        assertEquals(direct.semanticId, indirectExpressions.filterIsInstance<ChirThisConstructorCallExpression>().single().constructor)
+        assertTrue(indirectExpressions.none { it is ChirInstanceInitializeExpression })
+        val main = pkg.modules.flatMap { it.declarations }.filterIsInstance<ChirFunctionDeclaration>().single()
+        val allocation = main.blocks.flatMap { it.expressions }.filterIsInstance<ChirObjectAllocateExpression>().single()
+        val construction = main.blocks.flatMap { it.expressions }.filterIsInstance<ChirObjectConstructExpression>().single()
+        assertEquals(derived.semanticId, allocation.allocatedTypeId)
+        assertEquals(allocation.semanticId, construction.allocation)
+        assertEquals(indirect.semanticId, construction.constructor)
+        assertEquals(1, construction.arguments.size)
+        assertEquals(pkg, ChirPackageCodec.deserialize(ChirPackageCodec.serialize(pkg)))
+        val report = DefaultChirValidator().validatePackage(pkg)
+        assertTrue(!report.hasErrors, report.issues.toString())
+    }
+
+    @Test
+    fun `inserts implicit zero argument super before field initialization`() {
+        val baseType = ConeClassLikeType(ConeClassLikeLookupTagImpl(classId("Base")))
+        val derivedType = ConeClassLikeType(ConeClassLikeLookupTagImpl(classId("Derived")))
+        val parent = buildClass {
+            commonClassLikeDeclaration("Base", CfirClassSymbol(baseType.classId))
+            declarations += constructorFor(baseType)
+        }
+        val child = buildClass {
+            commonClassLikeDeclaration("Derived", CfirClassSymbol(derivedType.classId))
+            superTypeRefs += typeRef(baseType)
+            declarations += field("number", ConePrimitiveType.INT32, false).also { it.replaceInitializer(intLiteral(1)) }
+            declarations += constructorFor(derivedType)
+        }
+        val pkg = DefaultCfir2ChirConverter().convert(listOf(fileWith(child, parent)))
+        val derived = pkg.modules.single().declarations.filterIsInstance<ChirClassDeclaration>().single { it.name == "Derived" }
+        val ctor = derived.memberDeclarations.filterIsInstance<ChirFunctionDeclaration>().single()
+        val expressions = ctor.blocks.flatMap { it.expressions }
+        assertTrue(expressions.first() is ChirSuperConstructorCallExpression)
+        assertTrue(expressions[1] is ChirInstanceInitializeExpression)
+        assertTrue(!DefaultChirValidator().validatePackage(pkg).hasErrors)
+    }
+
+    private fun fileNamed(
+        name: String,
+        vararg declarations: CfirDeclaration,
+    ): CfirFile =
+        buildFile {
+            commonDeclaration()
+            symbol = CfirFileSymbol()
+            this.name = name
+            packageDirective =
+                buildPackageDirective {
+                    packageFqName = PackageName
+                    isMacroPackage = false
+                }
+            this.declarations += declarations
+        }
 
     @Test
     fun `materializes typed CFIR literals without backend syntax`() {

@@ -74,6 +74,7 @@ import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
 import org.cangnova.cangjie.cfir.references.CfirThisReference
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirConstructorSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirEnumConstructorSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirFunctionSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirValueParameterSymbol
@@ -94,6 +95,12 @@ import org.cangnova.cangjie.chir.core.declaration.DefaultChirVariableDeclaration
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirExpression
+import org.cangnova.cangjie.chir.core.expression.ChirGlobalInitializeExpression
+import org.cangnova.cangjie.chir.core.expression.ChirInstanceInitializeExpression
+import org.cangnova.cangjie.chir.core.expression.ChirObjectAllocateExpression
+import org.cangnova.cangjie.chir.core.expression.ChirObjectConstructExpression
+import org.cangnova.cangjie.chir.core.expression.ChirSuperConstructorCallExpression
+import org.cangnova.cangjie.chir.core.expression.ChirThisConstructorCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
 import org.cangnova.cangjie.chir.core.expression.ChirOtherOperation
@@ -147,18 +154,47 @@ internal class Cfir2ChirFunctionBodyConverter(
      * body 缺失或需要报告错误时使用的源 CFIR 元素。
      */
     private val bodySource: CfirElement,
+    private val globalInitializers: List<Cfir2ChirGlobalInitializer> = emptyList(),
+    private val constructedTypeId: ChirSemanticId? = null,
+    private val instanceInitializers: List<Cfir2ChirInstanceInitializer> = emptyList(),
+    private val directSuperclassId: ChirSemanticId? = null,
+    private val implicitSuper: ChirFunctionHeader? = null,
 ) {
     constructor(
         components: Cfir2ChirComponents,
         packageName: String,
         function: CfirFunction,
         header: ChirFunctionHeader,
+        constructedTypeId: ChirSemanticId? = null,
+        instanceInitializers: List<Cfir2ChirInstanceInitializer> = emptyList(),
+        directSuperclassId: ChirSemanticId? = null,
+        implicitSuper: ChirFunctionHeader? = null,
     ) : this(
         components = components,
         packageName = packageName,
         header = header,
         body = function.body,
         bodySource = function,
+        constructedTypeId = constructedTypeId,
+        instanceInitializers = instanceInitializers,
+        directSuperclassId = directSuperclassId,
+        implicitSuper = implicitSuper,
+    )
+
+    constructor(
+        components: Cfir2ChirComponents,
+        packageName: String,
+        header: ChirFunctionHeader,
+        globalInitializers: List<Cfir2ChirGlobalInitializer>,
+    ) : this(
+        components = components,
+        packageName = packageName,
+        header = header,
+        body = null,
+        bodySource =
+            globalInitializers.firstOrNull()?.expression
+                ?: throw Cfir2ChirConversionException("global initializer function requires at least one initializer"),
+        globalInitializers = globalInitializers,
     )
 
     /**
@@ -196,10 +232,11 @@ internal class Cfir2ChirFunctionBodyConverter(
     fun convert(): DefaultChirFunctionDeclaration {
         val entry = builder.enterNewBlock("entry")
         val result =
-            if (body == null) {
-                lowerAbsentBody()
-            } else {
-                lowerBlock(body)
+            when {
+                globalInitializers.isNotEmpty() -> lowerGlobalInitializers()
+                constructedTypeId != null -> lowerConstructorBody()
+                body == null -> lowerAbsentBody()
+                else -> lowerBlock(body)
             }
 
         if (builder.hasOpenCurrentBlock) {
@@ -222,7 +259,128 @@ internal class Cfir2ChirFunctionBodyConverter(
             parameters = header.parameters,
             blocks = builder.freeze(),
             entryBlockId = entry.semanticId,
+            constructedTypeId = constructedTypeId,
         )
+    }
+
+    private fun lowerConstructorBody(): ChirValue? {
+        val statements = body?.statements.orEmpty()
+        val first = statements.firstOrNull() as? CfirFunctionCall
+        val delegation = first?.takeIf { it.origin.isConstructorDelegation }
+        if (delegation != null) {
+            lowerConstructorDelegation(delegation)
+        } else if (implicitSuper != null) {
+            builder.emit(
+                ChirSuperConstructorCallExpression(
+                    builder.nextId("implicit_super"), implicitSuper.semanticId, emptyList(),
+                ),
+            )
+        } else if (directSuperclassId != null) {
+            throw Cfir2ChirConversionException("derived constructor requires a super or this delegation", bodySource)
+        }
+        if (delegation?.origin != CfirFunctionCallOrigin.ConstructorDelegationThis) {
+            lowerInstanceInitializers()
+        }
+        return lowerStatements(if (delegation == null) statements else statements.drop(1))
+    }
+
+    private fun lowerConstructorDelegation(call: CfirFunctionCall) {
+        val target = constructorHeader(call)
+        val expectedOwner = when (call.origin) {
+            CfirFunctionCallOrigin.ConstructorDelegationThis -> constructedTypeId
+            CfirFunctionCallOrigin.ConstructorDelegationSuper -> directSuperclassId
+            else -> null
+        }
+        if (expectedOwner == null || target.constructedTypeId != expectedOwner) {
+            throw Cfir2ChirConversionException("constructor delegation targets the wrong owning type", call)
+        }
+        val arguments = constructorArguments(call, target)
+        val id = builder.nextElementId("constructor_delegate", call)
+        builder.emit(
+            if (call.origin == CfirFunctionCallOrigin.ConstructorDelegationThis) {
+                ChirThisConstructorCallExpression(id, target.semanticId, arguments)
+            } else {
+                ChirSuperConstructorCallExpression(id, target.semanticId, arguments)
+            },
+        )
+    }
+
+    private fun constructorHeader(call: CfirFunctionCall): ChirFunctionHeader {
+        val symbol = (call.calleeReference as? CfirResolvedNamedReference)?.resolvedSymbol as? CfirConstructorSymbol
+            ?: throw Cfir2ChirConversionException("constructor call has no resolved constructor symbol", call)
+        return storage.getFunctionHeaderOrNull(symbol)?.takeIf { it.constructedTypeId != null }
+            ?: throw Cfir2ChirConversionException("constructor is not registered in this CHIR package", call)
+    }
+
+    private fun constructorArguments(call: CfirFunctionCall, target: ChirFunctionHeader): List<ChirValue> {
+        val arguments = call.argumentList.arguments.mapValueOperands("constructor argument")
+        if (arguments.map { it.type } != target.parameters.map { it.type }) {
+            throw Cfir2ChirConversionException("constructor arguments differ from resolved parameter types", call)
+        }
+        return arguments
+    }
+
+    private fun lowerObjectConstruction(call: CfirFunctionCall): ChirValue {
+        val target = constructorHeader(call)
+        val type = call.requireResultType()
+        val concrete = (type as? ChirResolvedTypeRef)?.type
+        if (concrete !is ChirClassType && concrete !is ChirStructType) {
+            throw Cfir2ChirConversionException("construction result must be a concrete class or struct type", call)
+        }
+        val arguments = constructorArguments(call, target)
+        val allocation = builder.nextElementId("object_allocate", call)
+        builder.emit(ChirObjectAllocateExpression(allocation, requireNotNull(target.constructedTypeId), type))
+        val result = builder.nextElementId("object_construct", call)
+        builder.emit(ChirObjectConstructExpression(result, allocation, target.semanticId, arguments, type))
+        return requireNotNull(type.valueOrNull(result))
+    }
+
+    private fun lowerInstanceInitializers() {
+        for (initializer in instanceInitializers) {
+            val value = lowerExpression(initializer.expression)
+                ?: throw Cfir2ChirConversionException("instance initializer does not produce a value", initializer.expression)
+            val expectedType = typeMapper.mapTypeRef(initializer.expectedType)
+            if (value.type != expectedType) {
+                throw Cfir2ChirConversionException("instance initializer type differs from field type", initializer.expression)
+            }
+            builder.emit(
+                ChirInstanceInitializeExpression(
+                    semanticId = builder.nextElementId("instance_initialize", initializer.expression),
+                    target = initializer.target,
+                    value = value,
+                ),
+            )
+        }
+    }
+
+    /**
+     * Lower package-level dynamic initializers in the order supplied by the
+     * package dependency planner. The target remains a declaration identity.
+     */
+    private fun lowerGlobalInitializers(): ChirValue? {
+        for (initializer in globalInitializers) {
+            val value =
+                lowerExpression(initializer.expression)
+                    ?: throw Cfir2ChirConversionException(
+                        "global initializer does not produce a value",
+                        initializer.expression,
+                    )
+            val expectedType = typeMapper.mapTypeRef(initializer.expectedType)
+            if (value.type != expectedType) {
+                throw Cfir2ChirConversionException(
+                    "runtime initializer type ${value.type.renderName} does not match global type ${expectedType.renderName}",
+                    initializer.expression,
+                )
+            }
+            builder.emit(
+                ChirGlobalInitializeExpression(
+                    semanticId = builder.nextElementId("global_initialize", initializer.expression),
+                    target = initializer.target,
+                    value = value,
+                ),
+            )
+        }
+        return null
     }
 
     /**
@@ -245,9 +403,11 @@ internal class Cfir2ChirFunctionBodyConverter(
     /**
      * 顺序 lowering CFIR block 中的语句，并返回最后一个表达式值。
      */
-    private fun lowerBlock(block: CfirBlock): ChirValue? {
+    private fun lowerBlock(block: CfirBlock): ChirValue? = lowerStatements(block.statements)
+
+    private fun lowerStatements(statements: List<CfirStatement>): ChirValue? {
         var lastValue: ChirValue? = null
-        block.statements.forEach { statement ->
+        statements.forEach { statement ->
             if (!builder.hasOpenCurrentBlock) {
                 throw Cfir2ChirConversionException("unreachable CFIR statement after terminated CHIR block", statement)
             }
@@ -1000,6 +1160,12 @@ internal class Cfir2ChirFunctionBodyConverter(
      * - 其余带接收者或特殊 origin 的调用保留为 CFIR 专有操作。
      */
     private fun lowerFunctionCall(functionCall: CfirFunctionCall): ChirValue? {
+        if (functionCall.origin.isConstructorDelegation) {
+            throw Cfir2ChirConversionException("constructor delegation must be the first constructor statement", functionCall)
+        }
+        if ((functionCall.calleeReference as? CfirResolvedNamedReference)?.resolvedSymbol is CfirConstructorSymbol) {
+            return lowerObjectConstruction(functionCall)
+        }
         val arguments = functionCall.argumentList.arguments.mapValueOperands("function call argument")
         val resultType =
             functionCall.resultTypeOrNull()
@@ -1202,21 +1368,25 @@ internal class Cfir2ChirFunctionBodyConverter(
         symbol: CfirVariableSymbol<*>,
         expression: CfirExpression,
     ): ChirValue {
-        val localVariable =
-            storage.getLocalVariableOrNull(symbol) ?: return storage.getVariableOrNull(symbol)?.asValue()
-                ?: importedVariableValue(symbol, expression.requireResultType())
+        val localVariable = storage.getLocalVariableOrNull(symbol)
+        val globalVariable = storage.getVariableOrNull(symbol)
+        if (localVariable == null && globalVariable == null) {
+            return importedVariableValue(symbol, expression.requireResultType())
+        }
+        val declaration = localVariable?.declaration ?: requireNotNull(globalVariable).declaration
+        val address = localVariable?.asAddressValue() ?: requireNotNull(globalVariable).asAddressValue()
         val loadId = builder.nextElementId("load", expression)
         builder.emit(
             ChirMemoryExpression(
                 semanticId = loadId,
                 operation = "load",
-                address = localVariable.asAddressValue(),
-                resultType = localVariable.declaration.type,
+                address = address,
+                resultType = declaration.type,
             ),
         )
-        return localVariable.declaration.type.valueOrNull(loadId)
+        return declaration.type.valueOrNull(loadId)
             ?: throw Cfir2ChirConversionException(
-                "local variable ${localVariable.declaration.name} cannot be loaded as unit value",
+                "variable ${declaration.name} cannot be loaded as unit value",
                 expression,
             )
     }
@@ -3183,3 +3353,11 @@ internal class Cfir2ChirFunctionBodyConverter(
         var terminator: ChirTerminator? = null,
     )
 }
+
+
+/** One source field initializer, lowered inside its owning constructor. */
+internal data class Cfir2ChirInstanceInitializer(
+    val target: ChirSemanticId,
+    val expression: CfirExpression,
+    val expectedType: CfirTypeRef,
+)
