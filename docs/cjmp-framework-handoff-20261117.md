@@ -1,5 +1,15 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## PSI 与 LSP 正式复验
+
+Linux Gradle 在 `e6c1f043c269c45a6bcf62406e130226afbd1d7d` 正常结束，耗时 41m11s。PSI 定向 18/18 通过。LSP 全模块 249 项，225 通过、21 失败、3 跳过，先前中断窗口的解析自旋没有再出现。环境为 Ubuntu 22.04.5、Temurin 21.0.13+9、Gradle 9.4.0、LLVM 14、仓颉 SDK 1.1.0 cjnative。
+
+同 SDK 的 `main@200142275d824efcb4d24f5f835e0376b0a357ad` 按类名和用例名对照，21 项中 16 项同样失败，5 项 main 通过。这 5 项是参数名 golden、真实 SDK 宏展开、中文路径，以及注解和函数值调用的两个语义 token 用例。中文路径在创建临时目录时触发 JVM 原生路径编码错误。真实 SDK 宏用例和 main 同样失败的 hover 用例均记录 `MACRO_CANNOT_OPEN_LIB`，尚未发布快照。同容器用原宏正文独立执行 SDK 编译，`ldd -r` 未报告缺失依赖，实际宏服务加载仍需复验。
+
+原始 Gradle 日志、实际环境、JUnit XML、逐例 main 对照和宏动态库探针保存在 `validation/psi-lsp-e6c1f043c-evidence.tar.gz`，SHA-256 `f9ae0ee0a45f5dbc5fd0f8c4e26790870d850d148224a11cac0c279082a1b6b9`。
+
+`549a77125` 参数映射修订通过了原参数名 golden 的独立诊断复跑 1/1，诊断夹具把请求等待时间设为 120 秒，仓库原用例保持 30 秒。保留正式 Gradle 验收状态。干净输入 `ffa8e0cb89f87051fb2e1f81ba5bdee364f57ea8` 的 UTF-8 Linux 复跑覆盖原 inlay 组、中文路径、两个语义 token、真实 SDK 宏，以及期望类型和枚举构造映射。输出目录为 `validation/focused-ffa8e0cb8/`。
+
 ## 2026-11-30 LSP 接续与调用实参映射
 
 - `0d274099b` 修复局部内置注解导致的 PSI 自旋。两次 Linux 测试的线程抓样均见后台诊断在 `parseWhenAnnotation` 附近重复解析，同时关闭会话等待写锁。独立 JUnit 在旧 PSI 上复现了单独一行 `@Deprecated` 和带实参变体的停滞。修订保留无效声明边界和下一条语句，在后续真实词元上报告诊断，并保留注解 lambda 的原解析入口。SDK 1.1.0 原始诊断已归档。
