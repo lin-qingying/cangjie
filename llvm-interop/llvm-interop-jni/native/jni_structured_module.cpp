@@ -1,0 +1,335 @@
+// Batched structured module construction through the LLVM C++ API.
+#include "jni_utils.h"
+
+#include <llvm/Bitcode/BitcodeWriter.h>
+#include <llvm/IR/BasicBlock.h>
+#include <llvm/IR/Constants.h>
+#include <llvm/IR/Function.h>
+#include <llvm/IR/IRBuilder.h>
+#include <llvm/IR/LLVMContext.h>
+#include <llvm/IR/Module.h>
+#include <llvm/IR/Verifier.h>
+#include <llvm/Support/raw_ostream.h>
+#include <llvm/ADT/SmallVector.h>
+
+#include <cstdint>
+#include <limits>
+#include <memory>
+#include <unordered_map>
+#include <vector>
+
+namespace {
+
+class PlanReader {
+public:
+    PlanReader(const jbyte* data, jsize size) : current_(reinterpret_cast<const uint8_t*>(data)), end_(current_ + size) {}
+
+    uint8_t readByte() {
+        requireAvailable(1);
+        return *current_++;
+    }
+
+    uint32_t readU32() {
+        requireAvailable(4);
+        const uint32_t value = (static_cast<uint32_t>(current_[0]) << 24)
+            | (static_cast<uint32_t>(current_[1]) << 16)
+            | (static_cast<uint32_t>(current_[2]) << 8)
+            | static_cast<uint32_t>(current_[3]);
+        current_ += 4;
+        return value;
+    }
+
+    int32_t readI32() { return static_cast<int32_t>(readU32()); }
+
+    uint64_t readU64() {
+        const uint64_t high = readU32();
+        const uint64_t low = readU32();
+        return (high << 32) | low;
+    }
+
+    int64_t readI64() { return static_cast<int64_t>(readU64()); }
+
+    std::string readString() {
+        const uint32_t size = readU32();
+        if (size > 16U * 1024U * 1024U) throw std::runtime_error("LLVM plan string exceeds size limit");
+        requireAvailable(size);
+        std::string value(reinterpret_cast<const char*>(current_), size);
+        current_ += size;
+        return value;
+    }
+
+    uint32_t readCount(const char* label) {
+        const uint32_t count = readU32();
+        if (count > 1000000U) throw std::runtime_error(std::string("LLVM plan ") + label + " count exceeds limit");
+        return count;
+    }
+
+    void requireFinished() const {
+        if (current_ != end_) throw std::runtime_error("trailing bytes after LLVM module plan");
+    }
+
+private:
+    void requireAvailable(size_t count) const {
+        if (count > static_cast<size_t>(end_ - current_)) throw std::runtime_error("truncated LLVM module plan");
+    }
+
+    const uint8_t* current_;
+    const uint8_t* end_;
+};
+
+struct PlanTypeRecord {
+    uint32_t id;
+    uint32_t kind;
+    uint32_t bitWidth;
+};
+
+struct PlanOperandRecord {
+    uint8_t kind;
+    uint64_t value;
+};
+
+struct PlanInstructionRecord {
+    int32_t result;
+    int32_t resultType;
+    uint32_t opcode;
+    std::vector<PlanOperandRecord> operands;
+};
+
+struct PlanBlockRecord {
+    uint32_t id;
+    std::string name;
+    std::vector<PlanInstructionRecord> instructions;
+};
+
+struct PlanParameterRecord {
+    std::string name;
+    uint32_t type;
+    uint32_t value;
+};
+
+struct PlanFunctionRecord {
+    std::string name;
+    uint32_t returnType;
+    std::vector<PlanParameterRecord> parameters;
+    std::vector<PlanBlockRecord> blocks;
+};
+
+struct PlanRecord {
+    std::string name;
+    std::string triple;
+    std::string dataLayout;
+    std::vector<PlanTypeRecord> types;
+    std::vector<PlanFunctionRecord> functions;
+};
+
+PlanRecord readPlan(PlanReader& reader) {
+    if (reader.readU32() != 0x434A4C50U) throw std::runtime_error("invalid LLVM module plan magic");
+    if (reader.readU32() != 1U) throw std::runtime_error("unsupported LLVM module plan version");
+
+    PlanRecord plan;
+    plan.name = reader.readString();
+    plan.triple = reader.readString();
+    plan.dataLayout = reader.readString();
+
+    const uint32_t typeCount = reader.readCount("types");
+    for (uint32_t index = 0; index < typeCount; ++index) {
+        plan.types.push_back({reader.readU32(), reader.readU32(), reader.readU32()});
+    }
+
+    const uint32_t functionCount = reader.readCount("functions");
+    for (uint32_t functionIndex = 0; functionIndex < functionCount; ++functionIndex) {
+        PlanFunctionRecord function;
+        function.name = reader.readString();
+        function.returnType = reader.readU32();
+        const uint32_t parameterCount = reader.readCount("parameters");
+        for (uint32_t index = 0; index < parameterCount; ++index) {
+            function.parameters.push_back({reader.readString(), reader.readU32(), reader.readU32()});
+        }
+        const uint32_t blockCount = reader.readCount("blocks");
+        for (uint32_t blockIndex = 0; blockIndex < blockCount; ++blockIndex) {
+            PlanBlockRecord block;
+            block.id = reader.readU32();
+            block.name = reader.readString();
+            const uint32_t instructionCount = reader.readCount("instructions");
+            for (uint32_t instructionIndex = 0; instructionIndex < instructionCount; ++instructionIndex) {
+                PlanInstructionRecord instruction;
+                instruction.result = reader.readI32();
+                instruction.resultType = reader.readI32();
+                instruction.opcode = reader.readU32();
+                const uint32_t operandCount = reader.readCount("operands");
+                for (uint32_t operandIndex = 0; operandIndex < operandCount; ++operandIndex) {
+                    const uint8_t kind = reader.readByte();
+                    const uint64_t value = kind == 0 ? reader.readU32() : kind == 1 ? reader.readU64() : 0;
+                    if (kind > 1) throw std::runtime_error("unknown LLVM plan operand kind");
+                    instruction.operands.push_back({kind, value});
+                }
+                block.instructions.push_back(std::move(instruction));
+            }
+            function.blocks.push_back(std::move(block));
+        }
+        plan.functions.push_back(std::move(function));
+    }
+    reader.requireFinished();
+    return plan;
+}
+
+llvm::Type* resolveType(uint32_t id, const std::unordered_map<uint32_t, llvm::Type*>& types) {
+    const auto found = types.find(id);
+    if (found == types.end()) throw std::runtime_error("LLVM plan references an unknown type");
+    return found->second;
+}
+
+llvm::Value* resolveValue(uint32_t id, const std::unordered_map<uint32_t, llvm::Value*>& values) {
+    const auto found = values.find(id);
+    if (found == values.end()) throw std::runtime_error("LLVM plan references an undefined SSA value");
+    return found->second;
+}
+
+std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
+    llvm::LLVMContext context;
+    auto module = std::make_unique<llvm::Module>(plan.name, context);
+    if (!plan.triple.empty()) module->setTargetTriple(plan.triple);
+    if (!plan.dataLayout.empty()) module->setDataLayout(plan.dataLayout);
+
+    std::unordered_map<uint32_t, llvm::Type*> types;
+    for (const auto& record : plan.types) {
+        llvm::Type* type = nullptr;
+        switch (record.kind) {
+            case 0: type = llvm::Type::getVoidTy(context); break;
+            case 1:
+                if (record.bitWidth == 0) throw std::runtime_error("integer type has zero bit width");
+                type = llvm::IntegerType::get(context, record.bitWidth);
+                break;
+            case 2: type = llvm::Type::getFloatTy(context); break;
+            case 3: type = llvm::Type::getDoubleTy(context); break;
+            case 4: type = llvm::PointerType::get(context, 0); break;
+            default: throw std::runtime_error("unknown LLVM plan type kind");
+        }
+        if (!types.emplace(record.id, type).second) throw std::runtime_error("duplicate LLVM plan type ID");
+    }
+
+    for (const auto& functionRecord : plan.functions) {
+        llvm::Type* returnType = resolveType(functionRecord.returnType, types);
+        std::vector<llvm::Type*> parameterTypes;
+        for (const auto& parameter : functionRecord.parameters) parameterTypes.push_back(resolveType(parameter.type, types));
+        auto* functionType = llvm::FunctionType::get(returnType, parameterTypes, false);
+        auto* function = llvm::Function::Create(functionType, llvm::Function::ExternalLinkage, functionRecord.name, module.get());
+
+        std::unordered_map<uint32_t, llvm::Value*> values;
+        auto argument = function->arg_begin();
+        for (const auto& parameter : functionRecord.parameters) {
+            argument->setName(parameter.name);
+            if (!values.emplace(parameter.value, &*argument).second) throw std::runtime_error("duplicate LLVM plan value ID");
+            ++argument;
+        }
+
+        std::unordered_map<uint32_t, llvm::BasicBlock*> blocks;
+        for (const auto& blockRecord : functionRecord.blocks) {
+            auto* block = llvm::BasicBlock::Create(context, blockRecord.name, function);
+            if (!blocks.emplace(blockRecord.id, block).second) throw std::runtime_error("duplicate LLVM plan block ID");
+        }
+
+        llvm::IRBuilder<> builder(context);
+        for (const auto& blockRecord : functionRecord.blocks) {
+            builder.SetInsertPoint(blocks.at(blockRecord.id));
+            for (const auto& instruction : blockRecord.instructions) {
+                llvm::Value* result = nullptr;
+                switch (instruction.opcode) {
+                    case 0: {
+                        auto* type = llvm::dyn_cast<llvm::IntegerType>(resolveType(static_cast<uint32_t>(instruction.resultType), types));
+                        if (type == nullptr || instruction.operands.size() != 1 || instruction.operands[0].kind != 1) {
+                            throw std::runtime_error("invalid integer constant instruction");
+                        }
+                        result = llvm::ConstantInt::get(type, instruction.operands[0].value, true);
+                        break;
+                    }
+                    case 1:
+                    case 2:
+                    case 3: {
+                        if (instruction.operands.size() != 2) throw std::runtime_error("invalid binary instruction operand count");
+                        auto* left = resolveValue(static_cast<uint32_t>(instruction.operands[0].value), values);
+                        auto* right = resolveValue(static_cast<uint32_t>(instruction.operands[1].value), values);
+                        if (left->getType() != right->getType() || left->getType() != resolveType(static_cast<uint32_t>(instruction.resultType), types)) {
+                            throw std::runtime_error("binary instruction type mismatch");
+                        }
+                        if (instruction.opcode == 1) result = builder.CreateAdd(left, right, "v" + std::to_string(instruction.result));
+                        if (instruction.opcode == 2) result = builder.CreateSub(left, right, "v" + std::to_string(instruction.result));
+                        if (instruction.opcode == 3) result = builder.CreateMul(left, right, "v" + std::to_string(instruction.result));
+                        break;
+                    }
+                    case 4:
+                        if (instruction.operands.size() != 1) throw std::runtime_error("invalid return instruction");
+                        builder.CreateRet(resolveValue(static_cast<uint32_t>(instruction.operands[0].value), values));
+                        break;
+                    case 5:
+                        builder.CreateRetVoid();
+                        break;
+                    default: throw std::runtime_error("unknown LLVM plan opcode");
+                }
+                if (instruction.opcode <= 3) {
+                    if (instruction.result < 0 || result == nullptr || !values.emplace(static_cast<uint32_t>(instruction.result), result).second) {
+                        throw std::runtime_error("invalid or duplicate LLVM plan result ID");
+                    }
+                }
+            }
+        }
+    }
+
+    std::string verification;
+    llvm::raw_string_ostream verificationStream(verification);
+    if (llvm::verifyModule(*module, &verificationStream)) {
+        verificationStream.flush();
+        throw std::runtime_error("LLVM module verification failed: " + verification);
+    }
+
+    llvm::raw_string_ostream irStream(irText);
+    module->print(irStream, nullptr);
+    irStream.flush();
+
+    llvm::SmallVector<char, 0> bitcode;
+    llvm::raw_svector_ostream bitcodeStream(bitcode);
+    llvm::WriteBitcodeToFile(*module, bitcodeStream);
+    return std::vector<uint8_t>(bitcode.begin(), bitcode.end());
+}
+
+} // namespace
+
+extern "C" JNIEXPORT jobjectArray JNICALL Java_org_cangnova_cangjie_llvm_jni_LlvmNative_buildModuleFromPlan(
+    JNIEnv* env,
+    jclass,
+    jbyteArray plan_bytes
+) {
+    try {
+        if (plan_bytes == nullptr) throw std::runtime_error("LLVM module plan must not be null");
+        const jsize size = env->GetArrayLength(plan_bytes);
+        std::vector<jbyte> bytes(static_cast<size_t>(size));
+        env->GetByteArrayRegion(plan_bytes, 0, size, bytes.data());
+        if (env->ExceptionCheck()) return nullptr;
+
+        PlanReader reader(bytes.data(), size);
+        const PlanRecord plan = readPlan(reader);
+        std::string ir;
+        const std::vector<uint8_t> bitcode = buildModule(plan, ir);
+
+        jclass byteArrayClass = env->FindClass("[B");
+        if (byteArrayClass == nullptr) return nullptr;
+        jobjectArray result = env->NewObjectArray(2, byteArrayClass, nullptr);
+        if (result == nullptr) return nullptr;
+
+        jbyteArray irBytes = env->NewByteArray(static_cast<jsize>(ir.size()));
+        env->SetByteArrayRegion(irBytes, 0, static_cast<jsize>(ir.size()), reinterpret_cast<const jbyte*>(ir.data()));
+        env->SetObjectArrayElement(result, 0, irBytes);
+
+        jbyteArray bitcodeBytes = env->NewByteArray(static_cast<jsize>(bitcode.size()));
+        env->SetByteArrayRegion(bitcodeBytes, 0, static_cast<jsize>(bitcode.size()), reinterpret_cast<const jbyte*>(bitcode.data()));
+        env->SetObjectArrayElement(result, 1, bitcodeBytes);
+        return result;
+    } catch (const std::exception& error) {
+        throw_llvm_exception(env, error.what());
+        return nullptr;
+    } catch (...) {
+        throw_llvm_exception(env, "unexpected structured LLVM module construction error");
+        return nullptr;
+    }
+}
+{­²Ö­ºÍ
