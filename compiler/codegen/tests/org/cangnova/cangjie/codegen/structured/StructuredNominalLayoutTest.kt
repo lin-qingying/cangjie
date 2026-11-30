@@ -3,7 +3,7 @@ package org.cangnova.cangjie.codegen.structured
 import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
-import org.cangnova.cangjie.chir.core.declaration.DefaultChirClassDeclaration
+import org.cangnova.cangjie.chir.core.declaration.DefaultChirStructDeclaration
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirEnumDeclaration
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirFunctionDeclaration
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirVariableDeclaration
@@ -15,7 +15,7 @@ import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.model.ChirPackage
 import org.cangnova.cangjie.chir.core.model.ChirPackageMembers
 import org.cangnova.cangjie.chir.core.type.ChirBoxType
-import org.cangnova.cangjie.chir.core.type.ChirClassType
+import org.cangnova.cangjie.chir.core.type.ChirStructType
 import org.cangnova.cangjie.chir.core.type.ChirEnumCaseType
 import org.cangnova.cangjie.chir.core.type.ChirEnumType
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
@@ -40,11 +40,11 @@ import java.util.concurrent.TimeUnit
 
 class StructuredNominalLayoutTest {
     @Test
-    fun `legacy flat class tag enum and box layouts execute without runtime declarations`() {
+    fun `struct tag enum and box layouts execute without runtime declarations`() {
         val plan = lower(fixture()).copy(targetTriple = "", dataLayout = "")
         val encoded = LlvmModulePlanCodec.encode(plan)
         assertEquals(plan, LlvmModulePlanCodec.decode(encoded))
-        val record = plan.types.single { it.name == "class.Record" }
+        val record = plan.types.single { it.name == "struct.Record" }
         assertEquals(listOf("enum.Choice", "box.int32"), record.elements.map { id -> plan.types.single { it.id == id }.name })
         assumeTrue(System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true")
         val llvmDir = System.getenv("LLVM_DIR").orEmpty()
@@ -53,7 +53,7 @@ class StructuredNominalLayoutTest {
         if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
         val artifacts = StructuredLlvmNative.buildModuleFromPlan(encoded)
         val ir = artifacts[0].toString(Charsets.UTF_8)
-        assertTrue(ir.contains("%class.Record = type { %enum.Choice, %box.int32 }"), ir)
+        assertTrue(ir.contains("%struct.Record = type { %enum.Choice, %box.int32 }"), ir)
         assertTrue(ir.contains("%enum.Choice = type { i32 }"), ir)
         assertTrue(ir.contains("%box.int32 = type { i32 }"), ir)
         val directory = Files.createTempDirectory("cangjie-nominal-layout-")
@@ -115,8 +115,7 @@ class StructuredNominalLayoutTest {
     }
 
     @Test
-    fun `rejects inherited classes payload enums missing enum metadata and runtime attributes`() {
-        assertThrows(CodegenLoweringException::class.java) { lower(fixture(inherited = true)) }
+    fun `rejects payload enums missing enum metadata and runtime attributes`() {
         assertThrows(CodegenLoweringException::class.java) { lower(fixture(payload = true)) }
         assertThrows(CodegenLoweringException::class.java) { lower(fixture(missingCases = true)) }
         assertThrows(CodegenLoweringException::class.java) { lower(fixture(runtime = true)) }
@@ -126,7 +125,6 @@ class StructuredNominalLayoutTest {
         StructuredChirLowering(CGContext(pkg, CodegenOptions(emitRuntimeDeclarations = false))).lower(pkg.modules.single())
 
     private fun fixture(
-        inherited: Boolean = false,
         payload: Boolean = false,
         missingCases: Boolean = false,
         runtime: Boolean = false,
@@ -147,13 +145,12 @@ class StructuredNominalLayoutTest {
                 ),
             )
         val box = ChirResolvedTypeRef(ChirBoxType(int))
-        val record = ChirResolvedTypeRef(ChirClassType("Record"))
+        val record = ChirResolvedTypeRef(ChirStructType("Record"))
         val decl =
-            DefaultChirClassDeclaration(
+            DefaultChirStructDeclaration(
                 ChirSemanticId("type:Record"),
                 "Record",
-                superTypes = if (inherited) listOf(ChirResolvedTypeRef(ChirClassType("Base"))) else emptyList(),
-                memberDeclarations =
+                fieldDeclarations =
                     listOf(
                         DefaultChirVariableDeclaration(ChirSemanticId("field:choice"), "choice", enum, true),
                         DefaultChirVariableDeclaration(ChirSemanticId("field:box"), "box", box, true),

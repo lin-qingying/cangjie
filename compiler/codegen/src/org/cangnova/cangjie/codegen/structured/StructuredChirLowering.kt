@@ -142,7 +142,7 @@ internal class StructuredChirLowering(
                 }
 
                 is ChirClassDeclaration -> {
-                    if (declaration.superTypes.isNotEmpty() || declaration.implementedTypes.isNotEmpty() ||
+                    if (declaration.implementedTypes.isNotEmpty() ||
                         declaration.memberDeclarations.any {
                             it !is ChirVariableDeclaration || it.attributes.isNotEmpty()
                         }
@@ -178,12 +178,9 @@ internal class StructuredChirLowering(
                         ChirStructType(it.name, it.fieldDeclarations.map { field -> field.type })
                     }
 
-                    is ChirClassDeclaration -> {
-                        val fields = it.memberDeclarations.filterIsInstance<ChirVariableDeclaration>()
-                            .filter { field -> field.staticOwnerId == null }.map { field -> field.type }
-                        // Static-only classes need no instance ABI until actually used as values.
-                        if (fields.isEmpty()) null else ChirClassType(it.name, fields)
-                    }
+                    // Class references never materialize an aggregate value or
+                    // a physical heap layout in a runtime-independent plan.
+                    is ChirClassDeclaration -> null
 
                     else -> {
                         null
@@ -428,6 +425,7 @@ internal class StructuredChirLowering(
                     ChirClassType(it.name),
                 )
             }
+        private val classLayouts = ClassFieldLayouts(classes.values.toList(), packageName)
         private val enums = declarations.filterIsInstance<ChirEnumDeclaration>().associateBy { llvmNominalTypeName(ChirEnumType(it.name)) }
         private val resolving = mutableSetOf<String>()
         private val enumCases = mutableMapOf<String, List<String>>()
@@ -484,24 +482,10 @@ internal class StructuredChirLowering(
                 }
 
                 is ChirClassType -> {
-                    if (primitive.typeArguments.isNotEmpty() || primitive.superTypes.isNotEmpty()) {
-                        unsupported(id, "generic or inherited class layout")
-                    }
-                    val name = llvmNominalTypeName(primitive)
-                    val declared = classes[name]?.memberDeclarations?.filterIsInstance<ChirVariableDeclaration>()
-                        ?.filter { it.staticOwnerId == null }?.map { it.type }
-                    val fields = if (primitive.fieldTypes.isEmpty()) declared.orEmpty() else primitive.fieldTypes
-                    if (fields.isEmpty()) unsupported(id, "opaque class layout")
-                    if (!resolving.add(name)) unsupported(id, "recursive by-value class $name")
-                    try {
-                        val elements = fields.map { resolve(it, id) }
-                        if (declared != null && declared.map { resolve(it, id) } != elements) {
-                            unsupported(id, "conflicting class layout $name")
-                        }
-                        return nominal(name, elements, id)
-                    } finally {
-                        resolving.remove(name)
-                    }
+                    classLayouts.resolve(primitive, id)
+                    // Opaque reference transport only. Allocation, field addresses
+                    // and GC barriers require a runtime-specific object ABI.
+                    return pointer()
                 }
 
                 is ChirEnumType -> {
@@ -1535,6 +1519,9 @@ internal class StructuredChirLowering(
             }
             if (operation == ChirOtherOperation.TUPLE_EXTRACT && (operands[0].type as? ChirResolvedTypeRef)?.type !is ChirTupleType) {
                 unsupported(id, "tuple_extract requires tuple")
+            }
+            if ((operands[0].type as? ChirResolvedTypeRef)?.type is ChirClassType) {
+                unsupported(id, "class reference cannot be extracted or inserted as an aggregate")
             }
             val indices = operands.drop(start).map { PlanOperand.SignedInteger(constantIndex(it)) }
             val args = operands.take(start).map(::operand)
