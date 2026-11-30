@@ -5,10 +5,12 @@ import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirFunctionDeclaration
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirVariableDeclaration
+import org.cangnova.cangjie.chir.core.expression.ChirGlobalInitializeExpression
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.model.ChirPackage
 import org.cangnova.cangjie.chir.core.model.ChirPackageMembers
+import org.cangnova.cangjie.chir.core.serializer.ChirPackageCodec
 import org.cangnova.cangjie.chir.core.type.ChirCPointerType
 import org.cangnova.cangjie.chir.core.type.ChirFunctionType
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
@@ -21,6 +23,7 @@ import org.cangnova.cangjie.chir.core.value.ChirConstant
 import org.cangnova.cangjie.chir.core.value.ChirConstantSymbolKind
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
 import org.cangnova.cangjie.chir.core.value.ChirTypedConstant
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -130,6 +133,58 @@ class ChirConstantValidatorTest {
         assertInvalid(
             original.copy(modules = listOf(ChirModule(ChirSemanticId("mod:test"), "test", listOf(invalidReturn)))),
             "INVALID_TYPED_CONSTANT",
+        )
+    }
+
+    @Test
+    fun `executable initialization preserves package storage identity across serialization`() {
+        val global = DefaultChirVariableDeclaration(target, "target", int, false)
+        val write = ChirGlobalInitializeExpression(
+            ChirSemanticId("expr:initialize"),
+            target,
+            ChirConstantValue(ChirSemanticId("const:initialize"), int, integer(42)),
+        )
+        val block = ChirBlock(
+            ChirSemanticId("block:initialize"),
+            "entry",
+            listOf(write),
+            ChirReturnTerminator(ChirSemanticId("term:initialize")),
+        )
+        val init = DefaultChirFunctionDeclaration(
+            ChirSemanticId("fn:initialize"),
+            "initialize",
+            ChirResolvedTypeRef(ChirPrimitiveType.UNIT),
+            emptyList(),
+            listOf(block),
+            block.semanticId,
+        )
+        val pkg = ChirPackage(
+            ChirSemanticId("pkg:initialize"),
+            "initialize",
+            listOf(ChirModule(ChirSemanticId("mod:initialize"), "initialize", emptyList())),
+            ChirPackageMembers(globalVariables = listOf(global), globalFunctions = listOf(init)),
+            packageInitFunctionId = init.semanticId,
+        )
+        val restored = ChirPackageCodec.deserialize(ChirPackageCodec.serialize(pkg))
+        assertEquals(pkg, restored)
+        assertFalse(DefaultChirValidator().validatePackage(restored).hasErrors)
+
+        val moduleOwned = pkg.copy(
+            modules = listOf(pkg.modules.single().copy(declarations = listOf(global))),
+            members = pkg.members.copy(globalVariables = emptyList()),
+        )
+        assertInvalid(moduleOwned, "INVALID_GLOBAL_INITIALIZATION")
+        assertInvalid(
+            pkg.copy(members = pkg.members.copy(globalVariables = listOf(global.copy(initializer = typed(int, integer(1)))))),
+            "INVALID_GLOBAL_INITIALIZATION",
+        )
+        assertInvalid(pkg.copy(packageInitFunctionId = null), "INVALID_GLOBAL_INITIALIZATION")
+        val repeated = init.copy(blocks = listOf(block.copy(expressions = listOf(write, write.copy(
+            semanticId = ChirSemanticId("expr:initialize:again"),
+        )))))
+        assertInvalid(
+            pkg.copy(members = pkg.members.copy(globalFunctions = listOf(repeated))),
+            "INVALID_GLOBAL_INITIALIZATION",
         )
     }
 

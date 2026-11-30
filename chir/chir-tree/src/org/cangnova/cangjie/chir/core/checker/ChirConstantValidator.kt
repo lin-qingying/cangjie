@@ -46,6 +46,8 @@ object ChirConstantValidator {
                     pkg.modules.flatMap { it.declarations.filterIsInstance<ChirVariableDeclaration>() }
             ).associateBy { it.semanticId }
         val checker = Checker(declarations, globals, pkg.members.importedVariables.mapTo(hashSetOf()) { it.semanticId })
+        // Executable package initialization writes only canonical package storage.
+        val packageGlobals = pkg.members.globalVariables.associateBy { it.semanticId }
         val initialized = hashSetOf<ChirSemanticId>()
         declarations.forEach { declaration ->
             when (declaration) {
@@ -64,7 +66,7 @@ object ChirConstantValidator {
                     declaration.blocks.forEach { block ->
                         block.expressions.forEach { expression ->
                             if (expression is ChirGlobalInitializeExpression) {
-                                val target = globals[expression.target]
+                                val target = packageGlobals[expression.target]
                                 val invalid =
                                     declaration.semanticId != pkg.packageInitFunctionId ||
                                         target == null || target in pkg.members.importedVariables ||
@@ -76,7 +78,7 @@ object ChirConstantValidator {
                                     checker.error(
                                         expression.semanticId,
                                         "INVALID_GLOBAL_INITIALIZATION",
-                                        "runtime initialization requires a unique local global, matching value type and package init owner",
+                                        "runtime initialization requires a unique package global, matching value type and package init owner",
                                     )
                                 }
                                 if (declaration.parameters.isNotEmpty() ||

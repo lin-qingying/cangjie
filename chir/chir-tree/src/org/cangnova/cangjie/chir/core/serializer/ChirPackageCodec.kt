@@ -1233,6 +1233,7 @@ object ChirPackageCodec {
     private fun expressionOperationName(node: Any): String? = when (node) {
         is ChirUnaryExpression -> node.operator
         is ChirBinaryExpression -> node.operator
+        is ChirGlobalInitializeExpression -> "global.initialize"
         is ChirMemoryExpression -> node.operation
         is ChirOtherExpression -> node.operation
         else -> null
