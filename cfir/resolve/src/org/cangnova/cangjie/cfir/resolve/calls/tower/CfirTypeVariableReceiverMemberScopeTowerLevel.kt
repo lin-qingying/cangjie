@@ -23,6 +23,7 @@ import org.cangnova.cangjie.cfir.symbols.constructType
 import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhase
 import org.cangnova.cangjie.cfir.symbols.toLookupTag
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
+import org.cangnova.cangjie.cfir.types.ConeErrorType
 import org.cangnova.cangjie.cfir.types.ConeTypeProjection
 import org.cangnova.cangjie.cfir.types.ConeTypeVariableType
 import org.cangnova.cangjie.name.Name
@@ -171,6 +172,8 @@ private class CfirTypeVariableReceiverMemberScopeProvider(
         if (!classSymbol.isBound) return null
         classSymbol.lazyResolveToPhase(CfirResolvePhase.TYPES)
         val ownerType = classSymbol.declarationSelfType()
+        // A bare CFunc classifier needs a real function argument before it can supply a receiver type.
+        if (ownerType is ConeErrorType) return null
         val rawScope = components.session.cangjieScopeProvider.getUseSiteMemberScope(
             scopeSession = components.scopeSession,
             useSiteSession = components.session,
