@@ -562,8 +562,8 @@ open class PsiRawCfirBuilder(
                             child.body?.children?.forEach { foreignElement ->
                                 val declaration = when (foreignElement) {
                                     is CjDeclaration -> convertDeclaration(foreignElement)
-                                    is CjMacroExpression -> convertTopLevelMacroDeclaration(foreignElement)
-                                        ?: convertStandaloneMacroDeclaration(foreignElement)
+                                    is CjMacroExpression -> convertMacroDeclarationListEntry(foreignElement)
+                                        ?: return@forEach
                                     else -> return@forEach
                                 }
                                 if (foreignBlockAnnotations.isNotEmpty()) {
@@ -575,9 +575,7 @@ open class PsiRawCfirBuilder(
                                 add(declaration)
                             }
                         }
-                        is CjMacroExpression -> add(
-                            convertTopLevelMacroDeclaration(child) ?: convertStandaloneMacroDeclaration(child),
-                        )
+                        is CjMacroExpression -> convertMacroDeclarationListEntry(child)?.let(::add)
                     }
                 }
             }
@@ -698,6 +696,14 @@ open class PsiRawCfirBuilder(
             val (declaration, macroExpressions) = chain
             return convertDeclaration(declaration, macroExpressions)
         }
+
+        private fun convertMacroDeclarationListEntry(psi: CjMacroExpression): CfirDeclaration? =
+            convertTopLevelMacroDeclaration(psi)
+                ?: if (macroSurfaceCollectionMode == MacroSurfaceCollectionMode.CONSTRUCTION) {
+                    convertStandaloneMacroDeclaration(psi)
+                } else {
+                    null
+                }
 
         /**
          * 将声明列表中的独立宏调用保留为真实 CFIR 声明节点，并以节点身份建立 splice 槽。
@@ -849,7 +855,7 @@ open class PsiRawCfirBuilder(
                 )
                 val annotationIndex = carrier.annotations.size
                 carrier.replaceAnnotations(carrier.annotations + annotationCall)
-                if (macroSurfaceCollectionMode == MacroSurfaceCollectionMode.CONSTRUCTION) {
+                if (macroSurfaceCollectionMode != MacroSurfaceCollectionMode.EXPRESSION_ONLY) {
                     annotationMetadata.record(
                         CfirAnnotationSlotSnapshot(
                             owner = carrier,
@@ -1024,7 +1030,7 @@ open class PsiRawCfirBuilder(
             )
             val annotationIndex = carrier.annotations.size
             carrier.replaceAnnotations(carrier.annotations + annotationCall)
-            if (macroSurfaceCollectionMode == MacroSurfaceCollectionMode.CONSTRUCTION) {
+            if (macroSurfaceCollectionMode != MacroSurfaceCollectionMode.EXPRESSION_ONLY) {
                 annotationMetadata.record(
                     CfirAnnotationSlotSnapshot(
                         owner = carrier,
@@ -1799,7 +1805,7 @@ open class PsiRawCfirBuilder(
         ) {
             if (entries.isEmpty()) return
             val metadataRegistry = annotationMetadata
-            val collectSurfaces = macroSurfaceCollectionMode == MacroSurfaceCollectionMode.CONSTRUCTION
+            val collectSurfaces = macroSurfaceCollectionMode != MacroSurfaceCollectionMode.EXPRESSION_ONLY
 
             val modifiers = if (collectSurfaces) {
                 (annotated as? CjModifierListOwner)
@@ -4156,8 +4162,11 @@ open class PsiRawCfirBuilder(
                     is CjMacroExpression -> {
                         // 直接声明和宏包裹声明共用 convertDeclaration；枚举条目也只 lowering 一次。
                         val declaration = convertBuiltinAnnotationMacroDeclaration(child)
-                            ?: convertTopLevelMacroDeclaration(child)
-                            ?: convertStandaloneMacroDeclaration(child)
+                            ?: convertMacroDeclarationListEntry(child)
+                        if (declaration == null) {
+                            pendingAnnotations.clear()
+                            continue
+                        }
                         val annotatedDeclaration = child.unwrappedDeclaration
                         if (annotatedDeclaration != null) {
                             collectDetachedClassMemberAnnotations(annotatedDeclaration, pendingAnnotations, declaration)
@@ -4485,6 +4494,9 @@ open class PsiRawCfirBuilder(
 enum class MacroSurfaceCollectionMode {
     /** 编译/宏构造输入阶段：采集 annotation 与 expression surfaces，并登记可替换槽位。 */
     CONSTRUCTION,
+
+    /** 普通分析文件登记实际声明的 annotation 元数据，独立宏槽位由宏构造树持有。 */
+    ANALYSIS,
 
     /** 分析期重建：只采集 expression surfaces，annotation 仅作为普通 CFIR 节点重建。 */
     EXPRESSION_ONLY,

@@ -48,7 +48,7 @@ internal class RawCfirNonLocalDeclarationBuilder private constructor(
     bodyBuildingMode = BodyBuildingMode.NORMAL,
     annotationMetadata = annotationMetadata,
     macroSurfaceCollectionMode = if ((session as? LLCfirResolvableModuleSession)?.macroSemanticSnapshot == null) {
-        MacroSurfaceCollectionMode.CONSTRUCTION
+        MacroSurfaceCollectionMode.ANALYSIS
     } else {
         MacroSurfaceCollectionMode.EXPRESSION_ONLY
     },

@@ -47,7 +47,7 @@ internal class LLCfirFileBuilder(val moduleComponents: LLCfirModuleResolveCompon
             val collectionMode = if (session.macroSemanticSnapshot != null) {
                 MacroSurfaceCollectionMode.EXPRESSION_ONLY
             } else {
-                MacroSurfaceCollectionMode.CONSTRUCTION
+                MacroSurfaceCollectionMode.ANALYSIS
             }
             val input = buildRawFileInput(cjFile, BodyBuildingMode.LAZY_BODIES, collectionMode)
             val generation = input.generation

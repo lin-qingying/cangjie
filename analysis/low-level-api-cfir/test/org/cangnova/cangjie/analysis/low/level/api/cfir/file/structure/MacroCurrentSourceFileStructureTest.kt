@@ -18,6 +18,7 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.util.CfirElementFinder
 import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiBasedTest
 import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
+import org.cangnova.cangjie.cfir.declarations.CfirMacroExpansionDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
 import org.cangnova.cangjie.cfir.psi
 import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
@@ -93,13 +94,33 @@ class MacroCurrentSourceFileStructureTest : AbstractAnalysisApiBasedTest() {
         assertNull(CfirElementFinder.findDeclaration(active, copiedPsi), "名字、ClassId 或 offset 不能替代 PSI identity")
     }
 
-    private fun withSource(block: (CjFile, LLCfirResolvableModuleSession) -> Unit) {
+    @Test
+    fun detachedMacroSlotsBelongToTheConstructionTree() = withSource(DETACHED_MACROS) { source, session ->
+        val builder = session.moduleComponents.cfirFileBuilder
+        val construction = builder.buildPreMacroRawFileUncached(source)
+        assertEquals(1, construction.cfirFile.declarations.filterIsInstance<CfirMacroExpansionDeclaration>().size)
+        val constructionClass = construction.cfirFile.declarations.filterIsInstance<CfirClass>().single()
+        assertEquals(1, constructionClass.declarations.filterIsInstance<CfirMacroExpansionDeclaration>().size)
+
+        val active = builder.buildRawCfirFileWithCaching(source)
+        assertTrue(active.declarations.none { it is CfirMacroExpansionDeclaration })
+        val activeClass = active.declarations.filterIsInstance<CfirClass>().single()
+        assertTrue(activeClass.declarations.none { it is CfirMacroExpansionDeclaration })
+        val structure = FileStructure.build(source, session.moduleComponents)
+        assertSame(activeClass, structure.getStructureElementFor(source.declarations.filterIsInstance<CjClass>().single()).declaration)
+        DiagnosticCollectionFailures.withCollection {
+            structure.getAllDiagnosticsForFile(DiagnosticCheckerFilter.ONLY_DEFAULT_CHECKERS)
+            assertTrue(DiagnosticCollectionFailures.drain().isEmpty())
+        }
+    }
+
+    private fun withSource(text: String = SOURCE, block: (CjFile, LLCfirResolvableModuleSession) -> Unit) {
         runTest("analysis/low-level-api-cfir/testData/diagnostics/cjoImportedModuleIdentity.cj") { services ->
             val mainFile = requireNotNull(findMainFileAndModule(services).mainFile)
             ReadAction.run<RuntimeException> {
                 val projectStructure = CangJieProjectStructureProvider.getInstance(mainFile.project)
                 val contextModule = projectStructure.getModule(mainFile, null)
-                val source = CjPsiFactory(mainFile.project).createFile("contextInputs.cj", SOURCE)
+                val source = CjPsiFactory(mainFile.project).createFile("contextInputs.cj", text)
                 source.contextModule = contextModule
                 // contextModule 只提供语义上下文；新 PSI 的实际模块决定其 source session 所有者。
                 val sourceModule = projectStructure.getModule(source, contextModule)
@@ -111,6 +132,16 @@ class MacroCurrentSourceFileStructureTest : AbstractAnalysisApiBasedTest() {
     }
 
     private companion object {
+        val DETACHED_MACROS = """
+            package untitled89
+            class ContextMacroProbe {
+                var count: Int64 = 42
+                @MissingMember()
+            }
+            func probe(): Int64 { return 42 }
+            @Missing()
+        """.trimIndent()
+
         val SOURCE = """
             package untitled89
             @ContextOuter
