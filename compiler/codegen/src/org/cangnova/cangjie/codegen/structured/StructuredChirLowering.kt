@@ -1,5 +1,8 @@
 package org.cangnova.cangjie.codegen.structured
 
+import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
+import org.cangnova.cangjie.chir.core.controlflow.ChirBranchTerminator
+import org.cangnova.cangjie.chir.core.controlflow.ChirConditionalBranchTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
 import org.cangnova.cangjie.chir.core.declaration.ChirFunctionDeclaration
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
@@ -106,8 +109,8 @@ internal class StructuredChirLowering(
 
         fun lower(): PlanFunction {
             if (function.attributes.isNotEmpty()) unsupported(function.semanticId, "function attributes")
-            val block = function.blocks.singleOrNull() ?: unsupported(function.semanticId, "multi-block function or declaration")
-            if (block.semanticId != function.entryBlockId) unsupported(block.semanticId, "entry block mismatch")
+            val orderedBlocks = orderBlocks()
+            val blockIds = orderedBlocks.mapIndexed { index, block -> block.semanticId to PlanBlockId(index) }.toMap()
             val returnType = types.resolve(function.returnType, function.semanticId)
             val params =
                 function.parameters.map { parameter ->
@@ -117,6 +120,54 @@ internal class StructuredChirLowering(
                     val value = define(parameter.semanticId, type)
                     PlanParameter(sanitizeIdentifier(parameter.name, "arg"), type, value)
                 }
+            val blocks =
+                orderedBlocks.map { block ->
+                    instructions.clear()
+                    lowerBlock(block, returnType, blockIds)
+                    PlanBlock(blockIds.getValue(block.semanticId), sanitizeIdentifier(block.name, "bb"), instructions.toList())
+                }
+            return PlanFunction(sanitizeIdentifier(function.name, "fn"), returnType, params, blocks)
+        }
+
+        /** Reverse postorder puts dominating definitions before their uses; backedges remain explicit block IDs. */
+        private fun orderBlocks(): List<ChirBlock> {
+            val blocks = function.blocks.associateBy { it.semanticId }
+            if (blocks.size != function.blocks.size) unsupported(function.semanticId, "duplicate block ID")
+            val entry = blocks[function.entryBlockId] ?: unsupported(function.semanticId, "missing entry block")
+            val visited = mutableSetOf<ChirSemanticId>()
+            val postorder = mutableListOf<ChirBlock>()
+            val stack = ArrayDeque<Pair<ChirBlock, Boolean>>()
+            stack.add(entry to false)
+            while (stack.isNotEmpty()) {
+                val (block, finished) = stack.removeLast()
+                if (finished) {
+                    postorder += block
+                    continue
+                }
+                if (!visited.add(block.semanticId)) continue
+                stack.add(block to true)
+                val targets =
+                    when (val terminator = block.terminator) {
+                        is ChirBranchTerminator -> listOf(terminator.targetBlockId)
+                        is ChirConditionalBranchTerminator -> listOf(terminator.trueTargetBlockId, terminator.falseTargetBlockId)
+                        is ChirReturnTerminator -> emptyList()
+                        else -> unsupported(terminator.semanticId, "terminator ${terminator::class.simpleName}")
+                    }
+                for (target in targets.asReversed()) {
+                    if (target == function.entryBlockId) unsupported(block.semanticId, "branch to entry block")
+                    val successor = blocks[target] ?: unsupported(block.semanticId, "unknown branch target")
+                    if (target !in visited) stack.add(successor to false)
+                }
+            }
+            if (visited.size != blocks.size) unsupported(function.semanticId, "unreachable blocks")
+            return postorder.asReversed()
+        }
+
+        private fun lowerBlock(
+            block: ChirBlock,
+            returnType: PlanTypeId,
+            blockIds: Map<ChirSemanticId, PlanBlockId>,
+        ) {
             for (expression in block.expressions) {
                 if (expression !is ChirBinaryExpression) unsupported(expression.semanticId, "expression ${expression::class.simpleName}")
                 val unsigned = (expression.left.type as? ChirResolvedTypeRef)?.type in unsignedTypes
@@ -156,9 +207,48 @@ internal class StructuredChirLowering(
                 val result = define(expression.semanticId, type)
                 instructions += PlanInstruction(result, type, opcode, listOf(left, right))
             }
-            val terminator =
-                block.terminator as? ChirReturnTerminator
-                    ?: unsupported(block.terminator.semanticId, "terminator ${block.terminator::class.simpleName}")
+            when (val terminator = block.terminator) {
+                is ChirReturnTerminator -> {
+                    lowerReturn(terminator, returnType)
+                }
+
+                is ChirBranchTerminator -> {
+                    instructions +=
+                        PlanInstruction(
+                            null,
+                            null,
+                            PlanOpcode.BRANCH,
+                            listOf(PlanOperand.Block(blockIds.getValue(terminator.targetBlockId))),
+                        )
+                }
+
+                is ChirConditionalBranchTerminator -> {
+                    if (types.width(types.resolve(terminator.condition.type, terminator.semanticId)) != 1) {
+                        unsupported(terminator.semanticId, "conditional branch requires boolean")
+                    }
+                    instructions +=
+                        PlanInstruction(
+                            null,
+                            null,
+                            PlanOpcode.CONDITIONAL_BRANCH,
+                            listOf(
+                                operand(terminator.condition),
+                                PlanOperand.Block(blockIds.getValue(terminator.trueTargetBlockId)),
+                                PlanOperand.Block(blockIds.getValue(terminator.falseTargetBlockId)),
+                            ),
+                        )
+                }
+
+                else -> {
+                    unsupported(terminator.semanticId, "terminator ${terminator::class.simpleName}")
+                }
+            }
+        }
+
+        private fun lowerReturn(
+            terminator: ChirReturnTerminator,
+            returnType: PlanTypeId,
+        ) {
             val value = terminator.returnValue
             if ((value == null && types.width(returnType) != 0) ||
                 (value != null && (types.width(returnType) == 0 || types.resolve(value.type, value.semanticId) != returnType))
@@ -167,12 +257,6 @@ internal class StructuredChirLowering(
             }
             val operands = if (value == null) emptyList() else listOf(operand(value))
             instructions += PlanInstruction(null, null, if (value == null) PlanOpcode.RETURN_VOID else PlanOpcode.RETURN, operands)
-            return PlanFunction(
-                sanitizeIdentifier(function.name, "fn"),
-                returnType,
-                params,
-                listOf(PlanBlock(PlanBlockId(0), sanitizeIdentifier(block.name, "bb"), instructions.toList())),
-            )
         }
 
         private fun define(

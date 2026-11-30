@@ -11,6 +11,7 @@ object LlvmModulePlanValidator {
         }
 
         val types = plan.types.associateBy { it.id }
+        require(types.keys.all { it.value >= 0 }) { "negative type ID" }
         require(types.size == plan.types.size) {
             "duplicate type ID"
         }
@@ -50,18 +51,35 @@ object LlvmModulePlanValidator {
                 require(parameter.type in types) {
                     "parameter ${parameter.name} references unknown type ${parameter.type.value}"
                 }
+                require(parameter.value.value >= 0 && types.getValue(parameter.type).kind != PlanTypeKind.VOID) {
+                    "invalid parameter type or ID"
+                }
                 require(valueTypes.put(parameter.value, parameter.type) == null) {
                     "duplicate value ID ${parameter.value.value}"
                 }
             }
 
             val blockIds = function.blocks.map { it.id }
+            require(blockIds.all { it.value >= 0 }) { "negative block ID" }
             require(blockIds.distinct().size == blockIds.size) {
                 "function ${function.name} has duplicate block IDs"
             }
             require(function.blocks.isNotEmpty()) {
                 "function ${function.name} has no basic blocks"
             }
+            val validBlockIds = blockIds.toSet()
+            val entry = blockIds.first()
+            val predecessors = blockIds.associateWith { mutableSetOf<PlanBlockId>() }
+            for (block in function.blocks) {
+                val terminator = block.instructions.lastOrNull()
+                require(terminator != null && terminator.opcode.isTerminator) { "block ${block.name} has no terminator" }
+                for (target in terminator.operands.filterIsInstance<PlanOperand.Block>()) {
+                    require(target.id in validBlockIds && target.id != entry) { "invalid branch target ${target.id.value}" }
+                    predecessors.getValue(target.id).add(block.id)
+                }
+            }
+            val dominators = calculateDominators(blockIds, predecessors)
+            val definitionBlocks = mutableMapOf<PlanValueId, PlanBlockId>()
             for (block in function.blocks) {
                 require(block.name.isNotBlank()) {
                     "function ${function.name} has a blank block name"
@@ -82,7 +100,9 @@ object LlvmModulePlanValidator {
                             PlanOpcode.ICMP_UGT, PlanOpcode.ICMP_UGE,
                             -> 2
 
-                            PlanOpcode.RETURN -> 1
+                            PlanOpcode.RETURN, PlanOpcode.BRANCH -> 1
+
+                            PlanOpcode.CONDITIONAL_BRANCH -> 3
 
                             PlanOpcode.RETURN_VOID -> 0
                         }
@@ -91,7 +111,33 @@ object LlvmModulePlanValidator {
                             "$expectedOperands operands, got ${instruction.operands.size}"
                     }
 
+                    for (operand in instruction.operands.filterIsInstance<PlanOperand.Value>()) {
+                        val definingBlock = definitionBlocks[operand.id]
+                        require(operand.id in valueTypes && (definingBlock == null || dominators.dominates(definingBlock, block.id))) {
+                            "instruction $index references unavailable or non-dominating SSA value ${operand.id.value}"
+                        }
+                    }
                     when (instruction.opcode) {
+                        PlanOpcode.BRANCH, PlanOpcode.CONDITIONAL_BRANCH -> {
+                            require(instruction.result == null && instruction.resultType == null) { "branch cannot define a result" }
+                            val targets =
+                                if (instruction.opcode == PlanOpcode.BRANCH) {
+                                    instruction.operands
+                                } else {
+                                    val condition =
+                                        instruction.operands.first() as? PlanOperand.Value
+                                            ?: throw IllegalArgumentException("conditional branch requires a value")
+                                    val conditionType = types.getValue(valueTypes.getValue(condition.id))
+                                    require(conditionType.kind == PlanTypeKind.INTEGER && conditionType.bitWidth == 1) {
+                                        "conditional branch requires i1 condition"
+                                    }
+                                    instruction.operands.drop(1)
+                                }
+                            require(targets.all { it is PlanOperand.Block && it.id in validBlockIds && it.id != entry }) {
+                                "branch operands must reference non-entry blocks"
+                            }
+                        }
+
                         PlanOpcode.RETURN_VOID -> {
                             require(instruction.result == null && instruction.resultType == null) {
                                 "return void cannot define a result"
@@ -125,6 +171,7 @@ object LlvmModulePlanValidator {
                             require(resultType in types) {
                                 "instruction references unknown result type ${resultType.value}"
                             }
+                            require(result.value >= 0) { "negative result ID" }
                             require(result !in valueTypes) {
                                 "duplicate value ID ${result.value}"
                             }
@@ -164,22 +211,111 @@ object LlvmModulePlanValidator {
                                 }
                             }
                             valueTypes[result] = resultType
+                            definitionBlocks[result] = block.id
                         }
                     }
                 }
 
-                val terminator = block.instructions.last().opcode
-                require(terminator == PlanOpcode.RETURN || terminator == PlanOpcode.RETURN_VOID) {
-                    "block ${block.name} must end with a return terminator"
-                }
-                require(
-                    block.instructions.dropLast(1).none {
-                        it.opcode == PlanOpcode.RETURN || it.opcode == PlanOpcode.RETURN_VOID
-                    },
-                ) {
-                    "block ${block.name} contains instructions after a return terminator"
+                require(block.instructions.dropLast(1).none { it.opcode.isTerminator }) {
+                    "block ${block.name} contains instructions after a terminator"
                 }
             }
         }
+    }
+
+    private class Dominators(
+        private val intervals: Map<PlanBlockId, Pair<Int, Int>>,
+    ) {
+        fun dominates(
+            definition: PlanBlockId,
+            use: PlanBlockId,
+        ): Boolean {
+            val (definitionStart, definitionEnd) = intervals.getValue(definition)
+            val (useStart, useEnd) = intervals.getValue(use)
+            return definitionStart <= useStart && useEnd <= definitionEnd
+        }
+    }
+
+    /** Compute immediate dominators in reverse postorder, then number the dominator tree for constant-time queries. */
+    private fun calculateDominators(
+        blocks: List<PlanBlockId>,
+        predecessors: Map<PlanBlockId, Set<PlanBlockId>>,
+    ): Dominators {
+        val entry = blocks.first()
+        val successors = blocks.associateWith { mutableListOf<PlanBlockId>() }
+        for ((block, incoming) in predecessors) {
+            for (predecessor in incoming) successors.getValue(predecessor).add(block)
+        }
+
+        val visited = mutableSetOf<PlanBlockId>()
+        val postorder = mutableListOf<PlanBlockId>()
+        val stack = ArrayDeque<Pair<PlanBlockId, Boolean>>()
+        stack.add(entry to false)
+        while (stack.isNotEmpty()) {
+            val (block, finished) = stack.removeLast()
+            if (finished) {
+                postorder += block
+            } else if (visited.add(block)) {
+                stack.add(block to true)
+                for (successor in successors.getValue(block).asReversed()) {
+                    if (successor !in visited) stack.add(successor to false)
+                }
+            }
+        }
+        require(visited.size == blocks.size) { "unreachable blocks are not supported by the structured plan" }
+
+        val order = postorder.asReversed()
+        val indices = order.mapIndexed { index, block -> block to index }.toMap()
+        val incomingIndices = order.map { block -> predecessors.getValue(block).map { indices.getValue(it) } }
+        val idom = IntArray(order.size) { -1 }
+        idom[0] = 0
+
+        fun intersect(
+            first: Int,
+            second: Int,
+        ): Int {
+            var left = first
+            var right = second
+            while (left != right) {
+                while (left > right) left = idom[left]
+                while (right > left) right = idom[right]
+            }
+            return left
+        }
+
+        var changed: Boolean
+        do {
+            changed = false
+            for (index in 1 until order.size) {
+                var next = -1
+                for (predecessor in incomingIndices[index]) {
+                    if (idom[predecessor] == -1) continue
+                    next = if (next == -1) predecessor else intersect(next, predecessor)
+                }
+                if (next != -1 && next != idom[index]) {
+                    idom[index] = next
+                    changed = true
+                }
+            }
+        } while (changed)
+
+        val children = List(order.size) { mutableListOf<Int>() }
+        for (index in 1 until order.size) children[idom[index]].add(index)
+        val starts = IntArray(order.size)
+        val intervals = mutableMapOf<PlanBlockId, Pair<Int, Int>>()
+        val tree = ArrayDeque<Pair<Int, Boolean>>()
+        tree.add(0 to false)
+        var clock = 0
+        while (tree.isNotEmpty()) {
+            val (index, finished) = tree.removeLast()
+            if (finished) {
+                intervals[order[index]] = starts[index] to clock++
+            } else {
+                starts[index] = clock++
+                tree.add(index to true)
+                for (child in children[index].asReversed()) tree.add(child to false)
+            }
+        }
+        return Dominators(intervals)
     }
 }

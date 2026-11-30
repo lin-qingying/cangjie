@@ -124,7 +124,7 @@ struct PlanRecord {
 
 PlanRecord readPlan(PlanReader& reader) {
     if (reader.readU32() != 0x434A4C50U) throw std::runtime_error("invalid LLVM module plan magic");
-    if (reader.readU32() != 2U) throw std::runtime_error("unsupported LLVM module plan version");
+    if (reader.readU32() != 3U) throw std::runtime_error("unsupported LLVM module plan version");
 
     PlanRecord plan;
     plan.name = reader.readString();
@@ -159,8 +159,8 @@ PlanRecord readPlan(PlanReader& reader) {
                 const uint32_t operandCount = reader.readCount("operands");
                 for (uint32_t operandIndex = 0; operandIndex < operandCount; ++operandIndex) {
                     const uint8_t kind = reader.readByte();
-                    const uint64_t value = kind == 0 ? reader.readU32() : kind == 1 ? reader.readU64() : 0;
-                    if (kind > 1) throw std::runtime_error("unknown LLVM plan operand kind");
+                    const uint64_t value = (kind == 0 || kind == 2) ? reader.readU32() : kind == 1 ? reader.readU64() : 0;
+                    if (kind > 2) throw std::runtime_error("unknown LLVM plan operand kind");
                     instruction.operands.push_back({kind, value});
                 }
                 block.instructions.push_back(std::move(instruction));
@@ -197,7 +197,7 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
         switch (record.kind) {
             case 0: type = llvm::Type::getVoidTy(context); break;
             case 1:
-                if (record.bitWidth == 0) throw std::runtime_error("integer type has zero bit width");
+                if (record.bitWidth == 0 || record.bitWidth > 8388608U) throw std::runtime_error("invalid integer width");
                 type = llvm::IntegerType::get(context, record.bitWidth);
                 break;
             case 2: type = llvm::Type::getFloatTy(context); break;
@@ -211,7 +211,12 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
     for (const auto& functionRecord : plan.functions) {
         llvm::Type* returnType = resolveType(functionRecord.returnType, types);
         std::vector<llvm::Type*> parameterTypes;
-        for (const auto& parameter : functionRecord.parameters) parameterTypes.push_back(resolveType(parameter.type, types));
+        for (const auto& parameter : functionRecord.parameters) {
+            auto* parameterType = resolveType(parameter.type, types);
+            if (!llvm::FunctionType::isValidArgumentType(parameterType)) throw std::runtime_error("invalid function parameter type");
+            parameterTypes.push_back(parameterType);
+        }
+        if (functionRecord.blocks.empty()) throw std::runtime_error("function has no blocks");
         auto* functionType = llvm::FunctionType::get(returnType, parameterTypes, false);
         auto* function = llvm::Function::Create(functionType, llvm::Function::ExternalLinkage, functionRecord.name, module.get());
 
@@ -229,10 +234,19 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
             if (!blocks.emplace(blockRecord.id, block).second) throw std::runtime_error("duplicate LLVM plan block ID");
         }
 
+        const auto resolveBlock = [&](const PlanOperandRecord& operand) {
+            if (operand.kind != 2) throw std::runtime_error("expected block operand");
+            auto found = blocks.find(static_cast<uint32_t>(operand.value));
+            if (found == blocks.end() || found->second == &function->getEntryBlock()) {
+                throw std::runtime_error("invalid branch target");
+            }
+            return found->second;
+        };
         llvm::IRBuilder<> builder(context);
         for (const auto& blockRecord : functionRecord.blocks) {
             builder.SetInsertPoint(blocks.at(blockRecord.id));
             for (const auto& instruction : blockRecord.instructions) {
+                if (builder.GetInsertBlock()->getTerminator()) throw std::runtime_error("instruction after terminator");
                 llvm::Value* result = nullptr;
                 switch (instruction.opcode) {
                     case 0: {
@@ -297,21 +311,42 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                         }
                         break;
                     }
-                    case 4:
-                        if (instruction.operands.size() != 1) throw std::runtime_error("invalid return instruction");
-                        builder.CreateRet(resolveValue(static_cast<uint32_t>(instruction.operands[0].value), values));
+                    case 4: {
+                        if (instruction.operands.size() != 1 || instruction.operands[0].kind != 0 ||
+                            instruction.result != -1 || instruction.resultType != -1) throw std::runtime_error("invalid return instruction");
+                        auto* value = resolveValue(static_cast<uint32_t>(instruction.operands[0].value), values);
+                        if (value->getType() != returnType || returnType->isVoidTy()) throw std::runtime_error("invalid return type");
+                        builder.CreateRet(value);
                         break;
+                    }
                     case 5:
+                        if (!instruction.operands.empty() || !returnType->isVoidTy() ||
+                            instruction.result != -1 || instruction.resultType != -1) throw std::runtime_error("invalid void return");
                         builder.CreateRetVoid();
                         break;
+                    case 22:
+                        if (instruction.operands.size() != 1 || instruction.result != -1 || instruction.resultType != -1) {
+                            throw std::runtime_error("invalid branch");
+                        }
+                        builder.CreateBr(resolveBlock(instruction.operands[0]));
+                        break;
+                    case 23: {
+                        if (instruction.operands.size() != 3 || instruction.operands[0].kind != 0 ||
+                            instruction.result != -1 || instruction.resultType != -1) throw std::runtime_error("invalid conditional branch");
+                        auto* condition = resolveValue(static_cast<uint32_t>(instruction.operands[0].value), values);
+                        if (!condition->getType()->isIntegerTy(1)) throw std::runtime_error("branch requires i1 condition");
+                        builder.CreateCondBr(condition, resolveBlock(instruction.operands[1]), resolveBlock(instruction.operands[2]));
+                        break;
+                    }
                     default: throw std::runtime_error("unknown LLVM plan opcode");
                 }
-                if (instruction.opcode != 4 && instruction.opcode != 5) {
+                if (instruction.opcode != 4 && instruction.opcode != 5 && instruction.opcode != 22 && instruction.opcode != 23) {
                     if (instruction.result < 0 || result == nullptr || !values.emplace(static_cast<uint32_t>(instruction.result), result).second) {
                         throw std::runtime_error("invalid or duplicate LLVM plan result ID");
                     }
                 }
             }
+            if (!builder.GetInsertBlock()->getTerminator()) throw std::runtime_error("block is missing a terminator");
         }
     }
 

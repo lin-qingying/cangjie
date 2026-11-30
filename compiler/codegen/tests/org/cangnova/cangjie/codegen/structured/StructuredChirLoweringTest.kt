@@ -1,6 +1,8 @@
 package org.cangnova.cangjie.codegen.structured
 
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
+import org.cangnova.cangjie.chir.core.controlflow.ChirBranchTerminator
+import org.cangnova.cangjie.chir.core.controlflow.ChirConditionalBranchTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirFunctionDeclaration
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirVariableDeclaration
@@ -109,6 +111,94 @@ class StructuredChirLoweringTest {
     fun `rejects comparisons with non boolean result`() {
         val failure = assertThrows(CodegenLoweringException::class.java) { lower(createPackage("eq")) }
         assertEquals(ChirSemanticId("expr:add"), failure.semanticId)
+    }
+
+    @Test
+    fun `lowers unordered blocks and verifies conditional and unconditional branches`() {
+        assumeTrue(System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true")
+        val library = System.getenv("CANGJIE_LLVM_JNI_LIBRARY_PATH")
+        if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
+        val pkg = createBranchPackage()
+        val plan = lower(pkg)
+        assertEquals(
+            "entry",
+            plan.functions
+                .single()
+                .blocks
+                .first()
+                .name,
+        )
+        assertEquals(plan, LlvmModulePlanCodec.decode(LlvmModulePlanCodec.encode(plan)))
+        val ir = StructuredLlvmNative.buildModuleFromPlan(LlvmModulePlanCodec.encode(plan))[0].toString(Charsets.UTF_8)
+        assertTrue(ir.contains("br i1 %condition, label %left, label %right"), ir)
+        assertTrue(ir.contains("br label %exit"), ir)
+        assertTrue(ir.contains("ret i32 1"), ir)
+    }
+
+    @Test
+    fun `rejects non-dominating SSA use at a join`() {
+        val pkg = createBranchPackage(nonDominating = true)
+        assertThrows(IllegalArgumentException::class.java) { lower(pkg) }
+    }
+
+    private fun createBranchPackage(nonDominating: Boolean = false): ChirPackage {
+        val int = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
+        val bool = ChirResolvedTypeRef(ChirPrimitiveType.BOOL)
+        val fn = ChirSemanticId("fn:branch")
+        val parameter = DefaultChirVariableDeclaration(ChirSemanticId("param:condition"), "condition", bool, false)
+        val entryId = ChirSemanticId("block:entry")
+        val leftId = ChirSemanticId("block:left")
+        val rightId = ChirSemanticId("block:right")
+        val exitId = ChirSemanticId("block:exit")
+        val exprId = ChirSemanticId("expr:left")
+        val one = ChirConstantValue(ChirSemanticId("const:one"), int, "1")
+        val entry =
+            ChirBlock(
+                entryId,
+                "entry",
+                emptyList(),
+                ChirConditionalBranchTerminator(
+                    ChirSemanticId("term:entry"),
+                    ChirParameterValue(parameter.semanticId, bool, "condition", fn),
+                    leftId,
+                    rightId,
+                ),
+            )
+        val left =
+            ChirBlock(
+                leftId,
+                "left",
+                listOf(ChirBinaryExpression(exprId, "+", one, one, int)),
+                ChirBranchTerminator(ChirSemanticId("term:left"), exitId),
+            )
+        val right =
+            ChirBlock(
+                rightId,
+                "right",
+                emptyList(),
+                ChirBranchTerminator(ChirSemanticId("term:right"), exitId),
+            )
+        val exit =
+            ChirBlock(
+                exitId,
+                "exit",
+                emptyList(),
+                ChirReturnTerminator(
+                    ChirSemanticId("term:exit"),
+                    if (nonDominating) ChirLocalValue(exprId, int, "left") else one,
+                ),
+            )
+        val function =
+            DefaultChirFunctionDeclaration(
+                fn,
+                "branch",
+                int,
+                listOf(parameter),
+                listOf(exit, right, left, entry),
+                entryId,
+            )
+        val module = ChirModule(ChirSemanticId("mod:branch"), "branch", listOf(function))
+        return ChirPackage(ChirSemanticId("pkg:branch"), "branch", listOf(module))
     }
 
     private fun lower(pkg: ChirPackage) =

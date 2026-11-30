@@ -70,13 +70,22 @@ enum class PlanOpcode {
     ICMP_ULE,
     ICMP_UGT,
     ICMP_UGE,
+    BRANCH,
+    CONDITIONAL_BRANCH,
     ;
 
     val isIntegerComparison: Boolean
         get() = this in ICMP_EQ..ICMP_UGE
+
+    val isTerminator: Boolean
+        get() = this == RETURN || this == RETURN_VOID || this == BRANCH || this == CONDITIONAL_BRANCH
 }
 
 sealed interface PlanOperand {
+    data class Block(
+        val id: PlanBlockId,
+    ) : PlanOperand
+
     data class Value(
         val id: PlanValueId,
     ) : PlanOperand

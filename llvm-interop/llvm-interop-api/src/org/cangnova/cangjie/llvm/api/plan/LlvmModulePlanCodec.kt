@@ -7,7 +7,7 @@ import java.io.DataOutputStream
 
 /** Deterministic, length-delimited binary encoding for one module-level JNI transfer. */
 object LlvmModulePlanCodec {
-    const val CURRENT_VERSION = 2
+    const val CURRENT_VERSION = 3
 
     private const val MAGIC = 0x434A4C50 // CJLP
     private const val MAX_COLLECTION_SIZE = 1_000_000
@@ -52,6 +52,11 @@ object LlvmModulePlanCodec {
                             when (operand) {
                                 is PlanOperand.Value -> {
                                     output.writeByte(0)
+                                    output.writeInt(operand.id.value)
+                                }
+
+                                is PlanOperand.Block -> {
+                                    output.writeByte(2)
                                     output.writeInt(operand.id.value)
                                 }
 
@@ -120,6 +125,7 @@ object LlvmModulePlanCodec {
                             when (input.readUnsignedByte()) {
                                 0 -> operands += PlanOperand.Value(PlanValueId(input.readInt()))
                                 1 -> operands += PlanOperand.SignedInteger(input.readLong())
+                                2 -> operands += PlanOperand.Block(PlanBlockId(input.readInt()))
                                 else -> error("unknown LLVM plan operand kind")
                             }
                         }
