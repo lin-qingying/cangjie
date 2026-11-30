@@ -40,6 +40,11 @@ object LlvmModulePlanValidator {
         }
 
         for (function in plan.functions) {
+            require(function.returnType in types && function.parameters.all { it.type in types }) {
+                "unknown function signature type"
+            }
+        }
+        for (function in plan.functions) {
             require(function.returnType in types) {
                 "function ${function.name} references unknown return type ${function.returnType.value}"
             }
@@ -64,9 +69,8 @@ object LlvmModulePlanValidator {
             require(blockIds.distinct().size == blockIds.size) {
                 "function ${function.name} has duplicate block IDs"
             }
-            require(function.blocks.isNotEmpty()) {
-                "function ${function.name} has no basic blocks"
-            }
+            // Empty body represents an external declaration.
+            if (function.blocks.isEmpty()) continue
             val validBlockIds = blockIds.toSet()
             val entry = blockIds.first()
             val predecessors = blockIds.associateWith { mutableSetOf<PlanBlockId>() }
@@ -138,6 +142,8 @@ object LlvmModulePlanValidator {
 
                             PlanOpcode.RETURN_VOID, PlanOpcode.NULL_POINTER -> 0
 
+                            PlanOpcode.CALL -> instruction.operands.size
+
                             PlanOpcode.PHI -> error("PHI handled separately")
                         }
                     require(instruction.operands.size == expectedOperands) {
@@ -152,6 +158,31 @@ object LlvmModulePlanValidator {
                         }
                     }
                     when (instruction.opcode) {
+                        PlanOpcode.CALL -> {
+                            val callee =
+                                instruction.operands.firstOrNull() as? PlanOperand.Function
+                                    ?: throw IllegalArgumentException("call requires function reference")
+                            val target =
+                                plan.functions.getOrNull(callee.index)
+                                    ?: throw IllegalArgumentException("unknown function reference")
+                            require(instruction.operands.size == target.parameters.size + 1) { "call argument count mismatch" }
+                            for ((argument, parameter) in instruction.operands.drop(1).zip(target.parameters)) {
+                                require(argument is PlanOperand.Value && valueTypes[argument.id] == parameter.type) {
+                                    "call argument type mismatch"
+                                }
+                            }
+                            if (types.getValue(target.returnType).kind == PlanTypeKind.VOID) {
+                                require(instruction.result == null && instruction.resultType == null) { "void call cannot define a result" }
+                            } else {
+                                val result = requireNotNull(instruction.result)
+                                require(result.value >= 0 && result !in valueTypes && instruction.resultType == target.returnType) {
+                                    "invalid call result"
+                                }
+                                valueTypes[result] = target.returnType
+                                definitionBlocks[result] = block.id
+                            }
+                        }
+
                         PlanOpcode.ALLOCA, PlanOpcode.LOAD, PlanOpcode.STORE, PlanOpcode.GEP, PlanOpcode.INBOUNDS_GEP -> {
                             validateMemory(instruction, types, valueTypes)
                             if (instruction.opcode != PlanOpcode.STORE) {

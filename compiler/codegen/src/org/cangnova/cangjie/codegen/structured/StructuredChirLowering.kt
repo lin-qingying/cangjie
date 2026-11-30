@@ -8,6 +8,7 @@ import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
 import org.cangnova.cangjie.chir.core.declaration.ChirFunctionDeclaration
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryOperator
+import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryOperation
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
@@ -18,11 +19,14 @@ import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.type.ChirCPointerType
 import org.cangnova.cangjie.chir.core.type.ChirCStringType
+import org.cangnova.cangjie.chir.core.type.ChirFunctionType
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirRefType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.type.ChirTypeRef
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
+import org.cangnova.cangjie.chir.core.value.ChirFunctionValue
+import org.cangnova.cangjie.chir.core.value.ChirImportedFunctionValue
 import org.cangnova.cangjie.chir.core.value.ChirLocalValue
 import org.cangnova.cangjie.chir.core.value.ChirParameterValue
 import org.cangnova.cangjie.chir.core.value.ChirValue
@@ -53,7 +57,7 @@ internal class StructuredChirLowering(
         val pkg = context.inputPackage
         val members = pkg.members
         if (pkg.typeDefinitions.isNotEmpty() || pkg.importedTypeDefinitions.isNotEmpty() ||
-            members.importedFunctions.isNotEmpty() || members.importedVariables.isNotEmpty() ||
+            members.importedVariables.isNotEmpty() ||
             (
                 emitPackageDefinitions && (
                     members.globalVariables.isNotEmpty() ||
@@ -70,7 +74,12 @@ internal class StructuredChirLowering(
             (if (emitPackageDefinitions) members.globalFunctions else emptyList()) +
                 declarations.filterIsInstance<ChirFunctionDeclaration>()
         val types = TypeTable()
-        val lowered = functions.distinctBy { it.semanticId }.map { FunctionLowering(it, types).lower() }
+        val definitions = functions.distinctBy { it.semanticId }
+        val imports = members.importedFunctions
+        val all = definitions + imports
+        if (all.map { it.semanticId }.distinct().size != all.size) unsupported(module.semanticId, "duplicate function identity")
+        val symbols = all.mapIndexed { index, declaration -> declaration.semanticId to FunctionSymbol(index, declaration) }.toMap()
+        val lowered = all.map { FunctionLowering(it, types, symbols).lower(it in imports) }
         if (lowered.map { it.name }.distinct().size != lowered.size) unsupported(module.semanticId, "duplicate function symbol")
         return LlvmModulePlan(
             moduleName = context.moduleName(module),
@@ -134,18 +143,22 @@ internal class StructuredChirLowering(
             }
     }
 
+    private data class FunctionSymbol(
+        val index: Int,
+        val declaration: ChirFunctionDeclaration,
+    )
+
     private class FunctionLowering(
         private val function: ChirFunctionDeclaration,
         private val types: TypeTable,
+        private val symbols: Map<ChirSemanticId, FunctionSymbol>,
     ) {
         private val instructions = mutableListOf<PlanInstruction>()
         private val values = mutableMapOf<ChirSemanticId, Pair<PlanValueId, PlanTypeId>>()
         private var nextValue = 0
 
-        fun lower(): PlanFunction {
+        fun lower(imported: Boolean): PlanFunction {
             if (function.attributes.isNotEmpty()) unsupported(function.semanticId, "function attributes")
-            val orderedBlocks = orderBlocks()
-            val blockIds = orderedBlocks.mapIndexed { index, block -> block.semanticId to PlanBlockId(index) }.toMap()
             val returnType = types.resolve(function.returnType, function.semanticId)
             val params =
                 function.parameters.map { parameter ->
@@ -155,6 +168,10 @@ internal class StructuredChirLowering(
                     val value = define(parameter.semanticId, type)
                     PlanParameter(sanitizeIdentifier(parameter.name, "arg"), type, value)
                 }
+            val name = sanitizeIdentifier(function.name, if (imported) "imported_fn" else "fn")
+            if (imported) return PlanFunction(name, returnType, params, emptyList())
+            val orderedBlocks = orderBlocks()
+            val blockIds = orderedBlocks.mapIndexed { index, block -> block.semanticId to PlanBlockId(index) }.toMap()
             // Reserve SSA identities before lowering any block: PHI backedges may refer to later definitions.
             for (block in orderedBlocks) {
                 for (expression in block.expressions) {
@@ -164,7 +181,9 @@ internal class StructuredChirLowering(
                         continue
                     }
                     val type = expression.resultType ?: unsupported(expression.semanticId, "expression without result")
-                    define(expression.semanticId, types.resolve(type, expression.semanticId))
+                    val loweredType = types.resolve(type, expression.semanticId)
+                    if (expression is ChirCallExpression && types.kind(loweredType) == PlanTypeKind.VOID) continue
+                    define(expression.semanticId, loweredType)
                 }
             }
             val blocks =
@@ -173,7 +192,7 @@ internal class StructuredChirLowering(
                     lowerBlock(block, returnType, blockIds)
                     PlanBlock(blockIds.getValue(block.semanticId), sanitizeIdentifier(block.name, "bb"), instructions.toList())
                 }
-            return PlanFunction(sanitizeIdentifier(function.name, "fn"), returnType, params, blocks)
+            return PlanFunction(name, returnType, params, blocks)
         }
 
         /** Reverse postorder puts dominating definitions before their uses; backedges remain explicit block IDs. */
@@ -216,6 +235,10 @@ internal class StructuredChirLowering(
             blockIds: Map<ChirSemanticId, PlanBlockId>,
         ) {
             for (expression in block.expressions) {
+                if (expression is ChirCallExpression) {
+                    lowerCall(expression)
+                    continue
+                }
                 if (expression is ChirMemoryExpression) {
                     lowerMemory(expression)
                     continue
@@ -351,6 +374,38 @@ internal class StructuredChirLowering(
                 unsupported(expression.semanticId, "unary operand or result type mismatch")
             }
             instructions += PlanInstruction(result, type, opcode, listOf(operand(expression.operand)))
+        }
+
+        private fun lowerCall(expression: ChirCallExpression) {
+            val callee = expression.callee
+            if (callee !is ChirFunctionValue && callee !is ChirImportedFunctionValue) {
+                unsupported(expression.semanticId, "indirect call")
+            }
+            if (callee.attributes.isNotEmpty()) unsupported(expression.semanticId, "call attributes")
+            val symbol = symbols[callee.semanticId] ?: unsupported(expression.semanticId, "unknown direct function identity")
+            val target = symbol.declaration
+            val signature =
+                (callee.type as? ChirResolvedTypeRef)?.type as? ChirFunctionType
+                    ?: unsupported(expression.semanticId, "missing function signature")
+            if (signature.receiverType != null || signature.throws) unsupported(expression.semanticId, "receiver or throwing function")
+            val parameterTypes = target.parameters.map { types.resolve(it.type, it.semanticId) }
+            val returnType = types.resolve(target.returnType, target.semanticId)
+            if (signature.parameterTypes.map { types.resolve(it, expression.semanticId) } != parameterTypes ||
+                types.resolve(signature.returnType, expression.semanticId) != returnType ||
+                types.resolve(expression.resultType, expression.semanticId) != returnType ||
+                expression.arguments.map { types.resolve(it.type, it.semanticId) } != parameterTypes
+            ) {
+                unsupported(expression.semanticId, "call signature mismatch")
+            }
+            val args = expression.arguments.map(::operand)
+            val definition = values[expression.semanticId]
+            instructions +=
+                PlanInstruction(
+                    definition?.first,
+                    definition?.second,
+                    PlanOpcode.CALL,
+                    listOf(PlanOperand.Function(symbol.index)) + args,
+                )
         }
 
         private fun lowerMemory(expression: ChirMemoryExpression) {

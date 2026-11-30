@@ -8,17 +8,22 @@ import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirFunctionDeclaration
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirVariableDeclaration
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
+import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
 import org.cangnova.cangjie.chir.core.expression.ChirUnaryExpression
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.model.ChirPackage
+import org.cangnova.cangjie.chir.core.model.ChirPackageMembers
 import org.cangnova.cangjie.chir.core.type.ChirCPointerType
+import org.cangnova.cangjie.chir.core.type.ChirFunctionType
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.type.ChirType
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
+import org.cangnova.cangjie.chir.core.value.ChirFunctionValue
+import org.cangnova.cangjie.chir.core.value.ChirImportedFunctionValue
 import org.cangnova.cangjie.chir.core.value.ChirLocalValue
 import org.cangnova.cangjie.chir.core.value.ChirParameterValue
 import org.cangnova.cangjie.codegen.api.CodegenOptions
@@ -983,6 +988,171 @@ class StructuredChirLoweringTest {
             )
         val module = ChirModule(ChirSemanticId("mod:memory"), "memory", listOf(function))
         return ChirPackage(ChirSemanticId("pkg:memory"), "memory", listOf(module))
+    }
+
+    @Test
+    fun `direct calls resolve by identity and execute forward recursion with imported void call`() {
+        val plan = lower(createCallPackage()).copy(targetTriple = "", dataLayout = "")
+        val encoded = LlvmModulePlanCodec.encode(plan)
+        assertEquals(plan, LlvmModulePlanCodec.decode(encoded))
+        assertEquals(listOf("entry_function", "countdown", "sink"), plan.functions.map { it.name })
+        assertTrue(
+            plan.functions
+                .last()
+                .blocks
+                .isEmpty(),
+        )
+        assumeTrue(System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true")
+        val library = System.getenv("CANGJIE_LLVM_JNI_LIBRARY_PATH")
+        if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
+        val artifacts = StructuredLlvmNative.buildModuleFromPlan(encoded)
+        val ir = artifacts[0].toString(Charsets.UTF_8)
+        assertTrue(ir.contains("call i32 @countdown(i32 4)"), ir)
+        assertTrue(ir.contains("call void @sink(i32"), ir)
+        assertTrue(ir.contains("declare void @sink(i32)"), ir)
+        val llvmDir = System.getenv("LLVM_DIR").orEmpty()
+        assumeTrue(llvmDir.isNotBlank())
+        val directory = Files.createTempDirectory("cangjie-structured-calls-")
+        try {
+            val input = directory.resolve("input.bc")
+            val harness = directory.resolve("harness.ll")
+            val linked = directory.resolve("linked.bc")
+            val optimized = directory.resolve("optimized.bc")
+            Files.write(input, artifacts[1])
+            Files.writeString(
+                harness,
+                """
+                @seen = global i32 -1
+                define void @sink(i32 %value) {
+                  store i32 %value, ptr @seen
+                  ret void
+                }
+                declare i32 @entry_function()
+                define i32 @main() {
+                  %actual = call i32 @entry_function()
+                  %seen_value = load i32, ptr @seen
+                  %a = icmp eq i32 %actual, 4
+                  %b = icmp eq i32 %seen_value, 4
+                  %ok = and i1 %a, %b
+                  %status = select i1 %ok, i32 0, i32 1
+                  ret i32 %status
+                }
+                """.trimIndent(),
+            )
+            runLlvmTool(llvmDir, directory, "llvm-link", input.toString(), harness.toString(), "-o", linked.toString())
+            runLlvmTool(llvmDir, directory, "opt", "-passes=default<O2>", linked.toString(), "-o", optimized.toString())
+            runLlvmTool(llvmDir, directory, "lli", linked.toString())
+            runLlvmTool(llvmDir, directory, "lli", optimized.toString())
+        } finally {
+            directory.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `rejects incorrect call signature and unknown semantic target`() {
+        assertThrows(CodegenLoweringException::class.java) { lower(createCallPackage(wrongType = true)) }
+        assertThrows(CodegenLoweringException::class.java) { lower(createCallPackage(unknown = true)) }
+    }
+
+    private fun createCallPackage(
+        wrongType: Boolean = false,
+        unknown: Boolean = false,
+    ): ChirPackage {
+        val int = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
+        val bool = ChirResolvedTypeRef(ChirPrimitiveType.BOOL)
+        val void = ChirResolvedTypeRef(ChirPrimitiveType.VOID)
+        val targetId = ChirSemanticId("fn:countdown")
+        val sinkId = ChirSemanticId("fn:sink")
+        val signature = ChirResolvedTypeRef(ChirFunctionType(listOf(int), int))
+        val sinkSignature = ChirResolvedTypeRef(ChirFunctionType(listOf(int), void))
+        val parameter = DefaultChirVariableDeclaration(ChirSemanticId("param:n"), "n", int, false)
+        val n = ChirParameterValue(parameter.semanticId, int, "n", targetId)
+        val zero = ChirConstantValue(ChirSemanticId("const:zero"), int, "0")
+        val one = ChirConstantValue(ChirSemanticId("const:one"), int, "1")
+        val entryId = ChirSemanticId("block:entry")
+        val baseId = ChirSemanticId("block:base")
+        val recurseId = ChirSemanticId("block:recurse")
+        val cmp = ChirBinaryExpression(ChirSemanticId("expr:cmp"), "eq", n, zero, bool)
+        val sub = ChirBinaryExpression(ChirSemanticId("expr:sub"), "-", n, one, int)
+        val recursiveCall =
+            ChirCallExpression(
+                ChirSemanticId("expr:recursive"),
+                ChirFunctionValue(targetId, signature, "wrong_display_name"),
+                listOf(ChirLocalValue(sub.semanticId, int, "next")),
+                int,
+            )
+        val add =
+            ChirBinaryExpression(
+                ChirSemanticId("expr:add"),
+                "+",
+                ChirLocalValue(recursiveCall.semanticId, int, "recursive"),
+                one,
+                int,
+            )
+        val targetBlocks =
+            listOf(
+                ChirBlock(
+                    entryId,
+                    "entry",
+                    listOf(cmp),
+                    ChirConditionalBranchTerminator(
+                        ChirSemanticId("term:branch"),
+                        ChirLocalValue(cmp.semanticId, bool, "cmp"),
+                        baseId,
+                        recurseId,
+                    ),
+                ),
+                ChirBlock(baseId, "base", emptyList(), ChirReturnTerminator(ChirSemanticId("term:base"), zero)),
+                ChirBlock(
+                    recurseId,
+                    "recurse",
+                    listOf(sub, recursiveCall, add),
+                    ChirReturnTerminator(ChirSemanticId("term:recurse"), ChirLocalValue(add.semanticId, int, "result")),
+                ),
+            )
+        val target = DefaultChirFunctionDeclaration(targetId, "countdown", int, listOf(parameter), targetBlocks, entryId)
+        val sink =
+            DefaultChirFunctionDeclaration(
+                sinkId,
+                "sink",
+                void,
+                listOf(parameter),
+                emptyList(),
+                ChirSemanticId("block:external"),
+            )
+        val call =
+            ChirCallExpression(
+                ChirSemanticId("expr:call"),
+                ChirFunctionValue(if (unknown) ChirSemanticId("fn:missing") else targetId, signature, "not_the_symbol"),
+                listOf(ChirConstantValue(ChirSemanticId("const:four"), if (wrongType) bool else int, "4")),
+                int,
+            )
+        val result = ChirLocalValue(call.semanticId, int, "call")
+        val notify =
+            ChirCallExpression(
+                ChirSemanticId("expr:notify"),
+                ChirImportedFunctionValue(sinkId, sinkSignature, "sink"),
+                listOf(result),
+                void,
+            )
+        val mainBlock =
+            ChirBlock(
+                ChirSemanticId("block:main"),
+                "entry",
+                listOf(call, notify),
+                ChirReturnTerminator(ChirSemanticId("term:main"), result),
+            )
+        val main =
+            DefaultChirFunctionDeclaration(
+                ChirSemanticId("fn:main"),
+                "entry_function",
+                int,
+                emptyList(),
+                listOf(mainBlock),
+                mainBlock.semanticId,
+            )
+        val module = ChirModule(ChirSemanticId("mod:calls"), "calls", listOf(main, target))
+        return ChirPackage(ChirSemanticId("pkg:calls"), "calls", listOf(module), ChirPackageMembers(importedFunctions = listOf(sink)))
     }
 
     private fun createOtherPackage(

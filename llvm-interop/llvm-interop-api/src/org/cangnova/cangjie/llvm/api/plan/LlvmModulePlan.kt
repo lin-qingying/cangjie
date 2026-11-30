@@ -115,6 +115,7 @@ enum class PlanOpcode {
     STORE,
     GEP,
     INBOUNDS_GEP,
+    CALL,
     ;
 
     val isIntegerComparison: Boolean
@@ -128,6 +129,11 @@ enum class PlanOpcode {
 }
 
 sealed interface PlanOperand {
+    /** Index in the module function table; independent of display names. */
+    data class Function(
+        val index: Int,
+    ) : PlanOperand
+
     /** Explicit pointee type for operations on opaque pointers. */
     data class Type(
         val id: PlanTypeId,

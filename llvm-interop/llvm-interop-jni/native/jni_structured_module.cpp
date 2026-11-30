@@ -125,7 +125,7 @@ struct PlanRecord {
 
 PlanRecord readPlan(PlanReader& reader) {
     if (reader.readU32() != 0x434A4C50U) throw std::runtime_error("invalid LLVM module plan magic");
-    if (reader.readU32() != 12U) throw std::runtime_error("unsupported LLVM module plan version");
+    if (reader.readU32() != 13U) throw std::runtime_error("unsupported LLVM module plan version");
 
     PlanRecord plan;
     plan.name = reader.readString();
@@ -160,8 +160,8 @@ PlanRecord readPlan(PlanReader& reader) {
                 const uint32_t operandCount = reader.readCount("operands");
                 for (uint32_t operandIndex = 0; operandIndex < operandCount; ++operandIndex) {
                     const uint8_t kind = reader.readByte();
-                    const uint64_t value = (kind == 0 || kind == 2 || kind == 3) ? reader.readU32() : kind == 1 ? reader.readU64() : 0;
-                    if (kind > 3) throw std::runtime_error("unknown LLVM plan operand kind");
+                    const uint64_t value = (kind == 0 || kind == 2 || kind == 3 || kind == 4) ? reader.readU32() : kind == 1 ? reader.readU64() : 0;
+                    if (kind > 4) throw std::runtime_error("unknown LLVM plan operand kind");
                     instruction.operands.push_back({kind, value});
                 }
                 block.instructions.push_back(std::move(instruction));
@@ -226,6 +226,7 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
         if (!types.emplace(record.id, type).second) throw std::runtime_error("duplicate LLVM plan type ID");
     }
 
+    std::vector<llvm::Function*> functions;
     for (const auto& functionRecord : plan.functions) {
         llvm::Type* returnType = resolveType(functionRecord.returnType, types);
         std::vector<llvm::Type*> parameterTypes;
@@ -234,9 +235,15 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
             if (!llvm::FunctionType::isValidArgumentType(parameterType)) throw std::runtime_error("invalid function parameter type");
             parameterTypes.push_back(parameterType);
         }
-        if (functionRecord.blocks.empty()) throw std::runtime_error("function has no blocks");
         auto* functionType = llvm::FunctionType::get(returnType, parameterTypes, false);
-        auto* function = llvm::Function::Create(functionType, llvm::Function::ExternalLinkage, functionRecord.name, module.get());
+        if (functionRecord.name.empty() || module->getNamedValue(functionRecord.name)) throw std::runtime_error("duplicate or empty function name");
+        functions.push_back(llvm::Function::Create(functionType, llvm::Function::ExternalLinkage, functionRecord.name, module.get()));
+    }
+    for (size_t functionIndex = 0; functionIndex < plan.functions.size(); ++functionIndex) {
+        const auto& functionRecord = plan.functions[functionIndex];
+        auto* function = functions[functionIndex];
+        auto* returnType = function->getReturnType();
+        if (functionRecord.blocks.empty()) continue;
 
         std::unordered_map<uint32_t, llvm::Value*> values;
         auto argument = function->arg_begin();
@@ -568,9 +575,35 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                         if (result && result->getType() != type) throw std::runtime_error("memory result type mismatch");
                         break;
                     }
+                    case 65: {
+                        const auto& operands = instruction.operands;
+                        if (operands.empty() || operands[0].kind != 4 || operands[0].value >= functions.size()) {
+                            throw std::runtime_error("invalid direct call target");
+                        }
+                        auto* callee = functions[operands[0].value];
+                        auto* signature = callee->getFunctionType();
+                        if (operands.size() != signature->getNumParams() + 1) throw std::runtime_error("call argument count mismatch");
+                        std::vector<llvm::Value*> args;
+                        for (size_t i = 1; i < operands.size(); ++i) {
+                            if (operands[i].kind != 0) throw std::runtime_error("invalid call operand");
+                            auto* argument = resolveValue(static_cast<uint32_t>(operands[i].value), values);
+                            if (argument->getType() != signature->getParamType(i - 1)) throw std::runtime_error("call argument type mismatch");
+                            args.push_back(argument);
+                        }
+                        if (signature->getReturnType()->isVoidTy()) {
+                            if (instruction.result != -1 || instruction.resultType != -1) throw std::runtime_error("invalid void call result");
+                            builder.CreateCall(callee, args);
+                        } else {
+                            if (instruction.result < 0 || resolveType(static_cast<uint32_t>(instruction.resultType), types) != signature->getReturnType()) {
+                                throw std::runtime_error("invalid call result type");
+                            }
+                            result = builder.CreateCall(callee, args, "v" + std::to_string(instruction.result));
+                        }
+                        break;
+                    }
                     default: throw std::runtime_error("unknown LLVM plan opcode");
                 }
-                if (instruction.opcode != 4 && instruction.opcode != 5 && instruction.opcode != 22 && instruction.opcode != 23 && instruction.opcode != 62) {
+                if (instruction.opcode != 4 && instruction.opcode != 5 && instruction.opcode != 22 && instruction.opcode != 23 && instruction.opcode != 62 && !(instruction.opcode == 65 && instruction.result == -1)) {
                     if (instruction.result < 0 || result == nullptr || !values.emplace(static_cast<uint32_t>(instruction.result), result).second) {
                         throw std::runtime_error("invalid or duplicate LLVM plan result ID");
                     }
