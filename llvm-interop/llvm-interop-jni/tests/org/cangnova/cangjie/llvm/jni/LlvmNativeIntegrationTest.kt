@@ -128,24 +128,15 @@ class LlvmNativeIntegrationTest {
                 PlanFunction(
                     name = "main",
                     returnType = PlanTypeId(0),
-                    parameters = emptyList(),
+                    parameters = listOf(
+                        org.cangnova.cangjie.llvm.api.plan.PlanParameter("lhs", PlanTypeId(0), PlanValueId(0)),
+                        org.cangnova.cangjie.llvm.api.plan.PlanParameter("rhs", PlanTypeId(0), PlanValueId(1)),
+                    ),
                     blocks = listOf(
                         PlanBlock(
                             PlanBlockId(0),
                             "entry",
                             listOf(
-                                PlanInstruction(
-                                    PlanValueId(0),
-                                    PlanTypeId(0),
-                                    PlanOpcode.INTEGER_CONSTANT,
-                                    listOf(PlanOperand.SignedInteger(20)),
-                                ),
-                                PlanInstruction(
-                                    PlanValueId(1),
-                                    PlanTypeId(0),
-                                    PlanOpcode.INTEGER_CONSTANT,
-                                    listOf(PlanOperand.SignedInteger(22)),
-                                ),
                                 PlanInstruction(
                                     PlanValueId(2),
                                     PlanTypeId(0),
@@ -172,7 +163,7 @@ class LlvmNativeIntegrationTest {
         assertEquals(2, artifacts.size)
         val ir = artifacts[0].toString(Charsets.UTF_8)
         assertTrue(ir.contains("define i32 @main()"), ir)
-        assertTrue(ir.contains("add i32 20, 22"), ir)
+        assertTrue(ir.contains("add i32 %lhs, %rhs"), ir)
         assertTrue(ir.contains("ret i32"), ir)
         assertTrue(artifacts[1].isNotEmpty())
     }
