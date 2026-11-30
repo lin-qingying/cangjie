@@ -1,5 +1,11 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## 2026-11-30 当前 PR SHA 的前端 R41 复验
+
+在 PR 最新 SHA `464e051c167121215c99d932a42f8eaf3bee18e3` 上，重跑 `CfirInitializationDependencySerializationTest.stdCoreProducerInjectsProviderBuiltinsAsPackageRoots`。结果 1 项、0 通过、1 失败、0 跳过，`BUILD FAILED in 4m 15s`；191 个任务中 12 个执行、1 个来自缓存、178 个 up-to-date。用例仍在保留的 `metadata.imports.isEmpty()` 断言失败（测试行 255），未改源文本、期望或一致性检查。故 R41 当前 Core 定义产品和逐 use `CURRENT` 授权仍未完成；该单例不能代表完整前端回归。
+
+环境为 Debian 13.6、Temurin 21.0.13+9、Gradle 9.4.0、仓颉 SDK 1.1.0 cjnative；`std.core.cjo` SHA-256 `b1d655e54e4dd27b88ffc3cd62394c36ea7afd222916b73227efa74e4503d452`。JVM codegen 与 CHIR 显式排除；dry-run 和实际日志均无 Wasm、LLVM、native compiler、linker 任务。命令、环境、Gradle 流、dry-run 和 JUnit XML 已封存于 `/workspace/work/cjmp-pr17/validation/r41-core-test-464e051c1-evidence.tar.gz`，归档 SHA-256 `336bba220424fb4609980a603a9c45fd35b9ae38a137f31313545fc6e0b1b9f9`；原 Gradle 流 SHA-256 `0336113fddb303c359b734d4c77ceda5e5b777710ae93310d14da30136fbb097`，JUnit XML SHA-256 `e590602e72e7231e7c76d3d2f59039f6e3bc33486558c82089f7d90f8f51fe47`。继续按 [Core 定义映射](validation/pr17-resume/core-definition-kotlin-mapping-20261130.md) 与 [官方语义边界](validation/pr17-resume/core-definition-official-authority-20261130.md) 接续；不得造 Object/Any 壳、按包名授权 `CURRENT` 或把未加载 body 当不存在。
+
 ## 2026-11-30 按用户要求跳过后端的前端接续
 
 本轮继续验证 SOURCE/CJO、CFIR、providers、flow 和 LSP。用户要求跳过所有后端工作。本轮没有启动 Wasm、JVM codegen、LLVM、native/link 等后端 Gradle 任务；但我误把 `:compiler:frontend:test` 的任务图当成了纯前端套件。该套件包含 `EmitJvmExecutionTest.compiledProgramExecutesClassMethodAndWhileLoop`，实际触发一次 JVM 编译/执行并在 `EmitJvmExecutionTest.kt:170` 以 `PipelineStepException` 失败。这违反了本轮范围要求；发现后我停止该套件，不再启动任何后端执行用例。之后的测试均通过筛选具体前端用例并排除 JVM codegen 任务执行。本文下方历史记录中的后端结果仍是各自窗口的历史事实，不代表本轮重新执行。
