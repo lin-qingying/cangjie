@@ -17,6 +17,8 @@ import org.cangnova.cangjie.chir.core.expression.ChirBinaryOperatorFamily
 import org.cangnova.cangjie.chir.core.expression.ChirUnaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirUnaryOperator
 import org.cangnova.cangjie.chir.core.expression.ChirExpression
+import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
+import org.cangnova.cangjie.chir.core.expression.ChirMemoryOperation
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
 import org.cangnova.cangjie.chir.core.expression.ChirOtherOperation
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
@@ -52,21 +54,24 @@ internal class WasmCodegenPlan(val input: WasmCodegenInput) {
 
     private val importedDeclarationIds = importedFunctionDeclarations.mapTo(hashSetOf()) { it.semanticId }
 
-    private val packageFunctions = chirPackage.allDeclarations
-        .filterIsInstance<ChirFunctionDeclaration>()
-        .distinctBy(ChirFunctionDeclaration::semanticId)
-        .filterNot { it.semanticId in importedDeclarationIds }
+    private val packageFunctions =
+        chirPackage.allDeclarations
+            .filterIsInstance<ChirFunctionDeclaration>()
+            .distinctBy(ChirFunctionDeclaration::semanticId)
+            .filterNot { it.semanticId in importedDeclarationIds }
 
     val definedFunctions: List<ChirFunctionDeclaration> = packageFunctions.sortedBy { it.semanticId.value }
 
     // CHIR accepts detached blocks without terminators. Use the same executable blocks for all
     // Wasm scans and emission. Lowering still validates every branch and exception target.
-    private val executableBlocksByFunction = packageFunctions.associate { function ->
-        function.semanticId to function.blocks.filter { it.terminator != null }
-    }
+    private val executableBlocksByFunction =
+        packageFunctions.associate { function ->
+            function.semanticId to function.blocks.filter { it.terminator != null }
+        }
 
-    fun executableBlocks(function: ChirFunctionDeclaration): List<ChirBlock> =
-        executableBlocksByFunction.getValue(function.semanticId)
+    private val allExecutableBlocks = executableBlocksByFunction.values.flatten()
+
+    fun executableBlocks(function: ChirFunctionDeclaration): List<ChirBlock> = executableBlocksByFunction.getValue(function.semanticId)
 
     val functionNameById: Map<ChirSemanticId, String> = definedFunctions
         .mapIndexed { index, function -> function.semanticId to "__wasm_fn_$index" }
@@ -82,7 +87,8 @@ internal class WasmCodegenPlan(val input: WasmCodegenInput) {
     }
 
     private val importedValueById: Map<ChirSemanticId, ChirImportedFunctionValue> =
-        executableBlocksByFunction.values.flatten().flatMap(ChirBlock::values)
+        allExecutableBlocks
+            .flatMap(ChirBlock::values)
             .filterIsInstance<ChirImportedFunctionValue>()
             .associateBy(ChirImportedFunctionValue::semanticId)
 
@@ -254,13 +260,15 @@ internal class WasmCodegenPlan(val input: WasmCodegenInput) {
     }
 
     private fun registerRuntimeImports() {
-        val stackFunction = definedFunctions.firstOrNull { function ->
-            executableBlocks(function).any { block -> block.expressions.any { expression ->
-                expression is org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression &&
-                    org.cangnova.cangjie.chir.core.expression.ChirMemoryOperation.parse(expression.operation) ==
-                    org.cangnova.cangjie.chir.core.expression.ChirMemoryOperation.ALLOCA
-            } }
-        }
+        val stackFunction =
+            definedFunctions.firstOrNull { function ->
+                executableBlocks(function).any { block ->
+                    block.expressions.any { expression ->
+                        expression is ChirMemoryExpression &&
+                            ChirMemoryOperation.parse(expression.operation) == ChirMemoryOperation.ALLOCA
+                    }
+                }
+            }
         stackFunction?.let { function ->
             stackMarkImportKey = importRegistry.register(
                 targetProfile.runtimeImportModule,
@@ -324,9 +332,10 @@ internal class WasmCodegenPlan(val input: WasmCodegenInput) {
             }
         }
 
-        val tuplePackFunction = definedFunctions.firstOrNull { function ->
-            executableBlocks(function).any { block -> block.expressions.any(::isTuplePack) }
-        }
+        val tuplePackFunction =
+            definedFunctions.firstOrNull { function ->
+                executableBlocks(function).any { block -> block.expressions.any(::isTuplePack) }
+            }
         tuplePackFunction?.let { function ->
             allocationImportKey = importRegistry.register(
                 targetProfile.runtimeImportModule,
@@ -509,17 +518,19 @@ internal class WasmCodegenPlan(val input: WasmCodegenInput) {
                 attributes = variable.attributes,
             )
         }
-        val values = executableBlocksByFunction.values.flatten().flatMap(ChirBlock::values)
-            .filterIsInstance<ChirImportedVariableValue>()
-            .map { value ->
-                ImportedGlobalSource(
-                    semanticId = value.semanticId,
-                    name = value.name,
-                    typeRef = value.type,
-                    mutable = value.attributes.booleanAttribute("mutable") == true,
-                    attributes = value.attributes,
-                )
-            }
+        val values =
+            allExecutableBlocks
+                .flatMap(ChirBlock::values)
+                .filterIsInstance<ChirImportedVariableValue>()
+                .map { value ->
+                    ImportedGlobalSource(
+                        semanticId = value.semanticId,
+                        name = value.name,
+                        typeRef = value.type,
+                        mutable = value.attributes.booleanAttribute("mutable") == true,
+                        attributes = value.attributes,
+                    )
+                }
         val unique = (declarations + values).distinctBy(ImportedGlobalSource::semanticId).sortedBy { it.semanticId.value }
         return unique.map { source ->
             val key = WasmGlobalImportKey(
@@ -534,11 +545,11 @@ internal class WasmCodegenPlan(val input: WasmCodegenInput) {
     }
 
     private fun registerStaticData() {
-        executableBlocksByFunction.values.forEach { blocks ->
-            blocks.forEach { block ->
-                block.values().filterIsInstance<ChirConstantValue>()
-                    .forEach { WasmLiteralParser.registerStaticData(it, mapper, dataPool) }
-            }
+        allExecutableBlocks.forEach { block ->
+            block
+                .values()
+                .filterIsInstance<ChirConstantValue>()
+                .forEach { WasmLiteralParser.registerStaticData(it, mapper, dataPool) }
         }
         chirPackage.members.globalVariables.forEach { WasmLiteralParser.registerGlobalStaticData(it, dataPool) }
     }
@@ -689,6 +700,5 @@ private fun Set<ChirAttribute>.stringAttribute(name: String): String? =
 private fun Set<ChirAttribute>.booleanAttribute(name: String): Boolean? =
     filterIsInstance<ChirBooleanAttribute>().firstOrNull { it.key == name }?.enabled
 
-private fun ChirBlock.values(): List<ChirValue> =
-    expressions.flatMap(ChirExpression::values) + requireWasmTerminator().values()
+private fun ChirBlock.values(): List<ChirValue> = expressions.flatMap(ChirExpression::values) + requireWasmTerminator().values()
 

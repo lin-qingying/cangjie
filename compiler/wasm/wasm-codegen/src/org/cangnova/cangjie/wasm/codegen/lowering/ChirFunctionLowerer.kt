@@ -421,12 +421,15 @@ internal class ChirFunctionLowerer(
             ChirBinaryOperator.UNSIGNED_LESS_OR_EQUAL -> integer(WasmNumericOperator.I32_LE_U, WasmNumericOperator.I64_LE_U)
             ChirBinaryOperator.UNSIGNED_GREATER -> integer(WasmNumericOperator.I32_GT_U, WasmNumericOperator.I64_GT_U)
             ChirBinaryOperator.UNSIGNED_GREATER_OR_EQUAL -> integer(WasmNumericOperator.I32_GE_U, WasmNumericOperator.I64_GE_U)
+
             ChirBinaryOperator.POWER -> unsupportedBinaryOperator(operator, semanticId)
         }
     }
 
-    private fun unsupportedBinaryOperator(operator: ChirBinaryOperator, semanticId: ChirSemanticId): Nothing =
-        throw WasmCodegenException("CHIR operator '${operator.canonicalName}' has no Wasm Core lowering", semanticId)
+    private fun unsupportedBinaryOperator(
+        operator: ChirBinaryOperator,
+        semanticId: ChirSemanticId,
+    ): Nothing = throw WasmCodegenException("CHIR operator '${operator.canonicalName}' has no Wasm Core lowering", semanticId)
 
     private fun validateBinaryDomain(
         operator: ChirBinaryOperator,
@@ -984,8 +987,9 @@ internal class ChirFunctionLowerer(
 
     private fun requireBlock(id: ChirSemanticId, sourceId: ChirSemanticId) {
         if (id in blockIndexById) return
-        val block = declaration.blocks.firstOrNull { it.semanticId == id }
-            ?: throw WasmCodegenException("branch references missing block ${id.value}", sourceId)
+        val block =
+            declaration.blocks.firstOrNull { it.semanticId == id }
+                ?: throw WasmCodegenException("branch references missing block ${id.value}", sourceId)
         block.requireWasmTerminator()
     }
 
@@ -1080,12 +1084,13 @@ internal class ChirFunctionLowerer(
         }
 
         val programCounter = scratch("pc", WasmValueType.I32)
-        val usesStack = blocks.any { block ->
-            block.expressions.any { expression ->
-                expression is ChirMemoryExpression &&
-                    ChirMemoryOperation.parse(expression.operation) == ChirMemoryOperation.ALLOCA
+        val usesStack =
+            blocks.any { block ->
+                block.expressions.any { expression ->
+                    expression is ChirMemoryExpression &&
+                        ChirMemoryOperation.parse(expression.operation) == ChirMemoryOperation.ALLOCA
+                }
             }
-        }
         val frameBase = if (usesStack) scratch("frame_base", WasmValueType.I32) else ""
         val allocationSize64 = scratch("alloc_size64", WasmValueType.I64)
         val tuplePointer = scratch("tuple_pointer", WasmValueType.I32)

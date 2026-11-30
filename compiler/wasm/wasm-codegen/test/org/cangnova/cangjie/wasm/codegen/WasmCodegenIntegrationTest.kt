@@ -46,9 +46,13 @@ class WasmCodegenIntegrationTest {
     @Test
     fun ignoresUnattachedUnterminatedBlock() {
         val main = constantMain()
-        val openBlock = ChirBlock(
-            ChirSemanticId("main:detached"), "detached", listOf(rawArrayAlloca()), terminator = null,
-        )
+        val openBlock =
+            ChirBlock(
+                ChirSemanticId("main:detached"),
+                "detached",
+                listOf(rawArrayAlloca()),
+                terminator = null,
+            )
         assertArrayEquals(generate(main).bytes, generate(main.copy(blocks = main.blocks + openBlock)).bytes)
     }
 
@@ -68,11 +72,15 @@ class WasmCodegenIntegrationTest {
     fun rejectsUnterminatedExceptionTarget() {
         val main = constantMain()
         val handler = ChirBlock(ChirSemanticId("main:handler"), "handler", emptyList(), terminator = null)
-        val entry = main.blocks.single().copy(
-            terminator = ChirThrowTerminator(
-                ChirSemanticId("main:throw"), intConstant("main:exception", "1"), unwindTargetBlockId = handler.semanticId,
-            ),
-        )
+        val entry =
+            main.blocks.single().copy(
+                terminator =
+                    ChirThrowTerminator(
+                        ChirSemanticId("main:throw"),
+                        intConstant("main:exception", "1"),
+                        unwindTargetBlockId = handler.semanticId,
+                    ),
+            )
         val error = assertThrows<WasmCodegenException> { generate(main.copy(blocks = listOf(entry, handler))) }
         assertTrue("CHIR block main:handler has no terminator" in error.message.orEmpty(), error.message)
     }
@@ -81,22 +89,26 @@ class WasmCodegenIntegrationTest {
     fun rejectsUnsupportedPowerAndInlineRawArrayLayout() {
         val float64 = ChirResolvedTypeRef(ChirPrimitiveType.FLOAT64)
         val int64 = ChirResolvedTypeRef(ChirPrimitiveType.INT64)
-        val power = ChirBinaryExpression(
-            ChirSemanticId("main:pow"), ChirBinaryOperator.POWER.canonicalName,
-            ChirConstantValue(ChirSemanticId("main:base"), float64, "2.0"),
-            ChirConstantValue(ChirSemanticId("main:exponent"), int64, "3"),
-            float64,
-        )
-        val powerFunction = constantMain().let { main ->
-            main.copy(blocks = listOf(main.blocks.single().copy(expressions = listOf(power))))
-        }
+        val power =
+            ChirBinaryExpression(
+                ChirSemanticId("main:pow"),
+                ChirBinaryOperator.POWER.canonicalName,
+                ChirConstantValue(ChirSemanticId("main:base"), float64, "2.0"),
+                ChirConstantValue(ChirSemanticId("main:exponent"), int64, "3"),
+                float64,
+            )
+        val powerFunction =
+            constantMain().let { main ->
+                main.copy(blocks = listOf(main.blocks.single().copy(expressions = listOf(power))))
+            }
         val powerError = assertThrows<WasmCodegenException> { generate(powerFunction) }
         assertTrue("operator 'pow' has no Wasm Core lowering" in powerError.message.orEmpty(), powerError.message)
 
         val alloca = rawArrayAlloca()
-        val allocaFunction = constantMain().let { main ->
-            main.copy(blocks = listOf(main.blocks.single().copy(expressions = listOf(alloca))))
-        }
+        val allocaFunction =
+            constantMain().let { main ->
+                main.copy(blocks = listOf(main.blocks.single().copy(expressions = listOf(alloca))))
+            }
         val layoutError = assertThrows<WasmCodegenException> { generate(allocaFunction) }
         assertTrue("has no fixed Wasm layout size" in layoutError.message.orEmpty(), layoutError.message)
     }
@@ -108,26 +120,38 @@ class WasmCodegenIntegrationTest {
         val reference = ChirResolvedTypeRef(ChirRefType(tuple, mutable = true))
         val parameter = DefaultChirVariableDeclaration(ChirSemanticId("main:ref"), "ref", reference, mutable = false)
         val address = ChirParameterValue(parameter.semanticId, reference, parameter.name, main.semanticId)
-        val read = ChirMemoryExpression(
-            ChirSemanticId("main:read"), ChirMemoryOperation.GET_ELEMENT_BY_NAME.canonicalName,
-            address, resultType = int32, memberNames = listOf("field"),
-        )
-        val write = ChirMemoryExpression(
-            ChirSemanticId("main:write"), ChirMemoryOperation.STORE_ELEMENT_BY_NAME.canonicalName,
-            address, value = intConstant("main:value", "5"), resultType = unit, memberNames = listOf("field"),
-        )
-        for (expression in listOf(read, write)) {
-            val function = main.copy(
-                parameters = listOf(parameter),
-                blocks = listOf(main.blocks.single().copy(expressions = listOf(expression))),
+        val read =
+            ChirMemoryExpression(
+                ChirSemanticId("main:read"),
+                ChirMemoryOperation.GET_ELEMENT_BY_NAME.canonicalName,
+                address,
+                resultType = int32,
+                memberNames = listOf("field"),
             )
+        val write =
+            ChirMemoryExpression(
+                ChirSemanticId("main:write"),
+                ChirMemoryOperation.STORE_ELEMENT_BY_NAME.canonicalName,
+                address,
+                value = intConstant("main:value", "5"),
+                resultType = unit,
+                memberNames = listOf("field"),
+            )
+        for (expression in listOf(read, write)) {
+            val function =
+                main.copy(
+                    parameters = listOf(parameter),
+                    blocks = listOf(main.blocks.single().copy(expressions = listOf(expression))),
+                )
             val error = assertThrows<WasmCodegenException> { generate(function) }
             assertTrue("memory operation '${expression.operation}' has no Wasm Core lowering" in error.message.orEmpty(), error.message)
         }
     }
 
     @Test
-    fun executesCoreAndWasiArtifacts(@TempDir directory: Path) {
+    fun executesCoreAndWasiArtifacts(
+        @TempDir directory: Path,
+    ) {
         val node = System.getProperty("cangjie.wasm.node")
         assumeTrue(node != null, "Set -Pcangjie.wasm.node to a Node.js executable to run emitted Wasm")
         val main = constantMain()
@@ -137,10 +161,11 @@ class WasmCodegenIntegrationTest {
         requireNotNull(javaClass.getResourceAsStream("/wasm-runtime.cjs")).use { Files.copy(it, script) }
 
         val output = directory.resolve("runtime.log")
-        val process = ProcessBuilder(node, script.toString(), module.toString(), wasi.toString())
-            .redirectErrorStream(true)
-            .redirectOutput(output.toFile())
-            .start()
+        val process =
+            ProcessBuilder(node, script.toString(), module.toString(), wasi.toString())
+                .redirectErrorStream(true)
+                .redirectOutput(output.toFile())
+                .start()
         if (!process.waitFor(30, TimeUnit.SECONDS)) {
             process.destroyForcibly()
             throw AssertionError("Wasm runtime smoke test timed out")
@@ -161,42 +186,61 @@ class WasmCodegenIntegrationTest {
         val parameter = DefaultChirVariableDeclaration(ChirSemanticId("choose:flag"), "flag", bool, mutable = false)
         val yes = returningBlock("choose:yes", "7")
         val no = returningBlock("choose:no", "-3")
-        val entry = ChirBlock(
-            ChirSemanticId("choose:entry"), "entry", emptyList(),
-            ChirConditionalBranchTerminator(
-                ChirSemanticId("choose:branch"), ChirParameterValue(parameter.semanticId, bool, parameter.name, functionId),
-                yes.semanticId, no.semanticId,
-            ),
-        )
+        val entry =
+            ChirBlock(
+                ChirSemanticId("choose:entry"),
+                "entry",
+                emptyList(),
+                ChirConditionalBranchTerminator(
+                    ChirSemanticId("choose:branch"),
+                    ChirParameterValue(parameter.semanticId, bool, parameter.name, functionId),
+                    yes.semanticId,
+                    no.semanticId,
+                ),
+            )
         return DefaultChirFunctionDeclaration(functionId, "choose", int32, listOf(parameter), listOf(no, entry, yes), entry.semanticId)
     }
 
-    private fun returningBlock(id: String, literal: String): ChirBlock = ChirBlock(
-        ChirSemanticId(id), id, emptyList(),
-        ChirReturnTerminator(ChirSemanticId("$id:return"), intConstant("$id:value", literal)),
-    )
+    private fun returningBlock(
+        id: String,
+        literal: String,
+    ): ChirBlock =
+        ChirBlock(
+            ChirSemanticId(id),
+            id,
+            emptyList(),
+            ChirReturnTerminator(ChirSemanticId("$id:return"), intConstant("$id:value", literal)),
+        )
 
     private fun rawArrayAlloca(): ChirMemoryExpression {
         val array = ChirResolvedTypeRef(ChirRawArrayType(int32, dimensions = 2u))
         return ChirMemoryExpression(
-            ChirSemanticId("main:alloca"), ChirMemoryOperation.ALLOCA.canonicalName, intConstant("main:size", "1"),
+            ChirSemanticId("main:alloca"),
+            ChirMemoryOperation.ALLOCA.canonicalName,
+            intConstant("main:size", "1"),
             resultType = ChirResolvedTypeRef(ChirRefType(array, mutable = true)),
         )
     }
 
-    private fun intConstant(id: String, literal: String) = ChirConstantValue(ChirSemanticId(id), int32, literal)
+    private fun intConstant(
+        id: String,
+        literal: String,
+    ) = ChirConstantValue(ChirSemanticId(id), int32, literal)
 
-    private fun generate(vararg functions: DefaultChirFunctionDeclaration, target: WasmTarget = WasmTarget.UNKNOWN_UNKNOWN) =
-        generator.generate(
-            WasmCodegenInput(
-                ChirPackage(
-                    ChirSemanticId("pkg:wasm-integration"), "wasm_integration",
-                    listOf(ChirModule(ChirSemanticId("mod:wasm-integration"), "main", functions.toList())),
-                ),
-                WasmCodegenOptions(
-                    target = target,
-                    exportedFunctionNames = if (target == WasmTarget.UNKNOWN_UNKNOWN) functions.map { it.name }.toSet() else null,
-                ),
+    private fun generate(
+        vararg functions: DefaultChirFunctionDeclaration,
+        target: WasmTarget = WasmTarget.UNKNOWN_UNKNOWN,
+    ) = generator.generate(
+        WasmCodegenInput(
+            ChirPackage(
+                ChirSemanticId("pkg:wasm-integration"),
+                "wasm_integration",
+                listOf(ChirModule(ChirSemanticId("mod:wasm-integration"), "main", functions.toList())),
             ),
-        )
+            WasmCodegenOptions(
+                target = target,
+                exportedFunctionNames = if (target == WasmTarget.UNKNOWN_UNKNOWN) functions.map { it.name }.toSet() else null,
+            ),
+        ),
+    )
 }
