@@ -9,6 +9,7 @@ import org.cangnova.cangjie.chir.core.declaration.DefaultChirFunctionDeclaration
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirVariableDeclaration
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
+import org.cangnova.cangjie.chir.core.expression.ChirUnaryExpression
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.model.ChirPackage
@@ -461,10 +462,41 @@ class StructuredChirLoweringTest {
         }
     }
 
+    @Test
+    fun `integer unary operations use native builder without identity instructions`() {
+        assumeTrue(System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true")
+        val library = System.getenv("CANGJIE_LLVM_JNI_LIBRARY_PATH")
+        if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
+        val cases =
+            listOf(
+                Triple("neg", ChirPrimitiveType.INT32, "sub i32 0, %x"),
+                Triple("bitnot", ChirPrimitiveType.INT32, "xor i32 %x, -1"),
+                Triple("lnot", ChirPrimitiveType.BOOL, "xor i1 %x, true"),
+                Triple("identity", ChirPrimitiveType.INT32, "ret i32 %x"),
+            )
+        for ((operator, type, mnemonic) in cases) {
+            val plan = lower(createOtherPackage(operator, type, type, unary = true))
+            assertEquals(plan, LlvmModulePlanCodec.decode(LlvmModulePlanCodec.encode(plan)))
+            val ir = StructuredLlvmNative.buildModuleFromPlan(LlvmModulePlanCodec.encode(plan))[0].toString(Charsets.UTF_8)
+            assertTrue(ir.contains(mnemonic), ir)
+        }
+    }
+
+    @Test
+    fun `rejects mismatched unary types and non boolean logical not`() {
+        assertThrows(CodegenLoweringException::class.java) {
+            lower(createOtherPackage("neg", ChirPrimitiveType.INT8, ChirPrimitiveType.INT32, unary = true))
+        }
+        assertThrows(CodegenLoweringException::class.java) {
+            lower(createOtherPackage("lnot", ChirPrimitiveType.INT32, ChirPrimitiveType.INT32, unary = true))
+        }
+    }
+
     private fun createOtherPackage(
         operator: String,
         source: ChirPrimitiveType,
         target: ChirPrimitiveType,
+        unary: Boolean = false,
     ): ChirPackage {
         val fn = ChirSemanticId("fn:other")
         val parameterId = ChirSemanticId("param:x")
@@ -484,7 +516,12 @@ class StructuredChirLoweringTest {
             } else {
                 listOf(value)
             }
-        val expression = ChirOtherExpression(exprId, operator, operands, targetType)
+        val expression =
+            if (unary) {
+                ChirUnaryExpression(exprId, operator, value, targetType)
+            } else {
+                ChirOtherExpression(exprId, operator, operands, targetType)
+            }
         val block =
             ChirBlock(
                 entry,

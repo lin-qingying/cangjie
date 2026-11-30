@@ -121,6 +121,7 @@ object LlvmModulePlanValidator {
 
                             PlanOpcode.RETURN, PlanOpcode.BRANCH,
                             PlanOpcode.TRUNC, PlanOpcode.ZEXT, PlanOpcode.SEXT, PlanOpcode.BITCAST,
+                            PlanOpcode.NEG, PlanOpcode.BIT_NOT, PlanOpcode.LOGICAL_NOT, PlanOpcode.IDENTITY,
                             -> 1
 
                             PlanOpcode.CONDITIONAL_BRANCH, PlanOpcode.SELECT -> 3
@@ -238,6 +239,11 @@ object LlvmModulePlanValidator {
                                         "select values must match integer result type"
                                     }
                                 } else {
+                                    if (instruction.opcode == PlanOpcode.LOGICAL_NOT) {
+                                        require(source.kind == PlanTypeKind.INTEGER && source.bitWidth == 1) {
+                                            "logical not requires i1"
+                                        }
+                                    }
                                     require(operands.all { valueTypes[it.id] == operandType }) {
                                         "integer operand type mismatch"
                                     }

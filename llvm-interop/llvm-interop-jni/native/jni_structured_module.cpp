@@ -124,7 +124,7 @@ struct PlanRecord {
 
 PlanRecord readPlan(PlanReader& reader) {
     if (reader.readU32() != 0x434A4C50U) throw std::runtime_error("invalid LLVM module plan magic");
-    if (reader.readU32() != 6U) throw std::runtime_error("unsupported LLVM module plan version");
+    if (reader.readU32() != 7U) throw std::runtime_error("unsupported LLVM module plan version");
 
     PlanRecord plan;
     plan.name = reader.readString();
@@ -401,6 +401,21 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                             throw std::runtime_error("invalid select types");
                         }
                         result = builder.CreateSelect(condition, left, right, "v" + std::to_string(instruction.result));
+                        break;
+                    }
+                    case 34:
+                    case 35:
+                    case 36:
+                    case 37: {
+                        if (instruction.operands.size() != 1 || instruction.operands[0].kind != 0) throw std::runtime_error("invalid unary operand");
+                        auto* value = resolveValue(static_cast<uint32_t>(instruction.operands[0].value), values);
+                        auto* type = resolveType(static_cast<uint32_t>(instruction.resultType), types);
+                        if (!type->isIntegerTy() || value->getType() != type ||
+                            (instruction.opcode == 36 && !type->isIntegerTy(1))) throw std::runtime_error("invalid unary type");
+                        const auto name = "v" + std::to_string(instruction.result);
+                        if (instruction.opcode == 34) result = builder.CreateNeg(value, name);
+                        if (instruction.opcode == 35 || instruction.opcode == 36) result = builder.CreateNot(value, name);
+                        if (instruction.opcode == 37) result = value;
                         break;
                     }
                     default: throw std::runtime_error("unknown LLVM plan opcode");

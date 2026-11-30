@@ -82,6 +82,10 @@ enum class PlanOpcode {
     SEXT,
     BITCAST,
     SELECT,
+    NEG,
+    BIT_NOT,
+    LOGICAL_NOT,
+    IDENTITY,
     ;
 
     val isIntegerComparison: Boolean

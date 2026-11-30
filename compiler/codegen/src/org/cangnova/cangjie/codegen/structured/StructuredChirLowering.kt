@@ -10,6 +10,8 @@ import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryOperator
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
 import org.cangnova.cangjie.chir.core.expression.ChirOtherOperation
+import org.cangnova.cangjie.chir.core.expression.ChirUnaryExpression
+import org.cangnova.cangjie.chir.core.expression.ChirUnaryOperator
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
@@ -179,6 +181,10 @@ internal class StructuredChirLowering(
             blockIds: Map<ChirSemanticId, PlanBlockId>,
         ) {
             for (expression in block.expressions) {
+                if (expression is ChirUnaryExpression) {
+                    lowerUnary(expression)
+                    continue
+                }
                 if (expression is ChirOtherExpression) {
                     if (ChirOtherOperation.parse(expression.operation) == ChirOtherOperation.PHI) {
                         lowerPhi(expression, blockIds)
@@ -265,6 +271,25 @@ internal class StructuredChirLowering(
                     unsupported(terminator.semanticId, "terminator ${terminator::class.simpleName}")
                 }
             }
+        }
+
+        private fun lowerUnary(expression: ChirUnaryExpression) {
+            val (result, type) = values.getValue(expression.semanticId)
+            val opcode =
+                when (ChirUnaryOperator.parse(expression.operator)) {
+                    ChirUnaryOperator.INT_NEG -> PlanOpcode.NEG
+                    ChirUnaryOperator.BIT_NOT -> PlanOpcode.BIT_NOT
+                    ChirUnaryOperator.LOGICAL_NOT -> PlanOpcode.LOGICAL_NOT
+                    ChirUnaryOperator.IDENTITY -> PlanOpcode.IDENTITY
+                    else -> unsupported(expression.semanticId, "unary operator ${expression.operator}")
+                }
+            val source = types.resolve(expression.operand.type, expression.operand.semanticId)
+            if (types.width(type) == 0 || source != type ||
+                (opcode == PlanOpcode.LOGICAL_NOT && types.width(type) != 1)
+            ) {
+                unsupported(expression.semanticId, "unary operand or result type mismatch")
+            }
+            instructions += PlanInstruction(result, type, opcode, listOf(operand(expression.operand)))
         }
 
         private fun lowerOther(expression: ChirOtherExpression) {
