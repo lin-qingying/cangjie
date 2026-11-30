@@ -1,5 +1,13 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## 2026-11-30 当前提交完整前端模块回归（跳过所有后端）
+
+在当前 PR SHA `7b6f943159cacabba738da630053bb9a02e0e921` 上重新运行完整 `:compiler:frontend:test`，验证前一节的 CJMP/CJO 类型比较修复没有引入模块级前端回归。结果 `BUILD SUCCESSFUL in 18m 54s`；25 份 JUnit XML 共 395 项，394 通过、0 失败、0 错误、1 平台 assumption 跳过。`CjmpTwoPhaseCompilationTest` 93/93 通过。唯一跳过为 `MacroPackageCompilationOrchestrationTest.externalCjcOrchestratorUsesCompactCacheForLongWindowsProjectPath()`。
+
+按用户要求，Gradle 过滤器排除 `EmitJvmExecutionTest` 和 `ChirJvmCodegenPipelinePhaseTest`，命令显式排除 CHIR/JVM codegen 的相关任务路径。实际日志 290 个任务记录中，3 项执行、131 项 up-to-date；7 条 native-compile-plugin 构建工具记录均为 SKIPPED、NO-SOURCE 或 UP-TO-DATE，后端 task action 数为 0。没有运行 Wasm/JVM/LLVM/native 编译或后端测试。Debian 13.6、Temurin JDK 21.0.13+9、Gradle 9.4.0、仓颉 SDK 1.1.0 cjnative；测试 worker heap 2 GiB，Core CJO SHA-256 `b1d655e54e4dd27b88ffc3cd62394c36ea7afd222916b73227efa74e4503d452`。
+
+实际受测 SHA、运行环境、命令、成功 dry-run、Gradle 原始流、25 份 JUnit XML、结果 JSON、逐任务审计和 SHA-256 清单保存在 [当前提交的完整前端模块验证](../validation/pr17-resume/frontend-module-current-7b6f943/)。本结果关闭“修复后完整前端模块未复验”的事项；不关闭 R41 Core 定义产品、原 70 项/P0–P10、完整 SOURCE 交付、主分支同 key 对照等其余验收。LSP 仍由用户本地处理，PR #17 保持 Draft。
+
 ## 2026-11-30 跳过后端后的 CJMP CJO 匹配回归修复
 
 用户要求本轮跳过所有后端工作；本节只记录前端匹配、序列化、providers 定向结果，LSP 继续由用户本地处理。

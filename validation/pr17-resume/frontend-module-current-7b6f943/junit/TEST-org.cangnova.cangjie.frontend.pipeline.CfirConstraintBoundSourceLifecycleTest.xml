@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.frontend.pipeline.CfirConstraintBoundSourceLifecycleTest" tests="18" skipped="0" failures="0" errors="0" timestamp="2026-11-30T22:26:47.944Z" hostname="fe66f76f080c" time="101.52">
+  <properties/>
+  <testcase name="psiProviderRequiresExactSymbolAcrossFrontendSessions()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstraintBoundSourceLifecycleTest" time="7.294"/>
+  <testcase name="lightTreeSourceFileReplacementInvalidatesCapturedAndMappedInputs()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstraintBoundSourceLifecycleTest" time="6.021"/>
+  <testcase name="psiCapturesAnalyzedSourceOwnerAndBoundDomain()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstraintBoundSourceLifecycleTest" time="5.724"/>
+  <testcase name="lightTreeCompositeProviderSeparatesNamespaceFromExactSymbolOwnership()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstraintBoundSourceLifecycleTest" time="6.138"/>
+  <testcase name="lightTreeLinesReplacementInvalidatesCapturedAndMappedInputs()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstraintBoundSourceLifecycleTest" time="5.45"/>
+  <testcase name="psiSourceOriginAndRegisteredFileRequireActualSourceFile()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstraintBoundSourceLifecycleTest" time="5.462"/>
+  <testcase name="psiSourceFileReplacementInvalidatesCapturedAndMappedInputs()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstraintBoundSourceLifecycleTest" time="5.743"/>
+  <testcase name="lightTreeProviderRequiresExactSymbolAcrossFrontendSessions()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstraintBoundSourceLifecycleTest" time="5.327"/>
+  <testcase name="lightTreeSourceOriginAndRegisteredFileRequireActualSourceFile()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstraintBoundSourceLifecycleTest" time="5.7"/>
+  <testcase name="lightTreeCapturesAnalyzedSourceOwnerAndBoundDomain()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstraintBoundSourceLifecycleTest" time="5.649"/>
+  <testcase name="psiCompositeBoundCaptureConsumesOnlyTheActualOwnerFile()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstraintBoundSourceLifecycleTest" time="5.343"/>
+  <testcase name="psiFileProductCommitInvalidatesCapturedAndMappedInputs()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstraintBoundSourceLifecycleTest" time="5.347"/>
+  <testcase name="psiCompositeProviderSeparatesNamespaceFromExactSymbolOwnership()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstraintBoundSourceLifecycleTest" time="5.26"/>
+  <testcase name="lightTreeParserSourceReplacementInvalidatesCapturedAndMappedInputs()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstraintBoundSourceLifecycleTest" time="5.152"/>
+  <testcase name="lightTreeCompositeBoundCaptureConsumesOnlyTheActualOwnerFile()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstraintBoundSourceLifecycleTest" time="5.203"/>
+  <testcase name="lightTreeFileProductCommitInvalidatesCapturedAndMappedInputs()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstraintBoundSourceLifecycleTest" time="5.196"/>
+  <testcase name="psiLinesReplacementInvalidatesCapturedAndMappedInputs()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstraintBoundSourceLifecycleTest" time="5.548"/>
+  <testcase name="psiParserSourceReplacementInvalidatesCapturedAndMappedInputs()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstraintBoundSourceLifecycleTest" time="5.938"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
