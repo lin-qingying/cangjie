@@ -54,7 +54,8 @@ internal class ChirFunctionLowerer(
     /** 定义函数必须有真实入口；导入函数不进入函数体 lowering。 */
     private val entryBlockId: ChirSemanticId = declaration.entryBlockId
         ?: throw WasmCodegenException("function '${declaration.name}' has no entry block", declaration.semanticId)
-    private val localLayout = WasmFunctionLocalLayout(declaration, mapper)
+    private val executableBlocks = plan.executableBlocks(declaration)
+    private val localLayout = WasmFunctionLocalLayout(declaration, mapper, executableBlocks)
     private val blocks: List<ChirBlock> = orderBlocks()
     private val blockIndexById = blocks.mapIndexed { index, block -> block.semanticId to index }.toMap()
     private val blockLabelById = blocks.mapIndexed { index, block -> block.semanticId to "case_$index" }.toMap()
@@ -314,6 +315,7 @@ internal class ChirFunctionLowerer(
     private fun lowerBinary(expression: ChirBinaryExpression): List<WasmInstruction> {
         val operator = ChirBinaryOperator.parse(expression.operator)
             ?: throw WasmCodegenException("unsupported CHIR binary operator '${expression.operator}'", expression.semanticId)
+        if (operator == ChirBinaryOperator.POWER) unsupportedBinaryOperator(operator, expression.semanticId)
         if (isFloat16(expression.left.type)) {
             if (!isFloat16(expression.right.type)) {
                 throw WasmCodegenException("Float16 binary operation has a non-Float16 right operand", expression.semanticId)
@@ -419,11 +421,12 @@ internal class ChirFunctionLowerer(
             ChirBinaryOperator.UNSIGNED_LESS_OR_EQUAL -> integer(WasmNumericOperator.I32_LE_U, WasmNumericOperator.I64_LE_U)
             ChirBinaryOperator.UNSIGNED_GREATER -> integer(WasmNumericOperator.I32_GT_U, WasmNumericOperator.I64_GT_U)
             ChirBinaryOperator.UNSIGNED_GREATER_OR_EQUAL -> integer(WasmNumericOperator.I32_GE_U, WasmNumericOperator.I64_GE_U)
-            ChirBinaryOperator.POWER -> throw WasmCodegenException(
-                "CHIR operator '${operator.canonicalName}' has no Wasm Core lowering", semanticId,
-            )
+            ChirBinaryOperator.POWER -> unsupportedBinaryOperator(operator, semanticId)
         }
     }
+
+    private fun unsupportedBinaryOperator(operator: ChirBinaryOperator, semanticId: ChirSemanticId): Nothing =
+        throw WasmCodegenException("CHIR operator '${operator.canonicalName}' has no Wasm Core lowering", semanticId)
 
     private fun validateBinaryDomain(
         operator: ChirBinaryOperator,
@@ -949,7 +952,7 @@ internal class ChirFunctionLowerer(
         if (byId.size != declaration.blocks.size) throw WasmCodegenException("function '${declaration.name}' has duplicate CHIR block ids", declaration.semanticId)
         val entry = byId[entryBlockId]
             ?: throw WasmCodegenException("function '${declaration.name}' has no entry block", entryBlockId)
-        return listOf(entry) + declaration.blocks.filterNot { it.semanticId == entry.semanticId }.sortedBy { it.semanticId.value }
+        return listOf(entry) + executableBlocks.filterNot { it.semanticId == entry.semanticId }.sortedBy { it.semanticId.value }
     }
 
     private fun validateFunctionShape() {
@@ -980,7 +983,10 @@ internal class ChirFunctionLowerer(
     }
 
     private fun requireBlock(id: ChirSemanticId, sourceId: ChirSemanticId) {
-        if (id !in blockIndexById) throw WasmCodegenException("branch references missing block ${id.value}", sourceId)
+        if (id in blockIndexById) return
+        val block = declaration.blocks.firstOrNull { it.semanticId == id }
+            ?: throw WasmCodegenException("branch references missing block ${id.value}", sourceId)
+        block.requireWasmTerminator()
     }
 
     private fun resolvePredecessor(value: ChirValue, sourceId: ChirSemanticId): ChirSemanticId {
@@ -1058,6 +1064,7 @@ internal class ChirFunctionLowerer(
     private class WasmFunctionLocalLayout(
         private val declaration: ChirFunctionDeclaration,
         private val mapper: WasmTypeMapper,
+        blocks: List<ChirBlock>,
     ) {
         private val valueLocalById = linkedMapOf<ChirSemanticId, WasmLocal>()
         private val localTypeByName = linkedMapOf<String, WasmValueType>()
@@ -1073,7 +1080,7 @@ internal class ChirFunctionLowerer(
         }
 
         val programCounter = scratch("pc", WasmValueType.I32)
-        val usesStack = declaration.blocks.any { block ->
+        val usesStack = blocks.any { block ->
             block.expressions.any { expression ->
                 expression is ChirMemoryExpression &&
                     ChirMemoryOperation.parse(expression.operation) == ChirMemoryOperation.ALLOCA
@@ -1090,7 +1097,7 @@ internal class ChirFunctionLowerer(
             get() = generatedLocals + scratchLocals
 
         init {
-            declaration.blocks.forEach { block ->
+            blocks.forEach { block ->
                 block.expressions.forEach { expression ->
                     expression.resultType?.let { type ->
                         val wasmType = mapper.valueTypeOrNull(type, expression.semanticId)
