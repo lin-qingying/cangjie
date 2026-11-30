@@ -4,6 +4,7 @@ import org.cangnova.cangjie.cfir.CfirFunctionTarget
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirTypeParameterSymbol
 import org.cangnova.cangjie.cfir.types.ConeSimpleCangJieType
+import org.cangnova.cangjie.descriptors.Visibility
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.parsing.CjMemberParsingContext
 import org.cangnova.cangjie.parsing.CjParameterGrammar
@@ -25,6 +26,8 @@ class MacroRawOwnerSnapshot(
     val nominalSyntax: CjMemberParsingContext?,
     capturedTypeParameters: List<MacroRawTypeParameterScope>,
     constructedClasses: List<MacroRawConstructedClassScope>,
+    /** 默认可见性由声明宏生成的直接声明继承；显式修饰符仍由新声明优先决定。 */
+    val generatedDeclarationVisibility: Visibility? = null,
 ) {
     val containerSymbols: List<CfirBasedSymbol<*>> = Collections.unmodifiableList(containerSymbols.toList())
     /** 宏新 token 恢复宿主捕获链，不能用私有 header 或名称重新认领类型参数。 */

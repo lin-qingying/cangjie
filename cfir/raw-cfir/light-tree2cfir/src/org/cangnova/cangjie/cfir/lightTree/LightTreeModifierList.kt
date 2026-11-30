@@ -59,6 +59,8 @@ class LightTreeModifierList(
     val annotations: List<LighterASTNode>,
     /** 真实声明读取同树返回属性；普通参数和访问器保留自身词法列表入口。 */
     private val parsedModifiers: CjParsedDeclarationModifiers?,
+    /** 声明宏片段直接根的默认可见性；只在根 modifier list 上设置。 */
+    val inheritedDefaultVisibility: Visibility? = null,
 ) {
     /** 修饰符 Token 类型集合（用于快速查找） */
     private val modifierTokens: Set<com.intellij.psi.tree.IElementType> by lazy {
@@ -217,6 +219,7 @@ class LightTreeModifierList(
             declarationNode: LighterASTNode,
             declarationModifiers: Map<Int, CjParsedDeclarationModifiers>,
             isPrimaryConstructorParameter: Boolean? = null,
+            inheritedDefaultVisibility: Visibility? = null,
         ): LightTreeModifierList {
             require(declarationNode.tokenType != CjNodeTypes.VALUE_PARAMETER || isPrimaryConstructorParameter != null) {
                 "参数修饰符必须提供所属声明的参数语法身份。"
@@ -231,6 +234,7 @@ class LightTreeModifierList(
             return LightTreeModifierList(
                 tree, modifierList, annotations,
                 parsedModifiers = modifiersForDeclaration(tree, declarationNode, declarationModifiers, isPrimaryConstructorParameter),
+                inheritedDefaultVisibility = inheritedDefaultVisibility,
             )
         }
 

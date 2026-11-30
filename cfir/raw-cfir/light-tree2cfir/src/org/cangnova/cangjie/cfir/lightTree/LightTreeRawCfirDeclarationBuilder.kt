@@ -162,9 +162,29 @@ class LightTreeRawCfirDeclarationBuilder(
     /** source/token 投影在实际 CFIR 构造前装配。 */
     internal val sourceElementFactory: CfirRawSourceElementFactory = CfirRawSourceElementFactory.Original(),
 ) : AbstractLightTreeRawCfirBuilder(session, tree, source, context, sourceElementFactory) {
+    /** 仅声明宏片段直接根继承 carrier 默认可见性。 */
+    private var macroFragmentRootVisibility: Visibility? = null
+    private var declarationConversionDepth: Int = 0
+
+    private fun <R> withMacroFragmentRootVisibility(visibility: Visibility?, block: () -> R): R {
+        val previous = macroFragmentRootVisibility
+        macroFragmentRootVisibility = visibility
+        return try {
+            block()
+        } finally {
+            macroFragmentRootVisibility = previous
+        }
+    }
+
     /** 返回属性已经包含声明实际接收的集合/宏前缀，不从外层 owner 补授。 */
     private fun modifierListFor(node: LighterASTNode, isPrimaryConstructorParameter: Boolean? = null): LightTreeModifierList {
-        return LightTreeModifierList.from(tree, node, declarationModifiers, isPrimaryConstructorParameter)
+        return LightTreeModifierList.from(
+            tree,
+            node,
+            declarationModifiers,
+            isPrimaryConstructorParameter,
+            inheritedDefaultVisibility = macroFragmentRootVisibility.takeIf { declarationConversionDepth == 1 },
+        )
     }
 
     /**
@@ -194,7 +214,7 @@ class LightTreeRawCfirDeclarationBuilder(
         return toDeclarationStatus(
             context.inLocalContext,
             inInterfaceContext,
-            defaultVisibility,
+            defaultVisibility ?: inheritedDefaultVisibility,
             isDefault,
             isImplicitAbstract,
             isSpecificDeclaration = cjmpDeclarationRole().isSpecific,
@@ -329,7 +349,9 @@ class LightTreeRawCfirDeclarationBuilder(
      */
     fun buildDeclarationFragment(file: LighterASTNode, ownerSnapshot: MacroRawOwnerSnapshot): CfirDeclaration? =
         context.withMacroOwner(ownerSnapshot) {
-            buildFileDeclarations(file).map { it.bindMacroFragmentOwner() }.singleOrNull()
+            withMacroFragmentRootVisibility(ownerSnapshot.generatedDeclarationVisibility) {
+                buildFileDeclarations(file).map { it.bindMacroFragmentOwner() }.singleOrNull()
+            }
         }
 
     /**
@@ -359,7 +381,9 @@ class LightTreeRawCfirDeclarationBuilder(
                 LightTreeRawCfirExpressionBuilder.isDeclarationToken(root.tokenType) ->
                     MacroFragmentPayload.Root.Declaration(
                         index,
-                        convertDeclaration(root).bindMacroFragmentOwner(),
+                        withMacroFragmentRootVisibility(ownerSnapshot.generatedDeclarationVisibility) {
+                            convertDeclaration(root)
+                        }.bindMacroFragmentOwner(),
                     )
                 LightTreeRawCfirExpressionBuilder.isExpressionToken(root.tokenType) ->
                     MacroFragmentPayload.Root.Expression(index, expressionBuilder.convertExpression(root))
@@ -448,6 +472,18 @@ class LightTreeRawCfirDeclarationBuilder(
     fun convertDeclaration(node: LighterASTNode): CfirDeclaration = convertDeclaration(node, emptyList())
 
     private fun convertDeclaration(
+        node: LighterASTNode,
+        annotationWrappers: List<LighterASTNode>,
+    ): CfirDeclaration {
+        declarationConversionDepth++
+        return try {
+            convertDeclarationImpl(node, annotationWrappers)
+        } finally {
+            declarationConversionDepth--
+        }
+    }
+
+    private fun convertDeclarationImpl(
         node: LighterASTNode,
         annotationWrappers: List<LighterASTNode>,
     ): CfirDeclaration {
@@ -1680,7 +1716,11 @@ class LightTreeRawCfirDeclarationBuilder(
             containerContext = macroSurfaceContainerContext(ownerNode),
             replaceHandle = CfirReplaceHandle(
                 handleId = surfaceId,
-                ownerSnapshot = context.snapshotMacroOwner(),
+                ownerSnapshot = context.snapshotMacroOwner(
+                    generatedDeclarationVisibility = if (ownerKind == MacroSurfaceOwnerKind.DECLARATION) {
+                        (carrier as? CfirMemberDeclaration)?.status?.visibility
+                    } else null,
+                ),
                 carrier = carrier,
                 annotationCarrier = annotationCarrier,
             ),
@@ -2631,7 +2671,9 @@ class LightTreeRawCfirDeclarationBuilder(
         val surfaceContainerContext = macroSurfaceContainerContext(declarationNode)
         val replaceHandle = CfirReplaceHandle(
             handleId = surfaceId,
-            ownerSnapshot = context.snapshotMacroOwner(),
+            ownerSnapshot = context.snapshotMacroOwner(
+                generatedDeclarationVisibility = (carrier as? CfirMemberDeclaration)?.status?.visibility,
+            ),
             carrier = carrier,
             annotationCarrier = annotationCarrier,
         )

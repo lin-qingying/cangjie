@@ -344,7 +344,9 @@ open class PsiRawCfirBuilder(
     fun buildDeclarationFragment(file: CjFile, ownerSnapshot: MacroRawOwnerSnapshot): CfirDeclaration? =
         withSourceModuleContext(file) {
             context.withMacroOwner(ownerSnapshot) {
-                visitor.convertFileDeclarations(file).map { it.bindMacroFragmentOwner() }.singleOrNull()
+                visitor.withMacroFragmentRootVisibility(ownerSnapshot.generatedDeclarationVisibility) {
+                    visitor.convertFileDeclarations(file).map { it.bindMacroFragmentOwner() }.singleOrNull()
+                }
             }
         }
 
@@ -377,7 +379,9 @@ open class PsiRawCfirBuilder(
                     }
                     is CjDeclaration -> MacroFragmentPayload.Root.Declaration(
                         index,
-                        visitor.convertDeclaration(root).bindMacroFragmentOwner(),
+                        visitor.withMacroFragmentRootVisibility(ownerSnapshot.generatedDeclarationVisibility) {
+                            visitor.convertDeclaration(root)
+                        }.bindMacroFragmentOwner(),
                     )
                     is CjExpression -> MacroFragmentPayload.Root.Expression(
                         index,
@@ -482,6 +486,20 @@ open class PsiRawCfirBuilder(
      * 对齐 Kotlin 的 `PsiRawFirBuilder.Visitor : KtVisitor<FirElement, FirElement?>`。
      */
     protected open inner class Visitor : CjVisitor<CfirElement, CfirElement?>() {
+        /** 仅声明宏片段的直接声明继承 carrier 默认可见性。 */
+        private var macroFragmentRootVisibility: Visibility? = null
+        private var declarationConversionDepth: Int = 0
+
+        fun <R> withMacroFragmentRootVisibility(visibility: Visibility?, block: () -> R): R {
+            val previous = macroFragmentRootVisibility
+            macroFragmentRootVisibility = visibility
+            return try {
+                block()
+            } finally {
+                macroFragmentRootVisibility = previous
+            }
+        }
+
         /** 原样对位 Kotlin Visitor.convertElement；replacement 沿实际 PSI accept 分派至覆写方法。 */
         fun convertElement(element: CjElement, original: CfirElement? = null): CfirElement? =
             element.accept(this, original)
@@ -630,6 +648,18 @@ open class PsiRawCfirBuilder(
         fun convertDeclaration(psi: CjDeclaration): CfirDeclaration = convertDeclaration(psi, emptyList())
 
         private fun convertDeclaration(
+            psi: CjDeclaration,
+            annotationWrappers: List<CjMacroExpression>,
+        ): CfirDeclaration {
+            declarationConversionDepth++
+            return try {
+                convertDeclarationImpl(psi, annotationWrappers)
+            } finally {
+                declarationConversionDepth--
+            }
+        }
+
+        private fun convertDeclarationImpl(
             psi: CjDeclaration,
             annotationWrappers: List<CjMacroExpression>,
         ): CfirDeclaration {
@@ -900,7 +930,9 @@ open class PsiRawCfirBuilder(
             val containerContext = macroContainerContext(annotatedDeclaration, AnnotationSurfaceTarget.DECLARATION)
             val replaceHandle = CfirReplaceHandle(
                 handleId = surfaceId,
-                ownerSnapshot = context.snapshotMacroOwner(),
+                ownerSnapshot = context.snapshotMacroOwner(
+                    generatedDeclarationVisibility = (carrier as? CfirMemberDeclaration)?.status?.visibility,
+                ),
                 carrier = carrier,
                 annotationCarrier = annotationCarrier,
             )
@@ -2155,7 +2187,11 @@ open class PsiRawCfirBuilder(
             val parsingFacts = sourceBoundParsingFacts(annotation.parsingFacts, annotation)
             val replaceHandle = CfirReplaceHandle(
                 handleId = surfaceId,
-                ownerSnapshot = context.snapshotMacroOwner(),
+                ownerSnapshot = context.snapshotMacroOwner(
+                    generatedDeclarationVisibility = if (target == AnnotationSurfaceTarget.DECLARATION) {
+                        (carrier as? CfirMemberDeclaration)?.status?.visibility
+                    } else null,
+                ),
                 carrier = carrier,
                 annotationCarrier = annotationCarrier,
             )
@@ -4280,7 +4316,8 @@ open class PsiRawCfirBuilder(
                 hasModifier(CjTokens.ABSTRACT_KEYWORD) ||
                         hasModifier(CjTokens.OPEN_KEYWORD) ||
                         hasModifier(CjTokens.SEALED_KEYWORD)
-            val effectiveDefaultVisibility = defaultVisibility ?: when {
+            val inheritedMacroVisibility = macroFragmentRootVisibility.takeIf { declarationConversionDepth == 1 }
+            val effectiveDefaultVisibility = defaultVisibility ?: inheritedMacroVisibility ?: when {
                 // 官方 static init 的 PRIVATE 是隐含状态，不能依赖源码访问修饰符。
                 declaration is CjConstructor<*> && hasModifier(CjTokens.STATIC_KEYWORD) -> Visibilities.Private
                 context.inLocalContext -> Visibilities.Local

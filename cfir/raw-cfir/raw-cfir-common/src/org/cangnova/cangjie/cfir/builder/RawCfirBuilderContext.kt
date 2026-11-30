@@ -17,6 +17,7 @@ import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.parsing.CjMemberParsingContext
 import org.cangnova.cangjie.parsing.CjParameterGrammar
+import org.cangnova.cangjie.descriptors.Visibility
 
 /**
  * Raw CFIR 构建共享上下文。
@@ -232,7 +233,7 @@ class Context<T> {
     }
 
     /** 只复制路径集合；其中符号和 target 保留真实身份，不提前解引用尚未绑定的声明。 */
-    fun snapshotMacroOwner(): MacroRawOwnerSnapshot = MacroRawOwnerSnapshot(
+    fun snapshotMacroOwner(generatedDeclarationVisibility: Visibility? = null): MacroRawOwnerSnapshot = MacroRawOwnerSnapshot(
         packageFqName = packageFqName,
         containerSymbols = containerSymbolStack.map { it.symbol },
         dispatchReceiverType = currentDispatchReceiverType(),
@@ -242,6 +243,7 @@ class Context<T> {
         nominalSyntax = nominalSyntax?.invoke(),
         capturedTypeParameters = capturedTypeParameters.map { MacroRawTypeParameterScope(it.isLocal, it.list) },
         constructedClasses = constructedClasses.toList(),
+        generatedDeclarationVisibility = generatedDeclarationVisibility,
     )
 
     /**
