@@ -203,7 +203,7 @@ abstract class NativeCompileTask @Inject constructor(
         val llvmLibDirs = listOf(File(llvmRoot, "lib"), File(llvmRoot, "lib64"))
             .filter { it.exists() && it.isDirectory }
             .map { "-L${it.absolutePath}" }
-        val llvmStaticLibs = if (sharedLinkFlags.contains("-shared")) {
+        val llvmStaticLibs = if (platform.os == "windows" && sharedLinkFlags.contains("-shared")) {
             File(llvmRoot, "lib")
                 .listFiles()
                 ?.asSequence()

@@ -9,19 +9,22 @@ object LlvmModulePlanValidator {
         require(plan.moduleName.isNotBlank()) {
             "module name must not be blank"
         }
+
         val types = plan.types.associateBy { it.id }
         require(types.size == plan.types.size) {
             "duplicate type ID"
         }
-        plan.types.forEach { type ->
+        for (type in plan.types) {
             when (type.kind) {
-                PlanTypeKind.INTEGER -> require(type.bitWidth in 1..8_388_608) {
-                    "integer type ${type.id.value} has invalid width"
-                }
+                PlanTypeKind.INTEGER ->
+                    require(type.bitWidth in 1..8_388_608) {
+                        "integer type ${type.id.value} has invalid width"
+                    }
 
-                else -> require(type.bitWidth == 0) {
-                    "non-integer type ${type.id.value} must not specify a bit width"
-                }
+                else ->
+                    require(type.bitWidth == 0) {
+                        "non-integer type ${type.id.value} must not specify a bit width"
+                    }
             }
         }
 
@@ -32,12 +35,13 @@ object LlvmModulePlanValidator {
         require(functionNames.distinct().size == functionNames.size) {
             "duplicate function name"
         }
-        plan.functions.forEach { function ->
+
+        for (function in plan.functions) {
             require(function.returnType in types) {
                 "function ${function.name} references unknown return type ${function.returnType.value}"
             }
             val valueTypes = linkedMapOf<PlanValueId, PlanTypeId>()
-            function.parameters.forEach { parameter ->
+            for (parameter in function.parameters) {
                 require(parameter.name.isNotBlank()) {
                     "parameter name must not be blank"
                 }
@@ -56,25 +60,26 @@ object LlvmModulePlanValidator {
             require(function.blocks.isNotEmpty()) {
                 "function ${function.name} has no basic blocks"
             }
-            function.blocks.forEach { block ->
+            for (block in function.blocks) {
                 require(block.name.isNotBlank()) {
                     "function ${function.name} has a blank block name"
                 }
                 require(block.instructions.isNotEmpty()) {
                     "function ${function.name} block ${block.name} has no instructions"
                 }
-                block.instructions.forEachIndexed { index, instruction ->
+                for ((index, instruction) in block.instructions.withIndex()) {
                     val expectedOperands =
                         when (instruction.opcode) {
-                        PlanOpcode.INTEGER_CONSTANT -> 1
-                        PlanOpcode.ADD, PlanOpcode.SUBTRACT, PlanOpcode.MULTIPLY -> 2
-                        PlanOpcode.RETURN -> 1
-                        PlanOpcode.RETURN_VOID -> 0
-                    }
+                            PlanOpcode.INTEGER_CONSTANT -> 1
+                            PlanOpcode.ADD, PlanOpcode.SUBTRACT, PlanOpcode.MULTIPLY -> 2
+                            PlanOpcode.RETURN -> 1
+                            PlanOpcode.RETURN_VOID -> 0
+                        }
                     require(instruction.operands.size == expectedOperands) {
                         "${instruction.opcode} in ${function.name}/${block.name} expects " +
                             "$expectedOperands operands, got ${instruction.operands.size}"
                     }
+
                     when (instruction.opcode) {
                         PlanOpcode.RETURN_VOID -> {
                             require(instruction.result == null && instruction.resultType == null) {
@@ -91,7 +96,7 @@ object LlvmModulePlanValidator {
                             }
                             val operand =
                                 instruction.operands.single() as? PlanOperand.Value
-                                ?: error("return operand must reference a value")
+                                    ?: error("return operand must reference a value")
                             require(valueTypes[operand.id] == function.returnType) {
                                 "return value type mismatch in ${function.name}"
                             }
@@ -100,19 +105,19 @@ object LlvmModulePlanValidator {
                         else -> {
                             val result =
                                 requireNotNull(instruction.result) {
-                                "${instruction.opcode} must define a result"
-                            }
+                                    "${instruction.opcode} must define a result"
+                                }
                             val resultType =
                                 requireNotNull(instruction.resultType) {
-                                "${instruction.opcode} must specify a result type"
-                            }
+                                    "${instruction.opcode} must specify a result type"
+                                }
                             require(resultType in types) {
                                 "instruction references unknown result type ${resultType.value}"
                             }
                             require(result !in valueTypes) {
                                 "duplicate value ID ${result.value}"
                             }
-                            instruction.operands.filterIsInstance<PlanOperand.Value>().forEach { operand ->
+                            for (operand in instruction.operands.filterIsInstance<PlanOperand.Value>()) {
                                 require(operand.id in valueTypes) {
                                     "instruction $index references undefined value ${operand.id.value}"
                                 }
@@ -128,7 +133,7 @@ object LlvmModulePlanValidator {
                                 require(instruction.operands.all { it is PlanOperand.Value }) {
                                     "arithmetic operands must reference values"
                                 }
-                                instruction.operands.filterIsInstance<PlanOperand.Value>().forEach { operand ->
+                                for (operand in instruction.operands.filterIsInstance<PlanOperand.Value>()) {
                                     require(valueTypes[operand.id] == resultType) {
                                         "arithmetic operand type mismatch"
                                     }
@@ -141,11 +146,16 @@ object LlvmModulePlanValidator {
                         }
                     }
                 }
+
                 val terminator = block.instructions.last().opcode
                 require(terminator == PlanOpcode.RETURN || terminator == PlanOpcode.RETURN_VOID) {
                     "block ${block.name} must end with a return terminator"
                 }
-                require(block.instructions.dropLast(1).none { it.opcode == PlanOpcode.RETURN || it.opcode == PlanOpcode.RETURN_VOID }) {
+                require(
+                    block.instructions.dropLast(1).none {
+                        it.opcode == PlanOpcode.RETURN || it.opcode == PlanOpcode.RETURN_VOID
+                    },
+                ) {
                     "block ${block.name} contains instructions after a return terminator"
                 }
             }

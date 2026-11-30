@@ -80,56 +80,60 @@ object LlvmModulePlanCodec {
             val moduleName = input.readUtf8()
             val triple = input.readUtf8()
             val layout = input.readUtf8()
-            val types =
-                List(input.readCount("types")) {
+
+            val types = mutableListOf<PlanType>()
+            repeat(input.readCount("types")) {
                 val id = PlanTypeId(input.readInt())
                 val kind =
                     PlanTypeKind.entries.getOrNull(input.readInt())
-                    ?: error("unknown LLVM plan type kind")
-                PlanType(id, kind, input.readInt())
+                        ?: error("unknown LLVM plan type kind")
+                types += PlanType(id, kind, input.readInt())
             }
-            val functions =
-                List(input.readCount("functions")) {
+
+            val functions = mutableListOf<PlanFunction>()
+            repeat(input.readCount("functions")) {
                 val name = input.readUtf8()
                 val returnType = PlanTypeId(input.readInt())
-                val parameters =
-                    List(input.readCount("parameters")) {
-                    PlanParameter(
+                val parameters = mutableListOf<PlanParameter>()
+                repeat(input.readCount("parameters")) {
+                    parameters += PlanParameter(
                         input.readUtf8(),
                         PlanTypeId(input.readInt()),
                         PlanValueId(input.readInt()),
                     )
                 }
-                val blocks =
-                    List(input.readCount("blocks")) {
+
+                val blocks = mutableListOf<PlanBlock>()
+                repeat(input.readCount("blocks")) {
                     val id = PlanBlockId(input.readInt())
                     val blockName = input.readUtf8()
-                    val instructions =
-                        List(input.readCount("instructions")) {
+                    val instructions = mutableListOf<PlanInstruction>()
+                    repeat(input.readCount("instructions")) {
                         val resultRaw = input.readInt()
                         val typeRaw = input.readInt()
                         val opcode =
                             PlanOpcode.entries.getOrNull(input.readInt())
-                            ?: error("unknown LLVM plan opcode")
-                        val operands =
-                            List(input.readCount("operands")) {
+                                ?: error("unknown LLVM plan opcode")
+                        val operands = mutableListOf<PlanOperand>()
+                        repeat(input.readCount("operands")) {
                             when (input.readUnsignedByte()) {
-                                0 -> PlanOperand.Value(PlanValueId(input.readInt()))
-                                1 -> PlanOperand.SignedInteger(input.readLong())
+                                0 -> operands += PlanOperand.Value(PlanValueId(input.readInt()))
+                                1 -> operands += PlanOperand.SignedInteger(input.readLong())
                                 else -> error("unknown LLVM plan operand kind")
                             }
                         }
-                        PlanInstruction(
+                        instructions += PlanInstruction(
                             resultRaw.takeIf { it >= 0 }?.let(::PlanValueId),
                             typeRaw.takeIf { it >= 0 }?.let(::PlanTypeId),
                             opcode,
                             operands,
                         )
                     }
-                    PlanBlock(id, blockName, instructions)
+                    blocks += PlanBlock(id, blockName, instructions)
                 }
-                PlanFunction(name, returnType, parameters, blocks)
+                functions += PlanFunction(name, returnType, parameters, blocks)
             }
+
             require(input.available() == 0) {
                 "trailing bytes after LLVM module plan"
             }

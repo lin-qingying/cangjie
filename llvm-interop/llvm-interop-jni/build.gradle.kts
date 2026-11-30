@@ -33,16 +33,15 @@ val llvmLinkerArgs =
             if (!llvmConfig.isFile) {
                 emptyList()
             } else {
-                val process =
-                    ProcessBuilder(
+                val output = providers.exec {
+                    commandLine(
                         llvmConfig.absolutePath,
                         "--link-shared",
                         "--ldflags",
                         "--libs",
                         "--system-libs",
-                    ).redirectErrorStream(true).start()
-                val output = process.inputStream.bufferedReader().readText()
-                check(process.waitFor() == 0) { "llvm-config failed to resolve linker arguments: $output" }
+                    )
+                }.standardOutput.asText.get()
 
                 val platformArgs =
                     if (osName.contains("linux")) {

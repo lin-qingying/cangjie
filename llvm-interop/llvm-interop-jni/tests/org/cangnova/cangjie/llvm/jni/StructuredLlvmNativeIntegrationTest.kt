@@ -25,61 +25,7 @@ class StructuredLlvmNativeIntegrationTest {
     fun `builds a module from a structured plan without parsing LLVM assembly`() {
         assumeTrue(LlvmNative.isAvailable, LlvmNative.loadDiagnostics)
 
-        val plan =
-            LlvmModulePlan(
-            moduleName = "structured_builder_module",
-            targetTriple = "",
-            dataLayout = "",
-            types = listOf(
-                    PlanType(
-                        PlanTypeId(0),
-                        PlanTypeKind.INTEGER,
-                        32,
-                    ),
-                ),
-            functions = listOf(
-                PlanFunction(
-                    name = "sum",
-                    returnType = PlanTypeId(0),
-                    parameters = listOf(
-                        PlanParameter(
-                            "lhs",
-                            PlanTypeId(0),
-                            PlanValueId(0),
-                        ),
-                        PlanParameter(
-                            "rhs",
-                            PlanTypeId(0),
-                            PlanValueId(1),
-                        ),
-                    ),
-                    blocks = listOf(
-                        PlanBlock(
-                            PlanBlockId(0),
-                            "entry",
-                            listOf(
-                                PlanInstruction(
-                                    PlanValueId(2),
-                                    PlanTypeId(0),
-                                    PlanOpcode.ADD,
-                                    listOf(
-                                        PlanOperand.Value(PlanValueId(0)),
-                                        PlanOperand.Value(PlanValueId(1)),
-                                    ),
-                                ),
-                                PlanInstruction(
-                                    null,
-                                    null,
-                                    PlanOpcode.RETURN,
-                                    listOf(PlanOperand.Value(PlanValueId(2))),
-                                ),
-                            ),
-                        ),
-                    ),
-                ),
-            ),
-        )
-
+        val plan = createPlan()
         val artifacts = StructuredLlvmNative.buildModuleFromPlan(LlvmModulePlanCodec.encode(plan))
         assertEquals(2, artifacts.size)
         val ir = artifacts[0].toString(Charsets.UTF_8)
@@ -95,5 +41,50 @@ class StructuredLlvmNativeIntegrationTest {
         assertThrows(LlvmException::class.java) {
             StructuredLlvmNative.buildModuleFromPlan(byteArrayOf(0))
         }
+    }
+
+    private fun createPlan(): LlvmModulePlan {
+        val integerType = PlanType(PlanTypeId(0), PlanTypeKind.INTEGER, 32)
+        val parameters = listOf(
+            PlanParameter("lhs", PlanTypeId(0), PlanValueId(0)),
+            PlanParameter("rhs", PlanTypeId(0), PlanValueId(1)),
+        )
+        val addition =
+            PlanInstruction(
+            PlanValueId(2),
+            PlanTypeId(0),
+            PlanOpcode.ADD,
+            listOf(
+                PlanOperand.Value(PlanValueId(0)),
+                PlanOperand.Value(PlanValueId(1)),
+            ),
+        )
+        val returnInstruction =
+            PlanInstruction(
+            null,
+            null,
+            PlanOpcode.RETURN,
+            listOf(PlanOperand.Value(PlanValueId(2))),
+        )
+        val block =
+            PlanBlock(
+            PlanBlockId(0),
+            "entry",
+            listOf(addition, returnInstruction),
+        )
+        val function =
+            PlanFunction(
+            "sum",
+            PlanTypeId(0),
+            parameters,
+            listOf(block),
+        )
+        return LlvmModulePlan(
+            moduleName = "structured_builder_module",
+            targetTriple = "",
+            dataLayout = "",
+            types = listOf(integerType),
+            functions = listOf(function),
+        )
     }
 }

@@ -1,7 +1,8 @@
 // JNI 动态注册入口与方法表。
 #include <jni.h>
 
-extern "C" void Java_org_cangnova_cangjie_llvm_jni_StructuredLlvmNative_buildModuleFromPlan();
+extern "C" JNIEXPORT jobjectArray JNICALL Java_org_cangnova_cangjie_llvm_jni_StructuredLlvmNative_buildModuleFromPlan(
+    JNIEnv*, jclass, jbyteArray);
 extern "C" void Java_org_cangnova_cangjie_llvm_jni_LlvmNative_targetInitializeAll();
 extern "C" void Java_org_cangnova_cangjie_llvm_jni_LlvmNative_targetDefaultTriple();
 extern "C" void Java_org_cangnova_cangjie_llvm_jni_LlvmNative_targetCreateMachine();
@@ -208,7 +209,7 @@ extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
     jclass structuredClass = env->FindClass("org/cangnova/cangjie/llvm/jni/StructuredLlvmNative");
     if (structuredClass == nullptr) return JNI_ERR;
     JNINativeMethod structuredMethods[] = {
-        {"buildModuleFromPlan", "([B)[[B", reinterpret_cast<void*>(Java_org_cangnova_cangjie_llvm_jni_StructuredLlvmNative_buildModuleFromPlan)},
+        {const_cast<char*>("buildModuleFromPlanNative"), const_cast<char*>("([B)[[B"), reinterpret_cast<void*>(Java_org_cangnova_cangjie_llvm_jni_StructuredLlvmNative_buildModuleFromPlan)},
     };
     if (env->RegisterNatives(structuredClass, structuredMethods, 1) != 0) return JNI_ERR;
 
