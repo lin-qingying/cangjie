@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.frontend.pipeline.CfirReceiverSourceLifecycleTest" tests="28" skipped="0" failures="0" errors="0" timestamp="2026-11-30T20:29:01.687Z" hostname="fe66f76f080c" time="113.242">
+  <properties/>
+  <testcase name="psiWriteRhsBeforeAddress()" classname="org.cangnova.cangjie.frontend.pipeline.CfirReceiverSourceLifecycleTest" time="6.013"/>
+  <testcase name="psiFinalizerBareThisIsForbidden()" classname="org.cangnova.cangjie.frontend.pipeline.CfirReceiverSourceLifecycleTest" time="3.382"/>
+  <testcase name="lightTreeReceiverCall()" classname="org.cangnova.cangjie.frontend.pipeline.CfirReceiverSourceLifecycleTest" time="6.254"/>
+  <testcase name="lightTreeReceiverRead()" classname="org.cangnova.cangjie.frontend.pipeline.CfirReceiverSourceLifecycleTest" time="5.545"/>
+  <testcase name="psiFinalizerFunctionIsForbidden()" classname="org.cangnova.cangjie.frontend.pipeline.CfirReceiverSourceLifecycleTest" time="2.773"/>
+  <testcase name="psiRhsReadBeforeReceiverInitialization()" classname="org.cangnova.cangjie.frontend.pipeline.CfirReceiverSourceLifecycleTest" time="2.746"/>
+  <testcase name="psiFinalizerPropertyIsForbidden()" classname="org.cangnova.cangjie.frontend.pipeline.CfirReceiverSourceLifecycleTest" time="2.786"/>
+  <testcase name="lightTreeInvalidConditionalWriteTarget()" classname="org.cangnova.cangjie.frontend.pipeline.CfirReceiverSourceLifecycleTest" time="0.039"/>
+  <testcase name="psiNestedFinalizerSuperField()" classname="org.cangnova.cangjie.frontend.pipeline.CfirReceiverSourceLifecycleTest" time="5.571"/>
+  <testcase name="lightTreeFinalizerBareThisIsForbidden()" classname="org.cangnova.cangjie.frontend.pipeline.CfirReceiverSourceLifecycleTest" time="3.256"/>
+  <testcase name="lightTreeFinalizerSuperField()" classname="org.cangnova.cangjie.frontend.pipeline.CfirReceiverSourceLifecycleTest" time="5.917"/>
+  <testcase name="psiNestedOtherObjectIsolation()" classname="org.cangnova.cangjie.frontend.pipeline.CfirReceiverSourceLifecycleTest" time="5.66"/>
+  <testcase name="lightTreeWriteRhsBeforeAddress()" classname="org.cangnova.cangjie.frontend.pipeline.CfirReceiverSourceLifecycleTest" time="5.645"/>
+  <testcase name="lightTreeFinalizerFunctionIsForbidden()" classname="org.cangnova.cangjie.frontend.pipeline.CfirReceiverSourceLifecycleTest" time="2.748"/>
+  <testcase name="lightTreeNestedCurrentObjectIsForbidden()" classname="org.cangnova.cangjie.frontend.pipeline.CfirReceiverSourceLifecycleTest" time="2.963"/>
+  <testcase name="psiFinalizerSuperField()" classname="org.cangnova.cangjie.frontend.pipeline.CfirReceiverSourceLifecycleTest" time="5.671"/>
+  <testcase name="lightTreeNestedFinalizerSuperField()" classname="org.cangnova.cangjie.frontend.pipeline.CfirReceiverSourceLifecycleTest" time="6.049"/>
+  <testcase name="lightTreeCompoundAddressOnce()" classname="org.cangnova.cangjie.frontend.pipeline.CfirReceiverSourceLifecycleTest" time="6.304"/>
+  <testcase name="lightTreeFinalizerPropertyIsForbidden()" classname="org.cangnova.cangjie.frontend.pipeline.CfirReceiverSourceLifecycleTest" time="3.306"/>
+  <testcase name="psiInvalidConditionalCompoundTarget()" classname="org.cangnova.cangjie.frontend.pipeline.CfirReceiverSourceLifecycleTest" time="0.059"/>
+  <testcase name="lightTreeInvalidConditionalCompoundTarget()" classname="org.cangnova.cangjie.frontend.pipeline.CfirReceiverSourceLifecycleTest" time="0.018"/>
+  <testcase name="psiInvalidConditionalWriteTarget()" classname="org.cangnova.cangjie.frontend.pipeline.CfirReceiverSourceLifecycleTest" time="0.022"/>
+  <testcase name="psiNestedCurrentObjectIsForbidden()" classname="org.cangnova.cangjie.frontend.pipeline.CfirReceiverSourceLifecycleTest" time="3.444"/>
+  <testcase name="lightTreeNestedOtherObjectIsolation()" classname="org.cangnova.cangjie.frontend.pipeline.CfirReceiverSourceLifecycleTest" time="6.167"/>
+  <testcase name="psiCompoundAddressOnce()" classname="org.cangnova.cangjie.frontend.pipeline.CfirReceiverSourceLifecycleTest" time="5.666"/>
+  <testcase name="lightTreeRhsReadBeforeReceiverInitialization()" classname="org.cangnova.cangjie.frontend.pipeline.CfirReceiverSourceLifecycleTest" time="2.87"/>
+  <testcase name="psiReceiverCall()" classname="org.cangnova.cangjie.frontend.pipeline.CfirReceiverSourceLifecycleTest" time="6.002"/>
+  <testcase name="psiReceiverRead()" classname="org.cangnova.cangjie.frontend.pipeline.CfirReceiverSourceLifecycleTest" time="6.311"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -16,6 +16,14 @@ Linux 工具链为 Debian、Temurin JDK 21.0.13+9、Gradle 9.4.0、仓颉 SDK 1.
 
 命令、环境、dry-run、实际 Gradle 流、JUnit XML、逐任务核对及 SHA 清单存于 [当前 R41 证据目录](../validation/pr17-resume/r41-backend-excluded-587004d/)。实际 Gradle 流 SHA-256 `1bb4a7cd3139d47bc7da9d88d84749f233351ad04f02b999a965c4cb59774823`，JUnit XML SHA-256 `97741bc54998fbf7d2becbd67a9ebd4c1ed9a71cf82f98e8289e1769866a5182`。R41 Core 定义产品和逐引用 `CURRENT` 授权仍未完成；这项单测失败不关闭原 70 项/P0–P10、完整 SOURCE 交付清单或其它前端回归。
 
+## 2026-11-30 前端模块回归的部分结果及范围更正
+
+在 `587004dfa6b2d24f94850919ad152d139f4bdc11` 上启动 `:compiler:frontend:test`，排除 `EmitJvmExecutionTest` 并用 `-x` 排除 dry-run 发现的 18 个 CHIR/JVM codegen Gradle 任务。任务运行 19m53s 后因 `Gradle Test Executor 1` 的 `Java heap space` 终止，模块结果不完整。当前 JUnit 报告为 297 项：295 项有成功记录、2 项跳过、0 项报告失败/错误；这只是终止前生成的部分报告，不能标成全模块通过。
+
+事后检查测试源码发现，本次过滤遗漏了 `ChirJvmCodegenPipelinePhaseTest`。其中两个测试会启用真实 JVM codegen 并断言 `.class` 文件产出；它们在该窗口内均执行并通过。这属于用户要求跳过的后端工作，是本次范围执行错误；虽然实际 Gradle 任务流中没有 `:chir:` 或 `:compiler:jvm-codegen:` 等后端项目任务，也不能据此声称没有做后端工作。两项 codegen 结果不计作前端验证。后续前端全模块重跑须同时排除 `EmitJvmExecutionTest` 与 `ChirJvmCodegenPipelinePhaseTest`，并继续排除全部后端 Gradle 任务。未改生产代码、测试期望或测试正文。
+
+完整命令、环境、dry-run、实际流、297 项部分 JUnit XML、报告页、SHA 清单及任务范围核对存于 [前端模块部分回归证据](../validation/pr17-resume/frontend-module-partial-587004d/)。实际受测 SHA 为上述 `587004d`，环境为 Debian、Temurin JDK 21.0.13+9、Gradle 9.4.0、仓颉 SDK 1.1.0 cjnative。原 70 项/P0–P10、SOURCE 交付清单和完整主分支回归继续开放。
+
 ## 2026-11-30 R42-c providers snapshot 复验
 
 在 `ee4b8a8dfb52a542641e213e4de3227970c66d6d` 上重跑 `CfirExportAnalysisInputSnapshotTest`，64/64 通过、0 失败/错误/跳过，`BUILD SUCCESSFUL in 1m26s`。PR 描述 R42-c 指出的五个 alias fixture 初始化样本包含在该类中并全部通过；fixture 已注册 `CfirLanguageSettingsComponent` 和 `TypeComponents`。本结果关闭这五个已知夹具失败在该测试类中的失败记录；不替代其它 providers/definition snapshot、R41 Core 或全前端回归验收。

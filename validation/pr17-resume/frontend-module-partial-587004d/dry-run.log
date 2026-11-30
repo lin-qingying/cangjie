@@ -1,0 +1,316 @@
+Picked up JAVA_TOOL_OPTIONS: -Dhttps.proxyHost=proxy -Dhttps.proxyPort=8080 -Dhttp.proxyHost=proxy -Dhttp.proxyPort=8080 -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStorePassword=changeit
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.4.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Calculating task graph as no cached configuration is available for tasks: :compiler:frontend:test
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:compilePluginsBlocks UP-TO-DATE
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:generateScriptPluginAdapters UP-TO-DATE
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:compileKotlin UP-TO-DATE
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:compileJava NO-SOURCE
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:pluginDescriptors UP-TO-DATE
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:processResources UP-TO-DATE
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:classes UP-TO-DATE
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:jar UP-TO-DATE
+> Task :buildSrc:compileJava UP-TO-DATE
+> Task :buildSrc:compileGroovy NO-SOURCE
+> Task :buildSrc:processResources NO-SOURCE
+> Task :buildSrc:classes UP-TO-DATE
+> Task :buildSrc:jar UP-TO-DATE
+> Task :gradle-build-conventions:buildsrc-compat:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gradle-build-conventions:utilities:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gradle-build-conventions:gradle-plugins-common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gradle-build-conventions:analysis-coverage-convention:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gradle-build-conventions:buildsrc-compat:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :gradle-build-conventions:gradle-plugins-common:pluginDescriptors UP-TO-DATE
+> Task :gradle-build-conventions:analysis-coverage-convention:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :gradle-build-conventions:gradle-plugins-common:processResources NO-SOURCE
+> Task :gradle-build-conventions:project-tests-convention:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gradle-build-conventions:buildsrc-compat:generateScriptPluginAdapters UP-TO-DATE
+> Task :gradle-build-conventions:analysis-coverage-convention:generateScriptPluginAdapters UP-TO-DATE
+> Task :gradle-build-conventions:project-tests-convention:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :gradle-build-conventions:analysis-coverage-convention:pluginDescriptors UP-TO-DATE
+> Task :gradle-build-conventions:buildsrc-compat:pluginDescriptors UP-TO-DATE
+> Task :gradle-build-conventions:project-tests-convention:generateScriptPluginAdapters UP-TO-DATE
+> Task :gradle-build-conventions:analysis-coverage-convention:processResources UP-TO-DATE
+> Task :gradle-build-conventions:project-tests-convention:pluginDescriptors UP-TO-DATE
+> Task :gradle-build-conventions:buildsrc-compat:processResources UP-TO-DATE
+> Task :gradle-build-conventions:project-tests-convention:processResources UP-TO-DATE
+> Task :gradle-build-conventions:utilities:compileKotlin UP-TO-DATE
+> Task :gradle-build-conventions:utilities:compileJava NO-SOURCE
+> Task :gradle-build-conventions:utilities:pluginDescriptors UP-TO-DATE
+> Task :gradle-build-conventions:gradle-plugins-common:compileKotlin NO-SOURCE
+> Task :gradle-build-conventions:utilities:processResources NO-SOURCE
+> Task :gradle-build-conventions:utilities:classes UP-TO-DATE
+> Task :gradle-build-conventions:gradle-plugins-common:compileJava NO-SOURCE
+> Task :gradle-build-conventions:utilities:jar UP-TO-DATE
+> Task :gradle-build-conventions:gradle-plugins-common:classes UP-TO-DATE
+> Task :gradle-build-conventions:gradle-plugins-common:jar UP-TO-DATE
+> Task :gradle-build-conventions:project-tests-convention:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :gradle-build-conventions:analysis-coverage-convention:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :gradle-build-conventions:buildsrc-compat:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :gradle-build-conventions:project-tests-convention:compilePluginsBlocks UP-TO-DATE
+> Task :gradle-build-conventions:analysis-coverage-convention:compilePluginsBlocks UP-TO-DATE
+> Task :gradle-build-conventions:project-tests-convention:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :gradle-build-conventions:analysis-coverage-convention:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :gradle-build-conventions:buildsrc-compat:compilePluginsBlocks UP-TO-DATE
+> Task :gradle-build-conventions:buildsrc-compat:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :gradle-build-conventions:analysis-coverage-convention:compileKotlin UP-TO-DATE
+> Task :gradle-build-conventions:analysis-coverage-convention:compileJava NO-SOURCE
+> Task :gradle-build-conventions:analysis-coverage-convention:classes UP-TO-DATE
+> Task :gradle-build-conventions:analysis-coverage-convention:jar UP-TO-DATE
+> Task :gradle-build-conventions:buildsrc-compat:compileKotlin UP-TO-DATE
+> Task :gradle-build-conventions:project-tests-convention:compileKotlin UP-TO-DATE
+> Task :gradle-build-conventions:buildsrc-compat:compileJava NO-SOURCE
+> Task :gradle-build-conventions:buildsrc-compat:classes UP-TO-DATE
+> Task :gradle-build-conventions:project-tests-convention:compileJava NO-SOURCE
+> Task :gradle-build-conventions:project-tests-convention:classes UP-TO-DATE
+> Task :gradle-build-conventions:buildsrc-compat:jar UP-TO-DATE
+> Task :gradle-build-conventions:project-tests-convention:jar UP-TO-DATE
+> Task :gradle-build-conventions:generators:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gradle-build-conventions:generators:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :gradle-build-conventions:generators:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :gradle-build-conventions:generators:compilePluginsBlocks UP-TO-DATE
+> Task :gradle-build-conventions:generators:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :gradle-build-conventions:generators:generateScriptPluginAdapters UP-TO-DATE
+> Task :gradle-build-conventions:generators:compileKotlin UP-TO-DATE
+> Task :gradle-build-conventions:generators:compileJava NO-SOURCE
+> Task :gradle-build-conventions:generators:pluginDescriptors UP-TO-DATE
+> Task :gradle-build-conventions:generators:processResources UP-TO-DATE
+> Task :gradle-build-conventions:generators:classes UP-TO-DATE
+> Task :gradle-build-conventions:generators:jar UP-TO-DATE
+> Task :gradle-build-conventions:native-compile-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gradle-build-conventions:native-compile-plugin:compileKotlin UP-TO-DATE
+> Task :gradle-build-conventions:native-compile-plugin:compileJava NO-SOURCE
+> Task :gradle-build-conventions:native-compile-plugin:pluginDescriptors UP-TO-DATE
+> Task :gradle-build-conventions:native-compile-plugin:processResources UP-TO-DATE
+> Task :gradle-build-conventions:native-compile-plugin:classes UP-TO-DATE
+> Task :gradle-build-conventions:native-compile-plugin:jar UP-TO-DATE
+:common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:util:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:dependencies:intellij-core:compileJava SKIPPED
+:util:compileKotlin SKIPPED
+:util:compileJava SKIPPED
+:util:processResources SKIPPED
+:util:classes SKIPPED
+:common:compileKotlin SKIPPED
+:common:compileJava SKIPPED
+:common:processResources SKIPPED
+:common:classes SKIPPED
+:flatbuffers-gen:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:flatbuffers-gen:locateFlatc SKIPPED
+:flatbuffers-gen:generateJavaFlatBuffersObjectApi SKIPPED
+:flatbuffers-gen:generateKotlinFlatBuffers SKIPPED
+:flatbuffers-gen:compileKotlin SKIPPED
+:flatbuffers-gen:compileJava SKIPPED
+:flatbuffers-gen:generateOfficialChirV113ReflectionSchema SKIPPED
+:flatbuffers-gen:processResources SKIPPED
+:flatbuffers-gen:classes SKIPPED
+:psi:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:psi:generateCDocLexer SKIPPED
+:psi:generateCangJieLexer SKIPPED
+:psi:generateLexers SKIPPED
+:psi:compileKotlin SKIPPED
+:psi:compileJava SKIPPED
+:psi:processResources SKIPPED
+:psi:classes SKIPPED
+:resolution.common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:resolution.common:compileKotlin SKIPPED
+:resolution.common:compileJava SKIPPED
+:resolution.common:processResources SKIPPED
+:resolution.common:classes SKIPPED
+:cfir:cfir-common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:common:diagnostics:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:common:diagnostics:compileKotlin SKIPPED
+:common:diagnostics:compileJava SKIPPED
+:common:diagnostics:processResources SKIPPED
+:common:diagnostics:classes SKIPPED
+:compiler:config:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:compiler:config:compileKotlin SKIPPED
+:compiler:config:compileJava SKIPPED
+:compiler:config:processResources SKIPPED
+:compiler:config:classes SKIPPED
+:cfir:cfir-common:compileKotlin SKIPPED
+:cfir:cfir-common:compileJava SKIPPED
+:cfir:cfir-common:processResources SKIPPED
+:cfir:cfir-common:classes SKIPPED
+:cfir:cfir-cones:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:cfir:cfir-cones:compileKotlin SKIPPED
+:cfir:cfir-cones:compileJava SKIPPED
+:cfir:cfir-cones:processResources SKIPPED
+:cfir:cfir-cones:classes SKIPPED
+:cfir:cfir-serialization:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:cfir:cfir-tree:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:generators:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:generators:compileKotlin SKIPPED
+:generators:compileJava SKIPPED
+:generators:processResources SKIPPED
+:dependencies:intellij-core:processResources SKIPPED
+:generators:classes SKIPPED
+:cfir:cfir-tree:tree-generator:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:cfir:cfir-tree:tree-generator:compileKotlin SKIPPED
+:cfir:cfir-tree:tree-generator:compileJava SKIPPED
+:cfir:cfir-tree:tree-generator:processResources SKIPPED
+:cfir:cfir-tree:generateTree SKIPPED
+:cfir:cfir-tree:compileKotlin SKIPPED
+:cfir:cfir-tree:compileJava SKIPPED
+:cfir:cfir-tree:processResources SKIPPED
+:cfir:cfir-tree:classes SKIPPED
+:cfir:providers:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:cfir:semantics.api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:cfir:semantics.api:compileKotlin SKIPPED
+:cfir:semantics.api:compileJava SKIPPED
+:cfir:semantics.api:processResources SKIPPED
+:cfir:semantics.api:classes SKIPPED
+:cfir:providers:compileKotlin SKIPPED
+:cfir:providers:compileJava SKIPPED
+:cfir:providers:processResources SKIPPED
+:cfir:providers:classes SKIPPED
+:cfir:semantics:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:cfir:semantics:compileKotlin SKIPPED
+:cfir:semantics:compileJava SKIPPED
+:cfir:semantics:processResources SKIPPED
+:cfir:semantics:classes SKIPPED
+:compiler:compiler.version:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:compiler:compiler.version:compileKotlin SKIPPED
+:compiler:compiler.version:compileJava SKIPPED
+:compiler:compiler.version:processResources SKIPPED
+:compiler:compiler.version:classes SKIPPED
+:cfir:cfir-serialization:compileKotlin SKIPPED
+:cfir:cfir-serialization:compileJava SKIPPED
+:cfir:cfir-serialization:processResources SKIPPED
+:cfir:cfir-serialization:classes SKIPPED
+:cfir:checkers:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:cfir:cfir-tree:tree-generator:classes SKIPPED
+:cfir:checkers:checkers-component-generator:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:cfir:checkers:checkers-component-generator:compileKotlin SKIPPED
+:cfir:checkers:checkers-component-generator:compileJava SKIPPED
+:cfir:checkers:checkers-component-generator:processResources SKIPPED
+:cfir:checkers:generateCheckersComponents SKIPPED
+:cfir:diagnostic-renderers:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:cfir:diagnostic-renderers:compileKotlin SKIPPED
+:cfir:diagnostic-renderers:compileJava SKIPPED
+:cfir:diagnostic-renderers:processResources SKIPPED
+:cfir:diagnostic-renderers:classes SKIPPED
+:cfir:checkers:compileKotlin SKIPPED
+:cfir:checkers:compileJava SKIPPED
+:cfir:checkers:processResources SKIPPED
+:cfir:checkers:classes SKIPPED
+:cfir:entrypoint:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:cfir:resolve:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:cfir:resolve:compileKotlin SKIPPED
+:cfir:resolve:compileJava SKIPPED
+:cfir:resolve:processResources SKIPPED
+:cfir:resolve:classes SKIPPED
+:cfir:raw-cfir:light-tree2cfir:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:cfir:raw-cfir:raw-cfir-common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:cfir:raw-cfir:raw-cfir-common:compileKotlin SKIPPED
+:cfir:raw-cfir:raw-cfir-common:compileJava SKIPPED
+:cfir:raw-cfir:raw-cfir-common:processResources SKIPPED
+:cfir:raw-cfir:raw-cfir-common:classes SKIPPED
+:cfir:raw-cfir:light-tree2cfir:compileKotlin SKIPPED
+:cfir:raw-cfir:light-tree2cfir:compileJava SKIPPED
+:cfir:raw-cfir:light-tree2cfir:processResources SKIPPED
+:cfir:raw-cfir:light-tree2cfir:classes SKIPPED
+:cfir:raw-cfir:psi2cfir:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:cfir:raw-cfir:psi2cfir:compileKotlin SKIPPED
+:cfir:raw-cfir:psi2cfir:compileJava SKIPPED
+:cfir:raw-cfir:psi2cfir:processResources SKIPPED
+:cfir:raw-cfir:psi2cfir:classes SKIPPED
+:cfir:entrypoint:compileKotlin SKIPPED
+:cfir:entrypoint:compileJava SKIPPED
+:cfir:entrypoint:processResources SKIPPED
+:cfir:entrypoint:classes SKIPPED
+:chir:cfir2chir:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:chir:chir-tree:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:chir:chir-tree:compileKotlin SKIPPED
+:chir:chir-tree:compileJava SKIPPED
+:chir:chir-tree:processResources SKIPPED
+:chir:chir-tree:classes SKIPPED
+:chir:cfir2chir:compileKotlin SKIPPED
+:chir:cfir2chir:compileJava SKIPPED
+:chir:cfir2chir:processResources SKIPPED
+:chir:cfir2chir:classes SKIPPED
+:compiler:frontend:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:compiler:arguments:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:compiler:arguments:compileKotlin SKIPPED
+:compiler:arguments:compileJava SKIPPED
+:compiler:arguments:processResources SKIPPED
+:compiler:arguments:classes SKIPPED
+:compiler:frontend-arguments-generator:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:compiler:frontend-arguments-generator:compileKotlin SKIPPED
+:compiler:frontend-arguments-generator:compileJava SKIPPED
+:compiler:frontend-arguments-generator:processResources SKIPPED
+:compiler:frontend:generateFrontendArguments SKIPPED
+:compiler:jvm-codegen:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:compiler:jvm-codegen:compileKotlin SKIPPED
+:compiler:jvm-codegen:compileJava SKIPPED
+:compiler:jvm-codegen:processResources SKIPPED
+:compiler:jvm-codegen:classes SKIPPED
+:compiler:phaser:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:compiler:phaser:compileKotlin SKIPPED
+:compiler:phaser:compileJava SKIPPED
+:compiler:phaser:processResources SKIPPED
+:compiler:phaser:classes SKIPPED
+:macro:macro-common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:macro:macro-common:compileKotlin SKIPPED
+:macro:macro-common:compileJava SKIPPED
+:macro:macro-common:processResources SKIPPED
+:macro:macro-common:classes SKIPPED
+:macro:macro-process:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:macro:macro-process:compileKotlin SKIPPED
+:macro:macro-process:compileJava SKIPPED
+:macro:macro-process:processResources SKIPPED
+:macro:macro-process:classes SKIPPED
+:compiler:frontend:compileKotlin SKIPPED
+:compiler:frontend:compileJava SKIPPED
+:compiler:frontend:processResources SKIPPED
+:compiler:frontend:classes SKIPPED
+:compiler:frontend:jar SKIPPED
+:common:jar SKIPPED
+:flatbuffers-gen:jar SKIPPED
+:psi:jar SKIPPED
+:resolution.common:jar SKIPPED
+:util:jar SKIPPED
+:cfir:cfir-common:jar SKIPPED
+:cfir:cfir-cones:jar SKIPPED
+:cfir:cfir-serialization:jar SKIPPED
+:cfir:cfir-tree:jar SKIPPED
+:cfir:checkers:jar SKIPPED
+:cfir:diagnostic-renderers:jar SKIPPED
+:cfir:entrypoint:jar SKIPPED
+:cfir:providers:jar SKIPPED
+:cfir:resolve:jar SKIPPED
+:cfir:semantics:jar SKIPPED
+:cfir:semantics.api:jar SKIPPED
+:chir:cfir2chir:jar SKIPPED
+:chir:chir-tree:jar SKIPPED
+:common:diagnostics:jar SKIPPED
+:compiler:compiler.version:jar SKIPPED
+:compiler:config:jar SKIPPED
+:macro:macro-stub:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:macro:macro-stub:compileKotlin SKIPPED
+:macro:macro-stub:compileJava SKIPPED
+:macro:macro-stub:processResources SKIPPED
+:macro:macro-stub:classes SKIPPED
+:compiler:frontend:compileTestKotlin SKIPPED
+:compiler:frontend:compileTestJava SKIPPED
+:compiler:frontend:processTestResources SKIPPED
+:compiler:frontend:testClasses SKIPPED
+:compiler:jvm-codegen:jar SKIPPED
+:compiler:phaser:jar SKIPPED
+:dependencies:intellij-core:classes SKIPPED
+:dependencies:intellij-core:jar SKIPPED
+:macro:macro-common:jar SKIPPED
+:macro:macro-process:jar SKIPPED
+:macro:macro-stub:jar SKIPPED
+:cfir:raw-cfir:light-tree2cfir:jar SKIPPED
+:cfir:raw-cfir:psi2cfir:jar SKIPPED
+:cfir:raw-cfir:raw-cfir-common:jar SKIPPED
+:compiler:frontend:test SKIPPED
+
+BUILD SUCCESSFUL in 29s
+56 actionable tasks: 56 up-to-date
+Configuration cache entry stored.
