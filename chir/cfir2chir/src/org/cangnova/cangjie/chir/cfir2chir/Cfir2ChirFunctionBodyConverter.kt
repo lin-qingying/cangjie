@@ -1,5 +1,6 @@
 package org.cangnova.cangjie.chir.cfir2chir
 
+import java.math.BigInteger
 import org.cangnova.cangjie.chir.core.attribute.ChirAttribute
 import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
@@ -31,6 +32,7 @@ import org.cangnova.cangjie.chir.core.type.ChirTupleType
 import org.cangnova.cangjie.chir.core.type.ChirTypeRef
 import org.cangnova.cangjie.chir.core.type.ChirVArrayType
 import org.cangnova.cangjie.chir.core.value.ChirBlockValue
+import org.cangnova.cangjie.chir.core.value.ChirConstant
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
 import org.cangnova.cangjie.chir.core.value.ChirFunctionValue
 import org.cangnova.cangjie.chir.core.value.ChirGlobalValue
@@ -72,8 +74,8 @@ import org.cangnova.cangjie.cfir.expressions.CfirInaccessibleReceiverExpression
 import org.cangnova.cangjie.cfir.expressions.CfirInoutArgumentExpression
 import org.cangnova.cangjie.cfir.expressions.CfirLazyExpression
 import org.cangnova.cangjie.cfir.expressions.CfirLetPatternExpression
+import org.cangnova.cangjie.cfir.expressions.CfirConstantValueExpression
 import org.cangnova.cangjie.cfir.expressions.CfirLiteralExpression
-import org.cangnova.cangjie.cfir.expressions.CfirLiteralKind
 import org.cangnova.cangjie.cfir.expressions.CfirLoopExpression
 import org.cangnova.cangjie.cfir.expressions.CfirMatchBranch
 import org.cangnova.cangjie.cfir.expressions.CfirMatchExhaustivenessStatus
@@ -406,7 +408,7 @@ internal class Cfir2ChirFunctionBodyConverter(
                         ChirConstantValue(
                             semanticId = builder.nextId("tuple_index"),
                             type = intType,
-                            literal = index.toString(),
+                            constant = ChirConstant.Integer(BigInteger.valueOf(index.toLong())),
                         ),
                     ),
                     resultType = bindingType,
@@ -483,6 +485,9 @@ internal class Cfir2ChirFunctionBodyConverter(
             is CfirAnnotationCall -> lowerAnnotationCall(expression)
             is CfirAnnotation -> lowerAnnotation(expression)
             is CfirLiteralExpression -> lowerLiteralExpression(expression)
+            is CfirConstantValueExpression -> Cfir2ChirConstantConverter(typeMapper).evaluated(expression.constantValue, expression)?.let {
+                ChirConstantValue(builder.nextElementId("evaluated_constant", expression), it.type, it.constant)
+            }
             is CfirStringInterpolation -> lowerStringInterpolation(expression)
             is CfirFunctionCall -> lowerFunctionCall(expression)
             is CfirNamedAccessExpression -> lowerNamedAccessExpression(expression)
@@ -554,26 +559,10 @@ internal class Cfir2ChirFunctionBodyConverter(
     /**
      * Lower 字面量表达式，Unit 字面量不产生 CHIR value。
      */
-    private fun lowerLiteralExpression(expression: CfirLiteralExpression): ChirValue? {
-        if (expression.kind == CfirLiteralKind.UNIT) return null
-        val type = expression.coneTypeOrNull?.let(typeMapper::mapConeTypeRef)
-            ?: throw Cfir2ChirConversionException("literal ${expression.kind} must carry resolved Cone type before CHIR lowering", expression)
-        return ChirConstantValue(
-            semanticId = builder.nextElementId("literal", expression),
-            type = type,
-            literal = when (expression.kind) {
-                CfirLiteralKind.STRING -> expression.value?.toString() ?: ""
-                CfirLiteralKind.BOOLEAN -> expression.value.toString()
-                CfirLiteralKind.INT,
-                CfirLiteralKind.FLOAT,
-                CfirLiteralKind.RUNE,
-                CfirLiteralKind.BYTE,
-                -> expression.value?.toString()
-                    ?: throw Cfir2ChirConversionException("literal ${expression.kind} has null value", expression)
-                CfirLiteralKind.UNIT -> error("unit literal is handled before value materialization")
-            },
-        )
-    }
+    private fun lowerLiteralExpression(expression: CfirLiteralExpression): ChirValue? =
+        Cfir2ChirConstantConverter(typeMapper).literal(expression)?.let {
+            ChirConstantValue(builder.nextElementId("literal", expression), it.type, it.constant)
+        }
 
     /**
      * Lower 注解调用，保留注解类型和包含声明信息。
@@ -1608,8 +1597,8 @@ internal class Cfir2ChirFunctionBodyConverter(
         }
 
         val shortCircuitLiteral = when (expression.kind) {
-            CfirBinaryOpKind.AND -> "false"
-            CfirBinaryOpKind.OR -> "true"
+            CfirBinaryOpKind.AND -> false
+            CfirBinaryOpKind.OR -> true
             else -> throw Cfir2ChirConversionException(
                 "unsupported short-circuit binary kind '${expression.kind}'",
                 expression,
@@ -1668,7 +1657,7 @@ internal class Cfir2ChirFunctionBodyConverter(
         val shortCircuitValue = ChirConstantValue(
             semanticId = builder.nextElementId("logical_short_circuit", expression),
             type = boolType,
-            literal = shortCircuitLiteral,
+            constant = ChirConstant.Bool(shortCircuitLiteral),
             attributes = setOf(ChirStringAttribute("pred", lhsBlockId.value)),
         )
         val incoming = if (rhsFallsThrough) {
@@ -1783,7 +1772,7 @@ internal class Cfir2ChirFunctionBodyConverter(
                     ChirConstantValue(
                         semanticId = builder.nextElementId("array_size", expression),
                         type = intType,
-                        literal = elements.size.toString(),
+                        constant = ChirConstant.Integer(BigInteger.valueOf(elements.size.toLong())),
                     ),
                 ),
                 resultType = ChirResolvedTypeRef(arrayType),
@@ -1804,7 +1793,7 @@ internal class Cfir2ChirFunctionBodyConverter(
                         ChirConstantValue(
                             semanticId = builder.nextElementId("array_index", expression),
                             type = intType,
-                            literal = index.toString(),
+                            constant = ChirConstant.Integer(BigInteger.valueOf(index.toLong())),
                         ),
                         element,
                     ),

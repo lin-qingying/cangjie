@@ -1,5 +1,6 @@
 package org.cangnova.cangjie.chir.cfir2chir
 
+import java.math.BigInteger
 import org.cangnova.cangjie.cfir.ScopeSession
 import org.cangnova.cangjie.cfir.common.CfirModuleCapabilities
 import org.cangnova.cangjie.cfir.common.CfirModuleData
@@ -39,6 +40,8 @@ import org.cangnova.cangjie.cfir.declarations.impl.CfirDeclarationStatusImpl
 import org.cangnova.cangjie.cfir.expressions.CfirBinaryOpKind
 import org.cangnova.cangjie.cfir.expressions.CfirComparisonOp
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
+import org.cangnova.cangjie.cfir.expressions.CfirConstantValue
+import org.cangnova.cangjie.cfir.expressions.CfirConstantValueExpression
 import org.cangnova.cangjie.cfir.expressions.CfirSmartcastStability
 import org.cangnova.cangjie.cfir.expressions.CfirCatch
 import org.cangnova.cangjie.cfir.expressions.CfirFunctionCallOrigin
@@ -131,6 +134,7 @@ import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.type.ChirTupleType
 import org.cangnova.cangjie.chir.core.type.ChirVArrayType
+import org.cangnova.cangjie.chir.core.value.ChirConstant
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
 import org.cangnova.cangjie.chir.core.value.ChirLocalValue
 import org.cangnova.cangjie.name.CallableId
@@ -230,7 +234,7 @@ class Cfir2ChirCoverageTest {
         val phi = mergeBlock.expressions
             .filterIsInstance<ChirOtherExpression>()
             .single { it.operation == "phi" }
-        val shortCircuitIncoming = phi.operands.single { it is ChirConstantValue && it.literal == "false" }
+        val shortCircuitIncoming = phi.operands.single { it is ChirConstantValue && it.constant == ChirConstant.Bool(false) }
         assertTrue(
             shortCircuitIncoming.attributes.any { it is ChirStringAttribute && it.key == "pred" },
         )
@@ -260,7 +264,7 @@ class Cfir2ChirCoverageTest {
         val phi = mergeBlock.expressions
             .filterIsInstance<ChirOtherExpression>()
             .single { it.operation == "phi" }
-        val shortCircuitIncoming = phi.operands.single { it is ChirConstantValue && it.literal == "true" }
+        val shortCircuitIncoming = phi.operands.single { it is ChirConstantValue && it.constant == ChirConstant.Bool(true) }
         assertTrue(
             shortCircuitIncoming.attributes.any { it is ChirStringAttribute && it.key == "pred" },
         )
@@ -712,12 +716,12 @@ class Cfir2ChirCoverageTest {
         assertTrue(Cfir2ChirOperation.CFIR_ARRAY_LITERAL.canonicalName !in otherExpressions.map { it.operation })
         val newArray = otherExpressions.single { it.operation == "jvm.newarray" }
         assertEquals(1, newArray.operands.size)
-        assertEquals("3", (newArray.operands.single() as ChirConstantValue).literal)
+        assertEquals(ChirConstant.Integer(BigInteger.valueOf(3)), (newArray.operands.single() as ChirConstantValue).constant)
         val stores = otherExpressions.filter { it.operation == "jvm.arrayStore" }
         assertEquals(3, stores.size)
         stores.forEachIndexed { index, store ->
             assertEquals(3, store.operands.size)
-            assertEquals(index.toString(), (store.operands[1] as ChirConstantValue).literal)
+            assertEquals(ChirConstant.Integer(BigInteger.valueOf(index.toLong())), (store.operands[1] as ChirConstantValue).constant)
         }
     }
 
@@ -1686,6 +1690,81 @@ class Cfir2ChirCoverageTest {
         resolvePhase = CfirResolvePhase.BODY_RESOLVE
         origin = CfirDeclarationOrigin.Synthetic.Default
         attributes = CfirDeclarationAttributes.EMPTY
+    }
+
+    @Test
+    fun `materializes typed CFIR literals without backend syntax`() {
+        val cases = listOf(
+            Triple(CfirLiteralKind.INT, ConePrimitiveType.UINT64, "0xffff_ffff_ffff_ffffu64"),
+            Triple(CfirLiteralKind.INT, ConePrimitiveType.INT64, "-0x8000_0000_0000_0000i64"),
+            Triple(CfirLiteralKind.FLOAT, ConePrimitiveType.FLOAT32, -0.0),
+            Triple(CfirLiteralKind.FLOAT, ConePrimitiveType.FLOAT64, Double.fromBits(0x7ff8000000001234L)),
+            Triple(CfirLiteralKind.RUNE, ConePrimitiveType.RUNE, "'\\u{1F600}'"),
+            Triple(CfirLiteralKind.STRING, ConePrimitiveType.RUNE, "\\u{1F600}"),
+            Triple(CfirLiteralKind.BOOLEAN, ConePrimitiveType.BOOLEAN, true),
+            Triple(CfirLiteralKind.BYTE, ConePrimitiveType.UINT8, 255),
+        )
+        val expected = listOf(
+            ChirConstant.Integer(BigInteger.ONE.shiftLeft(64).subtract(BigInteger.ONE)),
+            ChirConstant.Integer(BigInteger.valueOf(Long.MIN_VALUE)),
+            ChirConstant.Float32(Int.MIN_VALUE),
+            ChirConstant.Float64(0x7ff8000000001234L),
+            ChirConstant.Rune(0x1f600),
+            ChirConstant.Rune(0x1f600),
+            ChirConstant.Bool(true),
+            ChirConstant.Integer(BigInteger.valueOf(255)),
+        )
+        cases.zip(expected).forEachIndexed { index, (entry, constant) ->
+            val (literalKind, literalType, payload) = entry
+            val literal = buildLiteralExpression {
+                kind = literalKind
+                value = payload
+                coneTypeOrNull = literalType
+            }
+            val fn = convertSingleFunction(functionReturningExpression("typed_$index", literalType, literal))
+            val actual = fn.blocks.map { it.terminator }.filterIsInstance<org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator>()
+                .mapNotNull { it.returnValue as? ChirConstantValue }.single()
+            assertEquals(constant, actual.constant)
+        }
+    }
+
+    @Test
+    fun `evaluated CFIR values retain raw bits and tuple element types`() {
+        val value = CfirConstantValue.Primitive(ConePrimitiveType.FLOAT64, CfirLiteralKind.FLOAT,
+            Double.fromBits(0x7ff8000000001234L))
+        val expression = CfirConstantValueExpression(null, value)
+        val fn = convertSingleFunction(functionReturningExpression("evaluated", ConePrimitiveType.FLOAT64, expression))
+        val actual = fn.blocks.map { it.terminator }.filterIsInstance<org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator>()
+            .mapNotNull { it.returnValue as? ChirConstantValue }.single()
+        assertEquals(ChirConstant.Float64(0x7ff8000000001234L), actual.constant)
+        val tuple = CfirConstantValue.Tuple(
+            ConeTupleType(listOf(ConePrimitiveType.INT32, ConePrimitiveType.FLOAT64)),
+            listOf(CfirConstantValue.Primitive(ConePrimitiveType.INT32, CfirLiteralKind.INT, BigInteger.ONE), value),
+        )
+        val converted = Cfir2ChirConstantConverter(Cfir2ChirTypeMapper()).evaluated(tuple, expression)!!
+        val aggregate = converted.constant as ChirConstant.Aggregate
+        assertEquals(ChirConstant.Integer(BigInteger.ONE), aggregate.elements[0].constant)
+        assertEquals(actual.constant, aggregate.elements[1].constant)
+    }
+
+    @Test
+    fun `rejects out of range and malformed literal payloads`() {
+        val converter = Cfir2ChirConstantConverter(Cfir2ChirTypeMapper())
+        val invalid = listOf(
+            Triple(CfirLiteralKind.INT, ConePrimitiveType.UINT8, "-1"),
+            Triple(CfirLiteralKind.INT, ConePrimitiveType.INT8, "128"),
+            Triple(CfirLiteralKind.RUNE, ConePrimitiveType.RUNE, "'ab'"),
+            Triple(CfirLiteralKind.RUNE, ConePrimitiveType.RUNE, 0xd800),
+            Triple(CfirLiteralKind.BOOLEAN, ConePrimitiveType.BOOLEAN, "true"),
+        )
+        invalid.forEach { (literalKind, literalType, payload) ->
+            val literal = buildLiteralExpression {
+                kind = literalKind
+                value = payload
+                coneTypeOrNull = literalType
+            }
+            assertThrows(Cfir2ChirConversionException::class.java) { converter.literal(literal) }
+        }
     }
 
     /**
