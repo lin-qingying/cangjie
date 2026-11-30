@@ -2,6 +2,7 @@ package org.cangnova.cangjie.codegen.structured
 
 import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
 import org.cangnova.cangjie.chir.core.checker.ChirConstantValidator
+import org.cangnova.cangjie.chir.core.checker.DefaultChirValidator
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirBranchTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirConditionalBranchTerminator
@@ -16,6 +17,11 @@ import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryOperator
 import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirGlobalInitializeExpression
+import org.cangnova.cangjie.chir.core.expression.ChirInstanceInitializeExpression
+import org.cangnova.cangjie.chir.core.expression.ChirObjectAllocateExpression
+import org.cangnova.cangjie.chir.core.expression.ChirObjectConstructExpression
+import org.cangnova.cangjie.chir.core.expression.ChirConstructorDelegationExpression
+import org.cangnova.cangjie.chir.core.expression.ChirThisConstructorCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryOperation
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
@@ -94,9 +100,28 @@ internal class StructuredChirLowering(
         ) {
             unsupported(module.semanticId, "non-function declaration")
         }
+        fun constructors(types: List<ChirTypeDeclaration>): List<ChirFunctionDeclaration> =
+            types.filterIsInstance<ChirStructDeclaration>().flatMap { owner ->
+                owner.memberDeclarations.filterIsInstance<ChirFunctionDeclaration>()
+                    .filter { it.constructedTypeId == owner.semanticId }
+            }
+
+        val localConstructors = constructors(pkg.typeDefinitions + pkg.modules.flatMap { it.declarations }.filterIsInstance<ChirTypeDeclaration>())
+        val definedConstructors = constructors(
+            declarations.filterIsInstance<ChirTypeDeclaration>() +
+                if (emitPackageDefinitions) pkg.typeDefinitions else emptyList(),
+        )
         val functions =
             (if (emitPackageDefinitions) members.globalFunctions else emptyList()) +
-                declarations.filterIsInstance<ChirFunctionDeclaration>()
+                declarations.filterIsInstance<ChirFunctionDeclaration>() + definedConstructors
+        if (localConstructors.isNotEmpty() || pkg.allDeclarations.filterIsInstance<ChirFunctionDeclaration>().any { fn ->
+                fn.blocks.any { block -> block.expressions.any { it is ChirObjectAllocateExpression || it is ChirObjectConstructExpression } }
+            }
+        ) {
+            DefaultChirValidator().validatePackage(pkg).issues.firstOrNull {
+                it.code in setOf("INVALID_OBJECT_CONSTRUCTION", "INVALID_INSTANCE_INITIALIZATION", "DUPLICATE_PACKAGE_DECLARATION_ID")
+            }?.let { unsupported(it.nodeId ?: pkg.semanticId, it.message) }
+        }
         val typeDeclarations =
             (pkg.allDeclarations.filterIsInstance<ChirTypeDeclaration>() + declarations.filterIsInstance<ChirTypeDeclaration>())
                 .distinctBy { it.semanticId }
@@ -108,7 +133,8 @@ internal class StructuredChirLowering(
                 is ChirStructDeclaration -> {
                     if (declaration.memberDeclarations.any {
                             it !in declaration.fieldDeclarations &&
-                                (it !is ChirVariableDeclaration || it.staticOwnerId != declaration.semanticId)
+                                !(it is ChirVariableDeclaration && it.staticOwnerId == declaration.semanticId) &&
+                                !(it is ChirFunctionDeclaration && it.constructedTypeId == declaration.semanticId)
                         }
                     ) {
                         unsupported(declaration.semanticId, "struct members")
@@ -138,7 +164,12 @@ internal class StructuredChirLowering(
                 }
             }
         }
-        val types = TypeTable(typeDeclarations)
+        val types = TypeTable(typeDeclarations, pkg.name)
+        val structOwners = typeDeclarations.filterIsInstance<ChirStructDeclaration>().associateBy { it.semanticId }
+        localConstructors.forEach { constructor ->
+            val owner = structOwners[constructor.constructedTypeId] ?: unsupported(constructor.semanticId, "missing struct constructor owner")
+            validateStructInitialization(constructor, owner)
+        }
         typeDeclarations.forEach {
             // Enum declarations carry names only, not payload metadata. Resolve them at typed uses.
             val type =
@@ -183,7 +214,8 @@ internal class StructuredChirLowering(
             entryTargets
                 .filter { target -> definitions.none { it.semanticId == target.semanticId } }
                 .distinctBy { it.semanticId }
-        val imports = members.importedFunctions + externalEntries
+        val externalConstructors = localConstructors.filter { target -> definitions.none { it.semanticId == target.semanticId } }
+        val imports = (members.importedFunctions + externalEntries + externalConstructors).distinctBy { it.semanticId }
         val all = definitions + imports
         if (all.map { it.semanticId }.distinct().size != all.size) unsupported(module.semanticId, "duplicate function identity")
         val symbols = all.mapIndexed { index, declaration -> declaration.semanticId to FunctionSymbol(index, declaration) }.toMap()
@@ -196,7 +228,7 @@ internal class StructuredChirLowering(
         val constants =
             ConstantTable(
                 types,
-                all.mapIndexed { index, fn -> sanitizeIdentifier(fn.name, if (fn in imports) "imported_fn" else "fn") to index }.toMap(),
+                all.mapIndexed { index, fn -> functionName(fn, fn in imports) to index }.toMap(),
                 globals
                     .mapIndexed { index, variable ->
                         globalName(variable, variable in members.importedVariables) to index
@@ -221,7 +253,9 @@ internal class StructuredChirLowering(
                 constants = constants,
             )
         }
-        val lowered = all.map { FunctionLowering(it, types, symbols, globalSymbols, constants).lower(it in imports) }
+        val lowered = all.map {
+            FunctionLowering(it, types, symbols, globalSymbols, constants, structOwners, functionName(it, it in imports)).lower(it in imports)
+        }
         if (lowered.map { it.name }.distinct().size != lowered.size) unsupported(module.semanticId, "duplicate function symbol")
         return LlvmModulePlan(
             moduleName = context.moduleName(module),
@@ -233,6 +267,51 @@ internal class StructuredChirLowering(
             constants = constants.entries(),
             initializerFunctions = entries.map { symbols.getValue(it).index },
         ).also { it.validate() }
+    }
+
+    /** Constructors are overloadable and use stable identities across partitions. */
+    private fun functionName(function: ChirFunctionDeclaration, imported: Boolean): String =
+        if (function.constructedTypeId != null) {
+            val identity = "${context.inputPackage.semanticId.value}:${function.semanticId.value}"
+            "cangjie.constructor." + identity.encodeToByteArray().joinToString("") { byte ->
+                (byte.toInt() and 0xff).toString(16).padStart(2, '0')
+            }
+        } else {
+            sanitizeIdentifier(function.name, if (imported) "imported_fn" else "fn")
+        }
+
+    /**
+     * Until ordinary receiver field writes have a neutral CHIR representation,
+     * only fully initialized, declaration-owned struct storage is supported.
+     * A delegating constructor relies on its validated callee's initialization.
+     */
+    private fun validateStructInitialization(function: ChirFunctionDeclaration, owner: ChirStructDeclaration) {
+        val blocks = function.blocks.associateBy { it.semanticId }
+        val expressions = function.blocks.flatMap { it.expressions }
+        if (expressions.any { it is ChirThisConstructorCallExpression }) return
+        for (field in owner.fieldDeclarations) {
+            val pending = ArrayDeque<Pair<ChirSemanticId, Boolean>>()
+            val seen = hashSetOf<Pair<ChirSemanticId, Boolean>>()
+            pending.add(function.entryBlockId to false)
+            while (pending.isNotEmpty()) {
+                val state = pending.removeFirst()
+                if (!seen.add(state)) continue
+                val block = blocks[state.first] ?: unsupported(function.semanticId, "missing constructor block")
+                val initialized = state.second || block.expressions.any {
+                    it is ChirInstanceInitializeExpression && it.target == field.semanticId
+                }
+                val successors = when (val term = block.terminator) {
+                    is ChirBranchTerminator -> listOf(term.targetBlockId)
+                    is ChirConditionalBranchTerminator -> listOf(term.trueTargetBlockId, term.falseTargetBlockId)
+                    is ChirReturnTerminator -> {
+                        if (!initialized) unsupported(function.semanticId, "struct constructor can return without initializing field ${field.semanticId}")
+                        emptyList()
+                    }
+                    else -> unsupported(term.semanticId, "struct constructor terminator")
+                }
+                successors.forEach { pending.add(it to initialized) }
+            }
+        }
     }
 
     /** Use semantic identities rather than owner or field display names for static storage. */
@@ -333,10 +412,12 @@ internal class StructuredChirLowering(
 
     private class TypeTable(
         declarations: List<ChirTypeDeclaration>,
+        private val packageName: String,
     ) {
         private val types = linkedMapOf<Any, PlanType>()
+        private val structDeclarations = declarations.filterIsInstance<ChirStructDeclaration>()
         private val structs =
-            declarations.filterIsInstance<ChirStructDeclaration>().associateBy {
+            structDeclarations.associateBy {
                 llvmNominalTypeName(
                     ChirStructType(it.name),
                 )
@@ -353,6 +434,16 @@ internal class StructuredChirLowering(
 
         init {
             require(structs.size + classes.size + enums.size == declarations.size) { "duplicate nominal type name" }
+        }
+
+        fun structLayout(owner: ChirStructDeclaration, id: ChirSemanticId): PlanTypeId =
+            resolve(ChirResolvedTypeRef(ChirStructType(owner.name, owner.fieldDeclarations.map { it.type })), id)
+
+        fun matchesStruct(owner: ChirStructDeclaration, type: ChirTypeRef): Boolean {
+            val struct = (type as? ChirResolvedTypeRef)?.type as? ChirStructType ?: return false
+            return struct.typeArguments.isEmpty() &&
+                (struct.name == owner.name || (packageName.isNotBlank() && struct.name == "$packageName.${owner.name}")) &&
+                (struct.fieldTypes.isEmpty() || struct.fieldTypes == owner.fieldDeclarations.map { it.type })
         }
 
         private fun aggregate(
@@ -444,10 +535,13 @@ internal class StructuredChirLowering(
 
                 is ChirStructType -> {
                     if (primitive.typeArguments.isNotEmpty()) unsupported(id, "generic struct")
-                    val name = llvmNominalTypeName(primitive)
+                    val owner = structDeclarations.singleOrNull {
+                        primitive.name == it.name || (packageName.isNotBlank() && primitive.name == "$packageName.${it.name}")
+                    }
+                    val name = llvmNominalTypeName(if (owner == null) primitive else ChirStructType(owner.name))
                     if (!resolving.add(name)) unsupported(id, "recursive by-value struct $name")
                     try {
-                        val declared = structs[name]?.fieldDeclarations?.map { it.type }
+                        val declared = owner?.fieldDeclarations?.map { it.type }
                         val fields = if (primitive.fieldTypes.isEmpty() && declared != null) declared else primitive.fieldTypes
                         val elements = fields.map { resolve(it, id) }
                         if (declared != null &&
@@ -847,7 +941,15 @@ internal class StructuredChirLowering(
         private val symbols: Map<ChirSemanticId, FunctionSymbol>,
         private val globals: Map<ChirSemanticId, GlobalSymbol>,
         private val constants: ConstantTable,
+        private val structOwners: Map<ChirSemanticId, ChirStructDeclaration>,
+        private val functionName: String,
     ) {
+        private data class Allocation(val pointer: PlanValueId, val owner: ChirStructDeclaration, val type: PlanTypeId)
+        private val allocations = linkedMapOf<ChirSemanticId, Allocation>()
+        private val receiverOwner = function.constructedTypeId?.let {
+            structOwners[it] ?: unsupported(function.semanticId, "class constructor requires runtime allocation ABI")
+        }
+        private var receiver: PlanValueId? = null
         private val instructions = mutableListOf<PlanInstruction>()
         private val values = mutableMapOf<ChirSemanticId, Pair<PlanValueId, PlanTypeId>>()
         private val sourceTypes = mutableMapOf<ChirSemanticId, ChirTypeRef>()
@@ -856,7 +958,13 @@ internal class StructuredChirLowering(
         fun lower(imported: Boolean): PlanFunction {
             if (function.attributes.isNotEmpty()) unsupported(function.semanticId, "function attributes")
             val returnType = types.resolve(function.returnType, function.semanticId)
-            val params =
+            val receiverParameter = receiverOwner?.let {
+                if (types.kind(returnType) != PlanTypeKind.VOID) unsupported(function.semanticId, "constructor must return Unit")
+                PlanParameter("receiver", types.pointer(), PlanValueId(nextValue++)).also { parameter ->
+                    receiver = parameter.value
+                }
+            }
+            val params = listOfNotNull(receiverParameter) +
                 function.parameters.map { parameter ->
                     if (parameter.attributes.isNotEmpty()) unsupported(parameter.semanticId, "parameter attributes")
                     val type = types.resolve(parameter.type, parameter.semanticId)
@@ -864,14 +972,28 @@ internal class StructuredChirLowering(
                     val value = define(parameter.semanticId, type, parameter.type)
                     PlanParameter(sanitizeIdentifier(parameter.name, "arg"), type, value)
                 }
-            val name = sanitizeIdentifier(function.name, if (imported) "imported_fn" else "fn")
+            val name = functionName
             if (imported) return PlanFunction(name, returnType, params, emptyList())
             val orderedBlocks = orderBlocks()
             val blockIds = orderedBlocks.mapIndexed { index, block -> block.semanticId to PlanBlockId(index) }.toMap()
             // Reserve SSA identities before lowering any block: PHI backedges may refer to later definitions.
             for (block in orderedBlocks) {
                 for (expression in block.expressions) {
-                    if (expression is ChirGlobalInitializeExpression) continue
+                    if (expression is ChirGlobalInitializeExpression || expression is ChirInstanceInitializeExpression ||
+                        expression is ChirConstructorDelegationExpression
+                    ) continue
+                    if (expression is ChirObjectAllocateExpression) {
+                        val owner = structOwners[expression.allocatedTypeId]
+                            ?: unsupported(expression.semanticId, "class allocation requires runtime ABI")
+                        if (!types.matchesStruct(owner, expression.instanceType)) {
+                            unsupported(expression.semanticId, "allocation type does not match struct owner")
+                        }
+                        val layout = types.structLayout(owner, expression.semanticId)
+                        if (allocations.put(expression.semanticId, Allocation(PlanValueId(nextValue++), owner, layout)) != null) {
+                            unsupported(expression.semanticId, "duplicate construction handle")
+                        }
+                        continue
+                    }
                     if (expression is ChirMemoryExpression &&
                         ChirMemoryOperation.parse(expression.operation) == ChirMemoryOperation.STORE
                     ) {
@@ -886,6 +1008,16 @@ internal class StructuredChirLowering(
             val blocks =
                 orderedBlocks.map { block ->
                     instructions.clear()
+                    if (block.semanticId == function.entryBlockId) {
+                        // A static slot per allocation site is reused in loops.
+                        // Only loaded aggregate values escape the constructor call.
+                        allocations.values.forEach { allocation ->
+                            instructions += PlanInstruction(
+                                allocation.pointer, types.pointer(), PlanOpcode.ALLOCA,
+                                listOf(PlanOperand.Type(allocation.type), integer(1), PlanOperand.SignedInteger(0)),
+                            )
+                        }
+                    }
                     lowerBlock(block, returnType, blockIds)
                     PlanBlock(blockIds.getValue(block.semanticId), sanitizeIdentifier(block.name, "bb"), instructions.toList())
                 }
@@ -932,6 +1064,22 @@ internal class StructuredChirLowering(
             blockIds: Map<ChirSemanticId, PlanBlockId>,
         ) {
             for (expression in block.expressions) {
+                when (expression) {
+                    is ChirObjectAllocateExpression -> continue
+                    is ChirObjectConstructExpression -> {
+                        lowerConstruction(expression)
+                        continue
+                    }
+                    is ChirConstructorDelegationExpression -> {
+                        lowerDelegation(expression)
+                        continue
+                    }
+                    is ChirInstanceInitializeExpression -> {
+                        lowerInstanceInitialization(expression)
+                        continue
+                    }
+                    else -> Unit
+                }
                 if (expression is ChirCallExpression) {
                     lowerCall(expression)
                     continue
@@ -1087,6 +1235,69 @@ internal class StructuredChirLowering(
             instructions += PlanInstruction(result, type, opcode, listOf(operand(expression.operand)))
         }
 
+        private fun integer(value: Long): PlanOperand.Value {
+            val id = PlanValueId(nextValue++)
+            val type = types.resolve(ChirResolvedTypeRef(ChirPrimitiveType.INT32), function.semanticId)
+            instructions += PlanInstruction(id, type, PlanOpcode.INTEGER_CONSTANT, listOf(PlanOperand.SignedInteger(value)))
+            return PlanOperand.Value(id)
+        }
+
+        private fun callConstructor(
+            id: ChirSemanticId,
+            target: ChirSemanticId,
+            owner: ChirStructDeclaration,
+            storage: PlanValueId,
+            arguments: List<ChirValue>,
+        ) {
+            val symbol = symbols[target] ?: unsupported(id, "unknown struct constructor identity")
+            val declaration = symbol.declaration
+            if (declaration.constructedTypeId != owner.semanticId ||
+                declaration.parameters.map { it.type } != arguments.map { it.type }
+            ) unsupported(id, "struct constructor owner or arguments mismatch")
+            instructions += PlanInstruction(
+                null, null, PlanOpcode.CALL,
+                listOf(PlanOperand.Function(symbol.index), PlanOperand.Value(storage)) + arguments.map(::operand),
+            )
+        }
+
+        private fun lowerConstruction(expression: ChirObjectConstructExpression) {
+            val allocation = allocations[expression.allocation] ?: unsupported(expression.semanticId, "unknown construction handle")
+            val (result, type) = values.getValue(expression.semanticId)
+            if (!types.matchesStruct(allocation.owner, expression.resultType) || type != allocation.type) {
+                unsupported(expression.semanticId, "constructed value type mismatch")
+            }
+            callConstructor(expression.semanticId, expression.constructor, allocation.owner, allocation.pointer, expression.arguments)
+            instructions += PlanInstruction(
+                result, type, PlanOpcode.LOAD,
+                listOf(PlanOperand.Value(allocation.pointer), PlanOperand.SignedInteger(0)),
+            )
+        }
+
+        private fun lowerDelegation(expression: ChirConstructorDelegationExpression) {
+            val owner = receiverOwner ?: unsupported(expression.semanticId, "delegation outside a struct constructor")
+            if (expression !is ChirThisConstructorCallExpression) unsupported(expression.semanticId, "struct superclass delegation")
+            callConstructor(expression.semanticId, expression.constructor, owner, requireNotNull(receiver), expression.arguments)
+        }
+
+        private fun lowerInstanceInitialization(expression: ChirInstanceInitializeExpression) {
+            val owner = receiverOwner ?: unsupported(expression.semanticId, "instance initialization outside a struct constructor")
+            val fieldIndex = owner.fieldDeclarations.indexOfFirst { it.semanticId == expression.target }
+            val field = owner.fieldDeclarations.getOrNull(fieldIndex) ?: unsupported(expression.semanticId, "unknown instance field")
+            if (field.type != expression.value.type || field.staticOwnerId != null) unsupported(expression.semanticId, "instance field type or ownership mismatch")
+            val address = PlanValueId(nextValue++)
+            instructions += PlanInstruction(
+                address, types.pointer(), PlanOpcode.INBOUNDS_GEP,
+                listOf(
+                    PlanOperand.Type(types.structLayout(owner, expression.semanticId)),
+                    PlanOperand.Value(requireNotNull(receiver)), integer(0), PlanOperand.SignedInteger(fieldIndex.toLong()),
+                ),
+            )
+            instructions += PlanInstruction(
+                null, null, PlanOpcode.STORE,
+                listOf(PlanOperand.Value(address), operand(expression.value), PlanOperand.SignedInteger(0)),
+            )
+        }
+
         private fun callableSignature(value: ChirValue): ChirFunctionType {
             val signature =
                 (value.type as? ChirResolvedTypeRef)?.type as? ChirFunctionType
@@ -1101,6 +1312,7 @@ internal class StructuredChirLowering(
         ): FunctionSymbol {
             val symbol = symbols[value.semanticId] ?: unsupported(value.semanticId, "unknown direct function identity")
             val target = symbol.declaration
+            if (target.constructedTypeId != null) unsupported(value.semanticId, "constructor requires explicit construction or delegation")
             if (signature.parameterTypes != target.parameters.map { it.type } || signature.returnType != target.returnType) {
                 unsupported(value.semanticId, "function signature mismatch")
             }
