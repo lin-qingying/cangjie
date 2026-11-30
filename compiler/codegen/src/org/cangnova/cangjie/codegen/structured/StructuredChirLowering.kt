@@ -1,5 +1,6 @@
 package org.cangnova.cangjie.codegen.structured
 
+import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirBranchTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirConditionalBranchTerminator
@@ -7,6 +8,8 @@ import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
 import org.cangnova.cangjie.chir.core.declaration.ChirFunctionDeclaration
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryOperator
+import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
+import org.cangnova.cangjie.chir.core.expression.ChirOtherOperation
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
@@ -120,6 +123,13 @@ internal class StructuredChirLowering(
                     val value = define(parameter.semanticId, type)
                     PlanParameter(sanitizeIdentifier(parameter.name, "arg"), type, value)
                 }
+            // Reserve SSA identities before lowering any block: PHI backedges may refer to later definitions.
+            for (block in orderedBlocks) {
+                for (expression in block.expressions) {
+                    val type = expression.resultType ?: unsupported(expression.semanticId, "expression without result")
+                    define(expression.semanticId, types.resolve(type, expression.semanticId))
+                }
+            }
             val blocks =
                 orderedBlocks.map { block ->
                     instructions.clear()
@@ -169,6 +179,10 @@ internal class StructuredChirLowering(
             blockIds: Map<ChirSemanticId, PlanBlockId>,
         ) {
             for (expression in block.expressions) {
+                if (expression is ChirOtherExpression && ChirOtherOperation.parse(expression.operation) == ChirOtherOperation.PHI) {
+                    lowerPhi(expression, blockIds)
+                    continue
+                }
                 if (expression !is ChirBinaryExpression) unsupported(expression.semanticId, "expression ${expression::class.simpleName}")
                 val unsigned = (expression.left.type as? ChirResolvedTypeRef)?.type in unsignedTypes
                 val opcode =
@@ -204,7 +218,7 @@ internal class StructuredChirLowering(
                 }
                 val left = operand(expression.left)
                 val right = operand(expression.right)
-                val result = define(expression.semanticId, type)
+                val result = values.getValue(expression.semanticId).first
                 instructions += PlanInstruction(result, type, opcode, listOf(left, right))
             }
             when (val terminator = block.terminator) {
@@ -245,6 +259,36 @@ internal class StructuredChirLowering(
             }
         }
 
+        private fun lowerPhi(
+            expression: ChirOtherExpression,
+            blockIds: Map<ChirSemanticId, PlanBlockId>,
+        ) {
+            val (result, type) = values.getValue(expression.semanticId)
+            if (types.width(type) == 0 || expression.attributes.isNotEmpty()) unsupported(expression.semanticId, "PHI type or attributes")
+            val incoming =
+                expression.operands.flatMap { value ->
+                    val pred =
+                        value.attributes.filterIsInstance<ChirStringAttribute>().singleOrNull { it.key == "pred" }
+                            ?: unsupported(value.semanticId, "missing or ambiguous PHI predecessor")
+                    if (value.attributes.size != 1) unsupported(value.semanticId, "PHI operand attributes")
+                    val predecessor =
+                        blockIds[ChirSemanticId(pred.value)] ?: run {
+                            val matches = function.blocks.filter { it.name == pred.value }
+                            if (matches.size != 1) unsupported(value.semanticId, "unknown or ambiguous PHI predecessor")
+                            blockIds.getValue(matches.single().semanticId)
+                        }
+                    if (types.resolve(value.type, value.semanticId) != type) unsupported(value.semanticId, "PHI incoming type")
+                    val operand =
+                        when (value) {
+                            is ChirConstantValue -> PlanOperand.SignedInteger(integerLiteral(value, type))
+                            is ChirLocalValue, is ChirParameterValue -> resolveReference(value, type)
+                            else -> unsupported(value.semanticId, "PHI incoming value")
+                        }
+                    listOf(operand, PlanOperand.Block(predecessor))
+                }
+            instructions += PlanInstruction(result, type, PlanOpcode.PHI, incoming)
+        }
+
         private fun lowerReturn(
             terminator: ChirReturnTerminator,
             returnType: PlanTypeId,
@@ -269,25 +313,45 @@ internal class StructuredChirLowering(
             return value
         }
 
+        private fun resolveReference(
+            value: ChirValue,
+            type: PlanTypeId,
+        ): PlanOperand.Value {
+            if (value is ChirParameterValue && value.ownerFunctionId != function.semanticId) {
+                unsupported(value.semanticId, "parameter from another function")
+            }
+            val definition = values[value.semanticId] ?: unsupported(value.semanticId, "undefined SSA value")
+            if (definition.second != type) unsupported(value.semanticId, "SSA type mismatch")
+            return PlanOperand.Value(definition.first)
+        }
+
+        private fun integerLiteral(
+            value: ChirConstantValue,
+            type: PlanTypeId,
+        ): Long {
+            val width = types.width(type)
+            if (width == 0) unsupported(value.semanticId, "void constant")
+            val literalText =
+                when (value.literal.lowercase()) {
+                    "true" -> if (width == 1) "1" else unsupported(value.semanticId, "boolean literal type")
+                    "false" -> if (width == 1) "0" else unsupported(value.semanticId, "boolean literal type")
+                    else -> value.literal
+                }
+            val integer = literalText.toBigIntegerOrNull() ?: unsupported(value.semanticId, "integer literal $literalText")
+            if (integer.bitLength() > width || (integer.signum() < 0 && integer.bitLength() >= width)) {
+                unsupported(value.semanticId, "integer literal out of range")
+            }
+            val literal = integer.toLong()
+            return literal
+        }
+
         private fun operand(value: ChirValue): PlanOperand.Value {
             if (value.attributes.isNotEmpty()) unsupported(value.semanticId, "value attributes")
             val type = types.resolve(value.type, value.semanticId)
             val id =
                 when (value) {
                     is ChirConstantValue -> {
-                        val width = types.width(type)
-                        if (width == 0) unsupported(value.semanticId, "void constant")
-                        val literalText =
-                            when (value.literal.lowercase()) {
-                                "true" -> if (width == 1) "1" else unsupported(value.semanticId, "boolean literal type")
-                                "false" -> if (width == 1) "0" else unsupported(value.semanticId, "boolean literal type")
-                                else -> value.literal
-                            }
-                        val integer = literalText.toBigIntegerOrNull() ?: unsupported(value.semanticId, "integer literal $literalText")
-                        if (integer.bitLength() > width || (integer.signum() < 0 && integer.bitLength() >= width)) {
-                            unsupported(value.semanticId, "integer literal out of range")
-                        }
-                        val literal = integer.toLong()
+                        val literal = integerLiteral(value, type)
                         val result = PlanValueId(nextValue++)
                         instructions +=
                             PlanInstruction(
@@ -300,12 +364,7 @@ internal class StructuredChirLowering(
                     }
 
                     is ChirLocalValue, is ChirParameterValue -> {
-                        if (value is ChirParameterValue && value.ownerFunctionId != function.semanticId) {
-                            unsupported(value.semanticId, "parameter from another function")
-                        }
-                        val definition = values[value.semanticId] ?: unsupported(value.semanticId, "undefined SSA value")
-                        if (definition.second != type) unsupported(value.semanticId, "SSA type mismatch")
-                        definition.first
+                        resolveReference(value, type).id
                     }
 
                     else -> {

@@ -70,16 +70,18 @@ object LlvmModulePlanValidator {
             val validBlockIds = blockIds.toSet()
             val entry = blockIds.first()
             val predecessors = blockIds.associateWith { mutableSetOf<PlanBlockId>() }
+            val parallelTargets = mutableSetOf<PlanBlockId>()
             for (block in function.blocks) {
                 val terminator = block.instructions.lastOrNull()
                 require(terminator != null && terminator.opcode.isTerminator) { "block ${block.name} has no terminator" }
                 for (target in terminator.operands.filterIsInstance<PlanOperand.Block>()) {
                     require(target.id in validBlockIds && target.id != entry) { "invalid branch target ${target.id.value}" }
-                    predecessors.getValue(target.id).add(block.id)
+                    if (!predecessors.getValue(target.id).add(block.id)) parallelTargets.add(target.id)
                 }
             }
             val dominators = calculateDominators(blockIds, predecessors)
             val definitionBlocks = mutableMapOf<PlanValueId, PlanBlockId>()
+            val pendingPhis = mutableListOf<Pair<PlanBlockId, PlanInstruction>>()
             for (block in function.blocks) {
                 require(block.name.isNotBlank()) {
                     "function ${function.name} has a blank block name"
@@ -87,7 +89,23 @@ object LlvmModulePlanValidator {
                 require(block.instructions.isNotEmpty()) {
                     "function ${function.name} block ${block.name} has no instructions"
                 }
+                var seenNonPhi = false
                 for ((index, instruction) in block.instructions.withIndex()) {
+                    if (instruction.opcode == PlanOpcode.PHI) {
+                        require(!seenNonPhi) { "PHI must precede other instructions" }
+                        val result = requireNotNull(instruction.result)
+                        val type = requireNotNull(instruction.resultType)
+                        require(result.value >= 0 && result !in valueTypes) { "invalid PHI result" }
+                        require(types[type]?.kind == PlanTypeKind.INTEGER) { "PHI requires an integer type" }
+                        require(instruction.operands.isNotEmpty() && instruction.operands.size % 2 == 0) {
+                            "PHI requires incoming value/block pairs"
+                        }
+                        valueTypes[result] = type
+                        definitionBlocks[result] = block.id
+                        pendingPhis += block.id to instruction
+                        continue
+                    }
+                    seenNonPhi = true
                     val expectedOperands =
                         when (instruction.opcode) {
                             PlanOpcode.INTEGER_CONSTANT -> 1
@@ -105,6 +123,8 @@ object LlvmModulePlanValidator {
                             PlanOpcode.CONDITIONAL_BRANCH -> 3
 
                             PlanOpcode.RETURN_VOID -> 0
+
+                            PlanOpcode.PHI -> error("PHI handled separately")
                         }
                     require(instruction.operands.size == expectedOperands) {
                         "${instruction.opcode} in ${function.name}/${block.name} expects " +
@@ -218,6 +238,37 @@ object LlvmModulePlanValidator {
 
                 require(block.instructions.dropLast(1).none { it.opcode.isTerminator }) {
                     "block ${block.name} contains instructions after a terminator"
+                }
+            }
+            for ((block, phi) in pendingPhis) {
+                require(block !in parallelTargets) { "PHI with parallel predecessor edges is not supported" }
+                val incoming = phi.operands.chunked(2)
+                val targets =
+                    incoming.map { pair ->
+                        (pair[1] as? PlanOperand.Block)?.id ?: throw IllegalArgumentException("PHI requires predecessor blocks")
+                    }
+                require(targets.size == targets.toSet().size && targets.toSet() == predecessors.getValue(block)) {
+                    "PHI incoming blocks must match CFG predecessors"
+                }
+                for ((index, pair) in incoming.withIndex()) {
+                    val predecessor = targets[index]
+                    when (val value = pair[0]) {
+                        is PlanOperand.SignedInteger -> {
+                            Unit
+                        }
+
+                        is PlanOperand.Value -> {
+                            require(valueTypes[value.id] == phi.resultType) { "PHI incoming value type mismatch" }
+                            val definingBlock = definitionBlocks[value.id]
+                            require(definingBlock == null || dominators.dominates(definingBlock, predecessor)) {
+                                "PHI incoming value does not dominate predecessor"
+                            }
+                        }
+
+                        else -> {
+                            throw IllegalArgumentException("invalid PHI incoming value")
+                        }
+                    }
                 }
             }
         }

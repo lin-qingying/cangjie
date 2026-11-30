@@ -72,6 +72,7 @@ enum class PlanOpcode {
     ICMP_UGE,
     BRANCH,
     CONDITIONAL_BRANCH,
+    PHI,
     ;
 
     val isIntegerComparison: Boolean

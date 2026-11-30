@@ -124,7 +124,7 @@ struct PlanRecord {
 
 PlanRecord readPlan(PlanReader& reader) {
     if (reader.readU32() != 0x434A4C50U) throw std::runtime_error("invalid LLVM module plan magic");
-    if (reader.readU32() != 3U) throw std::runtime_error("unsupported LLVM module plan version");
+    if (reader.readU32() != 4U) throw std::runtime_error("unsupported LLVM module plan version");
 
     PlanRecord plan;
     plan.name = reader.readString();
@@ -242,10 +242,13 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
             }
             return found->second;
         };
+        std::vector<std::pair<llvm::PHINode*, const PlanInstructionRecord*>> pendingPhis;
         llvm::IRBuilder<> builder(context);
         for (const auto& blockRecord : functionRecord.blocks) {
             builder.SetInsertPoint(blocks.at(blockRecord.id));
+            bool seenNonPhi = false;
             for (const auto& instruction : blockRecord.instructions) {
+                if (instruction.opcode != 24) seenNonPhi = true;
                 if (builder.GetInsertBlock()->getTerminator()) throw std::runtime_error("instruction after terminator");
                 llvm::Value* result = nullptr;
                 switch (instruction.opcode) {
@@ -338,6 +341,16 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                         builder.CreateCondBr(condition, resolveBlock(instruction.operands[1]), resolveBlock(instruction.operands[2]));
                         break;
                     }
+                    case 24: {
+                        auto* type = resolveType(static_cast<uint32_t>(instruction.resultType), types);
+                        if (seenNonPhi || !type->isIntegerTy() || instruction.operands.empty() || instruction.operands.size() % 2 != 0) {
+                            throw std::runtime_error("invalid PHI instruction");
+                        }
+                        auto* phi = builder.CreatePHI(type, instruction.operands.size() / 2, "v" + std::to_string(instruction.result));
+                        pendingPhis.emplace_back(phi, &instruction);
+                        result = phi;
+                        break;
+                    }
                     default: throw std::runtime_error("unknown LLVM plan opcode");
                 }
                 if (instruction.opcode != 4 && instruction.opcode != 5 && instruction.opcode != 22 && instruction.opcode != 23) {
@@ -347,6 +360,22 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                 }
             }
             if (!builder.GetInsertBlock()->getTerminator()) throw std::runtime_error("block is missing a terminator");
+        }
+        for (const auto& pending : pendingPhis) {
+            auto* phi = pending.first;
+            const auto& operands = pending.second->operands;
+            for (size_t index = 0; index < operands.size(); index += 2) {
+                const auto& incoming = operands[index];
+                const auto& predecessor = operands[index + 1];
+                if (predecessor.kind != 2 || incoming.kind > 1) throw std::runtime_error("invalid PHI operand");
+                auto found = blocks.find(static_cast<uint32_t>(predecessor.value));
+                if (found == blocks.end()) throw std::runtime_error("unknown PHI predecessor");
+                llvm::Value* value = incoming.kind == 0
+                    ? resolveValue(static_cast<uint32_t>(incoming.value), values)
+                    : llvm::ConstantInt::get(llvm::cast<llvm::IntegerType>(phi->getType()), incoming.value, true);
+                if (value->getType() != phi->getType()) throw std::runtime_error("PHI type mismatch");
+                phi->addIncoming(value, found->second);
+            }
         }
     }
 

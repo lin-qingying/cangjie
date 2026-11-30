@@ -1,5 +1,6 @@
 package org.cangnova.cangjie.codegen.structured
 
+import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirBranchTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirConditionalBranchTerminator
@@ -7,6 +8,7 @@ import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirFunctionDeclaration
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirVariableDeclaration
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
+import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.model.ChirPackage
@@ -199,6 +201,104 @@ class StructuredChirLoweringTest {
             )
         val module = ChirModule(ChirSemanticId("mod:branch"), "branch", listOf(function))
         return ChirPackage(ChirSemanticId("pkg:branch"), "branch", listOf(module))
+    }
+
+    @Test
+    fun `loop PHI resolves forward SSA references and emits native bitcode`() {
+        val plan = lower(createLoopPackage())
+        assertEquals(plan, LlvmModulePlanCodec.decode(LlvmModulePlanCodec.encode(plan)))
+        val function = plan.functions.single()
+        val header = function.blocks.single { it.name == "header" }
+        val phi = header.instructions.first()
+        assertEquals(PlanOpcode.PHI, phi.opcode)
+        val body = function.blocks.single { it.name == "body" }
+        val increment = body.instructions.single { it.opcode == PlanOpcode.ADD }
+        assertEquals(PlanOperand.Value(increment.result!!), phi.operands[2])
+        assertEquals(PlanOperand.Block(body.id), phi.operands[3])
+        assumeTrue(System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true")
+        val library = System.getenv("CANGJIE_LLVM_JNI_LIBRARY_PATH")
+        if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
+        val result = StructuredLlvmNative.buildModuleFromPlan(LlvmModulePlanCodec.encode(plan))
+        val ir = result[0].toString(Charsets.UTF_8)
+        assertTrue(ir.contains("phi i32 [ 0, %entry ], [ %v${increment.result!!.value}, %body ]"), ir)
+        assertTrue(ir.contains("br label %header"), ir)
+        assertTrue(result[1].isNotEmpty())
+    }
+
+    @Test
+    fun `rejects PHI whose incoming blocks do not match the CFG`() {
+        assertThrows(IllegalArgumentException::class.java) { lower(createLoopPackage(invalidPred = true)) }
+    }
+
+    @Test
+    fun `rejects a PHI incoming value unavailable on its predecessor edge`() {
+        assertThrows(IllegalArgumentException::class.java) { lower(createLoopPackage(invalidValue = true)) }
+    }
+
+    private fun createLoopPackage(
+        invalidPred: Boolean = false,
+        invalidValue: Boolean = false,
+    ): ChirPackage {
+        val int = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
+        val bool = ChirResolvedTypeRef(ChirPrimitiveType.BOOL)
+        val entryId = ChirSemanticId("block:entry")
+        val headerId = ChirSemanticId("block:header")
+        val bodyId = ChirSemanticId("block:body")
+        val exitId = ChirSemanticId("block:exit")
+        val phiId = ChirSemanticId("expr:phi")
+        val nextId = ChirSemanticId("expr:next")
+        val cmpId = ChirSemanticId("expr:cmp")
+        val current = ChirLocalValue(phiId, int, "current")
+        val zero = ChirConstantValue(ChirSemanticId("const:zero"), int, "0")
+        val one = ChirConstantValue(ChirSemanticId("const:one"), int, "1")
+        val limit = ChirConstantValue(ChirSemanticId("const:limit"), int, "4")
+        val initial =
+            if (invalidValue) {
+                ChirLocalValue(nextId, int, "next", attributes = setOf(ChirStringAttribute("pred", entryId.value)))
+            } else {
+                zero.copy(attributes = setOf(ChirStringAttribute("pred", entryId.value)))
+            }
+        val next =
+            ChirLocalValue(
+                nextId,
+                int,
+                "next",
+                attributes = setOf(ChirStringAttribute("pred", if (invalidPred) exitId.value else bodyId.value)),
+            )
+        val phi = ChirOtherExpression(phiId, "phi", listOf(initial, next), int)
+        val comparison = ChirBinaryExpression(cmpId, "lt", current, limit, bool)
+        val entry = ChirBlock(entryId, "entry", emptyList(), ChirBranchTerminator(ChirSemanticId("term:entry"), headerId))
+        val header =
+            ChirBlock(
+                headerId,
+                "header",
+                listOf(phi, comparison),
+                ChirConditionalBranchTerminator(
+                    ChirSemanticId("term:header"),
+                    ChirLocalValue(cmpId, bool, "condition"),
+                    bodyId,
+                    exitId,
+                ),
+            )
+        val body =
+            ChirBlock(
+                bodyId,
+                "body",
+                listOf(ChirBinaryExpression(nextId, "+", current, one, int)),
+                ChirBranchTerminator(ChirSemanticId("term:body"), headerId),
+            )
+        val exit = ChirBlock(exitId, "exit", emptyList(), ChirReturnTerminator(ChirSemanticId("term:exit"), current))
+        val function =
+            DefaultChirFunctionDeclaration(
+                ChirSemanticId("fn:loop"),
+                "loop",
+                int,
+                emptyList(),
+                listOf(exit, body, header, entry),
+                entryId,
+            )
+        val module = ChirModule(ChirSemanticId("mod:loop"), "loop", listOf(function))
+        return ChirPackage(ChirSemanticId("pkg:loop"), "loop", listOf(module))
     }
 
     private fun lower(pkg: ChirPackage) =
