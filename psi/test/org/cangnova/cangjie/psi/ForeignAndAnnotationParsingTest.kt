@@ -6,6 +6,7 @@ import org.cangnova.cangjie.annotations.BuiltInAnnotationRegistry
 import org.cangnova.cangjie.lang.CangJieFileType
 import org.cangnova.cangjie.lexer.CjTokens
 import org.cangnova.cangjie.parsing.CangJieParserDefinition
+import org.cangnova.cangjie.parsing.collectParsingDiagnostics
 import org.cangnova.cangjie.psi.stubs.CangJieFeaturesDirectiveStub
 import org.cangnova.cangjie.psi.stubs.CangJieFileStub
 import org.cangnova.cangjie.psi.stubs.elements.CjFileStubBuilder
@@ -258,6 +259,46 @@ class ForeignAndAnnotationParsingTest : CjParsingTestCase(
         assertEquals(1, expressions.size)
         assertEquals("IfAvailable", expressions.single().text.substringBefore('(').removePrefix("@"))
         assertTrue(PsiTreeUtil.findChildrenOfType(file, CjIfAvailableExpression::class.java).isEmpty())
+    }
+
+    @Test
+    fun unattachedBuiltInAnnotationKeepsFollowingReturn() {
+        for (prefix in listOf("@Deprecated", "@Deprecated[\"reason\"]", "@When[os == \"Linux\"]")) {
+            val source = "func verify() {\n    $prefix\n    return\n}"
+            val file = createPsiFile("unattachedAnnotation", source) as CjFile
+            val function = file.declarations.filterIsInstance<CjNamedFunction>().single()
+            val block = checkNotNull(function.bodyBlockExpression)
+
+            val invalid = block.statements.filterIsInstance<CjInvalidDeclaration>().single()
+            assertEquals(prefix, invalid.text.trimEnd())
+            assertSame(block, invalid.parent)
+            val returnExpression = block.statements.filterIsInstance<CjReturnExpression>().single()
+            assertEquals("return", returnExpression.text)
+            assertSame(block, returnExpression.parent)
+
+            val diagnostic = file.collectParsingDiagnostics().single()
+            val returnOffset = source.indexOf("return")
+            assertTrue(diagnostic.isError)
+            assertEquals(returnOffset, diagnostic.startOffset)
+            assertEquals(returnOffset + "return".length, diagnostic.endOffset)
+            assertEquals("expected declaration, found keyword 'return'", diagnostic.message)
+        }
+    }
+
+    @Test
+    fun unattachedBuiltInAnnotationKeepsClosingBrace() {
+        val source = "func verify() {\n    @Deprecated\n}\nfunc following() {}"
+        val file = createPsiFile("annotationBeforeBrace", source) as CjFile
+        val functions = file.declarations.filterIsInstance<CjNamedFunction>()
+        assertEquals(listOf("verify", "following"), functions.map { it.name })
+        val block = checkNotNull(functions.first().bodyBlockExpression)
+        assertEquals("@Deprecated", block.statements.filterIsInstance<CjInvalidDeclaration>().single().text.trimEnd())
+
+        val diagnostic = file.collectParsingDiagnostics().single()
+        assertTrue(diagnostic.isError)
+        assertEquals(source.indexOf('}'), diagnostic.startOffset)
+        assertEquals(source.indexOf('}') + 1, diagnostic.endOffset)
+        assertEquals("expected declaration, found '}'", diagnostic.message)
     }
 
     private fun parse(name: String, source: String): CjFile {

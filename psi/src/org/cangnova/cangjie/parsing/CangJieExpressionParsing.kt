@@ -32,6 +32,7 @@ import com.intellij.openapi.util.Pair
 import com.intellij.psi.TokenType
 import com.intellij.psi.tree.IElementType
 import com.intellij.psi.tree.TokenSet
+import org.cangnova.cangjie.lexer.CjKeywordToken
 import org.cangnova.cangjie.lexer.CjSingleValueToken
 import org.cangnova.cangjie.lexer.CjToken
 import org.cangnova.cangjie.lexer.CjTokens
@@ -3559,9 +3560,12 @@ open class CangJieExpressionParsing(
     ): Boolean {
         val decl: PsiBuilder.Marker = mark()
         val detector: CangJieParsing.ModifierDetector = CangJieParsing.ModifierDetector()
+        val startsWithBuiltInAnnotation =
+            scope == DeclarationParsingMode.LOCAL && !rollbackIfDefinitelyNotExpression && cangJieParsing.isBuiltInAnnotation()
 
-        // 局部声明与文件/成员声明共享注解前缀解析；不是声明时由 decl 一并回滚。
+        // 直接修饰 lambda 的注解仍随试探回滚，由表达式入口解析。
         cangJieParsing.parseAnnotations(detector)
+        val requiresAnnotatedDeclaration = startsWithBuiltInAnnotation && !at(LBRACE)
         cangJieParsing.parseModifierList(detector, TokenSet.EMPTY, rollbackMacro)
         val declType: IElementType? = parseDeclarationRest(detector, rollbackIfDefinitelyNotExpression, scope)
 
@@ -3584,6 +3588,15 @@ open class CangJieExpressionParsing(
                 declType,
                 declType !== VARIABLE,
             )
+            true
+        } else if (requiresAnnotatedDeclaration) {
+            // 内置注解已占用声明入口。保留前缀，并把下一词元留给正常的语句解析。
+            decl.done(INVALID_DECLARATION)
+            val tokenText = builder.tokenText ?: CangJieParsingBundle.message("parsing.token.end.of.file")
+            val messageKey =
+                if (tt() is CjKeywordToken) "parsing.error.expecting.declaration.keyword" else "parsing.error.expecting.declaration"
+            val message = CangJieParsingBundle.message(messageKey, tokenText)
+            errorOnCurrentToken(message)
             true
         } else {
             decl.rollbackTo()
