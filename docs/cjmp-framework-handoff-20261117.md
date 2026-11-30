@@ -1,5 +1,22 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## 2026-11-30 按用户要求跳过后端的前端接续
+
+本轮继续验证 SOURCE/CJO、CFIR、providers、flow 和 LSP。用户要求跳过所有后端工作，本轮未启动 Wasm、JVM codegen、LLVM、native/link 或其他后端测试任务；Gradle 调用排除了 `:compiler:jvm-codegen` 任务。本文下方历史记录中的后端结果仍是各自窗口的历史事实，不代表本轮重新执行。
+
+代码验证以 `647d489f92cb2632d87f69cc2e20304d8a2f6bee` 为最新 SHA；LSP 宏导航定向在其祖先 `16169b2238f7d0a95393ea8a52813e7d0e36f4c4` 执行。Linux 环境为 Debian 13、Temurin JDK 21.0.13+9、Gradle 9.4.0、仓颉 SDK 1.1.0 cjnative；Core 输入 SHA-256 为 `b1d655e54e4dd27b88ffc3cd62394c36ea7afd222916b73227efa74e4503d452`。
+
+| 前端定向 | 实际受测 SHA | 结果 |
+| --- | --- | --- |
+| SOURCE/CJO 序列化、FullId、限定 definition snapshot、providers、resolve、分析测试、frontend source 生命周期 | `647d489f92cb2632d87f69cc2e20304d8a2f6bee` | 404 项：403 通过、1 失败、0 错误/跳过。唯一失败是已知 R41 `CfirInitializationDependencySerializationTest.stdCoreProducerInjectsProviderBuiltinsAsPackageRoots()`，仍落在原 `metadata.imports.isEmpty()` 断言；原断言、Core 输入和一致性检查均保留。 |
+| PSI/LightTree 宏片段可见性 | `647d489f92cb2632d87f69cc2e20304d8a2f6bee` | `CjmpMacroExtendPrefixRawCfirTest` 15/15 通过，覆盖根片段默认继承 carrier 可见性、显式 `internal` 优先，以及嵌套局部声明保持 Local。 |
+| 原七项异常 flow 与两个生命周期类 | `647d489f92cb2632d87f69cc2e20304d8a2f6bee` | `CfirDataFlowPositionLifecycleTest` 17/17、`CfirDataFlowLifecycleTest` 7/7，共 24/24 通过；原七项 key 全部通过。 |
+| LSP 宏展开 definition/hover | `16169b2238f7d0a95393ea8a52813e7d0e36f4c4` | 3/3 通过，原 `public` hover golden 保留。 |
+
+三个 `647d489` 窗口的 Gradle 原始日志、环境、退出码和 JUnit XML 分别归档在 `validation/frontend-regression-647d489/`、`validation/cfir-macro-visibility-647d489/`、`validation/flow-lifecycle-647d489/`；LSP 证据在 `validation/lsp-macro-navigation-16169-verified/`。代码修改让宏片段根声明仅在缺省时继承 carrier 可见性，显式修饰符仍优先，嵌套声明语义保持原样。
+
+剩余工作仍包括 R41 Core 实际定义产品与逐引用 `CURRENT` 授权、SOURCE 的完整交付入口、原 70 项/P0–P10、完整主分支回归及交接中列出的其他未关闭事项。此定向窗口不能替代完整全量；PR #17 继续保持 Draft，等待最终审阅和合入确认。
+
 ## 2026-11-30 spawn6 CFG 修复接续
 
 `530780a44` 的同 key 主分支对照发现 `cfir/analysis-tests/testData/llt/concurrency/spawn6.cj` 是一项集成回归：原断言应同时报告 `spawn {}` 的 `TYPE_MISMATCH` 和拼错的 `spwan` 的 `UNRESOLVED_REFERENCE`。分析在后一个调用的参数映射失败后抛出异常，导致两个诊断都未完成。调用预检查已通过结构化失败状态将该 lambda 标为 `isInsideFailedArgumentMapping=true`，按既有规则不解析其正文；CFG 却无条件要求每个 postponed lambda 都有正文图。
