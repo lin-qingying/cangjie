@@ -1675,6 +1675,47 @@ enum Phase: uint8 {
   ANALYSIS_FOR_CJLINT, // after analysis for cjlint
 }
 
+// Model declarations retain semantic identities and ownership independently of SSA values.
+enum ModelDeclarationKind: uint8 {
+  INVALID, VARIABLE, PROPERTY, FUNCTION, TYPE, CLASS, INTERFACE, STRUCT, ENUM, EXTEND,
+}
+
+table ModelDeclaration {
+  declarationId: uint32;
+  kind: ModelDeclarationKind;
+  semanticId: string;
+  name: string;
+  attributes: [ModelAttribute];
+  typeId: uint32;
+  mutable: bool;
+  initializer: uint32;
+  typeParameters: [string];
+  members: [uint32];
+  fields: [uint32];
+  parameters: [uint32];
+  superTypes: [uint32];
+  implementedTypes: [uint32];
+  cases: [string];
+  entryBlock: string;
+}
+
+table ModelModule {
+  semanticId: string;
+  name: string;
+  declarations: [uint32];
+}
+
+table ModelPackageLayout {
+  declarations: [ModelDeclaration];
+  modules: [ModelModule];
+  globalVariables: [uint32];
+  globalFunctions: [uint32];
+  importedVariables: [uint32];
+  importedFunctions: [uint32];
+  typeDefinitions: [uint32];
+  importedTypeDefinitions: [uint32];
+}
+
 table CHIRPackage {
   name: string(shared);
   path: string(shared);
@@ -1693,6 +1734,7 @@ table CHIRPackage {
   maxImportedExtendId: uint32;
   modelConstants: [ModelConstant];
   schemaVersion: uint32;
+  modelLayout: ModelPackageLayout;
 }
 
 root_type CHIRPackage;

@@ -190,6 +190,7 @@ class ChirModelTypeCodecTest {
                 0u,
                 0,
                 0u,
+                0,
             )
         CHIRPackage.finishCHIRPackageBuffer(b, offset)
         assertThrows(ChirSerializationException::class.java) { ChirPackageCodec.deserialize(b.sizedByteArray()) }

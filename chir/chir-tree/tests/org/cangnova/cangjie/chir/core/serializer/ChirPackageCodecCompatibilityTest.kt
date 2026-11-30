@@ -74,6 +74,7 @@ class ChirPackageCodecCompatibilityTest {
             maxImportedExtendId = 0u,
             modelConstantsOffset = 0,
             schemaVersion = ChirSerializationSchema.CURRENT_VERSION.toUInt(),
+            modelLayoutOffset = 0,
         )
         CHIRPackage.finishCHIRPackageBuffer(builder, packageOffset)
 

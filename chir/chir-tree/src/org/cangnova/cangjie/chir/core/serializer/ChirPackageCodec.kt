@@ -52,10 +52,6 @@ object ChirPackageCodec {
      */
     @OptIn(ExperimentalUnsignedTypes::class)
     fun serialize(chirPackage: ChirPackage): ByteArray {
-        if (chirPackage.allDeclarations.filterIsInstance<ChirVariableDeclaration>()
-                .any { it.initializer != null }) {
-            throw ChirSerializationException("typed declaration initializers require the next CHIR serialization schema")
-        }
         val builder = FlatBufferBuilder(4096)
         val ctx = EncodeContext(chirPackage)
 
@@ -117,6 +113,7 @@ object ChirPackageCodec {
             maxImportedExtendId = 0u,
             modelConstantsOffset = ctx.constants.encode(builder),
             schemaVersion = ChirSerializationSchema.CURRENT_VERSION.toUInt(),
+            modelLayoutOffset = ctx.layout.encode(builder),
         )
         CHIRPackage.finishCHIRPackageBuffer(builder, rootOffset)
         return builder.sizedByteArray()
@@ -137,24 +134,12 @@ object ChirPackageCodec {
         val valueState = decodeValues(root, typeById, constants)
         val exprById = decodeExpressions(root, typeById, valueState, exprMetadata)
 
-        if (valueState.functions.isEmpty()) {
-            throw ChirSerializationException("damaged payload: no functions")
+        val bodies = linkedMapOf<ChirSemanticId, List<ChirBlock>>()
+        val functionIds = valueState.functions.map { it.valueId }.toSet()
+        if (valueState.blocks.values.any { it.parentFunctionValueId !in functionIds }) {
+            throw ChirSerializationException("unowned function block")
         }
-
-        val modules = linkedMapOf<Pair<String, String>, MutableList<DefaultChirFunctionDeclaration>>()
         for (fn in valueState.functions) {
-            val params = fn.paramValueIds.map {
-                valueState.parameters[it]
-                    ?: throw ChirSerializationException("damaged payload: function ${fn.semanticId.value} references missing parameter value $it")
-            }.map {
-                DefaultChirVariableDeclaration(
-                    semanticId = it.semanticId,
-                    name = it.name,
-                    type = it.type,
-                    mutable = it.mutable,
-                )
-            }
-
             val blocks = valueState.blocks.values
                 .filter { it.parentFunctionValueId == fn.valueId }
                 .map { block ->
@@ -169,31 +154,42 @@ object ChirPackageCodec {
                     ChirBlock(block.semanticId, block.name, expressions, terminator)
                 }
 
-            val declaration = DefaultChirFunctionDeclaration(
-                semanticId = fn.semanticId,
-                name = fn.name,
-                returnType = fn.returnType,
-                parameters = params,
-                blocks = blocks,
-                entryBlockId = valueState.blockSemanticByValueId[fn.entryBlockValueId]
-                    ?: throw ChirSerializationException("damaged payload: function ${fn.semanticId.value} references missing entry block value ${fn.entryBlockValueId}"),
-            )
-
-            val key = fn.moduleSemanticId.value to fn.moduleName
-            modules.getOrPut(key) { mutableListOf() }.add(declaration)
+            if (blocks.isEmpty() || bodies.put(fn.semanticId, blocks) != null) {
+                throw ChirSerializationException("invalid function body ${fn.semanticId}")
+            }
         }
-
-        return ChirPackage(
+        val layout = ChirModelDeclarationCodec.decode(
+            root.modelLayout ?: throw ChirSerializationException("missing package declaration layout"),
+            typeById, constants, bodies,
+        )
+        fun initFunction(id: UInt): ChirSemanticId? =
+            if (id == 0u) null else valueState.functionSemanticByValueId[id]
+                ?: throw ChirSerializationException("unknown package initializer")
+        val result = ChirPackage(
             semanticId = packageSemanticId,
             name = root.name ?: throw ChirSerializationException("damaged payload: package name is missing"),
-            modules = modules.map { (k, v) -> ChirModule(ChirSemanticId(k.first), k.second, v) },
-            members = ChirPackageMembers(),
-            typeDefinitions = emptyList(),
-            importedTypeDefinitions = emptyList(),
-            packageInitFunctionId = valueState.functionSemanticByValueId[root.packageInitFunc],
-            packageLiteralInitFunctionId = valueState.functionSemanticByValueId[root.packageLiteralInitFunc],
+            modules = layout.modules,
+            members = layout.members,
+            typeDefinitions = layout.typeDefinitions,
+            importedTypeDefinitions = layout.importedTypeDefinitions,
+            packageInitFunctionId = initFunction(root.packageInitFunc),
+            packageLiteralInitFunctionId = initFunction(root.packageLiteralInitFunc),
             accessLevel = decodeAccessLevel(root.pkgAccessLevel),
         )
+        val declarations = result.allDeclarations.filterIsInstance<ChirFunctionDeclaration>().associateBy { it.semanticId }
+        for (fn in valueState.functions) {
+            val declaration = declarations[fn.semanticId] ?: throw ChirSerializationException("unowned function declaration")
+            val params = fn.paramValueIds.map { valueState.parameters[it] ?: throw ChirSerializationException("unknown parameter") }
+            if (declaration.returnType != fn.returnType || declaration.name != fn.name ||
+                declaration.entryBlockId != valueState.blockSemanticByValueId[fn.entryBlockValueId] ||
+                params.size != declaration.parameters.size ||
+                params.zip(declaration.parameters).any { (p, d) ->
+                    p.semanticId != d.semanticId || p.name != d.name || p.type != d.type || p.mutable != d.mutable
+                }) {
+                throw ChirSerializationException("inconsistent function declaration and body: ${fn.semanticId}")
+            }
+        }
+        return result
     }
 
     /**
@@ -578,6 +574,7 @@ object ChirPackageCodec {
      */
     private fun decodeValues(root: CHIRPackage, typeById: Map<UInt, ChirTypeRef>, constants: Map<UInt, ChirTypedConstant>): DecodedValues {
         val out = DecodedValues()
+        val parameterOwners = mutableMapOf<UInt, UInt>()
         fun typeOf(id: UInt) = typeById[id]
             ?: throw ChirSerializationException("damaged payload: value references unknown type $id")
         for (i in 0 until root.valuesLength) {
@@ -595,6 +592,7 @@ object ChirPackageCodec {
                     val parts = valueIdentifierParts(
                         b.identifier ?: throw ChirSerializationException("damaged payload: parameter value ${b.valueId} has no identifier"),
                     )
+                    parameterOwners[b.valueId] = t.ownedFunc
                     out.parameters[b.valueId] = DecodedParam(ChirSemanticId(parts[0]), parts.getOrElse(1) { parts[0] }, typeOf(b.type), (b.attributes and 1uL) == 1uL)
                     out.values[b.valueId] = ChirParameterValue(
                         semanticId = ChirSemanticId(parts[0]),
@@ -678,6 +676,11 @@ object ChirPackageCodec {
                 }
                 else -> throw ChirSerializationException("unsupported value tag ${root.valuesType(i)}")
             }
+        }
+        for ((valueId, ownerId) in parameterOwners) {
+            val parameter = out.values[valueId] as ChirParameterValue
+            out.values[valueId] = parameter.copy(ownerFunctionId = out.functionSemanticByValueId[ownerId]
+                ?: throw ChirSerializationException("unknown parameter owner"))
         }
         return out
     }
@@ -1002,6 +1005,7 @@ object ChirPackageCodec {
         private val typeByRef = linkedMapOf<ChirTypeRef, UInt>()
         private var frozenTypes = false
         val constants = ChirModelConstantCodec.Pool(::typeIdOf)
+        val layout: ChirModelDeclarationCodec.Pool
 
         /**
          * 值语义标识到本地编号的索引。
@@ -1014,17 +1018,17 @@ object ChirPackageCodec {
         private val exprBySemantic = linkedMapOf<String, UInt>()
         init {
             typeIdOf(unitType)
-            pkg.modules.forEach { m ->
-                m.declarations.filterIsInstance<ChirFunctionDeclaration>().forEach { fn ->
-                    registerValue(fn.semanticId.value, EncValueKind.Function, m.semanticId.value, m.name, fn.semanticId.value, fn, null, null, null)
-                    typeIdOf(fn.returnType)
-                    if (fn.parameters.any { it.initializer != null }) throw ChirSerializationException("typed parameter initializer is unsupported")
-                    fn.parameters.forEach { p -> registerValue(p.semanticId.value, EncValueKind.Parameter, m.semanticId.value, m.name, fn.semanticId.value, fn, p, null, null); typeIdOf(p.type) }
-                    fn.blocks.forEach { b ->
-                        registerValue(b.semanticId.value, EncValueKind.Block, m.semanticId.value, m.name, fn.semanticId.value, fn, null, b, null)
-                        b.expressions.forEach { x -> registerExpr(x.semanticId.value, b.semanticId.value, x); collectValues(x) }
-                        registerExpr(b.terminator.semanticId.value, b.semanticId.value, b.terminator); collectValues(b.terminator)
-                    }
+            layout = ChirModelDeclarationCodec.Pool(pkg, ::typeIdOf, constants)
+            for (fn in layout.functions.filter { it.blocks.isNotEmpty() }) {
+                registerValue(fn.semanticId.value, EncValueKind.Function, pkg.semanticId.value, pkg.name, fn.semanticId.value, fn, null, null, null)
+                fn.parameters.forEach { p ->
+                    registerValue(p.semanticId.value, EncValueKind.Parameter, pkg.semanticId.value, pkg.name, fn.semanticId.value, fn, p, null, null)
+                    typeIdOf(p.type)
+                }
+                fn.blocks.forEach { b ->
+                    registerValue(b.semanticId.value, EncValueKind.Block, pkg.semanticId.value, pkg.name, fn.semanticId.value, fn, null, b, null)
+                    b.expressions.forEach { x -> registerExpr(x.semanticId.value, b.semanticId.value, x); collectValues(x) }
+                    registerExpr(b.terminator.semanticId.value, b.semanticId.value, b.terminator); collectValues(b.terminator)
                 }
             }
             frozenTypes = true

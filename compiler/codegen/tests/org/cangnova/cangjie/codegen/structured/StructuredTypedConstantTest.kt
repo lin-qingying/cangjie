@@ -9,7 +9,6 @@ import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.model.ChirPackage
 import org.cangnova.cangjie.chir.core.model.ChirPackageMembers
 import org.cangnova.cangjie.chir.core.serializer.ChirPackageCodec
-import org.cangnova.cangjie.chir.core.serializer.ChirSerializationException
 import org.cangnova.cangjie.chir.core.type.ChirCPointerType
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
@@ -61,8 +60,11 @@ class StructuredTypedConstantTest {
     }
 
     @Test
-    fun `legacy CHIR codec rejects typed initialization instead of silently dropping it`() {
-        assertThrows(ChirSerializationException::class.java) { ChirPackageCodec.serialize(fixture()) }
+    fun `typed declaration initializers survive CHIR round trip and native lowering`() {
+        val original = fixture()
+        val restored = ChirPackageCodec.deserialize(ChirPackageCodec.serialize(original))
+        assertEquals(original, restored)
+        assertEquals(lower(original), lower(restored))
     }
 
     private fun lower(pkg: ChirPackage) =

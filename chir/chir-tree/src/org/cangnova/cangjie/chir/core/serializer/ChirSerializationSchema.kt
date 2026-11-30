@@ -7,7 +7,7 @@ object ChirSerializationSchema {
     /**
      * 当前支持的 schema 版本。
      */
-    const val CURRENT_VERSION: Int = 3
+    const val CURRENT_VERSION: Int = 4
 
     /**
      * 顶层记录头标记。
