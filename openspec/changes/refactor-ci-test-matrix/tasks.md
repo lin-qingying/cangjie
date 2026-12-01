@@ -64,7 +64,7 @@
 - [x] 6.3 将 `build_llvm_jni` 构建与 backend/native 测试通过单次 artifact 连接，不与 SDK matrix 相乘。
 - [x] 6.4 为每个 job 设置独立 timeout，CJC 单次编译 timeout 小于 job timeout；基于真实耗时分布调优留待 1.4/7.5 的运行验收。
 - [x] 6.5 为每个 job / SDK / 子组生成唯一测试结果 artifact 名称，并保留失败 job 的 XML 与报告。
-- [x] 6.6 让 `publish-preview.yml`、`publish-dev.yml`、`release-please.yml` 复用同一测试策略；删除重复的无分组全仓 test 命令。
+- [x] 6.6 让 PR 快速测试只由 `main-tests.yml` 执行；测试成功且符合仓库发布规则后，调用仅负责发布的 `publish-preview.yml`。`publish-dev.yml`、`release-please.yml` 复用共享测试策略；删除重复的无分组全仓 test 命令。
 - [x] 6.7 配置 workflow concurrency 与 matrix `max-parallel`，避免共享 runner 资源造成过载；并行度不替代单 job timeout 治理。
 - [x] 6.8 SDK compatibility jobs 使用 `resolveSdkTestMatrix` 输出的 suite/version matrix，传入 `suiteId` 调用注册表解析出的单一 Gradle suite task，并传入同一 SDK descriptor；禁止一个 matrix entry 执行其它 suite。
 - [x] 6.9 `discover-cangjie-sdk-versions`/setup action 从 supported 或 pinned manifest entry 安装精确 package，校验 SHA-256、`cjc --version` 和组件；cache key 包含 manifest SHA，cache hit 后重新验证 compiler identity。

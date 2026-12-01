@@ -25,3 +25,48 @@ jobs:
       sdkProfile: pr
     permissions:
       contents: read
+
+  build-lsp-artifact:
+    if: github.event_name == 'pull_request'
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build LSP preview distribution
+        id: version
+        env:
+          BASE_VERSION: ${{ needs.tests.outputs.base_version }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          RUN_NUMBER: ${{ github.run_number }}
+        shell: bash
+        run: |
+          version="${BASE_VERSION}-pr.${PR_NUMBER}.${RUN_NUMBER}"
+          chmod +x ./gradlew
+          ./gradlew :lsp:distZip --no-daemon --stacktrace -PcangjieVersion="$version"
+          echo "lsp_version=$version" >> "$GITHUB_OUTPUT"
+      - name: Upload LSP distribution
+        uses: actions/upload-artifact@v4
+        with:
+          name: cangjie-lsp-${{ steps.version.outputs.lsp_version }}
+          path: lsp/build/distributions/*.zip
+          if-no-files-found: error
+          retention-days: 90
+
+  publish-preview:
+    if: >-
+      needs.tests.result == 'success' &&
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    needs: tests
+    uses: ./.github/workflows/publish-preview.yml
+    with:
+      version: ${{ needs.tests.outputs.base_version }}-pr.${{ github.event.pull_request.number }}.${{ github.run_number }}
+    permissions:
+      contents: read
+      packages: write

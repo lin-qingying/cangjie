@@ -111,7 +111,7 @@ SDK/CJC 兼容性测试通过文件级版本轴指定期望依据，例如：
 
 ### D6：发布 workflow 复用 CI 测试入口
 
-`publish-preview`、`publish-dev`、`release-please` 不各自运行无分组的整仓 test。它们消费对应的 PR 快速测试或 release 完整兼容性流程。发布构建的打包/集成验证仍保留，但测试范围和 SDK 版本策略只能由一个共享 workflow/可复用 workflow 定义。
+发布流程不各自运行无分组的整仓 test。PR 的快速测试由 `main-tests` 执行一次；同仓库 PR 且测试成功后，`main-tests` 才调用 `publish-preview.yml`，该 workflow 只调用 GitHub Packages 发布流程。LSP 预览分发包在独立的测试后 job 构建，不作为发布 job 的步骤。`publish-dev` 与 `release-please` 按各自发布规则消费共享测试策略。测试范围和 SDK 版本策略只能由统一 workflow/task profile 定义。
 
 ## 测试范围判定
 
