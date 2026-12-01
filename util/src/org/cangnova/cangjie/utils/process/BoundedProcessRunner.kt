@@ -77,6 +77,7 @@ object BoundedProcessRunner {
                 }
                 throw ProcessTimeoutException(command, timeout, stdout.text(), stderr.text())
             }
+            awaitOutputReaders(process, readers)
             return Result(
                 exitCode = process.exitValue(),
                 stdout = stdout.text(),
@@ -103,6 +104,23 @@ object BoundedProcessRunner {
                 runCatching { process.errorStream.close() }
             }
             if (wasInterrupted) Thread.currentThread().interrupt()
+        }
+    }
+
+    private fun awaitOutputReaders(
+        process: Process,
+        readers: List<Thread>,
+    ) {
+        readers.forEach { it.join(2_000) }
+        if (readers.any(Thread::isAlive)) {
+            // A child that outlives the command can keep an inherited pipe open. Do not let
+            // output capture outlive the process runner's bounded wait in that case.
+            runCatching { process.inputStream.close() }
+            runCatching { process.errorStream.close() }
+            readers.forEach { it.join(2_000) }
+        }
+        check(readers.none(Thread::isAlive)) {
+            "Process output readers did not finish after the command exited"
         }
     }
 
