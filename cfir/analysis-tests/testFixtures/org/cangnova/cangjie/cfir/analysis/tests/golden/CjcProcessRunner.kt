@@ -2,6 +2,9 @@ package org.cangnova.cangjie.cfir.analysis.tests.golden
 
 import java.io.File
 import java.nio.file.Path
+import java.time.Duration
+import org.cangnova.cangjie.test.sdk.SdkProcessRunner
+import org.cangnova.cangjie.test.sdk.SdkToolchainIdentity
 
 /**
  * 调用 cjc 官方编译器进程，管理临时文件。
@@ -11,31 +14,9 @@ object CjcProcessRunner {
     /**
      * 发现 cjc 可执行文件路径。
      *
-     * 搜索顺序：
-     * 1. 环境变量 CANGJIE_HOME
-     * 2. System property cjc.home
-     * 3. 用户 home/sdk 下最新的 cangjie-sdk-* 目录
+     * 只接受测试上下文显式提供的 CANGJIE_HOME 或 `cjc.home`。
      */
-    fun findCjcPath(): Path {
-        System.getenv("CANGJIE_HOME")?.let { home ->
-            val cjc = Path.of(home, "bin", "cjc.exe")
-            if (cjc.toFile().exists()) return cjc
-        }
-        System.getProperty("cjc.home")?.let { home ->
-            val cjc = Path.of(home, "bin", "cjc.exe")
-            if (cjc.toFile().exists()) return cjc
-        }
-        val userHome = Path.of(System.getProperty("user.home"))
-        userHome.resolve("sdk").toFile().listFiles()
-            ?.filter { it.name.startsWith("cangjie-sdk-") }
-            ?.sortedByDescending { it.name }
-            ?.firstOrNull()
-            ?.let {
-                val cjc = it.toPath().resolve("cangjie/bin/cjc.exe")
-                if (cjc.toFile().exists()) return cjc
-            }
-        error("Cannot find cjc. Set CANGJIE_HOME environment variable.")
-    }
+    fun findCjcPath(): Path = SdkToolchainIdentity.resolve().cjcExecutable
 
     /**
      * 编译单个 .cj 文件，返回 JSON 诊断输出。
@@ -59,13 +40,7 @@ object CjcProcessRunner {
             args += "--no-prelude"
         }
 
-        val process = ProcessBuilder(args).apply {
-            redirectErrorStream(true)
-        }.start()
-
-        val output = process.inputStream.bufferedReader().readText()
-        val exitCode = process.waitFor()
-        return CjcCompilationResult(output, exitCode)
+        return runCjc(args)
     }
 
     /**
@@ -96,13 +71,17 @@ object CjcProcessRunner {
             args += path.absolutePath
         }
 
-        val process = ProcessBuilder(args).apply {
-            redirectErrorStream(true)
-        }.start()
+        return runCjc(args)
+    }
 
-        val output = process.inputStream.bufferedReader().readText()
-        val exitCode = process.waitFor()
-        return CjcCompilationResult(output, exitCode)
+    private fun runCjc(command: List<String>): CjcCompilationResult {
+        val identity = SdkToolchainIdentity.resolve()
+        val result = SdkProcessRunner.run(
+            command = command,
+            timeout = Duration.ofSeconds(System.getProperty("cangjie.cjc.timeoutSeconds", "300").toLong()),
+            environment = mapOf("CANGJIE_HOME" to identity.sdkHome.toString()),
+        )
+        return CjcCompilationResult(result.output, result.exitCode)
     }
 
     /**

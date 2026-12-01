@@ -4,6 +4,8 @@ import org.cangnova.cangjie.test.codeMetaInfo.CodeMetaInfoRenderer
 import org.cangnova.cangjie.cfir.diagnostics.CjDiagnostic
 import org.cangnova.cangjie.test.codeMetaInfo.model.ParsedCodeMetaInfo
 import org.cangnova.cangjie.test.codeMetaInfo.clearTextFromDiagnosticMarkup
+import org.cangnova.cangjie.test.sdk.SdkToolchainIdentity
+import org.cangnova.cangjie.test.sdk.VersionedDiagnosticDocument
 
 /**
  * CFIR 内联诊断结构化 diff 工具。
@@ -22,7 +24,11 @@ object CfirInlineDiagnosticsDiff {
         originalText: String,
         actualDiagnostics: List<CjDiagnostic>,
     ): StructuredDiagnosticMismatch? {
-        val parsed = parseInlineDiagnostics(originalText)
+        val parsed = VersionedDiagnosticDocument.parse(originalText, filePath)
+        val identity = if (parsed.diagnostics.any { it.range != null }) SdkToolchainIdentity.resolve() else null
+        val expected = parsed.expectedDiagnostics(identity).map { mark ->
+            DiagnosticMark(mark.name, mark.startOffset, mark.endOffset)
+        }
         val actual = actualDiagnostics.map { diagnostic ->
             DiagnosticMark(
                 name = normalizeDiagnosticName(diagnostic.factoryName),
@@ -31,7 +37,7 @@ object CfirInlineDiagnosticsDiff {
             )
         }
 
-        val expectedCounts = parsed.expectedDiagnostics.groupingBy { it }.eachCount()
+        val expectedCounts = expected.groupingBy { it }.eachCount()
         val actualCounts = actual.groupingBy { it }.eachCount()
         val allKeys = (expectedCounts.keys + actualCounts.keys).sortedWith(
             compareBy<DiagnosticMark> { it.startOffset }
@@ -59,77 +65,6 @@ object CfirInlineDiagnosticsDiff {
             expectedContent = originalText,
             actualContent = renderActualDiagnostics(parsed.cleanText, actual),
         )
-    }
-
-    /**
-     * 解析内联诊断标记并生成清理后的源码文本。
-     *
-     * 标记的偏移全部映射到 clean text，保证可以直接与 CFIR diagnostic textRange 对齐。
-     */
-    private fun parseInlineDiagnostics(source: String): ParsedInlineDiagnostics {
-        val clean = StringBuilder(source.length)
-        val expected = mutableListOf<DiagnosticMark>()
-        val stack = mutableListOf<OpenDiagnosticMark>()
-
-        var index = 0
-        while (index < source.length) {
-            if (source.startsWith("<!", index)) {
-                val markerEnd = source.indexOf('>', index + 2)
-                require(markerEnd >= 0) { "Unterminated diagnostic marker near offset $index" }
-                val payload = source.substring(index + 2, markerEnd).removeSuffix("!").trim()
-                if (payload.isEmpty()) {
-                    require(stack.isNotEmpty()) { "Closing marker <!> without opening marker near offset $index" }
-                    val opened = stack.removeAt(stack.lastIndex)
-                    for (name in opened.names) {
-                        expected += DiagnosticMark(name, opened.startOffset, clean.length)
-                    }
-                } else {
-                    val names = splitTopLevelByComma(payload)
-                        .asSequence()
-                        .map { it.substringBefore("(").trim() }
-                        .filter { it.isNotEmpty() }
-                        .map(::normalizeDiagnosticName)
-                        .toList()
-                    require(names.isNotEmpty()) { "No diagnostic name in marker '<!$payload!>'" }
-                    stack += OpenDiagnosticMark(names, clean.length)
-                }
-                index = markerEnd + 1
-                continue
-            }
-
-            clean.append(source[index])
-            index++
-        }
-
-        require(stack.isEmpty()) {
-            val unclosed = stack.joinToString(", ") { it.names.joinToString("+") }
-            "Unclosed diagnostic marker(s): $unclosed"
-        }
-
-        return ParsedInlineDiagnostics(clean.toString(), expected)
-    }
-
-    /**
-     * 按顶层逗号切分诊断标记负载。
-     *
-     * 诊断参数括号中的逗号会被保留，不作为多个诊断的分隔符。
-     */
-    private fun splitTopLevelByComma(raw: String): List<String> {
-        val result = mutableListOf<String>()
-        var depth = 0
-        var start = 0
-        for (i in raw.indices) {
-            when (raw[i]) {
-                '(' -> depth++
-                ')' -> if (depth > 0) depth--
-                ',' -> if (depth == 0) {
-                    result += raw.substring(start, i)
-                    start = i + 1
-                }
-            }
-        }
-        result += raw.substring(start)
-        return result
     }
 
     /**
@@ -184,27 +119,6 @@ object CfirInlineDiagnosticsDiff {
         }
         return line to column
     }
-
-    /**
-     * 正在等待闭合的诊断标记。
-     *
-     * @property names 标记声明的诊断名称。
-     * @property startOffset 标记在 clean text 中的起始偏移。
-     */
-    private data class OpenDiagnosticMark(val names: List<String>, val startOffset: Int)
-
-    /**
-     * 内联诊断解析结果。
-     *
-     * @property cleanText 移除内联诊断标记后的源码文本。
-     * @property expectedDiagnostics 从标记解析出的期望诊断集合。
-     */
-    private data class ParsedInlineDiagnostics(
-        /** 移除内联诊断标记后的源码文本。 */
-        val cleanText: String,
-        /** 从标记解析出的期望诊断集合。 */
-        val expectedDiagnostics: List<DiagnosticMark>,
-    )
 
     /**
      * 诊断比较的最小键。

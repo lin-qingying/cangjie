@@ -1,6 +1,8 @@
 package org.cangnova.cangjie.cfir.analysis.tests.golden
 
 import org.cangnova.cangjie.test.codeMetaInfo.clearTextFromDiagnosticMarkup
+import org.cangnova.cangjie.test.sdk.SdkToolchainIdentity
+import org.cangnova.cangjie.test.sdk.VersionedDiagnosticDocument
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
@@ -23,11 +25,6 @@ object CjcGoldenDiagnosticsVerifier {
         options = setOf(RegexOption.DOT_MATCHES_ALL),
     )
 
-    /** `<!TAG!>` 与 `<!>` 标记的简单模式 */
-    private val openMarkerRegex = Regex("""<!([^!>]*?)!>""")
-    /** 内联诊断结束标记 `<!>` 的匹配模式。 */
-    private val closeMarkerRegex = Regex("""<!>""")
-
     /**
      * 验证单个测试文件，返回结果。
      *
@@ -38,7 +35,7 @@ object CjcGoldenDiagnosticsVerifier {
         val originalText = testFile.readText()
 
         // 1. 解析 <!TAG!> 标记 → 期望诊断（按行号分组）
-        val expectedByLine = parseExpectedDiagnosticsByLine(originalText)
+        val expectedByLine = parseExpectedDiagnosticsByLine(originalText, testFile.path)
 
         // 2. 清理出纯净的源代码（去掉 <!TAG!> 和 /* suggested message: ... */）
         //    注意：清理顺序很重要，先清理 suggested message 再清理标记，
@@ -281,65 +278,16 @@ object CjcGoldenDiagnosticsVerifier {
      * 注意：清理 `/* suggested message: ... */` 不会改变行数，所以可以直接基于
      * 原始文本逐字符扫描，标记的起始位置即对应行号。
      */
-    private fun parseExpectedDiagnosticsByLine(source: String): Map<Int, Set<String>> {
-        val result = mutableMapOf<Int, MutableSet<String>>()
-        val stack = mutableListOf<Pair<List<String>, Int>>() // names → startLine
-        var line = 1
-        var i = 0
-        while (i < source.length) {
-            if (source.startsWith("<!", i)) {
-                val end = source.indexOf('>', i + 2)
-                if (end < 0) break
-                val payload = source.substring(i + 2, end).removeSuffix("!").trim()
-                if (payload.isEmpty()) {
-                    if (stack.isNotEmpty()) {
-                        val (names, startLine) = stack.removeAt(stack.lastIndex)
-                        for (name in names) {
-                            result.getOrPut(startLine) { mutableSetOf() }.add(name)
-                        }
-                    }
-                } else {
-                    val names = splitTopLevelByComma(payload)
-                        .asSequence()
-                        .map { it.substringBefore("(").trim() }
-                        .filter { it.isNotEmpty() }
-                        .map { it.removePrefix("CFIR_").trim() }
-                        .toList()
-                    if (names.isNotEmpty()) {
-                        stack += names to line
-                    }
-                }
-                i = end + 1
-                continue
-            }
-            if (source[i] == '\n') line++
-            i++
-        }
-        return result
+    private fun parseExpectedDiagnosticsByLine(source: String, filePath: String): Map<Int, Set<String>> {
+        val document = VersionedDiagnosticDocument.parse(source, filePath)
+        val identity = if (document.diagnostics.any { it.range != null }) SdkToolchainIdentity.resolve() else null
+        return document.expectedDiagnostics(identity)
+            .groupBy { mark -> lineForOffset(document.cleanText, mark.startOffset) }
+            .mapValues { (_, marks) -> marks.mapTo(linkedSetOf()) { mark -> mark.name } }
     }
 
-    /**
-     * 按顶层逗号切分内联诊断负载。
-     *
-     * 括号内逗号属于诊断参数，不参与分割。
-     */
-    private fun splitTopLevelByComma(raw: String): List<String> {
-        val result = mutableListOf<String>()
-        var depth = 0
-        var start = 0
-        for (i in raw.indices) {
-            when (raw[i]) {
-                '(' -> depth++
-                ')' -> if (depth > 0) depth--
-                ',' -> if (depth == 0) {
-                    result += raw.substring(start, i)
-                    start = i + 1
-                }
-            }
-        }
-        result += raw.substring(start)
-        return result
-    }
+    private fun lineForOffset(text: String, offset: Int): Int =
+        text.take(offset.coerceIn(0, text.length)).count { it == '\n' } + 1
 
     /**
      * 从 cjc 进程输出中解析诊断 JSON。
