@@ -5,7 +5,7 @@
 - [x] 1.1 清点所有 workflow 中执行的 Gradle 测试命令、SDK 安装、timeout、artifact 与触发条件。
 - [x] 1.2 按行为给测试分类：frontend、backend、middleware/mock、SDK compatibility、real project、native/JNI；明确 CFIR 归 frontend。
 - [x] 1.3 生成“测试类/生成式测试数据 → 领域/SDK 依赖/suite”的可审查清单，标出混合 Gradle 模块和 `LibraryBinaryDecompiled` 数据；耗时基线另由 1.4 收集。
-- [ ] 1.4 收集各测试域、SDK suite 和 real-project suite 的基线耗时/慢测分布，据此确定最终 job 切分、并行度及每组 timeout 预算；所有现有测试类别在本变更中都有明确归宿。
+- [ ] 1.4 收集各测试域、SDK suite 和 real-project suite 的基线耗时/慢测分布，据此确定最终 job 切分、并行度及每组 timeout 预算；历史整仓与模块耗时样本记于 `ci-duration-baseline.md`，独立 suite/job 分布待 7.5 的新流程完成后补齐；所有现有测试类别在本变更中都有明确归宿。
 - [x] 1.5 核实 `CANGJIE_CJD_SDK_DIR`、真实 SDK 宏测试、RealProject 与 LLVM/JNI 在各 workflow 下的实际启用/跳过状态。
 
 ## 2. 版本化诊断期望
