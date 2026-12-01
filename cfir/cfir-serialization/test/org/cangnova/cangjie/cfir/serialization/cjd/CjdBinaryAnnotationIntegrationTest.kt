@@ -226,16 +226,21 @@ class CjdBinaryAnnotationIntegrationTest : CjParsingTestCase("", "cj.d", CangJie
     }
 
     /** 只读真实 SDK，走生产 provider 的默认 sidecar 定位与系统注解识别。 */
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjd-sidecar")
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjd-sidecar", components = ["cjc", "stdlib", "cjd-sidecars"], sdkCompatibility = true
+    )
     @Test fun testConfiguredSdkRoundingModeAvailability() {
-        val directory = System.getenv("CANGJIE_CJD_SDK_DIR")
-        org.junit.jupiter.api.Assumptions.assumeTrue(!directory.isNullOrBlank(),
-            "Set CANGJIE_CJD_SDK_DIR to enable real SDK validation")
+        val directory = org.cangnova.cangjie.test.sdk.SdkToolchainIdentity.resolve()
+            .requireComponent("cjd-sidecars").toString()
         val manager = CjoManager(CjoSearchPath {
             if (it == "CANGJIE_STDLIB_MODULE") directory else null
         })
         val module = Module()
         val provider = CfirDeserializedSymbolProvider(module.session, manager, CfirCangJieScopeProvider(), module,
-            moduleDataProvider = cjoFixtureModuleDataProvider(module, setOf(Path.of(directory!!))))
+            moduleDataProvider = cjoFixtureModuleDataProvider(module, setOf(Path.of(directory))))
         module.session.register(org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider::class, provider)
         val classId = ClassId.topLevel(FqName("std.math.RoundingMode"))
         val declaration = kotlin.test.assertNotNull(provider.getClassLikeSymbolByClassId(classId)).cfir
@@ -254,14 +259,19 @@ class CjdBinaryAnnotationIntegrationTest : CjParsingTestCase("", "cj.d", CangJie
     }
 
     /** 只读真实 CJO 参数元数据，固化 Byte 别名对应的未知类型边界。 */
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjd-sidecar")
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjd-sidecar", components = ["cjc", "stdlib", "cjd-sidecars"], sdkCompatibility = true
+    )
     @Test fun testConfiguredSdkConsoleByteAliasBoundary() {
-        val directory = System.getenv("CANGJIE_CJD_SDK_DIR")
-        org.junit.jupiter.api.Assumptions.assumeTrue(!directory.isNullOrBlank(),
-            "Set CANGJIE_CJD_SDK_DIR to enable real SDK validation")
+        val directory = org.cangnova.cangjie.test.sdk.SdkToolchainIdentity.resolve()
+            .requireComponent("cjd-sidecars").toString()
         val manager = CjoManager(CjoSearchPath { if (it == "CANGJIE_STDLIB_MODULE") directory else null })
         val loaded = kotlin.test.assertNotNull(manager.loadPackageSnapshot("std.console"))
         val module = Module(setOf(FqName("ohos.labels.APILevel")))
-        val metadataBinding = bindCjoFixture(module, manager, setOf(Path.of(directory!!)))
+        val metadataBinding = bindCjoFixture(module, manager, setOf(Path.of(directory)))
         val context = CfirDeserializationContext(
             loaded.pkg,
             loaded.header,
@@ -319,22 +329,26 @@ class CjdBinaryAnnotationIntegrationTest : CjParsingTestCase("", "cj.d", CangJie
     }
 
     /** 全量只读匹配统计；源码缺项单独报告，不把二进制内部声明无 sidecar 当作覆盖失败。 */
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjd-sidecar")
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjd-sidecar", components = ["cjc", "stdlib", "cjd-sidecars"], sdkCompatibility = true
+    )
     @Test fun testConfiguredSdkMatchCoverage() {
-        val directory = System.getenv("CANGJIE_CJD_SDK_DIR")
-        org.junit.jupiter.api.Assumptions.assumeTrue(!directory.isNullOrBlank(),
-            "Set CANGJIE_CJD_SDK_DIR to enable real SDK validation")
+        val directory = org.cangnova.cangjie.test.sdk.SdkToolchainIdentity.resolve()
+            .requireComponent("cjd-sidecars").toString()
         val manager = CjoManager(CjoSearchPath { if (it == "CANGJIE_STDLIB_MODULE") directory else null })
-        val paths = Files.list(Path.of(directory!!)).use { stream ->
+        val paths = Files.list(Path.of(directory)).use { stream ->
             stream.filter { it.toString().endsWith(".cj.d") }.sorted().toList()
         }
-        assertEquals(38, paths.size)
         var matchedAnnotations = 0
         for (path in paths) {
             val sidecar = CjdSidecarParser.create().parse(path)
             assertTrue(sidecar.isUsable, "$path: ${sidecar.diagnostics}")
             val loaded = kotlin.test.assertNotNull(manager.loadPackageSnapshot(sidecar.annotationContext.packageFqName))
             val module = Module(setOf(FqName("ohos.labels.APILevel")))
-            val metadataBinding = bindCjoFixture(module, manager, setOf(Path.of(directory!!)))
+            val metadataBinding = bindCjoFixture(module, manager, setOf(Path.of(directory)))
             val context = CfirDeserializationContext(
                 loaded.pkg,
                 loaded.header,

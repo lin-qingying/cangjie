@@ -17,7 +17,6 @@ import org.cangnova.cangjie.cfir.session.DetachedCjoSession
 import org.cangnova.cangjie.name.FqName
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 import java.nio.ByteBuffer
@@ -36,6 +35,12 @@ import java.nio.file.Path
  * 2. `std.core` 的 `extend Array<T> <: Collection<T>`（其中实现 `size`）必须出现在反编译文本里，
  *    否则 STUBS 模式下 `array.size` 会报 not-a-member、反编译视图也看不到 `size`。
  */
+@org.junit.jupiter.api.Tag("sdkRequired")
+@org.junit.jupiter.api.Tag("sdkSuite-pinned-sdk")
+@org.junit.jupiter.api.Tag("sdkPinned-1_1_3")
+@org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+    suite = "pinned-sdk", components = ["cjc", "stdlib"], pinnedSdk = "1.1.3"
+)
 class RealSdkDecompiledSignatureTest {
     /**
      * `std.io.ByteBuffer` 的方法签名不得退化成 `std.core.Any`。
@@ -107,11 +112,11 @@ class RealSdkDecompiledSignatureTest {
 
     /** 反编译 SDK 中指定 `.cjo` 文件。 */
     private fun decompile(dir: String, fileName: String, packageName: String): String {
-        val modulesRoot = System.getenv("CANGJIE_MODULES_113") ?: DEFAULT_SDK_MODULES
+        val modulesRoot = org.cangnova.cangjie.test.sdk.SdkToolchainIdentity.resolve()
+            .requireComponent("stdlib").toString()
         val root = File(modulesRoot)
-        assumeTrue(root.isDirectory, "SDK modules not found: $modulesRoot")
         val cjo = Path.of(modulesRoot, dir, fileName).toFile()
-        assumeTrue(cjo.isFile, "SDK .cjo not found: $cjo")
+        check(cjo.isFile) { "Pinned SDK .cjo not found: $cjo" }
 
         val bytes = cjo.readBytes()
         val pkg = CjoPackage.getRootAsPackage(ByteBuffer.wrap(bytes))

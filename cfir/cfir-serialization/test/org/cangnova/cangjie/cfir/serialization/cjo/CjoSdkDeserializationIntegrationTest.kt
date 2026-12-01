@@ -328,12 +328,17 @@ class CjoSdkDeserializationIntegrationTest {
     /**
      * 临时诊断：读取本机 CangJie 1.0.0 SDK，检查 extend Int8 <: ToString 及其成员。
      */
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-pinned-sdk")
+    @org.junit.jupiter.api.Tag("sdkPinned-1_0_0")
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "pinned-sdk", components = ["cjc", "stdlib"], pinnedSdk = "1.0.0"
+    )
     @Test
     fun `diagnose sdk100 int8 tostring extend`() {
-        val modulesRoot = System.getenv("CANGJIE_100_MODULES")
-            ?: "C:\\Users\\lin17\\.cangjie\\sdks\\cangjie-1.0.0\\modules\\windows_x86_64_llvm"
+        val modulesRoot = org.cangnova.cangjie.test.sdk.SdkToolchainIdentity.resolve()
+            .requireComponent("stdlib").toString()
         val root = java.io.File(modulesRoot)
-        org.junit.jupiter.api.Assumptions.assumeTrue(root.isDirectory, "SDK modules not found: $modulesRoot")
 
         val manager = CjoManager(CjoSearchPath { key -> if (key == "CANGJIE_STDLIB_MODULE") modulesRoot else null })
         val provider = org.cangnova.cangjie.cfir.serialization.provider.CfirDeserializedSymbolProvider(

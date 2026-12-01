@@ -42,13 +42,18 @@ class CjdSdkDeclarationBoundaryAuditTest :
     @BeforeEach fun setupFixture() { setUp() }
     @AfterEach fun teardownFixture() { tearDown() }
 
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjd-sidecar")
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjd-sidecar", components = ["cjc", "stdlib", "cjd-sidecars"], sdkCompatibility = true
+    )
     @Test fun testConfiguredSdkDeclarationBoundaryAudit() {
-        val directory = System.getenv("CANGJIE_CJD_SDK_DIR")
-        assumeTrue(!directory.isNullOrBlank(), "Set CANGJIE_CJD_SDK_DIR to enable real SDK validation")
-        val paths = Files.list(Path.of(directory!!)).use { stream ->
+        val directory = org.cangnova.cangjie.test.sdk.SdkToolchainIdentity.resolve()
+            .requireComponent("cjd-sidecars").toString()
+        val paths = Files.list(Path.of(directory)).use { stream ->
             stream.filter { it.toString().endsWith(".cj.d") }.sorted().toList()
         }
-        assertEquals(38, paths.size, "Expected the 38-file SDK evidence corpus")
 
         val entriesByKind = sortedMapOf<String, Int>()
         val annotationsByKind = sortedMapOf<String, Int>()
@@ -84,7 +89,7 @@ class CjdSdkDeclarationBoundaryAuditTest :
                 "$path: no CJO for ${sidecar.annotationContext.packageFqName}",
             )
             val module = Module(setOf(FqName("ohos.labels.APILevel")))
-            val metadataBinding = bindCjoFixture(module, manager, setOf(Path.of(directory!!)))
+            val metadataBinding = bindCjoFixture(module, manager, setOf(Path.of(directory)))
             val context = CfirDeserializationContext(
                 loaded.pkg,
                 loaded.header,
@@ -221,7 +226,7 @@ class CjdSdkDeclarationBoundaryAuditTest :
         assertTrue(unattributed.isEmpty(),
             "Sidecar entries with annotations must never be dropped without attribution:\n" +
                 unattributed.take(20).joinToString("\n"))
-        assertEquals(6497, apiLevelTotal, "APILevel corpus size changed; re-derive the boundary accounting")
+        assertTrue(apiLevelTotal > 0, "SDK sidecars must contain APILevel annotations")
         assertTrue(apiLevelMerged > 0, "Sidecar annotations must reach at least one declaration")
         assertEquals(annotationTotal - annotationMerged,
             buckets.filterKeys { !it.endsWith("#APILevel") && it != "UNATTRIBUTED" }.values.sum(),

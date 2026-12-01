@@ -18,6 +18,13 @@ import java.nio.file.Files
  * 项目列表来自 `analysis/analysis-real-project-test/projects.properties`，
  * 或 `-PrealProjectConfig` / `-PrealProjectRepo` 指定。
  */
+@org.junit.jupiter.api.Tag("sdkRequired")
+@org.junit.jupiter.api.Tag("sdkSuite-real-project")
+@org.junit.jupiter.api.Tag("sdkCompatibility")
+@org.junit.jupiter.api.Tag("realProject")
+@org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+    suite = "real-project", components = ["cjc", "stdlib", "cjpm"], sdkCompatibility = true, realProject = true
+)
 @Tag("realProject")
 class RealProjectAnalysisTest : RealProjectTestBase(
     "analysis/analysis-real-project-test/testData/realProject",

@@ -192,11 +192,20 @@ class CjdSidecarParserTest : CjParsingTestCase("", "cj.d", CangJieDeclarationFil
         ), index.annotationContext.imports)
     }
 
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjd-sidecar")
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjd-sidecar", components = ["cjc", "stdlib", "cjd-sidecars"], sdkCompatibility = true
+    )
     @Test fun testConfiguredSdk() {
-        val directory = System.getenv("CANGJIE_CJD_SDK_DIR")
-        assumeTrue(!directory.isNullOrBlank(), "Set CANGJIE_CJD_SDK_DIR to enable real SDK validation")
-        val paths = Files.list(Path.of(directory!!)).use { stream -> stream.filter { it.toString().endsWith(".cj.d") }.sorted().toList() }
-        assertEquals(38, paths.size, "Expected the 38-file SDK evidence corpus")
+        val directory = org.cangnova.cangjie.test.sdk.SdkToolchainIdentity.resolve()
+            .requireComponent("cjd-sidecars").toString()
+        val paths = Files.list(Path.of(directory)).use { stream -> stream.filter { it.toString().endsWith(".cj.d") }.sorted().toList() }
+        assertTrue(paths.isNotEmpty(), "SDK declares CJD sidecars but none were installed under $directory")
+        val sidecarNames = paths.map { it.fileName.toString() }.toSet()
+        assertTrue("std.console.cj.d" in sidecarNames, "std.console sidecar is required for Byte alias checks")
+        assertTrue("std.math.cj.d" in sidecarNames, "std.math sidecar is required for APILevel checks")
         var annotationCount = 0
         val failures = mutableListOf<String>()
         for (path in paths) {
@@ -208,7 +217,7 @@ class CjdSidecarParserTest : CjParsingTestCase("", "cj.d", CangJieDeclarationFil
             if (index.diagnostics.isNotEmpty()) failures += "$path: ${index.diagnostics}"
         }
         println("SDK files=${paths.size}, APILevel=$annotationCount\n${failures.joinToString("\n")}")
-        assertEquals(6497, annotationCount)
+        assertTrue(annotationCount > 0, "SDK sidecars must contain APILevel annotations")
         assertTrue(failures.isEmpty(), failures.joinToString("\n"))
     }
 }

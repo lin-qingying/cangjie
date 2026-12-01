@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "suites": [
+    {
+      "id": "cjo-binary",
+      "gradleTask": "sdkCompatibilityTest",
+      "components": ["cjc", "stdlib"],
+      "triggers": ["pull_request", "push", "workflow_dispatch"],
+      "profiles": ["pr", "nightly", "release"],
+      "timeoutMinutes": 60,
+      "artifact": "sdk-cjo-binary"
+    },
+    {
+      "id": "macro-lsp",
+      "gradleTask": "sdkCompatibilityTest",
+      "components": ["cjc", "stdlib", "macro-server", "macro-runtime"],
+      "triggers": ["pull_request", "push", "workflow_dispatch"],
+      "profiles": ["pr", "nightly", "release"],
+      "timeoutMinutes": 60,
+      "artifact": "sdk-macro-lsp"
+    },
+    {
+      "id": "cjd-sidecar",
+      "gradleTask": "sdkCompatibilityTest",
+      "components": ["cjc", "stdlib", "cjd-sidecars"],
+      "triggers": ["pull_request", "push", "workflow_dispatch"],
+      "profiles": ["pr", "nightly", "release"],
+      "timeoutMinutes": 60,
+      "artifact": "sdk-cjd-sidecar"
+    },
+    {
+      "id": "real-project",
+      "gradleTask": "realProjectTest",
+      "components": ["cjc", "stdlib", "cjpm"],
+      "triggers": ["schedule", "workflow_dispatch"],
+      "profiles": ["pr", "nightly", "release"],
+      "timeoutMinutes": 45,
+      "artifact": "sdk-real-project",
+      "projectIds": ["amqp", "Cliver4cj", "mariadb"]
+    },
+    {
+      "id": "pinned-sdk",
+      "gradleTask": "pinnedSdkTest",
+      "components": ["cjc", "stdlib"],
+      "triggers": [],
+      "profiles": [],
+      "timeoutMinutes": 45,
+      "artifact": "sdk-pinned-regression"
+    }
+  ]
+}
