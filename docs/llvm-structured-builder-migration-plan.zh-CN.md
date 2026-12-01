@@ -76,7 +76,19 @@
 - JNI 版本契约：`LlvmNative.llvmVersion()` 报告原生库构建所用 LLVM 版本；后端不再从系统属性读取版本。集成测试显式配置 `CANGJIE_LLVM_JNI_EXPECTED_MAJOR_VERSION`，CI 与原生构建均为 14。
 - 验证：Linux 原生库完整编译并通过链接检查；Interop API 15 项、JNI 23 项、Codegen 272 项，共 310 项，失败、错误、跳过均为 0。首轮定向测试 99 项通过；随后新增组织根包和空包回归，并完成三个模块的完整测试。
 - 工具配置：JNI 构建及 ABI 反汇编使用 LLVM 14（`CANGJIE_LLVM_JNI_TOOLCHAIN_HOME`）；执行回归使用 LLVM 19（`LLVM_DIR`）；SDK ABI 探针通过 `CANGJIE_SDK_ABI_PROBE_HOME` 使用仓颉 1.2.1 自带 LLVM 15。Gradle 使用 `-Pllvm.dir` 指定 JNI 构建工具链。
-- 待完成：接口与虚方法表、完整 TypeInfo 定义及注册、托管对象分配和 Class 构造、GC statepoint/屏障、异常与 unwind、生产入口接入、W4 原生优化/目标发射、W5 对照与性能、Windows/macOS 原生验证。当前 TypeInfo 仍是外部声明；本阶段不表示迁移总目标完成。
+- 待完成：接口与虚方法表、完整 TypeInfo 定义及注册、托管对象分配和 Class 构造、GC statepoint/屏障、异常与 unwind、生产入口接入、W5 对照与性能、Windows/macOS 原生验证。当前 TypeInfo 仍是外部声明；本阶段不表示迁移总目标完成。
+
+### W4 原生发射与加载修复
+
+- `LlvmStructuredModuleEmitter` 提供有类型的发射接口；发射选项采用独立 CJEM v1 二进制协议，Module Plan 仍为 v24。
+- 原生 Module/LLVMContext 所有权由构建层移交发射层，TargetMachine 在 IRBuilder 构建任何指令之前确定 triple 和 DataLayout。验证、PassBuilder pipeline、bitcode 和 object emission 共用该 Module，不调用 assembly/bitcode parser。
+- 支持 IR dump、独立字节产物和文件输出；bitcode/object 未请求时明确缺失。产物字节防御性复制，原生会话释放后仍可使用。
+- 验证了 O0/O1/O2/O3 的原生对象链接与执行，X86 六种 code model、AArch64 ELF 的 tiny/small/large，以及 AArch64 ELF、X86 Windows COFF 和 macOS Mach-O 的跨目标文件格式。显式 relocation/code model 不允许被 LLVM 静默改变；不支持的模型在进入可能调用 fatal error 的 TargetMachine 构造之前拒绝。
+- 栈布局回归先在旧物化顺序上复现失败：AArch64 i128 自动栈对齐错误为 8；调整初始化顺序后为目标 DataLayout 要求的 16。
+- LLVM 19 验证发现原加载器扫描主库目录，预加载其他 JNI/LLVM 版本并造成 JVM 原生崩溃。加载器现在冻结配置，只加载选定主库和 `deps.order` 声明的依赖，不扫描目录、不重试依赖顺序，显式来源失败后不切换其他来源。打包资源同样按清单提取全部依赖后加载。
+- JNI home 使用 `cangjie.native.home` 或 `CANGJIE_NATIVE_HOME`，与仓颉 SDK 的 `CANGJIE_HOME` 分离。依赖清单使用 UTF-8 相对文件名，重复、自引用、越界和缺失条目在加载前拒绝；打包任务保留清单和版本化共享库。
+- Linux 原生库分别用 LLVM 14/19 完整编译并检查链接依赖。最终 LLVM 14 全模块回归：Interop API 19、JNI 47、Codegen 272，共 338 项通过，失败/错误/跳过均为 0。LLVM 19 的 JNI 全模块 47 项及 JNI codegen 发射 4 项，共 51 项通过，失败/错误/跳过均为 0。
+- SDK 1.2.1 ABI 探针仍通过 LLVM 14 构建的桥接库验证。Windows/macOS 目前验证的是跨目标文件，不代表这些主机上的 JNI 构建与加载已经完成。生产 CHIR 入口尚未切换，完整 TypeInfo 的 Reflection/类型扩展部分和仓颉专用 pass 仍需补齐。
 
 重新验证命令（环境变量按上述工具链配置）：
 
