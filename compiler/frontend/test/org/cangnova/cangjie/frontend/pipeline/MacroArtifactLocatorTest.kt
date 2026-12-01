@@ -136,6 +136,14 @@ class MacroArtifactLocatorTest {
     /**
      * 验证固定 SDK 中的 std unittest mock 宏 artifact 可被定位并解析。
      */
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "macro-lsp",
+        components = ["cjc", "stdlib", "macro-runtime"],
+        sdkCompatibility = true,
+    )
     @Test
     fun locatesAndResolvesFixedSdkStdMacroArtifact() {
         val sdkHome =
