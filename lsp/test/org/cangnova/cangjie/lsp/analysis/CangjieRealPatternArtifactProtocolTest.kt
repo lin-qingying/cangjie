@@ -19,6 +19,12 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirResolvabl
 import org.cangnova.cangjie.analysis.macro.expansion.MacroSemanticExpansionService
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroConstructionService
 import org.cangnova.cangjie.config.CompilerConfiguration
+import org.cangnova.cangjie.config.addCangJieSourceRoot
+import org.cangnova.cangjie.config.addClasspathRoot
+import org.cangnova.cangjie.config.languageVersionSettings
+import org.cangnova.cangjie.config.moduleName
+import org.cangnova.cangjie.config.targetPlatform
+import org.cangnova.cangjie.config.useLightTree
 import org.cangnova.cangjie.frontend.pipeline.FrontendMacroSemanticExpansionEngine
 import org.cangnova.cangjie.frontend.pipeline.MacroArtifactPackage
 import org.cangnova.cangjie.frontend.pipeline.MacroCompilationCacheContext
@@ -29,6 +35,7 @@ import org.cangnova.cangjie.frontend.pipeline.macroCompilerEnvironment
 import org.cangnova.cangjie.frontend.pipeline.macroConstructionMode
 import org.cangnova.cangjie.frontend.pipeline.macroConstructionReadAccess
 import org.cangnova.cangjie.frontend.pipeline.macroExecutorFactory
+import org.cangnova.cangjie.frontend.pipeline.macroExpansionDemandAutoCompilationEnabled
 import org.cangnova.cangjie.frontend.pipeline.macroSdkHome
 import org.cangnova.cangjie.lsp.CangjieLspEnvironment
 import org.cangnova.cangjie.lsp.CangjieLspServerOptions
