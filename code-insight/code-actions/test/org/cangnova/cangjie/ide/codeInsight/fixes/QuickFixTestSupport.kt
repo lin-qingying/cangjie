@@ -1,6 +1,9 @@
 package org.cangnova.cangjie.ide.codeInsight.fixes
 
-import com.intellij.codeInsight.intention.CommonIntentionAction
+import com.intellij.codeInsight.intention.IntentionAction
+import com.intellij.modcommand.ActionContext
+import com.intellij.modcommand.ModCommandAction
+import com.intellij.openapi.util.TextRange
 import org.cangnova.cangjie.analysis.api.CaSession
 import org.cangnova.cangjie.analysis.api.cfir.diagnostics.CaCfirDiagnostic
 import org.cangnova.cangjie.analysis.api.components.CaDiagnosticCheckerFilter
@@ -26,6 +29,11 @@ import org.cangnova.cangjie.psi.CjFile
  * ```
  */
 object QuickFixTestSupport {
+    /** 一个 quick-fix 及其在 IntelliJ 列表中显示的文案。 */
+    data class PresentedQuickFix(
+        val text: String,
+    )
+
     /**
      * 从诊断集合中筛选首个 [D] 类型诊断并运行 [factory]，返回产出的修复列表。
      *
@@ -35,19 +43,40 @@ object QuickFixTestSupport {
     inline fun <reified D : CaCfirDiagnostic<*>> CaSession.fixesFor(
         diagnostics: Collection<CaDiagnosticWithPsi<*>>,
         factory: CangJieQuickFixFactory<D>,
-    ): List<CommonIntentionAction> {
+    ): List<PresentedQuickFix> {
         val diagnostic =
             diagnostics.filterIsInstance<D>().firstOrNull()
                 ?: error("夹具必须产出 ${D::class.simpleName} 诊断")
 
+        val target = diagnostic.psi
+        val file = target.containingFile ?: error("诊断 PSI 必须属于文件")
+        val offset = target.textRange.startOffset
+        val actionContext =
+            ActionContext(
+                file.project,
+                file,
+                offset,
+                TextRange(offset, offset),
+                target,
+            )
+
         return with(factory) { createQuickFixes(diagnostic) }
+            .map { action ->
+                val text =
+                    when (action) {
+                        is ModCommandAction -> action.getPresentation(actionContext)?.name
+                        is IntentionAction -> action.text
+                        else -> null
+                    } ?: error("quick-fix 没有可显示的 action presentation：${action.javaClass.name}")
+                PresentedQuickFix(text)
+            }
     }
 
     /**
      * 断言 [fixes] 恰好产出一条修复，且文本以 [expectedTextPrefix] 开头。
      */
     fun assertSingleFix(
-        fixes: List<CommonIntentionAction>,
+        fixes: List<PresentedQuickFix>,
         expectedTextPrefix: String,
     ) {
         check(fixes.size == 1) { "必须产出恰好一条修复，实际 ${fixes.map { it.text }}" }
@@ -59,7 +88,7 @@ object QuickFixTestSupport {
     /**
      * 断言 [fixes] 为空（降级场景锁定）。
      */
-    fun assertNoFix(fixes: List<CommonIntentionAction>) {
+    fun assertNoFix(fixes: List<PresentedQuickFix>) {
         check(fixes.isEmpty()) { "不得产出修复，实际 ${fixes.map { it.text }}" }
     }
 }

@@ -1,6 +1,5 @@
 package org.cangnova.cangjie.ide.codeInsight.fixes
 
-import com.intellij.codeInsight.intention.CommonIntentionAction
 import org.cangnova.cangjie.analysis.api.CaExperimentalApi
 import org.cangnova.cangjie.analysis.api.cfir.diagnostics.CaCfirDiagnostic
 import org.cangnova.cangjie.analysis.api.components.CaDiagnosticCheckerFilter
@@ -32,9 +31,11 @@ class ImportQuickFixesTest :
     fun useExprWithoutImportProducesAddImportFix(useExprWithoutImport: CjFile) {
         val diagnostic = collectSingleDiagnostic<CaCfirDiagnostic.UseExprWithoutImport>(useExprWithoutImport)
 
-        val fixes: List<CommonIntentionAction> =
+        val fixes =
             analyzeForTest(useExprWithoutImport) {
-                ImportQuickFixFactories.useExprWithoutImport.run { createQuickFixes(diagnostic) }
+                with(QuickFixTestSupport) {
+                    fixesFor(listOf(diagnostic), ImportQuickFixFactories.useExprWithoutImport)
+                }
             }
 
         assertEquals(1, fixes.size, "必须产出恰好一条修复")
@@ -51,9 +52,11 @@ class ImportQuickFixesTest :
     fun unresolvedImportProducesRemoveFix(unresolvedImport: CjFile) {
         val diagnostic = collectSingleDiagnostic<CaCfirDiagnostic.UnresolvedImport>(unresolvedImport)
 
-        val fixes: List<CommonIntentionAction> =
+        val fixes =
             analyzeForTest(unresolvedImport) {
-                ImportQuickFixFactories.unresolvedImport.run { createQuickFixes(diagnostic) }
+                with(QuickFixTestSupport) {
+                    fixesFor(listOf(diagnostic), ImportQuickFixFactories.unresolvedImport)
+                }
             }
 
         assertEquals(1, fixes.size, "必须产出恰好一条修复")

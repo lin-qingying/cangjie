@@ -1,6 +1,5 @@
 package org.cangnova.cangjie.ide.codeInsight.fixes
 
-import com.intellij.codeInsight.intention.CommonIntentionAction
 import org.cangnova.cangjie.analysis.api.CaExperimentalApi
 import org.cangnova.cangjie.analysis.api.cfir.diagnostics.CaCfirDiagnostic
 import org.cangnova.cangjie.analysis.api.components.CaDiagnosticCheckerFilter
@@ -91,7 +90,7 @@ class P1QuickFixesTest :
     /**
      * 按诊断类型收集该类型的全部 quick fix。
      */
-    private inline fun <reified D : CaCfirDiagnostic<*>> fixesFor(file: CjFile): List<CommonIntentionAction> {
+    private inline fun <reified D : CaCfirDiagnostic<*>> fixesFor(file: CjFile): List<QuickFixTestSupport.PresentedQuickFix> {
         val diagnostic =
             analyzeForTest(file) {
                 file.collectDiagnostics(CaDiagnosticCheckerFilter.ONLY_COMMON_CHECKERS)
@@ -100,7 +99,9 @@ class P1QuickFixesTest :
 
         val factory: CangJieQuickFixFactory<D> = factoryFor()
         return analyzeForTest(file) {
-            with(factory) { createQuickFixes(diagnostic) }
+            with(QuickFixTestSupport) {
+                fixesFor(listOf(diagnostic), factory)
+            }
         }
     }
 
