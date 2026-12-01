@@ -10,6 +10,7 @@ import org.cangnova.cangjie.llvm.api.plan.PlanConstantKind
 import org.cangnova.cangjie.llvm.api.plan.PlanGlobal
 import org.cangnova.cangjie.llvm.api.plan.PlanGlobalAttribute
 import org.cangnova.cangjie.llvm.api.plan.PlanGlobalLinkage
+import org.cangnova.cangjie.llvm.api.plan.PlanGlobalMetadata
 import org.cangnova.cangjie.llvm.api.plan.PlanGlobalVisibility
 import org.cangnova.cangjie.llvm.api.plan.PlanFunction
 import org.cangnova.cangjie.llvm.api.plan.PlanInstruction
@@ -154,6 +155,42 @@ class StructuredLlvmNativeIntegrationTest {
         assertThrows(LlvmException::class.java) {
             StructuredLlvmNative.buildModuleFromPlan(LlvmModulePlanCodec.encode(plan.copy(dataLayout = "invalid-layout")))
         }
+    }
+
+    @Test
+    fun `global array slices and inherited type metadata survive native materialization`() {
+        assumeTrue(LlvmNative.isAvailable, LlvmNative.loadDiagnostics)
+        val ptr = PlanType(PlanTypeId(0), PlanTypeKind.POINTER)
+        val array = PlanType(PlanTypeId(1), PlanTypeKind.ARRAY, elements = listOf(ptr.id), arrayLength = 3)
+        val plan = LlvmModulePlan(moduleName = "extension-slices", targetTriple = "x86_64-unknown-linux-gnu",
+            dataLayout = "e-p:64:64", types = listOf(ptr, array), functions = emptyList(),
+            globals = listOf(
+                PlanGlobal("slice", ptr.id, false, null, initializerConstantIndex = 0,
+                    metadata = listOf(PlanGlobalMetadata("inheritedType", listOf("sample:Parent.ti")))),
+                PlanGlobal("NonExternalExtensionDefs", array.id, true, null,
+                    linkage = PlanGlobalLinkage.PRIVATE, initializerConstantIndex = 2,
+                    attributes = listOf(PlanGlobalAttribute("InnerTypeExtensions"))),
+            ),
+            constants = listOf(
+                PlanConstant(ptr.id, PlanConstantKind.GLOBAL_ARRAY_ELEMENT_ADDRESS, 2, listOf(1)),
+                PlanConstant(ptr.id, PlanConstantKind.BITS),
+                PlanConstant(array.id, PlanConstantKind.AGGREGATE, references = listOf(1, 1, 1)),
+            ))
+        val artifacts = StructuredLlvmNative.buildModuleFromPlan(LlvmModulePlanCodec.encode(plan))
+        val ir = artifacts[0].toString(Charsets.UTF_8)
+        assertTrue(ir.contains("getelementptr inbounds ([3 x ptr], ptr @NonExternalExtensionDefs, i32 0, i32 2)"), ir)
+        assertTrue(ir.contains("!inheritedType") && ir.contains("!{!\"sample:Parent.ti\"}"), ir)
+        assertTrue(ir.contains("@llvm.used") && ir.contains("InnerTypeExtensions"), ir)
+        assertTrue(artifacts[1].isNotEmpty())
+    }
+
+    @Test
+    fun `loaded native library reports its actual LLVM build version`() {
+        assumeTrue(LlvmNative.isAvailable, LlvmNative.loadDiagnostics)
+        val version = LlvmNative.llvmVersion()
+        assertTrue(Regex("\\d+\\.\\d+\\.\\d+.*").matches(version), version)
+        val expected = System.getenv("CANGJIE_LLVM_JNI_EXPECTED_MAJOR_VERSION")
+        if (expected != null) assertEquals(expected.toInt(), version.substringBefore('.').toInt())
     }
 
     private fun createPlan(): LlvmModulePlan {

@@ -7,7 +7,7 @@ import java.io.DataOutputStream
 
 /** Deterministic, length-delimited binary encoding for one module-level JNI transfer. */
 object LlvmModulePlanCodec {
-    const val CURRENT_VERSION = 23
+    const val CURRENT_VERSION = 24
 
     private const val MAGIC = 0x434A4C50 // CJLP
     private const val MAX_COLLECTION_SIZE = 1_000_000
@@ -60,6 +60,12 @@ object LlvmModulePlanCodec {
                 }
                 output.writeInt(global.relatedType?.value ?: -1)
                 output.writeBoolean(global.unnamedAddress)
+                output.writeInt(global.metadata.size)
+                global.metadata.forEach { metadata ->
+                    output.writeUtf8(metadata.name)
+                    output.writeInt(metadata.operands.size)
+                    metadata.operands.forEach { output.writeUtf8(it) }
+                }
             }
             output.writeInt(plan.functions.size)
             plan.functions.forEach { function ->
@@ -187,6 +193,9 @@ object LlvmModulePlanCodec {
                 require(relatedType >= -1) { "invalid related type ID" }
                 val unnamedAddress = input.readUnsignedByte()
                 require(unnamedAddress in 0..1) { "invalid unnamed address flag" }
+                val metadata = List(input.readCount("global metadata")) {
+                    PlanGlobalMetadata(input.readUtf8(), List(input.readCount("metadata operands")) { input.readUtf8() })
+                }
                 globals +=
                     PlanGlobal(
                         name,
@@ -201,6 +210,7 @@ object LlvmModulePlanCodec {
                         attributes,
                         relatedType.takeIf { it >= 0 }?.let(::PlanTypeId),
                         unnamedAddress == 1,
+                        metadata,
                     )
             }
             val functions = mutableListOf<PlanFunction>()

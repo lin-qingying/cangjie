@@ -138,6 +138,7 @@ struct PlanGlobalRecord {
     std::vector<std::pair<std::string, std::string>> attributes;
     int32_t relatedType;
     bool unnamedAddress;
+    std::vector<std::pair<std::string, std::vector<std::string>>> metadata;
 };
 
 struct PlanConstantRecord {
@@ -160,7 +161,7 @@ struct PlanRecord {
 
 PlanRecord readPlan(PlanReader& reader) {
     if (reader.readU32() != 0x434A4C50U) throw std::runtime_error("invalid LLVM module plan magic");
-    if (reader.readU32() != 23U) throw std::runtime_error("unsupported LLVM module plan version");
+    if (reader.readU32() != 24U) throw std::runtime_error("unsupported LLVM module plan version");
 
     PlanRecord plan;
     plan.name = reader.readString();
@@ -214,6 +215,14 @@ PlanRecord readPlan(PlanReader& reader) {
         const auto unnamedAddress = reader.readByte();
         if (global.relatedType < -1 || unnamedAddress > 1) throw std::runtime_error("invalid global metadata flags");
         global.unnamedAddress = unnamedAddress != 0;
+        const auto metadataCount = reader.readCount("global metadata");
+        for (uint32_t i = 0; i < metadataCount; ++i) {
+            auto name = reader.readString();
+            const auto operandCount = reader.readCount("metadata operands");
+            std::vector<std::string> operands;
+            for (uint32_t j = 0; j < operandCount; ++j) operands.push_back(reader.readString());
+            global.metadata.emplace_back(std::move(name), std::move(operands));
+        }
         plan.globals.push_back(std::move(global));
     }
     const uint32_t functionCount = reader.readCount("functions");
@@ -432,6 +441,20 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
             global->setMetadata("RelatedType", llvm::MDNode::get(context, llvm::MDString::get(context, related->getName())));
             if (seenRelatedLayouts.insert(related).second) relatedLayouts.push_back(related);
         }
+        std::unordered_set<std::string> metadataNames;
+        for (const auto& metadata : record.metadata) {
+            if (metadata.first.empty() || metadata.first.find_first_not_of(" \t\r\n") == std::string::npos ||
+                metadata.first == "RelatedType" || metadata.first.find(char(0)) != std::string::npos ||
+                metadata.second.empty() || !metadataNames.insert(metadata.first).second) {
+                throw std::runtime_error("invalid or duplicate global metadata");
+            }
+            llvm::SmallVector<llvm::Metadata*, 4> operands;
+            for (const auto& value : metadata.second) {
+                if (value.find(char(0)) != std::string::npos) throw std::runtime_error("invalid metadata string");
+                operands.push_back(llvm::MDString::get(context, value));
+            }
+            global->setMetadata(metadata.first, llvm::MDNode::get(context, operands));
+        }
         globals.push_back(global);
     }
 
@@ -471,6 +494,24 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
                 throw std::runtime_error("invalid short GC bitmap native pointer tag");
             }
             constant = llvm::ConstantExpr::getIntToPtr(llvm::ConstantInt::get(llvm::Type::getInt64Ty(context), record.bits), type);
+        } else if (record.kind == 5) {
+            if (!type->isPointerTy() || type->getPointerAddressSpace() != 0 ||
+                record.bits > static_cast<uint64_t>(std::numeric_limits<int32_t>::max()) ||
+                record.references.size() != 1 || record.references[0] >= globals.size()) {
+                throw std::runtime_error("invalid global array element address");
+            }
+            auto* global = globals[record.references[0]];
+            auto* array = llvm::dyn_cast<llvm::ArrayType>(global->getValueType());
+            if (!array || !array->getElementType()->isPointerTy() ||
+                array->getElementType()->getPointerAddressSpace() != 0 ||
+                record.bits >= array->getNumElements()) {
+                throw std::runtime_error("global array element address requires pointer array");
+            }
+            llvm::Constant* indices[] = {
+                llvm::ConstantInt::get(llvm::Type::getInt32Ty(context), 0),
+                llvm::ConstantInt::get(llvm::Type::getInt32Ty(context), record.bits),
+            };
+            constant = llvm::ConstantExpr::getInBoundsGetElementPtr(array, global, indices);
         } else if (record.kind == 2 || record.kind == 3) {
             if (!type->isPointerTy() || record.bits != 0 || record.references.size() != 1) throw std::runtime_error("invalid address constant");
             auto index = record.references[0];
@@ -488,6 +529,17 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
         }
     }
 
+    llvm::GlobalVariable* retainedExtensionDefs = nullptr;
+    for (size_t i = 0; i < plan.globals.size(); ++i) {
+        if (std::any_of(plan.globals[i].attributes.begin(), plan.globals[i].attributes.end(),
+                [](const auto& attribute) { return attribute.first == "InnerTypeExtensions"; })) {
+            if (retainedExtensionDefs) throw std::runtime_error("duplicate InnerTypeExtensions global");
+            retainedExtensionDefs = globals[i];
+        }
+    }
+    if (retainedExtensionDefs && module->getNamedValue("llvm.used")) {
+        throw std::runtime_error("reserved extension table retention symbol llvm.used");
+    }
     if (!relatedLayouts.empty()) {
         if (module->getNamedValue("cangjie.related_types") || module->getNamedValue("llvm.used")) {
             throw std::runtime_error("reserved RelatedType retention symbol");
@@ -503,6 +555,7 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
         builder.CreateUnreachable();
         llvm::appendToUsed(*module, {keeper});
     }
+    if (retainedExtensionDefs) llvm::appendToUsed(*module, {retainedExtensionDefs});
 
     for (size_t functionIndex = 0; functionIndex < plan.functions.size(); ++functionIndex) {
         const auto& functionRecord = plan.functions[functionIndex];

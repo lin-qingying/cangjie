@@ -70,6 +70,9 @@ enum class PlanGlobalVisibility {
 /** LLVM string attributes, independent of function attributes. */
 data class PlanGlobalAttribute(val name: String, val value: String = "")
 
+/** CJNative 链接与运行时 pass 使用的字符串元数据节点；不携带原生指针。 */
+data class PlanGlobalMetadata(val name: String, val operands: List<String>)
+
 /** A global has at most one initializer, or is an external declaration. */
 data class PlanGlobal(
     val name: String,
@@ -85,6 +88,7 @@ data class PlanGlobal(
     /** Named layout type used to construct CJNative RelatedType metadata. */
     val relatedType: PlanTypeId? = null,
     val unnamedAddress: Boolean = false,
+    val metadata: List<PlanGlobalMetadata> = emptyList(),
 )
 
 /** Child indices refer only to earlier entries, so the constant table is acyclic. */
@@ -93,6 +97,9 @@ enum class PlanConstantKind {
 
     /** CJNative64 short GC bitmap stored as a tagged native pointer, never a managed reference. */
     TAGGED_NATIVE_POINTER,
+
+    /** 原生指针数组中某个元素的常量地址，bits 为元素索引，references 为全局符号索引。 */
+    GLOBAL_ARRAY_ELEMENT_ADDRESS,
 }
 
 data class PlanConstant(

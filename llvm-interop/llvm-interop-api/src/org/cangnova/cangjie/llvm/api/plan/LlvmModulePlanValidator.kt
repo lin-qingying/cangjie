@@ -103,6 +103,19 @@ object LlvmModulePlanValidator {
                     }
                 }
 
+                PlanConstantKind.GLOBAL_ARRAY_ELEMENT_ADDRESS -> {
+                    require(type.kind == PlanTypeKind.POINTER && type.addressSpace == 0 &&
+                        constant.bits in 0..Int.MAX_VALUE.toLong() && constant.references.size == 1 &&
+                        constant.references.single() in plan.globals.indices
+                    ) { "invalid global array element address" }
+                    val array = types.getValue(plan.globals[constant.references.single()].type)
+                    require(array.kind == PlanTypeKind.ARRAY && array.elements.singleOrNull()?.let(types::get)?.let {
+                        it.kind == PlanTypeKind.POINTER && it.addressSpace == 0
+                    } == true && constant.bits < array.arrayLength) {
+                        "global array element address requires an in-range native pointer array"
+                    }
+                }
+
                 PlanConstantKind.TAGGED_NATIVE_POINTER -> {
                     require(type.kind == PlanTypeKind.POINTER && type.addressSpace == 0 &&
                         constant.bits < 0 && constant.references.isEmpty() && plan.dataLayout.isNotBlank()
@@ -123,6 +136,12 @@ object LlvmModulePlanValidator {
                 "RelatedType retention uses reserved symbols"
             }
         }
+        val retainedExtensionTables = plan.globals.filter { global ->
+            global.attributes.any { it.name == "InnerTypeExtensions" }
+        }
+        require(retainedExtensionTables.size <= 1 &&
+            (retainedExtensionTables.isEmpty() || "llvm.used" !in functionNames)
+        ) { "extension table retention uses a unique table and reserved llvm.used symbol" }
         for (global in plan.globals) {
             val type = types[global.type] ?: throw IllegalArgumentException("unknown global type")
             require(type.kind != PlanTypeKind.VOID) { "global requires a sized type" }
@@ -148,6 +167,13 @@ object LlvmModulePlanValidator {
             require(global.linkage !in setOf(PlanGlobalLinkage.INTERNAL, PlanGlobalLinkage.PRIVATE) ||
                 global.visibility == PlanGlobalVisibility.DEFAULT
             ) { "local linkage requires default visibility" }
+            require(global.metadata.map { it.name }.distinct().size == global.metadata.size &&
+                global.metadata.all { metadata ->
+                    metadata.name.isNotBlank() && metadata.name != "RelatedType" && metadata.name.none { it.code == 0 } &&
+                        metadata.operands.isNotEmpty() &&
+                        metadata.operands.all { it.none { c -> c.code == 0 } }
+                }
+            ) { "invalid or duplicate global metadata" }
             require(global.attributes.map { it.name }.distinct().size == global.attributes.size &&
                 global.attributes.all { it.name.isNotBlank() && it.name.none { c -> c.code == 0 } &&
                     it.value.none { c -> c.code == 0 } }

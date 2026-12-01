@@ -147,6 +147,42 @@ class LlvmModulePlanCodecTest {
         }
     }
 
+    @Test
+    fun `global array element addresses and inherited metadata preserve forward references`() {
+        val ptr = PlanType(PlanTypeId(0), PlanTypeKind.POINTER)
+        val array = PlanType(PlanTypeId(1), PlanTypeKind.ARRAY, elements = listOf(ptr.id), arrayLength = 2)
+        val address = PlanConstant(ptr.id, PlanConstantKind.GLOBAL_ARRAY_ELEMENT_ADDRESS, 1, listOf(1))
+        val zero = PlanConstant(ptr.id, PlanConstantKind.BITS)
+        val values = PlanConstant(array.id, PlanConstantKind.AGGREGATE, references = listOf(1, 1))
+        val global = PlanGlobal("slice", ptr.id, true, null, initializerConstantIndex = 0,
+            metadata = listOf(PlanGlobalMetadata("inheritedType", listOf("com::sample:Base.ti"))))
+        val table = PlanGlobal("table", array.id, true, null, initializerConstantIndex = 2)
+        val valid = LlvmModulePlan(moduleName = "extension-addresses", targetTriple = "",
+            dataLayout = "e-p:64:64", types = listOf(ptr, array), functions = emptyList(),
+            globals = listOf(global, table), constants = listOf(address, zero, values))
+        assertEquals(valid, LlvmModulePlanCodec.decode(LlvmModulePlanCodec.encode(valid)))
+        for (bad in listOf(
+            address.copy(bits = -1), address.copy(bits = 2), address.copy(bits = Long.MAX_VALUE),
+            address.copy(references = emptyList()), address.copy(references = listOf(0)),
+            address.copy(references = listOf(2)), address.copy(type = array.id),
+        )) {
+            assertThrows(IllegalArgumentException::class.java) {
+                valid.copy(constants = listOf(bad, zero, values)).validate()
+            }
+        }
+        for (metadata in listOf(
+            listOf(PlanGlobalMetadata("", listOf("Base.ti"))),
+            listOf(PlanGlobalMetadata("RelatedType", listOf("Base.ti"))),
+            listOf(PlanGlobalMetadata("inheritedType", emptyList())),
+            listOf(PlanGlobalMetadata("inheritedType", listOf("Base\u0000.ti"))),
+            global.metadata + global.metadata,
+        )) {
+            assertThrows(IllegalArgumentException::class.java) {
+                valid.copy(globals = listOf(global.copy(metadata = metadata), table)).validate()
+            }
+        }
+    }
+
     private fun createPlan(): LlvmModulePlan {
         val integerType = PlanType(PlanTypeId(0), PlanTypeKind.INTEGER, 32)
 
