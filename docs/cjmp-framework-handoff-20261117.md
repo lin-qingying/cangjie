@@ -24,6 +24,8 @@
 
 原断言和 fixture 未修改。此 SHA 上 R41 仍未解决，PR merge 状态仍 `UNSTABLE`，PR 保持 OPEN/Draft。LSP 留给用户本地，后端/Wasm 工作跳过；本机局部通过不关闭原 70 项/P0–P10 或 SOURCE S0–S7。
 
+R41 另有一次临时诊断输出：在 producer 返回后、原断言前短暂添加只打印 `metadata` 的测试语句，随后已从测试源码撤回。producer 输入和原断言没有改变。输出为 `imports=[std.core]`，仅发现两个外部 type FullId：`Any`（`type[1]`）与 `Object`（`type[3]`）；本 fixture 的所有 declaration positions 为 null、`fileInfo=[]`、`fileImports=[]`。这把当前 empty-import 失败具体定位到 Object/Any 的外部类型目标；不能因此过滤 import，仍需真实选中定义与逐 use CURRENT 绑定。该诊断 XML 中行号因临时 print 平移到 265，未修改源码中的原断言仍是 255。详细输出与原字节见[诊断记录](../validation/pr17-resume/r41-core-diagnostic-42646c00/README.md)。
+
 ## 当前接续 SHA 的本机定向复跑
 
 本机直接运行了 Gradle，没有等待 GitHub Actions 才做行为验证。测试基线为 PR 分支提交 `1e8dc6f1b6b049be5fee509b9e622de8fd5318c9`，运行时另包含工作区补丁 `ff3012f2a306b4c7f10b6c16922a1f14a44617dde8d547e8f427a34339ae584b`；因此这是明确记录的未提交工作区结果，不冒充某个提交 SHA 的结果。环境为 Linux、Eclipse Temurin JDK `21.0.13+9`、Gradle `9.4.0`。
