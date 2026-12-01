@@ -111,6 +111,7 @@ internal class StructuredChirLowering(
     fun buildClassTypeInfoSupportPlan(
         runtimeNames: Map<ChirSemanticId, String>,
         fieldTypeSymbols: Map<ChirTypeRef, String>,
+        rootObjectTypeInfoSymbol: String = "std.core:Object.ti",
     ): ClassTypeInfoSupportPlan =
         CjNative64TypeInfoSupportGlobals.build(
             calculateClassTypeInfoCandidates(),
@@ -118,6 +119,7 @@ internal class StructuredChirLowering(
             context.options.targetTriple,
             runtimeNames,
             fieldTypeSymbols,
+            rootObjectTypeInfoSymbol,
         )
 
     fun lower(

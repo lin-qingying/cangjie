@@ -1,5 +1,7 @@
 package org.cangnova.cangjie.codegen.structured
 
+import org.cangnova.cangjie.chir.core.declaration.ChirClassDeclaration
+
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.codegen.diagnostics.CodegenLoweringException
 import org.cangnova.cangjie.llvm.api.plan.PlanType
@@ -24,6 +26,7 @@ internal data class ClassPayloadField(
 /** Compile-time fixed payload layout; offsets deliberately exclude the runtime object header. */
 internal data class ClassPayloadLayout(
     val ownerId: ChirSemanticId,
+    val declaration: ChirClassDeclaration,
     val parentId: ChirSemanticId?,
     val type: PlanTypeId,
     val size: Long,
@@ -77,7 +80,7 @@ internal object ClassPayloadLayouts {
             val offsets = mutableListOf<Long>()
             references(shape.type, 0, offsets)
             owner to ClassPayloadLayout(
-                owner, shape.logical.parentId, shape.type, layout.allocationSize, layout.abiAlignment,
+                owner, shape.logical.declaration, shape.logical.parentId, shape.type, layout.allocationSize, layout.abiAlignment,
                 fields, offsets.distinct().sorted(),
             )
         }

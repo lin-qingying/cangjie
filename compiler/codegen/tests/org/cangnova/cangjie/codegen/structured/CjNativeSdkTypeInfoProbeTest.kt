@@ -70,6 +70,23 @@ class CjNativeSdkTypeInfoProbeTest {
         }
         val rawIr = raw.joinToString("\n")
         val optIr = optimized.joinToString("\n")
+        // 用 SDK 原生输出独立核对扩展记录：根类、直接父类、当前类的顺序和标志。
+        assertTrue(rawIr.contains("%ExtensionDef = type { i32, i8, i8, i16, i8*, i8*, i8*, i8* }"), rawIr)
+        for ((name, flag) in listOf("std.core:Object" to 1, "abi_probe:Base" to -121, "abi_probe:Child" to 7)) {
+            val record = rawIr.lineSequence().first {
+                it.startsWith("@\"abi_probe:Child_ed_$name\" = private global %ExtensionDef")
+            }
+            assertTrue(record.contains("{ i32 0, i8 1, i8 $flag, i16 0,"), record)
+            assertTrue(record.contains("!inheritedType"), record)
+        }
+        assertTrue(rawIr.contains("!{!\"std.core:Object.ti\"}"), rawIr)
+        assertTrue(rawIr.contains("!{!\"abi_probe:Base.ti\"}"), rawIr)
+        val childExtensions = rawIr.lineSequence().first {
+            it.startsWith("@NonExternalExtensionDefs = private global [4 x %ExtensionDef*]")
+        }
+        assertTrue(childExtensions.contains("Child_ed_std.core:Object") &&
+            childExtensions.contains("Child_ed_abi_probe:Base") &&
+            childExtensions.contains("Child_ed_abi_probe:Child") && childExtensions.contains("%ExtensionDef* null"), childExtensions)
         assertTrue(rawIr.contains("%TypeInfo = type { i8*, i8, i8, i16, i32, %BitMap*, i32, i8, i8, i16, i32*, i8*, i8*, i8*, %TypeInfo*, %ExtensionDef**, i8*, i8* }"))
         assertTrue(rawIr.contains("""target datalayout = "e-m:e-p270:32:32-p271:32:32-p272:64:64-i64:64-f80:128-n8:16:32:64-S128""""))
         assertTrue(rawIr.contains("""@"abi_probe:Child.ti.offsets" = private unnamed_addr constant [2 x i32] [i32 0, i32 8]"""))

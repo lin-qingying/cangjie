@@ -1,5 +1,7 @@
 package org.cangnova.cangjie.codegen.structured
 
+import org.cangnova.cangjie.chir.core.declaration.ChirClassDeclaration
+
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.type.ChirTypeRef
 import org.cangnova.cangjie.codegen.diagnostics.CodegenLoweringException
@@ -82,6 +84,7 @@ internal data class ClassTypeInfoField(
  */
 internal data class ClassTypeInfoCandidate(
     val ownerId: ChirSemanticId,
+    val declaration: ChirClassDeclaration,
     val parentId: ChirSemanticId?,
     val payloadType: PlanTypeId,
     val instanceSize: UInt,
@@ -138,7 +141,7 @@ internal object CjNative64TypeInfoCandidates {
             } catch (e: IllegalArgumentException) {
                 throw CodegenLoweringException("invalid GC reference layout: ${e.message}", id)
             }
-            ClassTypeInfoCandidate(id, layout.parentId, layout.type, layout.size.toUInt(),
+            ClassTypeInfoCandidate(id, layout.declaration, layout.parentId, layout.type, layout.size.toUInt(),
                 layout.alignment.toUByte(), fields, tib, offsets.isNotEmpty())
         }
         for (candidate in candidates.values) {

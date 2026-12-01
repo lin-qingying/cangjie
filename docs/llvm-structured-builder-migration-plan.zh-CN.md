@@ -68,6 +68,22 @@
 - LLVM IR dump 是诊断输出，不是生产输入协议。
 - LLVM C++ ABI 不跨 JNI 暴露；只有自有 JNI 方法签名构成 JVM/native 边界。
 
+## 2026-12-02 执行状态
+
+- W1/W2：已有结构化模型、版本化编码、原生 IRBuilder 物化及 JNI 测试；本次协议升级至 v24，增加全局字符串元数据和指针数组元素常量地址。
+- W3：已恢复并完成非泛型具体类的 ExtensionDef 支撑链；覆盖 Object、祖先和当前类的顺序、直接父类/同根包标志、`inheritedType`、带结束空指针的 `NonExternalExtensionDefs`、`llvm.used` 保留及 TypeInfo 的继承区间常量。空包不产生扩展表。
+- ABI 依据：官方 `CGExtensionDef::Emit`、`CreateExtensionDefForType`、`CGType::GenExtensionDefPtrOfTypeInfo`、`GenerateExtensionDefs`，并由发布的仓颉 1.2.1 Linux x64 SDK 输出独立核对。`inheritedType` 元数据记录 TypeInfo 符号，包含 `.ti` 后缀。
+- JNI 版本契约：`LlvmNative.llvmVersion()` 报告原生库构建所用 LLVM 版本；后端不再从系统属性读取版本。集成测试显式配置 `CANGJIE_LLVM_JNI_EXPECTED_MAJOR_VERSION`，CI 与原生构建均为 14。
+- 验证：Linux 原生库完整编译并通过链接检查；Interop API 15 项、JNI 23 项、Codegen 272 项，共 310 项，失败、错误、跳过均为 0。首轮定向测试 99 项通过；随后新增组织根包和空包回归，并完成三个模块的完整测试。
+- 工具配置：JNI 构建及 ABI 反汇编使用 LLVM 14（`CANGJIE_LLVM_JNI_TOOLCHAIN_HOME`）；执行回归使用 LLVM 19（`LLVM_DIR`）；SDK ABI 探针通过 `CANGJIE_SDK_ABI_PROBE_HOME` 使用仓颉 1.2.1 自带 LLVM 15。Gradle 使用 `-Pllvm.dir` 指定 JNI 构建工具链。
+- 待完成：接口与虚方法表、完整 TypeInfo 定义及注册、托管对象分配和 Class 构造、GC statepoint/屏障、异常与 unwind、生产入口接入、W4 原生优化/目标发射、W5 对照与性能、Windows/macOS 原生验证。当前 TypeInfo 仍是外部声明；本阶段不表示迁移总目标完成。
+
+重新验证命令（环境变量按上述工具链配置）：
+
+```bash
+./gradlew :llvm-interop:llvm-interop-api:test :llvm-interop:llvm-interop-jni:test :compiler:codegen:test -Pllvm.dir=/usr/lib/llvm-14 --no-daemon --max-workers=2
+```
+
 ## 总体验收标准
 
 1. 生产 CHIR → LLVM 路径通过结构化协议直接构建 LLVM Module。
