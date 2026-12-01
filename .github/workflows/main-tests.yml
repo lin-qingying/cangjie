@@ -76,16 +76,8 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Cache flatc release binary
-        uses: actions/cache@v4
-        with:
-          path: flatbuffers-gen/build/flatc
-          key: flatc-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flatbuffers-gen/build.gradle.kts') }}
-
-      - name: Locate and verify flatc
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: ./gradlew :flatbuffers-gen:locateFlatc --no-daemon
+      - name: Prepare verified flatc
+        uses: ./.github/actions/prepare-flatc
 
       - name: Package verified flatc directory
         run: tar -C flatbuffers-gen/build -czf flatbuffers-gen/build/flatc-release.tar.gz flatc

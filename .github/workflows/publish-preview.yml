@@ -25,6 +25,8 @@ jobs:
   test:
     needs: commit-check
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     outputs:
       base_version: ${{ steps.version.outputs.base_version }}
     timeout-minutes: 120
@@ -42,6 +44,8 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
+      - name: Prepare verified flatc
+        uses: ./.github/actions/prepare-flatc
       - run: chmod +x ./gradlew && ./gradlew test --continue --no-daemon --stacktrace
       - name: Build LSP distribution
         run: ./gradlew :lsp:distZip --no-daemon --stacktrace -PcangjieVersion="${{ steps.version.outputs.lsp_version }}"

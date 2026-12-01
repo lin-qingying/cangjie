@@ -1,5 +1,13 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## 2026-12-01 PR #17 e76 CI 与跨工作流 flatc 缓存接续
+
+在 head `e76be309dcf2d00c968050b33dc105530dca7666` 上的 Actions 首次完整观察发现：`main-tests` 的 `prepare_flatc` 成功完成缓存和 artifact 上传；已启动的 4 个 SDK job 均成功解包 artifact 并通过 flatc 版本预检，随后进入全仓测试。该 run `46673837479` 在交接快照时为 4 个测试运行、16 个排队，不能记为主分支回归通过。`origin/main` `200142275d824efcb4d24f5f835e0376b0a357ad` 已是该分支祖先。
+
+同 head 上 `publish-preview` run `46673837482` 在 `:flatbuffers-gen:locateFlatc` 遇到 HTTP 403：它也执行 `./gradlew test`，却没有 `main-tests` 的 cache/artifact 预取和 workflow token。此 run 还在 `:llvm-interop:llvm-interop-jni:nativeCompile` / clang++ 失败；后端按用户要求不处理。为消除重复入口漏配，后续提交新增共享 `.github/actions/prepare-flatc`，复用 cache key、将 workflow token 仅用于 Release 元数据 GET（不发送到 asset/CDN）、校验二进制并先确保 wrapper 可执行；接入 main-tests、preview、dev/release 测试/LSP 构建和 GitHub Packages 发布。只读测试 job 已收紧为 `contents: read`。YAML 解析和 `git diff --check` 本地通过，等新 head Actions 验证。
+
+`ktlint` run `46673837239` 在 2,068 个相对 main 有变化的 Kotlin/Kotlin DSL 文件上失败，报告 142,483 条发现；flatc 构建脚本本身的定向 lint 通过。完整压缩日志和失败门禁清单见 [e76 CI 快照](../validation/pr17-resume/ci-e76be309/README.md)。没有把全 PR 批量重格式化作为该下载修复的一部分。此时 PR 仍不能判为可合并；保留 R41/R42、原 7 项 flow、SOURCE、70 项/P0–P10 未完成工作，LSP 由用户本地处理，所有后端工作跳过，PR 保持 Draft。
+
 ## 2026-12-01 修复 flatc Release 下载 618 并加入 Actions 缓存
 
 PR SHA `fbec374fdd0fe0357bd3e782ab17a6d3d4434c29` 的 `main-tests` run `46565158052` 中，SDK 1.0.5 job `142363031346` 和 1.0.6 job `142363031383` 都在测试开始前的 `:flatbuffers-gen:locateFlatc` 收到 HTTP 618。Java 异常明确来自 `release-assets.githubusercontent.com`，不是仓颉 SDK 解包或测试断言；日志没有响应正文，故不把原因进一步断言为签名过期。浏览器下载地址与官方 Release Assets API 在实测时都最终跳转到同一个 release-assets CDN，因此改用 API 本身不绕过 CDN。
