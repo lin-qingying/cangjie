@@ -7,6 +7,11 @@ on:
         type: string
         required: false
         default: pr
+      sdkCacheEnabled:
+        description: Use verified SDK archive caches.
+        type: boolean
+        required: false
+        default: true
     outputs:
       base_version:
         description: Repository version from gradle.properties.
@@ -277,6 +282,7 @@ jobs:
           sha256: ${{ matrix.sha256 }}
           components: ${{ matrix.components }}
           required-components: ${{ matrix.required_components }}
+          cache-enabled: ${{ inputs.sdkCacheEnabled }}
       - name: Run only ${{ matrix.suite_id }} against SDK ${{ matrix.sdk_version }}
         if: matrix.execute == true
         shell: bash
@@ -328,6 +334,7 @@ jobs:
           sha256: ${{ matrix.sha256 }}
           components: ${{ matrix.components }}
           required-components: ${{ matrix.required_components }}
+          cache-enabled: ${{ inputs.sdkCacheEnabled }}
       - name: Run pinned SDK regressions for ${{ matrix.sdk_version }}
         shell: bash
         run: |
@@ -386,6 +393,7 @@ jobs:
           sha256: ${{ matrix.sha256 }}
           components: ${{ matrix.components }}
           required-components: ${{ matrix.required_components }}
+          cache-enabled: ${{ inputs.sdkCacheEnabled }}
       - name: Run SDK-required suite ${{ matrix.suite_id }} once on SDK ${{ matrix.sdk_version }}
         if: matrix.execute == true
         shell: bash

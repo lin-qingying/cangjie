@@ -5,6 +5,12 @@ on:
     paths-ignore:
       - "intellij-ide/**"
   workflow_dispatch:
+    inputs:
+      sdkCacheEnabled:
+        description: Use verified SDK archive caches (disable to troubleshoot cache issues).
+        type: boolean
+        default: true
+        required: false
 permissions:
   contents: read
   packages: write
@@ -32,6 +38,7 @@ jobs:
     uses: ./.github/workflows/ci-test-strategy.yml
     with:
       sdkProfile: pr
+      sdkCacheEnabled: ${{ github.event_name != 'workflow_dispatch' || inputs.sdkCacheEnabled }}
     permissions:
       contents: read
   build-lsp:

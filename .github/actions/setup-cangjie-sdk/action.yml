@@ -26,39 +26,86 @@ inputs:
   required-components:
     description: Components required by the selected test suite.
     required: true
+  cache-enabled:
+    description: Cache the verified SDK archive. Disable this to bypass the SDK cache while debugging.
+    required: false
+    default: "true"
 
 runs:
   using: composite
   steps:
-    - name: Restore Cangjie SDK cache
-      id: cache
-      uses: actions/cache/restore@v4
-      with:
-        path: ${{ runner.temp }}/cangjie-sdk/${{ inputs.version }}
-        key: ${{ runner.os }}-${{ runner.arch }}-cangjie-sdk-${{ inputs.version }}-${{ inputs.sha256 }}-provenance-v1
-
-    - name: Download and extract Cangjie SDK
-      if: steps.cache.outputs.cache-hit != 'true'
+    - name: Prepare Cangjie SDK archive cache directory
       shell: bash
       env:
         SDK_VERSION: ${{ inputs.version }}
-        EXPECTED_CJC_VERSION: ${{ inputs.cjc-version }}
+      run: mkdir -p "${RUNNER_TEMP}/cangjie-sdk-archive/${SDK_VERSION}"
+
+    - name: Restore Cangjie SDK cache
+      id: cache
+      if: inputs.cache-enabled == 'true'
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ runner.temp }}/cangjie-sdk-archive/${{ inputs.version }}/${{ inputs.package }}
+        key: ${{ runner.os }}-${{ runner.arch }}-cangjie-sdk-archive-${{ inputs.version }}-${{ inputs.archive-type }}-${{ inputs.package }}-${{ inputs.sha256 }}-archive-v2
+
+    - name: Download or verify cached Cangjie SDK archive
+      shell: bash
+      env:
+        SDK_VERSION: ${{ inputs.version }}
         SDK_PACKAGE: ${{ inputs.package }}
-        SDK_ARCHIVE_TYPE: ${{ inputs.archive-type }}
         SDK_URL: ${{ inputs.url }}
         SDK_SHA256: ${{ inputs.sha256 }}
-        SDK_COMPONENTS: ${{ inputs.components }}
+        SDK_CACHE_ENABLED: ${{ inputs.cache-enabled }}
+        SDK_CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
       run: |
         set -euo pipefail
-        archive="${RUNNER_TEMP}/${SDK_PACKAGE}"
-        install_root="${RUNNER_TEMP}/cangjie-sdk/${SDK_VERSION}"
-        mkdir -p "$install_root"
-        curl -fsSL --retry 3 --retry-delay 2 "$SDK_URL" -o "$archive"
-        actual_sha256="$(sha256sum "$archive" | awk '{print $1}')"
-        if [[ "${actual_sha256,,}" != "${SDK_SHA256,,}" ]]; then
-          echo "SHA-256 verification failed for ${SDK_PACKAGE}: expected ${SDK_SHA256}, got ${actual_sha256}" >&2
+        archive_dir="${RUNNER_TEMP}/cangjie-sdk-archive/${SDK_VERSION}"
+        archive="${archive_dir}/${SDK_PACKAGE}"
+        if [[ "$SDK_CACHE_ENABLED" != "true" || "$SDK_CACHE_HIT" != "true" ]]; then
+          download="${archive}.download"
+          curl -fsSL --retry 3 --retry-delay 2 "$SDK_URL" -o "$download"
+          candidate="$download"
+        else
+          candidate="$archive"
+        fi
+        if [[ ! -f "$candidate" ]]; then
+          echo "SDK archive is missing after cache restore: ${candidate}" >&2
           exit 1
         fi
+        actual_sha256="$(sha256sum "$candidate" | awk '{print $1}')"
+        if [[ "${actual_sha256,,}" != "${SDK_SHA256,,}" ]]; then
+          echo "SDK archive SHA-256 verification failed for ${SDK_PACKAGE}: expected ${SDK_SHA256}, got ${actual_sha256}. Set cache-enabled=false to bypass a corrupt cached archive." >&2
+          exit 1
+        fi
+        if [[ "$SDK_CACHE_ENABLED" == "true" && "$SDK_CACHE_HIT" == "true" ]]; then
+          archive_source="cached archive"
+        elif [[ "$SDK_CACHE_ENABLED" == "true" ]]; then
+          archive_source="downloaded archive"
+        else
+          archive_source="cache-bypassed download"
+        fi
+        echo "Verified ${archive_source} SHA-256 for SDK ${SDK_VERSION} package ${SDK_PACKAGE}: ${actual_sha256}"
+        if [[ "$candidate" != "$archive" ]]; then mv "$candidate" "$archive"; fi
+
+    - name: Save verified Cangjie SDK archive cache
+      if: inputs.cache-enabled == 'true' && steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: ${{ runner.temp }}/cangjie-sdk-archive/${{ inputs.version }}/${{ inputs.package }}
+        key: ${{ runner.os }}-${{ runner.arch }}-cangjie-sdk-archive-${{ inputs.version }}-${{ inputs.archive-type }}-${{ inputs.package }}-${{ inputs.sha256 }}-archive-v2
+
+    - name: Extract verified Cangjie SDK archive
+      shell: bash
+      env:
+        SDK_VERSION: ${{ inputs.version }}
+        SDK_PACKAGE: ${{ inputs.package }}
+        SDK_ARCHIVE_TYPE: ${{ inputs.archive-type }}
+      run: |
+        set -euo pipefail
+        archive="${RUNNER_TEMP}/cangjie-sdk-archive/${SDK_VERSION}/${SDK_PACKAGE}"
+        install_root="${RUNNER_TEMP}/cangjie-sdk/${SDK_VERSION}"
+        rm -rf "$install_root"
+        mkdir -p "$install_root"
         case "$SDK_ARCHIVE_TYPE" in
           tar.gz|tgz) tar -xzf "$archive" -C "$install_root" ;;
           tar.xz|txz) tar -xJf "$archive" -C "$install_root" ;;
@@ -66,16 +113,6 @@ runs:
           zip) unzip -q "$archive" -d "$install_root" ;;
           *) echo "Unsupported SDK archive type: $SDK_ARCHIVE_TYPE" >&2; exit 1 ;;
         esac
-        rm -f "$archive"
-        provenance="$(printf '%s\n' \
-          "$SDK_VERSION" \
-          "$EXPECTED_CJC_VERSION" \
-          "$SDK_PACKAGE" \
-          "$SDK_ARCHIVE_TYPE" \
-          "$SDK_URL" \
-          "$SDK_SHA256" \
-          "$SDK_COMPONENTS" | sha256sum | awk '{print $1}')"
-        printf '%s\n' "$provenance" > "${install_root}/.archive-provenance"
 
     - name: Verify and configure Cangjie SDK
       shell: bash
@@ -83,32 +120,12 @@ runs:
         SDK_VERSION: ${{ inputs.version }}
         EXPECTED_CJC_VERSION: ${{ inputs.cjc-version }}
         SDK_PACKAGE: ${{ inputs.package }}
-        SDK_ARCHIVE_TYPE: ${{ inputs.archive-type }}
-        SDK_URL: ${{ inputs.url }}
         SDK_SHA256: ${{ inputs.sha256 }}
         SDK_COMPONENTS: ${{ inputs.components }}
         REQUIRED_COMPONENTS: ${{ inputs.required-components }}
       run: |
         set -euo pipefail
         sdk_root="${RUNNER_TEMP}/cangjie-sdk/${SDK_VERSION}"
-        expected_provenance="$(printf '%s\n' \
-          "$SDK_VERSION" \
-          "$EXPECTED_CJC_VERSION" \
-          "$SDK_PACKAGE" \
-          "$SDK_ARCHIVE_TYPE" \
-          "$SDK_URL" \
-          "$SDK_SHA256" \
-          "$SDK_COMPONENTS" | sha256sum | awk '{print $1}')"
-        provenance_file="${sdk_root}/.archive-provenance"
-        if [[ ! -s "$provenance_file" ]]; then
-          echo "SDK cache has no verified archive provenance: ${provenance_file}" >&2
-          exit 1
-        fi
-        cached_provenance="$(cat "$provenance_file")"
-        if [[ "$cached_provenance" != "$expected_provenance" ]]; then
-          echo "SDK cache provenance mismatch for ${SDK_VERSION}: expected ${expected_provenance}, got ${cached_provenance}" >&2
-          exit 1
-        fi
         envsetup=""
         while IFS= read -r -d '' candidate; do
           if [[ -x "${candidate%/envsetup.sh}/bin/cjc" ]]; then
@@ -193,6 +210,8 @@ runs:
           exit 1
         fi
 
+        echo "Verified Cangjie SDK ${SDK_VERSION} with CJC ${actual_cjc_version} at ${sdk_home}; SHA-256 ${SDK_SHA256}; declared components: ${SDK_COMPONENTS}"
+
         printf 'CANGJIE_HOME=%s\n' "$sdk_home" >> "$GITHUB_ENV"
         printf 'CANGJIE_SDK_VERSION=%s\n' "$SDK_VERSION" >> "$GITHUB_ENV"
         printf 'CANGJIE_CJC_VERSION=%s\n' "$EXPECTED_CJC_VERSION" >> "$GITHUB_ENV"
@@ -204,10 +223,3 @@ runs:
           printf 'CANGJIE_CJD_SDK_DIR=%s\n' "$stdlib_root" >> "$GITHUB_ENV"
         fi
         printf '%s/bin\n' "$sdk_home" >> "$GITHUB_PATH"
-
-    - name: Save Cangjie SDK cache
-      if: steps.cache.outputs.cache-hit != 'true'
-      uses: actions/cache/save@v4
-      with:
-        path: ${{ runner.temp }}/cangjie-sdk/${{ inputs.version }}
-        key: ${{ runner.os }}-${{ runner.arch }}-cangjie-sdk-${{ inputs.version }}-${{ inputs.sha256 }}-provenance-v1

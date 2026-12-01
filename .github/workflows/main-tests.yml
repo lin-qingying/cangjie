@@ -9,6 +9,11 @@ on:
         options: [pr, nightly, release]
         default: pr
         required: true
+      sdkCacheEnabled:
+        description: Use verified SDK archive caches (disable to troubleshoot cache issues).
+        type: boolean
+        default: true
+        required: false
   pull_request:
     paths-ignore:
       - "intellij-ide/**"
@@ -44,6 +49,7 @@ jobs:
     uses: ./.github/workflows/ci-test-strategy.yml
     with:
       sdkProfile: ${{ github.event_name == 'workflow_dispatch' && inputs.sdkProfile || 'pr' }}
+      sdkCacheEnabled: ${{ github.event_name != 'workflow_dispatch' || inputs.sdkCacheEnabled }}
     permissions:
       contents: read
 

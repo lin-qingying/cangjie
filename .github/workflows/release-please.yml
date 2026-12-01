@@ -3,6 +3,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      sdkCacheEnabled:
+        description: Use verified SDK archive caches (disable to troubleshoot cache issues).
+        type: boolean
+        default: true
+        required: false
 permissions:
   contents: write
   pull-requests: write
@@ -31,6 +37,7 @@ jobs:
     uses: ./.github/workflows/ci-test-strategy.yml
     with:
       sdkProfile: release
+      sdkCacheEnabled: ${{ github.event_name != 'workflow_dispatch' || inputs.sdkCacheEnabled }}
     permissions:
       contents: read
   release:

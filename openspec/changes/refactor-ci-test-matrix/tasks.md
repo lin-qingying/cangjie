@@ -67,7 +67,7 @@
 - [x] 6.6 让 PR 快速测试只由 `main-tests.yml` 执行；快速测试和提交信息校验均成功且符合仓库发布规则后，调用仅负责发布的 `publish-preview.yml`。`publish-dev.yml`、`release-please.yml` 复用共享测试策略；删除重复的无分组全仓 test 命令。
 - [x] 6.7 配置 workflow concurrency 与 matrix `max-parallel`，避免共享 runner 资源造成过载；并行度不替代单 job timeout 治理。
 - [x] 6.8 SDK compatibility jobs 使用 `resolveSdkTestMatrix` 输出的 suite/version matrix，传入 `suiteId` 调用注册表解析出的单一 Gradle suite task，并传入同一 SDK descriptor；禁止一个 matrix entry 执行其它 suite。
-- [x] 6.9 `discover-cangjie-sdk-versions`/setup action 从 supported 或 pinned manifest entry 安装精确 package，校验 SHA-256、`cjc --version` 和组件；cache key 包含 manifest SHA，cache hit 后重新验证 compiler identity。
+- [x] 6.9 `discover-cangjie-sdk-versions`/setup action 从 supported 或 pinned manifest entry 安装精确 package；SDK archive cache 在 hit/miss 后均先校验 manifest SHA-256，再校验 `cjc --version` 和所有声明组件。缓存 key 包含 SDK version、archive SHA 与平台。
 - [x] 6.10 将真实项目 test 搬到独立慢速 workflow；matrix 使用 `projectId × sdkVersion`，每个项目有独立 Gradle selector、timeout 和结果 artifact；nightly 使用所有支持版本，手动触发支持指定 profile。
 - [x] 6.11 pinned SDK regression jobs 为 1.0.0 / 1.1.3 传入精确 descriptor，避免通过 Windows 默认路径或 runner 本机扫描隐式跳过/选错。
 
@@ -81,5 +81,5 @@
 - [x] 7.6 移除旧的“每个发现 SDK 执行整仓测试”路径；更新 CI 维护文档和本变更的实施记录。
 - [x] 7.7 静态验证 `prepare_sdk_matrix` 只解析 manifest/源码 metadata、无 SDK 安装或测试生成步骤，动态 job 通过 Actions `needs` 消费输出；实际版本阈值边界由 5.7/7.3 验收。
 - [x] 7.8 核对 CJD 正向语义 oracle：固定 `std.math.RoundingMode` 的 APILevel 与成员集合，以及 `std.console` 三个 Byte 别名边界；全量审计拒绝歧义和未归因声明。absence/capability 用例将 manifest 预期与实际 sidecar 存在性比较；真实含 sidecar 发布包的执行验收仍留在 5.9。
-- [ ] 7.9 验证支持 SDK 与 pinned regression 安装在 cache miss/hit 两种情况下都校验 SHA、CJC identity 和组件布局。
+- [ ] 7.9 setup action 已在 cache hit/miss 两条路径校验 SHA、CJC identity 和组件布局，并提供 `sdkCacheEnabled=false` 绕过 SDK cache 的排障入口；待 CI 分别给出真实 cache miss 与 cache hit 的安装日志。
 - [x] 7.10 resolver 输出核验 PR 的 6 个与 nightly 的 24 个唯一 `projectId × SDK` 组合；每行有 45 分钟 timeout 和唯一 artifact。`real-project-tests.yml` 将行直接交给 GitHub matrix，每行独立运行/重跑并上传报告。

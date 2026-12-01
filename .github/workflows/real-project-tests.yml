@@ -17,6 +17,11 @@ on:
         options: [all, amqp, Cliver4cj, mariadb]
         default: all
         required: true
+      sdkCacheEnabled:
+        description: Use verified SDK archive caches (disable to troubleshoot cache issues).
+        type: boolean
+        default: true
+        required: false
 
 permissions:
   contents: read
@@ -101,6 +106,7 @@ jobs:
           sha256: ${{ matrix.sha256 }}
           components: ${{ matrix.components }}
           required-components: ${{ matrix.required_components }}
+          cache-enabled: ${{ github.event_name != 'workflow_dispatch' || inputs.sdkCacheEnabled }}
       - name: Run ${{ matrix.project_id }} on SDK ${{ matrix.sdk_version }}
         shell: bash
         run: |

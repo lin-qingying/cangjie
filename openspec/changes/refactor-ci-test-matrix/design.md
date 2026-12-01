@@ -99,6 +99,7 @@ SDK/CJC 兼容性测试通过文件级版本轴指定期望依据，例如：
 
 - CI 将清单中的预期 SDK 版本传给安装 action 和 Gradle 测试上下文。
 - 测试框架通过选定 `CANGJIE_HOME` 取得实际 `cjc --version`，并校验它与 matrix 版本/允许的版本映射匹配；日志记录 SDK 路径、CJC 版本、标准库/sidecar 路径。
+- SDK action 缓存原始归档；无论缓存命中还是下载，解压前都按 manifest SHA-256 校验归档内容，再验证 CJC identity 和声明组件。`main-tests`、发布测试入口与真实项目 workflow 的手动触发均可通过 `sdkCacheEnabled=false` 绕过 SDK 缓存排障。
 - CI 中 `CANGJIE_HOME` 缺失或不匹配时直接失败，禁止静默扫描 runner 的用户目录选一个 SDK。本地开发是否保留回退由实现决定，但必须打印解析出的工具链身份。
 - `CjcTestModuleCompiler` 的语言版本传递只在该外部 CJC 能力已验证时启用；CJC 版本区间期望本身不改变分析器的 `LanguageVersionSettings`。
 
