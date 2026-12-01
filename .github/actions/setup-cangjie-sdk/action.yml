@@ -35,17 +35,19 @@ runs:
       uses: actions/cache/restore@v4
       with:
         path: ${{ runner.temp }}/cangjie-sdk/${{ inputs.version }}
-        key: ${{ runner.os }}-${{ runner.arch }}-cangjie-sdk-${{ inputs.version }}-${{ inputs.sha256 }}
+        key: ${{ runner.os }}-${{ runner.arch }}-cangjie-sdk-${{ inputs.version }}-${{ inputs.sha256 }}-provenance-v1
 
     - name: Download and extract Cangjie SDK
       if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
       env:
         SDK_VERSION: ${{ inputs.version }}
+        EXPECTED_CJC_VERSION: ${{ inputs.cjc-version }}
         SDK_PACKAGE: ${{ inputs.package }}
         SDK_ARCHIVE_TYPE: ${{ inputs.archive-type }}
         SDK_URL: ${{ inputs.url }}
         SDK_SHA256: ${{ inputs.sha256 }}
+        SDK_COMPONENTS: ${{ inputs.components }}
       run: |
         set -euo pipefail
         archive="${RUNNER_TEMP}/${SDK_PACKAGE}"
@@ -65,6 +67,15 @@ runs:
           *) echo "Unsupported SDK archive type: $SDK_ARCHIVE_TYPE" >&2; exit 1 ;;
         esac
         rm -f "$archive"
+        provenance="$(printf '%s\n' \
+          "$SDK_VERSION" \
+          "$EXPECTED_CJC_VERSION" \
+          "$SDK_PACKAGE" \
+          "$SDK_ARCHIVE_TYPE" \
+          "$SDK_URL" \
+          "$SDK_SHA256" \
+          "$SDK_COMPONENTS" | sha256sum | awk '{print $1}')"
+        printf '%s\n' "$provenance" > "${install_root}/.archive-provenance"
 
     - name: Verify and configure Cangjie SDK
       shell: bash
@@ -72,12 +83,32 @@ runs:
         SDK_VERSION: ${{ inputs.version }}
         EXPECTED_CJC_VERSION: ${{ inputs.cjc-version }}
         SDK_PACKAGE: ${{ inputs.package }}
+        SDK_ARCHIVE_TYPE: ${{ inputs.archive-type }}
+        SDK_URL: ${{ inputs.url }}
         SDK_SHA256: ${{ inputs.sha256 }}
         SDK_COMPONENTS: ${{ inputs.components }}
         REQUIRED_COMPONENTS: ${{ inputs.required-components }}
       run: |
         set -euo pipefail
         sdk_root="${RUNNER_TEMP}/cangjie-sdk/${SDK_VERSION}"
+        expected_provenance="$(printf '%s\n' \
+          "$SDK_VERSION" \
+          "$EXPECTED_CJC_VERSION" \
+          "$SDK_PACKAGE" \
+          "$SDK_ARCHIVE_TYPE" \
+          "$SDK_URL" \
+          "$SDK_SHA256" \
+          "$SDK_COMPONENTS" | sha256sum | awk '{print $1}')"
+        provenance_file="${sdk_root}/.archive-provenance"
+        if [[ ! -s "$provenance_file" ]]; then
+          echo "SDK cache has no verified archive provenance: ${provenance_file}" >&2
+          exit 1
+        fi
+        cached_provenance="$(cat "$provenance_file")"
+        if [[ "$cached_provenance" != "$expected_provenance" ]]; then
+          echo "SDK cache provenance mismatch for ${SDK_VERSION}: expected ${expected_provenance}, got ${cached_provenance}" >&2
+          exit 1
+        fi
         envsetup=""
         while IFS= read -r -d '' candidate; do
           if [[ -x "${candidate%/envsetup.sh}/bin/cjc" ]]; then
@@ -179,4 +210,4 @@ runs:
       uses: actions/cache/save@v4
       with:
         path: ${{ runner.temp }}/cangjie-sdk/${{ inputs.version }}
-        key: ${{ runner.os }}-${{ runner.arch }}-cangjie-sdk-${{ inputs.version }}-${{ inputs.sha256 }}
+        key: ${{ runner.os }}-${{ runner.arch }}-cangjie-sdk-${{ inputs.version }}-${{ inputs.sha256 }}-provenance-v1
