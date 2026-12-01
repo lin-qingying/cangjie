@@ -17,7 +17,7 @@ class MacroArtifactLocator(
     /**
      * SDK 中按宿主平台区分的库目录名。
      */
-    private val host: String = defaultCangjieLibHost(),
+    private val host: String = "",
 ) {
     /**
      * 为一组宏包需求定位可用 artifact。
@@ -75,17 +75,27 @@ class MacroArtifactLocator(
     private fun locateFromSdk(packageFqName: FqName): MacroArtifactPackage? {
         if (sdkHome.isBlank()) return null
         if (toLibCangjieBaseName(packageFqName) == null) return null
-        val modulesRoot = File(sdkHome, "modules/$host")
-        val runtimeRoot = File(sdkHome, "runtime/lib/$host")
-        val cjoPath = findCjo(packageFqName, listOf(modulesRoot)) ?: return null
-        val dynamicLibPath = findStdDynamicLibrary(packageFqName, runtimeRoot) ?: return null
-        return MacroArtifactPackage(
-            packageFqName = packageFqName,
-            kind = MacroArtifactPackage.Kind.MACRO,
-            cjoPath = cjoPath.path,
-            dynamicLibPath = dynamicLibPath.path,
-            origin = MacroArtifactPackage.Origin.SDK_STDLIB,
-        )
+        val modulesRoot = File(sdkHome, "modules")
+        val runtimeRoot = File(sdkHome, "runtime/lib")
+        val hosts =
+            if (host.isNotBlank()) {
+                listOf(host)
+            } else {
+                modulesRoot.listFiles()?.filter(File::isDirectory)?.map { it.name }?.sorted().orEmpty()
+            }
+
+        for (sdkHost in hosts) {
+            val cjoPath = findCjo(packageFqName, listOf(File(modulesRoot, sdkHost))) ?: continue
+            val dynamicLibPath = findStdDynamicLibrary(packageFqName, File(runtimeRoot, sdkHost)) ?: continue
+            return MacroArtifactPackage(
+                packageFqName = packageFqName,
+                kind = MacroArtifactPackage.Kind.MACRO,
+                cjoPath = cjoPath.path,
+                dynamicLibPath = dynamicLibPath.path,
+                origin = MacroArtifactPackage.Origin.SDK_STDLIB,
+            )
+        }
+        return null
     }
 
     /**
@@ -221,14 +231,4 @@ internal fun dynamicLibraryExtension(): String =
         System.getProperty("os.name").contains("Windows", ignoreCase = true) -> "dll"
         System.getProperty("os.name").contains("Mac", ignoreCase = true) -> "dylib"
         else -> "so"
-    }
-
-/**
- * 返回当前宿主系统对应的仓颉 SDK 库目录名。
- */
-private fun defaultCangjieLibHost(): String =
-    when {
-        System.getProperty("os.name").contains("Windows", ignoreCase = true) -> "windows_x86_64_cjnative"
-        System.getProperty("os.name").contains("Mac", ignoreCase = true) -> "darwin_x86_64_cjnative"
-        else -> "linux_x86_64_cjnative"
     }

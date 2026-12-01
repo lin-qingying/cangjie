@@ -134,6 +134,30 @@ class MacroArtifactLocatorTest {
     }
 
     /**
+     * SDK 的实际 host 目录由模块和 runtime 布局决定，不按操作系统猜测。
+     */
+    @Test
+    fun locatesStdMacroArtifactsFromSdkProvidedHostLayout() {
+        val sdkHome = Files.createDirectories(tempDir.resolve("sdk"))
+        val sdkHost = "linux_x86_64_llvm"
+        val modulesDir = Files.createDirectories(sdkHome.resolve("modules").resolve(sdkHost).resolve("std"))
+        val runtimeDir = Files.createDirectories(sdkHome.resolve("runtime").resolve("lib").resolve(sdkHost))
+        val cjo = writeFile(modulesDir.resolve("std.core.cjo"))
+        val dylib = writeFile(runtimeDir.resolve("libcangjie-std-core.${dynamicLibraryExtension()}"))
+
+        val artifact =
+            MacroArtifactLocator(sdkHome = sdkHome.toString())
+                .locate(
+                    packageDemands = setOf(FqName("std.core")),
+                    searchRoots = emptyList(),
+                ).single()
+
+        assertEquals(cjo.toString(), artifact.cjoPath)
+        assertEquals(dylib.toString(), artifact.dynamicLibPath)
+        assertEquals(MacroArtifactPackage.Origin.SDK_STDLIB, artifact.origin)
+    }
+
+    /**
      * 验证固定 SDK 中的 std unittest mock 宏 artifact 可被定位并解析。
      */
     @org.junit.jupiter.api.Tag("sdkRequired")
