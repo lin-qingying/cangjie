@@ -36,14 +36,34 @@ data class SdkToolchainIdentity(
         }
         val path =
             when (component) {
-                "cjc" -> cjcExecutable
-                "stdlib" -> stdlibRoot()
-                "macro-server" -> sdkHome.resolve("tools/bin").resolve(if (isWindows()) "LSPMacroServer.exe" else "LSPMacroServer")
-                "macro-runtime" -> requireMacroRuntimeLibrary(sdkHome)
-                "cjd-sidecars" -> cjdSidecarRoot()
-                "cjpm" -> findCjpmExecutable(sdkHome)
-                    ?: error("SDK descriptor declares 'cjpm' but no cjpm executable was found under $sdkHome")
-                else -> error("Unknown SDK component '$component'")
+                "cjc" -> {
+                    cjcExecutable
+                }
+
+                "stdlib" -> {
+                    stdlibRoot()
+                }
+
+                "macro-server" -> {
+                    sdkHome.resolve("tools/bin").resolve(if (isWindows()) "LSPMacroServer.exe" else "LSPMacroServer")
+                }
+
+                "macro-runtime" -> {
+                    requireMacroRuntimeLibrary(sdkHome)
+                }
+
+                "cjd-sidecars" -> {
+                    cjdSidecarRoot()
+                }
+
+                "cjpm" -> {
+                    findCjpmExecutable(sdkHome)
+                        ?: error("SDK descriptor declares 'cjpm' but no cjpm executable was found under $sdkHome")
+                }
+
+                else -> {
+                    error("Unknown SDK component '$component'")
+                }
             }
         val available =
             when (component) {
