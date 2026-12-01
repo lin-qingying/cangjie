@@ -5,6 +5,7 @@ import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.model.ChirNode
 import org.cangnova.cangjie.chir.core.type.ChirTypeRef
+import org.cangnova.cangjie.chir.core.value.ChirTypedConstant
 
 /**
  * CHIR 类型定义声明的分类。
@@ -71,6 +72,12 @@ interface ChirVariableDeclaration : ChirDeclaration {
      * 变量是否可变。
      */
     val mutable: Boolean
+
+    /** Static storage initializer. Dynamic initialization belongs to executable CHIR. */
+    val initializer: ChirTypedConstant? get() = null
+
+    /** Owning type of a shared static field; null for non-member storage. */
+    val staticOwnerId: ChirSemanticId? get() = null
 }
 
 /**
@@ -101,6 +108,13 @@ interface ChirFunctionDeclaration : ChirDeclaration {
      * 函数入口基本块语义标识。
      */
     val entryBlockId: ChirSemanticId
+
+    /**
+     * The declaration identity of the class or struct constructed by this
+     * function. A constructor operates on its own implicit instance receiver.
+     * Ordinary functions have no constructed type.
+     */
+    val constructedTypeId: ChirSemanticId?
 }
 
 /**
@@ -111,6 +125,9 @@ interface ChirClassDeclaration : ChirCustomTypeDeclaration {
      * 类直接父类型列表。
      */
     val superTypes: List<ChirTypeRef>
+
+    /** Canonical declaration identity of the direct concrete superclass, or null for a root class. */
+    val directSuperclassId: ChirSemanticId?
 
     /**
      * 类实现的接口或扩展类型列表。
@@ -229,6 +246,7 @@ data class DefaultChirClassDeclaration(
      * 类声明属性集合。
      */
     override val attributes: Set<ChirAttribute> = emptySet(),
+    override val directSuperclassId: ChirSemanticId? = null,
 ) : ChirClassDeclaration {
     /**
      * 类声明的固定定义分类。
@@ -429,6 +447,9 @@ data class DefaultChirVariableDeclaration(
      * 变量声明属性集合。
      */
     override val attributes: Set<ChirAttribute> = emptySet(),
+
+    override val initializer: ChirTypedConstant? = null,
+    override val staticOwnerId: ChirSemanticId? = null,
 ) : ChirVariableDeclaration
 
 /**
@@ -459,6 +480,8 @@ data class DefaultChirPropertyDeclaration(
      * 属性声明属性集合。
      */
     override val attributes: Set<ChirAttribute> = emptySet(),
+
+    override val initializer: ChirTypedConstant? = null,
 ) : ChirPropertyDeclaration
 
 /**
@@ -499,4 +522,5 @@ data class DefaultChirFunctionDeclaration(
      * 函数声明属性集合。
      */
     override val attributes: Set<ChirAttribute> = emptySet(),
+    override val constructedTypeId: ChirSemanticId? = null,
 ) : ChirFunctionDeclaration

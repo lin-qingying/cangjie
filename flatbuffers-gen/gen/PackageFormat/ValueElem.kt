@@ -21,5 +21,7 @@ class ValueElem private constructor() {
         const val ImportedFunc: UByte = 13u
         const val Block: UByte = 14u
         const val BlockGroup: UByte = 15u
+        const val ModelConstantValue: UByte = 16u
+        const val ModelReferenceValue: UByte = 17u
     }
 }

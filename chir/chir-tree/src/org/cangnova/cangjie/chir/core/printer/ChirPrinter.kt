@@ -7,10 +7,20 @@ import org.cangnova.cangjie.chir.core.controlflow.ChirTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirThrowTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirUnwindTerminator
 import org.cangnova.cangjie.chir.core.declaration.ChirDeclaration
+import org.cangnova.cangjie.chir.core.declaration.ChirCustomTypeDeclaration
+import org.cangnova.cangjie.chir.core.model.effectiveMemberDeclarations
 import org.cangnova.cangjie.chir.core.declaration.ChirFunctionDeclaration
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirExpression
+import org.cangnova.cangjie.chir.core.expression.ChirGlobalInitializeExpression
+import org.cangnova.cangjie.chir.core.expression.ChirInstanceInitializeExpression
+import org.cangnova.cangjie.chir.core.expression.ChirThisConstructorCallExpression
+import org.cangnova.cangjie.chir.core.expression.ChirSuperConstructorCallExpression
+import org.cangnova.cangjie.chir.core.expression.ChirObjectAllocateExpression
+import org.cangnova.cangjie.chir.core.expression.ChirObjectConstructExpression
+import org.cangnova.cangjie.chir.core.declaration.ChirClassDeclaration
+import org.cangnova.cangjie.chir.core.declaration.ChirVariableDeclaration
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
 import org.cangnova.cangjie.chir.core.expression.ChirUnaryExpression
@@ -70,11 +80,20 @@ object ChirPrinter {
         val function = declaration as? ChirFunctionDeclaration
         if (function == null) {
             appendLine("$prefix declaration ${declaration.name} id=${declaration.semanticId} kind=${declaration::class.simpleName}")
+            if (declaration is ChirVariableDeclaration && declaration.staticOwnerId != null) {
+                appendLine("$prefix  staticOwner=${declaration.staticOwnerId}")
+            }
+            if (declaration is ChirClassDeclaration) {
+                appendLine("$prefix  directSuperclass=${declaration.directSuperclassId ?: "_"}")
+            }
+            if (declaration is ChirCustomTypeDeclaration) {
+                declaration.effectiveMemberDeclarations().forEach { appendDeclaration(it, "$prefix  ") }
+            }
             return
         }
 
         appendLine(
-            "$prefix function ${function.name} id=${function.semanticId} return=${function.returnType.renderName} entry=${function.entryBlockId}",
+            "$prefix function ${function.name} id=${function.semanticId} return=${function.returnType.renderName} entry=${function.entryBlockId} constructedType=${function.constructedTypeId ?: "_"}",
         )
         function.parameters.forEachIndexed { index, parameter ->
             appendLine(
@@ -99,6 +118,12 @@ object ChirPrinter {
         return when (expression) {
             is ChirUnaryExpression -> "unary id=${expression.semanticId} op=${expression.operator} operand=${printValue(expression.operand)} type=${expression.resultType.renderName}"
             is ChirBinaryExpression -> "binary id=${expression.semanticId} op=${expression.operator} left=${printValue(expression.left)} right=${printValue(expression.right)} type=${expression.resultType.renderName}"
+            is ChirGlobalInitializeExpression -> "global-init id=${expression.semanticId} target=${expression.target} value=${printValue(expression.value)}"
+            is ChirInstanceInitializeExpression -> "instance-init id=${expression.semanticId} target=${expression.target} value=${printValue(expression.value)}"
+            is ChirThisConstructorCallExpression -> "constructor-this id=${expression.semanticId} target=${expression.constructor} args=[${expression.arguments.joinToString { printValue(it) }}]"
+            is ChirObjectAllocateExpression -> "object-allocate id=${expression.semanticId} owner=${expression.allocatedTypeId} type=${expression.instanceType.renderName}"
+            is ChirObjectConstructExpression -> "object-construct id=${expression.semanticId} allocation=${expression.allocation} target=${expression.constructor} args=[${expression.arguments.joinToString { printValue(it) }}] type=${expression.resultType.renderName}"
+            is ChirSuperConstructorCallExpression -> "constructor-super id=${expression.semanticId} target=${expression.constructor} args=[${expression.arguments.joinToString { printValue(it) }}]"
             is ChirMemoryExpression -> "memory id=${expression.semanticId} op=${expression.operation} address=${printValue(expression.address)} value=${expression.value?.let(::printValue) ?: "_"} type=${expression.resultType?.renderName ?: "_"}"
             is ChirCallExpression -> "call id=${expression.semanticId} callee=${printValue(expression.callee)} args=[${expression.arguments.joinToString { printValue(it) }}] type=${expression.resultType.renderName}"
             is ChirOtherExpression -> "other id=${expression.semanticId} op=${expression.operation} operands=[${expression.operands.joinToString { printValue(it) }}] type=${expression.resultType?.renderName ?: "_"}"
@@ -125,7 +150,7 @@ object ChirPrinter {
      */
     private fun printValue(value: ChirValue): String {
         return when (value) {
-            is ChirConstantValue -> "const(id=${value.semanticId},type=${value.type.renderName},literal=${value.literal})"
+            is ChirConstantValue -> "const(id=${value.semanticId},type=${value.type.renderName},literal=${value.displayName})"
             is ChirLocalValue -> "local(id=${value.semanticId},type=${value.type.renderName},name=${value.name})"
             is ChirParameterValue -> "param(id=${value.semanticId},type=${value.type.renderName},name=${value.name},owner=${value.ownerFunctionId})"
             is ChirGlobalValue -> "global(id=${value.semanticId},type=${value.type.renderName},name=${value.name})"

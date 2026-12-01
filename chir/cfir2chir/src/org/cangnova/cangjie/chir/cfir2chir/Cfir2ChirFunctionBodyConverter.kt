@@ -1,5 +1,86 @@
 package org.cangnova.cangjie.chir.cfir2chir
 
+import org.cangnova.cangjie.cfir.CfirElement
+import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
+import org.cangnova.cangjie.cfir.declarations.CfirFunction
+import org.cangnova.cangjie.cfir.declarations.CfirPatternBindingVariable
+import org.cangnova.cangjie.cfir.declarations.CfirPatternVariable
+import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
+import org.cangnova.cangjie.cfir.declarations.CfirVariable
+import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
+import org.cangnova.cangjie.cfir.expressions.CfirAnnotationCall
+import org.cangnova.cangjie.cfir.expressions.CfirAnonymousFunctionExpression
+import org.cangnova.cangjie.cfir.expressions.CfirArrayLiteral
+import org.cangnova.cangjie.cfir.expressions.CfirAssignment
+import org.cangnova.cangjie.cfir.expressions.CfirAugmentedAssignment
+import org.cangnova.cangjie.cfir.expressions.CfirBinaryOp
+import org.cangnova.cangjie.cfir.expressions.CfirBinaryOpKind
+import org.cangnova.cangjie.cfir.expressions.CfirBlock
+import org.cangnova.cangjie.cfir.expressions.CfirBreakExpression
+import org.cangnova.cangjie.cfir.expressions.CfirCatch
+import org.cangnova.cangjie.cfir.expressions.CfirComparisonExpression
+import org.cangnova.cangjie.cfir.expressions.CfirConstantValueExpression
+import org.cangnova.cangjie.cfir.expressions.CfirContinueExpression
+import org.cangnova.cangjie.cfir.expressions.CfirErrorExpression
+import org.cangnova.cangjie.cfir.expressions.CfirExpression
+import org.cangnova.cangjie.cfir.expressions.CfirForInExpression
+import org.cangnova.cangjie.cfir.expressions.CfirFunctionCall
+import org.cangnova.cangjie.cfir.expressions.CfirFunctionCallOrigin
+import org.cangnova.cangjie.cfir.expressions.CfirHandleClause
+import org.cangnova.cangjie.cfir.expressions.CfirIfAvailableExpression
+import org.cangnova.cangjie.cfir.expressions.CfirIfExpression
+import org.cangnova.cangjie.cfir.expressions.CfirInaccessibleReceiverExpression
+import org.cangnova.cangjie.cfir.expressions.CfirIncrementDecrementExpression
+import org.cangnova.cangjie.cfir.expressions.CfirInoutArgumentExpression
+import org.cangnova.cangjie.cfir.expressions.CfirLazyExpression
+import org.cangnova.cangjie.cfir.expressions.CfirLetPatternExpression
+import org.cangnova.cangjie.cfir.expressions.CfirLiteralExpression
+import org.cangnova.cangjie.cfir.expressions.CfirLoopExpression
+import org.cangnova.cangjie.cfir.expressions.CfirMatchBranch
+import org.cangnova.cangjie.cfir.expressions.CfirMatchExhaustivenessStatus
+import org.cangnova.cangjie.cfir.expressions.CfirMatchExpression
+import org.cangnova.cangjie.cfir.expressions.CfirNamedAccessExpression
+import org.cangnova.cangjie.cfir.expressions.CfirNamedArgumentExpression
+import org.cangnova.cangjie.cfir.expressions.CfirOptionalChainExpression
+import org.cangnova.cangjie.cfir.expressions.CfirOptionalExpression
+import org.cangnova.cangjie.cfir.expressions.CfirPerformExpression
+import org.cangnova.cangjie.cfir.expressions.CfirQualifiedAccessExpression
+import org.cangnova.cangjie.cfir.expressions.CfirQuoteExpression
+import org.cangnova.cangjie.cfir.expressions.CfirRangeExpression
+import org.cangnova.cangjie.cfir.expressions.CfirResumeExpression
+import org.cangnova.cangjie.cfir.expressions.CfirReturnExpression
+import org.cangnova.cangjie.cfir.expressions.CfirSmartCastExpression
+import org.cangnova.cangjie.cfir.expressions.CfirSpawnExpression
+import org.cangnova.cangjie.cfir.expressions.CfirStatement
+import org.cangnova.cangjie.cfir.expressions.CfirStringInterpolation
+import org.cangnova.cangjie.cfir.expressions.CfirSubscriptExpression
+import org.cangnova.cangjie.cfir.expressions.CfirSuperReceiverExpression
+import org.cangnova.cangjie.cfir.expressions.CfirSynchronizedExpression
+import org.cangnova.cangjie.cfir.expressions.CfirThisReceiverExpression
+import org.cangnova.cangjie.cfir.expressions.CfirThrowExpression
+import org.cangnova.cangjie.cfir.expressions.CfirTryExpression
+import org.cangnova.cangjie.cfir.expressions.CfirTupleLiteral
+import org.cangnova.cangjie.cfir.expressions.CfirTypeConversion
+import org.cangnova.cangjie.cfir.expressions.CfirTypeOperator
+import org.cangnova.cangjie.cfir.expressions.CfirUnsafeExpression
+import org.cangnova.cangjie.cfir.expressions.CfirWrappedExpression
+import org.cangnova.cangjie.cfir.patterns.CfirPattern
+import org.cangnova.cangjie.cfir.patterns.bindingVariables
+import org.cangnova.cangjie.cfir.references.CfirNamedReference
+import org.cangnova.cangjie.cfir.references.CfirReference
+import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
+import org.cangnova.cangjie.cfir.references.CfirThisReference
+import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirConstructorSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirEnumConstructorSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirFunctionSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirValueParameterSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirVariableSymbol
+import org.cangnova.cangjie.cfir.types.CfirTypeRef
+import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.chir.core.attribute.ChirAttribute
 import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
@@ -14,6 +95,12 @@ import org.cangnova.cangjie.chir.core.declaration.DefaultChirVariableDeclaration
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirExpression
+import org.cangnova.cangjie.chir.core.expression.ChirGlobalInitializeExpression
+import org.cangnova.cangjie.chir.core.expression.ChirInstanceInitializeExpression
+import org.cangnova.cangjie.chir.core.expression.ChirObjectAllocateExpression
+import org.cangnova.cangjie.chir.core.expression.ChirObjectConstructExpression
+import org.cangnova.cangjie.chir.core.expression.ChirSuperConstructorCallExpression
+import org.cangnova.cangjie.chir.core.expression.ChirThisConstructorCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
 import org.cangnova.cangjie.chir.core.expression.ChirOtherOperation
@@ -31,6 +118,7 @@ import org.cangnova.cangjie.chir.core.type.ChirTupleType
 import org.cangnova.cangjie.chir.core.type.ChirTypeRef
 import org.cangnova.cangjie.chir.core.type.ChirVArrayType
 import org.cangnova.cangjie.chir.core.value.ChirBlockValue
+import org.cangnova.cangjie.chir.core.value.ChirConstant
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
 import org.cangnova.cangjie.chir.core.value.ChirFunctionValue
 import org.cangnova.cangjie.chir.core.value.ChirGlobalValue
@@ -39,86 +127,7 @@ import org.cangnova.cangjie.chir.core.value.ChirImportedVariableValue
 import org.cangnova.cangjie.chir.core.value.ChirLocalValue
 import org.cangnova.cangjie.chir.core.value.ChirParameterValue
 import org.cangnova.cangjie.chir.core.value.ChirValue
-import org.cangnova.cangjie.cfir.CfirElement
-import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
-import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
-import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
-import org.cangnova.cangjie.cfir.declarations.CfirFunction
-import org.cangnova.cangjie.cfir.declarations.CfirPatternBindingVariable
-import org.cangnova.cangjie.cfir.declarations.CfirPatternVariable
-import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
-import org.cangnova.cangjie.cfir.declarations.CfirVariable
-import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
-import org.cangnova.cangjie.cfir.expressions.CfirAnnotationCall
-import org.cangnova.cangjie.cfir.expressions.CfirAnonymousFunctionExpression
-import org.cangnova.cangjie.cfir.expressions.CfirArrayLiteral
-import org.cangnova.cangjie.cfir.expressions.CfirAssignment
-import org.cangnova.cangjie.cfir.expressions.CfirBinaryOp
-import org.cangnova.cangjie.cfir.expressions.CfirBinaryOpKind
-import org.cangnova.cangjie.cfir.expressions.CfirBlock
-import org.cangnova.cangjie.cfir.expressions.CfirBreakExpression
-import org.cangnova.cangjie.cfir.expressions.CfirCatch
-import org.cangnova.cangjie.cfir.expressions.CfirComparisonExpression
-import org.cangnova.cangjie.cfir.expressions.CfirContinueExpression
-import org.cangnova.cangjie.cfir.expressions.CfirErrorExpression
-import org.cangnova.cangjie.cfir.expressions.CfirExpression
-import org.cangnova.cangjie.cfir.expressions.CfirForInExpression
-import org.cangnova.cangjie.cfir.expressions.CfirFunctionCall
-import org.cangnova.cangjie.cfir.expressions.CfirFunctionCallOrigin
-import org.cangnova.cangjie.cfir.expressions.CfirHandleClause
-import org.cangnova.cangjie.cfir.expressions.CfirIfExpression
-import org.cangnova.cangjie.cfir.expressions.CfirIncrementDecrementExpression
-import org.cangnova.cangjie.cfir.expressions.CfirInaccessibleReceiverExpression
-import org.cangnova.cangjie.cfir.expressions.CfirInoutArgumentExpression
-import org.cangnova.cangjie.cfir.expressions.CfirLazyExpression
-import org.cangnova.cangjie.cfir.expressions.CfirLetPatternExpression
-import org.cangnova.cangjie.cfir.expressions.CfirLiteralExpression
-import org.cangnova.cangjie.cfir.expressions.CfirLiteralKind
-import org.cangnova.cangjie.cfir.expressions.CfirLoopExpression
-import org.cangnova.cangjie.cfir.expressions.CfirMatchBranch
-import org.cangnova.cangjie.cfir.expressions.CfirMatchExhaustivenessStatus
-import org.cangnova.cangjie.cfir.expressions.CfirMatchExpression
-import org.cangnova.cangjie.cfir.expressions.CfirNamedAccessExpression
-import org.cangnova.cangjie.cfir.expressions.CfirAugmentedAssignment
-import org.cangnova.cangjie.cfir.expressions.CfirIfAvailableExpression
-import org.cangnova.cangjie.cfir.expressions.CfirNamedArgumentExpression
-import org.cangnova.cangjie.cfir.expressions.CfirOptionalChainExpression
-import org.cangnova.cangjie.cfir.expressions.CfirOptionalExpression
-import org.cangnova.cangjie.cfir.expressions.CfirPerformExpression
-import org.cangnova.cangjie.cfir.expressions.CfirQualifiedAccessExpression
-import org.cangnova.cangjie.cfir.expressions.CfirQuoteExpression
-import org.cangnova.cangjie.cfir.expressions.CfirRangeExpression
-import org.cangnova.cangjie.cfir.expressions.CfirResumeExpression
-import org.cangnova.cangjie.cfir.expressions.CfirReturnExpression
-import org.cangnova.cangjie.cfir.expressions.CfirSmartCastExpression
-import org.cangnova.cangjie.cfir.expressions.CfirSpawnExpression
-import org.cangnova.cangjie.cfir.expressions.CfirStatement
-import org.cangnova.cangjie.cfir.expressions.CfirStringInterpolation
-import org.cangnova.cangjie.cfir.expressions.CfirSubscriptExpression
-import org.cangnova.cangjie.cfir.expressions.CfirSuperReceiverExpression
-import org.cangnova.cangjie.cfir.expressions.CfirSynchronizedExpression
-import org.cangnova.cangjie.cfir.expressions.CfirThrowExpression
-import org.cangnova.cangjie.cfir.expressions.CfirThisReceiverExpression
-import org.cangnova.cangjie.cfir.expressions.CfirTryExpression
-import org.cangnova.cangjie.cfir.expressions.CfirTupleLiteral
-import org.cangnova.cangjie.cfir.expressions.CfirTypeConversion
-import org.cangnova.cangjie.cfir.expressions.CfirTypeOperator
-import org.cangnova.cangjie.cfir.expressions.CfirUnsafeExpression
-import org.cangnova.cangjie.cfir.expressions.CfirWrappedExpression
-import org.cangnova.cangjie.cfir.patterns.CfirPattern
-import org.cangnova.cangjie.cfir.patterns.bindingVariables
-import org.cangnova.cangjie.cfir.references.CfirNamedReference
-import org.cangnova.cangjie.cfir.references.CfirReference
-import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
-import org.cangnova.cangjie.cfir.references.CfirThisReference
-import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
-import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
-import org.cangnova.cangjie.cfir.symbols.CfirEnumConstructorSymbol
-import org.cangnova.cangjie.cfir.symbols.CfirFunctionSymbol
-import org.cangnova.cangjie.cfir.symbols.CfirValueParameterSymbol
-import org.cangnova.cangjie.cfir.symbols.CfirVariableSymbol
-import org.cangnova.cangjie.cfir.types.ConeCangJieType
-import org.cangnova.cangjie.cfir.types.CfirTypeRef
+import java.math.BigInteger
 import java.util.IdentityHashMap
 
 /**
@@ -145,18 +154,47 @@ internal class Cfir2ChirFunctionBodyConverter(
      * body 缺失或需要报告错误时使用的源 CFIR 元素。
      */
     private val bodySource: CfirElement,
+    private val globalInitializers: List<Cfir2ChirInitializationStep> = emptyList(),
+    private val constructedTypeId: ChirSemanticId? = null,
+    private val instanceInitializers: List<Cfir2ChirInstanceInitializer> = emptyList(),
+    private val directSuperclassId: ChirSemanticId? = null,
+    private val implicitSuper: ChirFunctionHeader? = null,
 ) {
     constructor(
         components: Cfir2ChirComponents,
         packageName: String,
         function: CfirFunction,
         header: ChirFunctionHeader,
+        constructedTypeId: ChirSemanticId? = null,
+        instanceInitializers: List<Cfir2ChirInstanceInitializer> = emptyList(),
+        directSuperclassId: ChirSemanticId? = null,
+        implicitSuper: ChirFunctionHeader? = null,
     ) : this(
         components = components,
         packageName = packageName,
         header = header,
         body = function.body,
         bodySource = function,
+        constructedTypeId = constructedTypeId,
+        instanceInitializers = instanceInitializers,
+        directSuperclassId = directSuperclassId,
+        implicitSuper = implicitSuper,
+    )
+
+    constructor(
+        components: Cfir2ChirComponents,
+        packageName: String,
+        header: ChirFunctionHeader,
+        globalInitializers: List<Cfir2ChirInitializationStep>,
+    ) : this(
+        components = components,
+        packageName = packageName,
+        header = header,
+        body = null,
+        bodySource =
+            globalInitializers.firstOrNull()?.expression
+                ?: throw Cfir2ChirConversionException("global initializer function requires at least one initializer"),
+        globalInitializers = globalInitializers,
     )
 
     /**
@@ -173,6 +211,9 @@ internal class Cfir2ChirFunctionBodyConverter(
      * 当前函数 body 的 CHIR block 构造器。
      */
     private val builder = FunctionBodyBuilder(header.semanticId)
+
+    // Set only while lowering the body of a source-level static initializer.
+    private var staticInitializerOwner: ChirSemanticId? = null
 
     /**
      * 当前活跃循环到 continue/break 目标 block 的映射。
@@ -193,21 +234,24 @@ internal class Cfir2ChirFunctionBodyConverter(
      */
     fun convert(): DefaultChirFunctionDeclaration {
         val entry = builder.enterNewBlock("entry")
-        val result = if (body == null) {
-            lowerAbsentBody()
-        } else {
-            lowerBlock(body)
-        }
+        val result =
+            when {
+                globalInitializers.isNotEmpty() -> lowerGlobalInitializers()
+                constructedTypeId != null -> lowerConstructorBody()
+                body == null -> lowerAbsentBody()
+                else -> lowerBlock(body)
+            }
 
         if (builder.hasOpenCurrentBlock) {
-            val returnValue = if (header.returnType.isUnit()) {
-                null
-            } else {
-                result ?: throw Cfir2ChirConversionException(
-                    "function ${header.name} body does not produce return value for ${header.returnType.renderName}",
-                    body ?: bodySource,
-                )
-            }
+            val returnValue =
+                if (header.returnType.isUnit()) {
+                    null
+                } else {
+                    result ?: throw Cfir2ChirConversionException(
+                        "function ${header.name} body does not produce return value for ${header.returnType.renderName}",
+                        body ?: bodySource,
+                    )
+                }
             builder.terminate(ChirReturnTerminator(builder.nextId("return"), returnValue))
         }
 
@@ -218,7 +262,140 @@ internal class Cfir2ChirFunctionBodyConverter(
             parameters = header.parameters,
             blocks = builder.freeze(),
             entryBlockId = entry.semanticId,
+            constructedTypeId = constructedTypeId,
         )
+    }
+
+    private fun lowerConstructorBody(): ChirValue? {
+        val statements = body?.statements.orEmpty()
+        val first = statements.firstOrNull() as? CfirFunctionCall
+        val delegation = first?.takeIf { it.origin.isConstructorDelegation }
+        if (delegation != null) {
+            lowerConstructorDelegation(delegation)
+        } else if (implicitSuper != null) {
+            builder.emit(
+                ChirSuperConstructorCallExpression(
+                    builder.nextId("implicit_super"), implicitSuper.semanticId, emptyList(),
+                ),
+            )
+        } else if (directSuperclassId != null) {
+            throw Cfir2ChirConversionException("derived constructor requires a super or this delegation", bodySource)
+        }
+        if (delegation?.origin != CfirFunctionCallOrigin.ConstructorDelegationThis) {
+            lowerInstanceInitializers()
+        }
+        return lowerStatements(if (delegation == null) statements else statements.drop(1))
+    }
+
+    private fun lowerConstructorDelegation(call: CfirFunctionCall) {
+        val target = constructorHeader(call)
+        val expectedOwner = when (call.origin) {
+            CfirFunctionCallOrigin.ConstructorDelegationThis -> constructedTypeId
+            CfirFunctionCallOrigin.ConstructorDelegationSuper -> directSuperclassId
+            else -> null
+        }
+        if (expectedOwner == null || target.constructedTypeId != expectedOwner) {
+            throw Cfir2ChirConversionException("constructor delegation targets the wrong owning type", call)
+        }
+        val arguments = constructorArguments(call, target)
+        val id = builder.nextElementId("constructor_delegate", call)
+        builder.emit(
+            if (call.origin == CfirFunctionCallOrigin.ConstructorDelegationThis) {
+                ChirThisConstructorCallExpression(id, target.semanticId, arguments)
+            } else {
+                ChirSuperConstructorCallExpression(id, target.semanticId, arguments)
+            },
+        )
+    }
+
+    private fun constructorHeader(call: CfirFunctionCall): ChirFunctionHeader {
+        val symbol = (call.calleeReference as? CfirResolvedNamedReference)?.resolvedSymbol as? CfirConstructorSymbol
+            ?: throw Cfir2ChirConversionException("constructor call has no resolved constructor symbol", call)
+        return storage.getFunctionHeaderOrNull(symbol)?.takeIf { it.constructedTypeId != null }
+            ?: throw Cfir2ChirConversionException("constructor is not registered in this CHIR package", call)
+    }
+
+    private fun constructorArguments(call: CfirFunctionCall, target: ChirFunctionHeader): List<ChirValue> {
+        val arguments = call.argumentList.arguments.mapValueOperands("constructor argument")
+        if (arguments.map { it.type } != target.parameters.map { it.type }) {
+            throw Cfir2ChirConversionException("constructor arguments differ from resolved parameter types", call)
+        }
+        return arguments
+    }
+
+    private fun lowerObjectConstruction(call: CfirFunctionCall): ChirValue {
+        val target = constructorHeader(call)
+        val type = call.requireResultType()
+        val concrete = (type as? ChirResolvedTypeRef)?.type
+        if (concrete !is ChirClassType && concrete !is ChirStructType) {
+            throw Cfir2ChirConversionException("construction result must be a concrete class or struct type", call)
+        }
+        val arguments = constructorArguments(call, target)
+        val allocation = builder.nextElementId("object_allocate", call)
+        builder.emit(ChirObjectAllocateExpression(allocation, requireNotNull(target.constructedTypeId), type))
+        val result = builder.nextElementId("object_construct", call)
+        builder.emit(ChirObjectConstructExpression(result, allocation, target.semanticId, arguments, type))
+        return requireNotNull(type.valueOrNull(result))
+    }
+
+    private fun lowerInstanceInitializers() {
+        for (initializer in instanceInitializers) {
+            val value = lowerExpression(initializer.expression)
+                ?: throw Cfir2ChirConversionException("instance initializer does not produce a value", initializer.expression)
+            val expectedType = typeMapper.mapTypeRef(initializer.expectedType)
+            if (value.type != expectedType) {
+                throw Cfir2ChirConversionException("instance initializer type differs from field type", initializer.expression)
+            }
+            builder.emit(
+                ChirInstanceInitializeExpression(
+                    semanticId = builder.nextElementId("instance_initialize", initializer.expression),
+                    target = initializer.target,
+                    value = value,
+                ),
+            )
+        }
+    }
+
+    /**
+     * Lower package-level dynamic initializers in the order supplied by the
+     * package dependency planner. The target remains a declaration identity.
+     */
+    private fun lowerGlobalInitializers(): ChirValue? {
+        for (step in globalInitializers) {
+            if (!builder.hasOpenCurrentBlock) break
+            if (step is Cfir2ChirStaticInitializer) {
+                check(staticInitializerOwner == null)
+                staticInitializerOwner = step.owner
+                try {
+                    lowerBlock(step.expression)
+                } finally {
+                    staticInitializerOwner = null
+                }
+                continue
+            }
+            val initializer = step as Cfir2ChirGlobalInitializer
+            val value =
+                lowerExpression(initializer.expression)
+                    ?: throw Cfir2ChirConversionException(
+                        "global initializer does not produce a value",
+                        initializer.expression,
+                    )
+            val expectedType = typeMapper.mapTypeRef(initializer.expectedType)
+            if (value.type != expectedType) {
+                throw Cfir2ChirConversionException(
+                    "runtime initializer type ${value.type.renderName} does not match global type ${expectedType.renderName}",
+                    initializer.expression,
+                )
+            }
+            builder.emit(
+                ChirGlobalInitializeExpression(
+                    semanticId = builder.nextElementId("global_initialize", initializer.expression),
+                    target = initializer.target,
+                    value = value,
+                ),
+            )
+        }
+        return null
     }
 
     /**
@@ -230,19 +407,22 @@ internal class Cfir2ChirFunctionBodyConverter(
             source = bodySource,
             operands = emptyList(),
             resultType = header.returnType.takeUnless { it.isUnit() },
-            attributes = attributes(
-                "cfir.package" to packageName,
-                "cfir.declaration" to header.name,
-                "cfir.reason" to "no-body",
-            ),
+            attributes =
+                attributes(
+                    "cfir.package" to packageName,
+                    "cfir.declaration" to header.name,
+                    "cfir.reason" to "no-body",
+                ),
         )
 
     /**
      * 顺序 lowering CFIR block 中的语句，并返回最后一个表达式值。
      */
-    private fun lowerBlock(block: CfirBlock): ChirValue? {
+    private fun lowerBlock(block: CfirBlock): ChirValue? = lowerStatements(block.statements)
+
+    private fun lowerStatements(statements: List<CfirStatement>): ChirValue? {
         var lastValue: ChirValue? = null
-        block.statements.forEach { statement ->
+        statements.forEach { statement ->
             if (!builder.hasOpenCurrentBlock) {
                 throw Cfir2ChirConversionException("unreachable CFIR statement after terminated CHIR block", statement)
             }
@@ -254,29 +434,42 @@ internal class Cfir2ChirFunctionBodyConverter(
     /**
      * Lower 单条 CFIR statement，处理控制流终结语句和表达式语句。
      */
-    private fun lowerStatement(statement: CfirStatement): ChirValue? {
-        return when (statement) {
+    private fun lowerStatement(statement: CfirStatement): ChirValue? =
+        when (statement) {
             is CfirReturnExpression -> {
                 lowerReturnExpression(statement)
                 null
             }
+
             is CfirBreakExpression -> {
                 lowerBreakExpression(statement)
                 null
             }
+
             is CfirContinueExpression -> {
                 lowerContinueExpression(statement)
                 null
             }
-            is CfirVariable -> lowerLocalVariable(statement)
-            is CfirDeclaration -> lowerLocalDeclaration(statement)
-            is CfirExpression -> lowerExpression(statement)
-            else -> throw Cfir2ChirConversionException(
-                "unsupported CFIR statement for CHIR body lowering: ${statement::class.qualifiedName}",
-                statement,
-            )
+
+            is CfirVariable -> {
+                lowerLocalVariable(statement)
+            }
+
+            is CfirDeclaration -> {
+                lowerLocalDeclaration(statement)
+            }
+
+            is CfirExpression -> {
+                lowerExpression(statement)
+            }
+
+            else -> {
+                throw Cfir2ChirConversionException(
+                    "unsupported CFIR statement for CHIR body lowering: ${statement::class.qualifiedName}",
+                    statement,
+                )
+            }
         }
-    }
 
     /**
      * Lower 函数体中的局部声明。
@@ -291,28 +484,33 @@ internal class Cfir2ChirFunctionBodyConverter(
             is CfirFunction -> {
                 registerFunctionHeaderIfNeeded(declaration)
                 if (!storage.hasFunction(declaration.symbol)) {
-                    val declarationConverted = Cfir2ChirFunctionBodyConverter(
-                        components = components,
-                        packageName = packageName,
-                        function = declaration,
-                        header = storage.getFunctionHeader(declaration.symbol),
-                    ).convert()
+                    val declarationConverted =
+                        Cfir2ChirFunctionBodyConverter(
+                            components = components,
+                            packageName = packageName,
+                            function = declaration,
+                            header = storage.getFunctionHeader(declaration.symbol),
+                        ).convert()
                     storage.registerFunction(declaration.symbol, declarationConverted)
                     components.auxiliaryFunctions.register(declarationConverted)
                 }
                 return null
             }
-            else -> Unit
+
+            else -> {
+                Unit
+            }
         }
         emitOtherValue(
             operation = Cfir2ChirOperation.CFIR_LOCAL_DECLARATION,
             source = declaration,
             operands = emptyList(),
             resultType = null,
-            attributes = attributes(
-                "cfir.declaration.kind" to (declaration::class.simpleName ?: "anonymous"),
-                "cfir.symbol" to declaration.symbol.debugName,
-            ),
+            attributes =
+                attributes(
+                    "cfir.declaration.kind" to (declaration::class.simpleName ?: "anonymous"),
+                    "cfir.symbol" to declaration.symbol.debugName,
+                ),
         )
         return null
     }
@@ -321,12 +519,16 @@ internal class Cfir2ChirFunctionBodyConverter(
      * Lower return 表达式并终结当前 CHIR block。
      */
     private fun lowerReturnExpression(returnExpression: CfirReturnExpression) {
-        val result = lowerExpression(returnExpression.result)
-        val returnValue = if (header.returnType.isUnit()) {
-            null
-        } else {
-            result ?: throw Cfir2ChirConversionException("non-unit return expression produced no CHIR value", returnExpression)
+        if (staticInitializerOwner != null) {
+            throw Cfir2ChirConversionException("static initializer cannot return", returnExpression)
         }
+        val result = lowerExpression(returnExpression.result)
+        val returnValue =
+            if (header.returnType.isUnit()) {
+                null
+            } else {
+                result ?: throw Cfir2ChirConversionException("non-unit return expression produced no CHIR value", returnExpression)
+            }
         builder.terminate(ChirReturnTerminator(builder.nextId("return"), returnValue))
     }
 
@@ -337,10 +539,11 @@ internal class Cfir2ChirFunctionBodyConverter(
         if (variable is CfirPatternVariable) {
             return lowerPatternVariable(variable)
         }
-        val initializerValue = variable.initializer?.let { initializer ->
-            lowerExpression(initializer)
-                ?: throw Cfir2ChirConversionException("local variable initializer does not produce a CHIR value", initializer)
-        }
+        val initializerValue =
+            variable.initializer?.let { initializer ->
+                lowerExpression(initializer)
+                    ?: throw Cfir2ChirConversionException("local variable initializer does not produce a CHIR value", initializer)
+            }
         return lowerLocalBindingVariable(variable, initializerValue, variable)
     }
 
@@ -348,10 +551,12 @@ internal class Cfir2ChirFunctionBodyConverter(
      * Lower pattern 变量声明，并为每个真实 binding 创建局部 slot。
      */
     private fun lowerPatternVariable(variable: CfirPatternVariable): ChirValue? {
-        val initializer = variable.initializer
-            ?: throw Cfir2ChirConversionException("pattern local variable requires initializer before CHIR lowering", variable)
-        val initializerValue = lowerExpression(initializer)
-            ?: throw Cfir2ChirConversionException("pattern local variable initializer does not produce a CHIR value", initializer)
+        val initializer =
+            variable.initializer
+                ?: throw Cfir2ChirConversionException("pattern local variable requires initializer before CHIR lowering", variable)
+        val initializerValue =
+            lowerExpression(initializer)
+                ?: throw Cfir2ChirConversionException("pattern local variable initializer does not produce a CHIR value", initializer)
 
         val bindingVariables = variable.pattern.bindingVariables()
         if (bindingVariables.isEmpty()) {
@@ -367,11 +572,12 @@ internal class Cfir2ChirFunctionBodyConverter(
 
         bindingVariables.forEachIndexed { index, binding ->
             val bindingType = typeMapper.mapTypeRef(binding.returnTypeRef)
-            val value = if (bindingVariables.size == 1) {
-                initializerValue
-            } else {
-                patternExtractValue(binding, initializerValue, bindingType, index, variable)
-            }
+            val value =
+                if (bindingVariables.size == 1) {
+                    initializerValue
+                } else {
+                    patternExtractValue(binding, initializerValue, bindingType, index, variable)
+                }
             lowerLocalBindingVariable(binding, value, binding)
         }
         return null
@@ -401,14 +607,15 @@ internal class Cfir2ChirFunctionBodyConverter(
                 ChirOtherExpression(
                     semanticId = expressionId,
                     operation = ChirOtherOperation.TUPLE_EXTRACT.canonicalName,
-                    operands = listOf(
-                        containerValue,
-                        ChirConstantValue(
-                            semanticId = builder.nextId("tuple_index"),
-                            type = intType,
-                            literal = index.toString(),
+                    operands =
+                        listOf(
+                            containerValue,
+                            ChirConstantValue(
+                                semanticId = builder.nextId("tuple_index"),
+                                type = intType,
+                                constant = ChirConstant.Integer(BigInteger.valueOf(index.toLong())),
+                            ),
                         ),
-                    ),
                     resultType = bindingType,
                 ),
             )
@@ -434,16 +641,18 @@ internal class Cfir2ChirFunctionBodyConverter(
         initializerValue: ChirValue?,
         source: CfirElement,
     ): ChirValue? {
-        val declaration = DefaultChirVariableDeclaration(
-            semanticId = Cfir2ChirIds.declarationId(variable.symbol),
-            name = variable.nameForChir(),
-            type = typeMapper.mapTypeRef(variable.returnTypeRef),
-            mutable = variable.isVar,
-        )
-        val localVariable = ChirLocalVariableHeader(
-            declaration = declaration,
-            ownerFunctionId = header.semanticId,
-        )
+        val declaration =
+            DefaultChirVariableDeclaration(
+                semanticId = Cfir2ChirIds.declarationId(variable.symbol),
+                name = variable.nameForChir(),
+                type = typeMapper.mapTypeRef(variable.returnTypeRef),
+                mutable = variable.isVar,
+            )
+        val localVariable =
+            ChirLocalVariableHeader(
+                declaration = declaration,
+                ownerFunctionId = header.semanticId,
+            )
         // finally 出口内联会让同一局部声明多次进入降级；局部 slot 在
         // 函数内唯一，已注册时复用 header，只重新发射 alloca 与初始化 store。
         if (storage.getLocalVariableOrNull(variable.symbol) == null) {
@@ -470,110 +679,244 @@ internal class Cfir2ChirFunctionBodyConverter(
     /**
      * 分派 lowering 各类 CFIR 表达式。
      */
-    private fun lowerExpression(expression: CfirExpression): ChirValue? {
-        return when (expression) {
-            is CfirErrorExpression -> throw Cfir2ChirConversionException(
-                "error CFIR expression cannot be lowered to CHIR: ${expression.diagnostic.reason}",
-                expression,
-            )
-            is CfirLazyExpression -> throw Cfir2ChirConversionException(
-                "lazy CFIR expression must be materialized before CHIR lowering",
-                expression,
-            )
-            is CfirAnnotationCall -> lowerAnnotationCall(expression)
-            is CfirAnnotation -> lowerAnnotation(expression)
-            is CfirLiteralExpression -> lowerLiteralExpression(expression)
-            is CfirStringInterpolation -> lowerStringInterpolation(expression)
-            is CfirFunctionCall -> lowerFunctionCall(expression)
-            is CfirNamedAccessExpression -> lowerNamedAccessExpression(expression)
-            is CfirSuperReceiverExpression -> lowerSuperReceiverExpression(expression)
-            is CfirInaccessibleReceiverExpression -> lowerInaccessibleReceiverExpression(expression)
-            is CfirThisReceiverExpression -> lowerThisReceiverExpression(expression)
-            is CfirQualifiedAccessExpression -> lowerQualifiedAccessExpression(expression)
-            is CfirComparisonExpression -> lowerComparisonExpression(expression)
+    private fun lowerExpression(expression: CfirExpression): ChirValue? =
+        when (expression) {
+            is CfirErrorExpression -> {
+                throw Cfir2ChirConversionException(
+                    "error CFIR expression cannot be lowered to CHIR: ${expression.diagnostic.reason}",
+                    expression,
+                )
+            }
+
+            is CfirLazyExpression -> {
+                throw Cfir2ChirConversionException(
+                    "lazy CFIR expression must be materialized before CHIR lowering",
+                    expression,
+                )
+            }
+
+            is CfirAnnotationCall -> {
+                lowerAnnotationCall(expression)
+            }
+
+            is CfirAnnotation -> {
+                lowerAnnotation(expression)
+            }
+
+            is CfirLiteralExpression -> {
+                lowerLiteralExpression(expression)
+            }
+
+            is CfirConstantValueExpression -> {
+                Cfir2ChirConstantConverter(typeMapper).evaluated(expression.constantValue, expression)?.let {
+                    ChirConstantValue(builder.nextElementId("evaluated_constant", expression), it.type, it.constant)
+                }
+            }
+
+            is CfirStringInterpolation -> {
+                lowerStringInterpolation(expression)
+            }
+
+            is CfirFunctionCall -> {
+                lowerFunctionCall(expression)
+            }
+
+            is CfirNamedAccessExpression -> {
+                lowerNamedAccessExpression(expression)
+            }
+
+            is CfirSuperReceiverExpression -> {
+                lowerSuperReceiverExpression(expression)
+            }
+
+            is CfirInaccessibleReceiverExpression -> {
+                lowerInaccessibleReceiverExpression(expression)
+            }
+
+            is CfirThisReceiverExpression -> {
+                lowerThisReceiverExpression(expression)
+            }
+
+            is CfirQualifiedAccessExpression -> {
+                lowerQualifiedAccessExpression(expression)
+            }
+
+            is CfirComparisonExpression -> {
+                lowerComparisonExpression(expression)
+            }
+
             is CfirAssignment -> {
                 lowerAssignmentExpression(expression)
                 null
             }
-            is CfirIfExpression -> lowerIfExpression(expression)
-            is CfirForInExpression -> lowerForInExpression(expression)
-            is CfirLoopExpression -> lowerLoopExpression(expression)
-            is CfirMatchExpression -> lowerMatchExpression(expression)
-            is CfirTryExpression -> lowerTryExpression(expression)
+
+            is CfirIfExpression -> {
+                lowerIfExpression(expression)
+            }
+
+            is CfirForInExpression -> {
+                lowerForInExpression(expression)
+            }
+
+            is CfirLoopExpression -> {
+                lowerLoopExpression(expression)
+            }
+
+            is CfirMatchExpression -> {
+                lowerMatchExpression(expression)
+            }
+
+            is CfirTryExpression -> {
+                lowerTryExpression(expression)
+            }
+
             is CfirThrowExpression -> {
                 lowerThrowExpression(expression)
                 null
             }
+
             is CfirReturnExpression -> {
                 lowerReturnExpression(expression)
                 null
             }
+
             is CfirBreakExpression -> {
                 lowerBreakExpression(expression)
                 null
             }
+
             is CfirContinueExpression -> {
                 lowerContinueExpression(expression)
                 null
             }
-            is CfirBlock -> lowerBlock(expression)
-            is CfirBinaryOp -> lowerBinaryOpExpression(expression)
-            is CfirTypeConversion -> lowerTypeConversion(expression)
-            is CfirTypeOperator -> lowerTypeOperator(expression)
-            is CfirLetPatternExpression -> lowerLetPatternExpression(expression)
-            is CfirArrayLiteral -> lowerArrayLiteral(expression)
-            is CfirTupleLiteral -> lowerTupleLiteral(expression)
-            is CfirRangeExpression -> lowerRangeExpression(expression)
-            is CfirSubscriptExpression -> lowerSubscriptExpression(expression)
-            is CfirAnonymousFunctionExpression -> lowerAnonymousFunctionExpression(expression)
-            is CfirIncrementDecrementExpression -> lowerIncrementDecrementExpression(expression)
-            is CfirOptionalExpression -> lowerWrappedExpression(expression, Cfir2ChirOperation.CFIR_OPTIONAL)
-            is CfirOptionalChainExpression -> lowerWrappedExpression(expression, Cfir2ChirOperation.CFIR_OPTIONAL_CHAIN)
-            is CfirInoutArgumentExpression -> lowerWrappedExpression(expression, Cfir2ChirOperation.CFIR_INOUT_ARGUMENT)
-            is CfirNamedArgumentExpression -> lowerNamedArgumentExpression(expression)
-            is CfirIfAvailableExpression -> lowerIfAvailableExpression(expression)
-            is CfirAugmentedAssignment -> lowerAugmentedAssignmentExpression(expression)
-            is CfirWrappedExpression -> lowerWrappedExpression(expression, Cfir2ChirOperation.CFIR_QUALIFIED_ACCESS)
-            is CfirPerformExpression -> lowerUnaryCfirExpression(expression, expression.expression, Cfir2ChirOperation.CFIR_PERFORM)
-            is CfirResumeExpression -> lowerResumeExpression(expression)
-            is CfirSpawnExpression -> lowerSpawnExpression(expression)
-            is CfirSynchronizedExpression -> lowerSynchronizedExpression(expression)
-            is CfirUnsafeExpression -> lowerUnaryCfirExpression(expression, expression.body, Cfir2ChirOperation.CFIR_UNSAFE)
-            is CfirQuoteExpression -> lowerQuoteExpression(expression)
-            is CfirSmartCastExpression -> lowerSmartCastExpression(expression)
-            is CfirCatch -> lowerCatchExpression(expression)
-            is CfirHandleClause -> lowerHandleClause(expression)
-            is CfirMatchBranch -> lowerMatchBranch(expression)
-            else -> throw Cfir2ChirConversionException(
-                "unsupported CFIR expression for CHIR body lowering: ${expression::class.qualifiedName}",
-                expression,
-            )
+
+            is CfirBlock -> {
+                lowerBlock(expression)
+            }
+
+            is CfirBinaryOp -> {
+                lowerBinaryOpExpression(expression)
+            }
+
+            is CfirTypeConversion -> {
+                lowerTypeConversion(expression)
+            }
+
+            is CfirTypeOperator -> {
+                lowerTypeOperator(expression)
+            }
+
+            is CfirLetPatternExpression -> {
+                lowerLetPatternExpression(expression)
+            }
+
+            is CfirArrayLiteral -> {
+                lowerArrayLiteral(expression)
+            }
+
+            is CfirTupleLiteral -> {
+                lowerTupleLiteral(expression)
+            }
+
+            is CfirRangeExpression -> {
+                lowerRangeExpression(expression)
+            }
+
+            is CfirSubscriptExpression -> {
+                lowerSubscriptExpression(expression)
+            }
+
+            is CfirAnonymousFunctionExpression -> {
+                lowerAnonymousFunctionExpression(expression)
+            }
+
+            is CfirIncrementDecrementExpression -> {
+                lowerIncrementDecrementExpression(expression)
+            }
+
+            is CfirOptionalExpression -> {
+                lowerWrappedExpression(expression, Cfir2ChirOperation.CFIR_OPTIONAL)
+            }
+
+            is CfirOptionalChainExpression -> {
+                lowerWrappedExpression(expression, Cfir2ChirOperation.CFIR_OPTIONAL_CHAIN)
+            }
+
+            is CfirInoutArgumentExpression -> {
+                lowerWrappedExpression(expression, Cfir2ChirOperation.CFIR_INOUT_ARGUMENT)
+            }
+
+            is CfirNamedArgumentExpression -> {
+                lowerNamedArgumentExpression(expression)
+            }
+
+            is CfirIfAvailableExpression -> {
+                lowerIfAvailableExpression(expression)
+            }
+
+            is CfirAugmentedAssignment -> {
+                lowerAugmentedAssignmentExpression(expression)
+            }
+
+            is CfirWrappedExpression -> {
+                lowerWrappedExpression(expression, Cfir2ChirOperation.CFIR_QUALIFIED_ACCESS)
+            }
+
+            is CfirPerformExpression -> {
+                lowerUnaryCfirExpression(expression, expression.expression, Cfir2ChirOperation.CFIR_PERFORM)
+            }
+
+            is CfirResumeExpression -> {
+                lowerResumeExpression(expression)
+            }
+
+            is CfirSpawnExpression -> {
+                lowerSpawnExpression(expression)
+            }
+
+            is CfirSynchronizedExpression -> {
+                lowerSynchronizedExpression(expression)
+            }
+
+            is CfirUnsafeExpression -> {
+                lowerUnaryCfirExpression(expression, expression.body, Cfir2ChirOperation.CFIR_UNSAFE)
+            }
+
+            is CfirQuoteExpression -> {
+                lowerQuoteExpression(expression)
+            }
+
+            is CfirSmartCastExpression -> {
+                lowerSmartCastExpression(expression)
+            }
+
+            is CfirCatch -> {
+                lowerCatchExpression(expression)
+            }
+
+            is CfirHandleClause -> {
+                lowerHandleClause(expression)
+            }
+
+            is CfirMatchBranch -> {
+                lowerMatchBranch(expression)
+            }
+
+            else -> {
+                throw Cfir2ChirConversionException(
+                    "unsupported CFIR expression for CHIR body lowering: ${expression::class.qualifiedName}",
+                    expression,
+                )
+            }
         }
-    }
 
     /**
      * Lower 字面量表达式，Unit 字面量不产生 CHIR value。
      */
-    private fun lowerLiteralExpression(expression: CfirLiteralExpression): ChirValue? {
-        if (expression.kind == CfirLiteralKind.UNIT) return null
-        val type = expression.coneTypeOrNull?.let(typeMapper::mapConeTypeRef)
-            ?: throw Cfir2ChirConversionException("literal ${expression.kind} must carry resolved Cone type before CHIR lowering", expression)
-        return ChirConstantValue(
-            semanticId = builder.nextElementId("literal", expression),
-            type = type,
-            literal = when (expression.kind) {
-                CfirLiteralKind.STRING -> expression.value?.toString() ?: ""
-                CfirLiteralKind.BOOLEAN -> expression.value.toString()
-                CfirLiteralKind.INT,
-                CfirLiteralKind.FLOAT,
-                CfirLiteralKind.RUNE,
-                CfirLiteralKind.BYTE,
-                -> expression.value?.toString()
-                    ?: throw Cfir2ChirConversionException("literal ${expression.kind} has null value", expression)
-                CfirLiteralKind.UNIT -> error("unit literal is handled before value materialization")
-            },
-        )
-    }
+    private fun lowerLiteralExpression(expression: CfirLiteralExpression): ChirValue? =
+        Cfir2ChirConstantConverter(typeMapper).literal(expression)?.let {
+            ChirConstantValue(builder.nextElementId("literal", expression), it.type, it.constant)
+        }
 
     /**
      * Lower 注解调用，保留注解类型和包含声明信息。
@@ -585,10 +928,12 @@ internal class Cfir2ChirFunctionBodyConverter(
             source = expression,
             operands = operands,
             resultType = expression.resultTypeOrNull(),
-            attributes = referenceAttributes(expression.calleeReference) + attributes(
-                "cfir.annotation.type" to expression.typeRef.renderName(),
-                "cfir.containingDeclaration" to expression.containingDeclarationSymbol.debugName,
-            ),
+            attributes =
+                referenceAttributes(expression.calleeReference) +
+                    attributes(
+                        "cfir.annotation.type" to expression.typeRef.renderName(),
+                        "cfir.containingDeclaration" to expression.containingDeclarationSymbol.debugName,
+                    ),
         )
     }
 
@@ -625,14 +970,16 @@ internal class Cfir2ChirFunctionBodyConverter(
                 resultType = builderType,
             ),
         )
-        val builderValue = ChirLocalValue(
-            semanticId = buildId,
-            type = builderType,
-            name = buildId.value,
-        )
+        val builderValue =
+            ChirLocalValue(
+                semanticId = buildId,
+                type = builderType,
+                name = buildId.value,
+            )
         expression.parts.forEach { part ->
-            val partValue = lowerExpression(part)
-                ?: throw Cfir2ChirConversionException("string interpolation part does not produce a value", part)
+            val partValue =
+                lowerExpression(part)
+                    ?: throw Cfir2ChirConversionException("string interpolation part does not produce a value", part)
             builder.emit(
                 ChirOtherExpression(
                     semanticId = builder.nextElementId("string_append", expression),
@@ -663,9 +1010,18 @@ internal class Cfir2ChirFunctionBodyConverter(
      * 其余成员访问（如成员函数引用、未知字段）保留为 `cfir.member_access` 占位。
      */
     private fun lowerNamedAccessExpression(expression: CfirNamedAccessExpression): ChirValue {
-        val reference = expression.calleeReference as? CfirResolvedNamedReference
-            ?: throw Cfir2ChirConversionException("named access must be resolved before CHIR lowering", expression)
+        val reference =
+            expression.calleeReference as? CfirResolvedNamedReference
+                ?: throw Cfir2ChirConversionException("named access must be resolved before CHIR lowering", expression)
 
+        val staticField = storage.getVariableOrNull(reference.resolvedSymbol)
+        if (staticField?.declaration?.staticOwnerId != null) {
+            val symbol = reference.resolvedSymbol as? CfirVariableSymbol<*>
+                ?: throw Cfir2ChirConversionException("static storage must refer to a variable", expression)
+            // Resolved CFIR static receivers are compile-time qualifiers or tower
+            // receivers, never runtime values. Storage uses declaration identity.
+            return lowerLocalVariableAccess(symbol, expression)
+        }
         if (expression.dispatchReceiver != null || expression.explicitReceiver != null) {
             memberFieldAccessOrNull(expression, reference)?.let { return it }
             return emitOtherValue(
@@ -691,8 +1047,9 @@ internal class Cfir2ChirFunctionBodyConverter(
         reference: CfirResolvedNamedReference,
     ): ChirValue? {
         val variableHeader = storage.getVariableOrNull(reference.resolvedSymbol) ?: return null
-        val receiver = lowerExpression(expression.dispatchReceiver ?: expression.explicitReceiver ?: return null)
-            ?: return null
+        val receiver =
+            lowerExpression(expression.dispatchReceiver ?: expression.explicitReceiver ?: return null)
+                ?: return null
         val resultType = expression.requireResultType()
         if (resultType != variableHeader.declaration.type) return null
         val ownerInternalName = jvmOwnerInternalNameOrNull(receiver.type) ?: return null
@@ -704,10 +1061,11 @@ internal class Cfir2ChirFunctionBodyConverter(
                 operation = "jvm.getfield",
                 operands = listOf(receiver),
                 resultType = resultType,
-                attributes = setOf(
-                    ChirStringAttribute("jvm.owner", ownerInternalName),
-                    ChirStringAttribute("jvm.name", variableHeader.declaration.name),
-                ),
+                attributes =
+                    setOf(
+                        ChirStringAttribute("jvm.owner", ownerInternalName),
+                        ChirStringAttribute("jvm.name", variableHeader.declaration.name),
+                    ),
             ),
         )
         return resultType.valueOrNull(expressionId)
@@ -721,13 +1079,14 @@ internal class Cfir2ChirFunctionBodyConverter(
      */
     private fun jvmOwnerInternalNameOrNull(typeRef: ChirTypeRef): String? {
         val type = (typeRef as? ChirResolvedTypeRef)?.type ?: return null
-        val dotName = when (type) {
-            is ChirClassType -> type.name
-            is ChirStructType -> type.name
-            is ChirEnumType -> type.name
-            is ChirNamedType -> type.renderName
-            else -> return null
-        }
+        val dotName =
+            when (type) {
+                is ChirClassType -> type.name
+                is ChirStructType -> type.name
+                is ChirEnumType -> type.name
+                is ChirNamedType -> type.renderName
+                else -> return null
+            }
         if (!dotName.contains('.')) return null
         return dotName.replace('.', '/')
     }
@@ -735,14 +1094,19 @@ internal class Cfir2ChirFunctionBodyConverter(
     /**
      * Lower qualified access，并把接收者值作为 CFIR 专有操作数保留下来。
      */
-    private fun lowerQualifiedAccessExpression(expression: CfirQualifiedAccessExpression): ChirValue =
-        emitOtherValue(
+    private fun lowerQualifiedAccessExpression(expression: CfirQualifiedAccessExpression): ChirValue {
+        val symbol = (expression.calleeReference as? CfirResolvedNamedReference)?.resolvedSymbol as? CfirVariableSymbol<*>
+        if (symbol != null && storage.getVariableOrNull(symbol)?.declaration?.staticOwnerId != null) {
+            return lowerLocalVariableAccess(symbol, expression)
+        }
+        return emitOtherValue(
             operation = Cfir2ChirOperation.CFIR_QUALIFIED_ACCESS,
             source = expression,
             operands = expression.receiverOperands(),
             resultType = expression.requireResultType(),
             attributes = referenceAttributes(expression.calleeReference),
         ) ?: throw Cfir2ChirConversionException("qualified access produced no value", expression)
+    }
 
     /**
      * Lower super 接收者表达式。
@@ -766,7 +1130,8 @@ internal class Cfir2ChirFunctionBodyConverter(
             source = expression,
             operands = expression.receiverOperands(),
             resultType = expression.requireResultType(),
-            attributes = referenceAttributes(expression.calleeReference) +
+            attributes =
+                referenceAttributes(expression.calleeReference) +
                     attributes("cfir.this.fallbackReason" to "no-receiver"),
         ) ?: throw Cfir2ChirConversionException("super receiver expression produced no value", expression)
     }
@@ -794,9 +1159,11 @@ internal class Cfir2ChirFunctionBodyConverter(
             source = expression,
             operands = emptyList(),
             resultType = thisType,
-            attributes = thisReferenceAttributes(expression.calleeReference) + attributes(
-                "cfir.this.fallbackReason" to if (receiverType == null) "no-receiver" else "receiver-type-mismatch",
-            ),
+            attributes =
+                thisReferenceAttributes(expression.calleeReference) +
+                    attributes(
+                        "cfir.this.fallbackReason" to if (receiverType == null) "no-receiver" else "receiver-type-mismatch",
+                    ),
         ) ?: throw Cfir2ChirConversionException("this receiver expression produced no value", expression)
     }
 
@@ -809,7 +1176,8 @@ internal class Cfir2ChirFunctionBodyConverter(
             source = expression,
             operands = emptyList(),
             resultType = expression.requireResultType(),
-            attributes = thisReferenceAttributes(expression.calleeReference) +
+            attributes =
+                thisReferenceAttributes(expression.calleeReference) +
                     attributes("cfir.receiver.kind" to expression.kind.name),
         ) ?: throw Cfir2ChirConversionException("inaccessible receiver expression produced no value", expression)
 
@@ -823,13 +1191,20 @@ internal class Cfir2ChirFunctionBodyConverter(
      * - 其余带接收者或特殊 origin 的调用保留为 CFIR 专有操作。
      */
     private fun lowerFunctionCall(functionCall: CfirFunctionCall): ChirValue? {
+        if (functionCall.origin.isConstructorDelegation) {
+            throw Cfir2ChirConversionException("constructor delegation must be the first constructor statement", functionCall)
+        }
+        if ((functionCall.calleeReference as? CfirResolvedNamedReference)?.resolvedSymbol is CfirConstructorSymbol) {
+            return lowerObjectConstruction(functionCall)
+        }
         val arguments = functionCall.argumentList.arguments.mapValueOperands("function call argument")
-        val resultType = functionCall.resultTypeOrNull()
-            ?: (functionCall.calleeReference as? CfirResolvedNamedReference)
-                ?.resolvedSymbol
-                ?.let(storage::getFunctionHeaderOrNull)
-                ?.returnType
-            ?: throw Cfir2ChirConversionException("function call result type is missing", functionCall)
+        val resultType =
+            functionCall.resultTypeOrNull()
+                ?: (functionCall.calleeReference as? CfirResolvedNamedReference)
+                    ?.resolvedSymbol
+                    ?.let(storage::getFunctionHeaderOrNull)
+                    ?.returnType
+                ?: throw Cfir2ChirConversionException("function call result type is missing", functionCall)
 
         val resolvedReference = functionCall.calleeReference as? CfirResolvedNamedReference
         val callee = resolvedReference?.let { valueForCallableReference(it, functionCall, arguments, resultType) }
@@ -843,7 +1218,8 @@ internal class Cfir2ChirFunctionBodyConverter(
         val memberCall = calleeMemberReceiverCallOrNull(functionCall, callee, arguments, resultType)
         if (memberCall != null) return memberCall
 
-        val useDirectCall = callee != null && functionCall.receiverOperands().isEmpty() &&
+        val useDirectCall =
+            callee != null && functionCall.receiverOperands().isEmpty() &&
                 functionCall.origin.name == "Regular"
 
         val expressionId = builder.nextElementId("call", functionCall)
@@ -859,27 +1235,31 @@ internal class Cfir2ChirFunctionBodyConverter(
             return resultType.valueOrNull(expressionId)
         }
 
-        val operands = buildList {
-            if (callee != null) add(callee)
-            addAll(functionCall.receiverOperands())
-            addAll(arguments)
-        }
+        val operands =
+            buildList {
+                if (callee != null) add(callee)
+                addAll(functionCall.receiverOperands())
+                addAll(arguments)
+            }
         builder.emit(
             ChirOtherExpression(
                 semanticId = expressionId,
                 operation = Cfir2ChirOperation.CFIR_CALL_WITH_RECEIVER.canonicalName,
                 operands = operands,
                 resultType = resultType,
-                attributes = referenceAttributes(functionCall.calleeReference) + attributes(
-                    "cfir.call.origin" to functionCall.origin.name,
-                    "cfir.call.fallbackReason" to buildString {
-                        if (callee == null) append("unresolved-callee")
-                        if (functionCall.dispatchReceiver != null) append("|dispatch-receiver")
-                        if (functionCall.explicitReceiver != null) append("|explicit-receiver")
-                    },
-                    "cfir.call.trailingLambda" to functionCall.hasTrailingLambda.toString(),
-                    "cfir.call.varraySize" to (functionCall.varraySizeLiteral ?: ""),
-                ),
+                attributes =
+                    referenceAttributes(functionCall.calleeReference) +
+                        attributes(
+                            "cfir.call.origin" to functionCall.origin.name,
+                            "cfir.call.fallbackReason" to
+                                buildString {
+                                    if (callee == null) append("unresolved-callee")
+                                    if (functionCall.dispatchReceiver != null) append("|dispatch-receiver")
+                                    if (functionCall.explicitReceiver != null) append("|explicit-receiver")
+                                },
+                            "cfir.call.trailingLambda" to functionCall.hasTrailingLambda.toString(),
+                            "cfir.call.varraySize" to (functionCall.varraySizeLiteral ?: ""),
+                        ),
             ),
         )
         return resultType.valueOrNull(expressionId)
@@ -907,32 +1287,33 @@ internal class Cfir2ChirFunctionBodyConverter(
         // 内建 primitive 运算符的 calleeReference 不解析到 symbol（BuiltinPrimitiveOperators
         // 在类型系统层直接完成），名字保留在 CfirNamedReference 上。
         val operatorName = (functionCall.calleeReference as? CfirNamedReference)?.name?.asString() ?: return null
-        val chirOperator = when (operatorName) {
-            "*operator_plus" -> "+"
-            "*operator_minus" -> "-"
-            "*operator_times" -> "*"
-            "*operator_div" -> "/"
-            "*operator_rem" -> "%"
-            "*operator_and" -> "and"
-            "*operator_or" -> "or"
-            "*operator_xor" -> "xor"
-            "*operator_left_shift" -> "shl"
-            "*operator_right_shift" -> "ashr"
-            "*operator_equals" -> "=="
-            "*operator_not_equals" -> "!="
-            "*operator_compare_lt" -> "<"
-            "*operator_compare_lteq" -> "<="
-            "*operator_compare_gt" -> ">"
-            "*operator_compare_gteq" -> ">="
-            else -> return null
-        }
+        val chirOperator =
+            when (operatorName) {
+                "*operator_plus" -> "+"
+                "*operator_minus" -> "-"
+                "*operator_times" -> "*"
+                "*operator_div" -> "/"
+                "*operator_rem" -> "%"
+                "*operator_and" -> "and"
+                "*operator_or" -> "or"
+                "*operator_xor" -> "xor"
+                "*operator_left_shift" -> "shl"
+                "*operator_right_shift" -> "ashr"
+                "*operator_equals" -> "=="
+                "*operator_not_equals" -> "!="
+                "*operator_compare_lt" -> "<"
+                "*operator_compare_lteq" -> "<="
+                "*operator_compare_gt" -> ">"
+                "*operator_compare_gteq" -> ">="
+                else -> return null
+            }
         // 运算符调用的左操作数在 explicitReceiver，右操作数是唯一实参。
         if (arguments.size != 1) return null
         val receiverExpression = functionCall.explicitReceiver ?: return null
         val left = lowerExpression(receiverExpression) ?: return null
         val right = arguments.single()
         // 双操作数 carrier 必须一致且为数值 primitive；结果类型要么与操作数一致
-        //（算术/位运算），要么为 bool（比较）。
+        // （算术/位运算），要么为 bool（比较）。
         if (left.type != right.type) return null
         val operandPrimitive = (left.type as? ChirResolvedTypeRef)?.type as? ChirPrimitiveType ?: return null
         if (operandPrimitive !in numericOperatorPrimitives) return null
@@ -954,21 +1335,22 @@ internal class Cfir2ChirFunctionBodyConverter(
     /**
      * 支持 primitive 运算符 intrinsic 降级的 CHIR 数值类型集合。
      */
-    private val numericOperatorPrimitives = setOf(
-        ChirPrimitiveType.INT8,
-        ChirPrimitiveType.INT16,
-        ChirPrimitiveType.INT32,
-        ChirPrimitiveType.INT64,
-        ChirPrimitiveType.INT_NATIVE,
-        ChirPrimitiveType.UINT8,
-        ChirPrimitiveType.UINT16,
-        ChirPrimitiveType.UINT32,
-        ChirPrimitiveType.UINT64,
-        ChirPrimitiveType.UINT_NATIVE,
-        ChirPrimitiveType.FLOAT32,
-        ChirPrimitiveType.FLOAT64,
-        ChirPrimitiveType.RUNE,
-    )
+    private val numericOperatorPrimitives =
+        setOf(
+            ChirPrimitiveType.INT8,
+            ChirPrimitiveType.INT16,
+            ChirPrimitiveType.INT32,
+            ChirPrimitiveType.INT64,
+            ChirPrimitiveType.INT_NATIVE,
+            ChirPrimitiveType.UINT8,
+            ChirPrimitiveType.UINT16,
+            ChirPrimitiveType.UINT32,
+            ChirPrimitiveType.UINT64,
+            ChirPrimitiveType.UINT_NATIVE,
+            ChirPrimitiveType.FLOAT32,
+            ChirPrimitiveType.FLOAT64,
+            ChirPrimitiveType.RUNE,
+        )
 
     /**
      * 尝试把成员函数调用降级为带 receiver 实参的 `ChirCallExpression`。
@@ -1017,19 +1399,27 @@ internal class Cfir2ChirFunctionBodyConverter(
         symbol: CfirVariableSymbol<*>,
         expression: CfirExpression,
     ): ChirValue {
-        val localVariable = storage.getLocalVariableOrNull(symbol) ?: return storage.getVariableOrNull(symbol)?.asValue()
-            ?: importedVariableValue(symbol, expression.requireResultType())
+        val localVariable = storage.getLocalVariableOrNull(symbol)
+        val globalVariable = storage.getVariableOrNull(symbol)
+        if (localVariable == null && globalVariable == null) {
+            return importedVariableValue(symbol, expression.requireResultType())
+        }
+        val declaration = localVariable?.declaration ?: requireNotNull(globalVariable).declaration
+        val address = localVariable?.asAddressValue() ?: requireNotNull(globalVariable).asAddressValue()
         val loadId = builder.nextElementId("load", expression)
         builder.emit(
             ChirMemoryExpression(
                 semanticId = loadId,
                 operation = "load",
-                address = localVariable.asAddressValue(),
-                resultType = localVariable.declaration.type,
+                address = address,
+                resultType = declaration.type,
             ),
         )
-        return localVariable.declaration.type.valueOrNull(loadId)
-            ?: throw Cfir2ChirConversionException("local variable ${localVariable.declaration.name} cannot be loaded as unit value", expression)
+        return declaration.type.valueOrNull(loadId)
+            ?: throw Cfir2ChirConversionException(
+                "variable ${declaration.name} cannot be loaded as unit value",
+                expression,
+            )
     }
 
     /**
@@ -1037,8 +1427,23 @@ internal class Cfir2ChirFunctionBodyConverter(
      * 其余成员赋值保留为 CFIR 专有操作。
      */
     private fun lowerAssignmentExpression(expression: CfirAssignment) {
-        val value = lowerExpression(expression.rValue)
-            ?: throw Cfir2ChirConversionException("assignment right hand side does not produce a CHIR value", expression.rValue)
+        val value =
+            lowerExpression(expression.rValue)
+                ?: throw Cfir2ChirConversionException("assignment right hand side does not produce a CHIR value", expression.rValue)
+        val access = expression.lValue as? CfirQualifiedAccessExpression
+        val symbol = (access?.calleeReference as? CfirResolvedNamedReference)?.resolvedSymbol as? CfirVariableSymbol<*>
+        val field = symbol?.let(storage::getVariableOrNull)?.declaration
+        if (field != null && field.staticOwnerId != null &&
+            field.staticOwnerId == staticInitializerOwner && !field.mutable
+        ) {
+            val sourceField = symbol.cfir as? org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
+                ?: throw Cfir2ChirConversionException("static initializer target must be a field", expression)
+            if (sourceField.initializer != null || field.type != value.type) {
+                throw Cfir2ChirConversionException("invalid immutable static field initialization", expression)
+            }
+            builder.emit(ChirGlobalInitializeExpression(builder.nextElementId("static_initialize", expression), field.semanticId, value))
+            return
+        }
         val targetAddress = assignmentAddressOrNull(expression.lValue)
         if (targetAddress != null) {
             emitStore(
@@ -1070,7 +1475,10 @@ internal class Cfir2ChirFunctionBodyConverter(
      * 仅当赋值目标是携带 receiver 的已解析字段访问、字段 header 已登记、
      * receiver 静态类型可推导 owner 时降级；value 与字段声明类型必须一致。
      */
-    private fun memberFieldStoreOrNull(expression: CfirAssignment, value: ChirValue): Boolean {
+    private fun memberFieldStoreOrNull(
+        expression: CfirAssignment,
+        value: ChirValue,
+    ): Boolean {
         val namedAccess = expression.lValue as? CfirNamedAccessExpression ?: return false
         val reference = namedAccess.calleeReference as? CfirResolvedNamedReference ?: return false
         val variableHeader = storage.getVariableOrNull(reference.resolvedSymbol) ?: return false
@@ -1085,10 +1493,11 @@ internal class Cfir2ChirFunctionBodyConverter(
                 operation = "jvm.putfield",
                 operands = listOf(receiver, value),
                 resultType = null,
-                attributes = setOf(
-                    ChirStringAttribute("jvm.owner", ownerInternalName),
-                    ChirStringAttribute("jvm.name", variableHeader.declaration.name),
-                ),
+                attributes =
+                    setOf(
+                        ChirStringAttribute("jvm.owner", ownerInternalName),
+                        ChirStringAttribute("jvm.name", variableHeader.declaration.name),
+                    ),
             ),
         )
         return true
@@ -1100,7 +1509,11 @@ internal class Cfir2ChirFunctionBodyConverter(
      * 仅当赋值目标是单下标 `CfirSubscriptExpression`、receiver 产出数组类型值、
      * value 与数组元素类型一致、下标为整数类原始类型时降级。
      */
-    private fun arrayStoreOrNull(lValue: CfirExpression, value: ChirValue, source: CfirElement): Boolean {
+    private fun arrayStoreOrNull(
+        lValue: CfirExpression,
+        value: ChirValue,
+        source: CfirElement,
+    ): Boolean {
         val subscript = lValue as? CfirSubscriptExpression ?: return false
         if (subscript.indices.size != 1) return false
         val receiver = lowerExpression(subscript.receiver) ?: return false
@@ -1133,10 +1546,12 @@ internal class Cfir2ChirFunctionBodyConverter(
      * Lower 比较表达式为 CHIR 二元表达式。
      */
     private fun lowerComparisonExpression(expression: CfirComparisonExpression): ChirValue {
-        val left = lowerExpression(expression.left)
-            ?: throw Cfir2ChirConversionException("comparison left operand does not produce a CHIR value", expression.left)
-        val right = lowerExpression(expression.right)
-            ?: throw Cfir2ChirConversionException("comparison right operand does not produce a CHIR value", expression.right)
+        val left =
+            lowerExpression(expression.left)
+                ?: throw Cfir2ChirConversionException("comparison left operand does not produce a CHIR value", expression.left)
+        val right =
+            lowerExpression(expression.right)
+                ?: throw Cfir2ChirConversionException("comparison right operand does not produce a CHIR value", expression.right)
         val resultType = expression.resultTypeOrNull() ?: ChirResolvedTypeRef(ChirPrimitiveType.BOOL)
         val expressionId = builder.nextElementId("comparison", expression)
         builder.emit(
@@ -1156,8 +1571,9 @@ internal class Cfir2ChirFunctionBodyConverter(
      * Lower if 表达式为条件分支、then/else block 和必要的 phi 值。
      */
     private fun lowerIfExpression(expression: CfirIfExpression): ChirValue? {
-        val condition = lowerExpression(expression.condition)
-            ?: throw Cfir2ChirConversionException("if condition does not produce a CHIR value", expression.condition)
+        val condition =
+            lowerExpression(expression.condition)
+                ?: throw Cfir2ChirConversionException("if condition does not produce a CHIR value", expression.condition)
         val resultType = expression.resultTypeOrNull()
         val thenBlockId = builder.nextId("then")
         val elseBlockId = builder.nextId("else")
@@ -1194,26 +1610,27 @@ internal class Cfir2ChirFunctionBodyConverter(
 
         builder.enterBlock(continuationBlockId, "if_cont")
         if (resultType == null || resultType.isUnit()) return null
-        val incoming = buildList {
-            if (thenFallsThrough) {
-                add(
-                    requireFallthroughValue(
-                        value = thenValue,
-                        source = expression.thenBranch,
-                        owner = "if then branch",
-                    ).withPredecessor(thenPred),
-                )
+        val incoming =
+            buildList {
+                if (thenFallsThrough) {
+                    add(
+                        requireFallthroughValue(
+                            value = thenValue,
+                            source = expression.thenBranch,
+                            owner = "if then branch",
+                        ).withPredecessor(thenPred),
+                    )
+                }
+                if (elseFallsThrough) {
+                    add(
+                        requireFallthroughValue(
+                            value = elseValue,
+                            source = expression.elseBranch ?: expression,
+                            owner = "if else branch",
+                        ).withPredecessor(elsePred),
+                    )
+                }
             }
-            if (elseFallsThrough) {
-                add(
-                    requireFallthroughValue(
-                        value = elseValue,
-                        source = expression.elseBranch ?: expression,
-                        owner = "if else branch",
-                    ).withPredecessor(elsePred),
-                )
-            }
-        }
         if (incoming.size == 1) return incoming.single()
         return emitOtherValue(
             operation = ChirOtherOperation.PHI,
@@ -1235,8 +1652,9 @@ internal class Cfir2ChirFunctionBodyConverter(
         builder.terminate(ChirBranchTerminator(builder.nextId("loop_enter"), if (expression.isDoWhile) bodyBlockId else conditionBlockId))
 
         builder.enterBlock(conditionBlockId, "loop_condition")
-        val condition = lowerExpression(expression.condition)
-            ?: throw Cfir2ChirConversionException("loop condition does not produce a CHIR value", expression.condition)
+        val condition =
+            lowerExpression(expression.condition)
+                ?: throw Cfir2ChirConversionException("loop condition does not produce a CHIR value", expression.condition)
         builder.terminate(
             ChirConditionalBranchTerminator(
                 semanticId = builder.nextId("loop_branch"),
@@ -1261,14 +1679,16 @@ internal class Cfir2ChirFunctionBodyConverter(
      * Lower for-in 循环，显式生成 iterator/hasNext/next CFIR 专有操作。
      */
     private fun lowerForInExpression(expression: CfirForInExpression): ChirValue? {
-        val iterable = lowerExpression(expression.iterable)
-            ?: throw Cfir2ChirConversionException("for-in iterable does not produce a CHIR value", expression.iterable)
-        val iterator = emitOtherValue(
-            operation = Cfir2ChirOperation.CFIR_FOR_IN_ITERATOR,
-            source = expression.iterable,
-            operands = listOf(iterable),
-            resultType = iterable.type,
-        ) ?: iterable
+        val iterable =
+            lowerExpression(expression.iterable)
+                ?: throw Cfir2ChirConversionException("for-in iterable does not produce a CHIR value", expression.iterable)
+        val iterator =
+            emitOtherValue(
+                operation = Cfir2ChirOperation.CFIR_FOR_IN_ITERATOR,
+                source = expression.iterable,
+                operands = listOf(iterable),
+                resultType = iterable.type,
+            ) ?: iterable
 
         val conditionBlockId = builder.nextId("for_condition")
         val bodyBlockId = builder.nextId("for_body")
@@ -1277,12 +1697,13 @@ internal class Cfir2ChirFunctionBodyConverter(
         builder.terminate(ChirBranchTerminator(builder.nextId("for_enter"), conditionBlockId))
 
         builder.enterBlock(conditionBlockId, "for_condition")
-        val hasNext = emitOtherValue(
-            operation = Cfir2ChirOperation.CFIR_FOR_IN_HAS_NEXT,
-            source = expression,
-            operands = listOf(iterator),
-            resultType = ChirResolvedTypeRef(ChirPrimitiveType.BOOL),
-        ) ?: throw Cfir2ChirConversionException("for-in hasNext produced no value", expression)
+        val hasNext =
+            emitOtherValue(
+                operation = Cfir2ChirOperation.CFIR_FOR_IN_HAS_NEXT,
+                source = expression,
+                operands = listOf(iterator),
+                resultType = ChirResolvedTypeRef(ChirPrimitiveType.BOOL),
+            ) ?: throw Cfir2ChirConversionException("for-in hasNext produced no value", expression)
         builder.terminate(
             ChirConditionalBranchTerminator(
                 semanticId = builder.nextId("for_branch"),
@@ -1293,12 +1714,13 @@ internal class Cfir2ChirFunctionBodyConverter(
         )
 
         builder.enterBlock(bodyBlockId, "for_body")
-        val elementValue = emitOtherValue(
-            operation = Cfir2ChirOperation.CFIR_FOR_IN_NEXT,
-            source = expression.variable,
-            operands = listOf(iterator),
-            resultType = typeMapper.mapTypeRef(expression.variable.returnTypeRef),
-        ) ?: throw Cfir2ChirConversionException("for-in next produced no value", expression.variable)
+        val elementValue =
+            emitOtherValue(
+                operation = Cfir2ChirOperation.CFIR_FOR_IN_NEXT,
+                source = expression.variable,
+                operands = listOf(iterator),
+                resultType = typeMapper.mapTypeRef(expression.variable.returnTypeRef),
+            ) ?: throw Cfir2ChirConversionException("for-in next produced no value", expression.variable)
         lowerPatternVariableWithValue(expression.variable, elementValue)
         lowerBlock(expression.body)
         if (builder.hasOpenCurrentBlock) {
@@ -1313,16 +1735,20 @@ internal class Cfir2ChirFunctionBodyConverter(
     /**
      * 使用已求值的初始化值 lower pattern binding 变量。
      */
-    private fun lowerPatternVariableWithValue(variable: CfirPatternVariable, initializerValue: ChirValue) {
+    private fun lowerPatternVariableWithValue(
+        variable: CfirPatternVariable,
+        initializerValue: ChirValue,
+    ) {
         val bindingVariables = variable.pattern.bindingVariables()
         if (bindingVariables.isEmpty()) return
         bindingVariables.forEachIndexed { index, binding ->
             val bindingType = typeMapper.mapTypeRef(binding.returnTypeRef)
-            val value = if (bindingVariables.size == 1) {
-                initializerValue
-            } else {
-                patternExtractValue(binding, initializerValue, bindingType, index, variable)
-            }
+            val value =
+                if (bindingVariables.size == 1) {
+                    initializerValue
+                } else {
+                    patternExtractValue(binding, initializerValue, bindingType, index, variable)
+                }
             lowerLocalBindingVariable(binding, value, binding)
         }
     }
@@ -1331,8 +1757,9 @@ internal class Cfir2ChirFunctionBodyConverter(
      * Lower break 表达式为跳转到当前循环 break 目标的分支终结符。
      */
     private fun lowerBreakExpression(expression: CfirBreakExpression) {
-        val blocks = loopTargets[expression.target.labeledElement]
-            ?: throw Cfir2ChirConversionException("break target loop is not active in CHIR lowering", expression)
+        val blocks =
+            loopTargets[expression.target.labeledElement]
+                ?: throw Cfir2ChirConversionException("break target loop is not active in CHIR lowering", expression)
         builder.terminate(ChirBranchTerminator(builder.nextId("break"), blocks.breakBlockId))
     }
 
@@ -1340,8 +1767,9 @@ internal class Cfir2ChirFunctionBodyConverter(
      * Lower continue 表达式为跳转到当前循环 continue 目标的分支终结符。
      */
     private fun lowerContinueExpression(expression: CfirContinueExpression) {
-        val blocks = loopTargets[expression.target.labeledElement]
-            ?: throw Cfir2ChirConversionException("continue target loop is not active in CHIR lowering", expression)
+        val blocks =
+            loopTargets[expression.target.labeledElement]
+                ?: throw Cfir2ChirConversionException("continue target loop is not active in CHIR lowering", expression)
         builder.terminate(ChirBranchTerminator(builder.nextId("continue"), blocks.continueBlockId))
     }
 
@@ -1365,13 +1793,14 @@ internal class Cfir2ChirFunctionBodyConverter(
             val isLastExhaustiveBranch = isExhaustive && index == expression.branches.lastIndex
 
             builder.enterBlock(testBlockId, "match_test_$index")
-            val patternMatch = emitOtherValue(
-                operation = Cfir2ChirOperation.CFIR_PATTERN_MATCH,
-                source = branch.pattern,
-                operands = operands,
-                resultType = ChirResolvedTypeRef(ChirPrimitiveType.BOOL),
-                attributes = patternAttributes(branch.pattern),
-            ) ?: throw Cfir2ChirConversionException("match pattern test produced no value", branch)
+            val patternMatch =
+                emitOtherValue(
+                    operation = Cfir2ChirOperation.CFIR_PATTERN_MATCH,
+                    source = branch.pattern,
+                    operands = operands,
+                    resultType = ChirResolvedTypeRef(ChirPrimitiveType.BOOL),
+                    attributes = patternAttributes(branch.pattern),
+                ) ?: throw Cfir2ChirConversionException("match pattern test produced no value", branch)
             val guard = branch.guard?.let(::lowerExpression)
             val condition = guard ?: patternMatch
             if (isLastExhaustiveBranch && guard == null) {
@@ -1405,19 +1834,21 @@ internal class Cfir2ChirFunctionBodyConverter(
             attributes = attributes("cfir.exhaustiveness" to expression.exhaustiveness::class.simpleName.orEmpty()),
         )
         if (resultType == null || resultType.isUnit()) return null
-        val hasUnmatchedFallthrough = expression.branches.isEmpty() ||
+        val hasUnmatchedFallthrough =
+            expression.branches.isEmpty() ||
                 !isExhaustive ||
                 expression.branches.last().guard != null
         if (hasUnmatchedFallthrough) {
             throw Cfir2ChirConversionException("non-unit match expression can fall through without a branch value", expression)
         }
-        val values = incoming.map { incomingValue ->
-            requireFallthroughValue(
-                value = incomingValue.value,
-                source = incomingValue.source,
-                owner = "match branch",
-            ).withPredecessor(incomingValue.predecessorId)
-        }
+        val values =
+            incoming.map { incomingValue ->
+                requireFallthroughValue(
+                    value = incomingValue.value,
+                    source = incomingValue.source,
+                    owner = "match branch",
+                ).withPredecessor(incomingValue.predecessorId)
+            }
         if (values.isEmpty()) {
             throw Cfir2ChirConversionException("non-unit match expression has no fallthrough value", expression)
         }
@@ -1439,23 +1870,25 @@ internal class Cfir2ChirFunctionBodyConverter(
      * catch 体通过既有局部变量机制读取。catch 类型分派是后续演进项。
      */
     private fun lowerTryExpression(expression: CfirTryExpression): ChirValue? {
-        val resourceValues = expression.resources.mapNotNull { resource ->
-            lowerLocalVariable(resource)
-            storage.getLocalVariableOrNull(resource.symbol)?.asAddressValue()
-        }
+        val resourceValues =
+            expression.resources.mapNotNull { resource ->
+                lowerLocalVariable(resource)
+                storage.getLocalVariableOrNull(resource.symbol)?.asAddressValue()
+            }
         val resultType = expression.resultTypeOrNull()
         val tryBlockId = builder.nextId("try")
         val continuationBlockId = builder.nextId("try_cont")
 
         // 每个 catch 预建目标块；类型/绑定信息进入分派表，
         // try 内的 throw 据此携带完整 catch 分派。
-        val catchDispatchEntries = expression.catches.map { catch ->
-            ActiveCatchDispatch(
-                catchBlockId = builder.nextId("catch"),
-                exceptionBindingName = catchExceptionBindingNameOrNull(catch),
-                exceptionTypeName = catchTypeNameOrNull(catch),
-            )
-        }
+        val catchDispatchEntries =
+            expression.catches.map { catch ->
+                ActiveCatchDispatch(
+                    catchBlockId = builder.nextId("catch"),
+                    exceptionBindingName = catchExceptionBindingNameOrNull(catch),
+                    exceptionTypeName = catchTypeNameOrNull(catch),
+                )
+            }
         builder.terminate(ChirBranchTerminator(builder.nextId("try_enter"), tryBlockId))
 
         builder.enterBlock(tryBlockId, "try")
@@ -1506,20 +1939,22 @@ internal class Cfir2ChirFunctionBodyConverter(
             source = expression,
             operands = resourceValues,
             resultType = null,
-            attributes = attributes(
-                "cfir.catch.count" to expression.catches.size.toString(),
-                "cfir.handle.count" to expression.handlers.size.toString(),
-                "cfir.has.finally" to (expression.finallyBlock != null).toString(),
-            ),
+            attributes =
+                attributes(
+                    "cfir.catch.count" to expression.catches.size.toString(),
+                    "cfir.handle.count" to expression.handlers.size.toString(),
+                    "cfir.has.finally" to (expression.finallyBlock != null).toString(),
+                ),
         )
         if (resultType == null || resultType.isUnit()) return null
-        val values = incoming.map { incomingValue ->
-            requireFallthroughValue(
-                value = incomingValue.value,
-                source = incomingValue.source,
-                owner = "try expression branch",
-            ).withPredecessor(incomingValue.predecessorId)
-        }
+        val values =
+            incoming.map { incomingValue ->
+                requireFallthroughValue(
+                    value = incomingValue.value,
+                    source = incomingValue.source,
+                    owner = "try expression branch",
+                ).withPredecessor(incomingValue.predecessorId)
+            }
         if (values.isEmpty()) {
             throw Cfir2ChirConversionException("non-unit try expression has no fallthrough value", expression)
         }
@@ -1540,36 +1975,39 @@ internal class Cfir2ChirFunctionBodyConverter(
      * 多 catch 时携带完整类型分派表，后端按类型生成多条异常表条目。
      */
     private fun lowerThrowExpression(expression: CfirThrowExpression) {
-        val exception = lowerExpression(expression.exception)
-            ?: throw Cfir2ChirConversionException("throw expression exception does not produce a value", expression.exception)
+        val exception =
+            lowerExpression(expression.exception)
+                ?: throw Cfir2ChirConversionException("throw expression exception does not produce a value", expression.exception)
         val dispatches = activeCatchHandlers.lastOrNull()
-        val terminator = if (dispatches == null) {
-            ChirThrowTerminator(
-                semanticId = builder.nextId("throw"),
-                exceptionValue = exception,
-            )
-        } else if (dispatches.size == 1) {
-            val single = dispatches.single()
-            ChirThrowTerminator(
-                semanticId = builder.nextId("throw"),
-                exceptionValue = exception,
-                unwindTargetBlockId = single.catchBlockId,
-                unwindExceptionBinding = single.exceptionBindingName,
-            )
-        } else {
-            ChirThrowTerminator(
-                semanticId = builder.nextId("throw"),
-                exceptionValue = exception,
-                unwindTargetBlockId = dispatches.firstOrNull()?.catchBlockId,
-                catchDispatches = dispatches.map { entry ->
-                    ChirCatchDispatchEntry(
-                        catchBlockId = entry.catchBlockId,
-                        exceptionBinding = entry.exceptionBindingName,
-                        exceptionTypeName = entry.exceptionTypeName,
-                    )
-                },
-            )
-        }
+        val terminator =
+            if (dispatches == null) {
+                ChirThrowTerminator(
+                    semanticId = builder.nextId("throw"),
+                    exceptionValue = exception,
+                )
+            } else if (dispatches.size == 1) {
+                val single = dispatches.single()
+                ChirThrowTerminator(
+                    semanticId = builder.nextId("throw"),
+                    exceptionValue = exception,
+                    unwindTargetBlockId = single.catchBlockId,
+                    unwindExceptionBinding = single.exceptionBindingName,
+                )
+            } else {
+                ChirThrowTerminator(
+                    semanticId = builder.nextId("throw"),
+                    exceptionValue = exception,
+                    unwindTargetBlockId = dispatches.firstOrNull()?.catchBlockId,
+                    catchDispatches =
+                        dispatches.map { entry ->
+                            ChirCatchDispatchEntry(
+                                catchBlockId = entry.catchBlockId,
+                                exceptionBinding = entry.exceptionBindingName,
+                                exceptionTypeName = entry.exceptionTypeName,
+                            )
+                        },
+                )
+            }
         builder.terminate(terminator)
     }
 
@@ -1587,12 +2025,13 @@ internal class Cfir2ChirFunctionBodyConverter(
             return emitOtherValue(
                 operation = Cfir2ChirOperation.CFIR_BINARY_OP,
                 source = expression,
-                operands = listOf(
-                    lowerExpression(expression.left)
-                        ?: throw Cfir2ChirConversionException("binary op left operand does not produce a value", expression.left),
-                    lowerExpression(expression.right)
-                        ?: throw Cfir2ChirConversionException("binary op right operand does not produce a value", expression.right),
-                ),
+                operands =
+                    listOf(
+                        lowerExpression(expression.left)
+                            ?: throw Cfir2ChirConversionException("binary op left operand does not produce a value", expression.left),
+                        lowerExpression(expression.right)
+                            ?: throw Cfir2ChirConversionException("binary op right operand does not produce a value", expression.right),
+                    ),
                 resultType = expression.requireResultType(),
                 attributes = attributes("cfir.binary.kind" to expression.kind.name),
             )
@@ -1607,17 +2046,21 @@ internal class Cfir2ChirFunctionBodyConverter(
             )
         }
 
-        val shortCircuitLiteral = when (expression.kind) {
-            CfirBinaryOpKind.AND -> "false"
-            CfirBinaryOpKind.OR -> "true"
-            else -> throw Cfir2ChirConversionException(
-                "unsupported short-circuit binary kind '${expression.kind}'",
-                expression,
-            )
-        }
+        val shortCircuitLiteral =
+            when (expression.kind) {
+                CfirBinaryOpKind.AND -> false
 
-        val left = lowerExpression(expression.left)
-            ?: throw Cfir2ChirConversionException("short-circuit left operand does not produce a value", expression.left)
+                CfirBinaryOpKind.OR -> true
+
+                else -> throw Cfir2ChirConversionException(
+                    "unsupported short-circuit binary kind '${expression.kind}'",
+                    expression,
+                )
+            }
+
+        val left =
+            lowerExpression(expression.left)
+                ?: throw Cfir2ChirConversionException("short-circuit left operand does not produce a value", expression.left)
         if (left.type != boolType) {
             throw Cfir2ChirConversionException(
                 "short-circuit left operand must be bool, actual ${left.type.renderName}",
@@ -1628,29 +2071,39 @@ internal class Cfir2ChirFunctionBodyConverter(
         val lhsBlockId = builder.currentBlockId
         val rhsBlockId = builder.nextId("logical_rhs")
         val mergeBlockId = builder.nextId("logical_cont")
-        val terminator = when (expression.kind) {
-            CfirBinaryOpKind.AND -> ChirConditionalBranchTerminator(
-                semanticId = builder.nextId("logical_and"),
-                condition = left,
-                trueTargetBlockId = rhsBlockId,
-                falseTargetBlockId = mergeBlockId,
-            )
-            CfirBinaryOpKind.OR -> ChirConditionalBranchTerminator(
-                semanticId = builder.nextId("logical_or"),
-                condition = left,
-                trueTargetBlockId = mergeBlockId,
-                falseTargetBlockId = rhsBlockId,
-            )
-            else -> throw Cfir2ChirConversionException(
-                "unsupported short-circuit binary kind '${expression.kind}'",
-                expression,
-            )
-        }
+        val terminator =
+            when (expression.kind) {
+                CfirBinaryOpKind.AND -> {
+                    ChirConditionalBranchTerminator(
+                        semanticId = builder.nextId("logical_and"),
+                        condition = left,
+                        trueTargetBlockId = rhsBlockId,
+                        falseTargetBlockId = mergeBlockId,
+                    )
+                }
+
+                CfirBinaryOpKind.OR -> {
+                    ChirConditionalBranchTerminator(
+                        semanticId = builder.nextId("logical_or"),
+                        condition = left,
+                        trueTargetBlockId = mergeBlockId,
+                        falseTargetBlockId = rhsBlockId,
+                    )
+                }
+
+                else -> {
+                    throw Cfir2ChirConversionException(
+                        "unsupported short-circuit binary kind '${expression.kind}'",
+                        expression,
+                    )
+                }
+            }
         builder.terminate(terminator)
 
         builder.enterBlock(rhsBlockId, "logical_rhs")
-        val right = lowerExpression(expression.right)
-            ?: throw Cfir2ChirConversionException("short-circuit right operand does not produce a value", expression.right)
+        val right =
+            lowerExpression(expression.right)
+                ?: throw Cfir2ChirConversionException("short-circuit right operand does not produce a value", expression.right)
         if (right.type != boolType) {
             throw Cfir2ChirConversionException(
                 "short-circuit right operand must be bool, actual ${right.type.renderName}",
@@ -1665,20 +2118,22 @@ internal class Cfir2ChirFunctionBodyConverter(
 
         builder.enterBlock(mergeBlockId, "logical_cont")
         // 短路边携带显式布尔常量：`&&` 的 false 边、`||` 的 true 边都来自 lhs 前驱块。
-        val shortCircuitValue = ChirConstantValue(
-            semanticId = builder.nextElementId("logical_short_circuit", expression),
-            type = boolType,
-            literal = shortCircuitLiteral,
-            attributes = setOf(ChirStringAttribute("pred", lhsBlockId.value)),
-        )
-        val incoming = if (rhsFallsThrough) {
-            listOf(
-                shortCircuitValue,
-                right.withPredecessor(rhsBlockAfterLowering),
+        val shortCircuitValue =
+            ChirConstantValue(
+                semanticId = builder.nextElementId("logical_short_circuit", expression),
+                type = boolType,
+                constant = ChirConstant.Bool(shortCircuitLiteral),
+                attributes = setOf(ChirStringAttribute("pred", lhsBlockId.value)),
             )
-        } else {
-            listOf(shortCircuitValue)
-        }
+        val incoming =
+            if (rhsFallsThrough) {
+                listOf(
+                    shortCircuitValue,
+                    right.withPredecessor(rhsBlockAfterLowering),
+                )
+            } else {
+                listOf(shortCircuitValue)
+            }
         return emitOtherValue(
             operation = ChirOtherOperation.PHI,
             source = expression,
@@ -1694,8 +2149,9 @@ internal class Cfir2ChirFunctionBodyConverter(
      * 其余转换保留为 CFIR 专有操作并记录目标类型。
      */
     private fun lowerTypeConversion(expression: CfirTypeConversion): ChirValue? {
-        val argument = lowerExpression(expression.argument)
-            ?: throw Cfir2ChirConversionException("type conversion argument does not produce a value", expression.argument)
+        val argument =
+            lowerExpression(expression.argument)
+                ?: throw Cfir2ChirConversionException("type conversion argument does not produce a value", expression.argument)
         val resultType = expression.requireResultType()
         referenceNarrowingOrNull(expression, argument, resultType)?.let { return it }
         return emitOtherValue(
@@ -1714,23 +2170,26 @@ internal class Cfir2ChirFunctionBodyConverter(
         emitOtherValue(
             operation = Cfir2ChirOperation.CFIR_TYPE_OPERATOR,
             source = expression,
-            operands = listOf(
-                lowerExpression(expression.argument)
-                    ?: throw Cfir2ChirConversionException("type operator argument does not produce a value", expression.argument),
-            ),
+            operands =
+                listOf(
+                    lowerExpression(expression.argument)
+                        ?: throw Cfir2ChirConversionException("type operator argument does not produce a value", expression.argument),
+                ),
             resultType = expression.requireResultType(),
-            attributes = attributes(
-                "cfir.typeOperator.kind" to expression.operation.name,
-                "cfir.typeOperator.type" to expression.typeRef.renderName(),
-            ),
+            attributes =
+                attributes(
+                    "cfir.typeOperator.kind" to expression.operation.name,
+                    "cfir.typeOperator.type" to expression.typeRef.renderName(),
+                ),
         )
 
     /**
      * Lower let-pattern 表达式，保留 pattern 形态属性。
      */
     private fun lowerLetPatternExpression(expression: CfirLetPatternExpression): ChirValue? {
-        val initializer = lowerExpression(expression.initializer)
-            ?: throw Cfir2ChirConversionException("let-pattern initializer does not produce a value", expression.initializer)
+        val initializer =
+            lowerExpression(expression.initializer)
+                ?: throw Cfir2ChirConversionException("let-pattern initializer does not produce a value", expression.initializer)
         return emitOtherValue(
             operation = Cfir2ChirOperation.CFIR_LET_PATTERN,
             source = expression,
@@ -1751,8 +2210,11 @@ internal class Cfir2ChirFunctionBodyConverter(
     private fun lowerArrayLiteral(expression: CfirArrayLiteral): ChirValue? {
         val resultType = expression.requireResultType()
         val arrayType = (resultType as? ChirResolvedTypeRef)?.type as? ChirVArrayType
+        val elements = expression.elements.mapValueOperands("array element")
         if (arrayType != null) {
-            val elements = expression.elements.mapValueOperands("array element")
+            if (elements.size.toLong() != arrayType.size) {
+                throw Cfir2ChirConversionException("VArray literal element count differs from declared length", expression)
+            }
             if (elements.all { it.type == arrayType.elementType }) {
                 return emitArrayLiteralSequence(expression, arrayType, elements)
             }
@@ -1760,7 +2222,7 @@ internal class Cfir2ChirFunctionBodyConverter(
         return emitOtherValue(
             operation = Cfir2ChirOperation.CFIR_ARRAY_LITERAL,
             source = expression,
-            operands = expression.elements.mapValueOperands("array element"),
+            operands = elements,
             resultType = resultType,
         )
     }
@@ -1779,35 +2241,38 @@ internal class Cfir2ChirFunctionBodyConverter(
             ChirOtherExpression(
                 semanticId = allocateId,
                 operation = "jvm.newarray",
-                operands = listOf(
-                    ChirConstantValue(
-                        semanticId = builder.nextElementId("array_size", expression),
-                        type = intType,
-                        literal = elements.size.toString(),
+                operands =
+                    listOf(
+                        ChirConstantValue(
+                            semanticId = builder.nextElementId("array_size", expression),
+                            type = intType,
+                            constant = ChirConstant.Integer(BigInteger.valueOf(elements.size.toLong())),
+                        ),
                     ),
-                ),
                 resultType = ChirResolvedTypeRef(arrayType),
             ),
         )
-        val arrayValue = ChirLocalValue(
-            semanticId = allocateId,
-            type = ChirResolvedTypeRef(arrayType),
-            name = allocateId.value,
-        )
+        val arrayValue =
+            ChirLocalValue(
+                semanticId = allocateId,
+                type = ChirResolvedTypeRef(arrayType),
+                name = allocateId.value,
+            )
         elements.forEachIndexed { index, element ->
             builder.emit(
                 ChirOtherExpression(
                     semanticId = builder.nextElementId("array_store", expression),
                     operation = "jvm.arrayStore",
-                    operands = listOf(
-                        arrayValue,
-                        ChirConstantValue(
-                            semanticId = builder.nextElementId("array_index", expression),
-                            type = intType,
-                            literal = index.toString(),
+                    operands =
+                        listOf(
+                            arrayValue,
+                            ChirConstantValue(
+                                semanticId = builder.nextElementId("array_index", expression),
+                                type = intType,
+                                constant = ChirConstant.Integer(BigInteger.valueOf(index.toLong())),
+                            ),
+                            element,
                         ),
-                        element,
-                    ),
                     resultType = null,
                 ),
             )
@@ -1855,15 +2320,16 @@ internal class Cfir2ChirFunctionBodyConverter(
         emitOtherValue(
             operation = Cfir2ChirOperation.CFIR_RANGE,
             source = expression,
-            operands = listOfNotNull(
-                lowerExpression(expression.start)
-                    ?: throw Cfir2ChirConversionException("range start does not produce a value", expression.start),
-                lowerExpression(expression.end)
-                    ?: throw Cfir2ChirConversionException("range end does not produce a value", expression.end),
-                expression.step?.let {
-                    lowerExpression(it) ?: throw Cfir2ChirConversionException("range step does not produce a value", it)
-                },
-            ),
+            operands =
+                listOfNotNull(
+                    lowerExpression(expression.start)
+                        ?: throw Cfir2ChirConversionException("range start does not produce a value", expression.start),
+                    lowerExpression(expression.end)
+                        ?: throw Cfir2ChirConversionException("range end does not produce a value", expression.end),
+                    expression.step?.let {
+                        lowerExpression(it) ?: throw Cfir2ChirConversionException("range step does not produce a value", it)
+                    },
+                ),
             resultType = expression.requireResultType(),
             attributes = attributes("cfir.range.inclusive" to expression.isInclusive.toString()),
         )
@@ -1882,10 +2348,11 @@ internal class Cfir2ChirFunctionBodyConverter(
         return emitOtherValue(
             operation = Cfir2ChirOperation.CFIR_SUBSCRIPT,
             source = expression,
-            operands = listOf(
-                lowerExpression(expression.receiver)
-                    ?: throw Cfir2ChirConversionException("subscript receiver does not produce a value", expression.receiver),
-            ) + expression.indices.mapValueOperands("subscript index"),
+            operands =
+                listOf(
+                    lowerExpression(expression.receiver)
+                        ?: throw Cfir2ChirConversionException("subscript receiver does not produce a value", expression.receiver),
+                ) + expression.indices.mapValueOperands("subscript index"),
             resultType = expression.requireResultType(),
         )
     }
@@ -1920,13 +2387,12 @@ internal class Cfir2ChirFunctionBodyConverter(
     /**
      * 读取数组类型引用的元素类型；非数组类型返回 null。
      */
-    private fun arrayElementTypeOrNull(typeRef: ChirTypeRef): ChirTypeRef? {
-        return when (val type = (typeRef as? ChirResolvedTypeRef)?.type) {
+    private fun arrayElementTypeOrNull(typeRef: ChirTypeRef): ChirTypeRef? =
+        when (val type = (typeRef as? ChirResolvedTypeRef)?.type) {
             is ChirVArrayType -> type.elementType
             is ChirRawArrayType -> type.elementType
             else -> null
         }
-    }
 
     /**
      * 判断类型引用是否为可作为数组下标的整数类原始类型。
@@ -1943,12 +2409,13 @@ internal class Cfir2ChirFunctionBodyConverter(
         registerFunctionHeaderIfNeeded(expression.anonymousFunction)
         val anonymousHeader = storage.getFunctionHeader(expression.anonymousFunction.symbol)
         if (!storage.hasFunction(expression.anonymousFunction.symbol)) {
-            val declaration = Cfir2ChirFunctionBodyConverter(
-                components = components,
-                packageName = packageName,
-                function = expression.anonymousFunction,
-                header = anonymousHeader,
-            ).convert()
+            val declaration =
+                Cfir2ChirFunctionBodyConverter(
+                    components = components,
+                    packageName = packageName,
+                    function = expression.anonymousFunction,
+                    header = anonymousHeader,
+                ).convert()
             storage.registerFunction(expression.anonymousFunction.symbol, declaration)
             components.auxiliaryFunctions.register(declaration)
         }
@@ -1969,21 +2436,29 @@ internal class Cfir2ChirFunctionBodyConverter(
         emitOtherValue(
             operation = Cfir2ChirOperation.CFIR_BINARY_OP,
             source = expression,
-            operands = listOf(
-                lowerExpression(expression.expression)
-                    ?: throw Cfir2ChirConversionException("increment/decrement operand does not produce a value", expression.expression),
-            ),
+            operands =
+                listOf(
+                    lowerExpression(expression.expression)
+                        ?: throw Cfir2ChirConversionException(
+                            "increment/decrement operand does not produce a value",
+                            expression.expression,
+                        ),
+                ),
             resultType = expression.resultTypeOrNull(),
-            attributes = attributes(
-                "cfir.binary.kind" to expression.operationName.asString(),
-                "cfir.prefix" to expression.isPrefix.toString(),
-            ),
+            attributes =
+                attributes(
+                    "cfir.binary.kind" to expression.operationName.asString(),
+                    "cfir.prefix" to expression.isPrefix.toString(),
+                ),
         )
 
     /**
      * Lower 包装表达式，保留指定的 CFIR 专有操作名。
      */
-    private fun lowerWrappedExpression(expression: CfirWrappedExpression, operation: Cfir2ChirOperation): ChirValue? =
+    private fun lowerWrappedExpression(
+        expression: CfirWrappedExpression,
+        operation: Cfir2ChirOperation,
+    ): ChirValue? =
         emitOtherValue(
             operation = operation,
             source = expression,
@@ -2001,29 +2476,35 @@ internal class Cfir2ChirFunctionBodyConverter(
      * （具名实参乱序由 resolve 重排；未重排前按位置消费是后端唯一可执行语义，
      * 错位属于 CFIR 缺口，见 docs/cfir-gaps-for-cfir2chir.md）。
      */
-    private fun lowerNamedArgumentExpression(expression: CfirNamedArgumentExpression): ChirValue? =
-        lowerExpression(expression.expression)
+    private fun lowerNamedArgumentExpression(expression: CfirNamedArgumentExpression): ChirValue? = lowerExpression(expression.expression)
 
     /**
      * Lower `if (available(x))` 条件可用表达式为保留三分支结构的 CFIR 操作。
      */
     private fun lowerIfAvailableExpression(expression: CfirIfAvailableExpression): ChirValue? {
-        val operands = buildList {
-            expression.condition?.let { condition ->
+        val operands =
+            buildList {
+                expression.condition?.let { condition ->
+                    add(
+                        lowerExpression(condition)
+                            ?: throw Cfir2ChirConversionException("if-available condition does not produce a CHIR value", condition),
+                    )
+                }
                 add(
-                    lowerExpression(condition)
-                        ?: throw Cfir2ChirConversionException("if-available condition does not produce a CHIR value", condition),
+                    lowerExpression(expression.thenBranch)
+                        ?: throw Cfir2ChirConversionException(
+                            "if-available then branch does not produce a CHIR value",
+                            expression.thenBranch,
+                        ),
+                )
+                add(
+                    lowerExpression(expression.elseBranch)
+                        ?: throw Cfir2ChirConversionException(
+                            "if-available else branch does not produce a CHIR value",
+                            expression.elseBranch,
+                        ),
                 )
             }
-            add(
-                lowerExpression(expression.thenBranch)
-                    ?: throw Cfir2ChirConversionException("if-available then branch does not produce a CHIR value", expression.thenBranch),
-            )
-            add(
-                lowerExpression(expression.elseBranch)
-                    ?: throw Cfir2ChirConversionException("if-available else branch does not produce a CHIR value", expression.elseBranch),
-            )
-        }
         return emitOtherValue(
             operation = Cfir2ChirOperation.CFIR_IF_AVAILABLE,
             source = expression,
@@ -2040,10 +2521,11 @@ internal class Cfir2ChirFunctionBodyConverter(
         emitOtherValue(
             operation = Cfir2ChirOperation.CFIR_AUGMENTED_ASSIGNMENT,
             source = expression,
-            operands = listOfNotNull(
-                lowerExpression(expression.leftArgument),
-                lowerExpression(expression.rightArgument),
-            ),
+            operands =
+                listOfNotNull(
+                    lowerExpression(expression.leftArgument),
+                    lowerExpression(expression.rightArgument),
+                ),
             resultType = expression.resultTypeOrNull(),
             attributes = attributes("cfir.binary.kind" to expression.operation.asString()),
         )
@@ -2071,8 +2553,12 @@ internal class Cfir2ChirFunctionBodyConverter(
      * 其余形态保留为 CFIR 专有操作，附带完整 smartcast 元数据。
      */
     private fun lowerSmartCastExpression(expression: CfirSmartCastExpression): ChirValue {
-        val originalValue = lowerExpression(expression.originalExpression)
-            ?: throw Cfir2ChirConversionException("smart cast original expression does not produce a CHIR value", expression.originalExpression)
+        val originalValue =
+            lowerExpression(expression.originalExpression)
+                ?: throw Cfir2ChirConversionException(
+                    "smart cast original expression does not produce a CHIR value",
+                    expression.originalExpression,
+                )
         val resultType = typeMapper.mapTypeRef(expression.smartcastType)
         referenceNarrowingOrNull(expression, originalValue, resultType)?.let { return it }
         return emitOtherValue(
@@ -2080,12 +2566,13 @@ internal class Cfir2ChirFunctionBodyConverter(
             source = expression,
             operands = listOf(originalValue),
             resultType = resultType,
-            attributes = attributes(
-                "cfir.smartcast.targetType" to expression.smartcastType.renderName(),
-                "cfir.smartcast.stability" to expression.smartcastStability.name,
-                "cfir.smartcast.upperTypes" to expression.upperTypesFromSmartCast.joinToString("|") { it.renderName() },
-                "cfir.smartcast.lowerTypes" to expression.lowerTypesFromSmartCast.joinToString("|") { it.renderName() },
-            ),
+            attributes =
+                attributes(
+                    "cfir.smartcast.targetType" to expression.smartcastType.renderName(),
+                    "cfir.smartcast.stability" to expression.smartcastStability.name,
+                    "cfir.smartcast.upperTypes" to expression.upperTypesFromSmartCast.joinToString("|") { it.renderName() },
+                    "cfir.smartcast.lowerTypes" to expression.lowerTypesFromSmartCast.joinToString("|") { it.renderName() },
+                ),
         ) ?: throw Cfir2ChirConversionException("smart cast expression produced no value", expression)
     }
 
@@ -2124,10 +2611,11 @@ internal class Cfir2ChirFunctionBodyConverter(
         emitOtherValue(
             operation = Cfir2ChirOperation.CFIR_RESUME,
             source = expression,
-            operands = listOfNotNull(
-                expression.withExpression?.let(::lowerExpression),
-                expression.throwingExpression?.let(::lowerExpression),
-            ),
+            operands =
+                listOfNotNull(
+                    expression.withExpression?.let(::lowerExpression),
+                    expression.throwingExpression?.let(::lowerExpression),
+                ),
             resultType = expression.resultTypeOrNull(),
         )
 
@@ -2160,8 +2648,9 @@ internal class Cfir2ChirFunctionBodyConverter(
      * Lower synchronized 表达式，先记录 monitor，再 lower body。
      */
     private fun lowerSynchronizedExpression(expression: CfirSynchronizedExpression): ChirValue? {
-        val monitor = lowerExpression(expression.monitor)
-            ?: throw Cfir2ChirConversionException("synchronized monitor does not produce a value", expression.monitor)
+        val monitor =
+            lowerExpression(expression.monitor)
+                ?: throw Cfir2ChirConversionException("synchronized monitor does not produce a value", expression.monitor)
         emitOtherValue(Cfir2ChirOperation.CFIR_SYNCHRONIZED, expression, listOf(monitor), null)
         return lowerBlock(expression.body)
     }
@@ -2219,12 +2708,13 @@ internal class Cfir2ChirFunctionBodyConverter(
     private fun bindCatchExceptionVariable(catch: CfirCatch) {
         val binding = catch.pattern.bindingVariable ?: return
         val bindingType = typeMapper.mapTypeRef(binding.returnTypeRef)
-        val declaration = DefaultChirVariableDeclaration(
-            semanticId = Cfir2ChirIds.declarationId(binding.symbol),
-            name = binding.name.asString(),
-            type = bindingType,
-            mutable = binding.isVar,
-        )
+        val declaration =
+            DefaultChirVariableDeclaration(
+                semanticId = Cfir2ChirIds.declarationId(binding.symbol),
+                name = binding.name.asString(),
+                type = bindingType,
+                mutable = binding.isVar,
+            )
         storage.registerLocalVariable(
             binding.symbol,
             ChirLocalVariableHeader(
@@ -2306,16 +2796,30 @@ internal class Cfir2ChirFunctionBodyConverter(
             return enumCaseAccess(reference, expression)
         }
         return when (val symbol = reference.resolvedSymbol) {
-            is CfirValueParameterSymbol -> storage.getParameter(symbol).asValue()
-            is CfirVariableSymbol<*> -> lowerLocalVariableAccess(symbol, expression)
-            is CfirFunctionSymbol<*> -> storage.getFunctionHeaderOrNull(symbol)?.asValue()
-                ?: importedFunctionValue(symbol, expression.requireResultType(), emptyList())
-            is CfirCallableSymbol<*> -> storage.getFunctionHeaderOrNull(symbol)?.asValue()
-                ?: importedFunctionValue(symbol, expression.requireResultType(), emptyList())
-            else -> throw Cfir2ChirConversionException(
-                "resolved CFIR reference ${reference.name} targets unsupported symbol ${symbol::class.qualifiedName}",
-                expression,
-            )
+            is CfirValueParameterSymbol -> {
+                storage.getParameter(symbol).asValue()
+            }
+
+            is CfirVariableSymbol<*> -> {
+                lowerLocalVariableAccess(symbol, expression)
+            }
+
+            is CfirFunctionSymbol<*> -> {
+                storage.getFunctionHeaderOrNull(symbol)?.asValue()
+                    ?: importedFunctionValue(symbol, expression.requireResultType(), emptyList())
+            }
+
+            is CfirCallableSymbol<*> -> {
+                storage.getFunctionHeaderOrNull(symbol)?.asValue()
+                    ?: importedFunctionValue(symbol, expression.requireResultType(), emptyList())
+            }
+
+            else -> {
+                throw Cfir2ChirConversionException(
+                    "resolved CFIR reference ${reference.name} targets unsupported symbol ${symbol::class.qualifiedName}",
+                    expression,
+                )
+            }
         }
     }
 
@@ -2330,13 +2834,14 @@ internal class Cfir2ChirFunctionBodyConverter(
         expression: CfirExpression,
     ): ChirValue {
         val resultType = expression.requireResultType()
-        val ownerInternalName = jvmOwnerInternalNameOrNull(resultType)
-            ?: return storage.getFunctionHeaderOrNull(reference.resolvedSymbol)?.asValue()
-                ?: importedFunctionValue(
-                    reference.resolvedSymbol as CfirCallableSymbol<*>,
-                    resultType,
-                    emptyList(),
-                )
+        val ownerInternalName =
+            jvmOwnerInternalNameOrNull(resultType)
+                ?: return storage.getFunctionHeaderOrNull(reference.resolvedSymbol)?.asValue()
+                    ?: importedFunctionValue(
+                        reference.resolvedSymbol as CfirCallableSymbol<*>,
+                        resultType,
+                        emptyList(),
+                    )
         val expressionId = builder.nextElementId("enum_case", expression)
         builder.emit(
             ChirOtherExpression(
@@ -2344,10 +2849,11 @@ internal class Cfir2ChirFunctionBodyConverter(
                 operation = "jvm.getstatic",
                 operands = emptyList(),
                 resultType = resultType,
-                attributes = setOf(
-                    ChirStringAttribute("jvm.owner", ownerInternalName),
-                    ChirStringAttribute("jvm.name", reference.name.asString()),
-                ),
+                attributes =
+                    setOf(
+                        ChirStringAttribute("jvm.owner", ownerInternalName),
+                        ChirStringAttribute("jvm.name", reference.name.asString()),
+                    ),
             ),
         )
         return resultType.valueOrNull(expressionId)
@@ -2376,15 +2882,26 @@ internal class Cfir2ChirFunctionBodyConverter(
      * 尝试把赋值左值解析为可 store 的地址值。
      */
     private fun assignmentAddressOrNull(lValue: CfirExpression): ChirValue? {
-        val namedAccess = lValue as? CfirNamedAccessExpression ?: return null
-        if (namedAccess.dispatchReceiver != null || namedAccess.explicitReceiver != null) return null
-        val reference = namedAccess.calleeReference as? CfirResolvedNamedReference
-            ?: throw Cfir2ChirConversionException("assignment target must be resolved before CHIR lowering", lValue)
+        val access = lValue as? CfirQualifiedAccessExpression ?: return null
+        val reference =
+            access.calleeReference as? CfirResolvedNamedReference
+                ?: throw Cfir2ChirConversionException("assignment target must be resolved before CHIR lowering", lValue)
+        val staticField = storage.getVariableOrNull(reference.resolvedSymbol)
+        if (staticField?.declaration?.staticOwnerId != null) return staticField.asAddressValue()
+        if (access !is CfirNamedAccessExpression || access.dispatchReceiver != null || access.explicitReceiver != null) return null
         return when (val symbol = reference.resolvedSymbol) {
-            is CfirValueParameterSymbol -> storage.getParameter(symbol).asAddressValue()
-            is CfirVariableSymbol<*> -> storage.getLocalVariableOrNull(symbol)?.asAddressValue()
-                ?: storage.getVariableOrNull(symbol)?.asAddressValue()
-            else -> null
+            is CfirValueParameterSymbol -> {
+                storage.getParameter(symbol).asAddressValue()
+            }
+
+            is CfirVariableSymbol<*> -> {
+                storage.getLocalVariableOrNull(symbol)?.asAddressValue()
+                    ?: storage.getVariableOrNull(symbol)?.asAddressValue()
+            }
+
+            else -> {
+                null
+            }
         }
     }
 
@@ -2397,11 +2914,12 @@ internal class Cfir2ChirFunctionBodyConverter(
         source: CfirElement,
         allowImmutableInitialization: Boolean,
     ) {
-        val referenceType = (targetAddress.type as? ChirResolvedTypeRef)?.type as? ChirRefType
-            ?: throw Cfir2ChirConversionException(
-                "assignment target address must have CHIR ref type, actual ${targetAddress.type.renderName}",
-                source,
-            )
+        val referenceType =
+            (targetAddress.type as? ChirResolvedTypeRef)?.type as? ChirRefType
+                ?: throw Cfir2ChirConversionException(
+                    "assignment target address must have CHIR ref type, actual ${targetAddress.type.renderName}",
+                    source,
+                )
         if (!referenceType.mutable && !allowImmutableInitialization) {
             throw Cfir2ChirConversionException("immutable CHIR address ${targetAddress.displayName} cannot be assigned", source)
         }
@@ -2447,8 +2965,7 @@ internal class Cfir2ChirFunctionBodyConverter(
         operands: List<ChirValue>,
         resultType: ChirTypeRef?,
         attributes: Set<ChirAttribute> = emptySet(),
-    ): ChirValue? =
-        emitOtherValue(operation.canonicalName, source, operands, resultType, attributes)
+    ): ChirValue? = emitOtherValue(operation.canonicalName, source, operands, resultType, attributes)
 
     /**
      * 生成使用 CHIR core other operation 命名的 CHIR other 表达式。
@@ -2459,8 +2976,7 @@ internal class Cfir2ChirFunctionBodyConverter(
         operands: List<ChirValue>,
         resultType: ChirTypeRef?,
         attributes: Set<ChirAttribute> = emptySet(),
-    ): ChirValue? =
-        emitOtherValue(operation.canonicalName, source, operands, resultType, attributes)
+    ): ChirValue? = emitOtherValue(operation.canonicalName, source, operands, resultType, attributes)
 
     /**
      * 生成通用 CHIR other 表达式，并在非 Unit 结果类型下返回对应局部值。
@@ -2472,10 +2988,11 @@ internal class Cfir2ChirFunctionBodyConverter(
         resultType: ChirTypeRef?,
         attributes: Set<ChirAttribute> = emptySet(),
     ): ChirValue? {
-        val expressionId = when (source) {
-            is CfirExpression -> builder.nextElementId(operationName.substringAfterLast('.'), source)
-            else -> builder.nextId(operationName.substringAfterLast('.'))
-        }
+        val expressionId =
+            when (source) {
+                is CfirExpression -> builder.nextElementId(operationName.substringAfterLast('.'), source)
+                else -> builder.nextId(operationName.substringAfterLast('.'))
+            }
         builder.emit(
             ChirOtherExpression(
                 semanticId = expressionId,
@@ -2491,8 +3008,7 @@ internal class Cfir2ChirFunctionBodyConverter(
     /**
      * 读取表达式解析后的结果类型；缺失时返回空。
      */
-    private fun CfirExpression.resultTypeOrNull(): ChirTypeRef? =
-        coneTypeOrNull?.let(typeMapper::mapConeTypeRef)
+    private fun CfirExpression.resultTypeOrNull(): ChirTypeRef? = coneTypeOrNull?.let(typeMapper::mapConeTypeRef)
 
     /**
      * 读取表达式解析后的结果类型；缺失时报转换异常。
@@ -2506,14 +3022,12 @@ internal class Cfir2ChirFunctionBodyConverter(
     /**
      * 将 CFIR type ref 映射并渲染为 CHIR 类型名称。
      */
-    private fun CfirTypeRef.renderName(): String =
-        typeMapper.mapTypeRef(this).renderName
+    private fun CfirTypeRef.renderName(): String = typeMapper.mapTypeRef(this).renderName
 
     /**
      * 将 Cone 类型映射并渲染为 CHIR 类型名称。
      */
-    private fun ConeCangJieType.renderName(): String =
-        typeMapper.mapConeTypeRef(this).renderName
+    private fun ConeCangJieType.renderName(): String = typeMapper.mapConeTypeRef(this).renderName
 
     /**
      * 要求控制流分支 fallthrough 时产生值。
@@ -2522,8 +3036,7 @@ internal class Cfir2ChirFunctionBodyConverter(
         value: ChirValue?,
         source: CfirElement,
         owner: String,
-    ): ChirValue =
-        value ?: throw Cfir2ChirConversionException("$owner falls through without a CHIR value", source)
+    ): ChirValue = value ?: throw Cfir2ChirConversionException("$owner falls through without a CHIR value", source)
 
     /**
      * 为 CFIR 变量选择 CHIR 局部名称。
@@ -2531,12 +3044,16 @@ internal class Cfir2ChirFunctionBodyConverter(
     private fun CfirVariable.nameForChir(): String =
         when (this) {
             is CfirFieldVariable -> name.asString()
+
             is org.cangnova.cangjie.cfir.declarations.CfirResourceVariable -> name.asString()
+
             is CfirPatternBindingVariable -> name.asString()
+
             is CfirPatternVariable -> throw Cfir2ChirConversionException(
                 "pattern variable container requires pattern binding lowering before CHIR local allocation",
                 this,
             )
+
             is CfirValueParameter -> symbol.name.asString()
         }
 
@@ -2546,19 +3063,21 @@ internal class Cfir2ChirFunctionBodyConverter(
     private fun registerFunctionHeaderIfNeeded(function: CfirFunction) {
         if (storage.hasFunctionHeader(function.symbol)) return
         val functionId = Cfir2ChirIds.callableId(function)
-        val parameters = function.valueParameters.map { parameter ->
-            val declaration = DefaultChirVariableDeclaration(
-                semanticId = Cfir2ChirIds.parameterId(parameter),
-                name = parameter.name.asString(),
-                type = typeMapper.mapTypeRef(parameter.returnTypeRef),
-                mutable = parameter.isVar,
-            )
-            storage.registerParameter(
-                parameter.symbol,
-                ChirParameterHeader(declaration, functionId),
-            )
-            declaration
-        }
+        val parameters =
+            function.valueParameters.map { parameter ->
+                val declaration =
+                    DefaultChirVariableDeclaration(
+                        semanticId = Cfir2ChirIds.parameterId(parameter),
+                        name = parameter.name.asString(),
+                        type = typeMapper.mapTypeRef(parameter.returnTypeRef),
+                        mutable = parameter.isVar,
+                    )
+                storage.registerParameter(
+                    parameter.symbol,
+                    ChirParameterHeader(declaration, functionId),
+                )
+                declaration
+            }
         storage.registerFunctionHeader(
             function.symbol,
             ChirFunctionHeader(
@@ -2590,7 +3109,10 @@ internal class Cfir2ChirFunctionBodyConverter(
     /**
      * 为当前模块外部的变量符号创建导入变量值。
      */
-    private fun importedVariableValue(symbol: CfirVariableSymbol<*>, type: ChirTypeRef): ChirImportedVariableValue =
+    private fun importedVariableValue(
+        symbol: CfirVariableSymbol<*>,
+        type: ChirTypeRef,
+    ): ChirImportedVariableValue =
         ChirImportedVariableValue(
             semanticId = Cfir2ChirIds.declarationId(symbol),
             type = type,
@@ -2631,7 +3153,8 @@ internal class Cfir2ChirFunctionBodyConverter(
      * 构造非空字符串值对应的 CHIR 字符串属性集合。
      */
     private fun attributes(vararg values: Pair<String, String>): Set<ChirAttribute> =
-        values.filterTo(linkedSetOf()) { (_, value) -> value.isNotEmpty() }
+        values
+            .filterTo(linkedSetOf()) { (_, value) -> value.isNotEmpty() }
             .mapTo(linkedSetOf()) { (key, value) -> ChirStringAttribute(key, value) }
 
     /**
@@ -2709,18 +3232,19 @@ internal class Cfir2ChirFunctionBodyConverter(
         /**
          * 可作为数组下标输入的整数类 CHIR 原始类型。
          */
-        val integerLikeIndexTypes = setOf(
-            ChirPrimitiveType.INT8,
-            ChirPrimitiveType.INT16,
-            ChirPrimitiveType.INT32,
-            ChirPrimitiveType.INT64,
-            ChirPrimitiveType.INT_NATIVE,
-            ChirPrimitiveType.UINT8,
-            ChirPrimitiveType.UINT16,
-            ChirPrimitiveType.UINT32,
-            ChirPrimitiveType.UINT64,
-            ChirPrimitiveType.UINT_NATIVE,
-        )
+        val integerLikeIndexTypes =
+            setOf(
+                ChirPrimitiveType.INT8,
+                ChirPrimitiveType.INT16,
+                ChirPrimitiveType.INT32,
+                ChirPrimitiveType.INT64,
+                ChirPrimitiveType.INT_NATIVE,
+                ChirPrimitiveType.UINT8,
+                ChirPrimitiveType.UINT16,
+                ChirPrimitiveType.UINT32,
+                ChirPrimitiveType.UINT64,
+                ChirPrimitiveType.UINT_NATIVE,
+            )
     }
 
     /**
@@ -2780,13 +3304,15 @@ internal class Cfir2ChirFunctionBodyConverter(
         /**
          * 使用自动生成 ID 创建并进入新 block。
          */
-        fun enterNewBlock(name: String): MutableBlock =
-            enterBlock(nextId(name), name)
+        fun enterNewBlock(name: String): MutableBlock = enterBlock(nextId(name), name)
 
         /**
          * 使用指定 ID 创建并进入新 block。
          */
-        fun enterBlock(id: ChirSemanticId, name: String): MutableBlock {
+        fun enterBlock(
+            id: ChirSemanticId,
+            name: String,
+        ): MutableBlock {
             val block = MutableBlock(id, name)
             blocks += block
             currentBlock = block
@@ -2820,29 +3346,30 @@ internal class Cfir2ChirFunctionBodyConverter(
         /**
          * 冻结所有可变 block，生成不可变 CHIR block 列表。
          */
-        fun freeze(): List<ChirBlock> {
-            return blocks.map { block ->
+        fun freeze(): List<ChirBlock> =
+            blocks.map { block ->
                 ChirBlock(
                     semanticId = block.semanticId,
                     name = block.name,
                     expressions = block.expressions,
-                    terminator = block.terminator
-                        ?: throw Cfir2ChirConversionException("CHIR block ${block.name} has no terminator"),
+                    terminator =
+                        block.terminator
+                            ?: throw Cfir2ChirConversionException("CHIR block ${block.name} has no terminator"),
                 )
             }
-        }
 
         /**
          * 生成当前函数内的下一个合成 ID。
          */
-        fun nextId(kind: String): ChirSemanticId =
-            Cfir2ChirIds.generatedId(kind, ownerId, nextIndex++)
+        fun nextId(kind: String): ChirSemanticId = Cfir2ChirIds.generatedId(kind, ownerId, nextIndex++)
 
         /**
          * 基于 CFIR 表达式源码信息生成当前函数内的下一个元素 ID。
          */
-        fun nextElementId(kind: String, expression: CfirExpression): ChirSemanticId =
-            Cfir2ChirIds.elementId(kind, expression, ownerId, nextIndex++)
+        fun nextElementId(
+            kind: String,
+            expression: CfirExpression,
+        ): ChirSemanticId = Cfir2ChirIds.elementId(kind, expression, ownerId, nextIndex++)
 
         /**
          * 返回当前打开 block；不存在时报告转换异常。
@@ -2873,3 +3400,11 @@ internal class Cfir2ChirFunctionBodyConverter(
         var terminator: ChirTerminator? = null,
     )
 }
+
+
+/** One source field initializer, lowered inside its owning constructor. */
+internal data class Cfir2ChirInstanceInitializer(
+    val target: ChirSemanticId,
+    val expression: CfirExpression,
+    val expectedType: CfirTypeRef,
+)

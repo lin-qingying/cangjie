@@ -10,10 +10,16 @@ import org.cangnova.cangjie.chir.core.declaration.ChirFunctionDeclaration
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirExpression
+import org.cangnova.cangjie.chir.core.expression.ChirGlobalInitializeExpression
+import org.cangnova.cangjie.chir.core.expression.ChirInstanceInitializeExpression
+import org.cangnova.cangjie.chir.core.expression.ChirConstructorDelegationExpression
+import org.cangnova.cangjie.chir.core.expression.ChirObjectConstructExpression
+import org.cangnova.cangjie.chir.core.expression.ChirObjectAllocateExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
 import org.cangnova.cangjie.chir.core.expression.ChirUnaryExpression
 import org.cangnova.cangjie.chir.core.model.ChirPackage
+import org.cangnova.cangjie.chir.core.value.ChirConstantValue
 import org.cangnova.cangjie.chir.core.value.ChirValue
 
 /**
@@ -50,8 +56,9 @@ object ChirRoundTripAssert {
                 require(leftFunction != null && rightFunction != null) { "only function declarations supported for round-trip assert" }
                 require(leftFunction.semanticId == rightFunction.semanticId) { "function id mismatch" }
                 require(leftFunction.name == rightFunction.name) { "function name mismatch" }
-                require(leftFunction.returnType.renderName == rightFunction.returnType.renderName) { "function return type mismatch" }
+                require(leftFunction.returnType == rightFunction.returnType) { "function return type mismatch" }
                 require(leftFunction.entryBlockId == rightFunction.entryBlockId) { "entry block mismatch" }
+                require(leftFunction.constructedTypeId == rightFunction.constructedTypeId) { "constructed type mismatch" }
                 require(leftFunction.blocks.size == rightFunction.blocks.size) { "block count mismatch" }
 
                 leftFunction.blocks.zip(rightFunction.blocks).forEach { (leftBlock, rightBlock) ->
@@ -74,7 +81,7 @@ object ChirRoundTripAssert {
         require(expected::class == actual::class) { "expression kind mismatch" }
         require(expected.semanticId == actual.semanticId) { "expression id mismatch" }
         require(expected.domain == actual.domain) { "expression domain mismatch" }
-        require(expected.resultType?.renderName == actual.resultType?.renderName) { "expression result type mismatch" }
+        require(expected.resultType == actual.resultType) { "expression result type mismatch" }
         when (expected) {
             is ChirUnaryExpression -> {
                 actual as ChirUnaryExpression
@@ -86,6 +93,34 @@ object ChirRoundTripAssert {
                 require(expected.operator == actual.operator) { "binary operator mismatch in ${expected.semanticId.value}" }
                 assertValueEquivalent(expected.left, actual.left, "binary left")
                 assertValueEquivalent(expected.right, actual.right, "binary right")
+            }
+            is ChirGlobalInitializeExpression -> {
+                actual as ChirGlobalInitializeExpression
+                require(expected.target == actual.target) { "global initializer target mismatch" }
+                assertValueEquivalent(expected.value, actual.value, "global initializer value")
+            }
+            is ChirObjectAllocateExpression -> {
+                actual as ChirObjectAllocateExpression
+                require(expected.allocatedTypeId == actual.allocatedTypeId) { "allocated type identity mismatch" }
+                require(expected.instanceType == actual.instanceType) { "allocated instance type mismatch" }
+            }
+            is ChirObjectConstructExpression -> {
+                actual as ChirObjectConstructExpression
+                require(expected.allocation == actual.allocation) { "construction handle mismatch" }
+                require(expected.constructor == actual.constructor) { "object constructor mismatch" }
+                require(expected.arguments.size == actual.arguments.size) { "construction argument count mismatch" }
+                expected.arguments.zip(actual.arguments).forEach { (a, b) -> assertValueEquivalent(a, b, "construction argument") }
+            }
+            is ChirConstructorDelegationExpression -> {
+                actual as ChirConstructorDelegationExpression
+                require(expected.constructor == actual.constructor) { "delegated constructor mismatch" }
+                require(expected.arguments.size == actual.arguments.size) { "constructor argument count mismatch" }
+                expected.arguments.zip(actual.arguments).forEach { (a, b) -> assertValueEquivalent(a, b, "constructor argument") }
+            }
+            is ChirInstanceInitializeExpression -> {
+                actual as ChirInstanceInitializeExpression
+                require(expected.target == actual.target) { "instance initializer target mismatch" }
+                assertValueEquivalent(expected.value, actual.value, "instance initializer value")
             }
             is ChirMemoryExpression -> {
                 actual as ChirMemoryExpression
@@ -163,7 +198,10 @@ object ChirRoundTripAssert {
         require(expected::class == actual::class) { "$location value kind mismatch" }
         require(expected.semanticId == actual.semanticId) { "$location value id mismatch" }
         require(expected.kind == actual.kind) { "$location value kind enum mismatch" }
-        require(expected.type.renderName == actual.type.renderName) { "$location value type mismatch" }
+        require(expected.type == actual.type) { "$location value type mismatch" }
+        if (expected is ChirConstantValue && actual is ChirConstantValue) {
+            require(expected == actual) { "$location typed constant mismatch" }
+        }
         require(expected.displayName == actual.displayName) { "$location value display name mismatch" }
     }
 }

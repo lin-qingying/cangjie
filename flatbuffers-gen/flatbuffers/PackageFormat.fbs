@@ -726,6 +726,13 @@ enum CHIRExprKind: uint8 {
   UNBOX_TO_REF,
   GET_RTTI,
   GET_RTTI_STATIC,
+  MODEL_GLOBAL_INITIALIZE,
+  MODEL_INSTANCE_INITIALIZE,
+  MODEL_THIS_CONSTRUCTOR_CALL,
+  MODEL_SUPER_CONSTRUCTOR_CALL,
+  MODEL_OBJECT_ALLOCATE,
+  MODEL_OBJECT_CONSTRUCT,
+  MODEL_PHI,
 }
 
 enum IntrinsicKind: uint16 {
@@ -1489,6 +1496,35 @@ table GetRTTIStatic {
   rttiType: uint32; // use type id
 }
 
+// Lossless representation of the Kotlin CHIR type model. Appended union tag
+// preserves all legacy discriminants; child ids reference earlier entries.
+enum ModelTypeKind: uint8 {
+  INVALID, INT8, INT16, INT32, INT64, INT_NATIVE,
+  UINT8, UINT16, UINT32, UINT64, UINT_NATIVE,
+  FLOAT16, FLOAT32, FLOAT64, RUNE, BOOLEAN, UNIT, NOTHING, VOID,
+  TUPLE, STRUCT, ENUM, FUNCTION, CLASS, RAW_ARRAY, VARRAY,
+  C_POINTER, C_STRING, GENERIC, REF, BOX, THIS, NAMED, UNRESOLVED,
+}
+
+table ModelEnumCase {
+  name: string;
+  payloadTypes: [uint32];
+}
+
+table ModelType {
+  typeId: uint32;
+  kind: ModelTypeKind;
+  name: string;
+  elements: [uint32];
+  arguments: [uint32];
+  superTypes: [uint32];
+  returnType: uint32;
+  receiverType: uint32;
+  size: int64 = -1;
+  flag: bool = false;
+  cases: [ModelEnumCase];
+}
+
 union TypeElem {
   RuneType,
   BooleanType,
@@ -1511,6 +1547,7 @@ union TypeElem {
   BoxType,
   VoidType,
   ThisType,
+  ModelType,
 }
 
 union CustomTypeDefElem {
@@ -1518,6 +1555,44 @@ union CustomTypeDefElem {
   StructDef,
   ClassDef,
   ExtendDef,
+}
+
+table ModelGlobalInitialize {
+  base: Expression;
+  target: string;
+}
+
+table ModelInstanceInitialize {
+  base: Expression;
+  target: string;
+}
+
+table ModelThisConstructorCall {
+  base: Expression;
+  constructor: string;
+}
+
+table ModelSuperConstructorCall {
+  base: Expression;
+  constructor: string;
+}
+
+table ModelObjectAllocate {
+  base: Expression;
+  allocatedType: string;
+  instanceType: uint32;
+}
+
+table ModelObjectConstruct {
+  base: Expression;
+  allocation: string;
+  constructor: string;
+}
+
+// Incoming predecessors are properties of PHI operand uses, not of shared SSA values.
+table ModelPhi {
+  base: Expression;
+  predecessors: [uint32]; // block value IDs, one per operand
 }
 
 union ExpressionElem {
@@ -1576,6 +1651,58 @@ union ExpressionElem {
   UnBoxToRef,
   GetRTTI,
   GetRTTIStatic,
+  ModelGlobalInitialize,
+  ModelInstanceInitialize,
+  ModelThisConstructorCall,
+  ModelSuperConstructorCall,
+  ModelObjectAllocate,
+  ModelObjectConstruct,
+  ModelPhi,
+}
+
+// Backend-neutral constant pool. IDs are one-based and children precede parents.
+enum ModelConstantKind: uint8 {
+  INVALID, INTEGER, FLOAT32, FLOAT64, BOOL, RUNE, TEXT, NULL_VALUE, ZERO,
+  AGGREGATE, FUNCTION_ADDRESS, GLOBAL_ADDRESS, FLOAT16,
+}
+
+table ModelConstant {
+  constantId: uint32;
+  typeId: uint32;
+  kind: ModelConstantKind;
+  integerBytes: [uint8]; // canonical signed two's complement, big endian
+  bits: uint64;
+  text: string;
+  children: [uint32];
+  target: string;
+}
+
+enum ModelAttributeKind: uint8 { INVALID, BOOL, STRING }
+
+table ModelAttribute {
+  key: string;
+  kind: ModelAttributeKind;
+  enabled: bool;
+  text: string;
+}
+
+table ModelConstantValue {
+  base: Value;
+  constantId: uint32;
+  attributes: [ModelAttribute];
+  annotations: [string];
+  userIds: [string];
+}
+
+// Executable references are separate from declaration records. Two uses of
+// one semantic identity can carry different predecessor or alignment metadata.
+table ModelReferenceValue {
+  base: Value;
+  name: string;
+  ownerFunction: string;
+  attributes: [ModelAttribute];
+  annotations: [string];
+  userIds: [string];
 }
 
 union ValueElem {
@@ -1594,6 +1721,8 @@ union ValueElem {
   ImportedFunc,
   Block,
   BlockGroup,
+  ModelConstantValue,
+  ModelReferenceValue,
 }
 
 enum PackageAccessLevel: uint8 {
@@ -1608,6 +1737,50 @@ enum Phase: uint8 {
   OPT, // after compiler optimization
   PLUGIN, // after perform pulgin
   ANALYSIS_FOR_CJLINT, // after analysis for cjlint
+}
+
+// Model declarations retain semantic identities and ownership independently of SSA values.
+enum ModelDeclarationKind: uint8 {
+  INVALID, VARIABLE, PROPERTY, FUNCTION, TYPE, CLASS, INTERFACE, STRUCT, ENUM, EXTEND,
+}
+
+table ModelDeclaration {
+  declarationId: uint32;
+  kind: ModelDeclarationKind;
+  semanticId: string;
+  name: string;
+  attributes: [ModelAttribute];
+  typeId: uint32;
+  mutable: bool;
+  initializer: uint32;
+  typeParameters: [string];
+  members: [uint32];
+  fields: [uint32];
+  parameters: [uint32];
+  superTypes: [uint32];
+  implementedTypes: [uint32];
+  cases: [string];
+  entryBlock: string;
+  constructedType: string;
+  directSuperclass: string;
+  staticOwner: string;
+}
+
+table ModelModule {
+  semanticId: string;
+  name: string;
+  declarations: [uint32];
+}
+
+table ModelPackageLayout {
+  declarations: [ModelDeclaration];
+  modules: [ModelModule];
+  globalVariables: [uint32];
+  globalFunctions: [uint32];
+  importedVariables: [uint32];
+  importedFunctions: [uint32];
+  typeDefinitions: [uint32];
+  importedTypeDefinitions: [uint32];
 }
 
 table CHIRPackage {
@@ -1626,6 +1799,9 @@ table CHIRPackage {
   maxImportedClassId: uint32;
   maxImportedEnumId: uint32;
   maxImportedExtendId: uint32;
+  modelConstants: [ModelConstant];
+  schemaVersion: uint32;
+  modelLayout: ModelPackageLayout;
 }
 
 root_type CHIRPackage;

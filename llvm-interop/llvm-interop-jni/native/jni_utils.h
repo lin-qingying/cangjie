@@ -2,6 +2,7 @@
 #pragma once
 
 #include <jni.h>
+#include <cstdint>
 #include <string>
 #include <stdexcept>
 
@@ -41,10 +42,36 @@ private:
 
 inline void throw_llvm_exception(JNIEnv* env, const std::string& message) {
     jclass klass = env->FindClass("org/cangnova/cangjie/llvm/api/LlvmException");
-    if (klass == nullptr) {
+    bool useLlvmException = klass != nullptr;
+    if (!useLlvmException) {
+        env->ExceptionClear();
         klass = env->FindClass("java/lang/RuntimeException");
     }
-    env->ThrowNew(klass, message.c_str());
+    if (klass == nullptr) return;
+
+    const char* signature = useLlvmException
+        ? "(Ljava/lang/String;Ljava/lang/Throwable;)V"
+        : "(Ljava/lang/String;)V";
+    jmethodID constructor = env->GetMethodID(klass, "<init>", signature);
+    if (constructor == nullptr) {
+        env->ExceptionClear();
+        env->DeleteLocalRef(klass);
+        klass = env->FindClass("java/lang/RuntimeException");
+        if (klass == nullptr) return;
+        useLlvmException = false;
+        constructor = env->GetMethodID(klass, "<init>", "(Ljava/lang/String;)V");
+        if (constructor == nullptr) return;
+    }
+
+    jstring javaMessage = env->NewStringUTF(message.c_str());
+    if (javaMessage == nullptr) return;
+    jobject exception = useLlvmException
+        ? env->NewObject(klass, constructor, javaMessage, nullptr)
+        : env->NewObject(klass, constructor, javaMessage);
+    if (exception != nullptr) env->Throw(static_cast<jthrowable>(exception));
+    env->DeleteLocalRef(javaMessage);
+    if (exception != nullptr) env->DeleteLocalRef(exception);
+    env->DeleteLocalRef(klass);
 }
 
 #define CJ_LLVM_TRY try

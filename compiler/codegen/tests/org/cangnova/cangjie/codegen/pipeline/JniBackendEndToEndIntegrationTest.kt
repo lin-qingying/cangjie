@@ -51,6 +51,9 @@ class JniBackendEndToEndIntegrationTest {
          */
         private const val NATIVE_HOME_PROP = "cangjie.native.home"
 
+        /** 集成测试所用工具链的主版本由调用方显式指定。 */
+        private var expectedNativeMajorVersion: Int = 0
+
         /**
          * 根据环境变量或系统属性配置 JNI 原生库路径。
          */
@@ -62,6 +65,10 @@ class JniBackendEndToEndIntegrationTest {
                     || System.getProperty(ENABLE_PROP).equals("true", ignoreCase = true),
                 "integration test disabled, set $ENABLE_FLAG=true or -D$ENABLE_PROP=true",
             )
+            expectedNativeMajorVersion = requireNotNull(System.getenv("CANGJIE_LLVM_JNI_EXPECTED_MAJOR_VERSION")) {
+                "set CANGJIE_LLVM_JNI_EXPECTED_MAJOR_VERSION to the LLVM used to build the JNI library"
+            }.toInt()
+            require(expectedNativeMajorVersion > 0)
             val libraryPath = System.getenv(LIB_PATH_FLAG).orEmpty()
             if (libraryPath.isNotBlank()) {
                 System.setProperty("cangjie.llvm.native.library.path", libraryPath)
@@ -137,6 +144,7 @@ class JniBackendEndToEndIntegrationTest {
                     llvmBackendKind = LlvmBackendKind.JNI,
                     failOnUnavailable = true,
                     emitBitcode = true,
+                    requiredLlvmMajorVersion = expectedNativeMajorVersion,
                     emitComments = false,
                     emitModuleHeader = false,
                     emitRuntimeDeclarations = false,
@@ -207,6 +215,7 @@ class JniBackendEndToEndIntegrationTest {
                     failOnUnavailable = true,
                     emitBitcode = false,
                     emitObjectCode = true,
+                    requiredLlvmMajorVersion = expectedNativeMajorVersion,
                     optimizeLlvmModule = true,
                     targetTriple = targetTriple,
                     emitComments = false,

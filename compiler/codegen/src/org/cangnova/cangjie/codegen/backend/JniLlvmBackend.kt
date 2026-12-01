@@ -70,10 +70,10 @@ internal object DefaultJniNativeFacade : JniNativeFacade {
         get() = LlvmNative.loadDiagnostics
 
     /**
-     * 读取 JVM 系统属性中暴露的 LLVM 版本。
+     * 读取已加载原生库使用的 LLVM 版本，避免系统属性伪造工具链能力。
      */
     override val llvmVersion: String?
-        get() = System.getProperty("cangjie.llvm.version")
+        get() = if (LlvmNative.isAvailable) LlvmNative.llvmVersion() else null
 
     /**
      * 安装 JNI 绑定符号。

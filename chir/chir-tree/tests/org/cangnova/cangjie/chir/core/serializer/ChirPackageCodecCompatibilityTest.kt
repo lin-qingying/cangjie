@@ -34,7 +34,7 @@ class ChirPackageCodecCompatibilityTest {
     fun `deserialize rejects unsupported schema version`() {
         val bytes = ChirPackageCodec.serialize(ChirTestFixtures.codecPackage())
         val root = CHIRPackage.getRootAsCHIRPackage(ByteBuffer.wrap(bytes))
-        root.mutatePhase((ChirSerializationSchema.CURRENT_VERSION + 1).toUByte())
+        root.mutateSchemaVersion((ChirSerializationSchema.CURRENT_VERSION + 1).toUInt())
 
         assertThrows(ChirSerializationException::class.java) {
             ChirPackageCodec.deserialize(bytes)
@@ -65,13 +65,16 @@ class ChirPackageCodecCompatibilityTest {
             defsTypeOffset = 0,
             defsOffset = 0,
             packageInitFunc = 0u,
-            phase = ChirSerializationSchema.CURRENT_VERSION.toUByte(),
+            phase = 0u,
             packageLiteralInitFunc = 0u,
             maxImportedValueId = 0u,
             maxImportedStructId = 0u,
             maxImportedClassId = 0u,
             maxImportedEnumId = 0u,
             maxImportedExtendId = 0u,
+            modelConstantsOffset = 0,
+            schemaVersion = ChirSerializationSchema.CURRENT_VERSION.toUInt(),
+            modelLayoutOffset = 0,
         )
         CHIRPackage.finishCHIRPackageBuffer(builder, packageOffset)
 

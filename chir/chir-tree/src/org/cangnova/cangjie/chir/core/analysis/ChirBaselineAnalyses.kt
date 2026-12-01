@@ -7,6 +7,10 @@ import org.cangnova.cangjie.chir.core.controlflow.ChirUnwindTerminator
 import org.cangnova.cangjie.chir.core.declaration.ChirFunctionDeclaration
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
+import org.cangnova.cangjie.chir.core.expression.ChirGlobalInitializeExpression
+import org.cangnova.cangjie.chir.core.expression.ChirInstanceInitializeExpression
+import org.cangnova.cangjie.chir.core.expression.ChirConstructorDelegationExpression
+import org.cangnova.cangjie.chir.core.expression.ChirObjectConstructExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
 import org.cangnova.cangjie.chir.core.expression.ChirUnaryExpression
@@ -90,6 +94,10 @@ object ChirConstValueAnalysis {
                         collectValue(expression.callee, map)
                         expression.arguments.forEach { collectValue(it, map) }
                     }
+                    is ChirGlobalInitializeExpression -> collectValue(expression.value, map)
+                    is ChirInstanceInitializeExpression -> collectValue(expression.value, map)
+                    is ChirConstructorDelegationExpression -> expression.arguments.forEach { collectValue(it, map) }
+                    is ChirObjectConstructExpression -> expression.arguments.forEach { collectValue(it, map) }
                     is ChirMemoryExpression -> {
                         collectValue(expression.address, map)
                         expression.value?.let { collectValue(it, map) }

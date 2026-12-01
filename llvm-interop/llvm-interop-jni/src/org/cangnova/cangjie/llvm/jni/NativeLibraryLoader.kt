@@ -4,243 +4,203 @@ import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
-import kotlin.io.path.exists
 import kotlin.io.path.isDirectory
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.name
-import kotlin.io.path.readLines
 import kotlin.io.path.outputStream
-import kotlin.streams.toList
+import kotlin.io.path.readLines
 
-/**
- * 原生库加载结果。
- */
+/** 原生库加载结果，保留选定来源的失败原因。 */
 internal data class NativeLoadResult(
-    /**
-     * 原生库是否成功加载。
-     */
     val loaded: Boolean,
-    /**
-     * 加载成功来源或失败诊断信息。
-     */
     val diagnostics: String,
-    /**
-     * 导致加载失败的底层异常。
-     */
     val cause: Throwable? = null,
 )
 
+/** 加载开始时冻结配置，避免依赖加载过程中重新读取不同的主库来源。 */
+internal data class NativeLibraryConfiguration(
+    val libraryPath: String?,
+    val nativeHome: String?,
+)
+
 /**
- * LLVM JNI 动态库加载器。
+ * LLVM JNI 加载器。
  *
- * 按“显式路径 -> native home -> classpath 资源 -> 系统库名”顺序尝试加载。
+ * 显式文件和 native home 是权威配置；失败后不能加载其他来源。
+ * 未配置时选择打包资源或系统库名。依赖仅由 deps.order 声明，
+ * 不扫描目录，不把同目录中的其他 JNI/LLVM 版本加载进当前进程。
  */
 internal class NativeLibraryLoader(
-    /**
-     * 按绝对路径加载动态库的函数。
-     */
     private val loadAbsolute: (String) -> Unit,
-    /**
-     * 按系统库名称加载动态库的函数。
-     */
     private val loadByName: (String) -> Unit,
-    /**
-     * 打开 classpath 原生库资源的函数。
-     */
     private val resourceOpener: (String) -> InputStream?,
-    /**
-     * 创建临时解压目录的函数。
-     */
     private val tempDirProvider: () -> Path,
+    private val configurationReader: () -> NativeLibraryConfiguration = {
+        NativeLibraryConfiguration(
+            System.getProperty(PROPERTY_NATIVE_LIBRARY_PATH),
+            System.getProperty(PROPERTY_NATIVE_HOME) ?: System.getenv(ENV_NATIVE_HOME),
+        )
+    },
 ) {
-    /**
-     * 按优先级尝试加载 LLVM JNI 原生库。
-     */
     fun load(): NativeLoadResult {
-        val diagnostics = mutableListOf<String>()
-
-        val platformId = runCatching { PlatformDetector.detect() }.getOrElse { error ->
-            return NativeLoadResult(false, "platform detection failed: ${error.message}", error)
-        }
+        val platformId =
+            try {
+                PlatformDetector.detect()
+            } catch (error: Exception) {
+                return NativeLoadResult(false, "platform detection failed: ${error.message}", error)
+            }
         val fileName = libraryFileName(platformId)
-
-        val propertyPath = System.getProperty(PROPERTY_NATIVE_LIBRARY_PATH)
-        if (!propertyPath.isNullOrBlank()) {
+        val configuration =
             try {
-                val mainLibrary = Paths.get(propertyPath).toAbsolutePath()
-                preloadDependencies(mainLibrary.parent, mainLibrary.fileName.toString())
-                loadAbsolute(mainLibrary.toString())
-                return NativeLoadResult(true, "loaded from system property: $propertyPath")
-            } catch (e: Throwable) {
-                diagnostics += "property path failed: $propertyPath (${e.message})"
+                configurationReader()
+            } catch (error: Exception) {
+                return NativeLoadResult(false, "native configuration lookup failed: ${error.message}", error)
+            }
+        val propertyPath = configuration.libraryPath
+        if (propertyPath != null) {
+            return attempt("system property: $propertyPath") {
+                require(propertyPath.isNotBlank()) { "empty explicit native library path" }
+                loadFile(Paths.get(propertyPath).toAbsolutePath())
+            }
+        }
+        val configuredHome = configuration.nativeHome
+        if (configuredHome != null) {
+            return attempt("native home: $configuredHome") {
+                require(configuredHome.isNotBlank()) { "empty explicit native home" }
+                loadFile(resolveNativeHome(configuredHome, platformId).resolve(fileName))
             }
         }
 
-        resolveNativeHome(platformId)?.let { platformDir ->
-            val mainLibrary = platformDir.resolve(fileName)
+        val prefix = "/native/$platformId/"
+        val resourcePath = prefix + fileName
+        val mainResource =
             try {
-                if (mainLibrary.isRegularFile()) {
-                    preloadDependencies(platformDir, fileName)
-                    loadAbsolute(mainLibrary.toAbsolutePath().toString())
-                    return NativeLoadResult(
-                        true,
-                        "loaded from native home directory: ${mainLibrary.toAbsolutePath()}",
-                    )
-                }
-                diagnostics += "native home missing library: ${mainLibrary.toAbsolutePath()}"
-            } catch (e: Throwable) {
-                diagnostics += "native home load failed: ${mainLibrary.toAbsolutePath()} (${e.message})"
+                resourceOpener(resourcePath)
+            } catch (error: Exception) {
+                return NativeLoadResult(false, "classpath resource lookup failed: $resourcePath (${error.message})", error)
+            }
+        if (mainResource != null) {
+            return attempt("classpath resource: $resourcePath") {
+                mainResource.use { stream -> loadResource(prefix, fileName, stream) }
             }
         }
 
-        val resourcePath = "/native/$platformId/$fileName"
-        try {
-            val stream = resourceOpener(resourcePath)
-            if (stream != null) {
-                val tempDir = tempDirProvider()
-                val extracted = tempDir.resolve(fileName)
-                stream.use { input ->
-                    extracted.outputStream().use { output -> input.copyTo(output) }
-                }
-                loadAbsolute(extracted.toAbsolutePath().toString())
-                return NativeLoadResult(true, "loaded from classpath resource: $resourcePath")
-            }
-            diagnostics += "classpath resource not found: $resourcePath"
-        } catch (e: Throwable) {
-            diagnostics += "classpath resource load failed: $resourcePath (${e.message})"
-        }
-
-        try {
+        return attempt("system library path; classpath resource not found: $resourcePath") {
             loadByName("cangjie_llvm_jni")
-            return NativeLoadResult(true, "loaded from system library path by name: cangjie_llvm_jni")
-        } catch (e: Throwable) {
-            diagnostics += "system library load failed: cangjie_llvm_jni (${e.message})"
         }
-
-        val message = buildString {
-            append("Failed to load native LLVM JNI library. Attempts:\n")
-            diagnostics.forEach { append("- ").append(it).append('\n') }
-        }.trim()
-        return NativeLoadResult(false, message)
     }
 
-    /**
-     * 根据平台标识解析 Cangjie native home 中的原生库目录。
-     */
-    private fun resolveNativeHome(platformId: String): Path? {
-        val configuredHome = System.getProperty(PROPERTY_NATIVE_HOME)
-            ?: System.getenv(ENV_CANGJIE_HOME)
-            ?: return null
+    /** 每个选定来源只尝试一次，链接失败不能触发其他来源或依赖顺序重试。 */
+    private inline fun attempt(
+        source: String,
+        action: () -> Unit,
+    ): NativeLoadResult =
+        try {
+            action()
+            NativeLoadResult(true, "loaded from $source")
+        } catch (error: LinkageError) {
+            NativeLoadResult(false, "native library load failed from $source (${error.message})", error)
+        } catch (error: Exception) {
+            NativeLoadResult(false, "native library load failed from $source (${error.message})", error)
+        }
 
-        val root = Paths.get(configuredHome).toAbsolutePath()
-        if (root.name == platformId && root.isDirectory()) return root
-
+    private fun resolveNativeHome(
+        home: String,
+        platformId: String,
+    ): Path {
+        val root = Paths.get(home).toAbsolutePath()
+        if (root.name == platformId) return root
         val platformPath = root.resolve("native").resolve(platformId)
-        return if (platformPath.isDirectory()) platformPath else root.takeIf { it.isDirectory() }
+        return if (platformPath.isDirectory()) platformPath else root
     }
 
-    /**
-     * 预加载主库所在目录中的依赖动态库。
-     */
-    private fun preloadDependencies(directory: Path?, mainFileName: String) {
-        if (directory == null || !directory.isDirectory()) return
-        val explicitOrder = directory.resolve(DEPS_ORDER_FILE)
-        val dependencies = if (explicitOrder.isRegularFile()) {
-            explicitOrder.readLines()
-                .map { it.trim() }
-                .filter { it.isNotEmpty() && !it.startsWith("#") && it != mainFileName }
-                .map { directory.resolve(it) }
-        } else {
-            Files.list(directory).use { entries ->
-                entries
-                    .filter { it.isRegularFile() }
-                    .filter { it.fileName.toString() != mainFileName }
-                    .filter { isDynamicLibraryFile(it.fileName.toString()) }
-                    .sorted { a, b -> a.fileName.toString().compareTo(b.fileName.toString()) }
-                    .toList()
+    private fun loadFile(mainLibrary: Path) {
+        require(mainLibrary.isRegularFile()) { "selected native library is missing: $mainLibrary" }
+        val directory = requireNotNull(mainLibrary.parent)
+        val manifest = directory.resolve(DEPS_ORDER_FILE)
+        val dependencies =
+            if (manifest.isRegularFile()) {
+                readDependencyNames(manifest.readLines(Charsets.UTF_8), mainLibrary.fileName.toString())
+            } else {
+                emptyList()
+            }
+        preloadDeclaredDependencies(directory, dependencies)
+        loadAbsolute(mainLibrary.toString())
+    }
+
+    /** 打包资源按同一依赖清单解压，所有资源齐备之后才开始加载。 */
+    private fun loadResource(
+        prefix: String,
+        fileName: String,
+        mainResource: InputStream,
+    ) {
+        val directory = tempDirProvider().toAbsolutePath()
+        Files.createDirectories(directory)
+        val mainLibrary = directory.resolve(fileName)
+        mainLibrary.outputStream().use { output -> mainResource.copyTo(output) }
+        val dependencies =
+            resourceOpener(prefix + DEPS_ORDER_FILE)
+                ?.use {
+                    readDependencyNames(it.bufferedReader(Charsets.UTF_8).readLines(), fileName)
+                }.orEmpty()
+        for (name in dependencies) {
+            val stream =
+                resourceOpener(prefix + name)
+                    ?: throw IllegalArgumentException("declared native dependency resource is missing: $prefix$name")
+            stream.use { input ->
+                directory.resolve(name).outputStream().use { output -> input.copyTo(output) }
             }
         }
-
-        dependencies
-            .filter { it.isRegularFile() }
-            .let { ordered ->
-                val pending = ordered.toMutableList()
-                var lastError: Throwable? = null
-                var progressed = true
-                while (pending.isNotEmpty() && progressed) {
-                    progressed = false
-                    val iterator = pending.iterator()
-                    while (iterator.hasNext()) {
-                        val candidate = iterator.next()
-                        runCatching { loadAbsolute(candidate.toAbsolutePath().toString()) }
-                            .onSuccess {
-                                iterator.remove()
-                                progressed = true
-                            }
-                            .onFailure { error -> lastError = error }
-                    }
-                }
-                if (pending.isNotEmpty()) {
-                    throw UnsatisfiedLinkError(
-                        "failed to preload dependencies: ${
-                            pending.joinToString { it.fileName.toString() }
-                        } (${lastError?.message})",
-                    )
-                }
-            }
+        preloadDeclaredDependencies(directory, dependencies)
+        loadAbsolute(mainLibrary.toString())
     }
 
-    /**
-     * 判断文件名是否为当前加载器支持的动态库文件。
-     */
-    private fun isDynamicLibraryFile(fileName: String): Boolean {
-        return fileName.endsWith(".dll", ignoreCase = true)
-            || fileName.endsWith(".so", ignoreCase = true)
-            || fileName.endsWith(".dylib", ignoreCase = true)
+    private fun readDependencyNames(
+        lines: List<String>,
+        mainFileName: String,
+    ): List<String> {
+        val names = lines.map(String::trim).filter { it.isNotEmpty() && !it.startsWith("#") }
+        require(names.distinct().size == names.size) { "duplicate native dependency in deps.order" }
+        for (name in names) {
+            val path = Paths.get(name)
+            require(
+                !path.isAbsolute && path.nameCount == 1 && name != "." && name != ".." &&
+                    path.fileName.toString() == name && name != mainFileName,
+            ) { "native dependencies must be distinct relative filenames: $name" }
+        }
+        return names
     }
 
-    /**
-     * 根据平台标识返回主 JNI 动态库文件名。
-     */
-    private fun libraryFileName(platformId: String): String {
-        return when {
+    private fun preloadDeclaredDependencies(
+        directory: Path,
+        names: List<String>,
+    ) {
+        val dependencies = names.map(directory::resolve)
+        require(dependencies.all { it.isRegularFile() }) {
+            "declared native dependencies are missing: ${dependencies.filterNot { it.isRegularFile() }}"
+        }
+        dependencies.forEach { loadAbsolute(it.toAbsolutePath().toString()) }
+    }
+
+    private fun libraryFileName(platformId: String): String =
+        when {
             platformId.startsWith("windows-") -> "cangjie_llvm_jni.dll"
             platformId.startsWith("macos-") -> "libcangjie_llvm_jni.dylib"
             else -> "libcangjie_llvm_jni.so"
         }
-    }
 
-    /**
-     * 默认加载器工厂和配置常量。
-     */
     companion object {
-        /**
-         * 创建使用 JVM 系统加载函数和 classpath 资源的默认加载器。
-         */
-        fun default(): NativeLibraryLoader {
-            return NativeLibraryLoader(
+        fun default(): NativeLibraryLoader =
+            NativeLibraryLoader(
                 loadAbsolute = System::load,
                 loadByName = System::loadLibrary,
                 resourceOpener = { NativeLibraryLoader::class.java.getResourceAsStream(it) },
                 tempDirProvider = { Files.createTempDirectory("cangjie-llvm-jni") },
             )
-        }
 
-        /**
-         * 显式原生库文件路径的系统属性。
-         */
         private const val PROPERTY_NATIVE_LIBRARY_PATH = "cangjie.llvm.native.library.path"
-        /**
-         * Cangjie native home 的系统属性。
-         */
         private const val PROPERTY_NATIVE_HOME = "cangjie.native.home"
-        /**
-         * Cangjie native home 的环境变量。
-         */
-        private const val ENV_CANGJIE_HOME = "CANGJIE_HOME"
-        /**
-         * 依赖动态库显式加载顺序文件。
-         */
+        private const val ENV_NATIVE_HOME = "CANGJIE_NATIVE_HOME"
         private const val DEPS_ORDER_FILE = "deps.order"
     }
 }

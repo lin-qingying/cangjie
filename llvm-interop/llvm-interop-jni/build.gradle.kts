@@ -33,16 +33,18 @@ val llvmLinkerArgs =
             if (!llvmConfig.isFile) {
                 emptyList()
             } else {
-                val process =
-                    ProcessBuilder(
-                        llvmConfig.absolutePath,
-                        "--link-shared",
-                        "--ldflags",
-                        "--libs",
-                        "--system-libs",
-                    ).redirectErrorStream(true).start()
-                val output = process.inputStream.bufferedReader().readText()
-                check(process.waitFor() == 0) { "llvm-config failed to resolve linker arguments: $output" }
+                val output =
+                    providers
+                        .exec {
+                            commandLine(
+                                llvmConfig.absolutePath,
+                                "--link-shared",
+                                "--ldflags",
+                                "--libs",
+                                "--system-libs",
+                            )
+                        }.standardOutput.asText
+                        .get()
 
                 val platformArgs =
                     if (osName.contains("linux")) {
@@ -111,7 +113,7 @@ val aggregateNativeArtifacts by tasks.registering(Copy::class) {
         val llvmBin = file("$llvmDir/bin")
         if (llvmBin.exists()) {
             from(llvmBin) {
-                include("*.dll", "*.so", "*.dylib")
+                include("*.dll", "*.so", "*.so.*", "*.dylib", "deps.order")
                 exclude(nativeLibraryFileName)
             }
         }

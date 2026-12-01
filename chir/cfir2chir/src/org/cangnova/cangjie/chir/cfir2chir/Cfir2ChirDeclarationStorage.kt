@@ -1,5 +1,10 @@
 package org.cangnova.cangjie.chir.cfir2chir
 
+import org.cangnova.cangjie.cfir.declarations.CfirFile
+import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
+import org.cangnova.cangjie.name.ClassId
+import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
 import org.cangnova.cangjie.chir.core.declaration.ChirFunctionDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirVariableDeclaration
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
@@ -12,8 +17,7 @@ import org.cangnova.cangjie.chir.core.value.ChirFunctionValue
 import org.cangnova.cangjie.chir.core.value.ChirGlobalValue
 import org.cangnova.cangjie.chir.core.value.ChirLocalValue
 import org.cangnova.cangjie.chir.core.value.ChirParameterValue
-import org.cangnova.cangjie.cfir.declarations.CfirFile
-import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
+import org.cangnova.cangjie.chir.core.value.ChirValue
 import java.util.IdentityHashMap
 
 /**
@@ -27,6 +31,16 @@ class Cfir2ChirDeclarationStorage {
      * CFIR 文件到 CHIR module 的映射。
      */
     private val modulesByFile = IdentityHashMap<CfirFile, ChirModule>()
+    private val constructibleTypes = linkedMapOf<ClassId, CfirClassLikeDeclaration>()
+
+    internal fun registerConstructibleType(declaration: CfirClassLikeDeclaration) {
+        val symbol = declaration.symbol as CfirClassLikeSymbol<*>
+        check(constructibleTypes.put(symbol.classId, declaration) == null) {
+            "duplicate constructible type: ${symbol.classId}"
+        }
+    }
+
+    internal fun constructibleType(classId: ClassId): CfirClassLikeDeclaration? = constructibleTypes[classId]
 
     /**
      * CFIR 函数符号到 CHIR 函数 header 的映射。
@@ -56,7 +70,10 @@ class Cfir2ChirDeclarationStorage {
     /**
      * 登记 CFIR 文件对应的 CHIR module 骨架。
      */
-    fun registerModule(file: CfirFile, module: ChirModule) {
+    fun registerModule(
+        file: CfirFile,
+        module: ChirModule,
+    ) {
         check(modulesByFile.put(file, module) == null) { "CFIR file is already registered: ${file.name}" }
     }
 
@@ -69,7 +86,10 @@ class Cfir2ChirDeclarationStorage {
     /**
      * 登记 CFIR 函数符号的 CHIR header。
      */
-    fun registerFunctionHeader(symbol: CfirBasedSymbol<*>, header: ChirFunctionHeader) {
+    fun registerFunctionHeader(
+        symbol: CfirBasedSymbol<*>,
+        header: ChirFunctionHeader,
+    ) {
         check(functionHeadersBySymbol.put(symbol, header) == null) {
             "CFIR function symbol is already registered: ${symbol.debugName}"
         }
@@ -78,13 +98,15 @@ class Cfir2ChirDeclarationStorage {
     /**
      * 判断指定 CFIR 函数符号是否已经登记 header。
      */
-    fun hasFunctionHeader(symbol: CfirBasedSymbol<*>): Boolean =
-        functionHeadersBySymbol.containsKey(symbol)
+    fun hasFunctionHeader(symbol: CfirBasedSymbol<*>): Boolean = functionHeadersBySymbol.containsKey(symbol)
 
     /**
      * 登记已经完成 body 转换的 CHIR 函数声明。
      */
-    fun registerFunction(symbol: CfirBasedSymbol<*>, declaration: ChirFunctionDeclaration) {
+    fun registerFunction(
+        symbol: CfirBasedSymbol<*>,
+        declaration: ChirFunctionDeclaration,
+    ) {
         check(functionsBySymbol.put(symbol, declaration) == null) {
             "CFIR function declaration is already converted: ${symbol.debugName}"
         }
@@ -93,8 +115,7 @@ class Cfir2ChirDeclarationStorage {
     /**
      * 判断指定 CFIR 函数符号是否已经完成完整函数声明转换。
      */
-    fun hasFunction(symbol: CfirBasedSymbol<*>): Boolean =
-        functionsBySymbol.containsKey(symbol)
+    fun hasFunction(symbol: CfirBasedSymbol<*>): Boolean = functionsBySymbol.containsKey(symbol)
 
     /**
      * 获取指定 CFIR 函数符号对应的 CHIR 函数 header。
@@ -106,8 +127,7 @@ class Cfir2ChirDeclarationStorage {
     /**
      * 尝试获取指定 CFIR 函数符号对应的 CHIR 函数 header。
      */
-    fun getFunctionHeaderOrNull(symbol: CfirBasedSymbol<*>): ChirFunctionHeader? =
-        functionHeadersBySymbol[symbol]
+    fun getFunctionHeaderOrNull(symbol: CfirBasedSymbol<*>): ChirFunctionHeader? = functionHeadersBySymbol[symbol]
 
     /**
      * 获取指定 CFIR 函数符号对应的完整 CHIR 函数声明。
@@ -119,7 +139,10 @@ class Cfir2ChirDeclarationStorage {
     /**
      * 登记 CFIR 变量符号对应的 CHIR 变量 header。
      */
-    fun registerVariable(symbol: CfirBasedSymbol<*>, variable: ChirVariableHeader) {
+    fun registerVariable(
+        symbol: CfirBasedSymbol<*>,
+        variable: ChirVariableHeader,
+    ) {
         check(variablesBySymbol.put(symbol, variable) == null) {
             "CFIR variable symbol is already registered: ${symbol.debugName}"
         }
@@ -128,13 +151,15 @@ class Cfir2ChirDeclarationStorage {
     /**
      * 尝试获取指定 CFIR 变量符号对应的 CHIR 变量 header。
      */
-    fun getVariableOrNull(symbol: CfirBasedSymbol<*>): ChirVariableHeader? =
-        variablesBySymbol[symbol]
+    fun getVariableOrNull(symbol: CfirBasedSymbol<*>): ChirVariableHeader? = variablesBySymbol[symbol]
 
     /**
      * 登记 CFIR 值参数符号对应的 CHIR 参数 header。
      */
-    fun registerParameter(symbol: CfirBasedSymbol<*>, parameter: ChirParameterHeader) {
+    fun registerParameter(
+        symbol: CfirBasedSymbol<*>,
+        parameter: ChirParameterHeader,
+    ) {
         check(parametersBySymbol.put(symbol, parameter) == null) {
             "CFIR parameter symbol is already registered: ${symbol.debugName}"
         }
@@ -150,7 +175,10 @@ class Cfir2ChirDeclarationStorage {
     /**
      * 登记 CFIR 局部变量符号对应的 CHIR 局部变量 header。
      */
-    fun registerLocalVariable(symbol: CfirBasedSymbol<*>, localVariable: ChirLocalVariableHeader) {
+    fun registerLocalVariable(
+        symbol: CfirBasedSymbol<*>,
+        localVariable: ChirLocalVariableHeader,
+    ) {
         check(localVariablesBySymbol.put(symbol, localVariable) == null) {
             "CFIR local variable symbol is already registered: ${symbol.debugName}"
         }
@@ -166,8 +194,7 @@ class Cfir2ChirDeclarationStorage {
     /**
      * 尝试获取指定 CFIR 局部变量符号对应的 CHIR 局部变量 header。
      */
-    fun getLocalVariableOrNull(symbol: CfirBasedSymbol<*>): ChirLocalVariableHeader? =
-        localVariablesBySymbol[symbol]
+    fun getLocalVariableOrNull(symbol: CfirBasedSymbol<*>): ChirLocalVariableHeader? = localVariablesBySymbol[symbol]
 }
 
 /**
@@ -194,6 +221,7 @@ data class ChirFunctionHeader(
      * 成员函数或扩展函数的接收者类型；普通函数为空。
      */
     val receiverType: ChirTypeRef? = null,
+    val constructedTypeId: ChirSemanticId? = null,
 ) {
     /**
      * 由形参、返回类型和接收者类型组合出的 CHIR 函数类型。
@@ -224,6 +252,10 @@ data class ChirVariableHeader(
      * 若该变量归属于函数局部作用域，则记录所属函数 ID。
      */
     val ownerFunctionId: ChirSemanticId? = null,
+    /**
+     * 是否具有包级静态存储。成员字段仍由接收者/成员访问 lowering 处理。
+     */
+    val isPackageGlobal: Boolean = false,
 ) {
     /**
      * 将变量 header 转换为全局值引用。
@@ -238,12 +270,24 @@ data class ChirVariableHeader(
     /**
      * 将变量 header 转换为可写地址值。
      */
-    fun asAddressValue(): ChirLocalValue =
-        ChirLocalValue(
-            semanticId = declaration.semanticId,
-            type = ChirResolvedTypeRef(ChirRefType(declaration.type, declaration.mutable)),
-            name = declaration.name,
-        )
+    fun asAddressValue(): ChirValue {
+        val addressType = ChirResolvedTypeRef(ChirRefType(declaration.type, declaration.mutable))
+        return if (isPackageGlobal || declaration.staticOwnerId != null) {
+            ChirGlobalValue(
+                semanticId = declaration.semanticId,
+                type = addressType,
+                name = declaration.name,
+                attributes = declaration.attributes,
+            )
+        } else {
+            ChirLocalValue(
+                semanticId = declaration.semanticId,
+                type = addressType,
+                name = declaration.name,
+                attributes = declaration.attributes,
+            )
+        }
+    }
 }
 
 /**
@@ -278,6 +322,7 @@ data class ChirParameterHeader(
             semanticId = declaration.semanticId,
             type = ChirResolvedTypeRef(ChirRefType(declaration.type, declaration.mutable)),
             name = declaration.name,
+            attributes = declaration.attributes,
         )
 }
 
@@ -302,5 +347,6 @@ data class ChirLocalVariableHeader(
             semanticId = declaration.semanticId,
             type = ChirResolvedTypeRef(ChirRefType(declaration.type, declaration.mutable)),
             name = declaration.name,
+            attributes = declaration.attributes,
         )
 }

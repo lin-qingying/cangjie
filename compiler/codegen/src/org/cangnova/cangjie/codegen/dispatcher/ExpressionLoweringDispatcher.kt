@@ -14,6 +14,7 @@ import org.cangnova.cangjie.chir.core.expression.ChirUnaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirUnaryOperator
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.type.ChirCPointerType
+import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirRefType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.type.ChirTypeRef
@@ -116,9 +117,17 @@ class ExpressionLoweringDispatcher {
             ChirBinaryOperator.ADD -> if (isFloatType(leftType)) "fadd" else "add"
             ChirBinaryOperator.SUB -> if (isFloatType(leftType)) "fsub" else "sub"
             ChirBinaryOperator.MUL -> if (isFloatType(leftType)) "fmul" else "mul"
-            ChirBinaryOperator.SIGNED_DIV -> if (isFloatType(leftType)) "fdiv" else "sdiv"
+            ChirBinaryOperator.SIGNED_DIV -> when {
+                isFloatType(leftType) -> "fdiv"
+                isUnsignedIntegerType(expression.resultType) -> "udiv"
+                else -> "sdiv"
+            }
             ChirBinaryOperator.UNSIGNED_DIV -> "udiv"
-            ChirBinaryOperator.SIGNED_REM -> if (isFloatType(leftType)) "frem" else "srem"
+            ChirBinaryOperator.SIGNED_REM -> when {
+                isFloatType(leftType) -> "frem"
+                isUnsignedIntegerType(expression.resultType) -> "urem"
+                else -> "srem"
+            }
             ChirBinaryOperator.UNSIGNED_REM -> "urem"
             ChirBinaryOperator.BIT_AND -> "and"
             ChirBinaryOperator.BIT_OR -> "or"
@@ -127,21 +136,50 @@ class ExpressionLoweringDispatcher {
             ChirBinaryOperator.SIGNED_SHIFT_RIGHT -> "ashr"
             ChirBinaryOperator.UNSIGNED_SHIFT_RIGHT -> "lshr"
             ChirBinaryOperator.EQUAL -> if (isFloatType(leftType)) "fcmp oeq" else "icmp eq"
-            ChirBinaryOperator.NOT_EQUAL -> if (isFloatType(leftType)) "fcmp one" else "icmp ne"
-            ChirBinaryOperator.SIGNED_LESS -> if (isFloatType(leftType)) "fcmp olt" else "icmp slt"
-            ChirBinaryOperator.SIGNED_LESS_OR_EQUAL -> if (isFloatType(leftType)) "fcmp ole" else "icmp sle"
-            ChirBinaryOperator.SIGNED_GREATER -> if (isFloatType(leftType)) "fcmp ogt" else "icmp sgt"
-            ChirBinaryOperator.SIGNED_GREATER_OR_EQUAL -> if (isFloatType(leftType)) "fcmp oge" else "icmp sge"
+            ChirBinaryOperator.NOT_EQUAL -> if (isFloatType(leftType)) "fcmp une" else "icmp ne"
+            ChirBinaryOperator.SIGNED_LESS -> when {
+                isFloatType(leftType) -> "fcmp olt"
+                isUnsignedIntegerType(expression.left.type) -> "icmp ult"
+                else -> "icmp slt"
+            }
+            ChirBinaryOperator.SIGNED_LESS_OR_EQUAL -> when {
+                isFloatType(leftType) -> "fcmp ole"
+                isUnsignedIntegerType(expression.left.type) -> "icmp ule"
+                else -> "icmp sle"
+            }
+            ChirBinaryOperator.SIGNED_GREATER -> when {
+                isFloatType(leftType) -> "fcmp ogt"
+                isUnsignedIntegerType(expression.left.type) -> "icmp ugt"
+                else -> "icmp sgt"
+            }
+            ChirBinaryOperator.SIGNED_GREATER_OR_EQUAL -> when {
+                isFloatType(leftType) -> "fcmp oge"
+                isUnsignedIntegerType(expression.left.type) -> "icmp uge"
+                else -> "icmp sge"
+            }
             ChirBinaryOperator.UNSIGNED_LESS -> "icmp ult"
             ChirBinaryOperator.UNSIGNED_LESS_OR_EQUAL -> "icmp ule"
             ChirBinaryOperator.UNSIGNED_GREATER -> "icmp ugt"
             ChirBinaryOperator.UNSIGNED_GREATER_OR_EQUAL -> "icmp uge"
             ChirBinaryOperator.FLOAT_EQUAL -> "fcmp oeq"
-            ChirBinaryOperator.FLOAT_NOT_EQUAL -> "fcmp one"
+            ChirBinaryOperator.FLOAT_NOT_EQUAL -> "fcmp une"
             ChirBinaryOperator.FLOAT_LESS -> "fcmp olt"
             ChirBinaryOperator.FLOAT_LESS_OR_EQUAL -> "fcmp ole"
             ChirBinaryOperator.FLOAT_GREATER -> "fcmp ogt"
             ChirBinaryOperator.FLOAT_GREATER_OR_EQUAL -> "fcmp oge"
+        }
+        if (mnemonic == "srem") {
+            // The language defines MIN % -1 as zero, while LLVM srem is undefined for that pair.
+            // All nonzero integers have remainder zero modulo -1 or 1; leave other divisors unchanged.
+            // Spaces reserve these quoted names from the ordinary sanitized CHIR identifiers.
+            val suffix = result.removePrefix("%")
+            val isMinusOne = "%\"cangjie srem minus one $suffix\""
+            val divisor = "%\"cangjie srem divisor $suffix\""
+            return listOf(
+                "  $isMinusOne = icmp eq $leftType $right, -1",
+                "  $divisor = select i1 $isMinusOne, $leftType 1, $leftType $right",
+                "  $result = srem $leftType $left, $divisor",
+            )
         }
         return if (mnemonic.startsWith("icmp ") || mnemonic.startsWith("fcmp ")) {
             listOf("  $result = $mnemonic $leftType $left, $right")
@@ -354,6 +392,16 @@ class ExpressionLoweringDispatcher {
                 null,
             )
         }
+    }
+
+    // LLVM iN 不携带符号信息，除法和余数必须从 CHIR 类型读取。
+    private fun isUnsignedIntegerType(type: ChirTypeRef): Boolean = when ((type as? ChirResolvedTypeRef)?.type) {
+        ChirPrimitiveType.UINT8,
+        ChirPrimitiveType.UINT16,
+        ChirPrimitiveType.UINT32,
+        ChirPrimitiveType.UINT64,
+        ChirPrimitiveType.UINT_NATIVE -> true
+        else -> false
     }
 
     /**

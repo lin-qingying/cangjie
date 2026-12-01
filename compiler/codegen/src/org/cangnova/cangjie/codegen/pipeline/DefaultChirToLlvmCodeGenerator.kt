@@ -3,6 +3,8 @@ package org.cangnova.cangjie.codegen.pipeline
 import org.cangnova.cangjie.chir.core.checker.ChirValidationReportFormatter
 import org.cangnova.cangjie.chir.core.checker.DefaultChirValidator
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
+import org.cangnova.cangjie.chir.core.declaration.ChirVariableDeclaration
+import org.cangnova.cangjie.chir.core.model.allDeclarations
 import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.codegen.api.ChirCodegenInput
 import org.cangnova.cangjie.codegen.api.ChirCodegenOutput
@@ -46,6 +48,10 @@ class DefaultChirToLlvmCodeGenerator : ChirToLlvmCodeGenerator {
                 )
             }
         }
+        input.chirPackage.allDeclarations.filterIsInstance<ChirVariableDeclaration>()
+            .firstOrNull { it.initializer != null }?.let {
+                throw CodegenLoweringException("typed static initializer requires backend migration", it.semanticId)
+            }
         val backend = backendFactory.createAndInitialize(input.options)
         val plannedModules = when (input.options.partitionMode) {
             ModulePartitionMode.SINGLE_MODULE -> listOf(ModuleLoweringInput(mergeModules(input.chirPackage.modules), emitPackageDefinitions = true))
