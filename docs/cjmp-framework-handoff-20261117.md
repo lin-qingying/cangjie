@@ -12,6 +12,18 @@
 
 这项验证只确认 providers 的精确 TypeRef 身份契约，尚未实现 R41 Core 定义输出与逐 use 的 CURRENT/FILE 授权，也未关闭完整 SOURCE 验收。原 70 项/P0–P10、R41、逐 key flow 核对继续 OPEN；LSP 由用户本地处理，后端/Wasm 工作跳过，PR 保持 Draft。
 
+## 当前推送 SHA `42646c00f` 的本机测试结果
+
+实际代码提交 `42646c00f0e4859feb03f47f2bd61208063db497` 已快进推送到同一 PR 分支。环境为 Linux、Eclipse Adoptium JDK `21.0.13+9`、Gradle `9.4.0`。验证直接在本机运行，没有等待 GitHub Actions。
+
+| 本机用例 | 实际结果 |
+| --- | --- |
+| providers `CfirExportAnalysisInputSnapshotTest` | 在该提交 SHA 上通过 `cleanTest`、关闭 build cache 后实际执行；65 项通过，0 失败、0 跳过。完整日志、JUnit XML 和此前 `UP-TO-DATE`/`FROM-CACHE` 非执行检查见[providers 证据](../validation/pr17-resume/type-use-reference-identity/README.md)。 |
+| 原七项异常 flow | 逐项执行 `CfirDataFlowPositionLifecycleTest` 的七个原方法；7 项通过，0 失败、0 跳过。结果来自当前 SHA 的 Gradle 流和 XML，不依赖旧的历史 tar（该 tar 在当前工作区缺失）。本轮没有运行 Wasm。见[七项 flow 证据](../validation/pr17-resume/original-seven-flow-42646c00/README.md)。 |
+| R41 `stdCoreProducerInjectsProviderBuiltinsAsPackageRoots` | 当前 SHA 实际执行 1 项、失败 1 项，仍在原第 255 行 `metadata.imports.isEmpty()`。随测 Core CJO fixture 为 1.0.5，SHA-256 `e02d58b8af3ba450860c6d14edd37a927e54da3c88c037e0c86dfd7bf10351ad`。失败前五个 builtin 的名称和 top-level 断言已到达；R41 正文中该断言后面的部分未执行。本机原流和 XML 见[R41 复现证据](../validation/pr17-resume/r41-core-local-42646c00/README.md)。 |
+
+原断言和 fixture 未修改。此 SHA 上 R41 仍未解决，PR merge 状态仍 `UNSTABLE`，PR 保持 OPEN/Draft。LSP 留给用户本地，后端/Wasm 工作跳过；本机局部通过不关闭原 70 项/P0–P10 或 SOURCE S0–S7。
+
 ## 当前接续 SHA 的本机定向复跑
 
 本机直接运行了 Gradle，没有等待 GitHub Actions 才做行为验证。测试基线为 PR 分支提交 `1e8dc6f1b6b049be5fee509b9e622de8fd5318c9`，运行时另包含工作区补丁 `ff3012f2a306b4c7f10b6c16922a1f14a44617dde8d547e8f427a34339ae584b`；因此这是明确记录的未提交工作区结果，不冒充某个提交 SHA 的结果。环境为 Linux、Eclipse Temurin JDK `21.0.13+9`、Gradle `9.4.0`。
