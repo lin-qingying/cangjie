@@ -17,6 +17,7 @@ permissions:
 jobs:
   build_llvm_jni:
     runs-on: ubuntu-22.04
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Ensure Gradle wrapper is executable
@@ -400,6 +401,7 @@ jobs:
   complete:
     needs: [build_llvm_jni, prepare_sdk_matrix, prepare_pinned_matrix, prepare_sdk_required_matrix, sdk_test_inventory, domain_tests, backend_native, sdk_compatibility, pinned_sdk, sdk_required]
     runs-on: ubuntu-22.04
+    timeout-minutes: 10
     outputs:
       base_version: ${{ steps.version.outputs.base_version }}
     steps:
