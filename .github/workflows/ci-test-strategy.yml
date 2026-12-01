@@ -195,7 +195,7 @@ jobs:
       - name: Run ${{ matrix.id }} tests without SDK-dependent cases
         run: |
           chmod +x ./gradlew
-          ./gradlew "${{ matrix.task }}" --no-daemon --stacktrace -PciTestProfile=ordinary
+          ./gradlew "${{ matrix.task }}" --continue --no-daemon --stacktrace -PciTestProfile=ordinary
       - name: Upload ${{ matrix.id }} test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -233,7 +233,7 @@ jobs:
           export CANGJIE_LLVM_JNI_INTEGRATION=true
           export CANGJIE_LLVM_JNI_LIBRARY_PATH="$GITHUB_WORKSPACE/llvm-interop/llvm-interop-jni/build/prebuilt-native/libcangjie_llvm_jni.so"
           test -s "$CANGJIE_LLVM_JNI_LIBRARY_PATH"
-          ./gradlew ciBackendNativeTest --no-daemon --stacktrace -PciTestProfile=ordinary
+          ./gradlew ciBackendNativeTest --continue --no-daemon --stacktrace -PciTestProfile=ordinary
       - name: Upload backend native test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -289,7 +289,7 @@ jobs:
         run: |
           source "$CANGJIE_HOME/envsetup.sh"
           chmod +x ./gradlew
-          ./gradlew "${{ matrix.gradle_task }}" --no-daemon --stacktrace \
+          ./gradlew "${{ matrix.gradle_task }}" --continue --no-daemon --stacktrace \
             -PciTestProfile=sdkCompatibility \
             -PsdkSuiteId="${{ matrix.suite_id }}" \
             -PsdkProjects="${{ matrix.gradle_projects }}" \
@@ -340,7 +340,7 @@ jobs:
         run: |
           source "$CANGJIE_HOME/envsetup.sh"
           chmod +x ./gradlew
-          ./gradlew "${{ matrix.gradle_task }}" --no-daemon --stacktrace \
+          ./gradlew "${{ matrix.gradle_task }}" --continue --no-daemon --stacktrace \
             -PciTestProfile=pinnedSdk \
             -PpinnedSdkVersion="${{ matrix.sdk_version }}" \
             -PsdkProjects="${{ matrix.gradle_projects }}" \
@@ -400,7 +400,7 @@ jobs:
         run: |
           source "$CANGJIE_HOME/envsetup.sh"
           chmod +x ./gradlew
-          ./gradlew "${{ matrix.gradle_task }}" --no-daemon --stacktrace \
+          ./gradlew "${{ matrix.gradle_task }}" --continue --no-daemon --stacktrace \
             -PciTestProfile=sdkRequired \
             -PsdkSuiteId="${{ matrix.suite_id }}" \
             -PsdkProjects="${{ matrix.gradle_projects }}" \

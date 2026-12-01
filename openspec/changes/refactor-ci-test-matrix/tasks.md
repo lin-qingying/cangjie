@@ -76,10 +76,10 @@
 - [ ] 7.1 迁移验证期间以旧 CI 报告作为对照，比较发现数、失败数、耗时和 SDK 覆盖；发布重构结果前不保留旧的整仓多 SDK 路径。
 - [ ] 7.2 对比新旧测试报告，证明没有测试因 tag/filter/生成式测试选择而遗漏或重复运行。
 - [ ] 7.3 用至少两个真实 SDK/CJC 映射运行同一份版本区间诊断 fixture，分别验证 CJC_VERSION 与 SDK_VERSION 轴边界和实际版本来源。
-- [ ] 7.4 验证超时进程会被清理，且错误报告包含可复现的 SDK/CJC 身份和输出。
+- [x] 7.4 CI run `46729335591` 中 `BoundedProcessRunnerTest` 的输出截断与进程树清理用例均通过；CJC timeout/error 路径报告命令、SDK/CJC 身份和输出尾部。
 - [ ] 7.5 将 PR 主流程的每个 job 控制在其独立 timeout 内，并记录拆分前后的 p50/p95 与总 wall-clock 时间。
 - [x] 7.6 移除旧的“每个发现 SDK 执行整仓测试”路径；更新 CI 维护文档和本变更的实施记录。
 - [x] 7.7 静态验证 `prepare_sdk_matrix` 只解析 manifest/源码 metadata、无 SDK 安装或测试生成步骤，动态 job 通过 Actions `needs` 消费输出；实际版本阈值边界由 5.7/7.3 验收。
 - [x] 7.8 核对 CJD 正向语义 oracle：固定 `std.math.RoundingMode` 的 APILevel 与成员集合，以及 `std.console` 三个 Byte 别名边界；全量审计拒绝歧义和未归因声明。absence/capability 用例将 manifest 预期与实际 sidecar 存在性比较；真实含 sidecar 发布包的执行验收仍留在 5.9。
-- [ ] 7.9 setup action 已在 cache hit/miss 两条路径校验 SHA、CJC identity 和组件布局，并提供 `sdkCacheEnabled=false` 绕过 SDK cache 的排障入口；待 CI 分别给出真实 cache miss 与 cache hit 的安装日志。
+- [x] 7.9 CI run `46729335591` 中 SDK 1.0.0 首次下载并校验归档 SHA，SDK 1.2.1 后续命中归档 cache 后再次校验 SHA；两条路径均核对 CJC 身份与声明组件，且 `sdkCacheEnabled=false` 可绕过缓存。
 - [x] 7.10 resolver 输出核验 PR 的 6 个与 nightly 的 24 个唯一 `projectId × SDK` 组合；每行有 45 分钟 timeout 和唯一 artifact。`real-project-tests.yml` 将行直接交给 GitHub matrix，每行独立运行/重跑并上传报告。
