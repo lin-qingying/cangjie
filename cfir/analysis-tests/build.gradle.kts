@@ -30,7 +30,6 @@ dependencies {
     testCompileOnly(intellijTestFramework()) { isTransitive = false }
     testRuntimeOnly(libs.junit.jupiter.engine)
     testRuntimeOnly(libs.junit.platform.launcher)
-
 }
 
 sourceSets {
