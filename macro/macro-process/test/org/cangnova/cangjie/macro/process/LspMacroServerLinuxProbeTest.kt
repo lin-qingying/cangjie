@@ -18,7 +18,9 @@ class LspMacroServerLinuxProbeTest {
     @org.junit.jupiter.api.Tag("sdkCompatibility")
     @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
     @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
-        suite = "macro-lsp", components = ["cjc", "stdlib", "macro-server", "macro-runtime"], sdkCompatibility = true
+        suite = "macro-lsp",
+        components = ["cjc", "stdlib", "macro-server", "macro-runtime"],
+        sdkCompatibility = true,
     )
     @Test
     fun loadsSdkMacroLibrary() {
@@ -27,11 +29,12 @@ class LspMacroServerLinuxProbeTest {
         val lib = File(sdk, "runtime/lib/linux_x86_64_cjnative/libcangjie-std-deriving.so").path
         check(File(exe).exists()) { "缺少 $exe" }
         check(File(lib).exists()) { "缺少 $lib" }
-        val executor = LspMacroServerMacroExecutor(
-            macroServerPath = exe,
-            sdkHome = sdk,
-            processEnvironment = emptyMap(),
-        )
+        val executor =
+            LspMacroServerMacroExecutor(
+                macroServerPath = exe,
+                sdkHome = sdk,
+                processEnvironment = emptyMap(),
+            )
         try {
             val result = executor.loadLibraries(listOf(lib))
             println("LINUX_PROBE_RESULT: $result")

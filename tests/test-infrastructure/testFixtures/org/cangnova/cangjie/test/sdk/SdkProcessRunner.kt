@@ -23,12 +23,12 @@ object SdkProcessRunner {
         val timeout: Duration,
         val output: String,
     ) : IllegalStateException(
-        buildString {
-            appendLine("SDK process exceeded timeout ${timeout.toSeconds()}s.")
-            appendLine("Command: ${command.joinToString(" ")}")
-            if (output.isNotBlank()) appendLine("Output tail:\n$output")
-        }.trimEnd(),
-    )
+            buildString {
+                appendLine("SDK process exceeded timeout ${timeout.toSeconds()}s.")
+                appendLine("Command: ${command.joinToString(" ")}")
+                if (output.isNotBlank()) appendLine("Output tail:\n$output")
+            }.trimEnd(),
+        )
 
     fun run(
         command: List<String>,
@@ -46,16 +46,17 @@ object SdkProcessRunner {
         val startedAt = System.nanoTime()
         val process = builder.start()
         val output = BoundedOutput(OUTPUT_LIMIT_BYTES)
-        val reader = thread(name = "sdk-process-output-${process.pid()}", isDaemon = true) {
-            process.inputStream.use { stream ->
-                val buffer = ByteArray(8192)
-                while (true) {
-                    val read = stream.read(buffer)
-                    if (read < 0) break
-                    output.append(buffer, read)
+        val reader =
+            thread(name = "sdk-process-output-${process.pid()}", isDaemon = true) {
+                process.inputStream.use { stream ->
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        val read = stream.read(buffer)
+                        if (read < 0) break
+                        output.append(buffer, read)
+                    }
                 }
             }
-        }
         var wasInterrupted = false
 
         try {
@@ -89,7 +90,12 @@ object SdkProcessRunner {
     }
 
     private fun terminateProcessTree(process: Process) {
-        val descendants = process.toHandle().descendants().toList().asReversed()
+        val descendants =
+            process
+                .toHandle()
+                .descendants()
+                .toList()
+                .asReversed()
         descendants.forEach { handle -> runCatching { handle.destroy() } }
         process.destroy()
         if (!process.waitFor(500, TimeUnit.MILLISECONDS)) {
@@ -99,11 +105,16 @@ object SdkProcessRunner {
         }
     }
 
-    private class BoundedOutput(private val limit: Int) {
+    private class BoundedOutput(
+        private val limit: Int,
+    ) {
         private val bytes = ByteArrayOutputStream()
 
         @Synchronized
-        fun append(buffer: ByteArray, length: Int) {
+        fun append(
+            buffer: ByteArray,
+            length: Int,
+        ) {
             bytes.write(buffer, 0, length)
             val current = bytes.toByteArray()
             if (current.size > limit) {

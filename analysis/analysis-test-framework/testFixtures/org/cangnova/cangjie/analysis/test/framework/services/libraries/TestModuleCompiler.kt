@@ -1,12 +1,12 @@
 package org.cangnova.cangjie.analysis.test.framework.services.libraries
 
 import org.cangnova.cangjie.test.model.TestModule
+import org.cangnova.cangjie.test.sdk.SdkProcessRunner
+import org.cangnova.cangjie.test.sdk.SdkToolchainIdentity
 import org.cangnova.cangjie.test.services.TestService
 import org.cangnova.cangjie.test.services.TestServices
 import org.cangnova.cangjie.test.services.getOrCreateTempDirectory
 import org.cangnova.cangjie.test.services.sourceFileProvider
-import org.cangnova.cangjie.test.sdk.SdkProcessRunner
-import org.cangnova.cangjie.test.sdk.SdkToolchainIdentity
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
@@ -58,23 +58,24 @@ object CjcTestModuleCompiler : TestModuleCompiler() {
         materializeModuleSources(module, sourceRoot, testServices)
 
         val toolchain = SdkToolchainIdentity.resolve()
-        val compileArguments = buildList {
-            add(toolchain.cjcExecutable.toString())
-            add("-p")
-            add(sourceRoot.toString())
-            add("--output-type=staticlib")
-            add("--no-sub-pkg")
-            add("-o")
-            add(outputRoot.toString())
-            add("--diagnostic-format")
-            add("json")
-            dependencyBinaryRoots
-                .distinct()
-                .forEach { dependencyBinaryRoot ->
-                    add("--import-path")
-                    add(dependencyBinaryRoot.toString())
-                }
-        }
+        val compileArguments =
+            buildList {
+                add(toolchain.cjcExecutable.toString())
+                add("-p")
+                add(sourceRoot.toString())
+                add("--output-type=staticlib")
+                add("--no-sub-pkg")
+                add("-o")
+                add(outputRoot.toString())
+                add("--diagnostic-format")
+                add("json")
+                dependencyBinaryRoots
+                    .distinct()
+                    .forEach { dependencyBinaryRoot ->
+                        add("--import-path")
+                        add(dependencyBinaryRoot.toString())
+                    }
+            }
 
         val timeout = Duration.ofSeconds(System.getProperty("cangjie.cjc.timeoutSeconds", "300").toLong())
         val cacheEnabled = System.getProperty("cangjie.cjc.cache", "true").toBoolean()
@@ -85,47 +86,53 @@ object CjcTestModuleCompiler : TestModuleCompiler() {
             return CompiledLibrary(listOf(outputRoot), emptyList())
         }
 
-        val cacheRoot = Path.of(
-            System.getProperty("cangjie.cjc.cacheDir")
-                ?: Path.of(System.getProperty("java.io.tmpdir"), "cangjie-cjo-cache").toString(),
-        )
+        val cacheRoot =
+            Path.of(
+                System.getProperty("cangjie.cjc.cacheDir")
+                    ?: Path.of(System.getProperty("java.io.tmpdir"), "cangjie-cjo-cache").toString(),
+            )
         val cachedOutput = cacheRoot.resolve(cacheKey)
         val lock = cacheLocks.computeIfAbsent(cacheKey) { ReentrantLock() }
         return lock.withLock {
             Files.createDirectories(cacheRoot.resolve("locks"))
             val lockPath = cacheRoot.resolve("locks").resolve("$cacheKey.lock")
-            java.nio.channels.FileChannel.open(
-                lockPath,
-                StandardOpenOption.CREATE,
-                StandardOpenOption.WRITE,
-            ).use { lockChannel ->
-                lockChannel.lock().use {
-                    if (isValidCache(cachedOutput, cacheKey)) {
-                        return@withLock CompiledLibrary(listOf(cachedOutput), emptyList())
+            java.nio.channels.FileChannel
+                .open(
+                    lockPath,
+                    StandardOpenOption.CREATE,
+                    StandardOpenOption.WRITE,
+                ).use { lockChannel ->
+                    lockChannel.lock().use {
+                        if (isValidCache(cachedOutput, cacheKey)) {
+                            return@withLock CompiledLibrary(listOf(cachedOutput), emptyList())
+                        }
+                        deleteRecursively(cachedOutput)
+                        val staging = Files.createTempDirectory(cacheRoot, ".compile-$cacheKey-")
+                        try {
+                            compileToDirectory(module, toolchain, compileArguments, staging, timeout)
+                            requireCjoOutput(module, staging)
+                            writeCacheManifest(staging, cacheKey)
+                            Files.move(staging, cachedOutput, StandardCopyOption.ATOMIC_MOVE)
+                        } finally {
+                            deleteRecursively(staging)
+                        }
+                        check(isValidCache(cachedOutput, cacheKey)) {
+                            "Compiled library cache failed post-write validation for `${module.name}` at $cachedOutput"
+                        }
+                        CompiledLibrary(listOf(cachedOutput), emptyList())
                     }
-                    deleteRecursively(cachedOutput)
-                    val staging = Files.createTempDirectory(cacheRoot, ".compile-$cacheKey-")
-                    try {
-                        compileToDirectory(module, toolchain, compileArguments, staging, timeout)
-                        requireCjoOutput(module, staging)
-                        writeCacheManifest(staging, cacheKey)
-                        Files.move(staging, cachedOutput, StandardCopyOption.ATOMIC_MOVE)
-                    } finally {
-                        deleteRecursively(staging)
-                    }
-                    check(isValidCache(cachedOutput, cacheKey)) {
-                        "Compiled library cache failed post-write validation for `${module.name}` at $cachedOutput"
-                    }
-                    CompiledLibrary(listOf(cachedOutput), emptyList())
                 }
-            }
         }
     }
 
     /**
      * 将测试模块中的虚拟源码文件写入临时源码根目录。
      */
-    private fun materializeModuleSources(module: TestModule, sourceRoot: Path, testServices: TestServices) {
+    private fun materializeModuleSources(
+        module: TestModule,
+        sourceRoot: Path,
+        testServices: TestServices,
+    ) {
         module.files.forEach { testFile ->
             val relativePath = testFile.name.replace('\\', '/')
             val targetFile = sourceRoot.resolve(relativePath)
@@ -145,23 +152,25 @@ object CjcTestModuleCompiler : TestModuleCompiler() {
         output: Path,
         timeout: Duration,
     ) {
-        val command = arguments.toMutableList().apply {
-            val outputArgument = indexOf("-o")
-            require(outputArgument >= 0 && outputArgument + 1 < size) { "CJC compile command is missing -o" }
-            this[outputArgument + 1] = output.toString()
-        }
-        val result = try {
-            SdkProcessRunner.run(
-                command = command,
-                timeout = timeout,
-                environment = mapOf("CANGJIE_HOME" to toolchain.sdkHome.toString()),
-            )
-        } catch (timeoutFailure: SdkProcessRunner.ProcessTimeoutException) {
-            error(
-                "CJC timed out compiling `${module.name}` with SDK ${toolchain.sdkVersion ?: "unknown"} " +
-                    "and CJC ${toolchain.cjcVersion}: ${timeoutFailure.message}",
-            )
-        }
+        val command =
+            arguments.toMutableList().apply {
+                val outputArgument = indexOf("-o")
+                require(outputArgument >= 0 && outputArgument + 1 < size) { "CJC compile command is missing -o" }
+                this[outputArgument + 1] = output.toString()
+            }
+        val result =
+            try {
+                SdkProcessRunner.run(
+                    command = command,
+                    timeout = timeout,
+                    environment = mapOf("CANGJIE_HOME" to toolchain.sdkHome.toString()),
+                )
+            } catch (timeoutFailure: SdkProcessRunner.ProcessTimeoutException) {
+                error(
+                    "CJC timed out compiling `${module.name}` with SDK ${toolchain.sdkVersion ?: "unknown"} " +
+                        "and CJC ${toolchain.cjcVersion}: ${timeoutFailure.message}",
+                )
+            }
         if (result.exitCode != 0) {
             error(
                 buildString {
@@ -178,7 +187,10 @@ object CjcTestModuleCompiler : TestModuleCompiler() {
         }
     }
 
-    private fun requireCjoOutput(module: TestModule, output: Path) {
+    private fun requireCjoOutput(
+        module: TestModule,
+        output: Path,
+    ) {
         require(Files.isDirectory(output)) {
             "cjc did not create the output directory for `${module.name}`: $output"
         }
@@ -194,6 +206,7 @@ object CjcTestModuleCompiler : TestModuleCompiler() {
         arguments: List<String>,
     ): String {
         val digest = MessageDigest.getInstance("SHA-256")
+
         fun add(value: String) {
             digest.update(value.toByteArray(StandardCharsets.UTF_8))
             digest.update(0.toByte())
@@ -223,7 +236,10 @@ object CjcTestModuleCompiler : TestModuleCompiler() {
         return digest.digest().joinToString("") { byte -> "%02x".format(byte) }
     }
 
-    private fun addTreeDigest(root: Path, digest: MessageDigest) {
+    private fun addTreeDigest(
+        root: Path,
+        digest: MessageDigest,
+    ) {
         if (!Files.exists(root)) {
             digest.update("<missing:$root>".toByteArray(StandardCharsets.UTF_8))
             return
@@ -245,38 +261,50 @@ object CjcTestModuleCompiler : TestModuleCompiler() {
         }
     }
 
-    private fun writeCacheManifest(directory: Path, cacheKey: String) {
-        val files = Files.walk(directory).use { paths ->
-            paths.filter { Files.isRegularFile(it) }
-                .filter { it.fileName.toString() != CACHE_MANIFEST }
-                .sorted()
-                .toList()
-        }
-        val manifest = buildString {
-            appendLine("key=$cacheKey")
-            files.forEach { file -> appendLine("${directory.relativize(file)}\t${sha256(file)}") }
-        }
+    private fun writeCacheManifest(
+        directory: Path,
+        cacheKey: String,
+    ) {
+        val files =
+            Files.walk(directory).use { paths ->
+                paths
+                    .filter { Files.isRegularFile(it) }
+                    .filter { it.fileName.toString() != CACHE_MANIFEST }
+                    .sorted()
+                    .toList()
+            }
+        val manifest =
+            buildString {
+                appendLine("key=$cacheKey")
+                files.forEach { file -> appendLine("${directory.relativize(file)}\t${sha256(file)}") }
+            }
         Files.writeString(directory.resolve(CACHE_MANIFEST), manifest, StandardCharsets.UTF_8)
     }
 
-    private fun isValidCache(directory: Path, cacheKey: String): Boolean {
+    private fun isValidCache(
+        directory: Path,
+        cacheKey: String,
+    ): Boolean {
         val manifestPath = directory.resolve(CACHE_MANIFEST)
         if (!Files.isRegularFile(manifestPath)) return false
         val lines = Files.readAllLines(manifestPath, StandardCharsets.UTF_8)
         if (lines.firstOrNull() != "key=$cacheKey") return false
-        val entries = lines.drop(1).mapNotNull { line ->
-            val separator = line.lastIndexOf('\t')
-            if (separator <= 0) return@mapNotNull null
-            line.substring(0, separator) to line.substring(separator + 1)
-        }
+        val entries =
+            lines.drop(1).mapNotNull { line ->
+                val separator = line.lastIndexOf('\t')
+                if (separator <= 0) return@mapNotNull null
+                line.substring(0, separator) to line.substring(separator + 1)
+            }
         if (entries.none { it.first.endsWith(".cjo", ignoreCase = true) }) return false
         val expectedFiles = entries.mapTo(linkedSetOf()) { it.first }
-        val actualFiles = Files.walk(directory).use { paths ->
-            paths.filter { Files.isRegularFile(it) && it.fileName.toString() != CACHE_MANIFEST }
-                .map { directory.relativize(it).toString() }
-                .toList()
-                .toSet()
-        }
+        val actualFiles =
+            Files.walk(directory).use { paths ->
+                paths
+                    .filter { Files.isRegularFile(it) && it.fileName.toString() != CACHE_MANIFEST }
+                    .map { directory.relativize(it).toString() }
+                    .toList()
+                    .toSet()
+            }
         if (actualFiles != expectedFiles) return false
         return entries.all { (relativePath, expectedHash) ->
             val file = directory.resolve(relativePath).normalize()
@@ -305,15 +333,14 @@ object CjcTestModuleCompiler : TestModuleCompiler() {
     }
 
     private const val CACHE_MANIFEST = ".cjc-cache-manifest"
-
 }
 
 /**
  * 将任意模块名转换为可用于临时目录名的安全片段。
  */
-private fun String.sanitizeFileName(): String =
-    replace(Regex("""[^A-Za-z0-9_.-]"""), "_")
+private fun String.sanitizeFileName(): String = replace(Regex("""[^A-Za-z0-9_.-]"""), "_")
 
 /**
  * 判断当前测试进程是否运行在 Windows。
  */
+private fun isWindows(): Boolean = System.getProperty("os.name").contains("Windows", ignoreCase = true)

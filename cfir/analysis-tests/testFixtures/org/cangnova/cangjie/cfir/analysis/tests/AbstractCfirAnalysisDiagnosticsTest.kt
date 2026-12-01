@@ -10,7 +10,6 @@ import java.io.File
  * `<!DIAGNOSTIC_NAME!>...<!>`。
  */
 abstract class AbstractCfirAnalysisDiagnosticsTest : AbstractCfirAnalysisResolveTest() {
-
     /**
      * 执行单个内联诊断测试。
      *
@@ -22,9 +21,10 @@ abstract class AbstractCfirAnalysisDiagnosticsTest : AbstractCfirAnalysisResolve
         val originalText = loadFile(sourceFile.path)
         val parsed = VersionedDiagnosticDocument.parse(originalText, sourceFile.path)
         val identity = if (parsed.diagnostics.any { it.range != null }) SdkToolchainIdentity.resolve() else null
-        val expected = parsed.expectedDiagnostics(identity).map { mark ->
-            MarkedDiagnostic(mark.name, mark.startOffset, mark.endOffset)
-        }
+        val expected =
+            parsed.expectedDiagnostics(identity).map { mark ->
+                MarkedDiagnostic(mark.name, mark.startOffset, mark.endOffset)
+            }
         val cjFile = createCjFile(sourceFile.nameWithoutExtension, parsed.cleanText)
 
         val session = createTestSession()
@@ -32,13 +32,14 @@ abstract class AbstractCfirAnalysisDiagnosticsTest : AbstractCfirAnalysisResolve
         val diagnosticCollector = CfirDiagnosticCollector()
         resolveToPhase(cfirFile, session, targetPhase, diagnosticCollector)
 
-        val actual = diagnosticCollector.rawDiagnostics.map { diagnostic ->
-            MarkedDiagnostic(
-                name = normalizeDiagnosticName(diagnostic.factoryName),
-                startOffset = diagnostic.firstRange.startOffset,
-                endOffset = diagnostic.firstRange.endOffset,
-            )
-        }
+        val actual =
+            diagnosticCollector.rawDiagnostics.map { diagnostic ->
+                MarkedDiagnostic(
+                    name = normalizeDiagnosticName(diagnostic.factoryName),
+                    startOffset = diagnostic.firstRange.startOffset,
+                    endOffset = diagnostic.firstRange.endOffset,
+                )
+            }
 
         assertDiagnosticsEqual(
             sourceFile = sourceFile,
@@ -51,9 +52,7 @@ abstract class AbstractCfirAnalysisDiagnosticsTest : AbstractCfirAnalysisResolve
     /**
      * 规范化诊断名称，去除旧式 `CFIR_` 前缀并裁剪空白。
      */
-    private fun normalizeDiagnosticName(name: String): String {
-        return name.removePrefix("CFIR_").trim()
-    }
+    private fun normalizeDiagnosticName(name: String): String = name.removePrefix("CFIR_").trim()
 
     /**
      * 比较期望诊断和实际诊断的多重集合。
@@ -69,11 +68,12 @@ abstract class AbstractCfirAnalysisDiagnosticsTest : AbstractCfirAnalysisResolve
         val expectedCounts = expected.groupingBy { it }.eachCount().toMutableMap()
         val actualCounts = actual.groupingBy { it }.eachCount().toMutableMap()
 
-        val allKeys = (expectedCounts.keys + actualCounts.keys).sortedWith(
-            compareBy<MarkedDiagnostic> { it.startOffset }
-                .thenBy { it.endOffset }
-                .thenBy { it.name },
-        )
+        val allKeys =
+            (expectedCounts.keys + actualCounts.keys).sortedWith(
+                compareBy<MarkedDiagnostic> { it.startOffset }
+                    .thenBy { it.endOffset }
+                    .thenBy { it.name },
+            )
 
         val missing = mutableListOf<String>()
         val unexpected = mutableListOf<String>()
@@ -89,17 +89,18 @@ abstract class AbstractCfirAnalysisDiagnosticsTest : AbstractCfirAnalysisResolve
 
         if (missing.isEmpty() && unexpected.isEmpty()) return
 
-        val message = buildString {
-            appendLine("Inline diagnostic assertion failed for: ${sourceFile.path}")
-            if (missing.isNotEmpty()) {
-                appendLine("Missing diagnostics:")
-                missing.forEach { appendLine("  - $it") }
+        val message =
+            buildString {
+                appendLine("Inline diagnostic assertion failed for: ${sourceFile.path}")
+                if (missing.isNotEmpty()) {
+                    appendLine("Missing diagnostics:")
+                    missing.forEach { appendLine("  - $it") }
+                }
+                if (unexpected.isNotEmpty()) {
+                    appendLine("Unexpected diagnostics:")
+                    unexpected.forEach { appendLine("  - $it") }
+                }
             }
-            if (unexpected.isNotEmpty()) {
-                appendLine("Unexpected diagnostics:")
-                unexpected.forEach { appendLine("  - $it") }
-            }
-        }
         error(message.trimEnd())
     }
 
@@ -108,7 +109,10 @@ abstract class AbstractCfirAnalysisDiagnosticsTest : AbstractCfirAnalysisResolve
      *
      * 渲染内容包含诊断名、偏移区间以及对应源码片段，便于定位标记错位。
      */
-    private fun renderDiagnostic(diagnostic: MarkedDiagnostic, cleanText: String): String {
+    private fun renderDiagnostic(
+        diagnostic: MarkedDiagnostic,
+        cleanText: String,
+    ): String {
         val start = diagnostic.startOffset.coerceIn(0, cleanText.length)
         val end = diagnostic.endOffset.coerceIn(start, cleanText.length)
         val snippet = cleanText.substring(start, end).replace("\n", "\\n")

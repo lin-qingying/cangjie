@@ -1,16 +1,15 @@
 package org.cangnova.cangjie.cfir.analysis.tests.golden
 
+import org.cangnova.cangjie.test.sdk.SdkProcessRunner
+import org.cangnova.cangjie.test.sdk.SdkToolchainIdentity
 import java.io.File
 import java.nio.file.Path
 import java.time.Duration
-import org.cangnova.cangjie.test.sdk.SdkProcessRunner
-import org.cangnova.cangjie.test.sdk.SdkToolchainIdentity
 
 /**
  * 调用 cjc 官方编译器进程，管理临时文件。
  */
 object CjcProcessRunner {
-
     /**
      * 发现 cjc 可执行文件路径。
      *
@@ -31,11 +30,13 @@ object CjcProcessRunner {
         sourceFile: File,
         noPrelude: Boolean = false,
     ): CjcCompilationResult {
-        val args = mutableListOf(
-            cjcPath.toString(),
-            sourceFile.absolutePath,
-            "--diagnostic-format", "json",
-        )
+        val args =
+            mutableListOf(
+                cjcPath.toString(),
+                sourceFile.absolutePath,
+                "--diagnostic-format",
+                "json",
+            )
         if (noPrelude) {
             args += "--no-prelude"
         }
@@ -58,14 +59,18 @@ object CjcProcessRunner {
         outputFile: File,
         importPaths: List<File> = emptyList(),
     ): CjcCompilationResult {
-        val args = mutableListOf(
-            cjcPath.toString(),
-            "-p", packageDir.absolutePath,
-            "--output-type=staticlib",
-            "--no-sub-pkg",
-            "-o", outputFile.absolutePath,
-            "--diagnostic-format", "json",
-        )
+        val args =
+            mutableListOf(
+                cjcPath.toString(),
+                "-p",
+                packageDir.absolutePath,
+                "--output-type=staticlib",
+                "--no-sub-pkg",
+                "-o",
+                outputFile.absolutePath,
+                "--diagnostic-format",
+                "json",
+            )
         for (path in importPaths) {
             args += "--import-path"
             args += path.absolutePath
@@ -76,11 +81,12 @@ object CjcProcessRunner {
 
     private fun runCjc(command: List<String>): CjcCompilationResult {
         val identity = SdkToolchainIdentity.resolve()
-        val result = SdkProcessRunner.run(
-            command = command,
-            timeout = Duration.ofSeconds(System.getProperty("cangjie.cjc.timeoutSeconds", "300").toLong()),
-            environment = mapOf("CANGJIE_HOME" to identity.sdkHome.toString()),
-        )
+        val result =
+            SdkProcessRunner.run(
+                command = command,
+                timeout = Duration.ofSeconds(System.getProperty("cangjie.cjc.timeoutSeconds", "300").toLong()),
+                environment = mapOf("CANGJIE_HOME" to identity.sdkHome.toString()),
+            )
         return CjcCompilationResult(result.output, result.exitCode)
     }
 

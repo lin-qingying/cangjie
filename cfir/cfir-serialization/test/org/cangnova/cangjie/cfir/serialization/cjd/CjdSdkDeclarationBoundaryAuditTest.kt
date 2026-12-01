@@ -1,6 +1,5 @@
 package org.cangnova.cangjie.cfir.serialization.cjd
 
-import org.cangnova.cangjie.test.bindCjoFixture
 import org.cangnova.cangjie.cfir.common.CfirModuleData
 import org.cangnova.cangjie.cfir.common.CfirPlatform
 import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
@@ -9,10 +8,11 @@ import org.cangnova.cangjie.cfir.serialization.cjo.CjoSearchPath
 import org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.lang.declarations.CangJieDeclarationFileType
-import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.name.FqName
+import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.parsing.CangJieParserDefinition
 import org.cangnova.cangjie.platform.CangJiePlatforms
+import org.cangnova.cangjie.test.bindCjoFixture
 import org.cangnova.cangjie.test.testFramework.CjParsingTestCase
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -36,24 +36,34 @@ import kotlin.test.assertTrue
  * 与官方 `MergeAnnoFromCjd.cpp:486` 一致的门控（顶层声明自身无注解时不进入合并）单独计桶，
  * 因为它既是官方行为，也是本 SDK 语料中差额的主要来源。
  */
-class CjdSdkDeclarationBoundaryAuditTest :
-    CjParsingTestCase("", "cj.d", CangJieDeclarationFileType, CangJieParserDefinition()) {
+class CjdSdkDeclarationBoundaryAuditTest : CjParsingTestCase("", "cj.d", CangJieDeclarationFileType, CangJieParserDefinition()) {
+    @BeforeEach fun setupFixture() {
+        setUp()
+    }
 
-    @BeforeEach fun setupFixture() { setUp() }
-    @AfterEach fun teardownFixture() { tearDown() }
+    @AfterEach fun teardownFixture() {
+        tearDown()
+    }
 
     @org.junit.jupiter.api.Tag("sdkRequired")
     @org.junit.jupiter.api.Tag("sdkCompatibility")
     @org.junit.jupiter.api.Tag("sdkSuite-cjd-sidecar")
     @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
-        suite = "cjd-sidecar", components = ["cjc", "stdlib", "cjd-sidecars"], sdkCompatibility = true
+        suite = "cjd-sidecar",
+        components = ["cjc", "stdlib", "cjd-sidecars"],
+        sdkCompatibility = true,
     )
-    @Test fun testConfiguredSdkDeclarationBoundaryAudit() {
-        val directory = org.cangnova.cangjie.test.sdk.SdkToolchainIdentity.resolve()
-            .requireComponent("cjd-sidecars").toString()
-        val paths = Files.list(Path.of(directory)).use { stream ->
-            stream.filter { it.toString().endsWith(".cj.d") }.sorted().toList()
-        }
+    @Test
+    fun testConfiguredSdkDeclarationBoundaryAudit() {
+        val directory =
+            org.cangnova.cangjie.test.sdk.SdkToolchainIdentity
+                .resolve()
+                .requireComponent("cjd-sidecars")
+                .toString()
+        val paths =
+            Files.list(Path.of(directory)).use { stream ->
+                stream.filter { it.toString().endsWith(".cj.d") }.sorted().toList()
+            }
 
         val entriesByKind = sortedMapOf<String, Int>()
         val annotationsByKind = sortedMapOf<String, Int>()
@@ -73,7 +83,12 @@ class CjdSdkDeclarationBoundaryAuditTest :
         var apiLevelTotal = 0
         var apiLevelMerged = 0
 
-        fun bucket(name: String, annotations: Int, apiLevel: Int, sample: String) {
+        fun bucket(
+            name: String,
+            annotations: Int,
+            apiLevel: Int,
+            sample: String,
+        ) {
             buckets[name] = (buckets[name] ?: 0) + annotations
             buckets["$name#APILevel"] = (buckets["$name#APILevel"] ?: 0) + apiLevel
             val samples = bucketSamples.getOrPut(name) { mutableListOf() }
@@ -84,26 +99,32 @@ class CjdSdkDeclarationBoundaryAuditTest :
             val sidecar = CjdSidecarParser.create().parse(path)
             assertTrue(sidecar.isUsable, "$path: ${sidecar.diagnostics}")
             val manager = CjoManager(CjoSearchPath { if (it == "CANGJIE_STDLIB_MODULE") directory else null })
-            val loaded = assertNotNull(
-                manager.loadPackageSnapshot(sidecar.annotationContext.packageFqName),
-                "$path: no CJO for ${sidecar.annotationContext.packageFqName}",
-            )
+            val loaded =
+                assertNotNull(
+                    manager.loadPackageSnapshot(sidecar.annotationContext.packageFqName),
+                    "$path: no CJO for ${sidecar.annotationContext.packageFqName}",
+                )
             val module = Module(setOf(FqName("ohos.labels.APILevel")))
             val metadataBinding = bindCjoFixture(module, manager, setOf(Path.of(directory)))
-            val context = CfirDeserializationContext(
-                loaded.pkg,
-                loaded.header,
-                module,
-                manager,
-                manager.deserializedSymbolLookups.forBinding(metadataBinding, module,
-                    org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeserializationMode.FULL),
-                loaded.sourcePath,
-                setOf(FqName("ohos.labels.APILevel")),
-            )
+            val context =
+                CfirDeserializationContext(
+                    loaded.pkg,
+                    loaded.header,
+                    module,
+                    manager,
+                    manager.deserializedSymbolLookups.forBinding(
+                        metadataBinding,
+                        module,
+                        org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeserializationMode.FULL,
+                    ),
+                    loaded.sourcePath,
+                    setOf(FqName("ohos.labels.APILevel")),
+                )
             val matcher = CjdBinaryDeclarationMatcher.create(context, sidecar)
-            ambiguous += matcher.diagnostics
-                .filter { it.kind == CjdBinaryMatchDiagnosticKind.AMBIGUOUS }
-                .map { "${path.fileName}: $it" }
+            ambiguous +=
+                matcher.diagnostics
+                    .filter { it.kind == CjdBinaryMatchDiagnosticKind.AMBIGUOUS }
+                    .map { "${path.fileName}: $it" }
             matcher.diagnostics.filter { it.sourceRange == null }.forEach { diagnostic ->
                 val key = "${diagnostic.kind.name}@${path.fileName}"
                 binarySideCounts[key] = (binarySideCounts[key] ?: 0) + 1
@@ -125,15 +146,22 @@ class CjdSdkDeclarationBoundaryAuditTest :
                     (mergedApiLevelByEntry[selection.entry] ?: 0) + selection.annotations.count { it.name == API_LEVEL }
             }
             // 诊断按"它指向的 sidecar 条目"归组；sourceRange 为空的诊断不指向任何条目。
-            val diagnosticsByRange = matcher.diagnostics
-                .mapNotNull { diagnostic -> diagnostic.sourceRange?.let { it to diagnostic } }
-                .groupBy({ it.first }, { it.second })
+            val diagnosticsByRange =
+                matcher.diagnostics
+                    .mapNotNull { diagnostic -> diagnostic.sourceRange?.let { it to diagnostic } }
+                    .groupBy({ it.first }, { it.second })
 
-            fun walk(entries: List<CjdDeclarationEntry>, reachable: Boolean, blockedBy: String?, topLevel: Boolean) {
+            fun walk(
+                entries: List<CjdDeclarationEntry>,
+                reachable: Boolean,
+                blockedBy: String?,
+                topLevel: Boolean,
+            ) {
                 for (entry in entries) {
                     val kind = entry.key.kind
-                    val apiLevel = entry.annotations.count { it.name == API_LEVEL } +
-                        entry.parameterAnnotations.sumOf { list -> list.count { it.name == API_LEVEL } }
+                    val apiLevel =
+                        entry.annotations.count { it.name == API_LEVEL } +
+                            entry.parameterAnnotations.sumOf { list -> list.count { it.name == API_LEVEL } }
                     val annotations = entry.annotations.size + entry.parameterAnnotations.sumOf { it.size }
                     entriesByKind[kind.name] = (entriesByKind[kind.name] ?: 0) + 1
                     annotationsByKind[kind.name] = (annotationsByKind[kind.name] ?: 0) + annotations
@@ -143,8 +171,9 @@ class CjdSdkDeclarationBoundaryAuditTest :
                     val isMerged = entry in matchedEntries
                     val ownDiagnostics = diagnosticsByRange[entry.range].orEmpty()
                     // 官方同款门控：顶层声明自身无注解（或 main）时不进入合并，其成员随之不可达。
-                    val gatedAtTopLevel = topLevel &&
-                        (entry.annotations.isEmpty() || kind == CjdDeclarationKind.MAIN)
+                    val gatedAtTopLevel =
+                        topLevel &&
+                            (entry.annotations.isEmpty() || kind == CjdDeclarationKind.MAIN)
 
                     when {
                         isMerged -> {
@@ -158,8 +187,15 @@ class CjdSdkDeclarationBoundaryAuditTest :
 
                         ownDiagnostics.isNotEmpty() -> {
                             bucket(
-                                "ATTRIBUTED_SELF_" + ownDiagnostics.map { it.kind.name }.distinct().sorted().joinToString("+"),
-                                annotations, apiLevel, "$path $kind:${entry.key.identifier}",
+                                "ATTRIBUTED_SELF_" +
+                                    ownDiagnostics
+                                        .map { it.kind.name }
+                                        .distinct()
+                                        .sorted()
+                                        .joinToString("+"),
+                                annotations,
+                                apiLevel,
+                                "$path $kind:${entry.key.identifier}",
                             )
                             attributedDetail += "${path.fileName} $kind:${entry.key.identifier} " +
                                 "apiLevel=$apiLevel diagnostics=${ownDiagnostics.map { it.kind.name + ":" + it.message }}"
@@ -167,14 +203,27 @@ class CjdSdkDeclarationBoundaryAuditTest :
                             attributedByFile[key] = (attributedByFile[key] ?: 0) + apiLevel
                         }
 
-                        gatedAtTopLevel -> bucket(
-                            if (kind == CjdDeclarationKind.MAIN) "EXCLUDED_R13_MAIN"
-                            else "GATED_TOP_LEVEL_WITHOUT_OWN_ANNOTATIONS",
-                            annotations, apiLevel, "$path $kind:${entry.key.identifier}",
-                        )
+                        gatedAtTopLevel -> {
+                            bucket(
+                                if (kind == CjdDeclarationKind.MAIN) {
+                                    "EXCLUDED_R13_MAIN"
+                                } else {
+                                    "GATED_TOP_LEVEL_WITHOUT_OWN_ANNOTATIONS"
+                                },
+                                annotations,
+                                apiLevel,
+                                "$path $kind:${entry.key.identifier}",
+                            )
+                        }
 
-                        !reachable -> bucket("UNREACHABLE_BY_ANCESTOR_$blockedBy", annotations, apiLevel,
-                            "$path $kind:${entry.key.identifier}")
+                        !reachable -> {
+                            bucket(
+                                "UNREACHABLE_BY_ANCESTOR_$blockedBy",
+                                annotations,
+                                apiLevel,
+                                "$path $kind:${entry.key.identifier}",
+                            )
+                        }
 
                         else -> {
                             bucket("UNATTRIBUTED", annotations, apiLevel, "$path $kind:${entry.key.identifier}")
@@ -185,13 +234,28 @@ class CjdSdkDeclarationBoundaryAuditTest :
                     }
 
                     // 只有被合并的条目才会继续向下遍历；否则子孙全部不可达。
-                    val childBlockedBy = when {
-                        isMerged -> blockedBy
-                        ownDiagnostics.isNotEmpty() ->
-                            ownDiagnostics.map { it.kind.name }.distinct().sorted().joinToString("+")
-                        gatedAtTopLevel -> if (kind == CjdDeclarationKind.MAIN) "R13_MAIN" else "TOP_LEVEL_GATE"
-                        else -> "NONE"
-                    }
+                    val childBlockedBy =
+                        when {
+                            isMerged -> {
+                                blockedBy
+                            }
+
+                            ownDiagnostics.isNotEmpty() -> {
+                                ownDiagnostics
+                                    .map { it.kind.name }
+                                    .distinct()
+                                    .sorted()
+                                    .joinToString("+")
+                            }
+
+                            gatedAtTopLevel -> {
+                                if (kind == CjdDeclarationKind.MAIN) "R13_MAIN" else "TOP_LEVEL_GATE"
+                            }
+
+                            else -> {
+                                "NONE"
+                            }
+                        }
                     walk(entry.members, isMerged, childBlockedBy, false)
                 }
             }
@@ -199,8 +263,10 @@ class CjdSdkDeclarationBoundaryAuditTest :
             walk(sidecar.declarations, true, null, true)
         }
 
-        println("[cjd-audit] files=${paths.size} annotations=$annotationTotal merged=$annotationMerged " +
-            "apiLevel=$apiLevelTotal apiLevelMerged=$apiLevelMerged")
+        println(
+            "[cjd-audit] files=${paths.size} annotations=$annotationTotal merged=$annotationMerged " +
+                "apiLevel=$apiLevelTotal apiLevelMerged=$apiLevelMerged",
+        )
         println("[cjd-audit] entries by kind: ${entriesByKind.toSortedMap()}")
         println("[cjd-audit] annotations by kind (all / merged):")
         annotationsByKind.toSortedMap().forEach { (kind, count) ->
@@ -223,17 +289,23 @@ class CjdSdkDeclarationBoundaryAuditTest :
         println("[cjd-audit] NON_EXPORTED total=${nonExportedHit.values.sum()} by name: ${nonExportedHit.toSortedMap()}")
 
         assertTrue(ambiguous.isEmpty(), "Ambiguous matching must not appear:\n${ambiguous.take(20).joinToString("\n")}")
-        assertTrue(unattributed.isEmpty(),
+        assertTrue(
+            unattributed.isEmpty(),
             "Sidecar entries with annotations must never be dropped without attribution:\n" +
-                unattributed.take(20).joinToString("\n"))
+                unattributed.take(20).joinToString("\n"),
+        )
         assertTrue(apiLevelTotal > 0, "SDK sidecars must contain APILevel annotations")
         assertTrue(apiLevelMerged > 0, "Sidecar annotations must reach at least one declaration")
-        assertEquals(annotationTotal - annotationMerged,
+        assertEquals(
+            annotationTotal - annotationMerged,
             buckets.filterKeys { !it.endsWith("#APILevel") && it != "UNATTRIBUTED" }.values.sum(),
-            "Every unmerged annotation must fall into exactly one disposition bucket")
+            "Every unmerged annotation must fall into exactly one disposition bucket",
+        )
     }
 
-    private class Module(implicitAnnotations: Set<FqName>) : CfirModuleData() {
+    private class Module(
+        implicitAnnotations: Set<FqName>,
+    ) : CfirModuleData() {
         override val name = Name.identifier("cjd-audit")
         override val dependencies = emptyList<CfirModuleData>()
         override val refinementDependencies = emptyList<CfirModuleData>()
@@ -242,14 +314,24 @@ class CjdSdkDeclarationBoundaryAuditTest :
         override val platform = CfirPlatform.DEFAULT
         override val isCommon = false
         override val stableModuleName = "cjd-audit"
-        override val session = object : CfirSession(CfirSession.Kind.Library) {}.also {
-            it.register(CfirCangJieScopeProvider::class, CfirCangJieScopeProvider())
-            it.register(org.cangnova.cangjie.cfir.session.CfirLanguageSettingsComponent::class,
-                org.cangnova.cangjie.cfir.session.CfirLanguageSettingsComponent(org.cangnova.cangjie.LanguageVersionSettingsImpl.DEFAULT))
-            it.register(org.cangnova.cangjie.cfir.session.CfirImplicitSystemAnnotationsProvider::class,
-                org.cangnova.cangjie.cfir.session.ConfiguredCfirImplicitSystemAnnotationsProvider(implicitAnnotations))
+        override val session =
+            object : CfirSession(CfirSession.Kind.Library) {}.also {
+                it.register(CfirCangJieScopeProvider::class, CfirCangJieScopeProvider())
+                it.register(
+                    org.cangnova.cangjie.cfir.session.CfirLanguageSettingsComponent::class,
+                    org.cangnova.cangjie.cfir.session
+                        .CfirLanguageSettingsComponent(org.cangnova.cangjie.LanguageVersionSettingsImpl.DEFAULT),
+                )
+                it.register(
+                    org.cangnova.cangjie.cfir.session.CfirImplicitSystemAnnotationsProvider::class,
+                    org.cangnova.cangjie.cfir.session
+                        .ConfiguredCfirImplicitSystemAnnotationsProvider(implicitAnnotations),
+                )
+            }
+
+        init {
+            bindSession(session)
         }
-        init { bindSession(session) }
     }
 
     private companion object {

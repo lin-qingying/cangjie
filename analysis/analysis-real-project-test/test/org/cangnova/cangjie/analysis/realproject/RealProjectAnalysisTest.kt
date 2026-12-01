@@ -23,16 +23,24 @@ import java.nio.file.Files
 @org.junit.jupiter.api.Tag("sdkCompatibility")
 @org.junit.jupiter.api.Tag("realProject")
 @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
-    suite = "real-project", components = ["cjc", "stdlib", "cjpm"], sdkCompatibility = true, realProject = true
+    suite = "real-project",
+    components = ["cjc", "stdlib", "cjpm"],
+    sdkCompatibility = true,
+    realProject = true,
 )
 @Tag("realProject")
-class RealProjectAnalysisTest : RealProjectTestBase(
-    "analysis/analysis-real-project-test/testData/realProject",
-) {
+class RealProjectAnalysisTest :
+    RealProjectTestBase(
+        "analysis/analysis-real-project-test/testData/realProject",
+    ) {
     @Test
-    fun realProject(mainFile: CjFile, mainModule: CjTestModule) {
-        val languageVersionSettings = (mainModule.caModule as? CaSourceModule)?.languageVersionSettings
-            ?: error("测试主模块不是 CaSourceModule: ${mainModule.name}")
+    fun realProject(
+        mainFile: CjFile,
+        mainModule: CjTestModule,
+    ) {
+        val languageVersionSettings =
+            (mainModule.caModule as? CaSourceModule)?.languageVersionSettings
+                ?: error("测试主模块不是 CaSourceModule: ${mainModule.name}")
 
         runRealProjects(mainFile.project, languageVersionSettings) { session ->
             val analyses = session.analyzeAll()
@@ -53,17 +61,19 @@ class RealProjectAnalysisTest : RealProjectTestBase(
                     "mariadb fixture no longer contains the reported Array<Byte> write call: " + byteBufferFile,
                 )
 
-                val relevantPaths = setOf(socketAssignmentFile, byteBufferFile)
-                    .mapTo(linkedSetOf()) { path -> path.toString().replace('\\', '/') }
+                val relevantPaths =
+                    setOf(socketAssignmentFile, byteBufferFile)
+                        .mapTo(linkedSetOf()) { path -> path.toString().replace('\\', '/') }
                 val regressionAnalyses = analyses.filter { fileAnalysis -> fileAnalysis.path in relevantPaths }
                 assertEquals(2, regressionAnalyses.size, "必须实际分析包含两处报障代码的源码文件")
-                val falseDiagnostics = regressionAnalyses.flatMap { fileAnalysis ->
-                    fileAnalysis.diagnostics
-                        .filter { diagnostic -> diagnostic.severity == "ERROR" }
-                        .map { diagnostic ->
-                            fileAnalysis.path + ": " + diagnostic.name + " " + diagnostic.snippet
-                        }
-                }
+                val falseDiagnostics =
+                    regressionAnalyses.flatMap { fileAnalysis ->
+                        fileAnalysis.diagnostics
+                            .filter { diagnostic -> diagnostic.severity == "ERROR" }
+                            .map { diagnostic ->
+                                fileAnalysis.path + ": " + diagnostic.name + " " + diagnostic.snippet
+                            }
+                    }
                 assertTrue(
                     falseDiagnostics.isEmpty(),
                     "SDK " + session.config.cangjieHome +

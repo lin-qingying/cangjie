@@ -291,8 +291,19 @@ def load_direct_metadata(suite_by_id: dict[str, dict[str, Any]]) -> list[dict[st
     return direct_tests
 
 
+def gradle_project_for_generated(file: Path, directories: list[tuple[str, Path]]) -> str:
+    for project_path, directory in directories:
+        try:
+            file.relative_to(directory)
+        except ValueError:
+            continue
+        return project_path
+    raise MatrixError(f"cannot map generated SDK test to a Gradle project: {file.relative_to(ROOT)}")
+
+
 def collect_generated_test_metadata(fixtures: list[dict[str, Any]], require_generated: bool) -> list[dict[str, Any]]:
     fixture_by_path = {record["source"]: record for record in fixtures}
+    project_dirs = gradle_project_directories()
     generated_files = set(ROOT.glob("**/tests-gen/**/*.java"))
     generated_files.update(ROOT.glob("**/build/generated/**/tests-gen/**/*.java"))
     generated_tests: list[dict[str, Any]] = []
@@ -302,19 +313,37 @@ def collect_generated_test_metadata(fixtures: list[dict[str, Any]], require_gene
         text = generated_file.read_text(encoding="utf-8", errors="ignore")
         class_match = re.search(r"\bclass\s+(\w+)", text)
         generated_class = class_match.group(1) if class_match else generated_file.stem
+        class_metadata = None
+        if class_match:
+            class_metadata_match = GENERATED_METADATA.search(text[:class_match.start()])
+            if class_metadata_match:
+                class_metadata = class_metadata_match.group(1).replace("\\", "/")
+        generated_project = gradle_project_for_generated(generated_file, project_dirs)
         lines = text.splitlines()
         for line_number, line in enumerate(lines):
             metadata_match = GENERATED_METADATA.search(line)
             if not metadata_match:
                 continue
-            data_path = metadata_match.group(1).replace("\\", "/")
-            source = data_path.lstrip("./")
-            record = fixture_by_path.get(source)
+            data_path = metadata_match.group(1).replace("\\", "/").lstrip("./")
+            full_data_path = (
+                data_path
+                if "testData/" in data_path or not class_metadata
+                else "/".join((class_metadata.strip("/"), data_path.strip("/")))
+            )
+            data_suffix = full_data_path.split("testData/", 1)[-1]
+            record = fixture_by_path.get(full_data_path)
             if record is None:
-                candidates = [
-                    fixture for fixture in fixtures
-                    if fixture["source"].endswith("/" + source) or source.endswith("/" + fixture["source"])
-                ]
+                candidates = []
+                for fixture in fixtures:
+                    if fixture["gradle_project"] != generated_project:
+                        continue
+                    fixture_suffix = fixture["source"].split("testData/", 1)[-1]
+                    if (
+                        fixture_suffix == data_suffix
+                        or fixture_suffix.endswith("/" + data_suffix)
+                        or data_suffix.endswith("/" + fixture_suffix)
+                    ):
+                        candidates.append(fixture)
                 record = candidates[0] if len(candidates) == 1 else None
             if record is None:
                 continue

@@ -36,15 +36,19 @@ fun extractTagsFromDirectory(dir: File): List<String> {
  */
 fun extractTagsFromTestFile(file: File): List<String> {
     if (!file.isFile) return emptyList()
-    val directives = file.useLines { lines ->
-        lines.takeWhile { line -> line.isBlank() || line.trimStart().startsWith("//") }
-            .mapNotNull { line ->
-                val match = Regex("^\\s*//\\s*(TEST_SDK_SUITE|TEST_TAGS|TEST_SDK_COMPONENTS|TEST_PINNED_SDK):\\s*(.*?)\\s*$")
-                    .matchEntire(line) ?: return@mapNotNull null
-                match.groupValues[1] to match.groupValues[2]
-            }.toList()
-    }
+    val directives =
+        file.useLines { lines ->
+            lines
+                .takeWhile { line -> line.isBlank() || line.trimStart().startsWith("//") }
+                .mapNotNull { line ->
+                    val match =
+                        Regex("^\\s*//\\s*(TEST_SDK_SUITE|TEST_TAGS|TEST_SDK_COMPONENTS|TEST_PINNED_SDK):\\s*(.*?)\\s*$")
+                            .matchEntire(line) ?: return@mapNotNull null
+                    match.groupValues[1] to match.groupValues[2]
+                }.toList()
+        }
     val values = directives.groupBy({ it.first }, { it.second })
+
     fun one(name: String): String? {
         val declared = values[name].orEmpty().distinct()
         require(declared.size <= 1) { "${file.path}: conflicting $name declarations: $declared" }
@@ -52,7 +56,12 @@ fun extractTagsFromTestFile(file: File): List<String> {
     }
 
     val suite = one("TEST_SDK_SUITE")
-    val tags = one("TEST_TAGS").orEmpty().split(Regex("[\\s,]+")).filter(String::isNotBlank).toMutableSet()
+    val tags =
+        one("TEST_TAGS")
+            .orEmpty()
+            .split(Regex("[\\s,]+"))
+            .filter(String::isNotBlank)
+            .toMutableSet()
     val components = one("TEST_SDK_COMPONENTS").orEmpty().split(Regex("[\\s,]+")).filter(String::isNotBlank)
     val pinnedSdk = one("TEST_PINNED_SDK")
     if (suite != null) {
@@ -99,8 +108,10 @@ fun extractTagsFromTestFile(file: File): List<String> {
             "${file.path}: versioned diagnostic expectations require sdkCompatibility"
         }
         require(suite != null) { "${file.path}: versioned diagnostic expectations require TEST_SDK_SUITE" }
-        require(Regex("(?m)^\\s*//\\s*DIAGNOSTIC_VERSION_AXIS:\\s*(CJC_VERSION|SDK_VERSION)\\s*$")
-            .containsMatchIn(source)) {
+        require(
+            Regex("(?m)^\\s*//\\s*DIAGNOSTIC_VERSION_AXIS:\\s*(CJC_VERSION|SDK_VERSION)\\s*$")
+                .containsMatchIn(source),
+        ) {
             "${file.path}: versioned diagnostic expectations require DIAGNOSTIC_VERSION_AXIS"
         }
     }

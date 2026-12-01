@@ -22,22 +22,25 @@ data class NumericToolchainVersion(
         private val IN_OUTPUT = Regex("(?<![0-9])(\\d+)\\.(\\d+)\\.(\\d+)(?![0-9])")
 
         fun parse(value: String): NumericToolchainVersion {
-            val match = STRICT.matchEntire(value.trim())
-                ?: error("Expected a numeric major.minor.patch version, got '$value'")
+            val match =
+                STRICT.matchEntire(value.trim())
+                    ?: error("Expected a numeric major.minor.patch version, got '$value'")
             return fromMatch(match)
         }
 
         fun extract(output: String): NumericToolchainVersion {
-            val match = IN_OUTPUT.find(output)
-                ?: error("Cannot find a major.minor.patch CJC version in: ${output.take(500)}")
+            val match =
+                IN_OUTPUT.find(output)
+                    ?: error("Cannot find a major.minor.patch CJC version in: ${output.take(500)}")
             return fromMatch(match)
         }
 
-        private fun fromMatch(match: MatchResult): NumericToolchainVersion = NumericToolchainVersion(
-            major = match.groupValues[1].toInt(),
-            minor = match.groupValues[2].toInt(),
-            patch = match.groupValues[3].toInt(),
-        )
+        private fun fromMatch(match: MatchResult): NumericToolchainVersion =
+            NumericToolchainVersion(
+                major = match.groupValues[1].toInt(),
+                minor = match.groupValues[2].toInt(),
+                patch = match.groupValues[3].toInt(),
+            )
     }
 }
 
@@ -71,8 +74,20 @@ data class ToolchainVersionRange(
                 require(separator > 0 && separator == value.lastIndexOf(',')) {
                     "Expected one comma in version interval '$raw'"
                 }
-                val lower = value.substring(1, separator).trim().takeUnless { it == "*" }?.let(NumericToolchainVersion::parse)
-                val upper = value.substring(separator + 1, value.lastIndex).trim().takeUnless { it == "*" }?.let(NumericToolchainVersion::parse)
+                val lower =
+                    value
+                        .substring(1, separator)
+                        .trim()
+                        .takeUnless { it == "*" }
+                        ?.let(NumericToolchainVersion::parse)
+                val upper =
+                    value
+                        .substring(
+                            separator + 1,
+                            value.lastIndex,
+                        ).trim()
+                        .takeUnless { it == "*" }
+                        ?.let(NumericToolchainVersion::parse)
                 return ToolchainVersionRange(
                     lower = lower,
                     lowerInclusive = true,
@@ -81,8 +96,9 @@ data class ToolchainVersionRange(
                 )
             }
 
-            val operator = listOf(">=", "<=", ">", "<", "=").firstOrNull(value::startsWith)
-                ?: error("Expected [lower, upper), <, <=, >, >=, or = version rule, got '$raw'")
+            val operator =
+                listOf(">=", "<=", ">", "<", "=").firstOrNull(value::startsWith)
+                    ?: error("Expected [lower, upper), <, <=, >, >=, or = version rule, got '$raw'")
             val version = NumericToolchainVersion.parse(value.removePrefix(operator))
             return when (operator) {
                 "=" -> ToolchainVersionRange(version, lowerInclusive = true, upper = version, upperInclusive = true)
@@ -110,25 +126,35 @@ data class VersionedDiagnosticDocument(
 ) {
     val hasVersionedRules: Boolean get() = diagnostics.any { it.range != null }
 
-    fun expectedDiagnostics(identity: SdkToolchainIdentity?): List<ExpectedDiagnosticMark> = diagnostics.filter { mark ->
-        val range = mark.range ?: return@filter true
-        val selectedAxis = axis ?: fail("versioned marker requires DIAGNOSTIC_VERSION_AXIS")
-        val toolchain = identity ?: fail("versioned marker requires an SDK toolchain identity")
-        range.contains(toolchain.version(selectedAxis))
-    }
+    fun expectedDiagnostics(identity: SdkToolchainIdentity?): List<ExpectedDiagnosticMark> =
+        diagnostics.filter { mark ->
+            val range = mark.range ?: return@filter true
+            val selectedAxis = axis ?: fail("versioned marker requires DIAGNOSTIC_VERSION_AXIS")
+            val toolchain = identity ?: fail("versioned marker requires an SDK toolchain identity")
+            range.contains(toolchain.version(selectedAxis))
+        }
 
     private fun fail(message: String): Nothing = error("$filePath: $message")
 
     companion object {
         private val axisDirective = Regex("(?m)^\\s*//\\s*DIAGNOSTIC_VERSION_AXIS:\\s*([A-Z_]+)\\s*$")
 
-        fun parse(source: String, filePath: String = "<inline>"): VersionedDiagnosticDocument {
-            val axes = axisDirective.findAll(source).map { it.groupValues[1] }.distinct().toList()
+        fun parse(
+            source: String,
+            filePath: String = "<inline>",
+        ): VersionedDiagnosticDocument {
+            val axes =
+                axisDirective
+                    .findAll(source)
+                    .map { it.groupValues[1] }
+                    .distinct()
+                    .toList()
             require(axes.size <= 1) { "$filePath: conflicting DIAGNOSTIC_VERSION_AXIS declarations: $axes" }
-            val axis = axes.singleOrNull()?.let { raw ->
-                runCatching { DiagnosticVersionAxis.valueOf(raw) }
-                    .getOrElse { error("$filePath: unknown diagnostic version axis '$raw'") }
-            }
+            val axis =
+                axes.singleOrNull()?.let { raw ->
+                    runCatching { DiagnosticVersionAxis.valueOf(raw) }
+                        .getOrElse { error("$filePath: unknown diagnostic version axis '$raw'") }
+                }
 
             val clean = StringBuilder(source.length)
             val expected = mutableListOf<ExpectedDiagnosticMark>()
@@ -138,9 +164,10 @@ data class VersionedDiagnosticDocument(
                 if (source.startsWith("<!>", index)) {
                     require(stack.isNotEmpty()) { "$filePath: closing marker without opening marker near offset $index" }
                     val open = stack.removeAt(stack.lastIndex)
-                    expected += open.entries.map { entry ->
-                        ExpectedDiagnosticMark(entry.name, open.startOffset, clean.length, entry.range)
-                    }
+                    expected +=
+                        open.entries.map { entry ->
+                            ExpectedDiagnosticMark(entry.name, open.startOffset, clean.length, entry.range)
+                        }
                     index += 3
                     continue
                 }
@@ -168,19 +195,33 @@ data class VersionedDiagnosticDocument(
             return VersionedDiagnosticDocument(clean.toString(), axis, expected, filePath)
         }
 
-        private data class Entry(val name: String, val range: ToolchainVersionRange?)
-        private data class OpenMark(val entries: List<Entry>, val startOffset: Int)
+        private data class Entry(
+            val name: String,
+            val range: ToolchainVersionRange?,
+        )
 
-        private fun parseEntry(raw: String, axis: DiagnosticVersionAxis?, filePath: String): Entry {
+        private data class OpenMark(
+            val entries: List<Entry>,
+            val startOffset: Int,
+        )
+
+        private fun parseEntry(
+            raw: String,
+            axis: DiagnosticVersionAxis?,
+            filePath: String,
+        ): Entry {
             val at = raw.indexOf('@')
             val namePart = if (at < 0) raw else raw.substring(0, at)
             val name = namePart.substringBefore('(').trim().removePrefix("CFIR_")
             require(name.isNotEmpty()) { "$filePath: empty diagnostic name in '<!$raw!>'" }
-            val rule = if (at < 0) null else {
-                require(axis != null) { "$filePath: versioned marker '$raw' requires DIAGNOSTIC_VERSION_AXIS" }
-                runCatching { ToolchainVersionRange.parse(raw.substring(at + 1)) }
-                    .getOrElse { error("$filePath: invalid version rule in '<!$raw!>': ${it.message}") }
-            }
+            val rule =
+                if (at < 0) {
+                    null
+                } else {
+                    require(axis != null) { "$filePath: versioned marker '$raw' requires DIAGNOSTIC_VERSION_AXIS" }
+                    runCatching { ToolchainVersionRange.parse(raw.substring(at + 1)) }
+                        .getOrElse { error("$filePath: invalid version rule in '<!$raw!>': ${it.message}") }
+                }
             return Entry(name, rule)
         }
 
@@ -191,13 +232,31 @@ data class VersionedDiagnosticDocument(
             var start = 0
             raw.forEachIndexed { index, char ->
                 when (char) {
-                    '(' -> parenDepth++
-                    ')' -> if (parenDepth > 0) parenDepth-- else if (bracketDepth > 0) bracketDepth--
-                    '[' -> bracketDepth++
-                    ']' -> if (bracketDepth > 0) bracketDepth--
-                    ',' -> if (parenDepth == 0 && bracketDepth == 0) {
-                        result += raw.substring(start, index)
-                        start = index + 1
+                    '(' -> {
+                        parenDepth++
+                    }
+
+                    ')' -> {
+                        if (parenDepth > 0) {
+                            parenDepth--
+                        } else if (bracketDepth > 0) {
+                            bracketDepth--
+                        }
+                    }
+
+                    '[' -> {
+                        bracketDepth++
+                    }
+
+                    ']' -> {
+                        if (bracketDepth > 0) bracketDepth--
+                    }
+
+                    ',' -> {
+                        if (parenDepth == 0 && bracketDepth == 0) {
+                            result += raw.substring(start, index)
+                            start = index + 1
+                        }
                     }
                 }
             }

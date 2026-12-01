@@ -105,13 +105,14 @@ dependencies {
 
 application {
     mainClass.set("org.cangnova.cangjie.lsp.CangjieLspServerLauncherKt")
-    applicationDefaultJvmArgs = listOf(
-        "-Xmx2g",
-        "-XX:+UseG1GC",
-        "-Dfile.encoding=UTF-8",
-        "-Dsun.stdout.encoding=UTF-8",
-        "-Dsun.stderr.encoding=UTF-8"
-    )
+    applicationDefaultJvmArgs =
+        listOf(
+            "-Xmx2g",
+            "-XX:+UseG1GC",
+            "-Dfile.encoding=UTF-8",
+            "-Dsun.stdout.encoding=UTF-8",
+            "-Dsun.stderr.encoding=UTF-8",
+        )
 }
 
 tasks.named<Test>("test") {
@@ -123,7 +124,8 @@ tasks.named<Test>("test") {
      */
     val runtimeClasspath = sourceSets["test"].runtimeClasspath
     val classpathFile = layout.buildDirectory.file("lsp-test-classpath.txt")
-    inputs.files(runtimeClasspath)
+    inputs
+        .files(runtimeClasspath)
         .withPropertyName("lspTestRuntimeClasspath")
         .withNormalizer(ClasspathNormalizer::class.java)
     outputs.file(classpathFile)
