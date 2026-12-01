@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.cjo.CfirNativeForExecutionControlFlowTest" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-12-01T23:01:31.404Z" hostname="fe66f76f080c" time="0.054">
+  <properties/>
+  <testcase name="bodyResolveIteratorBindsOriginalPatternAfterCheckingStoredNext()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirNativeForExecutionControlFlowTest" time="0.012"/>
+  <testcase name="iteratorBreakAndReturnDoNotCallNextAgain()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirNativeForExecutionControlFlowTest" time="0.01"/>
+  <testcase name="stringGuardFalseAndContinuePerformImplicitUpdateBeforeCheckingAgain()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirNativeForExecutionControlFlowTest" time="0.003"/>
+  <testcase name="stringImplicitChecksAndUpdateUseOnlyStoredIndexAndEnd()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirNativeForExecutionControlFlowTest" time="0.002"/>
+  <testcase name="iteratorRepeatsStoredNextAndExhaustionBypassesOriginalPattern()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirNativeForExecutionControlFlowTest" time="0.002"/>
+  <testcase name="rangeGuardFalseAndContinueReachReservedLatchForward()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirNativeForExecutionControlFlowTest" time="0.001"/>
+  <testcase name="bodyResolveRangeEvaluatesInitializersAndBindsBeforeGuard()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirNativeForExecutionControlFlowTest" time="0.006"/>
+  <testcase name="stringBreakAndReturnDoNotUpdateIndexOrRepeatSizeGetter()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirNativeForExecutionControlFlowTest" time="0.001"/>
+  <testcase name="rangeBreakAndReturnSkipStoredUpdate()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirNativeForExecutionControlFlowTest" time="0.001"/>
+  <testcase name="nothingReturningShortCircuitOperandKeepsOnlyItsLegalBypass()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirNativeForExecutionControlFlowTest" time="0.002"/>
+  <testcase name="nothingReturningCompletedCallsCannotReachRangeLatch()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirNativeForExecutionControlFlowTest" time="0.001"/>
+  <testcase name="rangeFirstCheckAndInternalConditionPrecedeStoredUpdate()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirNativeForExecutionControlFlowTest" time="0.003"/>
+  <testcase name="iteratorGuardFalseAndContinueRepeatNextWithoutReinitializingCursor()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirNativeForExecutionControlFlowTest" time="0.001"/>
+  <testcase name="bodyResolveStringEvaluatesStoredElementCallBeforeGuard()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirNativeForExecutionControlFlowTest" time="0.007"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

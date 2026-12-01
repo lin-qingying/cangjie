@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceReviewBoundaryTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-12-01T22:43:53.331Z" hostname="fe66f76f080c" time="27.113">
+  <properties/>
+  <testcase name="valueArraySavedFactorySlotsKeepTheirWireShapeWithoutBinding(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceReviewBoundaryTest" time="24.512"/>
+  <testcase name="typedEnumNonzeroBodySurvivesTheCompletedGraphPlan(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceReviewBoundaryTest" time="0.021"/>
+  <testcase name="sourceVarDeclAttributesUseCommonAndSpecificOuterRules(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceReviewBoundaryTest" time="0.026"/>
+  <testcase name="memberAndArraySaveReferenceAndTypeSlotsAfterTheirOwnedChildren(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceReviewBoundaryTest" time="0.039"/>
+  <testcase name="generatedInnerVariablePatternAlsoHasNoSource(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceReviewBoundaryTest" time="0.05"/>
+  <testcase name="headerDefaultBlockKeepsLocalInitializerAndSkipsPackageInitializer(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceReviewBoundaryTest" time="0.785"/>
+  <testcase name="preSeedsRespectShouldAlwaysExportAndSuppression(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceReviewBoundaryTest" time="0.026"/>
+  <testcase name="sourcePatternsKeepOwnSpansAndGeneratedInnerPatternHasNoSource(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceReviewBoundaryTest" time="0.023"/>
+  <testcase name="headerAnnotationBlockKeepsLocalInitializerAndSkipsPackageInitializer(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceReviewBoundaryTest" time="0.804"/>
+  <testcase name="loadedVarDeclAttributesUseCommonAndSpecificOuterRules(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceReviewBoundaryTest" time="0.027"/>
+  <testcase name="preMemberReservesBeforeItsOwningNominal(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceReviewBoundaryTest" time="0.01"/>
+  <testcase name="unexportedSignatureRejectsMissingUnreachableAndEveryNonemptyFunctionSlot(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceReviewBoundaryTest" time="0.006"/>
+  <testcase name="partialUnreachableOmitsTypeAndDoesNotReserveItsParametersOrTypeSlots(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceReviewBoundaryTest" time="0.734"/>
+  <testcase name="finalFileOrderUsesPublishedDependenciesBeforeTheDependentFile(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceReviewBoundaryTest" time="0.029"/>
+  <testcase name="importedPatternPositionsKeepPresentInvalidSeparateFromAbsent(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceReviewBoundaryTest" time="0.011"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

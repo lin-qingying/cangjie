@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.frontend.pipeline.MacroParsingWarningPublicationTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-01T23:29:16.099Z" hostname="fe66f76f080c" time="0.355">
+  <properties/>
+  <testcase name="frontendUnitLexGatePreventsEarlySourceWarningsAndTypedParseWarnings()" classname="org.cangnova.cangjie.frontend.pipeline.MacroParsingWarningPublicationTest" time="0.049"/>
+  <testcase name="successfulMacroWarningRetainsNativePayloadOrderAndSourceMapAfterSeal()" classname="org.cangnova.cangjie.frontend.pipeline.MacroParsingWarningPublicationTest" time="0.014"/>
+  <testcase name="emptyGenerationReplacesCommittedWarningOnlyAfterSuccessfulMetadataSeal()" classname="org.cangnova.cangjie.frontend.pipeline.MacroParsingWarningPublicationTest" time="0.019"/>
+  <testcase name="macroInterfaceSentinelIsSuppressedWithoutFailingConstruction()" classname="org.cangnova.cangjie.frontend.pipeline.MacroParsingWarningPublicationTest" time="0.009"/>
+  <testcase name="successfulWarningIsFilteredAfterInPlaceRawParserGenerationReplacement()" classname="org.cangnova.cangjie.frontend.pipeline.MacroParsingWarningPublicationTest" time="0.021"/>
+  <testcase name="siblingParseFailureRetainsSuccessfulWarningInBothOrdersAndConstructionModes()" classname="org.cangnova.cangjie.frontend.pipeline.MacroParsingWarningPublicationTest" time="0.055"/>
+  <testcase name="laterLexFailureAbortsAlreadySplicedWarningInBothConstructionModes()" classname="org.cangnova.cangjie.frontend.pipeline.MacroParsingWarningPublicationTest" time="0.026"/>
+  <testcase name="syntaxFailureIsFilteredAfterInPlaceRawParserGenerationReplacement()" classname="org.cangnova.cangjie.frontend.pipeline.MacroParsingWarningPublicationTest" time="0.018"/>
+  <testcase name="metadataSealFailureKeepsPostSpliceWarningUncommitted()" classname="org.cangnova.cangjie.frontend.pipeline.MacroParsingWarningPublicationTest" time="0.012"/>
+  <testcase name="successfulSiblingWarningsRetainBothProducerOrdersAndDistinctHostRanges()" classname="org.cangnova.cangjie.frontend.pipeline.MacroParsingWarningPublicationTest" time="0.016"/>
+  <testcase name="spliceExceptionsNeverPublishSuccessfulParserWarning()" classname="org.cangnova.cangjie.frontend.pipeline.MacroParsingWarningPublicationTest" time="0.021"/>
+  <testcase name="frontendParseOnlyFailurePublishesSourceAndSiblingMacroWarnings()" classname="org.cangnova.cangjie.frontend.pipeline.MacroParsingWarningPublicationTest" time="0.087"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

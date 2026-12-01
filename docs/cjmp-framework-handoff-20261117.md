@@ -1,5 +1,23 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## 最终测试 SHA `575ccf40` 的本机 R41/位置、SOURCE 消费和前端回归
+
+本机验证直接运行 Gradle，无需等待 GitHub Actions。最终测试代码提交为 `575ccf40ef14688fe293571f1d38aaaae5d5d9fe`；其父提交 `d5eb3ea7` 加入独立 Position-use 用例，`575ccf40` 加入实际输出 FILE 池的 producer 用例。本轮只改两个 CFIR 序列化测试文件，没有改生产代码。Linux 工具链为 Temurin JDK `21.0.13.1+2-LTS`、Gradle `9.4.0` 和仓颉 SDK `1.1.0 cjnative`。完整命令流、日志、JUnit XML、工具链和逐 key ledger 见[CFIR/SOURCE 证据](../validation/pr17-resume/core-position-authorization-final-20261201/README.md)及[最终前端回归证据](../validation/pr17-resume/frontend-full-filtered-575ccf40/README.md)。
+
+| 本机任务（均在最终测试 SHA `575ccf40` 上实际执行） | 结果 |
+| --- | --- |
+| `:cfir:cfir-serialization:test` | 在最终测试 SHA `575ccf40` 上 583 项：577 通过，0 失败/错误，6 个 assumption skip。原 R41 `metadata.imports.isEmpty()` 断言通过。新增 producer 用例使 Object/Any 的真实 Core header Position 使用 body 文件中的外包 FILE，并验证输出重编号和共享的真实 FILE 行；另验证选中 Object 的 body Position 授权不会授予借用 Any header。FullId/CJO 序列化、快照和整个序列化模块随同执行。 |
+| 原七项异常 flow | 七个原始方法 key 全部通过，classname+method ledger 与 XML 已归档；没有仅凭定向子集推断其它 flow。 |
+| PSI/LightTree SOURCE → CJO → 正式消费 | 18/18：PSI 7、LightTree 7、unexported-signature 2、StoredMember 正式 consumer 2。 |
+| R42-c providers snapshot | 65/65。 |
+| `:compiler:frontend:test` 过滤后的完整前端模块回归 | 395 项：394 通过、0 失败、0 错误、1 个平台假设跳过；两个会触发 JVM/CHIR 后端路径的测试类按用户要求过滤。执行 17m48s，日志和 25 份 JUnit XML 见[前端回归证据](../validation/pr17-resume/frontend-full-filtered-575ccf40/README.md)。 |
+
+新增 Position 测试保留原 Core CJO 文件，只改测试专用临时副本。一个用例使借用 Any declaration-begin 与所选 Object 构造器真实 body Unit 使用同一外包 FILE，验证 body occurrence 获得逐 use 授权而借用 header 不获授权，冻结值继续保留 `std.core` 自引用和原外包 FILE index。另一个实际调用 producer，将选中的 Object/Any header Position 设为原 Core body 文件，验证输出变为 `pkgId=0`、保留坐标、FILE index 指向真实路径，且共享同一输出 FILE 行；原 `metadata.imports.isEmpty()` 断言保持。两例共同区分 FullId 与 Position 权限。
+
+按用户要求，以上 Gradle 测试排除了 JVM-codegen、CHIR 转换和 CHIR-tree 编译/jar/资源任务，并从前端测试中过滤会触发 JVM/CHIR 后端路径的两个测试类；所有实际任务图和测试日志均无后端任务记录。没有运行 Wasm、LLVM、native 或 backend tests。LSP 留给用户本地处理。ktlint 1.8.0 本地检查两个完整变更 Kotlin 文件仍失败（764 项格式发现）；PR 之前的全变更文件 ktlint 失败仍是未解决门禁，本轮不批量格式化历史代码。
+
+这组 Linux 结果关闭了上述 SHA 的 R41 保留断言、原七项 flow、SOURCE→CJO consumer、providers 与过滤后完整前端模块回归的本机验证缺口。仍未关闭逐 Position 槽完整矩阵、所有 FullId/Position/FILE source conflict 条件、与 main/R41/R42 的全量 testcase-key 对照，以及原70项/P0–P10、SOURCE S0–S7。后续入口保留在[原70项/P0–P10计划](cjmp-framework-review-and-fix-plan-20260928.md)、[SOURCE交付清单](cjmp-source-chain-delivery-20261116.md)及[Core设计门](../validation/pr17-resume/core-definition-design-gate-20261201.md)。PR 保持 Draft，不合入。
+
 ## 2026-12-01 本机 R41 Core 当前定义集成验证
 
 按用户要求直接在 Linux 本机运行 Gradle，无需等待 GitHub Actions。R41 原用例与新增的“未选中的同包类型不提升为当前定义”用例均通过；随后相关 CJO/CFIR 回归类共 105 项全部通过，包含原七项异常 flow。日志、逐类 JUnit XML、环境、测试输入和精确工作树文件指纹见[本机验证记录](../validation/pr17-resume/r41-current-definition-product-wip-20261201/README.md)。

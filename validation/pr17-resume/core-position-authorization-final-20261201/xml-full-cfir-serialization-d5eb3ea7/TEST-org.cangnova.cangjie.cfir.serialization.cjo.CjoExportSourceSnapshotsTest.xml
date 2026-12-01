@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.cjo.CjoExportSourceSnapshotsTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-01T22:43:45.879Z" hostname="fe66f76f080c" time="0.011">
+  <properties/>
+  <testcase name="repeated providers may share one actual snapshot()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoExportSourceSnapshotsTest" time="0.003"/>
+  <testcase name="equal bytes and paths never transfer a published pool to another read()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoExportSourceSnapshotsTest" time="0.001"/>
+  <testcase name="separate reads at the same path conflict even with identical bytes()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoExportSourceSnapshotsTest" time="0.001"/>
+  <testcase name="read views retain their publisher without sharing cursor or accepting rebuilt pools()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoExportSourceSnapshotsTest" time="0.001"/>
+  <testcase name="package accessors cannot mutate manager owned snapshot bytes()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoExportSourceSnapshotsTest" time="0.001"/>
+  <testcase name="different source paths retain independent same package inputs()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoExportSourceSnapshotsTest" time="0.001"/>
+  <testcase name="file replacement cannot update or combine an already loaded generation()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoExportSourceSnapshotsTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

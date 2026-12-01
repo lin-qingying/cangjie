@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" tests="34" skipped="0" failures="0" errors="0" timestamp="2026-12-01T23:29:11.881Z" hostname="fe66f76f080c" time="0.552">
+  <properties/>
+  <testcase name="emptyAttributeDelimiterUsesAttributeMacroWrapper()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.023"/>
+  <testcase name="batch5_forcedKindOnNonForcedMacroReportsAtexclMismatch()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.008"/>
+  <testcase name="reexportedMacroUsesExecutableIdentityForExecutorCallInfo()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.003"/>
+  <testcase name="degradedModePreservesDeclarationAndBuildsParameterPlaceholderWhenParserIsUnavailable()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.031"/>
+  <testcase name="defaultStableSplicerReplacesParameterCarrierWithParsedParameterPayload()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.017"/>
+  <testcase name="invariantAndCancellationFailuresAbortMetadataAndCloseExecutorWithoutDegrading()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.011"/>
+  <testcase name="batch5_loadLibraryFailureReportsCannotOpenLibAndSkipsExecute()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.003"/>
+  <testcase name="sourceIfAvailableRetainsInvocationAndBothBranchesThroughRawConstruction()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.032"/>
+  <testcase name="macroDeclarationReplacementPreservesCommonHostDefaultFactInPsiAndLightTree()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.016"/>
+  <testcase name="builtinSourceFileAndSourceLineUseHostFileMetadata()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.002"/>
+  <testcase name="parentMacroArgumentsReplaceOnlyDirectChildSurfaceRanges()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.006"/>
+  <testcase name="defaultStableSplicerReplacesExpressionMacroCarrierWithParsedExpressionPayload()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.003"/>
+  <testcase name="defaultStableSplicerReplacesDeclarationCarrierWithParsedDeclarationPayload()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.007"/>
+  <testcase name="sourceIfAvailableDeclarationPreservesInvocationAndDeclarationSlotInPsiAndLightTree()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.021"/>
+  <testcase name="batch5_libPathFlowsThroughExecutorLoadLibraries()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.004"/>
+  <testcase name="defaultStableSplicerReplacesExpressionCarrierInsideLocalVariableInitializer()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.005"/>
+  <testcase name="batch5_failureResultDiagReportIsRecordedBeforeExecutorFailure()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.004"/>
+  <testcase name="macroForestKeepsEqualRangesFromDifferentFilesIndependent()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.005"/>
+  <testcase name="batch5_diagReportWarningIsRecordedWithoutBlockingStrictExpansion()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.002"/>
+  <testcase name="batch5_executorUnavailableYieldsExecutorUnavailableDiagnosticAndDegradedMode()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.004"/>
+  <testcase name="parentDeclarationExpansionConsumesNestedMacroCarriers()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.006"/>
+  <testcase name="sourceIfAvailableDeclarationSlotIsRetainedInsideClassBodyInPsiAndLightTree()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.005"/>
+  <testcase name="batch5_diagReportErrorBlocksStrictExpansionAfterBeingRecorded()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.003"/>
+  <testcase name="parserRootShapeFailureRejectsConstructionBeforeSplicing()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.003"/>
+  <testcase name="constructionCacheSeparatesParserContextForIdenticalSourceAndSurface()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.012"/>
+  <testcase name="productionMacroParserInheritsDeclarationSourceKindAndExistingRole()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.023"/>
+  <testcase name="batch5_aliasConflictIsReportedFromBindMacroImports()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.003"/>
+  <testcase name="degradedModeBuildsTypedExpressionPlaceholderInsideLocalVariableInitializer()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.003"/>
+  <testcase name="productionMacroParserRejectsInvalidDeclarationSyntaxInPsiAndLightTree()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.025"/>
+  <testcase name="parserSyntaxFailureRejectsConstructionWithoutSemanticDiagnosticInEitherMode()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.006"/>
+  <testcase name="batch5_plainAttrWithoutOverloadSupportReportsPlainMacroMismatch()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.002"/>
+  <testcase name="parentMacroAttributesReplaceDirectChildSurfaceRange()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.003"/>
+  <testcase name="productionMacroParserMaintainsOriginalFileTransactionAcrossFragments()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.238"/>
+  <testcase name="resolvedMacroUsesExecutorFragmentParserAndStableSplicer()" classname="org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
