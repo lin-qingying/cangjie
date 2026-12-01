@@ -39,7 +39,7 @@
 - [x] 4.6 保留开发者本地运行完整测试的入口；确认 CI 的领域任务不会隐式再次调度根级全仓 `test`。
 - [x] 4.7 为每个 CI job 提供独立测试结果 artifact 名称与 timeout。
 - [x] 4.8 增加根级 Gradle orchestration profile：`sdkRequiredTest`、按 suite 的 `sdkCompatibilityTest`、`pinnedSdkTest`、`realProjectTest` 与普通 CI；当前 SDK 测试均使用 JUnit 5 tag 正向筛选，本地 `test` 仍跑全量，SDK task 要求至少发现一条测试。
-- [x] 4.9 新增 `sdkTestInventory`，运行 test-generator task 后读取 generated `TestMetadata`/JUnit tags、直接测试 `@SdkTestMetadata` 与源码中的已知 SDK 访问；输出 test ID、源码位置、fixture、组件与 suite，并拒绝未分类 SDK 用例。
+- [x] 4.9 新增 `sdkTestInventory`，运行 test-generator task 后读取 generated `TestMetadata`/JUnit tags，并将直接 Kotlin `@SdkTestMetadata` 方法按 test-data 根目录与方法名映射到 fixture；输出测试 ID、源码位置、fixture、组件与 suite，并拒绝未分类或没有测试 ID 的 SDK fixture。
 - [x] 4.10 根级 Gradle orchestration 按领域路径归组，并从测试元数据生成 SDK suite 项目集合；新增 SDK 测试到已注册 suite 后不需维护模块白名单或修改 Action workflow。
 - [x] 4.11 新增 `resolveSdkTestMatrix`，只读取 SDK manifest、suite 注册表和源码版本区间（不安装 SDK、不编译/运行测试），生成可供 GitHub Actions prepare job 使用的精确矩阵 JSON；CJC 与 SDK 轴分别按正确版本来源选择边界。
 - [x] 4.12 实现 `@SdkTestMetadata(suite, components)` 并为直接 Kotlin SDK 测试补全元数据；SDK descriptor/process runner 验证工具链身份并输出身份日志，静态扫描测试源码中已知 SDK 路径/CJC runner 使用，拒绝漏标。
@@ -50,7 +50,7 @@
 - [x] 5.1 新增完整仓库 SDK manifest，`supportedSdks` 记录 compatibility SDK；另设 `pinnedRegressions` 保存固定 1.0.0/1.1.3 等回归所需的精确包名、SHA-256、CJC 映射和 lifecycle，即使其不再受支持也可复现安装。
 - [x] 5.2 实现 PR / nightly / release 三档 SDK 选择：PR 覆盖最低、最新及版本化诊断阈值两侧的受支持版本；nightly/release 可覆盖全部支持版本。
 - [x] 5.3 修改 SDK discovery action：只使用 Gradle matrix resolver 与仓库 manifest 输出 suite/version/package/checksum；禁止镜像目录动态扩展矩阵。
-- [x] 5.4 迁移全部现有 SDK 兼容用例：18 个真实 `CjcTestModuleCompiler` `.cjo` 输入及生成 test IDs、真实 SDK macro/LSP 用例、所有真实 SDK CJD sidecar 分支；审查未发现活动的版本分叉诊断 fixture，区间语法通过 parser 单元用例覆盖。
+- [x] 5.4 迁移全部现有 SDK 兼容用例：18 个真实 `CjcTestModuleCompiler` `.cjo` 输入及匹配的手写 Kotlin test IDs、真实 SDK macro/LSP 用例、所有真实 SDK CJD sidecar 分支；审查未发现活动的版本分叉诊断 fixture，区间语法通过 parser 单元用例覆盖。
 - [x] 5.5 将真实 SDK CJD 分支从 assumption-skipped 状态迁入兼容 suite：由 SDK descriptor 定位 sidecar；移除固定 38 文件断言，使用逐版本 checked-in expected corpus/语义 oracle，验证缺失和新增声明，不得仅扫描实际内容自适应通过。
 - [x] 5.6 区分 `sdkRequired`、`sdkCompatibility` 与 pinned：单 SDK 测试运行一次，固定 1.0.0/1.1.3 modules 黄金运行 pinned task，real-project 使用独立 profile；普通 CFIR/Analysis API、后端和 LLVM/JNI 不随 SDK matrix 重复。
 - [ ] 5.7 校验 PR profile 对 `CJC_VERSION` 使用 manifest 的真实 CJC 映射、对 `SDK_VERSION` 使用 SDK release 号，覆盖各自区间阈值两侧；精确规则覆盖目标版本和邻接版本，缺少可用 SDK 时 resolver 明确失败并报告 fixture/axis/边界。

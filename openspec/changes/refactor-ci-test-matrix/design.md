@@ -164,7 +164,7 @@ JUnit 5 生成器已有 `TestEntityModel.tags`，并会在生成类/方法上输
 - 根级 Gradle orchestration 提供普通 CI profile、`sdkRequiredTest`、按 suite 选择的 `sdkCompatibilityTest`、pinned task 和 `realProjectTest`；JUnit 5 通过 tag expression 做正向筛选，SDK task 需在 XML 报告中至少发现一条用例。本地 `test` 未设置 CI profile 时保持全量语义。
 - 已注册 suite 后续新增测试只需增加 fixture 元数据或 `@SdkTestMetadata`，Gradle resolver 自动从元数据生成需要的项目集合，不维护重复模块白名单。新增 suite 修改 suite 注册表与测试元数据即可复用共享 Action matrix，不改 workflow YAML。
 - SDK 路径和 CJC 调用通过 `SdkToolchainIdentity`/`SdkProcessRunner` 解析；身份日志记录 SDK/CJC 版本、路径、包、SHA-256 与组件。`sdkTestInventory` 合并生成测试的 `TestMetadata`、Kotlin `@SdkTestMetadata` 和标签，输出 test ID、源文件、fixture、组件与 suite；静态扫描未声明 SDK 依赖的测试源码，阻止已知的 `CANGJIE_HOME`、CJD 路径和 CJC runner 访问漏标。
-- `sdkTestInventory` 先运行项目注册的 test-generator task，再验证实际生成的 Java `TestMetadata`/JUnit tags 与 SDK fixture metadata 一致，并检查直接 Kotlin 元数据和未分类 SDK 源码访问。它与 matrix preparation 分离：前者生成并核对 test inventory，后者只解析源码 metadata 和 manifest。
+- `sdkTestInventory` 先运行项目注册的 test-generator task，再验证 generated Java `TestMetadata`/JUnit tags 与 SDK fixture metadata 一致；手写 Kotlin 测试则通过 `@SdkTestMetadata`、JUnit tags、test-data 根目录和方法名映射到 fixture/test ID。它还检查未分类 SDK 源码访问。它与 matrix preparation 分离：前者生成并核对 test inventory，后者只解析源码 metadata 和 manifest。
 - `resolveSdkTestMatrix` 只读取 manifest、suite 注册表和源 fixture 版本规则；不得安装 SDK、编译或运行 tests。它为 Actions prepare job 输出 JSON，entry 包含 `suiteId`、registry 对应的 Gradle task、required components、SDK package/checksum 及 SDK/CJC identity。`CJC_VERSION` 阈值通过 manifest 中每个 SDK 对应的实际 CJC 版本映射选择边界；`SDK_VERSION` 阈值直接按 SDK release 版本选择边界。新增阈值时自动加入两侧最近可用 SDK，不存在边界时指出 fixture、axis 和不可覆盖版本并 fail-fast。未注册 suite 或 task 缺失时在生成 matrix 前失败。
 
 ### GitHub Actions 的版本选择与任务调用

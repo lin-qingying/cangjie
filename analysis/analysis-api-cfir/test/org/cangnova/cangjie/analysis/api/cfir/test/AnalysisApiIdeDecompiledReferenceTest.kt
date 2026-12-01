@@ -52,6 +52,14 @@ class AnalysisApiIdeDecompiledReferenceTest : AbstractAnalysisApiExecutionTest(
     /**
      * 验证类型位置引用能解析到 library binary decompiled 模块中的 typealias PSI 与 symbol。
      */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun decompiledTypeAliasReference(
         mainFile: CjFile,
@@ -114,6 +122,14 @@ class AnalysisApiIdeDecompiledReferenceTest : AbstractAnalysisApiExecutionTest(
      * `NOT_MEMBER_OF 'size'`。根因是 stub 路径把库签名里的 `MyByte` 建成了 class-like 类型，
      * 而不是 `ConeTypeAliasType`，导致别名不会在 use-site 展开。
      */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun decompiledLibraryAliasSignature(mainFile: CjFile) {
         // 诊断对象只能在 `analyze` 生命周期内读取（factoryName/psi 都受 lifetime token 约束），

@@ -33,6 +33,14 @@ class StaticMembersStubsTest : AbstractOriginDiagnosticsTest(
         ),
     )
 
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun staticMembersStubs(mainFile: CjFile) {
         assertExpectedOrigin(mainFile)

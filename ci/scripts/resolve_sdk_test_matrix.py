@@ -301,7 +301,7 @@ def gradle_project_for_generated(file: Path, directories: list[tuple[str, Path]]
     raise MatrixError(f"cannot map generated SDK test to a Gradle project: {file.relative_to(ROOT)}")
 
 
-def collect_generated_test_metadata(fixtures: list[dict[str, Any]], require_generated: bool) -> list[dict[str, Any]]:
+def collect_generated_test_metadata(fixtures: list[dict[str, Any]]) -> list[dict[str, Any]]:
     fixture_by_path = {record["source"]: record for record in fixtures}
     project_dirs = gradle_project_directories()
     generated_files = set(ROOT.glob("**/tests-gen/**/*.java"))
@@ -377,14 +377,83 @@ def collect_generated_test_metadata(fixtures: list[dict[str, Any]], require_gene
                 "components": record["components"],
                 "tags": sorted(tags),
             })
-    generated_fixtures = {test["fixture"] for test in generated_tests}
-    missing = sorted(
-        record["source"] for record in fixtures
-        if record["sdk_required"] and record["source"] not in generated_fixtures
-    )
-    if require_generated and missing:
-        raise MatrixError("generated TestMetadata is missing SDK fixtures: " + ", ".join(missing))
     return generated_tests
+
+
+def collect_direct_fixture_tests(
+    fixtures: list[dict[str, Any]], direct_tests: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    fixture_by_path = {record["source"]: record for record in fixtures}
+    direct_fixture_tests: list[dict[str, Any]] = []
+    fixture_owners: dict[str, str] = {}
+
+    for test in direct_tests:
+        if test["metadata_scope"] != "method" or "#" not in test["test_id"]:
+            continue
+        class_name, method_name = test["test_id"].split("#", 1)
+        source = ROOT / test["source"]
+        text = source.read_text(encoding="utf-8", errors="ignore")
+        class_match = re.search(
+            rf"\bclass\s+{re.escape(class_name)}\b(?P<header>[^{{}}]*)\{{",
+            text,
+            re.DOTALL,
+        )
+        if not class_match:
+            continue
+        test_data_match = re.search(r'"([^"\n]*testData/[^"\n]*)"', class_match.group("header"))
+        if not test_data_match:
+            continue
+        test_data_root = test_data_match.group(1).replace("\\", "/").strip("/")
+        fixture_path = f"{test_data_root}/{method_name}.cj"
+        fixture = fixture_by_path.get(fixture_path)
+        if fixture is None:
+            continue
+
+        if fixture["suite_id"] != test["suite_id"]:
+            raise MatrixError(
+                f"{source}: {test['test_id']} is mapped to {fixture_path}, but its SDK suite "
+                f"'{test['suite_id']}' does not match fixture suite '{fixture['suite_id']}'"
+            )
+        if set(fixture["components"]) != set(test["components"]):
+            raise MatrixError(
+                f"{source}: {test['test_id']} SDK components {test['components']} do not match "
+                f"fixture {fixture_path} components {fixture['components']}"
+            )
+        for metadata_field, fixture_field in (
+            ("sdk_required", "sdk_required"),
+            ("sdk_compatibility", "sdk_compatibility"),
+            ("real_project", "real_project"),
+            ("pinned_sdk", "pinned_sdk"),
+        ):
+            if test[metadata_field] != fixture[fixture_field]:
+                raise MatrixError(
+                    f"{source}: {test['test_id']} {metadata_field}={test[metadata_field]!r} "
+                    f"does not match fixture {fixture_path} {fixture_field}={fixture[fixture_field]!r}"
+                )
+
+        previous_owner = fixture_owners.get(fixture_path)
+        if previous_owner and previous_owner != test["test_id"]:
+            raise MatrixError(
+                f"SDK fixture {fixture_path} is mapped to multiple direct tests: "
+                f"{previous_owner}, {test['test_id']}"
+            )
+        fixture_owners[fixture_path] = test["test_id"]
+        tags = {"sdkRequired", f"sdkSuite-{test['suite_id']}"} if test["sdk_required"] else set()
+        if test["sdk_compatibility"]:
+            tags.add("sdkCompatibility")
+        if test["real_project"]:
+            tags.add("realProject")
+        if test["pinned_sdk"]:
+            tags.update({"sdkPinned", f"sdkPinned-{test['pinned_sdk'].replace('.', '_')}"})
+        direct_fixture_tests.append({
+            "test_id": test["test_id"],
+            "direct_source": test["source"],
+            "fixture": fixture_path,
+            "suite_id": test["suite_id"],
+            "components": test["components"],
+            "tags": sorted(tags),
+        })
+    return direct_fixture_tests
 
 
 def collect_fixture_metadata(suite_by_id: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
@@ -410,12 +479,24 @@ def collect_fixture_metadata(suite_by_id: dict[str, dict[str, Any]]) -> list[dic
     return fixtures
 
 
-def resolve_inventory(manifest: dict[str, Any], registry: dict[str, Any], require_generated: bool = False) -> dict[str, Any]:
+def resolve_inventory(manifest: dict[str, Any], registry: dict[str, Any], require_test_ids: bool = False) -> dict[str, Any]:
     suites = registry.get("suites", [])
     suite_by_id = {suite["id"]: suite for suite in suites}
     fixtures = collect_fixture_metadata(suite_by_id)
     direct_tests = load_direct_metadata(suite_by_id)
-    generated_tests = collect_generated_test_metadata(fixtures, require_generated)
+    generated_tests = collect_generated_test_metadata(fixtures)
+    direct_fixture_tests = collect_direct_fixture_tests(fixtures, direct_tests)
+    classified_fixtures = {
+        test["fixture"] for test in generated_tests + direct_fixture_tests
+    }
+    missing_test_ids = sorted(
+        record["source"] for record in fixtures
+        if record["sdk_required"] and record["source"] not in classified_fixtures
+    )
+    if require_test_ids and missing_test_ids:
+        raise MatrixError(
+            "SDK fixtures have no matching generated or direct test ID: " + ", ".join(missing_test_ids)
+        )
     metadata_sources = {record["source"] for record in fixtures + direct_tests}
     sdk_use = re.compile(
         r"CANGJIE_(?:CJD_SDK_DIR|MODULES_113|100_MODULES)|"
@@ -453,6 +534,7 @@ def resolve_inventory(manifest: dict[str, Any], registry: dict[str, Any], requir
         "fixtures": fixtures,
         "generatedTests": generated_tests,
         "directTests": direct_tests,
+        "directFixtureTests": direct_fixture_tests,
     }
 
 
@@ -672,7 +754,7 @@ def main() -> int:
     parser.add_argument("--pinned-version")
     parser.add_argument("--sdk-required", action="store_true")
     parser.add_argument("--inventory", action="store_true")
-    parser.add_argument("--require-generated", action="store_true")
+    parser.add_argument("--require-test-ids", action="store_true")
     parser.add_argument("--inventory-output", default="build/reports/sdk-test-inventory.json")
     parser.add_argument("--github-output")
     parser.add_argument("--output-key", default="matrix_json")
@@ -682,14 +764,15 @@ def main() -> int:
         manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
         registry = json.loads(SUITES.read_text(encoding="utf-8"))
         if args.inventory:
-            inventory = resolve_inventory(manifest, registry, args.require_generated)
+            inventory = resolve_inventory(manifest, registry, args.require_test_ids)
             inventory_path = ROOT / args.inventory_output
             inventory_path.parent.mkdir(parents=True, exist_ok=True)
             inventory_path.write_text(json.dumps(inventory, indent=2) + "\n", encoding="utf-8")
             print(
                 f"SDK inventory: {len(inventory['fixtures'])} fixture(s), "
                 f"{len(inventory['generatedTests'])} generated test(s), "
-                f"{len(inventory['directTests'])} direct metadata declaration(s) -> {inventory_path.relative_to(ROOT)}"
+                f"{len(inventory['directFixtureTests'])} direct fixture test(s), "
+                f"{len(inventory['directTests'])} direct metadata declaration(s) -> {inventory_path}"
             )
             return 0
         if args.sdk_required:

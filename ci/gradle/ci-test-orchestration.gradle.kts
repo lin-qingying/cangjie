@@ -119,7 +119,7 @@ val sdkInventoryTask =
         inputs.file(rootProject.file("ci/sdk-supported-versions.json"))
         inputs.file(rootProject.file("ci/sdk-test-suites.yml"))
         inputs.files(fileTree(rootDir) { include("**/testData/**/*.cj", "**/test/**/*.kt", "**/tests/**/*.kt") })
-        commandLine("python3", matrixScript.absolutePath, "--inventory", "--require-generated")
+        commandLine("python3", matrixScript.absolutePath, "--inventory", "--require-test-ids")
     }
 subprojects.forEach { candidateProject ->
     sdkInventoryTask.configure {

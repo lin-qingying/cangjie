@@ -67,6 +67,14 @@ class StandaloneDecompiledExtendMemberTest : AbstractAnalysisApiExecutionTest(
      * 该异常会被 `suppressAndLogExceptions` 吞掉并连带中止同一元素上剩余 checker——
      * 这正是 IDE 里“extend 成员整片变红”的成因，因此本用例是该症状的直接护栏。
      */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun extendMemberInDecompiledLibrary(
         mainFile: CjFile,

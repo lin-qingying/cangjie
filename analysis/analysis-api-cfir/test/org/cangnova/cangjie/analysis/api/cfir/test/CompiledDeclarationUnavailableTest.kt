@@ -55,6 +55,14 @@ class CompiledDeclarationUnavailableTest : AbstractAnalysisApiExecutionTest(
     /**
      * 旧 CJO 的构造器 PSI 在当前 binary 中没有对应 class 时，形参查询必须给出可分类缺失。
      */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun compiledDeclarationUnavailable(mainFile: CjFile, testServices: TestServices) {
         assertEquals(

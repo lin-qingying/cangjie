@@ -134,6 +134,12 @@ SDK matrix **必须**调用显式 `sdkCompatibilityTest` Gradle task；生成测
 - **那么**Gradle 自动将它加入该 suite 的 test inventory 和 matrix task
 - **并且**不需修改 GitHub Actions workflow、全局 module 白名单或重复维护测试类名
 
+#### 场景：SDK fixture 映射到生成式或手写测试 ID
+
+- **当**带 SDK suite 元数据的 fixture 由 test generator 生成测试，或由手写 Kotlin 测试方法执行
+- **那么**`sdkTestInventory` 校验 generated `TestMetadata`，或校验 Kotlin `@SdkTestMetadata` 方法与 test-data 根目录/方法名的映射
+- **并且**缺少测试 ID、suite、组件或 SDK 标签不匹配时 inventory 失败
+
 #### 场景：重构完成时不存在未分类 SDK 测试
 
 - **当**SDK 测试重构验收完成

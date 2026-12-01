@@ -306,6 +306,14 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
      * 反编译 stub 链。对应症状：`RETURN_TYPE_MISMATCH(Array<UInt8> vs Array<MyByte>)` 与
      * `NOT_MEMBER_OF('size')`。
      */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun decompiledLibraryAliasExtendMembers(mainFile: CjFile) {
         val diagnostics = analyzeForTest(mainFile) {
@@ -332,6 +340,14 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
      * 若别名无法在 use-site 解析（Kotlin KDoc 里的 `M1` 不依赖 `L2` 场景），这里会暴露
      * 「别名永远展不开」的问题；通过则说明依赖闭包仍能提供别名声明。
      */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun decompiledCrossPackageAliasTransitive(mainFile: CjFile) {
         val diagnostics = analyzeForTest(mainFile) {
@@ -349,6 +365,14 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
      *
      * STUBS 链路若只在本文件里找别名，这条必然报 RETURN_TYPE_MISMATCH / NOT_MEMBER_OF。
      */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun decompiledCrossPackageAlias(mainFile: CjFile) {
         val diagnostics = analyzeForTest(mainFile) {
@@ -366,6 +390,14 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
      *
      * 只断言“穷尽 match 无诊断”是 vacuous 的——检查器在别名未展开时会整体 Skipped。
      */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun decompiledLibraryAliasNonexhaustiveMatch(mainFile: CjFile) {
         val diagnostics = analyzeForTest(mainFile) {
@@ -383,6 +415,14 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
      *
      * 对齐 std.core 的 `Array<T> <: Collection<T>` 机制；STUBS 丢失 extend 超类型/成员时这里会报 NOT_MEMBER_OF。
      */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun decompiledLibraryExtendSupertypeMember(mainFile: CjFile) {
         val diagnostics = analyzeForTest(mainFile) {
@@ -400,6 +440,14 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
      *
      * 这三条只要别名的展开语义有任何缺失就会直接报诊断（未知构造器 / 不可调用 / 找不到成员）。
      */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun decompiledLibraryAliasUseSites(mainFile: CjFile) {
         val diagnostics = analyzeForTest(mainFile) {
@@ -416,6 +464,14 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
      * decompiled 库签名里的声明种类矩阵：interface / class / struct / enum / typealias
      * 以及函数类型、Option、tuple、VArray 等类型形态都必须被 stub 链路正确重建。
      */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun decompiledLibraryTypeMatrix(mainFile: CjFile) {
         val (diagnostics, kinds) = analyzeForTest(mainFile) {

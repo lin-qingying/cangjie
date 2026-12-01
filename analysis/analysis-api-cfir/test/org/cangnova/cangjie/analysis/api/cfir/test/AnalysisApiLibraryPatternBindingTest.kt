@@ -90,6 +90,14 @@ class AnalysisApiLibraryPatternBindingTest : AbstractAnalysisApiExecutionTest(
     )
 
     /** 每个编译声明容器只有一个叶子；声明名、使用处与包级 named provider 恢复相同身份。 */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun globalLeafSymbolsAndCompiledPsi(
         mainFile: CjFile,
@@ -152,6 +160,14 @@ class AnalysisApiLibraryPatternBindingTest : AbstractAnalysisApiExecutionTest(
     }
 
     /** 清空公开会话缓存后同时恢复容器和叶子 pointer，避免同一会话缓存掩盖恢复错误。 */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun freshSessionPointerRestore(
         mainFile: CjFile,
@@ -204,6 +220,14 @@ class AnalysisApiLibraryPatternBindingTest : AbstractAnalysisApiExecutionTest(
     }
 
     /** 搜索涵盖两个 alias 的读写和 import；库字段及 enum constructor 保留各自符号族。 */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun aliasesSearchAndMemberFamilies(
         mainFile: CjFile,
