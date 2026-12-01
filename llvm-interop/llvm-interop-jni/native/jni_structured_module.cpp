@@ -1,5 +1,6 @@
 // Batched structured module construction through the LLVM C++ API.
 #include "jni_utils.h"
+#include "structured_module.h"
 
 #include <llvm/Bitcode/BitcodeWriter.h>
 #include <llvm/Config/llvm-config.h>
@@ -350,8 +351,11 @@ std::unordered_map<uint32_t, llvm::Type*> buildTypes(const PlanRecord& plan, llv
     return types;
 }
 
-std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
-    llvm::LLVMContext context;
+cangjie::llvm_native::StructuredModuleOwner buildModule(
+    const PlanRecord& plan, const cangjie::llvm_native::StructuredModuleSetup& setup
+) {
+    auto ownedContext = std::make_unique<llvm::LLVMContext>();
+    auto& context = *ownedContext;
 #if LLVM_VERSION_MAJOR == 14
     context.enableOpaquePointers();
 #endif
@@ -363,6 +367,7 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
         module->setDataLayout(*parsed);
     }
 
+    if (setup) setup(*module);
     const auto types = buildTypes(plan, context);
 
     std::unordered_set<uint32_t> moduleInitializerIndices;
@@ -1110,14 +1115,7 @@ std::vector<uint8_t> buildModule(const PlanRecord& plan, std::string& irText) {
         throw std::runtime_error("LLVM module verification failed: " + verification);
     }
 
-    llvm::raw_string_ostream irStream(irText);
-    module->print(irStream, nullptr);
-    irStream.flush();
-
-    llvm::SmallVector<char, 0> bitcode;
-    llvm::raw_svector_ostream bitcodeStream(bitcode);
-    llvm::WriteBitcodeToFile(*module, bitcodeStream);
-    return std::vector<uint8_t>(bitcode.begin(), bitcode.end());
+    return {std::move(ownedContext), std::move(module)};
 }
 
 std::vector<jlong> queryTypeLayouts(const PlanRecord& plan) {
@@ -1179,6 +1177,15 @@ std::vector<jlong> queryTypeLayouts(const PlanRecord& plan) {
 
 } // namespace
 
+namespace cangjie::llvm_native {
+
+StructuredModuleOwner materializeStructuredModule(const jbyte* bytes, jsize size, const StructuredModuleSetup& setup) {
+    PlanReader reader(bytes, size);
+    return buildModule(readPlan(reader), setup);
+}
+
+} // namespace cangjie::llvm_native
+
 extern "C" JNIEXPORT jlongArray JNICALL Java_org_cangnova_cangjie_llvm_jni_StructuredLlvmNative_queryTypeLayouts(
     JNIEnv* env, jclass, jbyteArray plan_bytes
 ) {
@@ -1215,10 +1222,14 @@ extern "C" JNIEXPORT jobjectArray JNICALL Java_org_cangnova_cangjie_llvm_jni_Str
         env->GetByteArrayRegion(plan_bytes, 0, size, bytes.data());
         if (env->ExceptionCheck()) return nullptr;
 
-        PlanReader reader(bytes.data(), size);
-        const PlanRecord plan = readPlan(reader);
+        auto owner = cangjie::llvm_native::materializeStructuredModule(bytes.data(), size);
         std::string ir;
-        const std::vector<uint8_t> bitcode = buildModule(plan, ir);
+        llvm::raw_string_ostream irStream(ir);
+        owner.module->print(irStream, nullptr);
+        irStream.flush();
+        llvm::SmallVector<char, 0> bitcode;
+        llvm::raw_svector_ostream bitcodeStream(bitcode);
+        llvm::WriteBitcodeToFile(*owner.module, bitcodeStream);
 
         jclass byteArrayClass = env->FindClass("[B");
         if (byteArrayClass == nullptr) return nullptr;

@@ -130,7 +130,7 @@ jobs:
         shell: bash
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends libncurses5 libllvm14
+          sudo apt-get install --yes --no-install-recommends libncurses5 libllvm14 llvm-14
 
       - name: Set up Cangjie SDK
         uses: ./.github/actions/setup-cangjie-sdk
@@ -151,6 +151,7 @@ jobs:
           export LD_LIBRARY_PATH="/usr/lib/llvm-14/lib:${LD_LIBRARY_PATH:-}"
           export CANGJIE_LLVM_JNI_INTEGRATION=true
           export CANGJIE_LLVM_JNI_EXPECTED_MAJOR_VERSION=14
+          export CANGJIE_LLVM_JNI_TOOLCHAIN_HOME=/usr/lib/llvm-14
           export CANGJIE_LLVM_JNI_LIBRARY_PATH="$GITHUB_WORKSPACE/llvm-interop/llvm-interop-jni/build/prebuilt-native/libcangjie_llvm_jni.so"
           test -s "$CANGJIE_LLVM_JNI_LIBRARY_PATH"
           cjc -v

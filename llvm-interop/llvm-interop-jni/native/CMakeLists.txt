@@ -14,6 +14,7 @@ add_library(cangjie_llvm_jni SHARED
     jni_passes.cpp
     jni_registry.cpp
     jni_structured_module.cpp
+    jni_structured_emission.cpp
 )
 
 target_compile_features(cangjie_llvm_jni PRIVATE cxx_std_17)
