@@ -405,7 +405,6 @@ object TestGeneratorForCfirAnalysisTests {
             }
 
             appendLine("}")
-            appendLine()
         }
 
     /**
@@ -455,7 +454,6 @@ object TestGeneratorForCfirAnalysisTests {
             }
 
             appendLine("}")
-            appendLine()
         }
 
     /**
@@ -509,7 +507,6 @@ object TestGeneratorForCfirAnalysisTests {
             // 此处不再生成 @Nested 类
 
             appendLine("}")
-            appendLine()
         }
 
     /**
@@ -602,7 +599,14 @@ object TestGeneratorForCfirAnalysisTests {
         appendLine("$indent@TestMetadata(\"${file.name}\")")
         appendLine("$indent@Test")
         appendLine("${indent}fun $testName() {")
-        appendLine("$indent    runTest(\"$rel\")")
+        val runTestLine = "$indent    runTest(\"$rel\")"
+        if (runTestLine.length > 140) {
+            appendLine("$indent    runTest(")
+            appendLine("$indent        \"$rel\",")
+            appendLine("$indent    )")
+        } else {
+            appendLine(runTestLine)
+        }
         appendLine("$indent}")
     }
 

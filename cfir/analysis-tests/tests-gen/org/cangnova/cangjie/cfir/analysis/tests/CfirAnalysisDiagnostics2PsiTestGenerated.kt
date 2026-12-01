@@ -274,7 +274,9 @@ class CfirAnalysisDiagnostics2PsiTestGenerated : AbstractCfirPsiDiagnosticTest()
             @TestMetadata("cjmpCommonWithDefaultEnumNoSpecificImplementation.cj")
             @Test
             fun testCjmpCommonWithDefaultEnumNoSpecificImplementation() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/e2e/cjmpCommonWithDefaultEnumNoSpecificImplementation.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/e2e/cjmpCommonWithDefaultEnumNoSpecificImplementation.cj",
+                )
             }
 
             @TestMetadata("cjmpDefaultBothSides.cj")
@@ -400,7 +402,9 @@ class CfirAnalysisDiagnostics2PsiTestGenerated : AbstractCfirPsiDiagnosticTest()
             @TestMetadata("cjmpGenericCounterpartInheritedDefaultInstantiation.cj")
             @Test
             fun testCjmpGenericCounterpartInheritedDefaultInstantiation() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/e2e/cjmpGenericCounterpartInheritedDefaultInstantiation.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/e2e/cjmpGenericCounterpartInheritedDefaultInstantiation.cj",
+                )
             }
 
             @TestMetadata("cjmpGenericOuterTypeParameterMembers.cj")
@@ -562,7 +566,9 @@ class CfirAnalysisDiagnostics2PsiTestGenerated : AbstractCfirPsiDiagnosticTest()
             @TestMetadata("cjmpSpecificInitConflictsWithUnmarkedCommonPrimary.cj")
             @Test
             fun testCjmpSpecificInitConflictsWithUnmarkedCommonPrimary() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/e2e/cjmpSpecificInitConflictsWithUnmarkedCommonPrimary.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/e2e/cjmpSpecificInitConflictsWithUnmarkedCommonPrimary.cj",
+                )
             }
 
             @TestMetadata("cjmpSpecificInitWithUnmarkedCommonPrimary.cj")
@@ -2685,4 +2691,3 @@ class CfirAnalysisDiagnostics2PsiTestGenerated : AbstractCfirPsiDiagnosticTest()
         }
     }
 }
-

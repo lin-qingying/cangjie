@@ -1325,4 +1325,3 @@ class CfirAnalysisDiagnosticsWithoutAliasExpansionTestGenerated : AbstractCfirLi
         }
     }
 }
-
