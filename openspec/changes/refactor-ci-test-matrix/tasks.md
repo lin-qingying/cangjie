@@ -80,6 +80,6 @@
 - [ ] 7.5 将 PR 主流程的每个 job 控制在其独立 timeout 内，并记录拆分前后的 p50/p95 与总 wall-clock 时间。
 - [x] 7.6 移除旧的“每个发现 SDK 执行整仓测试”路径；更新 CI 维护文档和本变更的实施记录。
 - [x] 7.7 静态验证 `prepare_sdk_matrix` 只解析 manifest/源码 metadata、无 SDK 安装或测试生成步骤，动态 job 通过 Actions `needs` 消费输出；实际版本阈值边界由 5.7/7.3 验收。
-- [ ] 7.8 验证 CJD positive/absence suite 使用独立 expected corpus/语义 oracle，不会因逐版本动态扫描而把缺失声明当成通过。
+- [x] 7.8 核对 CJD 正向语义 oracle：固定 `std.math.RoundingMode` 的 APILevel 与成员集合，以及 `std.console` 三个 Byte 别名边界；全量审计拒绝歧义和未归因声明。absence/capability 用例将 manifest 预期与实际 sidecar 存在性比较；真实含 sidecar 发布包的执行验收仍留在 5.9。
 - [ ] 7.9 验证支持 SDK 与 pinned regression 安装在 cache miss/hit 两种情况下都校验 SHA、CJC identity 和组件布局。
 - [ ] 7.10 验证 real-project 的三个 projectId 与 SDK 两维被拆分，每个组合具有独立 timeout、结果 artifact 和失败重跑入口。
