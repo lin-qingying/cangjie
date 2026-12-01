@@ -1,6 +1,8 @@
 // JNI 动态注册入口与方法表。
 #include <jni.h>
 
+extern "C" JNIEXPORT jstring JNICALL Java_org_cangnova_cangjie_llvm_jni_LlvmNative_llvmVersion(JNIEnv*, jclass);
+
 extern "C" JNIEXPORT jobjectArray JNICALL Java_org_cangnova_cangjie_llvm_jni_StructuredLlvmNative_buildModuleFromPlan(
     JNIEnv*, jclass, jbyteArray);
 extern "C" JNIEXPORT jlongArray JNICALL Java_org_cangnova_cangjie_llvm_jni_StructuredLlvmNative_queryTypeLayouts(
@@ -99,6 +101,7 @@ extern "C" void Java_org_cangnova_cangjie_llvm_jni_LlvmNative_writeBitcodeToMemo
 #pragma clang diagnostic ignored "-Wwritable-strings"
 #endif
 static JNINativeMethod kLlvmNativeMethods[] = {
+    {"llvmVersion", "()Ljava/lang/String;", reinterpret_cast<void*>(Java_org_cangnova_cangjie_llvm_jni_LlvmNative_llvmVersion)},
     {"targetInitializeAll", "()V", reinterpret_cast<void*>(Java_org_cangnova_cangjie_llvm_jni_LlvmNative_targetInitializeAll)},
     {"targetDefaultTriple", "()Ljava/lang/String;", reinterpret_cast<void*>(Java_org_cangnova_cangjie_llvm_jni_LlvmNative_targetDefaultTriple)},
     {"targetCreateMachine", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;III)J", reinterpret_cast<void*>(Java_org_cangnova_cangjie_llvm_jni_LlvmNative_targetCreateMachine)},
