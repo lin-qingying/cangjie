@@ -103,7 +103,7 @@ fun extractTagsFromTestFile(file: File): List<String> {
         tags += "sdkPinned-${pinnedSdk.replace('.', '_')}"
     }
     val source = file.readText()
-    if (Regex("<![^!]*@(?:\\[|\\]|[<>=])").containsMatchIn(source)) {
+    if (hasVersionedDiagnosticExpectations(source)) {
         require("sdkCompatibility" in tags) {
             "${file.path}: versioned diagnostic expectations require sdkCompatibility"
         }
@@ -117,6 +117,26 @@ fun extractTagsFromTestFile(file: File): List<String> {
     }
     tags.forEach(::validateTag)
     return tags.sorted()
+}
+
+/**
+ * 检查版本规则是否出现在诊断标记内部。必须跳过 `<!>` 闭合标记，避免把它后面的
+ * 普通代码（例如 `@C` 注解）误认为版本化诊断规则。
+ */
+private fun hasVersionedDiagnosticExpectations(source: String): Boolean {
+    var cursor = 0
+    while (true) {
+        val start = source.indexOf("<!", cursor)
+        if (start < 0) return false
+        if (source.startsWith("<!>", start)) {
+            cursor = start + 3
+            continue
+        }
+        val end = source.indexOf("!>", start + 2)
+        require(end >= 0) { "unterminated diagnostic marker near offset $start" }
+        if ('@' in source.substring(start + 2, end)) return true
+        cursor = end + 2
+    }
 }
 
 /**
