@@ -777,7 +777,7 @@ class MacroPackageCompilationOrchestrationTest {
                 declarations = listOf(CjoPackageDeclaration("Generated")),
             ),
         )
-        val dylib = outputDir.resolve("lib-macro_macros.pkg.dll")
+        val dylib = outputDir.resolve("lib-macro_macros.pkg.${dynamicLibraryExtension()}")
         Files.write(dylib, byteArrayOf(1, 2, 3))
         val depRoot = Files.createDirectories(tempDir.resolve("deps"))
         val depBchir = depRoot.resolve("std.core.bchir")
