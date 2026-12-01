@@ -96,6 +96,15 @@
 ./gradlew :llvm-interop:llvm-interop-api:test :llvm-interop:llvm-interop-jni:test :compiler:codegen:test -Pllvm.dir=/usr/lib/llvm-14 --no-daemon --max-workers=2
 ```
 
+### W3 结构化 Reflection 元数据协议（v25）
+
+- Module Plan v25 使用有类型的元数据表：UTF-8 字符串、常量引用和元组；支持共享节点、distinct 身份、空元组及 null 操作数。元组只引用先前节点，JVM 与原生层均拒绝非法根节点、循环/前向引用、越界、非法编码和标志。
+- GlobalObject 附件允许同名多节点，函数和全局量使用同一附件模型；模块级命名元数据保留顺序与重复引用。原生层通过 MDString、ConstantAsMetadata、MDTuple 和 NamedMDNode 直接物化，不将 Reflection 压成字符串列表。
+- 已迁移 ExtensionDef 的 inheritedType 元数据。SDK 1.2.1 Base 样例的实际七项 Reflection 图与协议物化图经展开节点编号后完全一致，包含字段 ordinal、成员属性、构造函数信息和共享空节点。
+- LLVM 14 的 Interop API 与 JNI/Codegen 完整模块测试命令通过，SDK ABI/Reflection 探针执行成功。Box 余额耗尽后，本机 WSL LLVM 19.1.7 独立编译、链接并完成验证：Interop API 22、JNI 49、JNI codegen 发射 4，共 75 项通过，失败/错误/跳过均为 0。
+- Kotlin mapper 与仓颉语义 authority 已确认后续生产端缺口：CHIR 未完整保存 visibility、modality/独立修饰属性、声明注解、finalizer 身份和完整 receiver；static 方法 receiver 与无函数体声明处理需对齐实际语义。需按 classifier/callable/annotation generator 的职责补齐模型、headers、转换和序列化，再生成真实 Reflection/完整 TypeInfo，不能用缺失信息填默认值。
+- 仓颉 authority 读取的参考版本是 ec40e009（v1.3-alpha），不是 1.2.1 发布源码。abstract 的反射 open、终结器合成状态字段、注解工厂及 TypeExt/最终 flags 等发布差异仍需官方 SDK 探针；本阶段只验证 Base 图，不宣称全部声明语义已完成。
+
 ## 总体验收标准
 
 1. 生产 CHIR → LLVM 路径通过结构化协议直接构建 LLVM Module。
