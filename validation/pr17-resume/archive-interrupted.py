@@ -26,11 +26,20 @@ out = args.output.resolve()
 out.mkdir(parents=True, exist_ok=False)
 cases = []
 reports = []
+unparsed_reports = []
 for file in root.glob('**/build/test-results/**/*.xml'):
     if window in file.parents or out in file.parents or file.stat().st_mtime < start:
         continue
     reports.append(file)
-    for case in ET.parse(file).getroot().iter('testcase'):
+    # 中断时可能留下零字节或未闭合 XML；保存原文件及解析失败，不伪造 testcase 终态。
+    try:
+        report = ET.parse(file).getroot()
+    except ET.ParseError as error:
+        data = file.read_bytes()
+        unparsed_reports.append({'report': str(file.relative_to(root)), 'bytes': len(data),
+                                 'sha256': hashlib.sha256(data).hexdigest(), 'error': str(error)})
+        continue
+    for case in report.iter('testcase'):
         bad = case.find('failure')
         if bad is None:
             bad = case.find('error')
@@ -41,7 +50,9 @@ for file in root.glob('**/build/test-results/**/*.xml'):
 result = {'sha': meta['sha'], 'complete': False, 'exitCode': None, 'end': None,
           'observationUtc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
           'reason': '接续检查时 runner/Gradle 已不存在，原窗口没有终态；仅封存尚未改变的输入和已生成报告',
-          'inputDrift': drift, 'counts': dict(Counter(c['status'] for c in cases)), 'cases': cases}
+          'inputDrift': drift, 'counts': dict(Counter(c['status'] for c in cases)),
+          'reportCount': len(reports), 'unparsedReports': unparsed_reports,
+          'archiveToolSha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), 'cases': cases}
 (out / 'results.json').write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
 archive = out / 'evidence.tar.gz'
 with tarfile.open(archive, 'w:gz') as bundle:
@@ -49,6 +60,7 @@ with tarfile.open(archive, 'w:gz') as bundle:
     for file in reports:
         bundle.add(file, arcname=str(file.relative_to(root)))
     bundle.add(out / 'results.json', arcname='recovered-results.json')
+    bundle.add(Path(__file__), arcname='archive-interrupted.py')
 digest = hashlib.sha256(archive.read_bytes()).hexdigest()
 (out / 'sha256.json').write_text(json.dumps({'evidence.tar.gz': digest}, indent=2), encoding='utf-8')
 print(json.dumps({k: v for k, v in result.items() if k != 'cases'}, ensure_ascii=False), flush=True)

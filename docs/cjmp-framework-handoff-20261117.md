@@ -26,6 +26,20 @@ PR SHA `fbec374fdd0fe0357bd3e782ab17a6d3d4434c29` 的 `main-tests` run `46565158
 
 run `46576742648` 的 `ktlint` 检查相对 main 覆盖 2,068 个 Kotlin/Kotlin DSL 文件；本地 ktlint 1.8.0 复核报告 142,483 条格式发现。本次修改的 `flatbuffers-gen/build.gradle.kts` 已格式化并单独通过，但 PR 范围的 lint gate 仍失败。自动 `publish-preview` run `46576742655` 另在 `:llvm-interop:llvm-interop-jni:nativeCompile` / clang++ 失败；按用户要求未进行本地后端工作，也未将该失败计入下载修复。故当前不可合并，PR 继续保持 Draft。
 
+## 2026-12-01 推送后定向终态与完整回归接续
+
+本轮已接续远端 `d8ea8d7225bc788b0ba8bc30b84520d8f76d4efd`，保留其 CJMP exact-family 类型比较修复和全部前端验证档案，普通快进推送至 `fbec374fdd0fe0357bd3e782ab17a6d3d4434c29`；PR #17 仍 OPEN/Draft。用户原主 checkout 与旧实现工作树的本地修改保持。下面各旧窗口仍按实际 SHA/范围保留，不用跳过后端的历史窗口替代本任务的完整任务图。
+
+`ci-targeted-fbec374fd-r2` 于 `2026-12-01T03:55:59.982497+00:00` 至 `04:14:05.295278+00:00` 结束，退出 1，18m05s；36 份 XML 共 **453 项，452 通过、1 失败、0 跳过**，无测试编译错误。Wasm 6/6（包含 Node Core/WASI 实际执行）、原七项异常 flow 所在的 position lifecycle 17/17 和另一组 lifecycle 7/7、三个真实 Core 限定 snapshot 用例均通过。两 parser 的 SOURCE→CJO→正式消费、FullId、providers、限定 snapshot、词法高亮和 CFG 的原 CI 选择通过。唯一失败仍为 R41 原 `stdCoreProducerInjectsProviderBuiltinsAsPackageRoots()` 第 255 行 `metadata.imports.isEmpty()`；原输入、正文、断言及一致性检查保持。源码/SDK/JNI 无漂移，开始/结束 SHA 一致。本地原日志、环境、完整命令、XML 和逐文件哈希封存于 `build/pr17-evidence/ci-targeted-fbec374fd-r2-evidence.tar.gz`，SHA-256 `e9b500027d5d06a3b466073e2ac1bc3614e7112fd49211793233b45d187828f9`。
+
+同 SHA 的双解析器完整 CJO 匹配类补验 `cjo-matcher-fbec374fd-r2` 于 `04:14:07.305806+00:00` 至 `04:19:42.578073+00:00` 结束，5m35s、30/30、0 失败/跳过、两份 XML；覆盖远端修复的原 inherited counterpart collision 用例，输入无漂移。封存 `build/pr17-evidence/cjo-matcher-fbec374fd-r2-evidence.tar.gz`，SHA-256 `5e7bf249ff805f6752b11de5e5d6f925ce27d50dd2ba648b64e9dfbaddcf4c52`。两个窗口的实际环境均为 Ubuntu 22.04.5、Temurin 21.0.13+9、Gradle 9.4.0、SDK 1.1.0 cjnative、LLVM 14、flatc 25.2.10、Node.js 24.19.0，原 Windows Core 测试资源仍是自报 1.0.5 的独立输入。
+
+前置 `ci-targeted-fbec374fd` 在 WSL 重启时中断，无终态；原 runner 和会话已不存在。已封存 33 份原 XML，其中 32 份可解析报告为 309 通过、1 失败、0 跳过；另一份前端 XML 为零字节，单独保存路径、原字节 SHA-256 和解析错误，不伪造 testcase。归档程序现保留不可解析报告的明确库存及自身源码，独立从 tar 原字节核对全部 class/name/report/failure 计数和错误库存通过。`build/pr17-evidence/interrupted-ci-targeted-fbec374fd-r1/evidence.tar.gz` 的 SHA-256 为 `c248de6a7ed249621c053acba8ce5d48d7e7191e590c4108808e2f28e4ec630f`；`complete=false`、`exitCode=null`、`end=null`，不计为新窗口终态。原等待中的 matcher 没有开始，不存在该前置窗口的新测试结果。
+
+上述两个定向真实终态后，独立后台驱动在 `2026-12-01T04:19:43.849916+00:00` 以同 SHA 串行启动 `ci-full-fbec374fd-r2`，命令为完整 `test --continue`，不排除 Wasm/JVM/LLVM/native 后端或原测试。`04:33:47 UTC` 已确认 Windows 驱动和 Linux `run-linux.py` 进程存活，完整窗口仍待终态；真实 SHA、版本、命令及输入指纹在 `build/pr17-resume/ci-full-fbec374fd-r2/environment.json`，原流持续写 `gradle.log`。驱动在终态后自动核验并封存原 XML，不用旧中断结果拼接新全量。
+
+定向唯一 R41 key 在 main `200142275d` 的 SDK 1.1.0 原工件中无覆盖；合并前 R41 528/529 的记录已观察到同一测试失败，但不能用缺 key 或同名失败证明相同根因。完整窗口按原 class+testcase ledger 逐条对照 main/R41/R42，尚未完整执行或未覆盖的项继续单列。真实当前 Core 输出定义产品、逐 use/FILE 授权按 [完整设计门](../validation/pr17-resume/core-definition-design-gate-20261201.md) 和 [官方证据](../validation/pr17-resume/core-definition-evidence-20261201.md) 保留实施入口；不按包名改 CURRENT、不删 imports、不造 Object/Any 或把未加载正文记为 body=0。原 70 项/P0–P10、完整 SOURCE S0–S7 和 H6 余额仍按原记录保留，PR 不合入。
+
 ## 2026-11-30 当前提交完整前端模块回归（跳过所有后端）
 
 在当前 PR SHA `7b6f943159cacabba738da630053bb9a02e0e921` 上重新运行完整 `:compiler:frontend:test`，验证前一节的 CJMP/CJO 类型比较修复没有引入模块级前端回归。结果 `BUILD SUCCESSFUL in 18m 54s`；25 份 JUnit XML 共 395 项，394 通过、0 失败、0 错误、1 平台 assumption 跳过。`CjmpTwoPhaseCompilationTest` 93/93 通过。唯一跳过为 `MacroPackageCompilationOrchestrationTest.externalCjcOrchestratorUsesCompactCacheForLongWindowsProjectPath()`。
