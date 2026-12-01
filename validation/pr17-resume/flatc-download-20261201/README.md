@@ -19,6 +19,14 @@ Tested implementation commit: `fd482a1bfae2fab6c7e4fe06c033602918d07c18`.
 
 `.github/workflows/main-tests.yml` now has one `prepare_flatc` job. It caches `flatbuffers-gen/build/flatc` with `actions/cache@v4`, keyed by runner OS, architecture, and the flatc build script fingerprint. It uploads the verified directory as an artifact consumed by every SDK matrix job. This limits a cold workflow to one release download and avoids simultaneous CDN requests from the matrix.
 
+## First remote run and follow-up
+
+Run `46576742648` on head `f25b19230bdcc472ce68d11b377aef87c417d344` confirmed that `prepare_flatc` successfully cold-downloaded the asset, verified it, saved the Actions cache, and uploaded artifact `15452384879`. A matrix job then downloaded that artifact but `locateFlatc` did not find the executable at its expected path and fell back to the public metadata API, which returned HTTP 403. The full run was cancelled; SDK 1.1.0.alpha.66 job `142402152867` is the recorded example. This showed that the first artifact layout needed an explicit directory boundary.
+
+Follow-up commit `75ae68775726479ea8b8d358161cef0dc3cb4209` packages the verified `flatc/` directory inside a tar file before upload; matrix jobs extract the tar and assert the executable path and version before starting Gradle. The metadata API request now uses the job's read-only `GITHUB_TOKEN` when available; the token is not sent to the asset endpoint that redirects to the CDN. Local tar round-trip and the isolated `:flatbuffers-gen:locateFlatc` task with a configured verified binary pass. The latter used JDK `21.0.13+9` and Gradle `9.4.0`, with `BUILD SUCCESSFUL in 1m 9s`; its log is [locate-flatc-configured-75ae687.log](locate-flatc-configured-75ae687.log). A fresh Actions run on this follow-up has not yet confirmed the corrected artifact handoff.
+
+The `ktlint` job in run `46576742648` also failed. The workflow checks all 2,068 Kotlin/Kotlin DSL files changed from main; local ktlint 1.8.0 reports 142,483 findings across that PR-wide file set. The modified `flatbuffers-gen/build.gradle.kts` is formatted and passes ktlint locally, but the wider PR lint gate remains unresolved. The automatic `publish-preview` run also failed at `:llvm-interop:llvm-interop-jni:nativeCompile`; that is a backend failure and is left outside this downloader repair.
+
 ## Verification
 
 - Actual tested source SHA: `fd482a1bfae2fab6c7e4fe06c033602918d07c18`.

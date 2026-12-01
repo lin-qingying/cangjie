@@ -12,6 +12,12 @@ PR SHA `fbec374fdd0fe0357bd3e782ab17a6d3d4434c29` 的 `main-tests` run `46565158
 
 这只修复 CI 下载基础设施故障，不关闭任何 R41/R42、原七项 flow、SOURCE 清单、原 70 项/P0–P10 或主分支回归余额。LSP 仍由用户本地处理，后端工作继续跳过，PR #17 保持 Draft。
 
+首次推送到 `f25b19230bdcc472ce68d11b377aef87c417d344` 后，run `46576742648` 的 `prepare_flatc` 成功完成 API 冷下载、验证、Actions cache 保存和 artifact 上传（artifact `15452384879`）。SDK 矩阵 job 虽成功下载 artifact，Gradle 仍未在预期位置找到可执行文件，回退 API 后收到 HTTP 403；SDK 1.1.0.alpha.66 job `142402152867` 记录了该失败。run 最终被取消，不能作为全量回归通过。
+
+本地 follow-up `75ae68775726479ea8b8d358161cef0dc3cb4209` 改为先将 `flatc/` 目录打成 tar，再由矩阵解包，并在启动 Gradle 前断言可执行路径和版本。Release 元数据 API 会在有环境 token 时只对 `api.github.com` 发送只读 `GITHUB_TOKEN`；该 token 不用于会跳转到 CDN 的 asset 请求。tar 布局 round-trip、当前 build.gradle.kts 的 ktlint 和配置版 `:flatbuffers-gen:locateFlatc` 均通过，配置版任务在 JDK `21.0.13+9` / Gradle `9.4.0` 下 `BUILD SUCCESSFUL in 1m 9s`；日志见 [follow-up 定向验证](../validation/pr17-resume/flatc-download-20261201/locate-flatc-configured-75ae687.log)。`75ae68775726479ea8b8d358161cef0dc3cb4209` 的新远端 Actions 结果仍待推送后观察。
+
+run `46576742648` 的 `ktlint` 检查相对 main 覆盖 2,068 个 Kotlin/Kotlin DSL 文件；本地 ktlint 1.8.0 复核报告 142,483 条格式发现。本次修改的 `flatbuffers-gen/build.gradle.kts` 已格式化并单独通过，但 PR 范围的 lint gate 仍失败。自动 `publish-preview` run `46576742655` 另在 `:llvm-interop:llvm-interop-jni:nativeCompile` / clang++ 失败；按用户要求未进行本地后端工作，也未将该失败计入下载修复。故当前不可合并，PR 继续保持 Draft。
+
 ## 2026-11-30 当前提交完整前端模块回归（跳过所有后端）
 
 在当前 PR SHA `7b6f943159cacabba738da630053bb9a02e0e921` 上重新运行完整 `:compiler:frontend:test`，验证前一节的 CJMP/CJO 类型比较修复没有引入模块级前端回归。结果 `BUILD SUCCESSFUL in 18m 54s`；25 份 JUnit XML 共 395 项，394 通过、0 失败、0 错误、1 平台 assumption 跳过。`CjmpTwoPhaseCompilationTest` 93/93 通过。唯一跳过为 `MacroPackageCompilationOrchestrationTest.externalCjcOrchestratorUsesCompactCacheForLongWindowsProjectPath()`。
