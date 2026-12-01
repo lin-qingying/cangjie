@@ -39,12 +39,7 @@ data class SdkToolchainIdentity(
                 "cjc" -> cjcExecutable
                 "stdlib" -> stdlibRoot()
                 "macro-server" -> sdkHome.resolve("tools/bin").resolve(if (isWindows()) "LSPMacroServer.exe" else "LSPMacroServer")
-                "macro-runtime" ->
-                    findMacroRuntimeLibrary(sdkHome)
-                        ?: error(
-                            "SDK descriptor declares 'macro-runtime' but no libcangjie-std-deriving.so was found " +
-                                "under ${sdkHome.resolve("runtime")}",
-                        )
+                "macro-runtime" -> requireMacroRuntimeLibrary(sdkHome)
                 "cjd-sidecars" -> cjdSidecarRoot()
                 "cjpm" -> sdkHome.resolve("bin").resolve(if (isWindows()) "cjpm.exe" else "cjpm")
                 else -> error("Unknown SDK component '$component'")
@@ -174,6 +169,12 @@ data class SdkToolchainIdentity(
                     .orElse(null)
             }
         }
+
+        private fun requireMacroRuntimeLibrary(sdkHome: Path): Path =
+            checkNotNull(findMacroRuntimeLibrary(sdkHome)) {
+                "SDK descriptor declares 'macro-runtime' but no libcangjie-std-deriving.so was found " +
+                    "under ${sdkHome.resolve("runtime")}"
+            }
 
         private fun sdkHomeFromEnvironment(): Path =
             (System.getenv("CANGJIE_HOME") ?: System.getProperty("cangjie.home"))
