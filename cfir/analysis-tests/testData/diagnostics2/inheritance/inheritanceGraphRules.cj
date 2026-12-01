@@ -1,3 +1,6 @@
+// TEST_SDK_SUITE: macro-lsp
+// TEST_TAGS: sdkRequired
+// TEST_SDK_COMPONENTS: cjc stdlib macro-server macro-runtime
 // RUN_PIPELINE_TILL: FRONTEND
 // 继承图规则语义夹具：继承环（`INHERITANCE_CYCLE`）、非 class-nor-interface 超类型
 // （`CLASS_INHERIT_NON_CLASS_NOR_INTERFACE`）、接口成员未实现 / 需要实现

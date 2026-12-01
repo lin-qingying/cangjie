@@ -1,3 +1,6 @@
+// TEST_SDK_SUITE: macro-lsp
+// TEST_TAGS: sdkRequired
+// TEST_SDK_COMPONENTS: cjc stdlib macro-server macro-runtime
 // RUN_PIPELINE_TILL: FRONTEND
 // VArray 构造器实参个数 / VArray 元素类型限制 / VArray 下标索引个数 / VArray 作 CFunc 返回 四族规则语义夹具。
 //
