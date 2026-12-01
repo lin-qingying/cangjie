@@ -1,5 +1,15 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## 2026-12-01 本机 R41 Core 当前定义集成验证
+
+按用户要求直接在 Linux 本机运行 Gradle，无需等待 GitHub Actions。R41 原用例与新增的“未选中的同包类型不提升为当前定义”用例均通过；随后相关 CJO/CFIR 回归类共 105 项全部通过，包含原七项异常 flow。日志、逐类 JUnit XML、环境、测试输入和精确工作树文件指纹见[本机验证记录](../validation/pr17-resume/r41-current-definition-product-wip-20261201/README.md)。
+
+这七个精确生产/测试文件后来提交为 `77dd9db2d6be80190ad89bd07f5e94b7834714c9`。在该 SHA 上以 `--rerun` 再执行两项 R41 定向测试；Gradle 的 `:cfir:cfir-serialization:test` 实际执行，2/2 通过。第一次提交后调用被 Gradle 标作 `FROM-CACHE`，没有计入实际测试证据。此前 105 项回归是同一七个文件内容的干净工作树运行，文件清单指纹 SHA-256 `9d2a17a88432109616f2fe721f9d06504c82e5869bb025d707b027c9f3fe6e13`；两批运行与 junit XML 均保存在证据目录。
+
+Linux x86_64 工具链为 Eclipse Temurin JDK `21.0.13.1+2-LTS`、Gradle `9.4.0`；Core 输入是测试 classpath 中 `std.core.cjo` 1.0.5 fixture，SHA-256 `e02d58b8af3ba450860c6d14edd37a927e54da3c88c037e0c86dfd7bf10351ad`，本轮未调用仓颉编译器。
+
+该结果说明上述本机定向测试可自行运行并已通过；不能据此宣称完整 SOURCE 正式消费、逐 occurrence Position/FILE 授权、与 main/R41/R42 的全 key 对照或最终前端全量回归已验收。PR 继续保持 Draft，原 70 项/P0–P10、SOURCE S0–S7 和独立 FullId/Position 授权门均保留。后续仍要在最终提交 SHA 上完成上述验证，LSP 继续由用户本地处理，后端/Wasm 仍跳过。
+
 ## 2026-12-01 本机验证：冻结 type-use 保留原 TypeRef 身份
 
 按用户要求直接在本机运行 Gradle，不等待 GitHub Actions 才做测试。当前基线提交为 `d0df1e652fe1fcf8831bc2ede662e0e10ab0f6b8`，通过测试的工作区补丁 SHA-256 为 `6f4bdbb8b388f9ca60938d42b40f27d6688168b00d6732185d8120eaaa85a6ea`；这是带明示补丁的工作区结果，不冒充提交 SHA。Linux 工具链为 Eclipse Adoptium JDK `21.0.13+9`、Gradle `9.4.0`，providers 用例不依赖仓颉 SDK。
