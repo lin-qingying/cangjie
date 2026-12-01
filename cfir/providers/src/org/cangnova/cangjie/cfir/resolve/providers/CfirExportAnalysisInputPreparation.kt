@@ -38,6 +38,7 @@ object CfirExportAnalysisInputPreparation {
         override val declarations: List<CfirDeclaration>,
         internal val interfaceImplementations: Set<CfirDeclaration>,
         private val declarationTypes: Map<CfirDeclaration, ConeCangJieType?>,
+        private val typeReferences: Map<CfirDeclaration, List<CfirPreparedExportTypeReferenceInput>>,
         private val types: Map<CfirSession, Map<ConeCangJieType, Type>>,
         private val signatures: Map<CfirDeclaration, CfirExportDeclarationTypeInput>,
         private val domain: Domain,
@@ -46,6 +47,18 @@ object CfirExportAnalysisInputPreparation {
         private val associations: Associations,
     ) : CfirPreparedExportDependencyInputs {
         override fun declarationTypeOf(declaration: CfirDeclaration): ConeCangJieType? = declarationType(declaration)
+        override fun typeReferencesOf(declaration: CfirDeclaration): List<CfirPreparedExportTypeReferenceInput> = withReadOnlyInput {
+            associations.validate()
+            signatures.getValue(declaration).validate(declaration)
+            typeReferences.getValue(declaration).also { references ->
+                references.forEach { input ->
+                    check(input.context === declaration) { "Prepared TypeRef context does not match its declaration query" }
+                    check(input.reference.coneType === input.type) { "Prepared TypeRef target changed after export preparation" }
+                    check(input.domain === input.context.moduleData.session) { "Prepared TypeRef session does not match its declaration context" }
+                    type(input.type, input.domain)
+                }
+            }
+        }
         override fun typeDependenciesOf(type: ConeCangJieType, domain: CfirSession): CfirPreparedExportTypeDependencies = withReadOnlyInput {
             type(type, domain).dependencyInputs(type, domain)
         }
@@ -257,6 +270,9 @@ object CfirExportAnalysisInputPreparation {
                         override fun declarationTypeOf(declaration: CfirDeclaration): ConeCangJieType? {
                             requireActive(); return preparation.completedDeclarationType(declaration)
                         }
+                        override fun typeReferencesOf(declaration: CfirDeclaration): List<CfirPreparedExportTypeReferenceInput> {
+                            requireActive(); return preparation.completedTypeReferences(declaration)
+                        }
                         override fun typeDependenciesOf(type: ConeCangJieType, domain: CfirSession): CfirPreparedExportTypeDependencies {
                             requireActive(); return preparation.completedTypeDependencies(type, domain)
                         }
@@ -338,6 +354,13 @@ object CfirExportAnalysisInputPreparation {
         fun completedDeclarationType(declaration: CfirDeclaration): ConeCangJieType? {
             completedTypeInputs.getValue(declaration).validate(declaration)
             return declarationTypes.getValue(declaration)
+        }
+        fun completedTypeReferences(declaration: CfirDeclaration): List<CfirPreparedExportTypeReferenceInput> {
+            completedTypeInputs.getValue(declaration).validate(declaration)
+            return Collections.unmodifiableList(elements.entries.mapNotNull { (element, contexts) ->
+                if (element !is CfirResolvedTypeRef || contexts.none { it === declaration }) return@mapNotNull null
+                CfirPreparedExportTypeReferenceInput(element, element.coneType, declaration, declaration.moduleData.session)
+            })
         }
         fun completedTypeDependencies(type: ConeCangJieType, domain: CfirSession): CfirPreparedExportTypeDependencies {
             val input = types.getValue(domain).getValue(type)
@@ -447,9 +470,14 @@ object CfirExportAnalysisInputPreparation {
             types.forEach { (_, inputs) -> inputs.forEach { (type, input) -> input.validate(type) } }
             val domain = Domain(files, roots, members, canonicalSources, orderedDeclarations)
             associations.validate()
+            val typeReferences = IdentityHashMap<CfirDeclaration, List<CfirPreparedExportTypeReferenceInput>>()
+            orderedDeclarations.forEach { declaration ->
+                typeReferences[declaration] = completedTypeReferences(declaration)
+            }
             return Result(Collections.unmodifiableList(orderedDeclarations.toList()),
                 Collections.unmodifiableSet(identitySet<CfirDeclaration>().apply { addAll(implemented) }),
                 Collections.unmodifiableMap(IdentityHashMap(declarationTypes)),
+                Collections.unmodifiableMap(typeReferences),
                 Collections.unmodifiableMap(IdentityHashMap<CfirSession, Map<ConeCangJieType, Type>>().apply {
                     types.forEach { (session, values) -> put(session, Collections.unmodifiableMap(IdentityHashMap(values))) }
                 }), Collections.unmodifiableMap(IdentityHashMap(signatures)), domain,

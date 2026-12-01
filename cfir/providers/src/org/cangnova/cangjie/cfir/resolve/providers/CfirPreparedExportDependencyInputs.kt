@@ -4,6 +4,7 @@ import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
+import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
 import java.util.Collections
 
 /**
@@ -14,10 +15,19 @@ import java.util.Collections
 interface CfirPreparedExportDependencyInputs {
     val declarations: List<CfirDeclaration>
     fun declarationTypeOf(declaration: CfirDeclaration): ConeCangJieType?
+    fun typeReferencesOf(declaration: CfirDeclaration): List<CfirPreparedExportTypeReferenceInput>
     fun typeDependenciesOf(type: ConeCangJieType, domain: CfirSession): CfirPreparedExportTypeDependencies
     fun owningParentOf(declaration: CfirDeclaration): CfirDeclaration?
     fun sourceFileOf(declaration: CfirDeclaration): CfirFile?
 }
+
+/** 原 owner/context 下的真实解析 TypeRef；同一个 Cone 的不同语法 use 仍各保留身份。 */
+data class CfirPreparedExportTypeReferenceInput(
+    val reference: CfirResolvedTypeRef,
+    val type: ConeCangJieType,
+    val context: CfirDeclaration,
+    val domain: CfirSession,
+)
 
 /** 原 type/session 域中的完成引用；列表只复制容器，所有 Cone/声明仍保留实际身份。 */
 class CfirPreparedExportTypeDependencies internal constructor(

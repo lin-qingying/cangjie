@@ -174,6 +174,11 @@ class CfirExportAnalysisInputSnapshotTest {
                 val declared = checkNotNull(inputs.declarationTypeOf(fixture.function))
                 declarationTypes += declared
                 assertSame(declared, inputs.declarationTypeOf(fixture.function))
+                val returnTypeRef = fixture.function.returnTypeRef as CfirResolvedTypeRef
+                val typeReference = inputs.typeReferencesOf(fixture.function).single { it.reference === returnTypeRef }
+                assertSame(returnTypeRef.coneType, typeReference.type)
+                assertSame(fixture.function, typeReference.context)
+                assertSame(domain, typeReference.domain)
                 assertSame(declared, inputs.typeDependenciesOf(declared, domain).type)
                 val dependencies = inputs.typeDependenciesOf(tuple, domain)
                 assertSame(tuple, dependencies.type)
@@ -231,6 +236,11 @@ class CfirExportAnalysisInputSnapshotTest {
             assertSame(fixture.alias, expanded.abbreviatedDeclaration)
             assertSame(fixture.classifier, expanded.declaration)
             assertSame(declarationTypes[index], prepared.declarationTypeOf(fixture.function))
+            val returnTypeRef = fixture.function.returnTypeRef as CfirResolvedTypeRef
+            val typeReference = prepared.typeReferencesOf(fixture.function).single { it.reference === returnTypeRef }
+            assertSame(returnTypeRef.coneType, typeReference.type)
+            assertSame(fixture.function, typeReference.context)
+            assertSame(domain, typeReference.domain)
             assertSame(fixture.file, prepared.sourceFileOf(fixture.function))
             assertSame(fixture.file, prepared.sourceFileOf(checkNotNull(fixture.alias)))
             assertSame(fixture.file, prepared.sourceFileOf(checkNotNull(fixture.classifier)))

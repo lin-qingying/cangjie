@@ -1,5 +1,16 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## 当前接续 SHA 的本机定向复跑
+
+本机直接运行了 Gradle，没有等待 GitHub Actions 才做行为验证。测试基线为 PR 分支提交 `1e8dc6f1b6b049be5fee509b9e622de8fd5318c9`，运行时另包含工作区补丁 `ff3012f2a306b4c7f10b6c16922a1f14a44617dde8d547e8f427a34339ae584b`；因此这是明确记录的未提交工作区结果，不冒充某个提交 SHA 的结果。环境为 Linux、Eclipse Temurin JDK `21.0.13+9`、Gradle `9.4.0`。
+
+| 本机定向项 | 实际结果 |
+| --- | --- |
+| `:cfir:providers:test --tests org.cangnova.cangjie.cfir.resolve.providers.CfirExportAnalysisInputSnapshotTest` | `BUILD SUCCESSFUL`；64 项通过，0 失败、0 跳过。新增的 completed/frozen 查询保留确切 `CfirResolvedTypeRef`、声明上下文、Cone 类型和 session 身份。完整日志和 XML 见[providers 证据](../validation/pr17-resume/type-reference-provider-incremental/README.md)。 |
+| `:cfir:cfir-serialization:test --tests org.cangnova.cangjie.cfir.serialization.cjo.CfirInitializationDependencySerializationTest.stdCoreProducerInjectsProviderBuiltinsAsPackageRoots` | 1 项执行、1 项失败：原第 255 行 `metadata.imports.isEmpty()`。使用随测试捆绑的官方 `std.core.cjo`，SHA-256 `e02d58b8af3ba450860c6d14edd37a927e54da3c88c037e0c86dfd7bf10351ad`。断言、Core fixture、正文和一致性检查均未改；R41 仍 OPEN。完整日志和 XML 见[R41 复现证据](../validation/pr17-resume/r41-core-local-incremental/README.md)。 |
+
+Actions 负责托管 SDK 矩阵、提交状态和远端门禁；上述定向行为检查已由本机直接完成。后续修复仍需重新跑 R41、providers、SOURCE/CJO 消费和最终前端 Linux 窗口，并对最终提交 SHA 归档。原 70 项/P0–P10、SOURCE S0–S7、R41 Core 定义及逐引用 CURRENT/FILE 授权、主分支同 key 对照继续保留；LSP 由用户本地处理、后端工作跳过、PR 保持 Draft。这 64/64 仅验证 prepared TypeRef 查询契约；不能据此判定 R41 或 PR 完成。
+
 ## 2026-12-02 本机 Linux 前端定向与模块回归
 
 本轮直接在本机执行 Gradle 测试，没有等 GitHub Actions 才做前端验证。两组实测均在 `119a75667a391ecf2cdd60a2493a0a8470dd9eea`；之后远端 PR head 快进到 `edbf0678273ce2dba325a69e08e1ba2ca7aa32e2`。`119a75667..edbf06782` 的差异仅是 `main-tests.yml`、本交接记录和中断归档脚本，没有生产代码或测试源码变化，因此这两组结果适用于最新 head 的相同源码树；新 CI workflow 配置本身仍由该 head 的 GitHub Actions 验证。
