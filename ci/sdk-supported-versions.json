@@ -130,7 +130,6 @@
         "stdlib",
         "macro-server",
         "macro-runtime",
-        "cjd-sidecars",
         "cjpm"
       ],
       "platform": "linux-x64"
