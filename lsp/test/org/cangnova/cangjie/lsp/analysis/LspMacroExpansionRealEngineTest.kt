@@ -32,6 +32,7 @@ import org.cangnova.cangjie.frontend.pipeline.macroExecutorFactory
 import org.cangnova.cangjie.frontend.pipeline.macroExpansionDemandAutoCompilationEnabled
 import org.cangnova.cangjie.frontend.pipeline.macroSdkHome
 import org.cangnova.cangjie.lsp.state.LspWorkspaceState
+import org.cangnova.cangjie.test.sdk.SdkProcessRunner
 import org.cangnova.cangjie.lsp.testkit.CangjieSdkFixture
 import org.cangnova.cangjie.lsp.testkit.LspWorkspaceFixtureBuilder
 import org.cangnova.cangjie.lsp.testkit.ServiceLoadedLspTestEnvironment
@@ -48,6 +49,7 @@ import org.junit.jupiter.api.condition.EnabledOnOs
 import org.junit.jupiter.api.condition.OS
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import java.time.Duration
 
 /**
  * LSP 真实宏展开端到端：预编译宏包 artifact + 真实 `LSPMacroServer` + 进程内 frontend 引擎。
@@ -59,6 +61,12 @@ import java.io.File
  */
 @EnabledOnOs(OS.LINUX)
 class LspMacroExpansionRealEngineTest {
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "macro-lsp", components = ["cjc", "stdlib", "macro-server", "macro-runtime"], sdkCompatibility = true
+    )
     @Test
     fun `real sdk macro expands inside lsp workspace`(@TempDir root: File) {
         val sdkRoot = CangjieSdkFixture.requireSdkHome("LSP 宏展开端到端")
@@ -79,16 +87,13 @@ class LspMacroExpansionRealEngineTest {
             """.trimIndent(),
         )
         val macroOut = File(root, "macro-out").apply { mkdirs() }
-        val compile = ProcessBuilder(
-            cjc.toAbsolutePath().toString(),
-            "-p", macroSource.absolutePath,
-            "--compile-macro",
-        ).directory(macroOut)
-            .redirectErrorStream(true)
-            .also { it.environment()["CANGJIE_HOME"] = sdk.absolutePath }
-            .start()
-        val compileOutput = compile.inputStream.bufferedReader().readText()
-        assertEquals(0, compile.waitFor(), "宏包编译失败: $compileOutput")
+        val compile = SdkProcessRunner.run(
+            command = listOf(cjc.toAbsolutePath().toString(), "-p", macroSource.absolutePath, "--compile-macro"),
+            timeout = Duration.ofMinutes(2),
+            workingDirectory = macroOut.toPath(),
+            environment = mapOf("CANGJIE_HOME" to sdk.absolutePath),
+        )
+        assertEquals(0, compile.exitCode, "宏包编译失败: ${compile.output}")
 
         val options = LspMacroExpansionOptions(
             engine = FrontendMacroSemanticExpansionEngine(),

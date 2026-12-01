@@ -25,6 +25,7 @@ import org.cangnova.cangjie.lsp.framework.AbstractLspIntegrationTest
 import org.cangnova.cangjie.lsp.framework.LspIntegrationTestSession
 import org.cangnova.cangjie.lsp.state.LspTextDocument
 import org.cangnova.cangjie.lsp.testkit.*
+import org.cangnova.cangjie.test.sdk.SdkProcessRunner
 import org.cangnova.cangjie.macro.expansion.MacroConstructionReadAccess
 import org.cangnova.cangjie.macro.expansion.MacroExpansionOutcome
 import org.cangnova.cangjie.macro.expansion.SdkHandle
@@ -49,15 +50,20 @@ import org.junit.jupiter.api.condition.OS
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.TimeUnit
+import java.time.Duration
 import java.util.logging.Handler
 import java.util.logging.Level
 import java.util.logging.LogRecord
 import java.util.logging.Logger
 
 /** 官方 cjc/CJO/DLL 与真实 LSP 双端连接共同验证；SDK 缺失或 native 失败必须失败。 */
+@org.junit.jupiter.api.Tag("sdkRequired")
+@org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
+@org.junit.jupiter.api.Tag("sdkCompatibility")
+@org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+    suite = "macro-lsp", components = ["cjc", "stdlib", "macro-server", "macro-runtime"], sdkCompatibility = true, realProject = false
+)
 @EnabledOnOs(OS.WINDOWS)
 @Timeout(180)
 class CangjieRealPatternArtifactProtocolTest : AbstractLspIntegrationTest() {
@@ -677,14 +683,12 @@ class CangjieRealPatternArtifactProtocolTest : AbstractLspIntegrationTest() {
     /** bounded native 进程，退出码/输出即 oracle；没有 executor 替身或手写二进制 metadata。 */
     private fun official(sdk: Path, directory: Path, vararg arguments: String) {
         val command = listOf(CangjieSdkFixture.requireCompiler(sdk).toString()) + arguments
-        val process = ProcessBuilder(command).directory(directory.toFile()).redirectErrorStream(true)
-            .also { it.environment().putAll(nativeEnvironment(sdk)) }.start()
-        val output = CompletableFuture.supplyAsync { process.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() } }
-        if (!process.waitFor(45, TimeUnit.SECONDS)) {
-            process.destroyForcibly()
-            assertTrue(process.waitFor(5, TimeUnit.SECONDS))
-            fail<Unit>("官方命令超时：$command\n${output.get(5, TimeUnit.SECONDS)}")
-        }
-        assertEquals(0, process.exitValue(), "官方命令失败：$command\n${output.get(5, TimeUnit.SECONDS)}")
+        val result = SdkProcessRunner.run(
+            command = command,
+            timeout = Duration.ofSeconds(45),
+            workingDirectory = directory,
+            environment = nativeEnvironment(sdk),
+        )
+        assertEquals(0, result.exitCode, "官方命令失败：$command\n${result.output}")
     }
 }

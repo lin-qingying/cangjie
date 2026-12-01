@@ -23,6 +23,7 @@ import org.cangnova.cangjie.frontend.pipeline.MacroExecutorFactory
 import org.cangnova.cangjie.lsp.CangjieLspServerOptions
 import org.cangnova.cangjie.lsp.framework.AbstractLspIntegrationTest
 import org.cangnova.cangjie.lsp.state.LspTextDocument
+import org.cangnova.cangjie.test.sdk.SdkProcessRunner
 import org.cangnova.cangjie.lsp.testkit.CangjieSdkFixture
 import org.cangnova.cangjie.lsp.testkit.LspWorkspaceFixture
 import org.cangnova.cangjie.lsp.testkit.LspWorkspaceFixtureBuilder
@@ -48,10 +49,17 @@ import org.junit.jupiter.api.condition.EnabledOnOs
 import org.junit.jupiter.api.condition.OS
 import java.io.File
 import java.nio.file.Files
+import java.time.Duration
 
 /**
  * LSP 协议级：真实宏展开后，definition/hover 能看到宏生成符号。
  */
+@org.junit.jupiter.api.Tag("sdkRequired")
+@org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
+@org.junit.jupiter.api.Tag("sdkCompatibility")
+@org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+    suite = "macro-lsp", components = ["cjc", "stdlib", "macro-server", "macro-runtime"], sdkCompatibility = true, realProject = false
+)
 @EnabledOnOs(OS.LINUX)
 @Timeout(180)
 class LspMacroExpansionHoverIntegrationTest : AbstractLspIntegrationTest() {
@@ -340,16 +348,13 @@ class LspMacroExpansionHoverIntegrationTest : AbstractLspIntegrationTest() {
             """.trimIndent(),
         )
         val out = File(root, "macro-out").apply { mkdirs() }
-        val process = ProcessBuilder(
-            File(sdk, "bin/cjc").absolutePath,
-            "-p", source.absolutePath,
-            "--compile-macro",
-        ).directory(out)
-            .redirectErrorStream(true)
-            .also { it.environment()["CANGJIE_HOME"] = sdk.absolutePath }
-            .start()
-        val output = process.inputStream.bufferedReader().readText()
-        assertEquals(0, process.waitFor(), "宏包编译失败: $output")
+        val result = SdkProcessRunner.run(
+            command = listOf(File(sdk, "bin/cjc").absolutePath, "-p", source.absolutePath, "--compile-macro"),
+            timeout = Duration.ofMinutes(2),
+            workingDirectory = out.toPath(),
+            environment = mapOf("CANGJIE_HOME" to sdk.absolutePath),
+        )
+        assertEquals(0, result.exitCode, "宏包编译失败: ${result.output}")
         return out
     }
 

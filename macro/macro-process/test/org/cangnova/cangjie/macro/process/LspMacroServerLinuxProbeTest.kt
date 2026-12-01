@@ -14,6 +14,12 @@ import java.io.File
  */
 @EnabledOnOs(OS.LINUX)
 class LspMacroServerLinuxProbeTest {
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "macro-lsp", components = ["cjc", "stdlib", "macro-server", "macro-runtime"], sdkCompatibility = true
+    )
     @Test
     fun loadsSdkMacroLibrary() {
         val sdk = System.getenv("CANGJIE_HOME") ?: error("CANGJIE_HOME 未设置")

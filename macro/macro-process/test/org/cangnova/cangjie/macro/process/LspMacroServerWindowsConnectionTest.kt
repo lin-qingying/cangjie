@@ -22,6 +22,12 @@ import java.util.logging.LogRecord
 import java.util.logging.Logger
 
 /** 使用真实 SDK 与 Win32 管道验证公共启动、继承边界和退出意图。 */
+@org.junit.jupiter.api.Tag("sdkRequired")
+@org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
+@org.junit.jupiter.api.Tag("sdkCompatibility")
+@org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+    suite = "macro-lsp", components = ["cjc", "stdlib", "macro-server", "macro-runtime"], sdkCompatibility = true, realProject = false
+)
 @EnabledOnOs(OS.WINDOWS)
 @Timeout(30)
 class LspMacroServerWindowsConnectionTest {

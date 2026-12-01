@@ -74,6 +74,7 @@ dependencies {
     testImplementation(project(":compiler:config"))
     // Phase 2 容器探针与后续宏展开用例复用 fake 环境 / 引擎。
     testImplementation(testFixtures(project(":analysis:macro-expansion")))
+    testImplementation(testFixtures(project(":tests:test-infrastructure")))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
     // 请求级接缝用例需要真实 SDK 才能读到指标：InMemoryMetricReader 断言采样确实进了后端。

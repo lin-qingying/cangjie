@@ -1,0 +1,121 @@
+name: real-project-tests
+
+on:
+  schedule:
+    - cron: "15 3 * * *"
+  workflow_dispatch:
+    inputs:
+      sdkProfile:
+        description: SDK coverage profile.
+        type: choice
+        options: [pr, nightly, release]
+        default: pr
+        required: true
+      projectId:
+        description: Optional project filter; all runs the registered project set.
+        type: choice
+        options: [all, amqp, Cliver4cj, mariadb]
+        default: all
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: real-project-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  prepare_matrix:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    outputs:
+      matrix_json: ${{ steps.resolve.outputs.matrix_json }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Resolve project by supported SDK matrix
+        id: resolve
+        shell: bash
+        env:
+          SDK_PROFILE: ${{ github.event_name == 'schedule' && 'nightly' || inputs.sdkProfile || 'pr' }}
+          PROJECT_ID: ${{ inputs.projectId }}
+        run: |
+          chmod +x ./gradlew
+          args=(-PsdkProfile="$SDK_PROFILE" -PsdkWorkflow=real-project -PgithubOutput="$GITHUB_OUTPUT" -PmatrixOutputKey=matrix_json)
+          if [[ -n "$PROJECT_ID" && "$PROJECT_ID" != "all" ]]; then args+=(-PrealProjectId="$PROJECT_ID"); fi
+          ./gradlew resolveSdkTestMatrix --no-daemon "${args[@]}"
+
+  sdk_test_inventory:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Generate and verify SDK fixture test IDs and tags
+        run: |
+          chmod +x ./gradlew
+          ./gradlew sdkTestInventory --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: real-project-sdk-test-inventory-${{ github.run_attempt }}
+          path: build/reports/sdk-test-inventory.json
+          if-no-files-found: error
+          retention-days: 14
+
+  real_project:
+    needs: [prepare_matrix, sdk_test_inventory]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix: ${{ fromJSON(needs.prepare_matrix.outputs.matrix_json) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Cangjie SDK runtime dependencies
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libncurses5 libllvm14
+      - name: Set up the exact manifest SDK
+        uses: ./.github/actions/setup-cangjie-sdk
+        with:
+          version: ${{ matrix.sdk_version }}
+          cjc-version: ${{ matrix.cjc_version }}
+          package: ${{ matrix.sdk_package }}
+          archive-type: ${{ matrix.archive_type }}
+          url: ${{ matrix.archive_url }}
+          sha256: ${{ matrix.sha256 }}
+          components: ${{ matrix.components }}
+          required-components: ${{ matrix.required_components }}
+      - name: Run ${{ matrix.project_id }} on SDK ${{ matrix.sdk_version }}
+        shell: bash
+        run: |
+          source "$CANGJIE_HOME/envsetup.sh"
+          chmod +x ./gradlew
+          ./gradlew "${{ matrix.gradle_task }}" --no-daemon --stacktrace \
+            -PciTestProfile=realProject \
+            -PrealProjectId="${{ matrix.project_id }}" \
+            -Pcangjie.sdk.version="${{ matrix.sdk_version }}"
+      - name: Upload ${{ matrix.project_id }} report for SDK ${{ matrix.sdk_version }}
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          retention-days: 30
+          path: |
+            analysis/analysis-real-project-test/build/real-projects/reports/**
+            analysis/analysis-real-project-test/build/test-results/**/*.xml
+            analysis/analysis-real-project-test/build/reports/tests/**
