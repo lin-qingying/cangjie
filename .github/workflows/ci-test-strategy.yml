@@ -80,6 +80,8 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
+      - name: Verify PR SDK version boundary selection
+        run: python3 ci/scripts/test_resolve_sdk_test_matrix.py
       - name: Resolve compatibility suite and SDK rows from checked-in metadata
         id: resolve
         shell: bash
