@@ -34,12 +34,13 @@ class MacroArtifactLocator(
             .filter { it.packageFqName in packageDemands }
             .forEach { result.putIfAbsent(it.packageFqName, it) }
 
-        val roots = searchRoots
-            .map(String::trim)
-            .filter(String::isNotEmpty)
-            .map(::File)
-            .filter(File::exists)
-            .distinctBy { it.absoluteFile.normalize().path }
+        val roots =
+            searchRoots
+                .map(String::trim)
+                .filter(String::isNotEmpty)
+                .map(::File)
+                .filter(File::exists)
+                .distinctBy { it.absoluteFile.normalize().path }
 
         for (packageFqName in packageDemands) {
             if (packageFqName in result) continue
@@ -57,7 +58,10 @@ class MacroArtifactLocator(
     /**
      * 仅在给定搜索根中定位普通外部宏包 artifact。
      */
-    fun locateFromRoots(packageFqName: FqName, roots: List<File>): MacroArtifactPackage? {
+    fun locateFromRoots(
+        packageFqName: FqName,
+        roots: List<File>,
+    ): MacroArtifactPackage? {
         val cjoPath = findCjo(packageFqName, roots) ?: return null
         val dynamicLibPath = findMacroDynamicLibrary(packageFqName, roots) ?: return null
         return MacroArtifactPackage(
@@ -81,7 +85,12 @@ class MacroArtifactLocator(
             if (host.isNotBlank()) {
                 listOf(host)
             } else {
-                modulesRoot.listFiles()?.filter(File::isDirectory)?.map { it.name }?.sorted().orEmpty()
+                modulesRoot
+                    .listFiles()
+                    ?.filter(File::isDirectory)
+                    ?.map { it.name }
+                    ?.sorted()
+                    .orEmpty()
             }
 
         for (sdkHost in hosts) {
@@ -101,12 +110,19 @@ class MacroArtifactLocator(
     /**
      * 按官方 `.cjo` 命名规则在搜索根中查找包文件。
      */
-    private fun findCjo(packageFqName: FqName, roots: List<File>): File? {
+    private fun findCjo(
+        packageFqName: FqName,
+        roots: List<File>,
+    ): File? {
         val cjoName = "${toCjoFileName(packageFqName)}.cjo"
         val firstSegment = packageFqName.firstSegment()?.asString()
         for (root in roots) {
             if (firstSegment != null) {
-                root.resolve(firstSegment).resolve(cjoName).takeIf(File::isFile)?.let { return it }
+                root
+                    .resolve(firstSegment)
+                    .resolve(cjoName)
+                    .takeIf(File::isFile)
+                    ?.let { return it }
             }
             root.resolve(cjoName).takeIf(File::isFile)?.let { return it }
         }
@@ -116,12 +132,19 @@ class MacroArtifactLocator(
     /**
      * 在普通搜索根中查找宏动态库。
      */
-    private fun findMacroDynamicLibrary(packageFqName: FqName, roots: List<File>): File? {
+    private fun findMacroDynamicLibrary(
+        packageFqName: FqName,
+        roots: List<File>,
+    ): File? {
         val libraryName = "lib-macro_${toCjoFileName(packageFqName)}.${dynamicLibraryExtension()}"
         val firstSegment = packageFqName.firstSegment()?.asString()
         for (root in roots) {
             if (firstSegment != null) {
-                root.resolve(firstSegment).resolve(libraryName).takeIf(File::isFile)?.let { return it }
+                root
+                    .resolve(firstSegment)
+                    .resolve(libraryName)
+                    .takeIf(File::isFile)
+                    ?.let { return it }
             }
             root.resolve(libraryName).takeIf(File::isFile)?.let { return it }
         }
@@ -131,7 +154,10 @@ class MacroArtifactLocator(
     /**
      * 在 SDK runtime 根目录中查找标准库动态库。
      */
-    private fun findStdDynamicLibrary(packageFqName: FqName, runtimeRoot: File): File? {
+    private fun findStdDynamicLibrary(
+        packageFqName: FqName,
+        runtimeRoot: File,
+    ): File? {
         val baseName = toLibCangjieBaseName(packageFqName) ?: return null
         val libraryName = "lib$baseName.${dynamicLibraryExtension()}"
         return runtimeRoot.resolve(libraryName).takeIf(File::isFile)
@@ -171,57 +197,58 @@ private fun toLibCangjieBaseName(packageFqName: FqName): String? {
  * std 动态库必须走 `libcangjie-*`，但只有官方 stdlib map 中的包允许进入
  * SDK runtime/lib 查找；普通宏包即使以相似名字出现也不能被当作 std 宏库。
  */
-private val standardLibraryPackages: Map<String, String> = linkedMapOf(
-    "std.core" to "core",
-    "std.binary" to "binary",
-    "std.io" to "io",
-    "std.math" to "math",
-    "std.overflow" to "overflow",
-    "std.runtime" to "runtime",
-    "std.convert" to "convert",
-    "std.random" to "random",
-    "std.collection" to "collection",
-    "std.unicode" to "unicode",
-    "std.sort" to "sort",
-    "std.argopt" to "argopt",
-    "std.ast" to "ast",
-    "std.interop" to "interop",
-    "std.time" to "time",
-    "std.sync" to "sync",
-    "std.collection.concurrent" to "collection.concurrent",
-    "std.net" to "net",
-    "std.regex" to "regex",
-    "std.unittest.common" to "unittest.common",
-    "std.unittest.prop_test" to "unittest.prop_test",
-    "std.unittest.diff" to "unittest.diff",
-    "std.math.numeric" to "math.numeric",
-    "std.fs" to "fs",
-    "std.unittest.mock.internal" to "unittest.mock.internal",
-    "std.unittest.mock" to "unittest.mock",
-    "std.reflect" to "reflect",
-    "std.ref" to "ref",
-    "std.crypto" to "crypto",
-    "std.crypto.digest" to "crypto.digest",
-    "std.crypto.cipher" to "crypto.cipher",
-    "std.console" to "console",
-    "std.database" to "database",
-    "std.database.sql" to "database.sql",
-    "std.posix" to "posix",
-    "std.process" to "process",
-    "std.env" to "env",
-    "std.objectpool" to "objectpool",
-    "std.unittest" to "unittest",
-    "std.deriving.api" to "deriving.api",
-    "std.deriving.resolve" to "deriving.resolve",
-    "std.deriving.impl" to "deriving.impl",
-    "std.deriving.builtins" to "deriving.builtins",
-    "std.deriving" to "deriving",
-    "std.unittest.testmacro" to "unittest.testmacro",
-    "std.unittest.mock.mockmacro" to "unittest.mock.mockmacro",
-    "std.ffi.python" to "ffi.python",
-    "fuzz.fuzz" to "fuzz",
-    "std" to "std",
-)
+private val standardLibraryPackages: Map<String, String> =
+    linkedMapOf(
+        "std.core" to "core",
+        "std.binary" to "binary",
+        "std.io" to "io",
+        "std.math" to "math",
+        "std.overflow" to "overflow",
+        "std.runtime" to "runtime",
+        "std.convert" to "convert",
+        "std.random" to "random",
+        "std.collection" to "collection",
+        "std.unicode" to "unicode",
+        "std.sort" to "sort",
+        "std.argopt" to "argopt",
+        "std.ast" to "ast",
+        "std.interop" to "interop",
+        "std.time" to "time",
+        "std.sync" to "sync",
+        "std.collection.concurrent" to "collection.concurrent",
+        "std.net" to "net",
+        "std.regex" to "regex",
+        "std.unittest.common" to "unittest.common",
+        "std.unittest.prop_test" to "unittest.prop_test",
+        "std.unittest.diff" to "unittest.diff",
+        "std.math.numeric" to "math.numeric",
+        "std.fs" to "fs",
+        "std.unittest.mock.internal" to "unittest.mock.internal",
+        "std.unittest.mock" to "unittest.mock",
+        "std.reflect" to "reflect",
+        "std.ref" to "ref",
+        "std.crypto" to "crypto",
+        "std.crypto.digest" to "crypto.digest",
+        "std.crypto.cipher" to "crypto.cipher",
+        "std.console" to "console",
+        "std.database" to "database",
+        "std.database.sql" to "database.sql",
+        "std.posix" to "posix",
+        "std.process" to "process",
+        "std.env" to "env",
+        "std.objectpool" to "objectpool",
+        "std.unittest" to "unittest",
+        "std.deriving.api" to "deriving.api",
+        "std.deriving.resolve" to "deriving.resolve",
+        "std.deriving.impl" to "deriving.impl",
+        "std.deriving.builtins" to "deriving.builtins",
+        "std.deriving" to "deriving",
+        "std.unittest.testmacro" to "unittest.testmacro",
+        "std.unittest.mock.mockmacro" to "unittest.mock.mockmacro",
+        "std.ffi.python" to "ffi.python",
+        "fuzz.fuzz" to "fuzz",
+        "std" to "std",
+    )
 
 /**
  * 返回当前宿主系统使用的动态库扩展名。
