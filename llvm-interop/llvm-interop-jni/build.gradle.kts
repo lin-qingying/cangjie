@@ -113,7 +113,7 @@ val aggregateNativeArtifacts by tasks.registering(Copy::class) {
         val llvmBin = file("$llvmDir/bin")
         if (llvmBin.exists()) {
             from(llvmBin) {
-                include("*.dll", "*.so", "*.dylib")
+                include("*.dll", "*.so", "*.so.*", "*.dylib", "deps.order")
                 exclude(nativeLibraryFileName)
             }
         }
