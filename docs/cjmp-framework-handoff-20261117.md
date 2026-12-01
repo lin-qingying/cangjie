@@ -1,5 +1,22 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## 2026-12-02 本机 Linux 前端定向与模块回归
+
+本轮直接在本机执行 Gradle 测试，没有等 GitHub Actions 才做前端验证。两组实测均在 `119a75667a391ecf2cdd60a2493a0a8470dd9eea`；之后远端 PR head 快进到 `edbf0678273ce2dba325a69e08e1ba2ca7aa32e2`。`119a75667..edbf06782` 的差异仅是 `main-tests.yml`、本交接记录和中断归档脚本，没有生产代码或测试源码变化，因此这两组结果适用于最新 head 的相同源码树；新 CI workflow 配置本身仍由该 head 的 GitHub Actions 验证。
+
+工具链为 Debian 13.6、Temurin JDK `21.0.13+9`、Gradle `9.4.0`、Cangjie SDK `1.1.0` cjnative；`std.core.cjo` SHA-256 为 `b1d655e54e4dd27b88ffc3cd62394c36ea7afd222916b73227efa74e4503d452`。
+
+| 本机窗口 | 实际结果 |
+| --- | --- |
+| CJO serialization / FullId / definition snapshot + providers + PSI/LightTree SOURCE→CJO 正式消费 | 261 项：260 通过、1 失败、0 错误/跳过；唯一失败是原 R41 `stdCoreProducerInjectsProviderBuiltinsAsPackageRoots()` 的 `metadata.imports.isEmpty()` 断言。`CjoDefinitionSnapshotTest` 为 14/14（含官方 Core Object/Any/generic 输入），providers 64/64（含 R42-c alias fixtures），analysis-tests 58/58。 |
+| 完整 `:compiler:frontend:test` | `BUILD SUCCESSFUL in 23m 15s`；395 项：394 通过、0 失败、0 错误、1 平台 assumption skip。`CjmpTwoPhaseCompilationTest` 93/93。唯一跳过为 Windows 长路径 assumption。 |
+
+按用户要求，本机窗口跳过所有后端：定向 dry-run 为 56 项，实际流 454 条任务记录中 CHIR/JVM-codegen/LLVM/Wasm/native 命名任务为 0；完整前端 dry-run 为 56 项，实际流 290 条任务记录中后端命名任务为 0。完整前端过滤器排除 `EmitJvmExecutionTest` 和 `ChirJvmCodegenPipelinePhaseTest`，CHIR 与 JVM-codegen 任务路径显式排除。两窗口的命令、环境、完整原始 Gradle 流、dry-run、JUnit XML、逐任务审计和 SHA-256 清单分别见[本机定向证据](../validation/pr17-resume/local-frontend-targeted-119a75667/README.md)和[本机完整前端证据](../validation/pr17-resume/local-frontend-full-119a75667/README.md)。
+
+当前 PR head `edbf06782` 仍为 OPEN/Draft。其 `main-tests` run `46706745695` 的 `prepare_flatc`、SDK discovery 和 LLVM JNI setup 已成功；检查时 4 个 SDK job 正在跑完整仓库测试、16 个排队，不能记为全矩阵通过。`ktlint` run `46706745549` 的 `Check changed Kotlin files` 失败。`publish-preview` run `46706745590` 的 flatc 预取成功，但 Gradle 在取 Maven Central Kover plugin metadata 时遇 HTTP 429，测试尚未开始。Qodana 和 commit-message check 成功，CodeQL 检查仍运行。故本机前端通过不能替代完整 SDK/main 对照，也不能据此判定 PR 可合并。
+
+R41 是本轮定向唯一失败；它与 PR 描述中的合并前 R41 原失败 key 一致，原断言、Core 输入、正文和一致性检查均未改。该结果不关闭真实 Core 输出定义产品及逐引用 `CURRENT`/FILE 授权。完整 SOURCE 清单、原 70 项/P0–P10、R41 和其他未覆盖 key 继续 OPEN；LSP 由用户本地处理，所有后端仍跳过，PR 保持 Draft。当前本机跑的是合入 main 后的前端源码，不是另建 `origin/main` checkout 的独立基线重跑；完整 SDK 矩阵及按 class+testcase 对照 main/R41/R42 尚未完成。
+
 ## 2026-12-02 单 SDK 正式 CI 接续
 
 已快进接续远端 `119a75667a391ecf2cdd60a2493a0a8470dd9eea` 的 flatc artifact/cross-workflow 修复，保留原有生产修订及双方完整验证记录。上一个本地全量的 Windows 任务、Linux runner/Gradle 已终止，没有全量终态；原始证据按下节的实际 `8749635aa` 封存，不能记为正在执行或完成。本地用户修改保持，未使用 Simular Box 执行、上传或唤醒；后续沿本机 WSL 证据和 GitHub Actions 接续。

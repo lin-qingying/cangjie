@@ -1,0 +1,50 @@
+run_started_utc=2026-12-01T17:14:28Z
+sha=119a75667a391ecf2cdd60a2493a0a8470dd9eea
+branch=codex/cjmp-main-integration
+
+OS:
+PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+NAME="Debian GNU/Linux"
+VERSION_ID="13"
+VERSION="13 (trixie)"
+VERSION_CODENAME=trixie
+DEBIAN_VERSION_FULL=13.6
+ID=debian
+HOME_URL="https://www.debian.org/"
+SUPPORT_URL="https://www.debian.org/support"
+BUG_REPORT_URL="https://bugs.debian.org/"
+
+JDK:
+openjdk version "21.0.13" 2026-10-20 LTS
+OpenJDK Runtime Environment Temurin-21.0.13+9 (build 21.0.13+9-LTS)
+OpenJDK 64-Bit Server VM Temurin-21.0.13+9 (build 21.0.13+9-LTS, mixed mode, sharing)
+
+Gradle:
+
+------------------------------------------------------------
+Gradle 9.4.0
+------------------------------------------------------------
+
+Build time:    2026-03-04 10:36:00 UTC
+Revision:      b631911858264c0b6e4d6603d677ff5218766cee
+
+Kotlin:        2.3.0
+Groovy:        4.0.29
+Ant:           Apache Ant(TM) version 1.10.15 compiled on August 25 2024
+Launcher JVM:  21.0.13 (Eclipse Adoptium 21.0.13+9-LTS)
+Daemon JVM:    /home/agent/.local/share/cjmp-tools/temurin-21.0.13+9/jdk-21.0.13+9 (no Daemon JVM specified, using current Java home)
+OS:            Linux 6.18.57 amd64
+
+
+Cangjie SDK:
+Cangjie Compiler: 1.1.0 (cjnative)
+Target: x86_64-unknown-linux-gnu
+JAVA_HOME=/home/agent/.local/share/cjmp-tools/temurin-21.0.13+9/jdk-21.0.13+9
+CANGJIE_HOME=/home/agent/.local/share/cjmp-tools/cangjie-sdk/1.1.0/cangjie
+CANGJIE_STDLIB_MODULE=/home/agent/.local/share/cjmp-tools/cangjie-sdk/1.1.0/cangjie/modules/linux_x86_64_cjnative
+b1d655e54e4dd27b88ffc3cd62394c36ea7afd222916b73227efa74e4503d452  /home/agent/.local/share/cjmp-tools/cangjie-sdk/1.1.0/cangjie/modules/linux_x86_64_cjnative/std/std.core.cjo
+
+Test command: command.sh; includes serialization, providers, analysis tests; init filter and task exclusions in command.sh.
+
+run_finished_utc=2026-12-01T17:28:15Z
+actual_result=BUILD FAILED in 13m 2s; 200 actionable tasks; 9 executed, 191 up-to-date

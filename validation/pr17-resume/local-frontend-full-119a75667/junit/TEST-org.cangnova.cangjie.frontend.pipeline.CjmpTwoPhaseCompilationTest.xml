@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" tests="93" skipped="0" failures="0" errors="0" timestamp="2026-12-01T17:40:41.502Z" hostname="fe66f76f080c" time="719.198">
+  <properties/>
+  <testcase name="frontend rejects absolute product path when output directory is supplied()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="0.01"/>
+  <testcase name="deserialized generic extend peers honor target substitutions and bounds()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="23.164"/>
+  <testcase name="alpha 66 inferred global variable mismatch keeps its counterpart()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="12.236"/>
+  <testcase name="generic extend instantiation retains unmatched common and specific candidates()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="9.188"/>
+  <testcase name="common part without serialized options warns but continues through the pipeline()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="3.353"/>
+  <testcase name="nonliteral common custom annotation arguments are omitted by CJO before matching()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="16.061"/>
+  <testcase name="nonliteral RuneByte annotation argument is omitted from CJO and remains unmatched()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="11.904"/>
+  <testcase name="specific extend overload keeps unmatched common overload available to calls()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="7.002"/>
+  <testcase name="alpha twenty multiple parents accept a source common default nominal()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="12.3"/>
+  <testcase name="specific feature set is collected from raw CFIR in both frontend modes()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="7.7"/>
+  <testcase name="legacy protocol rejects a missing earlier cjo even when the last input exists()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="0.009"/>
+  <testcase name="annotation mismatch retains both sides and the common CJO declaration location()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="17.285"/>
+  <testcase name="specific overload suppresses only its matched common signature()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="9.963"/>
+  <testcase name="macro generated common syntax is rejected by CLI without CFIR diagnostics or CJO()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="1.338"/>
+  <testcase name="common cjo mapped outer constraints reject an additional bound()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="16.411"/>
+  <testcase name="specific CJO merges repeated common CJO identities across HMPP sessions()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="13.263"/>
+  <testcase name="specific secondary constructor conflicts with unmarked common primary constructor()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="6.799"/>
+  <testcase name="generic instantiation collapses inherited matched common and specific candidates()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="7.059"/>
+  <testcase name="generic instantiation retains unmatched common and specific same name candidates()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="7.803"/>
+  <testcase name="generic extend overload diagnostics retain only the unpaired common candidate()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="7.062"/>
+  <testcase name="alpha twenty matches a nominal and callables from multiple common parents()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="8.846"/>
+  <testcase name="specific variable redeclaration is anchored at common property in cjo()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="7.053"/>
+  <testcase name="unmarked common part helper does not become a required common declaration()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="5.975"/>
+  <testcase name="frontend pipeline routes argument outputs and round trips common CJO()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="5.756"/>
+  <testcase name="unmatched deserialized common declaration is reported at its common source position()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="4.368"/>
+  <testcase name="specific tuple pattern round trips each package binding()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="15.116"/>
+  <testcase name="inferred return compatibility follows the alpha 68 post match boundary()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="18.58"/>
+  <testcase name="specific CJO remaps imported block locals through a generic owner counterpart()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="4.755"/>
+  <testcase name="specific CJO preserves imported declaration identities and generic owners()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="2.522"/>
+  <testcase name="macro generated lexical errors retain input origin and report the complete call range()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="0.522"/>
+  <testcase name="legacy positional chir input activates driver specific mode()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="0.004"/>
+  <testcase name="common interface default attributes are serialized from source()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="4.338"/>
+  <testcase name="ordinary classpath CJMP packages do not run common-part load gates()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="11.523"/>
+  <testcase name="common part command line arguments require paired cjo and chir paths()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="0.002"/>
+  <testcase name="specific struct filters only paired methods and secondary constructors()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="11.248"/>
+  <testcase name="specific overload group with partial pairing keeps conflict and unmatched diagnostics()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="13.653"/>
+  <testcase name="generic common and platform declarations follow the alpha 66 parser boundary()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="10.228"/>
+  <testcase name="generic enum cjo owner pairing still rejects a different payload()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="6.114"/>
+  <testcase name="common part with a different package is rejected through the pipeline()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="5.818"/>
+  <testcase name="body inferred return types are checked after common cjo matching()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="5.739"/>
+  <testcase name="same signature conflict reports every specific and common peer()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="13.432"/>
+  <testcase name="annotation literal matching normalizes source and CJO values for both frontends()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="13.285"/>
+  <testcase name="common cjo generic constraints map outer and method type parameters()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="13.885"/>
+  <testcase name="specific enum filters only its paired direct method()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="14.129"/>
+  <testcase name="family export roots retain every declaration in a package without cjmp candidates()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="4.879"/>
+  <testcase name="common part compile-option mismatch is rejected through the pipeline()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="4.978"/>
+  <testcase name="source CJO preserves imported expression FullId()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="5.817"/>
+  <testcase name="exact alpha version selects native file role diagnostic in both frontend modes()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="0.148"/>
+  <testcase name="common part cjo carries cjmp attributes and options()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="4.062"/>
+  <testcase name="specific generic class constructor filters only its paired overload()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="14.677"/>
+  <testcase name="generic instantiation retains common extend peer outside its paired specific owner group()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="7.811"/>
+  <testcase name="unsupported common cjo version is rejected through the pipeline()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="2.7"/>
+  <testcase name="common patterns are rejected by parsing without CFIR diagnostics or CJO()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="0.195"/>
+  <testcase name="platform checkers run for every independent HMPP source graph()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="12.006"/>
+  <testcase name="bodyless common missing return type is rejected by parser in both frontend modes()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="0.052"/>
+  <testcase name="frontend output mapping defaults common output and clears reused configuration()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="0.003"/>
+  <testcase name="legacy version preloads only the last common cjo and pairs it through the dependency graph()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="8.86"/>
+  <testcase name="source CJO distinguishes imported class from preceding generic parameter with same name()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="9.096"/>
+  <testcase name="specific function cannot match an unmarked common part function()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="4.651"/>
+  <testcase name="specific part pairs with deserialized common part()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="5.318"/>
+  <testcase name="unpaired subtype observes common inherited default after cjo loading()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="5.935"/>
+  <testcase name="deserialized generic class constructors participate in instantiated member checking()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="6.356"/>
+  <testcase name="constructor return types report exact parser ranges in both frontend modes()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="0.268"/>
+  <testcase name="generic instantiation filters a matched common extend owner and retains an unmatched peer owner()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="7.677"/>
+  <testcase name="extend check sequence diagnostic retains peer interface evidence and source range()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="3.964"/>
+  <testcase name="platform parameter default diagnostic moves from parser to matcher at the version boundary()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="14.511"/>
+  <testcase name="macro generated input syntax reports the complete call range in both frontend modes()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="0.468"/>
+  <testcase name="platform diagnostics from common sources are reported once across HMPP graphs()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="25.29"/>
+  <testcase name="specific generic function type parameters filter alpha equivalent signatures()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="14.708"/>
+  <testcase name="common cjo parent directory is not an ordinary library search root()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="7.174"/>
+  <testcase name="source CJO preserves imported class declaration FullId()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="2.578"/>
+  <testcase name="specific extend overload suppresses only its matched common signature()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="7.917"/>
+  <testcase name="dedicated chir inputs are independent from multiple cjo parents()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="0.003"/>
+  <testcase name="unmarked common member overload conflict retains cjo peer note()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="6.509"/>
+  <testcase name="file role errors stop both frontend modes before semantic checks()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="0.154"/>
+  <testcase name="direct constructor conflict and instantiated ambiguity keep the specific candidate()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="14.617"/>
+  <testcase name="common part feature mismatch is rejected through the pipeline()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="4.312"/>
+  <testcase name="deserialized common supertypes compare mapped types independently of interface order()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="13.895"/>
+  <testcase name="direct conflict and instantiated overload ambiguity keep their own candidates()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="13.689"/>
+  <testcase name="unmarked specific nominal member is merged once in an extend owner group()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="6.019"/>
+  <testcase name="specific CJO remaps common initialization dependencies to specific field counterparts()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="6.594"/>
+  <testcase name="legacy language version shares its last cjo input with session settings()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="0.002"/>
+  <testcase name="multiple implementations of deserialized common declaration use structured diagnostic()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="4.523"/>
+  <testcase name="generic instantiation filters matched common constructor after substitution()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="6.116"/>
+  <testcase name="specific declaration without common counterpart is not matched()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="4.161"/>
+  <testcase name="specific nominal scope resolves common-only members from a cjo()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="23.441"/>
+  <testcase name="generic nominal overload diagnostics retain only the unpaired common candidate()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="7.259"/>
+  <testcase name="generic enum constructors match through a common part cjo()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="5.63"/>
+  <testcase name="specific features stay scoped to their source package()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="9.588"/>
+  <testcase name="specific CJO reexports common static fields alongside their specific functions()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="9.622"/>
+  <testcase name="alpha nineteen common cjo keeps the legacy features and options loading behavior()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="4.284"/>
+  <testcase name="generic instantiation notes the inherited default instead of its private peer()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="3.469"/>
+  <testcase name="enum constructor does not shadow an outer classifier in a payload type()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="6.186"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

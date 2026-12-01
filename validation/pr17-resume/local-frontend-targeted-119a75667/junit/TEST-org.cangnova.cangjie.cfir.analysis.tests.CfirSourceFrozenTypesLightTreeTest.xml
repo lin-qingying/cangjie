@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceFrozenTypesLightTreeTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-01T17:26:51.506Z" hostname="fe66f76f080c" time="20.858">
+  <properties/>
+  <testcase name="functionAbi()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceFrozenTypesLightTreeTest" time="5.47"/>
+  <testcase name="orderedAliasRoles()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceFrozenTypesLightTreeTest" time="15.385"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
