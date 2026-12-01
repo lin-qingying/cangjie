@@ -31,6 +31,7 @@ import org.cangnova.cangjie.frontend.pipeline.MacroCompilationCacheContext
 import org.cangnova.cangjie.frontend.pipeline.MacroExecutorFactory
 import org.cangnova.cangjie.frontend.pipeline.installDefaultMacroFragmentParserFactory
 import org.cangnova.cangjie.frontend.pipeline.macroArtifactPackages
+import org.cangnova.cangjie.frontend.pipeline.macroCompilationCacheContext
 import org.cangnova.cangjie.frontend.pipeline.macroCompilerEnvironment
 import org.cangnova.cangjie.frontend.pipeline.macroConstructionMode
 import org.cangnova.cangjie.frontend.pipeline.macroConstructionReadAccess
