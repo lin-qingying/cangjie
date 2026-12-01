@@ -41,7 +41,8 @@ data class SdkToolchainIdentity(
                 "macro-server" -> sdkHome.resolve("tools/bin").resolve(if (isWindows()) "LSPMacroServer.exe" else "LSPMacroServer")
                 "macro-runtime" -> requireMacroRuntimeLibrary(sdkHome)
                 "cjd-sidecars" -> cjdSidecarRoot()
-                "cjpm" -> sdkHome.resolve("bin").resolve(if (isWindows()) "cjpm.exe" else "cjpm")
+                "cjpm" -> findCjpmExecutable(sdkHome)
+                    ?: error("SDK descriptor declares 'cjpm' but no cjpm executable was found under $sdkHome")
                 else -> error("Unknown SDK component '$component'")
             }
         val available =
@@ -175,6 +176,25 @@ data class SdkToolchainIdentity(
                 "SDK descriptor declares 'macro-runtime' but no libcangjie-std-deriving.so was found " +
                     "under ${sdkHome.resolve("runtime")}"
             }
+
+        private fun findCjpmExecutable(sdkHome: Path): Path? {
+            val executableName = if (isWindows()) "cjpm.exe" else "cjpm"
+            val knownLocations =
+                listOf(
+                    sdkHome.resolve("bin").resolve(executableName),
+                    sdkHome.resolve("tools/bin").resolve(executableName),
+                )
+            knownLocations.firstOrNull { Files.isRegularFile(it) && (isWindows() || Files.isExecutable(it)) }?.let { return it }
+
+            if (!Files.isDirectory(sdkHome)) return null
+            return Files.walk(sdkHome).use { paths ->
+                paths
+                    .filter { it.fileName.toString() == executableName && Files.isRegularFile(it) }
+                    .filter { isWindows() || Files.isExecutable(it) }
+                    .findFirst()
+                    .orElse(null)
+            }
+        }
 
         private fun sdkHomeFromEnvironment(): Path =
             (System.getenv("CANGJIE_HOME") ?: System.getProperty("cangjie.home"))
