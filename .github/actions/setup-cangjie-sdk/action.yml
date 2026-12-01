@@ -131,9 +131,24 @@ runs:
             cjc) [[ -x "${sdk_home}/bin/cjc" ]] || { echo "Missing cjc component" >&2; exit 1; } ;;
             stdlib) [[ -n "$stdlib_root" ]] || { echo "Missing stdlib component" >&2; exit 1; } ;;
             macro-server) [[ -x "${sdk_home}/tools/bin/LSPMacroServer" ]] || { echo "Missing macro-server component" >&2; exit 1; } ;;
-            macro-runtime) [[ -f "${sdk_home}/runtime/lib/linux_x86_64_cjnative/libcangjie-std-deriving.so" ]] || { echo "Missing macro-runtime component" >&2; exit 1; } ;;
+            macro-runtime)
+              macro_runtime_library="$(find "${sdk_home}/runtime" -type f -name 'libcangjie-std-deriving.so' -print -quit)"
+              [[ -n "$macro_runtime_library" ]] || {
+                echo "Missing macro-runtime component under ${sdk_home}/runtime" >&2
+                exit 1
+              }
+              echo "Verified macro-runtime component: ${macro_runtime_library}"
+              ;;
             cjd-sidecars) ;;
-            cjpm) [[ -x "${sdk_home}/bin/cjpm" ]] || { echo "Missing cjpm component" >&2; exit 1; } ;;
+            cjpm)
+              cjpm_executable="$(find "$sdk_home" -name cjpm -print -quit)"
+              [[ -n "$cjpm_executable" && -x "$cjpm_executable" ]] || {
+                echo "Missing executable cjpm component under ${sdk_home}" >&2
+                find "$sdk_home" -iname 'cjpm*' -print >&2
+                exit 1
+              }
+              echo "Verified cjpm component: ${cjpm_executable}"
+              ;;
             *) echo "Unknown required SDK component: $component" >&2; exit 1 ;;
           esac
         done
