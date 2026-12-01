@@ -39,7 +39,12 @@ data class SdkToolchainIdentity(
                 "cjc" -> cjcExecutable
                 "stdlib" -> stdlibRoot()
                 "macro-server" -> sdkHome.resolve("tools/bin").resolve(if (isWindows()) "LSPMacroServer.exe" else "LSPMacroServer")
-                "macro-runtime" -> sdkHome.resolve("runtime/lib/linux_x86_64_cjnative/libcangjie-std-deriving.so")
+                "macro-runtime" ->
+                    findMacroRuntimeLibrary(sdkHome)
+                        ?: error(
+                            "SDK descriptor declares 'macro-runtime' but no libcangjie-std-deriving.so was found " +
+                                "under ${sdkHome.resolve("runtime")}",
+                        )
                 "cjd-sidecars" -> cjdSidecarRoot()
                 "cjpm" -> sdkHome.resolve("bin").resolve(if (isWindows()) "cjpm.exe" else "cjpm")
                 else -> error("Unknown SDK component '$component'")
@@ -138,8 +143,7 @@ data class SdkToolchainIdentity(
                 if (Files.isDirectory(modules)) add("stdlib")
                 val server = sdkHome.resolve("tools/bin").resolve(if (isWindows()) "LSPMacroServer.exe" else "LSPMacroServer")
                 if (Files.isRegularFile(server)) add("macro-server")
-                val macroRuntime = sdkHome.resolve("runtime/lib/linux_x86_64_cjnative/libcangjie-std-deriving.so")
-                if (Files.isRegularFile(macroRuntime)) add("macro-runtime")
+                if (findMacroRuntimeLibrary(sdkHome) != null) add("macro-runtime")
                 if (Files.isDirectory(modules) && Files.walk(modules).use { files -> files.anyMatch { it.toString().endsWith(".cj.d") } }) {
                     add("cjd-sidecars")
                 }
@@ -159,6 +163,17 @@ data class SdkToolchainIdentity(
                 ?.takeIf(String::isNotBlank)
                 ?.let(Path::of)
                 ?: stdlibRoot()
+
+        private fun findMacroRuntimeLibrary(sdkHome: Path): Path? {
+            val runtimeRoot = sdkHome.resolve("runtime")
+            if (!Files.isDirectory(runtimeRoot)) return null
+            return Files.walk(runtimeRoot).use { paths ->
+                paths
+                    .filter { Files.isRegularFile(it) && it.fileName.toString() == "libcangjie-std-deriving.so" }
+                    .findFirst()
+                    .orElse(null)
+            }
+        }
 
         private fun sdkHomeFromEnvironment(): Path =
             (System.getenv("CANGJIE_HOME") ?: System.getProperty("cangjie.home"))
