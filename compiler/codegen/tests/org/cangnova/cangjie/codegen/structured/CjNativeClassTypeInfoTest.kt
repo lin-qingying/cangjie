@@ -19,8 +19,8 @@ import org.cangnova.cangjie.codegen.diagnostics.CodegenLoweringException
 import org.cangnova.cangjie.llvm.api.plan.LlvmModulePlanCodec
 import org.cangnova.cangjie.llvm.api.plan.PlanConstantKind
 import org.cangnova.cangjie.llvm.api.plan.PlanGlobalLinkage
-import org.cangnova.cangjie.llvm.api.plan.PlanGlobalMetadata
 import org.cangnova.cangjie.llvm.api.plan.PlanGlobalVisibility
+import org.cangnova.cangjie.llvm.api.plan.PlanMetadata
 import org.cangnova.cangjie.llvm.jni.StructuredLlvmNative
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -36,34 +36,38 @@ import java.util.concurrent.TimeUnit
 class CjNativeClassTypeInfoTest {
     private fun id(text: String) = ChirSemanticId(text)
 
-    private fun encode(size: Long, vararg offsets: Long) = CjNative64GcTib.encode(size, offsets.toList())
+    private fun encode(
+        size: Long,
+        vararg offsets: Long,
+    ) = CjNative64GcTib.encode(size, offsets.toList())
 
     /** Mirror the pinned runtime's bit visitation independently of the encoder. */
-    private fun visit(tib: CjNative64GcTib): List<Long> = buildList {
-        when (tib) {
-            is CjNative64GcTib.Inline -> {
-                var bits = tib.taggedWord and (1uL shl 63).inv()
-                var address = 0L
-                while (bits != 0uL) {
-                    if (bits and 1uL != 0uL) add(address)
-                    bits = bits shr 1
-                    address += 8
-                }
-            }
-
-            is CjNative64GcTib.Standard -> {
-                for ((index, byte) in tib.bitmapWords().withIndex()) {
-                    var bits = byte.toInt() and 0xff
-                    var address = index.toLong() * 64
-                    while (bits != 0) {
-                        if (bits and 1 != 0) add(address)
-                        bits = bits ushr 1
+    private fun visit(tib: CjNative64GcTib): List<Long> =
+        buildList {
+            when (tib) {
+                is CjNative64GcTib.Inline -> {
+                    var bits = tib.taggedWord and (1uL shl 63).inv()
+                    var address = 0L
+                    while (bits != 0uL) {
+                        if (bits and 1uL != 0uL) add(address)
+                        bits = bits shr 1
                         address += 8
+                    }
+                }
+
+                is CjNative64GcTib.Standard -> {
+                    for ((index, byte) in tib.bitmapWords().withIndex()) {
+                        var bits = byte.toInt() and 0xff
+                        var address = index.toLong() * 64
+                        while (bits != 0) {
+                            if (bits and 1 != 0) add(address)
+                            bits = bits ushr 1
+                            address += 8
+                        }
                     }
                 }
             }
         }
-    }
 
     @Test
     fun `inline bitmap reserves highest bit and covers empty and last valid reference slots`() {
@@ -126,32 +130,76 @@ class CjNativeClassTypeInfoTest {
     private val baseRef = ChirResolvedTypeRef(ChirClassType("sample.Base"))
     private val derivedRef = ChirResolvedTypeRef(ChirClassType("sample.Derived"))
 
-    private fun field(owner: String, name: String, type: ChirResolvedTypeRef, static: Boolean = false) =
-        DefaultChirVariableDeclaration(id("field:$owner.$name"), name, type, false,
-            staticOwnerId = if (static) id("type:$owner") else null)
+    private fun field(
+        owner: String,
+        name: String,
+        type: ChirResolvedTypeRef,
+        static: Boolean = false,
+    ) = DefaultChirVariableDeclaration(
+        id("field:$owner.$name"),
+        name,
+        type,
+        false,
+        staticOwnerId = if (static) id("type:$owner") else null,
+    )
 
     private fun fixture(): ChirPackage {
-        val base = DefaultChirClassDeclaration(baseId, "Base", memberDeclarations = listOf(
-            field("Base", "number", int),
-            field("Base", "reference", baseRef),
-            field("Base", "shared", int, static = true),
-        ))
-        val holder = DefaultChirStructDeclaration(id("type:Holder"), "Holder", fieldDeclarations = listOf(
-            field("Holder", "pair", ChirResolvedTypeRef(ChirTupleType(listOf(int, derivedRef)))),
-        ))
-        val derived = DefaultChirClassDeclaration(derivedId, "Derived", superTypes = listOf(baseRef),
-            directSuperclassId = baseId, memberDeclarations = listOf(
-                field("Derived", "nested", ChirResolvedTypeRef(ChirStructType("sample.Holder"))),
-            ))
-        val wide = DefaultChirClassDeclaration(wideId, "Wide", memberDeclarations =
-            (0 until 63).map { field("Wide", "scalar$it", long) } + field("Wide", "reference", derivedRef))
-        return ChirPackage(id("pkg:sample"), "sample", listOf(ChirModule(id("mod:types"), "types",
-            listOf(derived, holder, wide, base, DefaultChirClassDeclaration(emptyId, "Empty")))))
+        val base =
+            DefaultChirClassDeclaration(
+                baseId,
+                "Base",
+                memberDeclarations =
+                    listOf(
+                        field("Base", "number", int),
+                        field("Base", "reference", baseRef),
+                        field("Base", "shared", int, static = true),
+                    ),
+            )
+        val holder =
+            DefaultChirStructDeclaration(
+                id("type:Holder"),
+                "Holder",
+                fieldDeclarations =
+                    listOf(
+                        field("Holder", "pair", ChirResolvedTypeRef(ChirTupleType(listOf(int, derivedRef)))),
+                    ),
+            )
+        val derived =
+            DefaultChirClassDeclaration(
+                derivedId,
+                "Derived",
+                superTypes = listOf(baseRef),
+                directSuperclassId = baseId,
+                memberDeclarations =
+                    listOf(
+                        field("Derived", "nested", ChirResolvedTypeRef(ChirStructType("sample.Holder"))),
+                    ),
+            )
+        val wide =
+            DefaultChirClassDeclaration(
+                wideId,
+                "Wide",
+                memberDeclarations =
+                    (0 until 63).map { field("Wide", "scalar$it", long) } + field("Wide", "reference", derivedRef),
+            )
+        return ChirPackage(
+            id("pkg:sample"),
+            "sample",
+            listOf(
+                ChirModule(
+                    id("mod:types"),
+                    "types",
+                    listOf(derived, holder, wide, base, DefaultChirClassDeclaration(emptyId, "Empty")),
+                ),
+            ),
+        )
     }
 
-    private fun calculate(pkg: ChirPackage, dataLayout: String) =
-        StructuredChirLowering(CGContext(pkg, CodegenOptions(emitRuntimeDeclarations = false, targetDataLayout = dataLayout)))
-            .calculateClassTypeInfoCandidates()
+    private fun calculate(
+        pkg: ChirPackage,
+        dataLayout: String,
+    ) = StructuredChirLowering(CGContext(pkg, CodegenOptions(emitRuntimeDeclarations = false, targetDataLayout = dataLayout)))
+        .calculateClassTypeInfoCandidates()
 
     private fun requireNative() {
         assumeTrue(System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true")
@@ -195,28 +243,67 @@ class CjNativeClassTypeInfoTest {
         val pkg = fixture()
         // This layout and triple were observed in cjc 1.2.1 Linux x64 output.
         val target = "e-m:e-p270:32:32-p271:32:32-p272:64:64-i64:64-f80:128-n8:16:32:64-S128"
-        val names = mapOf(baseId to "sample:Base", derivedId to "sample:Derived",
-            emptyId to "sample:Empty", wideId to "sample:Wide")
-        val fieldSymbols: Map<ChirTypeRef, String> = mapOf(int to "Int32.ti", long to "Int64.ti", baseRef to "sample:Base.ti",
-            derivedRef to "sample:Derived.ti", ChirResolvedTypeRef(ChirStructType("sample.Holder")) to "sample:Holder.ti")
-        val options = CodegenOptions(emitRuntimeDeclarations = false, targetDataLayout = target,
-            targetTriple = "x86_64-unknown-linux-gnu")
-        val support = StructuredChirLowering(CGContext(pkg, options)).buildClassTypeInfoSupportPlan(
-            names, fieldSymbols, rootObjectTypeInfoSymbol = "std.core:Object.ti",
-        )
+        val names =
+            mapOf(
+                baseId to "sample:Base",
+                derivedId to "sample:Derived",
+                emptyId to "sample:Empty",
+                wideId to "sample:Wide",
+            )
+        val fieldSymbols: Map<ChirTypeRef, String> =
+            mapOf(
+                int to "Int32.ti",
+                long to "Int64.ti",
+                baseRef to "sample:Base.ti",
+                derivedRef to "sample:Derived.ti",
+                ChirResolvedTypeRef(ChirStructType("sample.Holder")) to "sample:Holder.ti",
+            )
+        val options =
+            CodegenOptions(
+                emitRuntimeDeclarations = false,
+                targetDataLayout = target,
+                targetTriple = "x86_64-unknown-linux-gnu",
+            )
+        val support =
+            StructuredChirLowering(CGContext(pkg, options)).buildClassTypeInfoSupportPlan(
+                names,
+                fieldSymbols,
+                rootObjectTypeInfoSymbol = "std.core:Object.ti",
+            )
         val plan = support.plan
         assertEquals(plan, LlvmModulePlanCodec.decode(LlvmModulePlanCodec.encode(plan)))
-        assertEquals(18, plan.types.single { it.id == support.typeInfoType }.elements.size)
+        assertEquals(
+            18,
+            plan.types
+                .single { it.id == support.typeInfoType }
+                .elements.size,
+        )
         val declared = plan.globals.filter { it.initializerConstantIndex == null }
-        assertEquals(setOf("Int32.ti", "Int64.ti", "sample:Base.ti", "sample:Derived.ti",
-            "sample:Empty.ti", "sample:Wide.ti", "sample:Holder.ti", "std.core:Object.ti"),
-            declared.map { it.name }.toSet())
+        assertEquals(
+            setOf(
+                "Int32.ti",
+                "Int64.ti",
+                "sample:Base.ti",
+                "sample:Derived.ti",
+                "sample:Empty.ti",
+                "sample:Wide.ti",
+                "sample:Holder.ti",
+                "std.core:Object.ti",
+            ),
+            declared.map { it.name }.toSet(),
+        )
         assertTrue(declared.all { it.type == support.typeInfoType && it.linkage == PlanGlobalLinkage.EXTERNAL })
         val tables = plan.globals.filterNot { it in declared }
-        assertTrue(tables.filter { it.attributes.any { attr -> attr.name in setOf("CJTypeName", "CJTIOffsets", "CJTIFields") } }
-            .all { !it.mutable && it.linkage == PlanGlobalLinkage.PRIVATE && it.unnamedAddress })
-        assertTrue(tables.filter { it.attributes.any { attr -> attr.name == "CFileMTable" } }
-            .all { it.mutable && it.linkage == PlanGlobalLinkage.PRIVATE && it.metadata.single().name == "inheritedType" })
+        assertTrue(
+            tables
+                .filter { it.attributes.any { attr -> attr.name in setOf("CJTypeName", "CJTIOffsets", "CJTIFields") } }
+                .all { !it.mutable && it.linkage == PlanGlobalLinkage.PRIVATE && it.unnamedAddress },
+        )
+        assertTrue(
+            tables
+                .filter { it.attributes.any { attr -> attr.name == "CFileMTable" } }
+                .all { it.mutable && it.linkage == PlanGlobalLinkage.PRIVATE && it.metadata.single().name == "inheritedType" },
+        )
         val extensionArray = plan.globals.single { it.name == "NonExternalExtensionDefs" }
         assertTrue(extensionArray.mutable && extensionArray.linkage == PlanGlobalLinkage.PRIVATE)
         assertEquals("InnerTypeExtensions", extensionArray.attributes.single().name)
@@ -233,8 +320,10 @@ class CjNativeClassTypeInfoTest {
         }
         val derived = support.classes.getValue(derivedId)
         assertEquals(listOf(0L, 8L, 16L), tableChildren(derived.fieldOffsetsPointer).map { plan.constants[it].bits })
-        assertEquals(listOf("Int32.ti", "sample:Base.ti", "sample:Holder.ti"),
-            tableChildren(derived.fieldTypesPointer).map { plan.globals[plan.constants[it].references.single()].name })
+        assertEquals(
+            listOf("Int32.ti", "sample:Base.ti", "sample:Holder.ti"),
+            tableChildren(derived.fieldTypesPointer).map { plan.globals[plan.constants[it].references.single()].name },
+        )
         val name = tableChildren(derived.namePointer).map { plan.constants[it].bits.toByte() }.toByteArray()
         assertArrayEquals("sample:Derived".encodeToByteArray() + byteArrayOf(0), name)
         val tag = plan.constants[derived.gcTibPointer]
@@ -255,13 +344,23 @@ class CjNativeClassTypeInfoTest {
         assertEquals(listOf("std.core:Object", "sample:Base"), baseRecords.map { it.inheritedTypeName })
         assertEquals(listOf(0x81, 0x07), baseRecords.map { it.flags.toInt() })
         val derivedRecords = support.extensionDefs.filter { it.targetOwnerId == derivedId }
-        assertEquals(listOf("std.core:Object", "sample:Base", "sample:Derived"),
-            derivedRecords.map { it.inheritedTypeName })
+        assertEquals(
+            listOf("std.core:Object", "sample:Base", "sample:Derived"),
+            derivedRecords.map { it.inheritedTypeName },
+        )
         assertEquals(listOf(0x01, 0x87, 0x07), derivedRecords.map { it.flags.toInt() })
         for (record in derivedRecords) {
             val global = plan.globals[record.globalIndex]
             assertEquals("CFileMTable", global.attributes.single().name)
-            assertEquals(PlanGlobalMetadata("inheritedType", listOf(record.inheritedTypeName + ".ti")), global.metadata.single())
+            val attachment = global.metadata.single()
+            assertEquals("inheritedType", attachment.name)
+            val tuple = plan.metadata[attachment.node.value] as PlanMetadata.Tuple
+            assertEquals(
+                listOf(record.inheritedTypeName + ".ti"),
+                tuple.operands.map {
+                    (plan.metadata[requireNotNull(it).value] as PlanMetadata.StringValue).value
+                },
+            )
             assertEquals(PlanConstantKind.AGGREGATE, plan.constants[requireNotNull(global.initializerConstantIndex)].kind)
         }
         val arrayType = plan.types.single { it.id == extensionArray.type }
@@ -291,7 +390,10 @@ class CjNativeClassTypeInfoTest {
         assertEquals("CFileGCTib", bitmapGlobal.attributes.single().name)
         val artifacts = StructuredLlvmNative.buildModuleFromPlan(LlvmModulePlanCodec.encode(plan))
         val ir = artifacts[0].toString(Charsets.UTF_8)
-        assertTrue(ir.contains("%TypeInfo = type { ptr, i8, i8, i16, i32, ptr, i32, i8, i8, i16, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr }"), ir)
+        assertTrue(
+            ir.contains("%TypeInfo = type { ptr, i8, i8, i16, i32, ptr, i32, i8, i8, i16, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr }"),
+            ir,
+        )
         assertTrue(ir.contains("""@"sample:Derived.ti" = external global %TypeInfo"""), ir)
         assertTrue(ir.contains("""@"sample:Derived.ti.offsets" = private unnamed_addr constant [3 x i32] [i32 0, i32 8, i32 16]"""), ir)
         assertTrue(ir.contains("""@"sample:Derived.ti.fields" = private unnamed_addr constant [3 x ptr]"""), ir)
@@ -306,16 +408,23 @@ class CjNativeClassTypeInfoTest {
         try {
             val bc = directory.resolve("support.bc")
             Files.write(bc, artifacts[1])
+
             fun verify(vararg command: String) {
                 val output = directory.resolve("tool.log")
-                val process = ProcessBuilder(command.toList()).redirectErrorStream(true)
-                    .redirectOutput(output.toFile()).start()
+                val process =
+                    ProcessBuilder(command.toList())
+                        .redirectErrorStream(true)
+                        .redirectOutput(output.toFile())
+                        .start()
                 try {
                     assertTrue(process.waitFor(30, TimeUnit.SECONDS), "LLVM disassembly timed out")
                     val text = Files.readString(output)
                     assertEquals(0, process.exitValue(), text)
-                    assertTrue(text.contains("ObjLayout.sample:Derived") && text.contains("!RelatedType") &&
-                        text.contains("CFileGCTib") && text.contains("@llvm.used"), text)
+                    assertTrue(
+                        text.contains("ObjLayout.sample:Derived") && text.contains("!RelatedType") &&
+                            text.contains("CFileGCTib") && text.contains("@llvm.used"),
+                        text,
+                    )
                 } finally {
                     if (process.isAlive) process.destroyForcibly()
                 }
@@ -326,27 +435,62 @@ class CjNativeClassTypeInfoTest {
             }
             System.getenv("CANGJIE_SDK_ABI_PROBE_HOME")?.takeIf { it.isNotBlank() }?.let {
                 val sdk = Path.of(it).toAbsolutePath()
-                verify("bash", "-c", """source "$1/envsetup.sh" >/dev/null && shift && exec "$@"""",
-                    "sdk-dis", sdk.toString(), sdk.resolve("third_party/llvm/bin/llvm-dis").toString(),
-                    "-opaque-pointers", bc.toString(), "-o", "-")
+                verify(
+                    "bash",
+                    "-c",
+                    """source "$1/envsetup.sh" >/dev/null && shift && exec "$@"""",
+                    "sdk-dis",
+                    sdk.toString(),
+                    sdk.resolve("third_party/llvm/bin/llvm-dis").toString(),
+                    "-opaque-pointers",
+                    bc.toString(),
+                    "-o",
+                    "-",
+                )
             }
         } finally {
             directory.toFile().deleteRecursively()
         }
 
-        val reverse = pkg.copy(modules = listOf(pkg.modules.single().copy(declarations = pkg.modules.single().declarations.reversed())))
+        val reverse =
+            pkg.copy(
+                modules =
+                    listOf(
+                        pkg.modules.single().copy(
+                            declarations =
+                                pkg.modules
+                                    .single()
+                                    .declarations
+                                    .reversed(),
+                        ),
+                    ),
+            )
         val again = StructuredChirLowering(CGContext(reverse, options)).buildClassTypeInfoSupportPlan(names, fieldSymbols)
         assertEquals(support, again)
         val lower = StructuredChirLowering(CGContext(pkg, options))
         assertThrows(CodegenLoweringException::class.java) { lower.buildClassTypeInfoSupportPlan(names, fieldSymbols - int) }
         assertThrows(IllegalArgumentException::class.java) { lower.buildClassTypeInfoSupportPlan(names - emptyId, fieldSymbols) }
-        val withInterface = pkg.copy(modules = listOf(pkg.modules.single().copy(
-            declarations = pkg.modules.single().declarations.map {
-                if (it == pkg.modules.single().declarations.first { d -> d.semanticId == baseId }) {
-                    (it as DefaultChirClassDeclaration).copy(implementedTypes = listOf(derivedRef))
-                } else it
-            },
-        )))
+        val withInterface =
+            pkg.copy(
+                modules =
+                    listOf(
+                        pkg.modules.single().copy(
+                            declarations =
+                                pkg.modules.single().declarations.map {
+                                    if (it ==
+                                        pkg.modules
+                                            .single()
+                                            .declarations
+                                            .first { d -> d.semanticId == baseId }
+                                    ) {
+                                        (it as DefaultChirClassDeclaration).copy(implementedTypes = listOf(derivedRef))
+                                    } else {
+                                        it
+                                    }
+                                },
+                        ),
+                    ),
+            )
         assertThrows(CodegenLoweringException::class.java) {
             StructuredChirLowering(CGContext(withInterface, options)).buildClassTypeInfoSupportPlan(names, fieldSymbols)
         }
@@ -361,16 +505,28 @@ class CjNativeClassTypeInfoTest {
         requireNative()
         val base = DefaultChirClassDeclaration(baseId, "Base")
         val child = DefaultChirClassDeclaration(derivedId, "Derived", directSuperclassId = baseId)
-        val pkg = ChirPackage(id("pkg:organization"), "organization",
-            listOf(ChirModule(id("mod:organization"), "organization", listOf(child, base))))
-        val options = CodegenOptions(emitRuntimeDeclarations = false,
-            targetDataLayout = "e-p:64:64-p1:64:64-i64:64", targetTriple = "x86_64-unknown-linux-gnu")
+        val pkg =
+            ChirPackage(
+                id("pkg:organization"),
+                "organization",
+                listOf(ChirModule(id("mod:organization"), "organization", listOf(child, base))),
+            )
+        val options =
+            CodegenOptions(
+                emitRuntimeDeclarations = false,
+                targetDataLayout = "e-p:64:64-p1:64:64-i64:64",
+                targetTriple = "x86_64-unknown-linux-gnu",
+            )
         val lowering = StructuredChirLowering(CGContext(pkg, options))
+
         fun parentFlag(childName: String): UByte {
-            val plan = lowering.buildClassTypeInfoSupportPlan(
-                mapOf(baseId to "com::package:Base", derivedId to childName), emptyMap())
-            return plan.extensionDefs.single { it.targetOwnerId == derivedId &&
-                it.inheritedTypeName == "com::package:Base" }.flags
+            val plan =
+                lowering.buildClassTypeInfoSupportPlan(mapOf(baseId to "com::package:Base", derivedId to childName), emptyMap())
+            return plan.extensionDefs
+                .single {
+                    it.targetOwnerId == derivedId &&
+                        it.inheritedTypeName == "com::package:Base"
+                }.flags
         }
         assertEquals(0x87.toUByte(), parentFlag("com::package.child:Derived"))
         assertEquals(0x81.toUByte(), parentFlag("com::different:Derived"))
@@ -381,10 +537,15 @@ class CjNativeClassTypeInfoTest {
     fun `empty packages do not emit a phantom extension table or root declaration`() {
         requireNative()
         val pkg = ChirPackage(id("pkg:empty"), "empty", emptyList())
-        val options = CodegenOptions(emitRuntimeDeclarations = false,
-            targetDataLayout = "e-p:64:64-p1:64:64-i64:64", targetTriple = "x86_64-unknown-linux-gnu")
-        val support = StructuredChirLowering(CGContext(pkg, options))
-            .buildClassTypeInfoSupportPlan(emptyMap(), emptyMap())
+        val options =
+            CodegenOptions(
+                emitRuntimeDeclarations = false,
+                targetDataLayout = "e-p:64:64-p1:64:64-i64:64",
+                targetTriple = "x86_64-unknown-linux-gnu",
+            )
+        val support =
+            StructuredChirLowering(CGContext(pkg, options))
+                .buildClassTypeInfoSupportPlan(emptyMap(), emptyMap())
         assertEquals(null, support.extensionDefsGlobalIndex)
         assertTrue(support.extensionDefs.isEmpty() && support.classes.isEmpty())
         assertTrue(support.plan.globals.isEmpty() && support.plan.constants.isEmpty())

@@ -8,6 +8,7 @@
 #include <llvm/IR/Constants.h>
 #include <llvm/IR/DataLayout.h>
 #include <llvm/Support/Error.h>
+#include <llvm/Support/ConvertUTF.h>
 #include <llvm/IR/Function.h>
 #include <llvm/IR/IRBuilder.h>
 #include <llvm/IR/LLVMContext.h>
@@ -24,6 +25,7 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
+#include <variant>
 
 namespace {
 
@@ -60,6 +62,8 @@ public:
         const uint32_t size = readU32();
         if (size > 16U * 1024U * 1024U) throw std::runtime_error("LLVM plan string exceeds size limit");
         requireAvailable(size);
+        const auto* utf8 = reinterpret_cast<const llvm::UTF8*>(current_);
+        if (!llvm::isLegalUTF8String(&utf8, utf8 + size)) throw std::runtime_error("invalid UTF-8 LLVM plan string");
         std::string value(reinterpret_cast<const char*>(current_), size);
         current_ += size;
         return value;
@@ -123,6 +127,7 @@ struct PlanFunctionRecord {
     uint32_t returnType;
     std::vector<PlanParameterRecord> parameters;
     std::vector<PlanBlockRecord> blocks;
+    std::vector<std::pair<std::string, uint32_t>> metadata;
 };
 
 struct PlanGlobalRecord {
@@ -139,7 +144,7 @@ struct PlanGlobalRecord {
     std::vector<std::pair<std::string, std::string>> attributes;
     int32_t relatedType;
     bool unnamedAddress;
-    std::vector<std::pair<std::string, std::vector<std::string>>> metadata;
+    std::vector<std::pair<std::string, uint32_t>> metadata;
 };
 
 struct PlanConstantRecord {
@@ -147,6 +152,16 @@ struct PlanConstantRecord {
     uint32_t kind;
     uint64_t bits;
     std::vector<uint32_t> references;
+};
+
+struct MetadataStringRecord { std::string value; };
+struct MetadataConstantRecord { uint32_t index; };
+struct MetadataTupleRecord { bool distinct; std::vector<int32_t> operands; };
+using PlanMetadataRecord = std::variant<MetadataStringRecord, MetadataConstantRecord, MetadataTupleRecord>;
+
+struct PlanNamedMetadataRecord {
+    std::string name;
+    std::vector<uint32_t> nodes;
 };
 
 struct PlanRecord {
@@ -157,12 +172,25 @@ struct PlanRecord {
     std::vector<PlanFunctionRecord> functions;
     std::vector<PlanGlobalRecord> globals;
     std::vector<PlanConstantRecord> constants;
+    std::vector<PlanMetadataRecord> metadata;
+    std::vector<PlanNamedMetadataRecord> namedMetadata;
     std::vector<uint32_t> initializerFunctions;
 };
 
+std::vector<std::pair<std::string, uint32_t>> readAttachments(PlanReader& reader) {
+    std::vector<std::pair<std::string, uint32_t>> result;
+    const auto count = reader.readCount("metadata attachments");
+    for (uint32_t i = 0; i < count; ++i) {
+        auto name = reader.readString();
+        const auto node = reader.readU32();
+        result.emplace_back(std::move(name), node);
+    }
+    return result;
+}
+
 PlanRecord readPlan(PlanReader& reader) {
     if (reader.readU32() != 0x434A4C50U) throw std::runtime_error("invalid LLVM module plan magic");
-    if (reader.readU32() != 24U) throw std::runtime_error("unsupported LLVM module plan version");
+    if (reader.readU32() != 25U) throw std::runtime_error("unsupported LLVM module plan version");
 
     PlanRecord plan;
     plan.name = reader.readString();
@@ -190,6 +218,34 @@ PlanRecord readPlan(PlanReader& reader) {
         for (uint32_t j = 0; j < count; ++j) constant.references.push_back(reader.readU32());
         plan.constants.push_back(std::move(constant));
     }
+    const auto metadataCount = reader.readCount("metadata entries");
+    for (uint32_t i = 0; i < metadataCount; ++i) {
+        switch (reader.readByte()) {
+            case 0: plan.metadata.push_back(MetadataStringRecord{reader.readString()}); break;
+            case 1: plan.metadata.push_back(MetadataConstantRecord{reader.readU32()}); break;
+            case 2: {
+                const auto distinct = reader.readByte();
+                if (distinct > 1) throw std::runtime_error("invalid distinct metadata flag");
+                MetadataTupleRecord tuple{distinct != 0, {}};
+                const auto count = reader.readCount("metadata tuple operands");
+                for (uint32_t j = 0; j < count; ++j) {
+                    const auto operand = reader.readI32();
+                    if (operand < -1) throw std::runtime_error("invalid metadata operand index");
+                    tuple.operands.push_back(operand);
+                }
+                plan.metadata.push_back(std::move(tuple));
+                break;
+            }
+            default: throw std::runtime_error("unknown metadata kind");
+        }
+    }
+    const auto namedCount = reader.readCount("named metadata");
+    for (uint32_t i = 0; i < namedCount; ++i) {
+        PlanNamedMetadataRecord named{reader.readString(), {}};
+        const auto count = reader.readCount("named metadata nodes");
+        for (uint32_t j = 0; j < count; ++j) named.nodes.push_back(reader.readU32());
+        plan.namedMetadata.push_back(std::move(named));
+    }
     const uint32_t globalCount = reader.readCount("globals");
     for (uint32_t index = 0; index < globalCount; ++index) {
         PlanGlobalRecord global;
@@ -216,14 +272,7 @@ PlanRecord readPlan(PlanReader& reader) {
         const auto unnamedAddress = reader.readByte();
         if (global.relatedType < -1 || unnamedAddress > 1) throw std::runtime_error("invalid global metadata flags");
         global.unnamedAddress = unnamedAddress != 0;
-        const auto metadataCount = reader.readCount("global metadata");
-        for (uint32_t i = 0; i < metadataCount; ++i) {
-            auto name = reader.readString();
-            const auto operandCount = reader.readCount("metadata operands");
-            std::vector<std::string> operands;
-            for (uint32_t j = 0; j < operandCount; ++j) operands.push_back(reader.readString());
-            global.metadata.emplace_back(std::move(name), std::move(operands));
-        }
+        global.metadata = readAttachments(reader);
         plan.globals.push_back(std::move(global));
     }
     const uint32_t functionCount = reader.readCount("functions");
@@ -245,6 +294,7 @@ PlanRecord readPlan(PlanReader& reader) {
                 PlanInstructionRecord instruction;
                 instruction.result = reader.readI32();
                 instruction.resultType = reader.readI32();
+                if (instruction.result < -1 || instruction.resultType < -1) throw std::runtime_error("invalid optional instruction identity");
                 instruction.opcode = reader.readU32();
                 const uint32_t operandCount = reader.readCount("operands");
                 for (uint32_t operandIndex = 0; operandIndex < operandCount; ++operandIndex) {
@@ -257,6 +307,7 @@ PlanRecord readPlan(PlanReader& reader) {
             }
             function.blocks.push_back(std::move(block));
         }
+        function.metadata = readAttachments(reader);
         plan.functions.push_back(std::move(function));
     }
     const auto initializerCount = reader.readCount("initializers");
@@ -446,20 +497,6 @@ cangjie::llvm_native::StructuredModuleOwner buildModule(
             global->setMetadata("RelatedType", llvm::MDNode::get(context, llvm::MDString::get(context, related->getName())));
             if (seenRelatedLayouts.insert(related).second) relatedLayouts.push_back(related);
         }
-        std::unordered_set<std::string> metadataNames;
-        for (const auto& metadata : record.metadata) {
-            if (metadata.first.empty() || metadata.first.find_first_not_of(" \t\r\n") == std::string::npos ||
-                metadata.first == "RelatedType" || metadata.first.find(char(0)) != std::string::npos ||
-                metadata.second.empty() || !metadataNames.insert(metadata.first).second) {
-                throw std::runtime_error("invalid or duplicate global metadata");
-            }
-            llvm::SmallVector<llvm::Metadata*, 4> operands;
-            for (const auto& value : metadata.second) {
-                if (value.find(char(0)) != std::string::npos) throw std::runtime_error("invalid metadata string");
-                operands.push_back(llvm::MDString::get(context, value));
-            }
-            global->setMetadata(metadata.first, llvm::MDNode::get(context, operands));
-        }
         globals.push_back(global);
     }
 
@@ -525,6 +562,54 @@ cangjie::llvm_native::StructuredModuleOwner buildModule(
         }
         if (!constant || constant->getType() != type) throw std::runtime_error("invalid constant");
         constants.push_back(constant);
+    }
+    // 常量引用的符号已经全部声明，再按 DAG 顺序物化元数据，保留共享节点和 distinct 身份。
+    std::vector<llvm::Metadata*> metadata;
+    for (const auto& record : plan.metadata) {
+        if (const auto* string = std::get_if<MetadataStringRecord>(&record)) {
+            metadata.push_back(llvm::MDString::get(context, string->value));
+        } else if (const auto* value = std::get_if<MetadataConstantRecord>(&record)) {
+            if (value->index >= constants.size()) throw std::runtime_error("unknown metadata constant");
+            metadata.push_back(llvm::ConstantAsMetadata::get(constants[value->index]));
+        } else {
+            const auto& tuple = std::get<MetadataTupleRecord>(record);
+            llvm::SmallVector<llvm::Metadata*, 8> operands;
+            for (const auto id : tuple.operands) {
+                if (id < -1 || (id >= 0 && static_cast<size_t>(id) >= metadata.size())) {
+                    throw std::runtime_error("metadata tuples require earlier operands");
+                }
+                operands.push_back(id == -1 ? nullptr : metadata[id]);
+            }
+            metadata.push_back(tuple.distinct ? llvm::MDTuple::getDistinct(context, operands)
+                : llvm::MDTuple::get(context, operands));
+        }
+    }
+    auto resolveMetadataTuple = [&](uint32_t id) -> llvm::MDNode* {
+        if (id >= metadata.size()) throw std::runtime_error("unknown metadata node");
+        auto* node = llvm::dyn_cast_or_null<llvm::MDNode>(metadata[id]);
+        if (!node) throw std::runtime_error("metadata attachment requires a tuple");
+        return node;
+    };
+    auto validMetadataName = [](const std::string& name) {
+        return !name.empty() && name.find_first_not_of(" \t\r\n") != std::string::npos && name.find(char(0)) == std::string::npos;
+    };
+    auto attachMetadata = [&](llvm::GlobalObject* object, const auto& attachments, bool reserveRelatedType) {
+        for (const auto& attachment : attachments) {
+            if (!validMetadataName(attachment.first) || (reserveRelatedType && attachment.first == "RelatedType")) {
+                throw std::runtime_error("invalid metadata attachment name");
+            }
+            object->addMetadata(attachment.first, *resolveMetadataTuple(attachment.second));
+        }
+    };
+    for (size_t i = 0; i < plan.globals.size(); ++i) attachMetadata(globals[i], plan.globals[i].metadata, true);
+    for (size_t i = 0; i < plan.functions.size(); ++i) attachMetadata(functions[i], plan.functions[i].metadata, false);
+    std::unordered_set<std::string> namedMetadataNames;
+    for (const auto& named : plan.namedMetadata) {
+        if (!validMetadataName(named.name) || !namedMetadataNames.insert(named.name).second) {
+            throw std::runtime_error("invalid or duplicate named metadata");
+        }
+        auto* node = module->getOrInsertNamedMetadata(named.name);
+        for (const auto id : named.nodes) node->addOperand(resolveMetadataTuple(id));
     }
     for (size_t i = 0; i < plan.globals.size(); ++i) {
         auto index = plan.globals[i].initializerConstantIndex;
@@ -1120,7 +1205,7 @@ cangjie::llvm_native::StructuredModuleOwner buildModule(
 
 std::vector<jlong> queryTypeLayouts(const PlanRecord& plan) {
     if (plan.dataLayout.empty() || !plan.functions.empty() || !plan.globals.empty() ||
-        !plan.constants.empty() || !plan.initializerFunctions.empty()) {
+        !plan.constants.empty() || !plan.initializerFunctions.empty() || !plan.metadata.empty() || !plan.namedMetadata.empty()) {
         throw std::runtime_error("layout query requires an explicit DataLayout and a type-only plan");
     }
     auto parsed = llvm::DataLayout::parse(plan.dataLayout);

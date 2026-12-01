@@ -18,8 +18,9 @@ object LlvmModulePlanValidator {
         val defined = mutableSetOf<PlanTypeId>()
         val nominalNames = mutableSetOf<String>()
         for (type in plan.types) {
-            require(type.addressSpace in 0..0xffffff &&
-                (type.kind == PlanTypeKind.POINTER || type.addressSpace == 0)
+            require(
+                type.addressSpace in 0..0xffffff &&
+                    (type.kind == PlanTypeKind.POINTER || type.addressSpace == 0),
             ) { "invalid pointer address space" }
             require(type.elements.all { it in defined && types.getValue(it).kind != PlanTypeKind.VOID }) {
                 "aggregate requires previously defined sized element types (no by-value cycles)"
@@ -58,6 +59,53 @@ object LlvmModulePlanValidator {
                     }
                 }
             }
+        }
+
+        for ((index, metadata) in plan.metadata.withIndex()) {
+            when (metadata) {
+                is PlanMetadata.StringValue -> {
+                    Unit
+                }
+
+                is PlanMetadata.ConstantValue -> {
+                    require(metadata.constantIndex in plan.constants.indices) {
+                        "unknown metadata constant"
+                    }
+                }
+
+                is PlanMetadata.Tuple -> {
+                    require(metadata.operands.all { it == null || it.value in 0 until index }) {
+                        "metadata tuples require earlier operands (no cycles or forward references)"
+                    }
+                }
+            }
+        }
+
+        fun requireTuple(id: PlanMetadataId) {
+            require(plan.metadata.getOrNull(id.value) is PlanMetadata.Tuple) { "metadata attachment requires a tuple" }
+        }
+
+        fun validateAttachments(
+            attachments: List<PlanMetadataAttachment>,
+            reserveRelatedType: Boolean,
+        ) {
+            for (attachment in attachments) {
+                require(
+                    attachment.name.isNotBlank() && attachment.name.none { it.code == 0 } &&
+                        (!reserveRelatedType || attachment.name != "RelatedType"),
+                ) { "invalid metadata attachment name" }
+                requireTuple(attachment.node)
+            }
+        }
+        require(
+            plan.namedMetadata
+                .map { it.name }
+                .distinct()
+                .size == plan.namedMetadata.size,
+        ) { "duplicate named metadata" }
+        for (named in plan.namedMetadata) {
+            require(named.name.isNotBlank() && named.name.none { it.code == 0 }) { "invalid named metadata name" }
+            named.nodes.forEach(::requireTuple)
         }
 
         val functionNames = plan.functions.map { it.name } + plan.globals.map { it.name }
@@ -104,21 +152,25 @@ object LlvmModulePlanValidator {
                 }
 
                 PlanConstantKind.GLOBAL_ARRAY_ELEMENT_ADDRESS -> {
-                    require(type.kind == PlanTypeKind.POINTER && type.addressSpace == 0 &&
-                        constant.bits in 0..Int.MAX_VALUE.toLong() && constant.references.size == 1 &&
-                        constant.references.single() in plan.globals.indices
+                    require(
+                        type.kind == PlanTypeKind.POINTER && type.addressSpace == 0 &&
+                            constant.bits in 0..Int.MAX_VALUE.toLong() && constant.references.size == 1 &&
+                            constant.references.single() in plan.globals.indices,
                     ) { "invalid global array element address" }
                     val array = types.getValue(plan.globals[constant.references.single()].type)
-                    require(array.kind == PlanTypeKind.ARRAY && array.elements.singleOrNull()?.let(types::get)?.let {
-                        it.kind == PlanTypeKind.POINTER && it.addressSpace == 0
-                    } == true && constant.bits < array.arrayLength) {
+                    require(
+                        array.kind == PlanTypeKind.ARRAY && array.elements.singleOrNull()?.let(types::get)?.let {
+                            it.kind == PlanTypeKind.POINTER && it.addressSpace == 0
+                        } == true && constant.bits < array.arrayLength,
+                    ) {
                         "global array element address requires an in-range native pointer array"
                     }
                 }
 
                 PlanConstantKind.TAGGED_NATIVE_POINTER -> {
-                    require(type.kind == PlanTypeKind.POINTER && type.addressSpace == 0 &&
-                        constant.bits < 0 && constant.references.isEmpty() && plan.dataLayout.isNotBlank()
+                    require(
+                        type.kind == PlanTypeKind.POINTER && type.addressSpace == 0 &&
+                            constant.bits < 0 && constant.references.isEmpty() && plan.dataLayout.isNotBlank(),
                     ) { "short GC bitmap requires a tagged 64-bit native pointer and explicit target layout" }
                 }
 
@@ -136,11 +188,13 @@ object LlvmModulePlanValidator {
                 "RelatedType retention uses reserved symbols"
             }
         }
-        val retainedExtensionTables = plan.globals.filter { global ->
-            global.attributes.any { it.name == "InnerTypeExtensions" }
-        }
-        require(retainedExtensionTables.size <= 1 &&
-            (retainedExtensionTables.isEmpty() || "llvm.used" !in functionNames)
+        val retainedExtensionTables =
+            plan.globals.filter { global ->
+                global.attributes.any { it.name == "InnerTypeExtensions" }
+            }
+        require(
+            retainedExtensionTables.size <= 1 &&
+                (retainedExtensionTables.isEmpty() || "llvm.used" !in functionNames),
         ) { "extension table retention uses a unique table and reserved llvm.used symbol" }
         for (global in plan.globals) {
             val type = types[global.type] ?: throw IllegalArgumentException("unknown global type")
@@ -154,7 +208,10 @@ object LlvmModulePlanValidator {
                 ) { "invalid global constant initializer" }
             }
             if (functionIndex != null) {
-                require(global.initializerBits == null && type.kind == PlanTypeKind.POINTER && type.addressSpace == 0 && functionIndex in plan.functions.indices) {
+                require(
+                    global.initializerBits == null && type.kind == PlanTypeKind.POINTER && type.addressSpace == 0 &&
+                        functionIndex in plan.functions.indices,
+                ) {
                     "invalid global function initializer"
                 }
             }
@@ -164,19 +221,20 @@ object LlvmModulePlanValidator {
             ) {
                 "local linkage requires a definition"
             }
-            require(global.linkage !in setOf(PlanGlobalLinkage.INTERNAL, PlanGlobalLinkage.PRIVATE) ||
-                global.visibility == PlanGlobalVisibility.DEFAULT
+            require(
+                global.linkage !in setOf(PlanGlobalLinkage.INTERNAL, PlanGlobalLinkage.PRIVATE) ||
+                    global.visibility == PlanGlobalVisibility.DEFAULT,
             ) { "local linkage requires default visibility" }
-            require(global.metadata.map { it.name }.distinct().size == global.metadata.size &&
-                global.metadata.all { metadata ->
-                    metadata.name.isNotBlank() && metadata.name != "RelatedType" && metadata.name.none { it.code == 0 } &&
-                        metadata.operands.isNotEmpty() &&
-                        metadata.operands.all { it.none { c -> c.code == 0 } }
-                }
-            ) { "invalid or duplicate global metadata" }
-            require(global.attributes.map { it.name }.distinct().size == global.attributes.size &&
-                global.attributes.all { it.name.isNotBlank() && it.name.none { c -> c.code == 0 } &&
-                    it.value.none { c -> c.code == 0 } }
+            validateAttachments(global.metadata, reserveRelatedType = true)
+            require(
+                global.attributes
+                    .map { it.name }
+                    .distinct()
+                    .size == global.attributes.size &&
+                    global.attributes.all {
+                        it.name.isNotBlank() && it.name.none { c -> c.code == 0 } &&
+                            it.value.none { c -> c.code == 0 }
+                    },
             ) { "invalid or duplicate global attribute" }
             global.relatedType?.let { id ->
                 val layout = types[id]
@@ -196,6 +254,7 @@ object LlvmModulePlanValidator {
         }
 
         for (function in plan.functions) {
+            validateAttachments(function.metadata, reserveRelatedType = false)
             require(function.returnType in types && function.parameters.all { it.type in types }) {
                 "unknown function signature type"
             }
@@ -359,7 +418,10 @@ object LlvmModulePlanValidator {
                             require(target.index in plan.globals.indices) { "unknown global address" }
                             val result = requireNotNull(instruction.result)
                             val type = requireNotNull(instruction.resultType)
-                            require(types[type]?.let { it.kind == PlanTypeKind.POINTER && it.addressSpace == 0 } == true && result.value >= 0 && result !in valueTypes) {
+                            require(
+                                types[type]?.let { it.kind == PlanTypeKind.POINTER && it.addressSpace == 0 } == true && result.value >= 0 &&
+                                    result !in valueTypes,
+                            ) {
                                 "invalid global address result"
                             }
                             valueTypes[result] = type
@@ -373,7 +435,10 @@ object LlvmModulePlanValidator {
                             require(target.index in plan.functions.indices) { "unknown function address" }
                             val result = requireNotNull(instruction.result)
                             val type = requireNotNull(instruction.resultType)
-                            require(types[type]?.let { it.kind == PlanTypeKind.POINTER && it.addressSpace == 0 } == true && result.value >= 0 && result !in valueTypes) {
+                            require(
+                                types[type]?.let { it.kind == PlanTypeKind.POINTER && it.addressSpace == 0 } == true && result.value >= 0 &&
+                                    result !in valueTypes,
+                            ) {
                                 "invalid function address result"
                             }
                             valueTypes[result] = type
@@ -386,7 +451,11 @@ object LlvmModulePlanValidator {
                             val callee =
                                 operands[0] as? PlanOperand.Value
                                     ?: throw IllegalArgumentException("indirect call requires an SSA pointer")
-                            require(types[valueTypes[callee.id]]?.let { it.kind == PlanTypeKind.POINTER && it.addressSpace == 0 } == true) { "indirect call requires a pointer" }
+                            require(
+                                types[valueTypes[callee.id]]?.let {
+                                    it.kind == PlanTypeKind.POINTER && it.addressSpace == 0
+                                } == true,
+                            ) { "indirect call requires a pointer" }
                             val returnType =
                                 (operands[1] as? PlanOperand.Type)?.id
                                     ?: throw IllegalArgumentException("missing indirect call return type")
@@ -570,8 +639,10 @@ object LlvmModulePlanValidator {
                                     ) { "invalid pointer cast types" }
                                 } else if (instruction.opcode == PlanOpcode.BITCAST) {
                                     require(
-                                        (source.kind == PlanTypeKind.POINTER && target.kind == PlanTypeKind.POINTER &&
-                                            source.addressSpace == target.addressSpace) ||
+                                        (
+                                            source.kind == PlanTypeKind.POINTER && target.kind == PlanTypeKind.POINTER &&
+                                                source.addressSpace == target.addressSpace
+                                        ) ||
                                             (scalarWidth(source) > 0 && scalarWidth(source) == scalarWidth(target)),
                                     ) {
                                         "bitcast requires scalar types of equal bit width"
@@ -722,7 +793,9 @@ object LlvmModulePlanValidator {
         when (instruction.opcode) {
             PlanOpcode.ALLOCA -> {
                 elementType(0)
-                require(operandKind(1) == PlanTypeKind.INTEGER && result?.kind == PlanTypeKind.POINTER && result.addressSpace == 0) { "invalid alloca types" }
+                require(operandKind(1) == PlanTypeKind.INTEGER && result?.kind == PlanTypeKind.POINTER && result.addressSpace == 0) {
+                    "invalid alloca types"
+                }
                 alignment(2)
             }
 

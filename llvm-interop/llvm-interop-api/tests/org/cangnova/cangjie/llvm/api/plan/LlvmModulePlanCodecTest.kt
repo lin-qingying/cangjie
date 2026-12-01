@@ -75,27 +75,55 @@ class LlvmModulePlanCodecTest {
         val managed = PlanType(PlanTypeId(2), PlanTypeKind.POINTER, addressSpace = 1)
         val int = plan.types.single()
         val index = PlanInstruction(PlanValueId(1), int.id, PlanOpcode.INTEGER_CONSTANT, listOf(PlanOperand.SignedInteger(0)))
-        val gep = PlanInstruction(
-            PlanValueId(2), managed.id, PlanOpcode.GEP,
-            listOf(PlanOperand.Type(int.id), PlanOperand.Value(PlanValueId(0)), PlanOperand.Value(index.result!!)),
-        )
+        val gep =
+            PlanInstruction(
+                PlanValueId(2),
+                managed.id,
+                PlanOpcode.GEP,
+                listOf(PlanOperand.Type(int.id), PlanOperand.Value(PlanValueId(0)), PlanOperand.Value(index.result!!)),
+            )
         val ret = PlanInstruction(null, null, PlanOpcode.RETURN, listOf(PlanOperand.Value(gep.result!!)))
-        val fn = PlanFunction("field", managed.id, listOf(PlanParameter("object", managed.id, PlanValueId(0))),
-            listOf(PlanBlock(PlanBlockId(0), "entry", listOf(index, gep, ret))))
+        val fn =
+            PlanFunction(
+                "field",
+                managed.id,
+                listOf(PlanParameter("object", managed.id, PlanValueId(0))),
+                listOf(PlanBlock(PlanBlockId(0), "entry", listOf(index, gep, ret))),
+            )
         val valid = plan.copy(types = listOf(int, raw, managed), functions = listOf(fn))
         assertEquals(valid, LlvmModulePlanCodec.decode(LlvmModulePlanCodec.encode(valid)))
+
         fun withInstruction(instruction: PlanInstruction): LlvmModulePlan =
-            valid.copy(functions = listOf(fn.copy(returnType = raw.id,
-                blocks = listOf(fn.blocks.single().copy(instructions = listOf(index, instruction, ret))))))
+            valid.copy(
+                functions =
+                    listOf(
+                        fn.copy(
+                            returnType = raw.id,
+                            blocks = listOf(fn.blocks.single().copy(instructions = listOf(index, instruction, ret))),
+                        ),
+                    ),
+            )
         assertThrows(IllegalArgumentException::class.java) { withInstruction(gep.copy(resultType = raw.id)).validate() }
         assertThrows(IllegalArgumentException::class.java) {
-            withInstruction(gep.copy(resultType = raw.id, opcode = PlanOpcode.BITCAST,
-                operands = listOf(PlanOperand.Value(PlanValueId(0))))).validate()
+            withInstruction(
+                gep.copy(
+                    resultType = raw.id,
+                    opcode = PlanOpcode.BITCAST,
+                    operands = listOf(PlanOperand.Value(PlanValueId(0))),
+                ),
+            ).validate()
         }
-        val alloca = gep.copy(opcode = PlanOpcode.ALLOCA, operands =
-            listOf(PlanOperand.Type(int.id), PlanOperand.Value(index.result!!), PlanOperand.SignedInteger(0)))
+        val alloca =
+            gep.copy(
+                opcode = PlanOpcode.ALLOCA,
+                operands =
+                    listOf(PlanOperand.Type(int.id), PlanOperand.Value(index.result!!), PlanOperand.SignedInteger(0)),
+            )
         assertThrows(IllegalArgumentException::class.java) {
-            valid.copy(functions = listOf(fn.copy(blocks = listOf(fn.blocks.single().copy(instructions = listOf(index, alloca, ret)))))).validate()
+            valid
+                .copy(
+                    functions = listOf(fn.copy(blocks = listOf(fn.blocks.single().copy(instructions = listOf(index, alloca, ret))))),
+                ).validate()
         }
         assertThrows(IllegalArgumentException::class.java) {
             valid.copy(types = listOf(int.copy(addressSpace = 1), raw, managed)).validate()
@@ -116,16 +144,38 @@ class LlvmModulePlanCodecTest {
         val i32 = PlanType(PlanTypeId(0), PlanTypeKind.INTEGER, 32)
         val ptr = PlanType(PlanTypeId(1), PlanTypeKind.POINTER)
         val managed = PlanType(PlanTypeId(2), PlanTypeKind.POINTER, addressSpace = 1)
-        val payload = PlanType(PlanTypeId(3), PlanTypeKind.STRUCT, name = "ObjLayout.sample:Node",
-            elements = listOf(i32.id, managed.id))
+        val payload =
+            PlanType(
+                PlanTypeId(3),
+                PlanTypeKind.STRUCT,
+                name = "ObjLayout.sample:Node",
+                elements = listOf(i32.id, managed.id),
+            )
         val tag = PlanConstant(ptr.id, PlanConstantKind.TAGGED_NATIVE_POINTER, Long.MIN_VALUE + 2)
         val attributes = listOf(PlanGlobalAttribute("CFileGCTib"), PlanGlobalAttribute("example", "value"))
-        val global = PlanGlobal("tag", ptr.id, false, null, linkage = PlanGlobalLinkage.LINK_ONCE_ODR,
-            visibility = PlanGlobalVisibility.HIDDEN, initializerConstantIndex = 0, attributes = attributes,
-            relatedType = payload.id, unnamedAddress = true)
-        val valid = LlvmModulePlan(moduleName = "metadata", targetTriple = "x86_64-unknown-linux-gnu",
-            dataLayout = "e-p:64:64-p1:64:64", types = listOf(i32, ptr, managed, payload),
-            functions = emptyList(), globals = listOf(global), constants = listOf(tag))
+        val global =
+            PlanGlobal(
+                "tag",
+                ptr.id,
+                false,
+                null,
+                linkage = PlanGlobalLinkage.LINK_ONCE_ODR,
+                visibility = PlanGlobalVisibility.HIDDEN,
+                initializerConstantIndex = 0,
+                attributes = attributes,
+                relatedType = payload.id,
+                unnamedAddress = true,
+            )
+        val valid =
+            LlvmModulePlan(
+                moduleName = "metadata",
+                targetTriple = "x86_64-unknown-linux-gnu",
+                dataLayout = "e-p:64:64-p1:64:64",
+                types = listOf(i32, ptr, managed, payload),
+                functions = emptyList(),
+                globals = listOf(global),
+                constants = listOf(tag),
+            )
         assertEquals(valid, LlvmModulePlanCodec.decode(LlvmModulePlanCodec.encode(valid)))
         for (bad in listOf(tag.copy(type = managed.id), tag.copy(bits = 2), tag.copy(references = listOf(0)))) {
             assertThrows(IllegalArgumentException::class.java) { valid.copy(constants = listOf(bad)).validate() }
@@ -154,28 +204,48 @@ class LlvmModulePlanCodecTest {
         val address = PlanConstant(ptr.id, PlanConstantKind.GLOBAL_ARRAY_ELEMENT_ADDRESS, 1, listOf(1))
         val zero = PlanConstant(ptr.id, PlanConstantKind.BITS)
         val values = PlanConstant(array.id, PlanConstantKind.AGGREGATE, references = listOf(1, 1))
-        val global = PlanGlobal("slice", ptr.id, true, null, initializerConstantIndex = 0,
-            metadata = listOf(PlanGlobalMetadata("inheritedType", listOf("com::sample:Base.ti"))))
+        val global =
+            PlanGlobal(
+                "slice",
+                ptr.id,
+                true,
+                null,
+                initializerConstantIndex = 0,
+                metadata = listOf(PlanMetadataAttachment("inheritedType", PlanMetadataId(1))),
+            )
         val table = PlanGlobal("table", array.id, true, null, initializerConstantIndex = 2)
-        val valid = LlvmModulePlan(moduleName = "extension-addresses", targetTriple = "",
-            dataLayout = "e-p:64:64", types = listOf(ptr, array), functions = emptyList(),
-            globals = listOf(global, table), constants = listOf(address, zero, values))
+        val valid =
+            LlvmModulePlan(
+                moduleName = "extension-addresses",
+                targetTriple = "",
+                dataLayout = "e-p:64:64",
+                types = listOf(ptr, array),
+                functions = emptyList(),
+                globals = listOf(global, table),
+                constants = listOf(address, zero, values),
+                metadata = listOf(PlanMetadata.StringValue("com::sample:Base.ti"), PlanMetadata.Tuple(listOf(PlanMetadataId(0)))),
+            )
         assertEquals(valid, LlvmModulePlanCodec.decode(LlvmModulePlanCodec.encode(valid)))
         for (bad in listOf(
-            address.copy(bits = -1), address.copy(bits = 2), address.copy(bits = Long.MAX_VALUE),
-            address.copy(references = emptyList()), address.copy(references = listOf(0)),
-            address.copy(references = listOf(2)), address.copy(type = array.id),
+            address.copy(bits = -1),
+            address.copy(bits = 2),
+            address.copy(bits = Long.MAX_VALUE),
+            address.copy(references = emptyList()),
+            address.copy(references = listOf(0)),
+            address.copy(references = listOf(2)),
+            address.copy(type = array.id),
         )) {
             assertThrows(IllegalArgumentException::class.java) {
                 valid.copy(constants = listOf(bad, zero, values)).validate()
             }
         }
         for (metadata in listOf(
-            listOf(PlanGlobalMetadata("", listOf("Base.ti"))),
-            listOf(PlanGlobalMetadata("RelatedType", listOf("Base.ti"))),
-            listOf(PlanGlobalMetadata("inheritedType", emptyList())),
-            listOf(PlanGlobalMetadata("inheritedType", listOf("Base\u0000.ti"))),
-            global.metadata + global.metadata,
+            listOf(PlanMetadataAttachment("", PlanMetadataId(1))),
+            listOf(PlanMetadataAttachment("RelatedType", PlanMetadataId(1))),
+            listOf(PlanMetadataAttachment("inheritedType", PlanMetadataId(99))),
+            listOf(PlanMetadataAttachment("inheritedType", PlanMetadataId(0))),
+            listOf(PlanMetadataAttachment("inheritedType\u0000", PlanMetadataId(1))),
+            listOf(PlanMetadataAttachment("inheritedType", PlanMetadataId(-1))),
         )) {
             assertThrows(IllegalArgumentException::class.java) {
                 valid.copy(globals = listOf(global.copy(metadata = metadata), table)).validate()

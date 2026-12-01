@@ -7,13 +7,15 @@ import org.cangnova.cangjie.llvm.api.plan.PlanBlock
 import org.cangnova.cangjie.llvm.api.plan.PlanBlockId
 import org.cangnova.cangjie.llvm.api.plan.PlanConstant
 import org.cangnova.cangjie.llvm.api.plan.PlanConstantKind
+import org.cangnova.cangjie.llvm.api.plan.PlanFunction
 import org.cangnova.cangjie.llvm.api.plan.PlanGlobal
 import org.cangnova.cangjie.llvm.api.plan.PlanGlobalAttribute
 import org.cangnova.cangjie.llvm.api.plan.PlanGlobalLinkage
-import org.cangnova.cangjie.llvm.api.plan.PlanGlobalMetadata
 import org.cangnova.cangjie.llvm.api.plan.PlanGlobalVisibility
-import org.cangnova.cangjie.llvm.api.plan.PlanFunction
 import org.cangnova.cangjie.llvm.api.plan.PlanInstruction
+import org.cangnova.cangjie.llvm.api.plan.PlanMetadata
+import org.cangnova.cangjie.llvm.api.plan.PlanMetadataAttachment
+import org.cangnova.cangjie.llvm.api.plan.PlanMetadataId
 import org.cangnova.cangjie.llvm.api.plan.PlanOpcode
 import org.cangnova.cangjie.llvm.api.plan.PlanOperand
 import org.cangnova.cangjie.llvm.api.plan.PlanParameter
@@ -58,15 +60,36 @@ class StructuredLlvmNativeIntegrationTest {
         val managed = PlanType(PlanTypeId(2), PlanTypeKind.POINTER, addressSpace = 1)
         val result = PlanValueId(2)
         val index = PlanValueId(1)
-        val fn = PlanFunction("field", managed.id, listOf(PlanParameter("object", managed.id, PlanValueId(0))),
-            listOf(PlanBlock(PlanBlockId(0), "entry", listOf(
-                PlanInstruction(index, int.id, PlanOpcode.INTEGER_CONSTANT, listOf(PlanOperand.SignedInteger(2))),
-                PlanInstruction(result, managed.id, PlanOpcode.GEP,
-                    listOf(PlanOperand.Type(int.id), PlanOperand.Value(PlanValueId(0)), PlanOperand.Value(index))),
-                PlanInstruction(null, null, PlanOpcode.RETURN, listOf(PlanOperand.Value(result))),
-            ))))
-        val plan = LlvmModulePlan(moduleName = "address_spaces", targetTriple = "", dataLayout = "e-p:64:64-p1:64:64",
-            types = listOf(int, native, managed), functions = listOf(fn))
+        val fn =
+            PlanFunction(
+                "field",
+                managed.id,
+                listOf(PlanParameter("object", managed.id, PlanValueId(0))),
+                listOf(
+                    PlanBlock(
+                        PlanBlockId(0),
+                        "entry",
+                        listOf(
+                            PlanInstruction(index, int.id, PlanOpcode.INTEGER_CONSTANT, listOf(PlanOperand.SignedInteger(2))),
+                            PlanInstruction(
+                                result,
+                                managed.id,
+                                PlanOpcode.GEP,
+                                listOf(PlanOperand.Type(int.id), PlanOperand.Value(PlanValueId(0)), PlanOperand.Value(index)),
+                            ),
+                            PlanInstruction(null, null, PlanOpcode.RETURN, listOf(PlanOperand.Value(result))),
+                        ),
+                    ),
+                ),
+            )
+        val plan =
+            LlvmModulePlan(
+                moduleName = "address_spaces",
+                targetTriple = "",
+                dataLayout = "e-p:64:64-p1:64:64",
+                types = listOf(int, native, managed),
+                functions = listOf(fn),
+            )
         val artifacts = StructuredLlvmNative.buildModuleFromPlan(LlvmModulePlanCodec.encode(plan))
         val ir = artifacts[0].toString(Charsets.UTF_8)
         assertTrue(ir.contains("define ptr addrspace(1) @field(ptr addrspace(1)"), ir)
@@ -81,8 +104,12 @@ class StructuredLlvmNativeIntegrationTest {
         val int = PlanType(PlanTypeId(1), PlanTypeKind.INTEGER, 32)
         val raw = PlanType(PlanTypeId(2), PlanTypeKind.POINTER)
         val managed = PlanType(PlanTypeId(3), PlanTypeKind.POINTER, addressSpace = 1)
-        val structure = PlanType(PlanTypeId(4), PlanTypeKind.STRUCT,
-            elements = listOf(byte.id, managed.id, int.id, raw.id))
+        val structure =
+            PlanType(
+                PlanTypeId(4),
+                PlanTypeKind.STRUCT,
+                elements = listOf(byte.id, managed.id, int.id, raw.id),
+            )
         val array = PlanType(PlanTypeId(5), PlanTypeKind.ARRAY, elements = listOf(structure.id), arrayLength = 3)
         val void = PlanType(PlanTypeId(6), PlanTypeKind.VOID)
         val types = listOf(byte, int, raw, managed, structure, array, void)
@@ -126,21 +153,44 @@ class StructuredLlvmNativeIntegrationTest {
         val integer = PlanType(PlanTypeId(0), PlanTypeKind.INTEGER, 32)
         val ptr = PlanType(PlanTypeId(1), PlanTypeKind.POINTER)
         val managed = PlanType(PlanTypeId(2), PlanTypeKind.POINTER, addressSpace = 1)
-        val payload = PlanType(PlanTypeId(3), PlanTypeKind.STRUCT, name = "ObjLayout.sample:Node",
-            elements = listOf(integer.id, managed.id))
-        val plan = LlvmModulePlan(moduleName = "metadata", targetTriple = "x86_64-unknown-linux-gnu",
-            dataLayout = "e-p:64:64-p1:64:64", types = listOf(integer, ptr, managed, payload),
-            functions = emptyList(),
-            globals = listOf(
-                PlanGlobal("tag", ptr.id, false, null, linkage = PlanGlobalLinkage.LINK_ONCE_ODR,
-                    visibility = PlanGlobalVisibility.HIDDEN, initializerConstantIndex = 0,
-                    attributes = listOf(PlanGlobalAttribute("CFileGCTib"), PlanGlobalAttribute("example", "value")),
-                    unnamedAddress = true),
-                PlanGlobal("related", ptr.id, true, null, attributes = listOf(PlanGlobalAttribute("CFileKlass")),
-                    relatedType = payload.id),
-            ),
-            constants = listOf(PlanConstant(ptr.id, PlanConstantKind.TAGGED_NATIVE_POINTER, Long.MIN_VALUE + 2)),
-        )
+        val payload =
+            PlanType(
+                PlanTypeId(3),
+                PlanTypeKind.STRUCT,
+                name = "ObjLayout.sample:Node",
+                elements = listOf(integer.id, managed.id),
+            )
+        val plan =
+            LlvmModulePlan(
+                moduleName = "metadata",
+                targetTriple = "x86_64-unknown-linux-gnu",
+                dataLayout = "e-p:64:64-p1:64:64",
+                types = listOf(integer, ptr, managed, payload),
+                functions = emptyList(),
+                globals =
+                    listOf(
+                        PlanGlobal(
+                            "tag",
+                            ptr.id,
+                            false,
+                            null,
+                            linkage = PlanGlobalLinkage.LINK_ONCE_ODR,
+                            visibility = PlanGlobalVisibility.HIDDEN,
+                            initializerConstantIndex = 0,
+                            attributes = listOf(PlanGlobalAttribute("CFileGCTib"), PlanGlobalAttribute("example", "value")),
+                            unnamedAddress = true,
+                        ),
+                        PlanGlobal(
+                            "related",
+                            ptr.id,
+                            true,
+                            null,
+                            attributes = listOf(PlanGlobalAttribute("CFileKlass")),
+                            relatedType = payload.id,
+                        ),
+                    ),
+                constants = listOf(PlanConstant(ptr.id, PlanConstantKind.TAGGED_NATIVE_POINTER, Long.MIN_VALUE + 2)),
+            )
         val artifacts = StructuredLlvmNative.buildModuleFromPlan(LlvmModulePlanCodec.encode(plan))
         val ir = artifacts[0].toString(Charsets.UTF_8)
         assertTrue(ir.contains("linkonce_odr hidden unnamed_addr constant ptr inttoptr (i64 -9223372036854775806 to ptr)"), ir)
@@ -162,20 +212,45 @@ class StructuredLlvmNativeIntegrationTest {
         assumeTrue(LlvmNative.isAvailable, LlvmNative.loadDiagnostics)
         val ptr = PlanType(PlanTypeId(0), PlanTypeKind.POINTER)
         val array = PlanType(PlanTypeId(1), PlanTypeKind.ARRAY, elements = listOf(ptr.id), arrayLength = 3)
-        val plan = LlvmModulePlan(moduleName = "extension-slices", targetTriple = "x86_64-unknown-linux-gnu",
-            dataLayout = "e-p:64:64", types = listOf(ptr, array), functions = emptyList(),
-            globals = listOf(
-                PlanGlobal("slice", ptr.id, false, null, initializerConstantIndex = 0,
-                    metadata = listOf(PlanGlobalMetadata("inheritedType", listOf("sample:Parent.ti")))),
-                PlanGlobal("NonExternalExtensionDefs", array.id, true, null,
-                    linkage = PlanGlobalLinkage.PRIVATE, initializerConstantIndex = 2,
-                    attributes = listOf(PlanGlobalAttribute("InnerTypeExtensions"))),
-            ),
-            constants = listOf(
-                PlanConstant(ptr.id, PlanConstantKind.GLOBAL_ARRAY_ELEMENT_ADDRESS, 2, listOf(1)),
-                PlanConstant(ptr.id, PlanConstantKind.BITS),
-                PlanConstant(array.id, PlanConstantKind.AGGREGATE, references = listOf(1, 1, 1)),
-            ))
+        val plan =
+            LlvmModulePlan(
+                moduleName = "extension-slices",
+                targetTriple = "x86_64-unknown-linux-gnu",
+                dataLayout = "e-p:64:64",
+                types = listOf(ptr, array),
+                functions = emptyList(),
+                globals =
+                    listOf(
+                        PlanGlobal(
+                            "slice",
+                            ptr.id,
+                            false,
+                            null,
+                            initializerConstantIndex = 0,
+                            metadata = listOf(PlanMetadataAttachment("inheritedType", PlanMetadataId(1))),
+                        ),
+                        PlanGlobal(
+                            "NonExternalExtensionDefs",
+                            array.id,
+                            true,
+                            null,
+                            linkage = PlanGlobalLinkage.PRIVATE,
+                            initializerConstantIndex = 2,
+                            attributes = listOf(PlanGlobalAttribute("InnerTypeExtensions")),
+                        ),
+                    ),
+                constants =
+                    listOf(
+                        PlanConstant(ptr.id, PlanConstantKind.GLOBAL_ARRAY_ELEMENT_ADDRESS, 2, listOf(1)),
+                        PlanConstant(ptr.id, PlanConstantKind.BITS),
+                        PlanConstant(array.id, PlanConstantKind.AGGREGATE, references = listOf(1, 1, 1)),
+                    ),
+                metadata =
+                    listOf(
+                        PlanMetadata.StringValue("sample:Parent.ti"),
+                        PlanMetadata.Tuple(listOf(PlanMetadataId(0))),
+                    ),
+            )
         val artifacts = StructuredLlvmNative.buildModuleFromPlan(LlvmModulePlanCodec.encode(plan))
         val ir = artifacts[0].toString(Charsets.UTF_8)
         assertTrue(ir.contains("getelementptr inbounds ([3 x ptr], ptr @NonExternalExtensionDefs, i32 0, i32 2)"), ir)

@@ -46,6 +46,7 @@ data class PlanFunction(
     val returnType: PlanTypeId,
     val parameters: List<PlanParameter>,
     val blocks: List<PlanBlock>,
+    val metadata: List<PlanMetadataAttachment> = emptyList(),
 )
 
 data class PlanBlock(
@@ -68,10 +69,10 @@ enum class PlanGlobalVisibility {
 }
 
 /** LLVM string attributes, independent of function attributes. */
-data class PlanGlobalAttribute(val name: String, val value: String = "")
-
-/** CJNative 链接与运行时 pass 使用的字符串元数据节点；不携带原生指针。 */
-data class PlanGlobalMetadata(val name: String, val operands: List<String>)
+data class PlanGlobalAttribute(
+    val name: String,
+    val value: String = "",
+)
 
 /** A global has at most one initializer, or is an external declaration. */
 data class PlanGlobal(
@@ -88,12 +89,15 @@ data class PlanGlobal(
     /** Named layout type used to construct CJNative RelatedType metadata. */
     val relatedType: PlanTypeId? = null,
     val unnamedAddress: Boolean = false,
-    val metadata: List<PlanGlobalMetadata> = emptyList(),
+    val metadata: List<PlanMetadataAttachment> = emptyList(),
 )
 
 /** Child indices refer only to earlier entries, so the constant table is acyclic. */
 enum class PlanConstantKind {
-    BITS, AGGREGATE, FUNCTION_ADDRESS, GLOBAL_ADDRESS,
+    BITS,
+    AGGREGATE,
+    FUNCTION_ADDRESS,
+    GLOBAL_ADDRESS,
 
     /** CJNative64 short GC bitmap stored as a tagged native pointer, never a managed reference. */
     TAGGED_NATIVE_POINTER,
@@ -251,6 +255,8 @@ data class LlvmModulePlan(
     val constants: List<PlanConstant> = emptyList(),
     /** Ordered function indices for automatic module initialization. */
     val initializerFunctions: List<Int> = emptyList(),
+    val metadata: List<PlanMetadata> = emptyList(),
+    val namedMetadata: List<PlanNamedMetadata> = emptyList(),
 ) {
     fun validate() = LlvmModulePlanValidator.validate(this)
 }
