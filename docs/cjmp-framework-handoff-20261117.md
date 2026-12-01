@@ -8,7 +8,15 @@
 
 Linux x86_64 工具链为 Eclipse Temurin JDK `21.0.13.1+2-LTS`、Gradle `9.4.0`；Core 输入是测试 classpath 中 `std.core.cjo` 1.0.5 fixture，SHA-256 `e02d58b8af3ba450860c6d14edd37a927e54da3c88c037e0c86dfd7bf10351ad`，本轮未调用仓颉编译器。
 
-该结果说明上述本机定向测试可自行运行并已通过；不能据此宣称完整 SOURCE 正式消费、逐 occurrence Position/FILE 授权、与 main/R41/R42 的全 key 对照或最终前端全量回归已验收。PR 继续保持 Draft，原 70 项/P0–P10、SOURCE S0–S7 和独立 FullId/Position 授权门均保留。后续仍要在最终提交 SHA 上完成上述验证，LSP 继续由用户本地处理，后端/Wasm 仍跳过。
+同一轮随后按 Linux CI 的下载校验/环境配置安装了官方 Cangjie SDK `1.1.0 (cjnative)`，ZIP SHA-256 `d8a2469492866425575bf8eafcfb2a80ace98422706f6067c851c34fd69706c1`；`std.core.cjo` SHA-256 `b1d655e54e4dd27b88ffc3cd62394c36ea7afd222916b73227efa74e4503d452`。在完整测试 SHA `bbf5c340ebb1987a477335c90f3af94922ef8993` 上实际重跑整个 `:cfir:cfir-serialization:test` 模块：581 项、575 通过、0 失败/错误、6 跳过。唯一失败的无 SDK 初跑是缺少标准库 provider 的环境错误，设置 `CANGJIE_HOME`/`CANGJIE_STDLIB_MODULE` 后该用例和完整模块均通过。6 个跳过为 workflow 未提供 `CANGJIE_CJD_SDK_DIR` 的五个可选 `.cj.d` corpus 检查及一个 Windows SDK 1.0.0 用例。完整 XML 和两种环境日志一并归档。
+
+同一 `bbf5c340` 上还以 SDK 1.1.0 实跑 PSI、LightTree SOURCE→CJO→正式消费：PSI fixture 7/7，LightTree fixture 7/7，unexported signature 1/1，StoredMember 正式 consumer 2/2，共 17/17。原 PSI/LightTree fixture 正文、官方结构断言没有调整。所有实际 XML 和两份 Gradle 日志位于上述验证目录 `xml-source-cjo-consumer-sdk-1.1.0/`、`gradle-source-cjo-consumer-*.log`。
+
+同一 `bbf5c340` 上重跑 PR 描述中的 R42-c providers class：`CfirExportAnalysisInputSnapshotTest` 65/65 通过，包含此前 alias fixture 五个失败 key。原因是当前 fixture 已在 `TypeComponents` 前注册 `CfirLanguageSettingsComponent`（现有提交 `6e1c96579c`）；本轮未改断言或再改 provider。XML 与日志另存 `xml-r42-c-providers-bbf5c340/`、`gradle-r42-c-providers-current-bbf5c340.log`。
+
+为取当前完整前端回归误执行了 `:compiler:frontend:test`。512 MiB 默认 Test worker 在 17:59 后 OOM，部分 XML 233 项（233 通过、1 跳过），没有完整终态。随后临时 init script 将本机 worker 设为 2 GiB，完整执行 399 项：397 通过、1 跳过、1 失败。唯一失败 `EmitJvmExecutionTest.compiledProgramExecutesClassMethodAndWhileLoop` 显式开启 `enableChirJvmCodegen`，属于后端行为。该测试在 frontend task 中，说明我超出了用户“跳过所有后端”的范围；不把这轮记作前端通过，也不再调查或重跑此 backend case。两个真实日志和部分/完成 XML 已归档。没有启动 backend Gradle 模块或 Wasm task。
+
+这些本机测试不需要等 GitHub Actions；Actions 用于确认推送 SHA 的远端 workflow 与 PR 门禁。它们也不能据此宣称完整 SOURCE 清单、逐 occurrence Position/FILE 授权、与 main/R41/R42 的全 key 对照或最终前端全量回归已验收。PR 继续保持 Draft，原 70 项/P0–P10、SOURCE S0–S7 和独立 FullId/Position 授权门均保留。后续仍需完成上述范围内的对照与 position 授权验收，LSP 继续由用户本地处理，后端/Wasm 工作跳过。
 
 ## 2026-12-01 本机验证：冻结 type-use 保留原 TypeRef 身份
 

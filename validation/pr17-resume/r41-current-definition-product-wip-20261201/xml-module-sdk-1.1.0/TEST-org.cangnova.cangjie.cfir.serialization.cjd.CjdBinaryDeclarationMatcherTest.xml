@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryDeclarationMatcherTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-12-01T21:14:33.080Z" hostname="fe66f76f080c" time="0.029">
+  <properties/>
+  <testcase name="macro declarations are unsupported rather than mistaken for functions()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryDeclarationMatcherTest" time="0.003"/>
+  <testcase name="unsupported extend metadata is not guessed to be exported()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryDeclarationMatcherTest" time="0.002"/>
+  <testcase name="all ambiguous source candidates are exposed but none authorizes a merge()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryDeclarationMatcherTest" time="0.003"/>
+  <testcase name="internal protected and default export while builtin never matches()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryDeclarationMatcherTest" time="0.001"/>
+  <testcase name="empty generic is distinct from absent generic and contexts do not share selections()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryDeclarationMatcherTest" time="0.001"/>
+  <testcase name="top level annotation gate and private owner block members()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryDeclarationMatcherTest" time="0.001"/>
+  <testcase name="direct extension export follows actual extended declaration package and visibility()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryDeclarationMatcherTest" time="0.002"/>
+  <testcase name="raw tuple pattern bindings select annotations without materializing wrapper()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryDeclarationMatcherTest" time="0.002"/>
+  <testcase name="class owner match makes constructor and parameter annotations available before parent publication()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryDeclarationMatcherTest" time="0.001"/>
+  <testcase name="generics preserve presence names constraint groups and ordered bounds()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryDeclarationMatcherTest" time="0.004"/>
+  <testcase name="one wildcard source cannot annotate multiple binary declarations()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryDeclarationMatcherTest" time="0.0"/>
+  <testcase name="Rune and UInt8 overloads have distinct source keys and binary selections()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryDeclarationMatcherTest" time="0.001"/>
+  <testcase name="Byte alias parameter does not match expanded UInt8 binary type()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryDeclarationMatcherTest" time="0.001"/>
+  <testcase name="overloads require ordered parameter names and resolved types()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryDeclarationMatcherTest" time="0.001"/>
+  <testcase name="shared raw parameter ownership is rejected before any annotation is selected()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryDeclarationMatcherTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

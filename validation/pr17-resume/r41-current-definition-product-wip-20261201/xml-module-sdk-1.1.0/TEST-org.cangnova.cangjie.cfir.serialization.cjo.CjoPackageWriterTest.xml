@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriterTest" tests="26" skipped="0" failures="0" errors="0" timestamp="2026-12-01T21:15:09.434Z" hostname="fe66f76f080c" time="0.024">
+  <properties/>
+  <testcase name="rejects lambda desugaring references to non-function declarations()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriterTest" time="0.001"/>
+  <testcase name="rejects declaration info union with incompatible declaration kind()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriterTest" time="0.001"/>
+  <testcase name="official one point zero schema rejects one point one package fields()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriterTest" time="0.0"/>
+  <testcase name="rejects VarPattern without declaration and type references()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriterTest" time="0.004"/>
+  <testcase name="rejects dangling declaration and semantic type FullIds()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriterTest" time="0.001"/>
+  <testcase name="writes official generic declaration metadata()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriterTest" time="0.0"/>
+  <testcase name="writes declaration info union for ffi and overflow facts()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriterTest" time="0.001"/>
+  <testcase name="writes classifier declarations and file import metadata()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriterTest" time="0.0"/>
+  <testcase name="writes declaration semantic annotation metadata()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriterTest" time="0.001"/>
+  <testcase name="official one point one schema accepts platform annotation kinds()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriterTest" time="0.0"/>
+  <testcase name="writes VarWithPatternDecl with official VarWithPatternInfo union()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriterTest" time="0.0"/>
+  <testcase name="writes cjo file to target path()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriterTest" time="0.001"/>
+  <testcase name="rejects parameter desugaring vectors with different arity()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriterTest" time="0.0"/>
+  <testcase name="writes official package file info and std dependencies()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriterTest" time="0.0"/>
+  <testcase name="official cjo format version is independent from language release version()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriterTest" time="0.0"/>
+  <testcase name="encodes this type flag in composite type info()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriterTest" time="0.0"/>
+  <testcase name="rejects dangling lambda function body references()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriterTest" time="0.0"/>
+  <testcase name="preserves required empty type vectors for native loading()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriterTest" time="0.0"/>
+  <testcase name="writes inline source positions for expressions and nested patterns()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriterTest" time="0.002"/>
+  <testcase name="official schema profile rejects repository-only anno target extension()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriterTest" time="0.0"/>
+  <testcase name="encodes semantic type info with the package builder()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriterTest" time="0.0"/>
+  <testcase name="writes imported composite type full id()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriterTest" time="0.0"/>
+  <testcase name="writes macro package metadata readable by package header()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriterTest" time="0.001"/>
+  <testcase name="writes annotation expression pool for arrays and references()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriterTest" time="0.001"/>
+  <testcase name="rejects dangling function type and composite value types()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriterTest" time="0.0"/>
+  <testcase name="writes variable int64 const value union()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriterTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
