@@ -53,7 +53,7 @@
 - [x] 5.4 迁移全部现有 SDK 兼容用例：18 个真实 `CjcTestModuleCompiler` `.cjo` 输入及匹配的手写 Kotlin test IDs、真实 SDK macro/LSP 用例、所有真实 SDK CJD sidecar 分支；审查未发现活动的版本分叉诊断 fixture，区间语法通过 parser 单元用例覆盖。
 - [x] 5.5 将真实 SDK CJD 分支从 assumption-skipped 状态迁入兼容 suite：由 SDK descriptor 定位 sidecar；移除固定 38 文件断言，使用逐版本 checked-in expected corpus/语义 oracle，验证缺失和新增声明，不得仅扫描实际内容自适应通过。
 - [x] 5.6 区分 `sdkRequired`、`sdkCompatibility` 与 pinned：单 SDK 测试运行一次，固定 1.0.0/1.1.3 modules 黄金运行 pinned task，real-project 使用独立 profile；普通 CFIR/Analysis API、后端和 LLVM/JNI 不随 SDK matrix 重复。
-- [ ] 5.7 校验 PR profile 对 `CJC_VERSION` 使用 manifest 的真实 CJC 映射、对 `SDK_VERSION` 使用 SDK release 号，覆盖各自区间阈值两侧；精确规则覆盖目标版本和邻接版本，缺少可用 SDK 时 resolver 明确失败并报告 fixture/axis/边界。
+- [x] 5.7 用 `ci/scripts/test_resolve_sdk_test_matrix.py` 验证故意不同的 SDK/CJC 映射按对应 axis 选阈值两侧、精确规则选目标与邻接版本、缺失边界报告 fixture/axis/侧别；当前真实 manifest 的 PR resolver 输出同时携带 SDK/CJC 版本。真实编译器诊断 fixture 的端到端覆盖保留在 7.3。
 - [ ] 5.8 对支持清单中的每个 SDK/capability 执行安装布局验证，确认 `cjc`、stdlib、macro server、CJD sidecar 与声明一致。
 - [ ] 5.9 用真实归档继续核验所有支持 SDK 的 sidecar presence/absence；当前 1.1.5 与 1.2.0 的安装日志证明旧声明错误，已移除该能力，并由 CJO suite 的 `SdkComponentCapabilityTest` 校验实际运行版本。暂无正向 CJD SDK；保留 checked-in 语义 oracle，待发布含 `.cj.d` 的归档后运行。
 
@@ -82,4 +82,4 @@
 - [x] 7.7 静态验证 `prepare_sdk_matrix` 只解析 manifest/源码 metadata、无 SDK 安装或测试生成步骤，动态 job 通过 Actions `needs` 消费输出；实际版本阈值边界由 5.7/7.3 验收。
 - [x] 7.8 核对 CJD 正向语义 oracle：固定 `std.math.RoundingMode` 的 APILevel 与成员集合，以及 `std.console` 三个 Byte 别名边界；全量审计拒绝歧义和未归因声明。absence/capability 用例将 manifest 预期与实际 sidecar 存在性比较；真实含 sidecar 发布包的执行验收仍留在 5.9。
 - [ ] 7.9 验证支持 SDK 与 pinned regression 安装在 cache miss/hit 两种情况下都校验 SHA、CJC identity 和组件布局。
-- [ ] 7.10 验证 real-project 的三个 projectId 与 SDK 两维被拆分，每个组合具有独立 timeout、结果 artifact 和失败重跑入口。
+- [x] 7.10 resolver 输出核验 PR 的 6 个与 nightly 的 24 个唯一 `projectId × SDK` 组合；每行有 45 分钟 timeout 和唯一 artifact。`real-project-tests.yml` 将行直接交给 GitHub matrix，每行独立运行/重跑并上传报告。
