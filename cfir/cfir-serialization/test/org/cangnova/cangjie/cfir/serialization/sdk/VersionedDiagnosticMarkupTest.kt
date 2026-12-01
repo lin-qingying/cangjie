@@ -4,9 +4,9 @@ import org.cangnova.cangjie.test.sdk.NumericToolchainVersion
 import org.cangnova.cangjie.test.sdk.SdkToolchainIdentity
 import org.cangnova.cangjie.test.sdk.VersionedDiagnosticDocument
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFailsWith
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
+import kotlin.test.assertFailsWith
 
 class VersionedDiagnosticMarkupTest {
     @Test

@@ -16,6 +16,7 @@ import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.test.bindCjoFixture
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import java.io.File
 import java.nio.ByteBuffer
