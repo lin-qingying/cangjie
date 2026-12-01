@@ -1,5 +1,17 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## 2026-12-01 修复 flatc Release 下载 618 并加入 Actions 缓存
+
+PR SHA `fbec374fdd0fe0357bd3e782ab17a6d3d4434c29` 的 `main-tests` run `46565158052` 中，SDK 1.0.5 job `142363031346` 和 1.0.6 job `142363031383` 都在测试开始前的 `:flatbuffers-gen:locateFlatc` 收到 HTTP 618。Java 异常明确来自 `release-assets.githubusercontent.com`，不是仓颉 SDK 解包或测试断言；日志没有响应正文，故不把原因进一步断言为签名过期。浏览器下载地址与官方 Release Assets API 在实测时都最终跳转到同一个 release-assets CDN，因此改用 API 本身不绕过 CDN。
+
+修复在 `fd482a1bfae2fab6c7e4fe06c033602918d07c18`：按 tag 调 Releases API 解析精确 asset ID，再用 `Accept: application/octet-stream` 请求资产。对每次重试重新请求稳定的 API asset endpoint，以刷新 CDN 跳转；对 HTTP 618/429/5xx 和连接读写异常限 3 次重试并设超时。响应只写入临时文件，核资产长度、固定 SHA-256 和 ZIP 内 flatc 文件，再原子安装，避免失败下载污染缓存；不输出带签名参数的最终 CDN URL。五个当前平台资产均固定摘要。
+
+`main-tests.yml` 新增单一 `prepare_flatc` job。它通过 `actions/cache@v4` 按 runner OS/架构和 flatc 构建脚本指纹缓存二进制/ZIP，再上传本轮 artifact；各 SDK 矩阵 job 下载同一已验证 artifact。这样一个 workflow 只需一次冷启动 Release 下载，矩阵 job 不会同时争用 CDN。缓存或 artifact 中的二进制仍经过 task 的版本检查；该改动不运行或修改 Wasm/JVM/LLVM/native 后端。
+
+在该代码提交的实际 SHA 上，Linux `:flatbuffers-gen:locateFlatc` 以空的隔离 build 输出完成 API 冷下载，`BUILD SUCCESSFUL in 1m 5s`，57 个 Gradle actionable setup/task 项执行。环境为 Temurin JDK `21.0.13+9`、Gradle `9.4.0`；本任务不需要仓颉 SDK，未执行代码生成或后端测试。正式 flatc 25.2.10 ZIP SHA-256 为 `e3f53135eeda08b30730fc3bc457a4e773d7bdebed76245b8effee345fd82673`，解出的 flatc SHA-256 为 `7f440daf84bb9dbff08492a3e22db3fb7848e6c99789a989a482ada332e0c48c`。CI 618 原因、两种下载 URL 的同 CDN 证据、命令、环境和成功 Gradle 流见 [flatc 下载修复与验证](../validation/pr17-resume/flatc-download-20261201/README.md)。远端 Actions 全 SDK 回归须在推送后观察，当前不将其记为通过。
+
+这只修复 CI 下载基础设施故障，不关闭任何 R41/R42、原七项 flow、SOURCE 清单、原 70 项/P0–P10 或主分支回归余额。LSP 仍由用户本地处理，后端工作继续跳过，PR #17 保持 Draft。
+
 ## 2026-11-30 当前提交完整前端模块回归（跳过所有后端）
 
 在当前 PR SHA `7b6f943159cacabba738da630053bb9a02e0e921` 上重新运行完整 `:compiler:frontend:test`，验证前一节的 CJMP/CJO 类型比较修复没有引入模块级前端回归。结果 `BUILD SUCCESSFUL in 18m 54s`；25 份 JUnit XML 共 395 项，394 通过、0 失败、0 错误、1 平台 assumption 跳过。`CjmpTwoPhaseCompilationTest` 93/93 通过。唯一跳过为 `MacroPackageCompilationOrchestrationTest.externalCjcOrchestratorUsesCompactCacheForLongWindowsProjectPath()`。
