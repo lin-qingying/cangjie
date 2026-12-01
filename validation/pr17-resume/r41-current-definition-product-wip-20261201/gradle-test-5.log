@@ -1,0 +1,730 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.4.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Calculating task graph as no cached configuration is available for tasks: :cfir:cfir-serialization:test --tests org.cangnova.cangjie.cfir.serialization.cjo.CfirInitializationDependencySerializationTest.stdCoreProducerInjectsProviderBuiltinsAsPackageRoots
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:compilePluginsBlocks UP-TO-DATE
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:generateScriptPluginAdapters UP-TO-DATE
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:compileKotlin UP-TO-DATE
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:compileJava NO-SOURCE
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:pluginDescriptors UP-TO-DATE
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:processResources UP-TO-DATE
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:classes UP-TO-DATE
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:jar UP-TO-DATE
+> Task :buildSrc:compileJava UP-TO-DATE
+> Task :buildSrc:compileGroovy NO-SOURCE
+> Task :buildSrc:processResources NO-SOURCE
+> Task :buildSrc:classes UP-TO-DATE
+> Task :buildSrc:jar UP-TO-DATE
+> Task :gradle-build-conventions:buildsrc-compat:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gradle-build-conventions:analysis-coverage-convention:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gradle-build-conventions:utilities:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gradle-build-conventions:gradle-plugins-common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gradle-build-conventions:buildsrc-compat:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :gradle-build-conventions:analysis-coverage-convention:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :gradle-build-conventions:gradle-plugins-common:pluginDescriptors UP-TO-DATE
+> Task :gradle-build-conventions:analysis-coverage-convention:generateScriptPluginAdapters UP-TO-DATE
+> Task :gradle-build-conventions:buildsrc-compat:generateScriptPluginAdapters UP-TO-DATE
+> Task :gradle-build-conventions:gradle-plugins-common:processResources NO-SOURCE
+> Task :gradle-build-conventions:analysis-coverage-convention:pluginDescriptors UP-TO-DATE
+> Task :gradle-build-conventions:buildsrc-compat:pluginDescriptors UP-TO-DATE
+> Task :gradle-build-conventions:project-tests-convention:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gradle-build-conventions:analysis-coverage-convention:processResources UP-TO-DATE
+> Task :gradle-build-conventions:project-tests-convention:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :gradle-build-conventions:buildsrc-compat:processResources UP-TO-DATE
+> Task :gradle-build-conventions:project-tests-convention:generateScriptPluginAdapters UP-TO-DATE
+> Task :gradle-build-conventions:project-tests-convention:pluginDescriptors UP-TO-DATE
+> Task :gradle-build-conventions:project-tests-convention:processResources UP-TO-DATE
+> Task :gradle-build-conventions:utilities:compileKotlin UP-TO-DATE
+> Task :gradle-build-conventions:utilities:compileJava NO-SOURCE
+> Task :gradle-build-conventions:utilities:pluginDescriptors UP-TO-DATE
+> Task :gradle-build-conventions:utilities:processResources NO-SOURCE
+> Task :gradle-build-conventions:utilities:classes UP-TO-DATE
+> Task :gradle-build-conventions:gradle-plugins-common:compileKotlin NO-SOURCE
+> Task :gradle-build-conventions:gradle-plugins-common:compileJava NO-SOURCE
+> Task :gradle-build-conventions:utilities:jar UP-TO-DATE
+> Task :gradle-build-conventions:gradle-plugins-common:classes UP-TO-DATE
+> Task :gradle-build-conventions:gradle-plugins-common:jar UP-TO-DATE
+> Task :gradle-build-conventions:analysis-coverage-convention:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :gradle-build-conventions:project-tests-convention:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :gradle-build-conventions:buildsrc-compat:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :gradle-build-conventions:analysis-coverage-convention:compilePluginsBlocks UP-TO-DATE
+> Task :gradle-build-conventions:analysis-coverage-convention:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :gradle-build-conventions:buildsrc-compat:compilePluginsBlocks UP-TO-DATE
+> Task :gradle-build-conventions:project-tests-convention:compilePluginsBlocks UP-TO-DATE
+> Task :gradle-build-conventions:project-tests-convention:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :gradle-build-conventions:buildsrc-compat:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :gradle-build-conventions:buildsrc-compat:compileKotlin UP-TO-DATE
+> Task :gradle-build-conventions:analysis-coverage-convention:compileKotlin UP-TO-DATE
+> Task :gradle-build-conventions:buildsrc-compat:compileJava NO-SOURCE
+> Task :gradle-build-conventions:buildsrc-compat:classes UP-TO-DATE
+> Task :gradle-build-conventions:analysis-coverage-convention:compileJava NO-SOURCE
+> Task :gradle-build-conventions:analysis-coverage-convention:classes UP-TO-DATE
+> Task :gradle-build-conventions:project-tests-convention:compileKotlin UP-TO-DATE
+> Task :gradle-build-conventions:project-tests-convention:compileJava NO-SOURCE
+> Task :gradle-build-conventions:project-tests-convention:classes UP-TO-DATE
+> Task :gradle-build-conventions:buildsrc-compat:jar UP-TO-DATE
+> Task :gradle-build-conventions:project-tests-convention:jar UP-TO-DATE
+> Task :gradle-build-conventions:analysis-coverage-convention:jar UP-TO-DATE
+> Task :gradle-build-conventions:generators:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gradle-build-conventions:generators:generateExternalPluginSpecBuilders UP-TO-DATE
+> Task :gradle-build-conventions:generators:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+> Task :gradle-build-conventions:generators:compilePluginsBlocks UP-TO-DATE
+> Task :gradle-build-conventions:generators:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+> Task :gradle-build-conventions:generators:generateScriptPluginAdapters UP-TO-DATE
+> Task :gradle-build-conventions:generators:compileKotlin UP-TO-DATE
+> Task :gradle-build-conventions:generators:compileJava NO-SOURCE
+> Task :gradle-build-conventions:generators:pluginDescriptors UP-TO-DATE
+> Task :gradle-build-conventions:generators:processResources UP-TO-DATE
+> Task :gradle-build-conventions:generators:classes UP-TO-DATE
+> Task :gradle-build-conventions:generators:jar UP-TO-DATE
+> Task :gradle-build-conventions:native-compile-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gradle-build-conventions:native-compile-plugin:compileKotlin UP-TO-DATE
+> Task :gradle-build-conventions:native-compile-plugin:compileJava NO-SOURCE
+> Task :gradle-build-conventions:native-compile-plugin:pluginDescriptors UP-TO-DATE
+> Task :gradle-build-conventions:native-compile-plugin:processResources UP-TO-DATE
+> Task :gradle-build-conventions:native-compile-plugin:classes UP-TO-DATE
+> Task :gradle-build-conventions:native-compile-plugin:jar UP-TO-DATE
+> Task :util:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :flatbuffers-gen:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :common:processResources NO-SOURCE
+> Task :util:processResources NO-SOURCE
+> Task :dependencies:intellij-core:compileJava NO-SOURCE
+> Task :psi:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :flatbuffers-gen:locateFlatc UP-TO-DATE
+> Task :flatbuffers-gen:generateJavaFlatBuffersObjectApi UP-TO-DATE
+> Task :psi:generateCDocLexer UP-TO-DATE
+> Task :flatbuffers-gen:generateOfficialChirV113ReflectionSchema UP-TO-DATE
+> Task :flatbuffers-gen:generateKotlinFlatBuffers UP-TO-DATE
+> Task :flatbuffers-gen:processResources UP-TO-DATE
+> Task :psi:processResources UP-TO-DATE
+> Task :resolution.common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :resolution.common:processResources NO-SOURCE
+> Task :cfir:cfir-common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :common:diagnostics:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :common:diagnostics:processResources NO-SOURCE
+> Task :psi:generateCangJieLexer UP-TO-DATE
+> Task :psi:generateLexers UP-TO-DATE
+> Task :compiler:config:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compiler:config:processResources NO-SOURCE
+> Task :cfir:cfir-common:processResources NO-SOURCE
+> Task :cfir:cfir-cones:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:cfir-cones:processResources NO-SOURCE
+> Task :cfir:cfir-serialization:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:cfir-tree:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :generators:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :generators:processResources NO-SOURCE
+> Task :cfir:cfir-tree:tree-generator:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:cfir-tree:tree-generator:processResources NO-SOURCE
+> Task :cfir:cfir-tree:processResources NO-SOURCE
+> Task :cfir:providers:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:semantics.api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:semantics.api:processResources NO-SOURCE
+> Task :dependencies:intellij-core:processResources NO-SOURCE
+> Task :cfir:providers:processResources NO-SOURCE
+> Task :cfir:semantics:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compiler:compiler.version:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:semantics:processResources NO-SOURCE
+> Task :compiler:compiler.version:compileKotlin NO-SOURCE
+> Task :flatbuffers-gen:compileKotlin UP-TO-DATE
+> Task :compiler:compiler.version:processResources UP-TO-DATE
+> Task :compiler:compiler.version:compileJava UP-TO-DATE
+> Task :compiler:compiler.version:classes UP-TO-DATE
+> Task :cfir:cfir-serialization:processResources NO-SOURCE
+> Task :analysis:analysis-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:analysis-api:processResources NO-SOURCE
+> Task :analysis:analysis-api-cfir:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:checkers:checkers-component-generator:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:analysis-api-cfir:analysis-api-cfir-generator:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:checkers:checkers-component-generator:processResources NO-SOURCE
+> Task :analysis:analysis-api-impl-base:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:analysis-api-cfir:analysis-api-cfir-generator:processResources NO-SOURCE
+> Task :analysis:analysis-api-platform-interface:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:analysis-internal-utils:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:analysis-internal-utils:processResources NO-SOURCE
+> Task :analysis:analysis-api-platform-interface:processResources UP-TO-DATE
+> Task :analysis:cj-references:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:decompiled:decompiler-to-file-stubs:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:decompiled:decompiler-to-stubs:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:decompiled:decompiler-to-stubs:processResources NO-SOURCE
+> Task :analysis:cj-references:processResources UP-TO-DATE
+> Task :analysis:decompiled:decompiler-to-psi:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:decompiled:decompiler-to-file-stubs:processResources NO-SOURCE
+> Task :analysis:decompiled:decompiler-to-psi:processResources NO-SOURCE
+> Task :analysis:decompiled:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:light-declarations:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:analysis-api-impl-base:processResources UP-TO-DATE
+> Task :analysis:low-level-api-cfir:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :flatbuffers-gen:compileJava UP-TO-DATE
+> Task :flatbuffers-gen:classes UP-TO-DATE
+> Task :analysis:stubs:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:light-declarations:processResources NO-SOURCE
+> Task :analysis:symbol-light-declarations:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:decompiled:light-declarations-for-decompiled:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :flatbuffers-gen:jar UP-TO-DATE
+> Task :analysis:decompiled:light-declarations-for-decompiled:processResources NO-SOURCE
+> Task :analysis:stubs:processResources UP-TO-DATE
+> Task :cfir:checkers:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:symbol-light-declarations:processResources UP-TO-DATE
+> Task :cfir:diagnostic-renderers:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:diagnostic-renderers:processResources NO-SOURCE
+> Task :cfir:entrypoint:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:checkers:processResources NO-SOURCE
+> Task :cfir:resolve:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:raw-cfir:light-tree2cfir:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:resolve:processResources NO-SOURCE
+> Task :cfir:raw-cfir:raw-cfir-common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:raw-cfir:raw-cfir-common:processResources NO-SOURCE
+> Task :cfir:raw-cfir:psi2cfir:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:raw-cfir:light-tree2cfir:processResources NO-SOURCE
+> Task :cfir:raw-cfir:psi2cfir:processResources NO-SOURCE
+> Task :cfir:entrypoint:processResources NO-SOURCE
+> Task :analysis:macro-expansion:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :macro:macro-common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:decompiled:processResources UP-TO-DATE
+> Task :macro:macro-common:processResources NO-SOURCE
+> Task :analysis:low-level-api-cfir:processResources UP-TO-DATE
+> Task :analysis:analysis-api-standalone:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:macro-expansion:processResources UP-TO-DATE
+> Task :analysis:analysis-test-framework:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:analysis-api-cfir:processResources UP-TO-DATE
+> Task :analysis:analysis-test-framework:processResources NO-SOURCE
+> Task :chir:chir-tree:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:analysis-test-framework:compileKotlin NO-SOURCE
+> Task :analysis:analysis-api-standalone:processResources UP-TO-DATE
+> Task :chir:chir-tree:processResources NO-SOURCE
+> Task :analysis:analysis-test-framework:compileJava NO-SOURCE
+> Task :analysis:analysis-test-framework:classes UP-TO-DATE
+> Task :chir:cfir2chir:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :chir:cfir2chir:processResources NO-SOURCE
+> Task :compiler:frontend:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:analysis-test-framework:jar UP-TO-DATE
+> Task :compiler:arguments:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compiler:frontend-arguments-generator:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compiler:arguments:processResources NO-SOURCE
+> Task :compiler:frontend-arguments-generator:processResources NO-SOURCE
+> Task :compiler:jvm-codegen:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compiler:phaser:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compiler:jvm-codegen:processResources NO-SOURCE
+> Task :compiler:phaser:processResources NO-SOURCE
+> Task :macro:macro-process:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :macro:macro-process:processResources NO-SOURCE
+> Task :tests:test-infrastructure:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compiler:frontend:processResources NO-SOURCE
+> Task :analysis:analysis-api-cfir:processTestFixturesResources NO-SOURCE
+> Task :tests:test-infrastructure:processResources NO-SOURCE
+> Task :analysis:analysis-api-impl-base:processTestFixturesResources NO-SOURCE
+> Task :analysis:analysis-api-standalone:processTestFixturesResources NO-SOURCE
+> Task :analysis:analysis-test-framework:processTestFixturesResources NO-SOURCE
+> Task :cfir:cfir-serialization:processTestResources UP-TO-DATE
+> Task :dependencies:intellij-core:classes UP-TO-DATE
+> Task :compiler:compiler.version:jar UP-TO-DATE
+> Task :tests:test-infrastructure:processTestFixturesResources NO-SOURCE
+> Task :dependencies:intellij-core:jar UP-TO-DATE
+> Task :util:compileKotlin UP-TO-DATE
+> Task :util:compileJava NO-SOURCE
+> Task :util:classes UP-TO-DATE
+> Task :chir:chir-tree:compileKotlin UP-TO-DATE
+> Task :util:jar UP-TO-DATE
+> Task :chir:chir-tree:compileJava NO-SOURCE
+> Task :chir:chir-tree:classes UP-TO-DATE
+> Task :chir:chir-tree:jar UP-TO-DATE
+> Task :common:compileKotlin UP-TO-DATE
+> Task :common:compileJava NO-SOURCE
+> Task :common:classes UP-TO-DATE
+> Task :compiler:jvm-codegen:compileKotlin UP-TO-DATE
+> Task :common:jar UP-TO-DATE
+> Task :compiler:jvm-codegen:compileJava NO-SOURCE
+> Task :compiler:jvm-codegen:classes UP-TO-DATE
+> Task :generators:compileKotlin UP-TO-DATE
+> Task :generators:compileJava NO-SOURCE
+> Task :generators:classes UP-TO-DATE
+> Task :compiler:jvm-codegen:jar UP-TO-DATE
+> Task :generators:jar UP-TO-DATE
+> Task :resolution.common:compileKotlin UP-TO-DATE
+> Task :resolution.common:compileJava UP-TO-DATE
+> Task :resolution.common:classes UP-TO-DATE
+> Task :resolution.common:jar UP-TO-DATE
+> Task :compiler:arguments:compileKotlin UP-TO-DATE
+> Task :compiler:arguments:compileJava NO-SOURCE
+> Task :compiler:arguments:classes UP-TO-DATE
+> Task :compiler:frontend-arguments-generator:compileKotlin UP-TO-DATE
+> Task :compiler:frontend-arguments-generator:compileJava NO-SOURCE
+> Task :compiler:frontend:generateFrontendArguments UP-TO-DATE
+> Task :psi:compileKotlin UP-TO-DATE
+> Task :psi:compileJava UP-TO-DATE
+> Task :psi:classes UP-TO-DATE
+> Task :psi:jar UP-TO-DATE
+> Task :common:diagnostics:compileKotlin UP-TO-DATE
+> Task :common:diagnostics:compileJava NO-SOURCE
+> Task :common:diagnostics:classes UP-TO-DATE
+> Task :common:diagnostics:jar UP-TO-DATE
+> Task :tests:test-infrastructure:compileKotlin NO-SOURCE
+> Task :tests:test-infrastructure:compileJava NO-SOURCE
+> Task :tests:test-infrastructure:classes UP-TO-DATE
+> Task :tests:test-infrastructure:jar UP-TO-DATE
+> Task :compiler:config:compileKotlin UP-TO-DATE
+> Task :compiler:config:compileJava NO-SOURCE
+> Task :compiler:config:classes UP-TO-DATE
+> Task :compiler:config:jar UP-TO-DATE
+> Task :compiler:phaser:compileKotlin UP-TO-DATE
+> Task :compiler:phaser:compileJava NO-SOURCE
+> Task :compiler:phaser:classes UP-TO-DATE
+> Task :compiler:phaser:jar UP-TO-DATE
+> Task :cfir:cfir-common:compileKotlin UP-TO-DATE
+> Task :cfir:cfir-common:compileJava NO-SOURCE
+> Task :cfir:cfir-common:classes UP-TO-DATE
+> Task :cfir:cfir-common:jar UP-TO-DATE
+> Task :cfir:cfir-cones:compileKotlin UP-TO-DATE
+> Task :cfir:cfir-cones:compileJava NO-SOURCE
+> Task :cfir:cfir-cones:classes UP-TO-DATE
+> Task :cfir:cfir-cones:jar UP-TO-DATE
+> Task :cfir:cfir-tree:tree-generator:compileKotlin UP-TO-DATE
+> Task :cfir:cfir-tree:tree-generator:compileJava NO-SOURCE
+> Task :cfir:cfir-tree:tree-generator:classes UP-TO-DATE
+> Task :cfir:cfir-tree:generateTree UP-TO-DATE
+> Task :analysis:analysis-api:compileKotlin UP-TO-DATE
+> Task :analysis:analysis-api:compileJava NO-SOURCE
+> Task :analysis:analysis-api:classes UP-TO-DATE
+> Task :analysis:analysis-api:jar UP-TO-DATE
+> Task :cfir:cfir-tree:compileKotlin UP-TO-DATE
+> Task :cfir:cfir-tree:compileJava NO-SOURCE
+> Task :cfir:cfir-tree:classes UP-TO-DATE
+> Task :analysis:analysis-api-platform-interface:compileKotlin UP-TO-DATE
+> Task :analysis:analysis-api-platform-interface:compileJava NO-SOURCE
+> Task :analysis:analysis-api-platform-interface:classes UP-TO-DATE
+> Task :cfir:semantics.api:compileKotlin UP-TO-DATE
+> Task :cfir:semantics.api:compileJava NO-SOURCE
+> Task :cfir:semantics.api:classes UP-TO-DATE
+> Task :cfir:diagnostic-renderers:compileKotlin UP-TO-DATE
+> Task :cfir:diagnostic-renderers:compileJava NO-SOURCE
+> Task :cfir:diagnostic-renderers:classes UP-TO-DATE
+> Task :analysis:analysis-internal-utils:compileKotlin UP-TO-DATE
+> Task :analysis:analysis-internal-utils:compileJava NO-SOURCE
+> Task :analysis:analysis-internal-utils:classes UP-TO-DATE
+> Task :chir:cfir2chir:compileKotlin UP-TO-DATE
+> Task :analysis:cj-references:compileKotlin UP-TO-DATE
+> Task :analysis:cj-references:compileJava NO-SOURCE
+> Task :analysis:cj-references:classes UP-TO-DATE
+> Task :analysis:stubs:compileKotlin UP-TO-DATE
+> Task :analysis:stubs:compileJava NO-SOURCE
+> Task :analysis:stubs:classes UP-TO-DATE
+> Task :chir:cfir2chir:compileJava NO-SOURCE
+> Task :chir:cfir2chir:classes UP-TO-DATE
+> Task :analysis:analysis-api-platform-interface:jar UP-TO-DATE
+> Task :cfir:checkers:checkers-component-generator:compileKotlin UP-TO-DATE
+> Task :cfir:checkers:checkers-component-generator:compileJava NO-SOURCE
+> Task :cfir:checkers:checkers-component-generator:classes UP-TO-DATE
+> Task :analysis:analysis-internal-utils:jar UP-TO-DATE
+> Task :analysis:light-declarations:compileKotlin UP-TO-DATE
+> Task :analysis:analysis-api-cfir:analysis-api-cfir-generator:compileKotlin UP-TO-DATE
+> Task :cfir:providers:compileKotlin UP-TO-DATE
+> Task :analysis:analysis-api-cfir:analysis-api-cfir-generator:compileJava NO-SOURCE
+> Task :cfir:providers:compileJava NO-SOURCE
+> Task :cfir:providers:classes UP-TO-DATE
+> Task :analysis:light-declarations:compileJava NO-SOURCE
+> Task :analysis:light-declarations:classes UP-TO-DATE
+> Task :analysis:analysis-api-cfir:generateDiagnostics UP-TO-DATE
+> Task :cfir:checkers:generateCheckersComponents UP-TO-DATE
+> Task :cfir:raw-cfir:raw-cfir-common:compileKotlin UP-TO-DATE
+> Task :macro:macro-common:compileKotlin UP-TO-DATE
+> Task :analysis:cj-references:jar UP-TO-DATE
+> Task :macro:macro-common:compileJava NO-SOURCE
+> Task :macro:macro-common:classes UP-TO-DATE
+> Task :cfir:raw-cfir:raw-cfir-common:compileJava NO-SOURCE
+> Task :cfir:raw-cfir:raw-cfir-common:classes UP-TO-DATE
+> Task :analysis:light-declarations:jar UP-TO-DATE
+> Task :analysis:stubs:jar UP-TO-DATE
+> Task :cfir:cfir-tree:jar UP-TO-DATE
+> Task :cfir:diagnostic-renderers:jar UP-TO-DATE
+> Task :cfir:semantics:compileKotlin UP-TO-DATE
+> Task :cfir:providers:jar UP-TO-DATE
+> Task :cfir:semantics:compileJava NO-SOURCE
+> Task :cfir:semantics:classes UP-TO-DATE
+> Task :cfir:semantics.api:jar UP-TO-DATE
+> Task :chir:cfir2chir:jar UP-TO-DATE
+> Task :macro:macro-process:compileKotlin UP-TO-DATE
+> Task :cfir:raw-cfir:light-tree2cfir:compileKotlin UP-TO-DATE
+> Task :cfir:raw-cfir:light-tree2cfir:compileJava NO-SOURCE
+> Task :cfir:raw-cfir:light-tree2cfir:classes UP-TO-DATE
+> Task :cfir:resolve:compileKotlin UP-TO-DATE
+> Task :cfir:resolve:compileJava NO-SOURCE
+> Task :cfir:resolve:classes UP-TO-DATE
+> Task :cfir:checkers:compileKotlin UP-TO-DATE
+> Task :macro:macro-process:compileJava NO-SOURCE
+> Task :macro:macro-process:classes UP-TO-DATE
+> Task :cfir:checkers:compileJava NO-SOURCE
+> Task :cfir:checkers:classes UP-TO-DATE
+> Task :cfir:resolve:jar UP-TO-DATE
+> Task :cfir:semantics:jar UP-TO-DATE
+> Task :cfir:checkers:jar UP-TO-DATE
+> Task :macro:macro-common:jar UP-TO-DATE
+> Task :macro:macro-process:jar UP-TO-DATE
+> Task :cfir:raw-cfir:raw-cfir-common:jar UP-TO-DATE
+> Task :cfir:raw-cfir:light-tree2cfir:jar UP-TO-DATE
+> Task :cfir:raw-cfir:psi2cfir:compileKotlin UP-TO-DATE
+> Task :cfir:raw-cfir:psi2cfir:compileJava NO-SOURCE
+> Task :cfir:raw-cfir:psi2cfir:classes UP-TO-DATE
+> Task :cfir:raw-cfir:psi2cfir:jar UP-TO-DATE
+> Task :cfir:cfir-serialization:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+w: file:///workspace/cangjie/cfir/cfir-serialization/src/org/cangnova/cangjie/cfir/serialization/deserialize/CfirDeclDeserializer.kt:2894:65 Condition is always 'true'.
+w: file:///workspace/cangjie/cfir/cfir-serialization/src/org/cangnova/cangjie/cfir/serialization/deserialize/CfirDeclDeserializer.kt:2928:65 Condition is always 'true'.
+w: file:///workspace/cangjie/cfir/cfir-serialization/src/org/cangnova/cangjie/cfir/serialization/provider/CjoDeserializationBinding.kt:144:36 The corresponding parameter in the supertype 'CjoPackageContextProvider' is named 'packageName'. This may cause problems when calling this function with named arguments.
+
+> Task :cfir:cfir-serialization:compileJava NO-SOURCE
+> Task :cfir:cfir-serialization:classes UP-TO-DATE
+> Task :cfir:cfir-serialization:jar
+
+> Task :analysis:decompiled:decompiler-to-stubs:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :analysis:decompiled:decompiler-to-stubs:compileJava NO-SOURCE
+> Task :analysis:decompiled:decompiler-to-stubs:classes UP-TO-DATE
+> Task :analysis:decompiled:decompiler-to-stubs:jar UP-TO-DATE
+
+> Task :cfir:entrypoint:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :cfir:entrypoint:compileJava NO-SOURCE
+> Task :cfir:entrypoint:classes UP-TO-DATE
+> Task :cfir:entrypoint:jar UP-TO-DATE
+
+> Task :analysis:decompiled:decompiler-to-file-stubs:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :analysis:decompiled:decompiler-to-file-stubs:compileJava NO-SOURCE
+> Task :analysis:decompiled:decompiler-to-file-stubs:classes UP-TO-DATE
+> Task :analysis:decompiled:decompiler-to-file-stubs:jar UP-TO-DATE
+
+> Task :analysis:decompiled:decompiler-to-psi:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :analysis:decompiled:decompiler-to-psi:compileJava NO-SOURCE
+> Task :analysis:decompiled:decompiler-to-psi:classes UP-TO-DATE
+> Task :analysis:decompiled:decompiler-to-psi:jar UP-TO-DATE
+> Task :analysis:decompiled:light-declarations-for-decompiled:compileKotlin NO-SOURCE
+> Task :analysis:decompiled:light-declarations-for-decompiled:compileJava NO-SOURCE
+> Task :analysis:decompiled:light-declarations-for-decompiled:classes UP-TO-DATE
+> Task :analysis:decompiled:light-declarations-for-decompiled:jar UP-TO-DATE
+> Task :analysis:analysis-api-impl-base:compileKotlin UP-TO-DATE
+> Task :analysis:analysis-api-impl-base:compileJava NO-SOURCE
+> Task :analysis:symbol-light-declarations:compileKotlin UP-TO-DATE
+> Task :analysis:analysis-api-impl-base:classes UP-TO-DATE
+> Task :analysis:symbol-light-declarations:compileJava NO-SOURCE
+> Task :analysis:symbol-light-declarations:classes UP-TO-DATE
+> Task :analysis:analysis-api-impl-base:jar UP-TO-DATE
+> Task :analysis:symbol-light-declarations:jar UP-TO-DATE
+> Task :analysis:analysis-api-standalone:compileKotlin UP-TO-DATE
+> Task :analysis:analysis-api-standalone:compileJava NO-SOURCE
+> Task :analysis:analysis-api-standalone:classes UP-TO-DATE
+> Task :analysis:analysis-api-standalone:jar UP-TO-DATE
+> Task :compiler:frontend:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :compiler:frontend:compileJava NO-SOURCE
+> Task :compiler:frontend:classes UP-TO-DATE
+> Task :compiler:frontend:jar UP-TO-DATE
+> Task :analysis:low-level-api-cfir:compileKotlin
+> Task :tests:test-infrastructure:compileTestFixturesKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+w: file:///workspace/cangjie/tests/test-infrastructure/testFixtures/org/cangnova/cangjie/test/config/BaseDiagnosticConfiguration.kt:153:1 Expected performance impact from inlining is insignificant. Inlining works best for functions with parameters of function types.
+
+> Task :tests:test-infrastructure:compileTestFixturesJava UP-TO-DATE
+> Task :tests:test-infrastructure:testFixturesClasses UP-TO-DATE
+> Task :tests:test-infrastructure:testFixturesJar UP-TO-DATE
+
+> Task :analysis:low-level-api-cfir:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+w: Opt-in requirement marker org.cangnova.cangjie.cfir.symbols.SymbolInternals is unresolved. Please make sure it's present in the module dependencies
+w: Opt-in requirement marker org.cangnova.cangjie.cfir.declarations.DirectDeclarationsAccess is unresolved. Please make sure it's present in the module dependencies
+w: file:///workspace/cangjie/analysis/low-level-api-cfir/src/org/cangnova/cangjie/analysis/low/level/api/cfir/api/CfirDesignation.kt:302:52 Check for instance is always 'true'.
+w: file:///workspace/cangjie/analysis/low-level-api-cfir/src/org/cangnova/cangjie/analysis/low/level/api/cfir/api/LowLevelCfirApiFacade.kt:70:11 This code uses error suppression for 'INVISIBLE_REFERENCE'. While it might compile and work, the compiler behavior is UNSPECIFIED and WILL NOT BE PRESERVED. Please report your use case to the Kotlin issue tracker instead: https://kotl.in/issue
+w: file:///workspace/cangjie/analysis/low-level-api-cfir/src/org/cangnova/cangjie/analysis/low/level/api/cfir/api/LowLevelCfirApiFacade.kt:91:11 This code uses error suppression for 'INVISIBLE_REFERENCE'. While it might compile and work, the compiler behavior is UNSPECIFIED and WILL NOT BE PRESERVED. Please report your use case to the Kotlin issue tracker instead: https://kotl.in/issue
+w: file:///workspace/cangjie/analysis/low-level-api-cfir/src/org/cangnova/cangjie/analysis/low/level/api/cfir/caches/ValueWithPostCompute.kt:67:66 'val id: Long' is deprecated. Deprecated in Java.
+w: file:///workspace/cangjie/analysis/low-level-api-cfir/src/org/cangnova/cangjie/analysis/low/level/api/cfir/caches/ValueWithPostCompute.kt:118:80 'val id: Long' is deprecated. Deprecated in Java.
+w: file:///workspace/cangjie/analysis/low-level-api-cfir/src/org/cangnova/cangjie/analysis/low/level/api/cfir/diagnostics/LLCfirDiagnosticReporter.kt:126:21 'when' is exhaustive so 'else' is redundant here.
+w: file:///workspace/cangjie/analysis/low-level-api-cfir/src/org/cangnova/cangjie/analysis/low/level/api/cfir/symbolProviders/LLCangJieSymbolProvider.kt:58:21 Condition is always 'true'.
+w: file:///workspace/cangjie/analysis/low-level-api-cfir/src/org/cangnova/cangjie/analysis/low/level/api/cfir/symbolProviders/utils.kt:77:38 This extension is shadowed by a member: 'fun mayHaveTopLevelClassifier(classId: ClassId): Boolean' defined in 'org/cangnova/cangjie/cfir/resolve/providers/CfirSymbolNamesProvider'.
+w: file:///workspace/cangjie/analysis/low-level-api-cfir/src/org/cangnova/cangjie/analysis/low/level/api/cfir/transformers/LLCfirCjmpMatchingLazyResolver.kt:57:39 The corresponding parameter in the supertype 'LLCfirTargetResolver' is named 'cfirExtend'. This may cause problems when calling this function with named arguments.
+w: file:///workspace/cangjie/analysis/low-level-api-cfir/src/org/cangnova/cangjie/analysis/low/level/api/cfir/util/LLCfirScopeSessionProvider.kt:87:54 'val id: Long' is deprecated. Deprecated in Java.
+w: file:///workspace/cangjie/analysis/low-level-api-cfir/src/org/cangnova/cangjie/analysis/low/level/api/cfir/util/LLCfirScopeSessionProvider.kt:107:54 'val id: Long' is deprecated. Deprecated in Java.
+w: file:///workspace/cangjie/analysis/low-level-api-cfir/src/org/cangnova/cangjie/analysis/low/level/api/cfir/util/declarationUtils.kt:87:25 'when' is exhaustive so 'else' is redundant here.
+
+> Task :analysis:low-level-api-cfir:compileJava NO-SOURCE
+> Task :analysis:low-level-api-cfir:classes UP-TO-DATE
+> Task :analysis:low-level-api-cfir:jar UP-TO-DATE
+
+> Task :analysis:decompiled:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :analysis:decompiled:compileJava NO-SOURCE
+> Task :analysis:decompiled:classes UP-TO-DATE
+> Task :analysis:decompiled:jar UP-TO-DATE
+
+> Task :analysis:macro-expansion:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :analysis:macro-expansion:compileJava NO-SOURCE
+> Task :analysis:macro-expansion:classes UP-TO-DATE
+> Task :analysis:macro-expansion:jar UP-TO-DATE
+> Task :analysis:analysis-api-cfir:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/components/CaCfirScopeProvider.kt:388:23 Unchecked cast of 'CaClassLikeSymbol' to 'CaCfirSymbol<CfirClassLikeSymbol<*>>'.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirClassLikeSymbols.kt:110:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirClassLikeSymbols.kt:125:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirClassLikeSymbols.kt:272:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirClassLikeSymbols.kt:287:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirExtendSymbol.kt:214:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirExtendSymbol.kt:229:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirFieldAndEnumSymbols.kt:138:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirFieldAndEnumSymbols.kt:153:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirFieldAndEnumSymbols.kt:301:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirFieldAndEnumSymbols.kt:316:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirLocalFunctionSymbols.kt:205:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirLocalFunctionSymbols.kt:217:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirLocalFunctionSymbols.kt:326:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirLocalFunctionSymbols.kt:338:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirLocalVariableSymbols.kt:106:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirLocalVariableSymbols.kt:118:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirLocalVariableSymbols.kt:244:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirLocalVariableSymbols.kt:256:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirNamedFunctionSymbols.kt:185:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirNamedFunctionSymbols.kt:203:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirNamedFunctionSymbols.kt:357:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirNamedFunctionSymbols.kt:372:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirNamedFunctionSymbols.kt:557:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirNamedFunctionSymbols.kt:579:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirPatternVariableSymbol.kt:58:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirPatternVariableSymbol.kt:64:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirPropertySymbols.kt:108:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirPropertySymbols.kt:123:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirPropertySymbols.kt:277:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirPropertySymbols.kt:292:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirPropertySymbols.kt:499:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirPropertySymbols.kt:517:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirPsiSymbol.kt:278:37 Projection is redundant: the corresponding type parameter of 'CaCfirPsiSymbol<out PsiElement, *>' has the same variance.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirPsiSymbol.kt:402:60 Projection is redundant: the corresponding type parameter of 'CaCfirPsiSymbol<out CjElement, *>' has the same variance.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirPsiSymbol.kt:412:45 Projection is redundant: the corresponding type parameter of 'CaCfirPsiSymbol<out CjElement, *>' has the same variance.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirPsiSymbol.kt:416:23 Unchecked cast of 'CaCfirPsiSymbol<out CjElement, *>' to 'S (of fun <S : CaSymbol> CaCfirPsiSymbol<out CjElement, *>.psiBasedSymbolPointerOfTypeIfSource)'.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirTypeParameterSymbol.kt:82:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirTypeParameterSymbol.kt:94:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirValueParameterSymbol.kt:221:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirValueParameterSymbol.kt:233:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///workspace/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/pointers/CaCfirCallableSymbolPointers.kt:97:43 The corresponding parameter in the supertype 'CaCfirCachedSymbolPointer' is named 'session'. This may cause problems when calling this function with named arguments.
+
+> Task :analysis:analysis-api-cfir:compileJava NO-SOURCE
+> Task :analysis:analysis-api-cfir:classes UP-TO-DATE
+> Task :analysis:analysis-api-cfir:jar UP-TO-DATE
+
+> Task :analysis:analysis-test-framework:compileTestFixturesKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :analysis:analysis-test-framework:compileTestFixturesJava NO-SOURCE
+> Task :analysis:analysis-test-framework:testFixturesClasses UP-TO-DATE
+> Task :analysis:analysis-test-framework:testFixturesJar UP-TO-DATE
+
+> Task :analysis:analysis-api-impl-base:compileTestFixturesKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+w: file:///workspace/cangjie/analysis/analysis-api-impl-base/testFixtures/org/cangnova/cangjie/analysis/api/impl/base/test/cases/components/compileTimeConstantProvider/AbstractCompileTimeConstantEvaluatorTest.kt:88:13 'when' is exhaustive so 'else' is redundant here.
+w: file:///workspace/cangjie/analysis/analysis-api-impl-base/testFixtures/org/cangnova/cangjie/analysis/api/impl/base/test/cases/components/visibilityChecker/AbstractVisibilityCheckerTest.kt:66:72 'val isVisibilityExplicit: Boolean' is deprecated. Use visibilityExplicitness to distinguish implicit from unknown visibility.
+w: file:///workspace/cangjie/analysis/analysis-api-impl-base/testFixtures/org/cangnova/cangjie/analysis/api/impl/base/test/cases/projectStructure/AbstractModuleStructureTest.kt:169:39 'val file: CjFile' is deprecated. Use 'files' instead.
+w: file:///workspace/cangjie/analysis/analysis-api-impl-base/testFixtures/org/cangnova/cangjie/analysis/api/impl/base/test/cases/symbols/AbstractSymbolTest.kt:181:9 Check for instance is always 'false'.
+
+> Task :analysis:analysis-api-impl-base:compileTestFixturesJava NO-SOURCE
+> Task :analysis:analysis-api-impl-base:testFixturesClasses UP-TO-DATE
+> Task :analysis:analysis-api-impl-base:testFixturesJar UP-TO-DATE
+
+> Task :analysis:analysis-api-cfir:compileTestFixturesKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :analysis:analysis-api-cfir:compileTestFixturesJava NO-SOURCE
+> Task :analysis:analysis-api-cfir:testFixturesClasses UP-TO-DATE
+> Task :analysis:analysis-api-cfir:testFixturesJar UP-TO-DATE
+
+> Task :analysis:analysis-api-standalone:compileTestFixturesKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :analysis:analysis-api-standalone:compileTestFixturesJava NO-SOURCE
+> Task :analysis:analysis-api-standalone:testFixturesClasses UP-TO-DATE
+> Task :analysis:analysis-api-standalone:testFixturesJar UP-TO-DATE
+> Task :cfir:cfir-serialization:compileTestKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+w: file:///workspace/cangjie/cfir/cfir-serialization/test/org/cangnova/cangjie/cfir/serialization/cjo/CfirDataFlowPositionLifecycleTest.kt:1253:27 Check for instance is always 'true'.
+w: file:///workspace/cangjie/cfir/cfir-serialization/test/org/cangnova/cangjie/cfir/serialization/cjo/CfirDataFlowPositionLifecycleTest.kt:1327:27 Check for instance is always 'true'.
+w: file:///workspace/cangjie/cfir/cfir-serialization/test/org/cangnova/cangjie/cfir/serialization/deserialize/CjoFullIdWireSymbolTest.kt:729:41 This declaration needs opt-in. Its usage should be marked with '@kotlin.ExperimentalUnsignedTypes' or '@OptIn(kotlin.ExperimentalUnsignedTypes::class)'
+w: file:///workspace/cangjie/cfir/cfir-serialization/test/org/cangnova/cangjie/cfir/serialization/deserialize/CjoFullIdWireSymbolTest.kt:729:74 This declaration needs opt-in. Its usage should be marked with '@kotlin.ExperimentalUnsignedTypes' or '@OptIn(kotlin.ExperimentalUnsignedTypes::class)'
+w: file:///workspace/cangjie/cfir/cfir-serialization/test/org/cangnova/cangjie/cfir/serialization/deserialize/CjoFullIdWireSymbolTest.kt:735:36 This declaration needs opt-in. Its usage should be marked with '@kotlin.ExperimentalUnsignedTypes' or '@OptIn(kotlin.ExperimentalUnsignedTypes::class)'
+w: file:///workspace/cangjie/cfir/cfir-serialization/test/org/cangnova/cangjie/cfir/serialization/deserialize/CjoFullIdWireSymbolTest.kt:735:66 This declaration needs opt-in. Its usage should be marked with '@kotlin.ExperimentalUnsignedTypes' or '@OptIn(kotlin.ExperimentalUnsignedTypes::class)'
+
+> Task :cfir:cfir-serialization:compileTestJava NO-SOURCE
+> Task :cfir:cfir-serialization:testClasses UP-TO-DATE
+
+> Task :cfir:cfir-serialization:test
+
+CfirInitializationDependencySerializationTest > stdCoreProducerInjectsProviderBuiltinsAsPackageRoots() FAILED
+    junit.framework.AssertionFailedError at CfirInitializationDependencySerializationTest.kt:255
+
+1 test completed, 1 failed
+
+> Task :cfir:cfir-serialization:test FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':cfir:cfir-serialization:test'.
+> There were failing tests. See the report at: file:///workspace/cangjie/cfir/cfir-serialization/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 5m 50s
+197 actionable tasks: 18 executed, 179 up-to-date
+Configuration cache entry stored.
