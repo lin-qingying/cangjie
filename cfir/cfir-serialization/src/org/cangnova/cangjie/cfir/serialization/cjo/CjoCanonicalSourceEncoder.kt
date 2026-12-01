@@ -30,7 +30,7 @@ internal interface CjoCanonicalSourceEncodingContext {
     fun functionReturnTypeReference(function: CfirCallableDeclaration): UInt
     fun invalidTypeReference(): UInt
     fun parameterDesugar(parameter: CfirValueParameter): UInt
-    fun positions(context: CfirDeclaration, span: CfirSourceSpan?, imported: CfirSourceImportedPosition? = null): Pair<CjoPositionMetadata?, CjoPositionMetadata?>
+    fun positions(context: CfirDeclaration, span: CfirSourceSpan?, imported: CfirSourceImportedPosition?, host: Any): Pair<CjoPositionMetadata?, CjoPositionMetadata?>
     fun constantValues(pattern: CfirSourcePattern, owner: CfirDeclaration): List<CjoConstValueInfo>
     fun annotationArgumentName(name: org.cangnova.cangjie.name.Name?, owner: CfirDeclaration): String?
 }
@@ -58,7 +58,7 @@ internal class CjoCanonicalSourceEncoder(
         val record = graphOf(identity).expression(identity)
         val nodePayload = record.payload
         val metadata = payload(nodePayload, record.context)
-        val (begin, end) = context.positions(record.context, record.span, record.importedPosition)
+        val (begin, end) = context.positions(record.context, record.span, record.importedPosition, identity)
         context.fillExpression(index, metadata.copy(
             type = context.typeReference(record.type, record.context),
             begin = begin, end = end,
@@ -259,8 +259,8 @@ internal class CjoCanonicalSourceEncoder(
         patterns = value.patterns.map { pattern(it, owner) },
         matchBeforeRuntime = value.matchBeforeRuntime, needRuntimeTypeCheck = value.needRuntimeTypeCheck,
         values = context.constantValues(value, owner),
-        begin = context.positions(owner, value.span, value.importedPosition).first,
-        end = context.positions(owner, value.span, value.importedPosition).second,
+        begin = context.positions(owner, value.span, value.importedPosition, value.identity).first,
+        end = context.positions(owner, value.span, value.importedPosition, value.identity).second,
     )
 }
 

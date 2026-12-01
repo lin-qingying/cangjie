@@ -26,6 +26,7 @@ import org.cangnova.cangjie.cfir.resolve.providers.CfirExportAnalysis
 import org.cangnova.cangjie.cfir.resolve.providers.CfirExportAnalysisInputPreparation
 import org.cangnova.cangjie.cfir.resolve.providers.CfirDeclarationExportAnalysis
 import org.cangnova.cangjie.cfir.resolve.providers.CfirExportTypeUse
+import org.cangnova.cangjie.cfir.resolve.providers.CfirPreparedExportDependencyInputs
 import org.cangnova.cangjie.config.CangJieCompilerVersion
 import org.cangnova.cangjie.cfir.resolve.providers.CfirExportSourceElement
 import org.cangnova.cangjie.cfir.resolve.providers.CfirExportTypeElement
@@ -95,6 +96,7 @@ object CfirCjoPackageMetadataProducer {
         val sources: CjoFrozenSourceInputs,
         val plan: CjoSourceExportPlan,
         val sourceFormats: CjoSourceFormatInputs,
+        val currentDefinitions: CjoCurrentPackageDefinitionProduct,
         val initializationInputs: CjoInitializationDependencyInputs,
         val publicationInputs: CjoSourcePublicationInputs,
         val attributeInputs: CjoDeclarationAttributeInputs,
@@ -163,21 +165,46 @@ object CfirCjoPackageMetadataProducer {
             val work = CfirExportAnalysisInputPreparation.Work(files, completeRoots, ::exportMemberInput)
             work.complete(canonicalSources)
             val includeContent = exportOptions.exportContent && !exportOptions.isMacroPackage
+            val coreDefinitionPreparation = CjoCoreDefinitionPreparation(
+                files.first().packageDirective.packageFqName.asString(), includeContent,
+            )
+            var coreDefinitionRequest: CjoDefinitionSnapshotRequest? = null
+            var definitionResults = emptyList<CjoDefinitionSnapshotResult.Completed>()
             CjoExportSourceSnapshots.sourceExportSnapshots(definitionInputs, includeContent)
             while (true) {
-                val before = CjoExportSourceSnapshots.completedInputs(definitionInputs, includeContent, canonicalSources, work.declarations)
+                val discoveredRequest = work.withCompletedInputs { inputs ->
+                    coreDefinitionPreparation.discover(inputs, definitionInputs)
+                }
+                if (discoveredRequest != null && discoveredRequest !== coreDefinitionRequest) {
+                    coreDefinitionRequest = discoveredRequest
+                    definitionResults = CjoExportSourceSnapshots.definitionExportSnapshots(listOf(discoveredRequest))
+                } else if (coreDefinitionRequest != null) {
+                    definitionResults = CjoExportSourceSnapshots.completedDefinitionExportSnapshots(listOf(coreDefinitionRequest!!))
+                }
+                val before = CjoExportSourceSnapshots.completedInputs(
+                    definitionInputs, includeContent, canonicalSources, work.declarations, definitionResults,
+                )
                 val savedTypes = savedTypes(before.snapshots)
                 val revision = work.dependencyRevision
                 work.complete(before.graphs, savedTypes,
                     definitionInputs + sourceFilesBySymbol.keys.map { it.cfir } +
                         before.snapshots.flatMap { it.declarations.values } + before.graphs.flatMap { it.declarationOwners.keys } +
                         familySnapshot?.familyCommonDeclarations().orEmpty())
-                val after = CjoExportSourceSnapshots.completedInputs(definitionInputs, includeContent, canonicalSources, work.declarations)
+                if (coreDefinitionRequest != null) {
+                    // Completing borrowed headers can publish a new completed CJO generation.
+                    // Refresh the already selected scope passively before joining it with snapshots.
+                    definitionResults = CjoExportSourceSnapshots.completedDefinitionExportSnapshots(listOf(coreDefinitionRequest!!))
+                }
+                val after = CjoExportSourceSnapshots.completedInputs(
+                    definitionInputs, includeContent, canonicalSources, work.declarations, definitionResults,
+                )
                 if (revision != work.dependencyRevision || !before.sameInputs(after)) continue
                 // 空图 owner 与全部 borrowed header owner 同样受护；此处仍未交付 Result。
                 val prepared = after.withReadOnlyInput {
                     work.withReadOnlyInput freeze@{
-                        val final = CjoExportSourceSnapshots.completedInputs(definitionInputs, includeContent, canonicalSources, work.declarations)
+                        val final = CjoExportSourceSnapshots.completedInputs(
+                            definitionInputs, includeContent, canonicalSources, work.declarations, definitionResults,
+                        )
                         if (!after.sameInputs(final)) return@freeze null
                         final.validateUnchanged()
                         val initializationInputs = CjoInitializationDependencyInputs.capture(work.declarations)
@@ -190,7 +217,7 @@ object CfirCjoPackageMetadataProducer {
                             canonicalSources = final.graphs, additionalTypeInputs = savedTypes,
                             additionalDeclarationInputs = initializationInputs.declarations, preparedInput = preparedInput)
                         final.validateUnchanged()
-                        finishPreparation(roots, builtins, analysis, initializationInputs, final)
+                        finishPreparation(roots, builtins, analysis, initializationInputs, final, definitionInputs, preparedInput)
                     }
                 }
                 if (prepared != null) return prepared
@@ -210,14 +237,20 @@ object CfirCjoPackageMetadataProducer {
 
         private fun finishPreparation(roots: List<CfirDeclaration>, builtins: List<CfirBuiltInDeclaration>,
             analysis: CfirDeclarationExportAnalysis, initializationInputs: CjoInitializationDependencyInputs,
-            final: CjoSourcePublicationInputs): PreparedInputs = analysis.withReadOnlyInput {
-                val sources = CjoFrozenSourceInputs.capture(analysis, final.snapshots, packageSnapshots.values, exportOptions, final.graphs)
+            final: CjoSourcePublicationInputs, sourceDefinitions: Collection<CfirDeclaration>,
+            preparedInput: CfirPreparedExportDependencyInputs): PreparedInputs = analysis.withReadOnlyInput {
+                val currentDefinitions = CjoCurrentPackageDefinitionProduct.capture(
+                    analysis, preparedInput, sourceDefinitions + builtins, final.definitionResults,
+                )
+                val sources = CjoFrozenSourceInputs.capture(
+                    analysis, final.snapshots, packageSnapshots.values, exportOptions, final.graphs, currentDefinitions,
+                )
                 val sourceFormats = CjoSourceFormatInputs(files.toList(), analysis, exportOptions, builtins)
                 val attributeInputs = CjoDeclarationAttributeInputs(analysis, sources, sourceFormats)
                 val dependencyInputs = CjoDeclarationDependencyInputs(analysis, sources, familySnapshot)
                 val plan = CjoSourceExportPlan.prepare(
                     roots, builtins, analysis, sources, exportOptions, familySnapshot, files.toList(), attributeInputs,
-                    java.util.Collections.unmodifiableMap(IdentityHashMap(familyOutputOwners)),
+                    java.util.Collections.unmodifiableMap(IdentityHashMap(familyOutputOwners)), currentDefinitions,
                 )
                 analysis.validateSourceUnchanged()
                 sourceFormats.validateUnchanged()
@@ -225,8 +258,8 @@ object CfirCjoPackageMetadataProducer {
                 final.validateUnchanged()
                 PreparedInputs(java.util.Collections.unmodifiableList(files.toList()), familySnapshot, exportOptions,
                     java.util.Collections.unmodifiableList(roots.toList()), java.util.Collections.unmodifiableList(builtins.toList()),
-                    java.util.Collections.unmodifiableMap(IdentityHashMap(sourceFilesBySymbol)), analysis, sources, plan, sourceFormats, initializationInputs,
-                    final, attributeInputs, dependencyInputs)
+                    java.util.Collections.unmodifiableMap(IdentityHashMap(sourceFilesBySymbol)), analysis, sources, plan, sourceFormats,
+                    currentDefinitions, initializationInputs, final, attributeInputs, dependencyInputs)
         }
 
         private fun cjoDeclarationOriginKey(declaration: CfirDeclaration): CjoSnapshotTableEntry? {
@@ -713,13 +746,38 @@ object CfirCjoPackageMetadataProducer {
             return externalImports.indexOf(packageName)
         }
 
-        private fun frozenPosition(position: CjoFrozenSourcePosition?): CjoPositionMetadata? = position?.let {
-            val file = it.file?.let { identity -> cjoFileIndices[identity] ?: run {
+        private fun outputFileIndex(identity: CjoSnapshotTableEntry): UInt =
+            cjoFileIndices[identity] ?: run {
                 val index = packageFiles.size.toUInt() + 1u
                 packageFiles += frozenSources.fileNames.getValue(identity)
                 cjoFileIndices[identity] = index
                 index
-            } } ?: it.savedFile
+            }
+
+        private fun frozenPosition(
+            position: CjoFrozenSourcePosition?,
+            outputAuthorization: CjoCurrentPositionOutputAuthorization? = position?.outputAuthorization,
+        ): CjoPositionMetadata? = position?.let {
+            if (outputAuthorization != null) {
+                val expectedReference = CjoSavedFileReference(it.savedPackageIndex, it.savedFile)
+                check(outputAuthorization.reference == expectedReference &&
+                    outputAuthorization.binding.reference == expectedReference &&
+                    outputAuthorization.binding.originalSource === outputAuthorization.source &&
+                    outputAuthorization.binding.originalBinder === outputAuthorization.binder &&
+                    outputAuthorization.binding.originalDomain === outputAuthorization.domain) {
+                    "A current Position output authorization does not match its exact saved FILE reference"
+                }
+                val currentFile = when (val binding = outputAuthorization.binding) {
+                    is CjoPositionFileBinding.Loaded -> outputFileIndex(binding.file)
+                    is CjoPositionFileBinding.NoFile -> {
+                        check(expectedReference == CjoSavedFileReference(0u, 0u))
+                        0u
+                    }
+                }
+                return@let CjoPositionMetadata(file = currentFile, pkgId = 0u,
+                    line = it.line, column = it.column, ignore = it.ignore)
+            }
+            val file = it.file?.let(::outputFileIndex) ?: it.savedFile
             CjoPositionMetadata(file = file,
                 pkgId = it.importedPackage?.let { packageName -> externalPackageIndex(packageName).toUInt() + 1u } ?: 0u,
                 line = it.line, column = it.column, ignore = it.ignore)
@@ -1051,9 +1109,27 @@ object CfirCjoPackageMetadataProducer {
         }
         override fun invalidTypeReference(): UInt = type(FrozenTypeShape(PackageFormat.TypeKind.Invalid))
         override fun parameterDesugar(parameter: CfirValueParameter): UInt = defaultHelperReference(parameter)
-        override fun positions(context: CfirDeclaration, span: CfirSourceSpan?, imported: CfirSourceImportedPosition?): Pair<CjoPositionMetadata?, CjoPositionMetadata?> {
-            if (imported != null) return imported.beginIdentity?.let { frozenPosition(frozenSources.positions.getValue(it)) } to
-                imported.endIdentity?.let { frozenPosition(frozenSources.positions.getValue(it)) }
+        override fun positions(
+            context: CfirDeclaration,
+            span: CfirSourceSpan?,
+            imported: CfirSourceImportedPosition?,
+            host: Any,
+        ): Pair<CjoPositionMetadata?, CjoPositionMetadata?> {
+            if (imported != null) {
+                val pattern = host is CfirSourcePatternIdentity
+                fun position(identity: CfirSourcePositionIdentity?, begin: Boolean): CjoPositionMetadata? {
+                    if (identity == null) return null
+                    val slot = when {
+                        pattern && begin -> CjoCurrentPositionUseSlot.PATTERN_BEGIN
+                        pattern -> CjoCurrentPositionUseSlot.PATTERN_END
+                        begin -> CjoCurrentPositionUseSlot.EXPRESSION_BEGIN
+                        else -> CjoCurrentPositionUseSlot.EXPRESSION_END
+                    }
+                    val authorization = frozenSources.currentImportedPositionAuthorization(identity, context, host, slot)
+                    return frozenPosition(frozenSources.positions.getValue(identity), authorization)
+                }
+                return position(imported.beginIdentity, begin = true) to position(imported.endIdentity, begin = false)
+            }
             return sourceFormats.positions(context, span)
         }
         override fun annotationArgumentName(name: org.cangnova.cangjie.name.Name?, owner: CfirDeclaration): String? =
@@ -1182,7 +1258,7 @@ object CfirCjoPackageMetadataProducer {
             val projection = typeProjectionFor(context)
             val indices = sourceTypeIndices.getOrPut(input) { IdentityHashMap() }
             indices[projection]?.let { return it }
-            val shape = frozenTypeShape(input, context, projection)
+            val shape = currentDefinitionShape(frozenTypeShape(input, context, projection), null, context, type)
             prepareGenericTypeBounds()
             val index = type(shape)
             indices[projection] = index
@@ -1201,22 +1277,52 @@ object CfirCjoPackageMetadataProducer {
             context: CfirDeclaration,
             projection: TypeParameterProjection,
         ): FrozenTypeShape = when (use) {
-            is CfirExportTypeUse.Semantic -> frozenTypeShape(use.type, context, projection)
+            is CfirExportTypeUse.Semantic -> currentDefinitionShape(
+                frozenTypeShape(use.type, context, projection), use.sourceReference, context, use.type.identity,
+            )
             is CfirExportTypeUse.Arguments -> {
                 val base = frozenTypeShape(use.type, context, projection)
                 val arguments = java.util.Collections.unmodifiableList(use.arguments.map { frozenTypeUseShape(it, context, projection) })
                 // Native SubstituteTypeArgs→GetArrayTy在选择后再次归一叶子与累计维度。
-                if (base.kind == PackageFormat.TypeKind.Array && arguments.single().kind == PackageFormat.TypeKind.Array) {
+                val selected = if (base.kind == PackageFormat.TypeKind.Array && arguments.single().kind == PackageFormat.TypeKind.Array) {
                     val element = arguments.single()
                     base.copy(arguments = element.arguments, dimsOrSize = Math.addExact(checkNotNull(base.dimsOrSize), checkNotNull(element.dimsOrSize)))
                 } else base.copy(arguments = arguments)
+                currentDefinitionShape(selected, use.sourceReference, context, use.type.identity)
             }
-            is CfirExportTypeUse.Function -> frozenTypeShape(use.type, context, projection).copy(
-                arguments = java.util.Collections.unmodifiableList(use.parameters.map { frozenTypeUseShape(it, context, projection) }),
-                returnType = frozenTypeUseShape(use.returnType, context, projection),
-                isC = use.isC,
+            is CfirExportTypeUse.Function -> currentDefinitionShape(
+                frozenTypeShape(use.type, context, projection).copy(
+                    arguments = java.util.Collections.unmodifiableList(use.parameters.map { frozenTypeUseShape(it, context, projection) }),
+                    returnType = frozenTypeUseShape(use.returnType, context, projection),
+                    isC = use.isC,
+                ), use.sourceReference, context, use.type.identity,
             )
             CfirExportTypeUse.Invalid -> FrozenTypeShape(PackageFormat.TypeKind.Invalid)
+        }
+
+        /** A CURRENT wire target is granted only by this exact saved source occurrence and owner. */
+        private fun currentDefinitionShape(
+            shape: FrozenTypeShape,
+            sourceReference: CfirTypeRef?,
+            context: CfirDeclaration,
+            semanticType: ConeCangJieType? = null,
+        ): FrozenTypeShape {
+            val target = sourceReference?.let { exportPlan.currentTypeTarget(it, context) }
+                ?: semanticType?.let { frozenSources.currentTypeTarget(it, context) }
+                ?: shape.declaration?.declaration?.takeIf {
+                    it === context && frozenSources.isCurrentDefinition(context)
+                }
+                ?: return shape
+            val canonicalTarget = frozenSources.canonicalDeclarations[target] ?: target
+            check(declarationIndex.containsKey(canonicalTarget)) {
+                "An exact current type-use grant has no planned current declaration index"
+            }
+            check(shape.kind in setOf(
+                PackageFormat.TypeKind.Class, PackageFormat.TypeKind.Interface,
+                PackageFormat.TypeKind.Struct, PackageFormat.TypeKind.Enum, PackageFormat.TypeKind.Type,
+            )) { "A selected current definition grant must target a nominal or alias type shape" }
+            val current = CjoFrozenDeclarationTarget.Current(canonicalTarget)
+            return shape.copy(declaration = TypeDeclarationIdentity(canonicalTarget), serializedTarget = current)
         }
 
         private fun frozenTypeShape(

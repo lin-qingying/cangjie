@@ -21,10 +21,12 @@ import java.util.IdentityHashMap
 internal data class CjoFrozenSourcePosition(
     val file: CjoSnapshotTableEntry?,
     val importedPackage: String?,
+    val savedPackageIndex: UInt,
     val savedFile: UInt,
     val line: Int,
     val column: Int,
     val ignore: Boolean,
+    val outputAuthorization: CjoCurrentPositionOutputAuthorization? = null,
 )
 
 internal sealed interface CjoFrozenDeclarationTarget {
@@ -145,8 +147,22 @@ internal class CjoFrozenSourceInputs private constructor(
     private val typeTargets: Map<CfirSession, Map<ConeCangJieType, CjoFrozenDeclarationTarget>>,
     private val constantDomains: Map<CfirExportConstantIdentity, CfirSession>,
     private val invalidTypeInputs: Map<CfirSession, Set<ConeCangJieType>>,
+    val currentDefinitions: CjoCurrentPackageDefinitionProduct?,
 ) {
     fun typeTarget(type: ConeCangJieType, domain: CfirSession): CjoFrozenDeclarationTarget? = typeTargets[domain]?.get(type)
+    fun currentTypeTarget(reference: CfirTypeRef, context: CfirDeclaration): CfirDeclaration? =
+        currentDefinitions?.currentTypeTarget(reference, context)
+    fun currentTypeTarget(type: ConeCangJieType, context: CfirDeclaration): CfirDeclaration? =
+        currentDefinitions?.currentTypeTarget(type, context)
+    fun isCurrentDefinition(declaration: CfirDeclaration): Boolean =
+        currentDefinitions?.isSelectedDefinition(declaration) == true
+    fun currentImportedPositionAuthorization(
+        position: CfirSourcePositionIdentity,
+        context: CfirDeclaration,
+        host: Any,
+        slot: CjoCurrentPositionUseSlot,
+    ): CjoCurrentPositionOutputAuthorization? =
+        currentDefinitions?.importedPositionAuthorization(position, context, host, slot)
     fun constantDomain(identity: CfirExportConstantIdentity): CfirSession = constantDomains.getValue(identity)
     fun isSavedInvalid(type: ConeCangJieType, domain: CfirSession): Boolean = type in invalidTypeInputs[domain].orEmpty()
     companion object {
@@ -156,7 +172,8 @@ internal class CjoFrozenSourceInputs private constructor(
             loadedPackages: Collection<CjoLoadedPackage>,
             options: CjoExportOptions,
             graphs: Collection<CfirSourceGraph>,
-        ): CjoFrozenSourceInputs = Capture(analysis, snapshots, loadedPackages, options, graphs).run()
+            currentDefinitions: CjoCurrentPackageDefinitionProduct? = null,
+        ): CjoFrozenSourceInputs = Capture(analysis, snapshots, loadedPackages, options, graphs, currentDefinitions).run()
     }
 
     private class Capture(
@@ -165,6 +182,7 @@ internal class CjoFrozenSourceInputs private constructor(
         loadedPackages: Collection<CjoLoadedPackage>,
         private val options: CjoExportOptions,
         private val graphs: Collection<CfirSourceGraph>,
+        private val currentDefinitions: CjoCurrentPackageDefinitionProduct?,
     ) {
         private val sources = snapshots.toList()
         private val sourcesByDeclaration = IdentityHashMap<CfirDeclaration, CjoSourceExportSnapshot>().apply {
@@ -289,12 +307,23 @@ internal class CjoFrozenSourceInputs private constructor(
                     }
                 } }
             }
+            currentDefinitions?.definitions?.forEach { declaration ->
+                check(formats.containsKey(declaration)) {
+                    "A selected current definition has no frozen original header format: ${declaration.symbol}"
+                }
+            }
+            currentDefinitions?.importedPositionFileNames?.forEach { (file, name) ->
+                check(file.domain == CjoSnapshotTableDomain.FILE)
+                check(fileNames.putIfAbsent(file, name).let { it == null || it == name }) {
+                    "An authorized imported Position FILE changed its original filename"
+                }
+            }
             return CjoFrozenSourceInputs(immutable(packages), immutable(formats), immutable(origins), immutable(canonicalDeclarations),
                 immutable(externalDeclarations), immutable(fileNames), immutable(positions), immutable(constants),
                 immutable(savedReferences),
                 immutable(typeTargets), immutable(constantDomains), immutable(invalidTypeInputs.mapValues { (_, inputs) ->
                     Collections.unmodifiableSet(Collections.newSetFromMap(IdentityHashMap<ConeCangJieType, Boolean>()).apply { addAll(inputs) })
-                }))
+                }), currentDefinitions)
         }
 
         /** 包变量的可查找 binding 与保存 initializer/value 的真实 d owner 共用同一已发布记录。 */
@@ -416,11 +445,32 @@ internal class CjoFrozenSourceInputs private constructor(
                 require(saved.pkgId <= source.pkg.importsLength.toUInt())
                 checkNotNull(source.pkg.imports(saved.pkgId.toInt() - 1))
             } else null
-            return CjoFrozenSourcePosition(file, importedPackage, saved.file, saved.line, saved.column, saved.ignore)
+            return CjoFrozenSourcePosition(file, importedPackage, saved.pkgId, saved.file, saved.line, saved.column, saved.ignore)
         }
 
         private fun position(source: CjoLoadedPackage, raw: PackageFormat.Position?): CjoFrozenSourcePosition? =
             raw?.let { position(source, CjoSavedSourcePosition(it.file, it.pkgId, it.line, it.column, it.ignore)) }
+
+        private fun position(
+            source: CjoLoadedPackage,
+            raw: PackageFormat.Position?,
+            owner: CfirDeclaration,
+            slot: CjoCurrentPositionUseSlot,
+            ordinal: Int = 0,
+        ): CjoFrozenSourcePosition? = raw?.let {
+            val saved = CjoSavedSourcePosition(it.file, it.pkgId, it.line, it.column, it.ignore)
+            val authorization = currentDefinitions?.headerPositionAuthorization(owner, source, saved, slot, ordinal)
+            if (authorization?.binding is CjoPositionFileBinding.Loaded) {
+                val file = authorization.binding.file
+                val name = checkNotNull(file.snapshot.pkg.allFiles(file.rawIndex)) {
+                    "An authorized current Position FILE has no actual original filename"
+                }
+                check(fileNames.putIfAbsent(file, name).let { previous -> previous == null || previous == name }) {
+                    "One original FILE entry changed filename during current Position freeze"
+                }
+            }
+            position(source, saved).copy(outputAuthorization = authorization)
+        }
 
         private fun declaration(
             snapshot: CjoSourceExportSnapshot,
@@ -471,7 +521,7 @@ internal class CjoFrozenSourceInputs private constructor(
                     val info = raw.info(PackageFormat.EnumInfo()) as PackageFormat.EnumInfo
                     nominal = CjoFrozenNominalInfo(types(info.inheritedTypesLength, info::inheritedTypes), body(info.bodyLength, info::body),
                         info.adInfo?.let(::autoDiff), hasArguments = info.hasArguments, nonExhaustive = info.nonExhaustive,
-                        ellipsis = position(source, info.ellipsisPos))
+                        ellipsis = position(source, info.ellipsisPos, declaration, CjoCurrentPositionUseSlot.ENUM_ELLIPSIS))
                 }
                 PackageFormat.DeclInfo.VarInfo -> {
                     val info = raw.info(PackageFormat.VarInfo()) as PackageFormat.VarInfo
@@ -499,14 +549,19 @@ internal class CjoFrozenSourceInputs private constructor(
                     immutable((0 until info.constraintsLength).map { ordinal ->
                         val constraint = checkNotNull(info.constraints(ordinal))
                         CjoFrozenConstraint(type(snapshot, constraint.type), types(constraint.uppersLength, constraint::uppers),
-                            constraint.isImplicitlyIntroduced, position(source, constraint.begin), position(source, constraint.end))
+                            constraint.isImplicitlyIntroduced,
+                            position(source, constraint.begin, declaration, CjoCurrentPositionUseSlot.CONSTRAINT_BEGIN, ordinal),
+                            position(source, constraint.end, declaration, CjoCurrentPositionUseSlot.CONSTRAINT_END, ordinal))
                     }))
             }
             return CjoFrozenDeclarationFormat(source, CjoSnapshotTableEntry(source, CjoSnapshotTableDomain.DECLARATION, rawIndex),
                 checkNotNull(raw.identifier), raw.kind, raw.infoType, raw.isTopLevel, raw.fullPkgName, raw.exportId, raw.mangledName,
                 raw.mangledBeforeSema, raw.hash?.let { CjoDeclHashMetadata(it.instVar, it.virt, it.sig, it.srcUse, it.bodyHash) },
-                raw.type.takeIf { it != 0u }?.let { type(snapshot, it) }, position(source, raw.begin), position(source, raw.end),
-                position(source, raw.identifierPos), immutable(AttributePack(List(raw.attributesLength, raw::attributes)).toULongList()),
+                raw.type.takeIf { it != 0u }?.let { type(snapshot, it) },
+                position(source, raw.begin, declaration, CjoCurrentPositionUseSlot.DECLARATION_BEGIN),
+                position(source, raw.end, declaration, CjoCurrentPositionUseSlot.DECLARATION_END),
+                position(source, raw.identifierPos, declaration, CjoCurrentPositionUseSlot.DECLARATION_IDENTIFIER),
+                immutable(AttributePack(List(raw.attributesLength, raw::attributes)).toULongList()),
                 raw.genericDecl?.let { target(snapshot, it) }, generic,
                 immutable((0 until raw.dependenciesLength).map { target(snapshot, checkNotNull(raw.dependencies(it))) }),
                 function, nominal, isVar, isConst, isMember, isNamed, isMutable, getters, setters, alias, hasValue,

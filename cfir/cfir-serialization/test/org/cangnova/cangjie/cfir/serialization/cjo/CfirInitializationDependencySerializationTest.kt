@@ -470,6 +470,39 @@ class CfirInitializationDependencySerializationTest :
         assertEquals(StdlibClassIds.CType, pointerUpperBound.classId, "CPointer explicit upper bound")
     }
 
+    @Test
+    fun stdCoreCurrentDefinitionsDoNotPromoteUnselectedSamePackageTypes() {
+        val fixture = sourceFile(
+            CfirCjmpMode.COMMON,
+            targetType = ConeTupleType(
+                listOf(
+                    ConeStructType(ConeClassLikeLookupTagImpl(StdlibClassIds.String)),
+                    ConeClassLikeType(ConeClassLikeLookupTagImpl(StdlibClassIds.Object)),
+                ),
+            ),
+            targetPackageFqName = FqName("std.core"),
+            includeCType = true,
+            dependencies = { module ->
+                CfirCompositeSymbolProvider(
+                    module.session,
+                    listOf(CfirBuiltinSymbolProvider(module.session, module), module.session.dependenciesSymbolProvider),
+                )
+            },
+        )
+
+        val metadata = CfirCjoPackageMetadataProducer.produce(listOf(fixture.file))
+        val references = metadata.types.mapNotNull { it.semanticInfo as? CjoCompositeTypeInfoMetadata }
+        val stringReference = references.single { it.declarationKey == "_CNat6StringE" }
+        val objectIndex = metadata.declarations.indexOfFirst { it.identifier == "Object" }.toUInt() + 1u
+        val anyIndex = metadata.declarations.indexOfFirst { it.identifier == "Any" }.toUInt() + 1u
+
+        assertEquals(listOf("std.core"), metadata.imports)
+        assertEquals(0, stringReference.packageId)
+        assertEquals(0u, stringReference.declarationIndex)
+        assertTrue(references.any { it.packageId == PackageIndex.CURRENT.value && it.declarationIndex == objectIndex })
+        assertTrue(references.any { it.packageId == PackageIndex.CURRENT.value && it.declarationIndex == anyIndex })
+    }
+
     /** 生产准备沿初始化依赖穿过不输出的真实中间声明，最终 wire 才按保存计划投影。 */
     @Test
     fun exportPreparationRetainsUnplannedInitializationDependencyTargets() {

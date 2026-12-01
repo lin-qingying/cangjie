@@ -35,6 +35,7 @@ internal class CjoSourceExportPlan private constructor(
     private val contents: Map<CfirDeclaration, CjoSourceContent?>,
     private val stages: Map<CfirDeclaration, CjoSourceSaveStage>,
     private val partialFunctions: Set<CfirFunction>,
+    private val currentTypeUses: Map<CfirTypeRef, Map<CfirDeclaration, CfirDeclaration>>,
 ) {
     fun sourceContent(declaration: CfirDeclaration): CjoSourceContent? {
         check(contents.containsKey(declaration)) { "Source content has no completed save decision: ${declaration.symbol}" }
@@ -42,6 +43,7 @@ internal class CjoSourceExportPlan private constructor(
     }
     fun sourceSaveStageOf(declaration: CfirDeclaration): CjoSourceSaveStage = stages.getValue(declaration)
     fun isPartialFunction(function: CfirFunction): Boolean = function in partialFunctions
+    fun currentTypeTarget(reference: CfirTypeRef, context: CfirDeclaration): CfirDeclaration? = currentTypeUses[reference]?.get(context)
 
     companion object {
         fun prepare(
@@ -54,11 +56,14 @@ internal class CjoSourceExportPlan private constructor(
             files: List<CfirFile>,
             attributes: CjoDeclarationAttributeInputs,
             outputOwners: Map<CfirDeclaration, CfirDeclaration>,
+            currentDefinitions: CjoCurrentPackageDefinitionProduct? = null,
         ): CjoSourceExportPlan {
             val dependencies = CjoDeclarationDependencyInputs(analysis, sources, family)
-            val inventory = Builder(roots, builtins, analysis, sources, options, family, files, attributes, outputOwners, dependencies, null).build()
+            val inventory = Builder(roots, builtins, analysis, sources, options, family, files, attributes,
+                outputOwners, dependencies, currentDefinitions, null).build()
             val planned = Collections.newSetFromMap(IdentityHashMap<CfirDeclaration, Boolean>()).apply { addAll(inventory.declarations) }
-            return Builder(roots, builtins, analysis, sources, options, family, files, attributes, outputOwners, dependencies, planned).build().also {
+            return Builder(roots, builtins, analysis, sources, options, family, files, attributes,
+                outputOwners, dependencies, currentDefinitions, planned).build().also {
                 check(it.declarations.toSet() == planned) { "Dependency PreSave changed the completed definition inventory" }
             }
         }
@@ -75,6 +80,7 @@ internal class CjoSourceExportPlan private constructor(
         private val attributes: CjoDeclarationAttributeInputs,
         private val outputOwners: Map<CfirDeclaration, CfirDeclaration>,
         private val dependencies: CjoDeclarationDependencyInputs,
+        private val currentDefinitions: CjoCurrentPackageDefinitionProduct?,
         private val plannedDefinitions: Set<CfirDeclaration>?,
     ) {
         private val selection = CjoDeclarationExportSelection.create(analysis, options,
@@ -95,6 +101,7 @@ internal class CjoSourceExportPlan private constructor(
         private val stages = IdentityHashMap<CfirDeclaration, CjoSourceSaveStage>()
         private val canonicalDefinitions = identitySet<CfirDeclaration>()
         private val partialFunctions = identitySet<CfirFunction>()
+        private val currentTypeUses = IdentityHashMap<CfirTypeRef, MutableMap<CfirDeclaration, CfirDeclaration>>()
         private val seenTypes = IdentityHashMap<CfirDeclaration, IdentityHashMap<CfirSession, MutableSet<ConeCangJieType>>>()
         private val typeParameterMappings = IdentityHashMap<CfirDeclaration, Map<CfirTypeParameter, CfirTypeParameter>>()
         private val counterpartsByOrigin = buildMap<CjoSnapshotTableEntry, CfirDeclaration> {
@@ -137,16 +144,27 @@ internal class CjoSourceExportPlan private constructor(
             }
             check(borrowedExpressions.all { it in expressions }) { "A borrowed SOURCE expression has no selected owning root" }
             check(reservedDeclarations == savedDeclarations.filterNot { it is CfirAnonymousFunction }.toSet())
+            val frozenCurrentTypeUses = IdentityHashMap<CfirTypeRef, Map<CfirDeclaration, CfirDeclaration>>()
+            currentTypeUses.forEach { (reference, contexts) ->
+                frozenCurrentTypeUses[reference] = Collections.unmodifiableMap(IdentityHashMap(contexts))
+            }
             return CjoSourceExportPlan(immutable(declarations), immutable(events), immutable(parents), immutable(topLevel),
                 immutable(global), immutable(members), immutableSet(canonicalDefinitions), immutable(contents),
-                immutable(stages), immutableSet(partialFunctions))
+                immutable(stages), immutableSet(partialFunctions), Collections.unmodifiableMap(frozenCurrentTypeUses))
         }
 
         /** SOURCE 和原 CJO FILE 依赖均由完成输入调度；同文件源序和包域保留。 */
         private fun finalRoots(): List<CfirDeclaration> {
             val selected = roots.filter { selection.shouldExportRoot(it, it in searched) }.map(::savedRoot)
+            currentDefinitions?.definitions?.forEach { declaration ->
+                check(!analysis.isDoNotExport(declaration) && family?.doNotExport?.contains(declaration.symbol) != true) {
+                    "An explicitly selected current definition is suppressed by the output policy"
+                }
+            }
+            val seenRoots = identitySet<CfirDeclaration>()
+            val allSelected = (selected + currentDefinitions?.definitions.orEmpty()).filter(seenRoots::add)
             val byFile = linkedMapOf<CjoDeclarationFile, MutableList<CfirDeclaration>>()
-            selected.forEach { byFile.getOrPut(dependencies.fileOf(it)) { ArrayList() } += it }
+            allSelected.forEach { byFile.getOrPut(dependencies.fileOf(it)) { ArrayList() } += it }
             val visited = HashSet<CjoDeclarationFile>()
             val ordered = ArrayList<CfirDeclaration>()
             fun visit(file: CjoDeclarationFile) {
@@ -162,7 +180,7 @@ internal class CjoSourceExportPlan private constructor(
                 }
                 ordered += declarations
             }
-            selected.forEach { visit(dependencies.fileOf(it)) }
+            allSelected.forEach { visit(dependencies.fileOf(it)) }
             return ordered
         }
 
@@ -171,7 +189,10 @@ internal class CjoSourceExportPlan private constructor(
         /** Native PreSaveFullExportDecls 的 FIFO 候选，只有实际保存调用才产生 d/e 事件。 */
         private fun preContent(): Pair<List<CfirDeclaration>, List<CfirSourceExpressionIdentity>> {
             if (!options.exportContent || options.isMacroPackage) return emptyList<CfirDeclaration>() to emptyList()
-            val pending = ArrayDeque<CfirDeclaration>().apply { addAll(roots.filter { selection.shouldAlwaysExport(it) && !analysis.isDoNotExport(it) && family?.doNotExport?.contains(it.symbol) != true }) }
+            val pending = ArrayDeque<CfirDeclaration>().apply {
+                addAll(roots.filter { selection.shouldAlwaysExport(it) && !analysis.isDoNotExport(it) && family?.doNotExport?.contains(it.symbol) != true })
+                currentDefinitions?.definitions?.forEach(::addLast)
+            }
             val candidates = ArrayList<CfirDeclaration>()
             val annotations = ArrayList<CfirSourceExpressionIdentity>()
             fun queueReferences(owner: CfirDeclaration) {
@@ -290,7 +311,7 @@ internal class CjoSourceExportPlan private constructor(
             prepareBodyMemberOrder(
                 owner,
                 analysis.memberDeclarationsOf(owner)
-                    .filter { selection.shouldExportBodyMember(owner, it) }
+                    .filter { it in currentDefinitions?.definitions.orEmpty() || selection.shouldExportBodyMember(owner, it) }
                     .filterNot { owner is CfirEnum && it is CfirConstructor && it.isPrimary },
             )
         ).also { members[owner] = it }
@@ -539,6 +560,23 @@ internal class CjoSourceExportPlan private constructor(
 
         private fun saveType(use: CfirExportTypeUse, owner: CfirDeclaration) {
             events += CjoSourceSaveEvent.Type(use, owner)
+            val sourceReference = when (use) {
+                is CfirExportTypeUse.Semantic -> use.sourceReference
+                is CfirExportTypeUse.Arguments -> use.sourceReference
+                is CfirExportTypeUse.Function -> use.sourceReference
+                CfirExportTypeUse.Invalid -> null
+            }
+            sourceReference?.let { reference ->
+                val target = currentDefinitions?.currentTypeTarget(reference, owner)
+                if (target != null) {
+                    check(target in currentDefinitions.definitions) { "A type use targets a definition outside the selected current product" }
+                    val contexts = currentTypeUses.getOrPut(reference) { IdentityHashMap() }
+                    check(contexts.put(owner, target).let { it == null || it === target }) {
+                        "One saved exact type use acquired conflicting current output targets"
+                    }
+                    reserveTarget(target, CfirSourceReferenceKind.CURRENT)
+                }
+            }
             fun input(type: CfirExportTypeElement) = reserveTypeDeclarations(type, owner)
             when (use) {
                 is CfirExportTypeUse.Semantic -> input(use.type)
