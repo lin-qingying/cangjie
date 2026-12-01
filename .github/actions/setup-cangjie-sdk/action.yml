@@ -91,8 +91,11 @@ runs:
           exit 1
         fi
         sdk_home="${envsetup%/envsetup.sh}"
-        # shellcheck disable=SC1090
+        # SDK envsetup scripts may reference optional environment variables without defaults.
+        # Keep fail-fast enabled, but disable nounset while sourcing third-party setup code.
+        set +u
         source "$envsetup"
+        set -u
         cjc_output="$("${sdk_home}/bin/cjc" --version 2>&1)"
         actual_cjc_version="$(printf '%s\n' "$cjc_output" | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -n1 || true)"
         if [[ "$actual_cjc_version" != "$EXPECTED_CJC_VERSION" ]]; then
@@ -112,6 +115,11 @@ runs:
           exit 1
         fi
 
+        sidecar_file=""
+        if [[ -n "$stdlib_root" ]]; then
+          sidecar_file="$(find "$stdlib_root" -type f -name '*.cj.d' -print -quit)"
+        fi
+
         for component in ${REQUIRED_COMPONENTS//,/ }; do
           if [[ ",${SDK_COMPONENTS}," != *",${component},"* ]]; then
             echo "Selected SDK ${SDK_VERSION} does not declare required component ${component}" >&2
@@ -124,16 +132,19 @@ runs:
             stdlib) [[ -n "$stdlib_root" ]] || { echo "Missing stdlib component" >&2; exit 1; } ;;
             macro-server) [[ -x "${sdk_home}/tools/bin/LSPMacroServer" ]] || { echo "Missing macro-server component" >&2; exit 1; } ;;
             macro-runtime) [[ -f "${sdk_home}/runtime/lib/linux_x86_64_cjnative/libcangjie-std-deriving.so" ]] || { echo "Missing macro-runtime component" >&2; exit 1; } ;;
-            cjd-sidecars) [[ -n "$stdlib_root" ]] && find "$stdlib_root" -type f -name '*.cj.d' -print -quit | grep -q . || { echo "Missing cjd-sidecars component" >&2; exit 1; } ;;
+            cjd-sidecars) ;;
             cjpm) [[ -x "${sdk_home}/bin/cjpm" ]] || { echo "Missing cjpm component" >&2; exit 1; } ;;
             *) echo "Unknown required SDK component: $component" >&2; exit 1 ;;
           esac
         done
         if [[ ",${SDK_COMPONENTS}," == *",cjd-sidecars,"* ]]; then
-          find "$stdlib_root" -type f -name '*.cj.d' -print -quit | grep -q . || {
+          [[ -n "$sidecar_file" ]] || {
             echo "Manifest declares cjd-sidecars but no .cj.d files were installed" >&2
             exit 1
           }
+        elif [[ -n "$sidecar_file" ]]; then
+          echo "SDK contains CJD sidecars but the manifest does not declare cjd-sidecars: ${sidecar_file}" >&2
+          exit 1
         fi
 
         printf 'CANGJIE_HOME=%s\n' "$sdk_home" >> "$GITHUB_ENV"
