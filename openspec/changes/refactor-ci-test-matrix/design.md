@@ -111,7 +111,7 @@ SDK/CJC 兼容性测试通过文件级版本轴指定期望依据，例如：
 
 ### D6：发布 workflow 复用 CI 测试入口
 
-发布流程不各自运行无分组的整仓 test。PR 的快速测试由 `main-tests` 执行一次；预览发布必须等待快速测试和提交信息校验都成功，并且只允许同仓库 PR 调用 `publish-preview.yml`。该 workflow 只调用 GitHub Packages 发布流程。LSP 预览分发包在独立的测试后 job 构建，不作为发布 job 的步骤。`publish-dev` 与 `release-please` 按各自发布规则消费共享测试策略。测试范围和 SDK 版本策略只能由统一 workflow/task profile 定义。
+发布流程不各自运行无分组的整仓 test。PR 的快速测试由 `main-tests` 执行一次；`publish-preview` 是其下游 job，必须等待整个测试 workflow 和提交信息校验都成功，并且只允许同仓库 PR 调用。`publish-preview.yml` 只调用 GitHub Packages 发布流程，不执行测试。LSP 预览分发包在独立的测试后 job 构建，不作为发布 job 的步骤。`publish-dev` 与 `release-please` 按各自发布规则消费共享测试策略。测试范围和 SDK 版本策略只能由统一 workflow/task profile 定义。
 
 ## 测试范围判定
 
@@ -119,8 +119,9 @@ SDK/CJC 兼容性测试通过文件级版本轴指定期望依据，例如：
 |---|---|---|
 | 普通 parser、CFIR、Analysis API 与 `LANGUAGE_VERSION` 测试 | 否 | 前端任务，一次 |
 | 所有实际由 `CjcTestModuleCompiler` 生成 `.cjo` 的 `LibraryBinaryDecompiled` fixtures（当前 18 个） | 是，PR 最低/最新 profile / nightly 全支持版本；不按覆盖相似度任意删 fixture | SDK compatibility |
+| `cfir/analysis-tests/testData/macro/**`（约 260 个 fixture，LightTree 与 PSI 两个生成套件） | 需要真实 `cjc`、stdlib、宏服务器和宏运行库；同一 fixture 集不声明版本分叉 | `macro-lsp` 的 `sdkRequired`，在最新具备全部组件的 SDK 上运行一次。每个选定 SDK 的 CJC/宏服务器兼容边界由独立 LSP 宏 smoke 与协议套件覆盖，避免把整个 CFIR 诊断语料复制进多 SDK 矩阵 |
 | `LspMacroServerLinuxProbeTest`、`LspMacroExpansionRealEngineTest`、`LspMacroExpansionProtocolIntegrationTest` | 是；全部真实 SDK 宏用例均进入兼容性任务，按 PR/nightly profile 选 SDK | middleware SDK compatibility |
-| 真实 SDK `.cj.d` / CJD sidecar 分支 | 是；根据 manifest 的 `cjdSidecars` 能力，对每个具备该组件的支持 SDK 执行；缺少组件的 SDK 由能力测试覆盖，不静默 assume skip | CJD compatibility suite |
+| 真实 SDK `.cj.d` / CJD sidecar 分支 | 是；根据 manifest 的 `cjd-sidecars` 能力，对每个具备该组件的支持 SDK 执行。当前已验证的 1.1.5 与 1.2.0 SDK 包均没有 `.cj.d` 文件，故不声明该能力；PR matrix 显示 CJD suite 暂无可运行 SDK，且不安装工具链。`SdkComponentCapabilityTest` 在实际运行的 CJO SDK 版本中校验能力声明与归档内容一致 | CJD compatibility suite；当前无正向 SDK 样本 |
 | `RealProjectAnalysisTest` | 是；与 PR 快速测试分开，nightly 覆盖所有支持 SDK，手动运行可指定项目和 profile | 独立 real-project workflow/job，按 project × SDK 矩阵拆分 |
 | 固定 1.0.0 / 1.1.3 SDK modules 语料 | 否；固定版本回归只运行 descriptor 指定的那一个 SDK | pinned SDK task |
 | LLVM/JNI synthetic API 集成 | 否 | backend/native 一次 |
@@ -136,7 +137,7 @@ SDK/CJC 兼容性测试通过文件级版本轴指定期望依据，例如：
 | `lsp/.../LspMacroExpansionRealEngineTest.kt` | 真实 `cjc --compile-macro` + SDK `LSPMacroServer` + 仓库前端引擎 | **每个选定 SDK 运行一个宏编译/展开 smoke**；当前外部进程没有 timeout |
 | `lsp/.../LspMacroExpansionProtocolIntegrationTest.kt` | 真实 CJC 与 SDK 宏服务器；包含多个协议场景 | **所有协议测试均标记 `sdkCompatibility`**，与宏 smoke 一样随 PR/nightly profile 运行；不能把 SDK 宏协议只验证在单一版本 |
 | `LibraryBinaryDecompiled` 测试语料 | 18 个 `.cj` 输入：analysis-api-cfir 15 个、low-level-api-cfir 2 个、analysis-api-standalone 1 个；三处均经 `CjcTestModuleCompiler` 调用真实 CJC 生成 `.cjo` | **18 个全部迁入 SDK binary compatibility suite**。文件级标签进入生成方法；正向 suite task 必须至少发现一个用例 |
-| `CjdBinaryAnnotationIntegrationTest`、`CjdSdkDeclarationBoundaryAuditTest`、`CjdSidecarParserTest`、`CjdSidecarAvailabilityDiagnosticTest` 的真实 SDK 分支 | 通过 `CANGJIE_CJD_SDK_DIR` 读取真实 `.cj.d`；部分断言硬编码 38 个文件，workflow 当前未配置环境变量导致分支跳过 | **全部迁入 CJD compatibility suite**：从 SDK descriptor 派生 sidecar 路径；按每个受支持 SDK 的 checked-in corpus/语义 contract 验证完整性，不按实际扫描结果自适应生成期望。具备 sidecar 的版本执行存在性/内容测试，不具备的版本执行 absence/capability 测试 |
+| `CjdBinaryAnnotationIntegrationTest`、`CjdSdkDeclarationBoundaryAuditTest`、`CjdSidecarParserTest`、`CjdSidecarAvailabilityDiagnosticTest` 的真实 SDK 分支 | 通过 `CANGJIE_CJD_SDK_DIR` 读取真实 `.cj.d`；归档安装日志验证 1.1.5 和 1.2.0 均不含 `.cj.d`，原 manifest 能力声明错误 | 保留 CJD compatibility 元数据；移除错误能力声明。若当前无候选 SDK，resolver 输出清晰的 `execute: false` 空操作行，workflow 不安装 SDK、不运行测试。CJO compatibility 中的 `SdkComponentCapabilityTest` 验证实际执行版本的声明与 sidecar 文件一致；未来归档确实提供 sidecar 时，正向 suite 自动恢复，并以 checked-in corpus/语义 contract 校验内容 |
 | `RealProjectAnalysisTest` | 对 `projects.properties` 中 3 个外部项目执行 clone、`cjpm clean/build` 和 CFIR 分析；task 有 30 分钟 timeout，单项目 clean/build 上限分别 5/20 分钟 | **属于慢速 SDK compatibility 验收**；三个项目拆为独立 selector，nightly 按项目 × 全支持 SDK 矩阵运行，每个项目独立 timeout 和 artifact。迁移时为测试补 `sdkCompatibility` 元数据；现有 `@Tag("realProject")` 本身不能代表该标签 |
 | `RealSdkDecompiledSignatureTest` | 固定 SDK 模块测试曾使用 Windows 路径回退 | **固定 1.1.3 语料的一次性 pinned 回归**，不是动态多 SDK 测试。现通过 descriptor 获取固定 SDK，缺失组件时失败 |
 | `CjoSdkDeserializationIntegrationTest` | 主要用 checked-in CJO fixtures；另有本机 Cangjie 1.0.0 modules 的诊断用例，通过 `CANGJIE_100_MODULES` 或 Windows 路径取数据 | checked-in fixtures **一次运行**；旧 SDK 用例迁移到固定 1.0.0 manifest entry，不再靠本机路径或 opt-in assumption |
@@ -175,7 +176,7 @@ JUnit 5 生成器已有 `TestEntityModel.tags`，并会在生成类/方法上输
 - `setup-cangjie-sdk` 使用 manifest 的精确 package 与固定 SHA-256，cache key 纳入该 SHA；cache hit 和新安装后都校验 `cjc --version`、SDK release identity 与所有声明的组件。
 - `frontend`、`backend`、`middleware` 普通 job 不安装 SDK，也不运行根级全量 `test`；各组使用对应 Gradle profile，并排除 `sdkRequired`/`realProject`。LLVM/JNI artifact 构建一次。
 - `sdk-required` 对每个有单次 SDK 用例的 suite 选择满足组件要求的最新支持 SDK，只执行 `sdkRequired` 且不带 `sdkCompatibility` / pinned / real-project 标签的测试；固定 1.0.0/1.1.3 modules 回归由 pinned job 执行。无单次 SDK 用例时 workflow 使用空操作 matrix 行，不安装 SDK。
-- `sdk-compatibility` 按 suite + SDK matrix 运行所有 `sdkCompatibility` 测试：CJC `.cjo`、真实宏/LSP、CJD sidecar 与版本区间 diagnostics。Action 将 matrix entry 的 `suiteId` 交给根级 suite 入口，后者只执行注册表解析出的 Gradle task；各 suite 可有独立 job timeout 与并行度，但选择机制共用同一 descriptor、标签与 matrix resolver。
+- `sdk-compatibility` 按 suite + SDK matrix 运行所有 `sdkCompatibility` 测试：CJC `.cjo`、真实宏/LSP、CJD sidecar 与版本区间 diagnostics。当前没有声明 CJD 能力的归档时，CJD suite 输出可见的 no-op matrix 行，所有安装和测试步骤都跳过；resolver 只允许注册表显式声明可空 suite。Action 将 matrix entry 的 `suiteId` 交给根级 suite 入口，后者只执行注册表解析出的 Gradle task；各 suite 可有独立 job timeout 与并行度，但选择机制共用同一 descriptor、标签与 matrix resolver。
 - `real-project` 使用独立慢任务 workflow，选择 `sdkCompatibility + realProject`，matrix 为 `projectId × SDK version`。三个外部项目分别拥有 Gradle selector、timeout 与结果 artifact；nightly 覆盖所有支持 SDK，manual profile 可指定版本和项目。迁移时在当前只有 `@Tag("realProject")` 的测试上补齐 SDK compatibility metadata；不能依赖 assume skip。
 - `main-tests`、`publish-preview`、`publish-dev`、`release-please` 调用共享 workflow/task profiles。发布 workflow 不能重新引入未筛选的 `./gradlew test`。
 

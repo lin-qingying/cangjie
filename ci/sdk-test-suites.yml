@@ -26,6 +26,7 @@
       "gradleTask": "sdkCompatibilityTest",
       "sdkRequiredTask": "sdkRequiredTest",
       "components": ["cjc", "stdlib", "cjd-sidecars"],
+      "allowNoCompatibleSdk": true,
       "triggers": ["pull_request", "push", "workflow_dispatch"],
       "profiles": ["pr", "nightly", "release"],
       "timeoutMinutes": 60,

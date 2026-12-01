@@ -248,15 +248,23 @@ jobs:
       max-parallel: 3
       matrix: ${{ fromJSON(needs.prepare_sdk_matrix.outputs.matrix_json) }}
     steps:
+      - name: No SDK currently provides this suite's required components
+        if: matrix.execute == false
+        run: echo "${{ matrix.skip_reason }}"
       - uses: actions/checkout@v4
+        if: matrix.execute == true
       - uses: actions/setup-java@v4
+        if: matrix.execute == true
         with:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
+        if: matrix.execute == true
       - name: Install Cangjie SDK runtime dependencies
+        if: matrix.execute == true
         run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libncurses5 libllvm14
       - name: Set up the exact manifest SDK
+        if: matrix.execute == true
         uses: ./.github/actions/setup-cangjie-sdk
         with:
           version: ${{ matrix.sdk_version }}
@@ -268,6 +276,7 @@ jobs:
           components: ${{ matrix.components }}
           required-components: ${{ matrix.required_components }}
       - name: Run only ${{ matrix.suite_id }} against SDK ${{ matrix.sdk_version }}
+        if: matrix.execute == true
         shell: bash
         run: |
           source "$CANGJIE_HOME/envsetup.sh"
@@ -278,7 +287,7 @@ jobs:
             -PsdkProjects="${{ matrix.gradle_projects }}" \
             -Pcangjie.sdk.version="${{ matrix.sdk_version }}"
       - name: Upload SDK compatibility reports
-        if: always()
+        if: always() && matrix.execute == true
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}-${{ github.run_attempt }}

@@ -55,7 +55,7 @@
 - [x] 5.6 区分 `sdkRequired`、`sdkCompatibility` 与 pinned：单 SDK 测试运行一次，固定 1.0.0/1.1.3 modules 黄金运行 pinned task，real-project 使用独立 profile；普通 CFIR/Analysis API、后端和 LLVM/JNI 不随 SDK matrix 重复。
 - [ ] 5.7 校验 PR profile 对 `CJC_VERSION` 使用 manifest 的真实 CJC 映射、对 `SDK_VERSION` 使用 SDK release 号，覆盖各自区间阈值两侧；精确规则覆盖目标版本和邻接版本，缺少可用 SDK 时 resolver 明确失败并报告 fixture/axis/边界。
 - [ ] 5.8 对支持清单中的每个 SDK/capability 执行安装布局验证，确认 `cjc`、stdlib、macro server、CJD sidecar 与声明一致。
-- [ ] 5.9 对没有 CJD sidecar capability 的支持 SDK 执行显式 absence/capability 回归；对有 sidecar 的 SDK 对照 pinned expected corpus，保证 capability 两侧均有独立 oracle。
+- [ ] 5.9 用真实归档继续核验所有支持 SDK 的 sidecar presence/absence；当前 1.1.5 与 1.2.0 的安装日志证明旧声明错误，已移除该能力，并由 CJO suite 的 `SdkComponentCapabilityTest` 校验实际运行版本。暂无正向 CJD SDK；保留 checked-in 语义 oracle，待发布含 `.cj.d` 的归档后运行。
 
 ## 6. GitHub Actions workflow
 
