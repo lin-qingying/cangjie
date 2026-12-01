@@ -31,23 +31,28 @@ class BoundedProcessRunnerTest {
         val failure =
             org.junit.jupiter.api.Assertions.assertThrows(BoundedProcessRunner.ProcessTimeoutException::class.java) {
                 BoundedProcessRunner.run(
-                    command = listOf("bash", "-c", "sleep 60 & echo CHILD_PID=$!; wait"),
+                    command = listOf("bash", "-c", "echo ROOT_PID=$$; sleep 60 & echo CHILD_PID=$!; wait"),
                     timeout = Duration.ofSeconds(1),
                 )
             }
-        val childPid =
-            Regex("CHILD_PID=(\\d+)")
-                .find(failure.stdout)
-                ?.groupValues
-                ?.get(1)
-                ?.toLongOrNull()
-        assertTrue(childPid != null, "timeout output should include the spawned child PID: ${failure.stdout}")
+        val pids =
+            listOf("ROOT_PID", "CHILD_PID").map { label ->
+                Regex("$label=(\\d+)")
+                    .find(failure.stdout)
+                    ?.groupValues
+                    ?.get(1)
+                    ?.toLongOrNull()
+            }
+        assertTrue(pids.all { it != null }, "timeout output should include the process tree PIDs: ${failure.stdout}")
 
         repeat(20) {
-            if (childPid == null || !ProcessHandle.of(childPid).map(ProcessHandle::isAlive).orElse(false)) return@repeat
+            val anyAlive = pids.filterNotNull().any { ProcessHandle.of(it).map(ProcessHandle::isAlive).orElse(false) }
+            if (!anyAlive) return@repeat
             Thread.sleep(50)
         }
-        assertFalse(ProcessHandle.of(childPid!!).map(ProcessHandle::isAlive).orElse(false), "child process survived timeout cleanup")
+        pids.filterNotNull().forEach { pid ->
+            assertFalse(ProcessHandle.of(pid).map(ProcessHandle::isAlive).orElse(false), "process $pid survived timeout cleanup")
+        }
         assertTrue(failure.message!!.contains("sleep 60"))
     }
 
