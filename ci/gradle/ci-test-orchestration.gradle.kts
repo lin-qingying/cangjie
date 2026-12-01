@@ -1,5 +1,6 @@
+import org.cangnova.gradle.RequireTestResultsTask
+import org.cangnova.gradle.VerifyCiTestGroups
 import org.gradle.api.GradleException
-import org.gradle.api.Project
 import org.gradle.api.tasks.Exec
 import org.gradle.api.tasks.testing.Test
 import org.gradle.api.tasks.testing.junitplatform.JUnitPlatformOptions
@@ -49,16 +50,16 @@ ciTestProjectGroups.forEach { (taskName, domain) ->
     }
 }
 
-val projectCiDomains = subprojects.associate { project -> project.path to ciTestDomain(project.path) }
-tasks.register("verifyCiTestGroups") {
-    group = "verification"
-    description = "Fail when a test-enabled Gradle project has no CI domain assignment."
-    doLast {
-        val knownDomains = ciTestProjectGroups.values.toSet()
-        val invalid = projectCiDomains.filterValues { domain -> domain !in knownDomains }
-        if (invalid.isNotEmpty()) {
-            throw GradleException("Gradle projects are missing a CI domain assignment: ${invalid.keys.sorted()}")
-        }
+val verifyCiTestGroups =
+    tasks.register<VerifyCiTestGroups>("verifyCiTestGroups") {
+        group = "verification"
+        description = "Fail when a test-enabled Gradle project has no CI domain assignment."
+    }
+gradle.projectsEvaluated {
+    verifyCiTestGroups.configure {
+        projectDomains.set(subprojects.associate { project -> project.path to ciTestDomain(project.path) })
+        testProjectPaths.set(subprojects.filter { it.tasks.findByName("test") != null }.map { it.path })
+        knownDomains.set(ciTestProjectGroups.values.toSet())
     }
 }
 
@@ -180,118 +181,100 @@ gradle.projectsEvaluated {
     }
 }
 
-fun Project.countXmlTestCases(projectPaths: List<String>): Int =
-    projectPaths.sumOf { projectPath ->
-        val targetProject = findProject(projectPath) ?: return@sumOf 0
-        targetProject.layout.buildDirectory
-            .dir("test-results/test")
-            .get()
-            .asFile
-            .walkTopDown()
-            .filter { it.isFile && it.extension == "xml" }
-            .sumOf { report -> Regex("<testcase(?:\\s|>)").findAll(report.readText()).count() }
+val sdkCompatibilityProjectPaths =
+    sdkProjects.orNull
+        ?.split(',')
+        ?.filter(String::isNotBlank)
+        .orEmpty()
+val sdkCompatibilityProjects =
+    sdkCompatibilityProjectPaths.map { projectPath ->
+        findProject(projectPath)
+            ?: throw GradleException("SDK test inventory references unknown Gradle project '$projectPath'")
     }
-
-tasks.register("sdkCompatibilityTest") {
+tasks.register<RequireTestResultsTask>("sdkCompatibilityTest") {
     group = "verification"
     description = "Run exactly one registered SDK compatibility suite."
-    val selectedProjects =
-        sdkProjects.orNull
-            ?.split(',')
-            ?.filter(String::isNotBlank)
-            .orEmpty()
-    selectedProjects.forEach { projectPath ->
-        val targetProject =
-            findProject(projectPath)
-                ?: throw GradleException("SDK test inventory references unknown Gradle project '$projectPath'")
+    sdkCompatibilityProjects.forEach { targetProject ->
         dependsOn(targetProject.tasks.matching { it.name == "test" })
+        testResultDirectories.from(targetProject.layout.buildDirectory.dir("test-results/test"))
     }
-    doLast {
-        val testCount = rootProject.countXmlTestCases(selectedProjects)
-        if (testCount == 0) {
-            throw GradleException("SDK suite '${sdkSuiteId.orNull}' discovered no test cases in $selectedProjects")
-        }
-    }
+    suiteDescription.set("SDK compatibility suite '${sdkSuiteId.orNull}'")
 }
 
-tasks.register("pinnedSdkTest") {
+val pinnedSdkProjectPaths =
+    sdkProjects.orNull
+        ?.split(',')
+        ?.filter(String::isNotBlank)
+        .orEmpty()
+val pinnedSdkProjects =
+    pinnedSdkProjectPaths.map { projectPath ->
+        findProject(projectPath)
+            ?: throw GradleException("Pinned SDK inventory references unknown Gradle project '$projectPath'")
+    }
+tasks.register<RequireTestResultsTask>("pinnedSdkTest") {
     group = "verification"
     description = "Run tests tagged for exactly one pinned SDK regression version."
-    val selectedProjects =
-        sdkProjects.orNull
-            ?.split(',')
-            ?.filter(String::isNotBlank)
-            .orEmpty()
-    selectedProjects.forEach { projectPath ->
-        val targetProject =
-            findProject(projectPath)
-                ?: throw GradleException("Pinned SDK inventory references unknown Gradle project '$projectPath'")
+    pinnedSdkProjects.forEach { targetProject ->
         dependsOn(targetProject.tasks.matching { it.name == "test" })
+        testResultDirectories.from(targetProject.layout.buildDirectory.dir("test-results/test"))
     }
-    doLast {
-        val testCount = rootProject.countXmlTestCases(selectedProjects)
-        if (testCount == 0) {
-            throw GradleException("Pinned SDK ${pinnedSdkVersion.orNull} discovered no test cases in $selectedProjects")
-        }
-    }
+    suiteDescription.set("Pinned SDK suite '${pinnedSdkVersion.orNull}'")
 }
 
-tasks.register("sdkRequiredTest") {
+val sdkRequiredProjectPaths =
+    sdkProjects.orNull
+        ?.split(',')
+        ?.filter(String::isNotBlank)
+        .orEmpty()
+val sdkRequiredProjects =
+    sdkRequiredProjectPaths.map { projectPath ->
+        findProject(projectPath)
+            ?: throw GradleException("SDK-required inventory references unknown Gradle project '$projectPath'")
+    }
+tasks.register<RequireTestResultsTask>("sdkRequiredTest") {
     group = "verification"
     description = "Run SDK-required tests once on the selected supported SDK, excluding compatibility and pinned tests."
-    val selectedProjects =
-        sdkProjects.orNull
-            ?.split(',')
-            ?.filter(String::isNotBlank)
-            .orEmpty()
-    selectedProjects.forEach { projectPath ->
-        val targetProject =
-            findProject(projectPath)
-                ?: throw GradleException("SDK-required inventory references unknown Gradle project '$projectPath'")
+    sdkRequiredProjects.forEach { targetProject ->
         dependsOn(targetProject.tasks.matching { it.name == "test" })
+        testResultDirectories.from(targetProject.layout.buildDirectory.dir("test-results/test"))
     }
-    doLast {
-        val testCount = rootProject.countXmlTestCases(selectedProjects)
-        if (testCount == 0) {
-            throw GradleException("SDK-required suite '${sdkSuiteId.orNull}' discovered no test cases in $selectedProjects")
-        }
-    }
+    suiteDescription.set("SDK-required suite '${sdkSuiteId.orNull}'")
 }
 
-tasks.register("realProjectTest") {
+val realProject =
+    findProject(":analysis:analysis-real-project-test")
+        ?: throw GradleException("Real-project SDK test module is not included in this build")
+tasks.register<RequireTestResultsTask>("realProjectTest") {
     group = "verification"
     description = "Run a single selected real project against one SDK."
-    dependsOn(":analysis:analysis-real-project-test:test")
-    doLast {
-        val testCount = rootProject.countXmlTestCases(listOf(":analysis:analysis-real-project-test"))
-        if (testCount == 0) {
-            throw GradleException("Real-project suite discovered no test cases for ${realProjectId.orNull}")
-        }
-    }
+    dependsOn(realProject.tasks.matching { it.name == "test" })
+    testResultDirectories.from(realProject.layout.buildDirectory.dir("test-results/test"))
+    suiteDescription.set("Real-project suite '${realProjectId.orNull}'")
 }
 
-gradle.taskGraph.whenReady {
-    val requestedNames = allTasks.map { it.name }.toSet()
-    if ("sdkCompatibilityTest" in requestedNames &&
-        (sdkSuiteId.orNull.isNullOrBlank() || sdkProjects.orNull.isNullOrBlank() || ciTestProfile.orNull != "sdkCompatibility")
-    ) {
-        throw GradleException("Resolve the suite matrix first, then pass -PsdkSuiteId, -PsdkProjects and -PciTestProfile=sdkCompatibility")
-    }
-    if ("pinnedSdkTest" in requestedNames &&
-        (pinnedSdkVersion.orNull.isNullOrBlank() || sdkProjects.orNull.isNullOrBlank() || ciTestProfile.orNull != "pinnedSdk")
-    ) {
-        throw GradleException(
-            "Resolve pinned SDK regressions first, then pass -PpinnedSdkVersion, -PsdkProjects and -PciTestProfile=pinnedSdk",
-        )
-    }
-    if ("sdkRequiredTest" in requestedNames &&
-        (sdkSuiteId.orNull.isNullOrBlank() || sdkProjects.orNull.isNullOrBlank() || ciTestProfile.orNull != "sdkRequired")
-    ) {
-        throw GradleException(
-            "Resolve the SDK-required matrix first, then pass -PsdkSuiteId, -PsdkProjects and -PciTestProfile=sdkRequired",
-        )
-    }
-    if ("realProjectTest" in requestedNames && ciTestProfile.orNull != "realProject") {
-        throw GradleException("realProjectTest requires -PciTestProfile=realProject")
-    }
+val requestedTaskNames =
+    gradle.startParameter.taskNames
+        .map { it.substringAfterLast(':') }
+        .toSet()
+if ("sdkCompatibilityTest" in requestedTaskNames &&
+    (sdkSuiteId.orNull.isNullOrBlank() || sdkProjects.orNull.isNullOrBlank() || ciTestProfile.orNull != "sdkCompatibility")
+) {
+    throw GradleException("Resolve the suite matrix first, then pass -PsdkSuiteId, -PsdkProjects and -PciTestProfile=sdkCompatibility")
+}
+if ("pinnedSdkTest" in requestedTaskNames &&
+    (pinnedSdkVersion.orNull.isNullOrBlank() || sdkProjects.orNull.isNullOrBlank() || ciTestProfile.orNull != "pinnedSdk")
+) {
+    throw GradleException(
+        "Resolve pinned SDK regressions first, then pass -PpinnedSdkVersion, -PsdkProjects and -PciTestProfile=pinnedSdk",
+    )
+}
+if ("sdkRequiredTest" in requestedTaskNames &&
+    (sdkSuiteId.orNull.isNullOrBlank() || sdkProjects.orNull.isNullOrBlank() || ciTestProfile.orNull != "sdkRequired")
+) {
+    throw GradleException(
+        "Resolve the SDK-required matrix first, then pass -PsdkSuiteId, -PsdkProjects and -PciTestProfile=sdkRequired",
+    )
+}
+if ("realProjectTest" in requestedTaskNames && ciTestProfile.orNull != "realProject") {
+    throw GradleException("realProjectTest requires -PciTestProfile=realProject")
 }
