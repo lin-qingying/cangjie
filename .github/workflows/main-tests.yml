@@ -19,6 +19,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  commit-check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Validate commit subjects
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 .github/scripts/check_commits.py --pr --base "$BASE_SHA" --head "$HEAD_SHA"
+
   tests:
     uses: ./.github/workflows/ci-test-strategy.yml
     with:
@@ -61,9 +75,10 @@ jobs:
   publish-preview:
     if: >-
       needs.tests.result == 'success' &&
+      needs.commit-check.result == 'success' &&
       github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository
-    needs: tests
+    needs: [tests, commit-check]
     uses: ./.github/workflows/publish-preview.yml
     with:
       version: ${{ needs.tests.outputs.base_version }}-pr.${{ github.event.pull_request.number }}.${{ github.run_number }}
