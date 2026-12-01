@@ -8,6 +8,26 @@
 
 `ktlint` run `46673837239` 在 2,068 个相对 main 有变化的 Kotlin/Kotlin DSL 文件上失败，报告 142,483 条发现；flatc 构建脚本本身的定向 lint 通过。完整压缩日志和失败门禁清单见 [e76 CI 快照](../validation/pr17-resume/ci-e76be309/README.md)。没有把全 PR 批量重格式化作为该下载修复的一部分。此时 PR 仍不能判为可合并；保留 R41/R42、原 7 项 flow、SOURCE、70 项/P0–P10 未完成工作，LSP 由用户本地处理，所有后端工作跳过，PR 保持 Draft。
 
+## 2026-12-01 最新接续 SHA 的定向终态与全量窗口
+
+实际受测 SHA 为 `8749635aac8a3b78016616d09848c3810af4e8ed`，已接续远端 `f25b19230` 的 flatc 下载校验/CI 缓存修复，保留双方完整记录。Windows 任务服务直接持有系统 `wsl.exe`，任务没有定时或循环触发器；实际 Linux runner 仍按原队列锁串行运行。先前通过 Codex PowerShell 托管的该 SHA 首窗已以 `0xC000013A` 中断，无测试终态，封存 10 份 XML、167 通过/1 个原 R41 失败，输入无漂移。独立 tar 库存核验通过；`build/pr17-evidence/interrupted-ci-targeted-8749635aa-r1/evidence.tar.gz` 的 SHA-256 为 `ee9fa92554c0ca813ef4b8b42bda62bbd3f523662a0477e427caea3f1e6ebba1`，不计为正式完成窗口。
+
+系统直接托管的 `ci-targeted-8749635aa-r2` 于 `2026-12-01T09:02:44.180754+00:00` 至 `09:19:37.747001+00:00` 正常结束，16m53s、退出 1；36 份原 XML 共 **453 项，452 通过、1 失败、0 跳过**。无编译错误，唯一失败仍为 R41 原 `metadata.imports.isEmpty()`。Wasm 6/6（Node Core/WASI 实际执行）、异常 flow 的 position lifecycle 17/17 和另一组 lifecycle 7/7、限定 definition snapshot 14/14 均通过；原 CI 的 PSI/LightTree SOURCE→CJO→正式消费、FullId、providers、词法高亮和 CFG 选择通过。开始/结束 SHA 一致，源码/SDK/JNI 无漂移。环境仍为 Ubuntu 22.04.5、Temurin 21.0.13+9、Gradle 9.4.0、SDK 1.1.0 cjnative、LLVM 14、flatc 25.2.10、Node.js 24.19.0；原 Windows Core 1.0.5 fixture 不替换。归档 `build/pr17-evidence/ci-targeted-8749635aa-r2-evidence.tar.gz`，SHA-256 `ee2910d46783814ed57f3858cafafd421a2a7c1523ed2fd85efe3af19f2de2c7`。
+
+同 SHA `cjo-matcher-8749635aa-r2` 于 `09:19:38.892785+00:00` 至 `09:24:55.100628+00:00` 正常结束，5m16s、退出 0、两份 XML、30/30 通过、0 跳过；完整 PSI/LightTree 原类和 inherited counterpart collision 均保留，输入无漂移。归档 `build/pr17-evidence/cjo-matcher-8749635aa-r2-evidence.tar.gz`，SHA-256 `f81532a9e95d64931fdb4bff4a7adab891622e78fd12732f4e351c291e5a24d2`。不将旧 SHA 的测试结果拼入该窗口。
+
+上述两个终态后，完整 `ci-full-8749635aa-r2` 于 `2026-12-01T09:24:56.451667+00:00` 串行启动，命令为完整 `test --continue`，没有后端或原测试排除；真实命令、版本和输入指纹在 `build/pr17-resume/ci-full-8749635aa-r2/environment.json`，原始流在 `gradle.log`。该窗口曾从 LSP/PSI 推进到 Analysis API；多个真实线程抓样显示用例持续变化，热点包括 CJO 头装载/所属关系验证与反编译 stub 装配，未通过改期望或删正文绕过。
+
+`2026-12-01T17:08:34 UTC`（北京时间 12 月 2 日 01:08）跨日检查确认托管任务 Ready，返回 `0x40010004`，Windows 驱动和 Linux runner/Gradle 均不存在，没有 `BUILD` 或 runner 终态。原日志最后修改于 12 月 1 日 `12:32:47 UTC`，末次线程抓样为 `12:34:38 UTC`；这些时间只是实际观察，不推断被终止的具体原因或结束时间。已于 `17:16:53.443808 UTC` 正式封存，`complete=false`、`exitCode=null`、`end=null`，不能继续记为运行中或全量完成。
+
+中断归档包含 177 份可解析原 XML，共 1,349 项：1,301 通过、45 失败、3 跳过，源码输入无漂移。Analysis API 的日志失败尚未形成模块 XML，不混入该计数。原流、命令、环境、输入、XML 和封存程序原文在本地 `build/pr17-evidence/interrupted-ci-full-8749635aa-r2/evidence.tar.gz`，SHA-256 `13860ecafaa1ef97ed9b9bcc7785047426326ea7fab351d03f24b299c8778946`；独立从 tar 原字节核验 class/name/report/failure 完整库存通过。45 个 XML 失败对同 SDK main 为 15 个同 key 失败、30 个未覆盖，不能据缺覆盖或同名失败判断根因。
+
+跨日接续再核远端为 `119a75667a391ecf2cdd60a2493a0a8470dd9eea`，新增 `75ae68775` 的 flatc artifact 解包/可执行位校验及 `119a75667` 的跨 workflow 共享正式 flatc 缓存；该增量保留，不改变已受测 `8749635aa` 的历史窗口身份。本地完整执行多次被外部终止而未形成终态，后续采用 GitHub Actions 单 SDK 1.1.0 的正式定向及完整 `test --continue` 窗口，记录实际受测 SHA、job、环境、命令与原报告；未获得完整终态前不关闭全量验收，也不拼接旧中断计数。任务仍只使用本机 WSL 和 GitHub Actions；Simular Box 只发生过列表查询，未唤醒、上传或执行。
+
+原七项异常 flow、Wasm 的本轮范围已有上述实际证明；R41 当前 Core 输出定义产品、逐 use/FILE 授权、原 70 项/P0–P10、SOURCE S0–S7 和 H6 剩余工作仍保留下方全部实施入口。原断言、真实正文和一致性检查不变，PR 保持 Draft，最终合入由用户确认。
+
+已结束模块的 15 个同 key 失败另存首条消息、cause 链及项目调用位置对照，15 个首条消息均与 main 原报告相同（1 项 PSI、14 项 LSP）；它们已在合并前 main 实际失败，不以相同首行单独宣称同根因，尤其保留三项通用 Internal error 的 cause 对照。其余 30 项均为 main 未覆盖的 PSI 用例，仍不归历史或集成。明细在本地 `build/pr17-evidence/ci-full-8749635aa-r2-main-failure-messages.json`；上述完整窗口已中断，后续全量库存另行更新。可读实时窗口曾显示实际用例和原日志位置，抓样保持原字节归档。
+
 ## 2026-12-01 修复 flatc Release 下载 618 并加入 Actions 缓存
 
 PR SHA `fbec374fdd0fe0357bd3e782ab17a6d3d4434c29` 的 `main-tests` run `46565158052` 中，SDK 1.0.5 job `142363031346` 和 1.0.6 job `142363031383` 都在测试开始前的 `:flatbuffers-gen:locateFlatc` 收到 HTTP 618。Java 异常明确来自 `release-assets.githubusercontent.com`，不是仓颉 SDK 解包或测试断言；日志没有响应正文，故不把原因进一步断言为签名过期。浏览器下载地址与官方 Release Assets API 在实测时都最终跳转到同一个 release-assets CDN，因此改用 API 本身不绕过 CDN。
