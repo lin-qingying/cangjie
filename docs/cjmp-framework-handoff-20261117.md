@@ -1,5 +1,13 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## 2026-12-02 单 SDK 正式 CI 接续
+
+已快进接续远端 `119a75667a391ecf2cdd60a2493a0a8470dd9eea` 的 flatc artifact/cross-workflow 修复，保留原有生产修订及双方完整验证记录。上一个本地全量的 Windows 任务、Linux runner/Gradle 已终止，没有全量终态；原始证据按下节的实际 `8749635aa` 封存，不能记为正在执行或完成。本地用户修改保持，未使用 Simular Box 执行、上传或唤醒；后续沿本机 WSL 证据和 GitHub Actions 接续。
+
+正式单 SDK CI 原先未传 `cangjie.wasm.node`，Wasm 运行时测试会按原 assumption 跳过。此轮 workflow 明确安装 Node.js 24.19.0，向定向和完整 runner 传实际 Node/已验证 flatc 路径，将它们纳入版本和字节指纹；定向清单增加原 Wasm 测试任务，并覆盖完整 PSI/LightTree CJO 匹配类。原用例、assumption、诊断、正文和一致性断言不变，不改变 H6 未实施余额。完整步骤仍为未筛选、无后端排除的 `test --continue`，原 `always()` 原报告上传保留。
+
+本地已核 YAML、两段 shell 语法、显式工具路径、原完整 CJO 类选择、未筛选的完整命令和报告上传条件。实际 Actions 受测 SHA、run/job、版本、命令、原流和 XML 必须在新窗口观察并下载归档；这份配置核验不记为行为通过。单 SDK 1.1.0 的定向和全量终态取得后，再按完整 testcase key 对照 main `200142275d` 与 R41/R42。原 70 项/P0–P10、SOURCE S0–S7、R41 Core 输出定义/逐 use/FILE 授权和其余失败继续保留下方所有实施入口，PR 保持 Draft，由用户确认最终合入。
+
 ## 2026-12-01 PR #17 e76 CI 与跨工作流 flatc 缓存接续
 
 在 head `e76be309dcf2d00c968050b33dc105530dca7666` 上的 Actions 首次完整观察发现：`main-tests` 的 `prepare_flatc` 成功完成缓存和 artifact 上传；已启动的 4 个 SDK job 均成功解包 artifact 并通过 flatc 版本预检，随后进入全仓测试。该 run `46673837479` 在交接快照时为 4 个测试运行、16 个排队，不能记为主分支回归通过。`origin/main` `200142275d824efcb4d24f5f835e0376b0a357ad` 已是该分支祖先。

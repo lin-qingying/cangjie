@@ -212,6 +212,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends libncurses5 libllvm14 llvm-14-dev
 
+      - name: Set up Node.js for emitted Wasm execution
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.19.0"
+
       - name: Set up Cangjie SDK
         uses: ./.github/actions/setup-cangjie-sdk
         with:
@@ -237,6 +242,8 @@ jobs:
           export CANGJIE_LLVM_JNI_LIBRARY_PATH="$GITHUB_WORKSPACE/llvm-interop/llvm-interop-jni/build/prebuilt-native/libcangjie_llvm_jni.so"
           export CANGJIE_STDLIB_MODULE="$CANGJIE_HOME/modules/linux_x86_64_cjnative"
           python3 validation/pr17-resume/run-linux.py ci-targeted \
+            -Pcangjie.flatc.path="$GITHUB_WORKSPACE/flatbuffers-gen/build/flatc/flatc" \
+            -Pcangjie.wasm.node="$(command -v node)" \
             :cfir:cfir-serialization:test \
             --tests '*CfirDataFlowPositionLifecycleTest' \
             --tests '*CfirDataFlowLifecycleTest' \
@@ -250,8 +257,7 @@ jobs:
             --tests '*CfirLogicalOperatorValuePublicationTest' \
             :cfir:analysis-tests:test \
             --tests '*CfirSourceExpressionExport*Test' \
-            --tests '*CfirCjmpStoredMemberInstantiationCjo*Test.publicInterfaceDefaultBodyPromotesReferencedPrivateFunction' \
-            --tests '*CfirCjmpStoredMemberInstantiationCjo*Test.referencedPrivateDefaultHelperIsCollectedOutsideClassBody' \
+            --tests '*CfirCjmpStoredMemberInstantiationCjo*Test' \
             --tests '*CfirSourceFrozenTypes*Test' \
             --tests '*CfirSourceCanonicalGraph*Test' \
             --tests '*CfirAnalysisLLT*TestGenerated*.testNestedDefaultParameter2' \
@@ -269,7 +275,8 @@ jobs:
             :compiler:frontend:test \
             --tests '*CjmpTwoPhaseCompilationTest' \
             --tests '*CfirReceiverSourceLifecycleTest' \
-            --tests '*CfirDeclarationInheritanceSourceLifecycleTest'
+            --tests '*CfirDeclarationInheritanceSourceLifecycleTest' \
+            :compiler:wasm:wasm-codegen:test
 
       - name: Run main repository tests
         shell: bash
@@ -289,10 +296,15 @@ jobs:
           # 单 SDK 接续窗口按实际 SHA 和输入 fingerprint 归档完整 task graph。
           if [[ -n "$REQUESTED_SDK_VERSION" ]]; then
             export CANGJIE_STDLIB_MODULE="$CANGJIE_HOME/modules/linux_x86_64_cjnative"
-            python3 validation/pr17-resume/run-linux.py ci-full test
+            # 显式工具路径纳入 runner 指纹；Wasm Core/WASI 用例实际执行。
+            python3 validation/pr17-resume/run-linux.py ci-full test \
+              -Pcangjie.flatc.path="$GITHUB_WORKSPACE/flatbuffers-gen/build/flatc/flatc" \
+              -Pcangjie.wasm.node="$(command -v node)"
           else
             ./gradlew \
               test \
+              -Pcangjie.flatc.path="$GITHUB_WORKSPACE/flatbuffers-gen/build/flatc/flatc" \
+              -Pcangjie.wasm.node="$(command -v node)" \
               --continue \
               --no-daemon \
               --stacktrace
