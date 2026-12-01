@@ -36,7 +36,11 @@ run `46576742648` 的 `ktlint` 检查相对 main 覆盖 2,068 个 Kotlin/Kotlin 
 
 前置 `ci-targeted-fbec374fd` 在 WSL 重启时中断，无终态；原 runner 和会话已不存在。已封存 33 份原 XML，其中 32 份可解析报告为 309 通过、1 失败、0 跳过；另一份前端 XML 为零字节，单独保存路径、原字节 SHA-256 和解析错误，不伪造 testcase。归档程序现保留不可解析报告的明确库存及自身源码，独立从 tar 原字节核对全部 class/name/report/failure 计数和错误库存通过。`build/pr17-evidence/interrupted-ci-targeted-fbec374fd-r1/evidence.tar.gz` 的 SHA-256 为 `c248de6a7ed249621c053acba8ce5d48d7e7191e590c4108808e2f28e4ec630f`；`complete=false`、`exitCode=null`、`end=null`，不计为新窗口终态。原等待中的 matcher 没有开始，不存在该前置窗口的新测试结果。
 
-上述两个定向真实终态后，独立后台驱动在 `2026-12-01T04:19:43.849916+00:00` 以同 SHA 串行启动 `ci-full-fbec374fd-r2`，命令为完整 `test --continue`，不排除 Wasm/JVM/LLVM/native 后端或原测试。`04:33:47 UTC` 已确认 Windows 驱动和 Linux `run-linux.py` 进程存活，完整窗口仍待终态；真实 SHA、版本、命令及输入指纹在 `build/pr17-resume/ci-full-fbec374fd-r2/environment.json`，原流持续写 `gradle.log`。驱动在终态后自动核验并封存原 XML，不用旧中断结果拼接新全量。
+上述两个定向真实终态后，独立后台驱动在 `2026-12-01T04:19:43.849916+00:00` 以同 SHA 串行启动 `ci-full-fbec374fd-r2`，命令为完整 `test --continue`，不排除 Wasm/JVM/LLVM/native 后端或原测试。`04:33:47 UTC` 曾确认 Windows 驱动和 Linux `run-linux.py` 存活；`08:12:18 UTC` 接续检查时 Windows 驱动、Linux runner/Gradle 均不存在，WSL 重新启动。原流最后修改于 `04:54:17 UTC`，停在 Analysis API 测试，没有 runner 或 Gradle 终态；不能继续记为运行中或已完整执行。
+
+该全量已于 `08:20:23.988353 UTC` 封存：177 份可解析 XML 共 1,349 项，1,301 通过、45 失败、3 跳过，输入无漂移；Analysis API 日志中尚未形成完整 XML 的失败不混入该计数。独立从 tar 原字节核对全部 class/name/report/failure 库存通过，`complete=false`、`exitCode=null`、`end=null`。本地 `build/pr17-evidence/interrupted-ci-full-fbec374fd-r2/evidence.tar.gz` 的 SHA-256 为 `0de40dbd8daa8e56fd5c712fe6851d3a3ff95f0ff5dd9d762f1f10c50e863d8c`。这 45 个原 XML 失败对同 SDK main 的完整 key 为 15 个同 key 失败、30 个无覆盖；没有覆盖不证明历史失败或集成回归。后续完整验收仍须新窗口，不能拼接这些中断结果。
+
+接续检查已取得远端 `f25b19230bdcc472ce68d11b377aef87c417d344`，包含 `fd482a1bf` 的正式 flatc 下载校验和 CI 缓存修复及独立冷下载证据。保留双方交接记录并快进接续；新的定向和全量输入取接续后的完整受测 SHA。后续驱动通过当前用户的 Windows 手动运行任务托管，独立于 Codex 终端进程；没有定时或循环触发。各窗口仍由原 runner 冻结输入、串行执行真实任务并在终态后自动封存。
 
 定向唯一 R41 key 在 main `200142275d` 的 SDK 1.1.0 原工件中无覆盖；合并前 R41 528/529 的记录已观察到同一测试失败，但不能用缺 key 或同名失败证明相同根因。完整窗口按原 class+testcase ledger 逐条对照 main/R41/R42，尚未完整执行或未覆盖的项继续单列。真实当前 Core 输出定义产品、逐 use/FILE 授权按 [完整设计门](../validation/pr17-resume/core-definition-design-gate-20261201.md) 和 [官方证据](../validation/pr17-resume/core-definition-evidence-20261201.md) 保留实施入口；不按包名改 CURRENT、不删 imports、不造 Object/Any 或把未加载正文记为 body=0。原 70 项/P0–P10、完整 SOURCE S0–S7 和 H6 余额仍按原记录保留，PR 不合入。
 
