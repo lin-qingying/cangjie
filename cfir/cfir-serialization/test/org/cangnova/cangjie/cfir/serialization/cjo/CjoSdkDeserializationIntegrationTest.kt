@@ -331,6 +331,7 @@ class CjoSdkDeserializationIntegrationTest {
     @org.junit.jupiter.api.Tag("sdkRequired")
     @org.junit.jupiter.api.Tag("sdkSuite-pinned-sdk")
     @org.junit.jupiter.api.Tag("sdkPinned-1_0_0")
+    @org.junit.jupiter.api.Tag("sdkPinned")
     @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
         suite = "pinned-sdk", components = ["cjc", "stdlib"], pinnedSdk = "1.0.0"
     )

@@ -169,6 +169,8 @@ def load_metadata(file: Path, suite_by_id: dict[str, dict[str, Any]]) -> tuple[s
         raise MatrixError(f"{file}: sdkCompatibility implies sdkRequired")
     if "sdkCompatibility" in tags and not suite_id:
         raise MatrixError(f"{file}: sdkCompatibility fixture requires TEST_SDK_SUITE")
+    if "realProject" in tags and ("sdkCompatibility" not in tags or not suite_id):
+        raise MatrixError(f"{file}: realProject fixtures must belong to an SDK compatibility suite")
     rules = extract_version_rules(file, text, suite_id or "", tags)
     return suite_id, tags, components, rules
 
@@ -224,10 +226,10 @@ def load_direct_metadata(suite_by_id: dict[str, dict[str, Any]]) -> list[dict[st
             pinned_version = pinned_match.group(1) if pinned_match else None
             if sdk_compatibility and not sdk_required:
                 raise MatrixError(f"{file}: sdkCompatibility metadata requires sdkRequired")
+            if real_project and not sdk_compatibility:
+                raise MatrixError(f"{file}: realProject metadata requires sdkCompatibility")
             if pinned_version and sdk_compatibility:
                 raise MatrixError(f"{file}: pinned SDK tests cannot be sdkCompatibility tests")
-            if sdk_required and not sdk_compatibility and not pinned_version:
-                raise MatrixError(f"{file}: SDK-required tests must be sdkCompatibility or declare pinnedSdk")
             required_components = {
                 "cjc": re.compile(r"requireCompiler|CjcProcessRunner|(?:bin[/\\])cjc"),
                 "stdlib": re.compile(r"requireComponent\s*\(\s*\"stdlib\"|CANGJIE_STDLIB_MODULE|CANGJIE_STDLIB_ROOT"),
@@ -252,10 +254,14 @@ def load_direct_metadata(suite_by_id: dict[str, dict[str, Any]]) -> list[dict[st
                 raise MatrixError(f"{file}: sdkCompatibility metadata requires @Tag(\"sdkCompatibility\")")
             if f"sdkSuite-{suite_id}" not in tags:
                 raise MatrixError(f"{file}: @SdkTestMetadata requires @Tag(\"sdkSuite-{suite_id}\")")
+            if real_project and "realProject" not in tags:
+                raise MatrixError(f"{file}: realProject metadata requires @Tag(\"realProject\")")
             if pinned_version:
                 pinned_tag = f"sdkPinned-{pinned_version.replace('.', '_')}"
                 if pinned_tag not in tags:
                     raise MatrixError(f"{file}: pinned SDK test requires @Tag(\"{pinned_tag}\")")
+                if "sdkPinned" not in tags:
+                    raise MatrixError(f"{file}: pinned SDK test requires @Tag(\"sdkPinned\")")
             class_name = re.search(r"\bclass\s+(\w+)", text)
             following = text[match.end():]
             next_metadata = KOTLIN_METADATA.search(following)
@@ -325,6 +331,10 @@ def collect_generated_test_metadata(fixtures: list[dict[str, Any]], require_gene
             required_tags = {"sdkRequired", f"sdkSuite-{record['suite_id']}"}
             if record["sdk_compatibility"]:
                 required_tags.add("sdkCompatibility")
+            if record["real_project"]:
+                required_tags.add("realProject")
+            if record["pinned_sdk"]:
+                required_tags.update({"sdkPinned", f"sdkPinned-{record['pinned_sdk'].replace('.', '_')}"})
             if not required_tags.issubset(tags):
                 raise MatrixError(
                     f"{generated_file}:{line_number + 1}: generated test for {record['source']} "
@@ -585,6 +595,44 @@ def resolve_pinned(manifest: dict[str, Any], registry: dict[str, Any], version: 
     return rows
 
 
+def resolve_sdk_required(manifest: dict[str, Any], registry: dict[str, Any]) -> list[dict[str, Any]]:
+    """Run SDK-dependent, non-compatibility tests once on the newest capable SDK."""
+    sdks = validate_manifest(manifest)
+    suite_by_id = {suite["id"]: suite for suite in registry.get("suites", [])}
+    fixtures = collect_fixture_metadata(suite_by_id)
+    direct_tests = load_direct_metadata(suite_by_id)
+    eligible = [
+        test for test in fixtures + direct_tests
+        if test["sdk_required"]
+        and not test["sdk_compatibility"]
+        and not test["real_project"]
+        and not test["pinned_sdk"]
+    ]
+    rows: list[dict[str, Any]] = []
+    for suite_id in sorted({test["suite_id"] for test in eligible}):
+        suite = suite_by_id[suite_id]
+        tests = [test for test in eligible if test["suite_id"] == suite_id]
+        required_components = sorted({component for test in tests for component in test["components"]})
+        candidates = [
+            sdk for sdk in sdks
+            if manifest.get("platform") == "linux-x64"
+            and set(required_components).issubset(sdk["components"])
+        ]
+        if not candidates:
+            raise MatrixError(
+                f"suite '{suite_id}' SDK-required tests need components {required_components}, "
+                "but no supported SDK provides them"
+            )
+        sdk = candidates[-1]
+        entry = matrix_entry(suite, sdk)
+        entry["gradle_task"] = suite.get("sdkRequiredTask", "sdkRequiredTest")
+        entry["required_components"] = ",".join(required_components)
+        entry["gradle_projects"] = ",".join(sorted({test["gradle_project"] for test in tests}))
+        entry["artifact"] = f"sdk-required-{suite_id}-{sdk['version']}"
+        rows.append(entry)
+    return rows
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--profile", choices=("pr", "nightly", "release"), default="pr")
@@ -593,6 +641,7 @@ def main() -> int:
     parser.add_argument("--project-id")
     parser.add_argument("--pinned", action="store_true")
     parser.add_argument("--pinned-version")
+    parser.add_argument("--sdk-required", action="store_true")
     parser.add_argument("--inventory", action="store_true")
     parser.add_argument("--require-generated", action="store_true")
     parser.add_argument("--inventory-output", default="build/reports/sdk-test-inventory.json")
@@ -614,7 +663,14 @@ def main() -> int:
                 f"{len(inventory['directTests'])} direct metadata declaration(s) -> {inventory_path.relative_to(ROOT)}"
             )
             return 0
-        if args.pinned:
+        if args.sdk_required:
+            matrix = resolve_sdk_required(manifest, registry)
+            if not matrix:
+                matrix = [{"execute": False}]
+            else:
+                for entry in matrix:
+                    entry["execute"] = True
+        elif args.pinned:
             matrix = resolve_pinned(manifest, registry, args.pinned_version)
         else:
             matrix = resolve_compatibility(args, manifest, registry)

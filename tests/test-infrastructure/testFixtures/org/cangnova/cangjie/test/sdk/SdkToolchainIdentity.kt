@@ -99,6 +99,13 @@ data class SdkToolchainIdentity(
                 components = components,
             )
             components.forEach { identity.requireComponent(it) }
+            System.err.println(
+                "Cangjie SDK test toolchain: sdk=${identity.sdkVersion ?: "unknown"}, " +
+                    "cjc=${identity.cjcVersion}, home=${identity.sdkHome}, " +
+                    "package=${identity.sdkPackage ?: "unknown"}, " +
+                    "sha256=${identity.sdkSha256 ?: "unknown"}, " +
+                    "components=${identity.components.sorted().joinToString(",")}",
+            )
             return identity
         }
 

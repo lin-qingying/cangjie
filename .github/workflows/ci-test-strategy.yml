@@ -110,6 +110,25 @@ jobs:
           ./gradlew resolvePinnedSdkMatrix --no-daemon \
             -PgithubOutput="$GITHUB_OUTPUT" -PmatrixOutputKey=matrix_json
 
+  prepare_sdk_required_matrix:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    outputs:
+      matrix_json: ${{ steps.resolve.outputs.matrix_json }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Resolve SDK-required tests for one capable SDK
+        id: resolve
+        run: |
+          chmod +x ./gradlew
+          ./gradlew resolveSdkRequiredMatrix --no-daemon \
+            -PgithubOutput="$GITHUB_OUTPUT" -PmatrixOutputKey=matrix_json
+
   sdk_test_inventory:
     runs-on: ubuntu-22.04
     timeout-minutes: 30
@@ -319,8 +338,67 @@ jobs:
             **/build/reports/tests/**
             !intellij-ide/**
 
+  sdk_required:
+    needs: [prepare_sdk_required_matrix, sdk_test_inventory]
+    runs-on: ubuntu-22.04
+    timeout-minutes: ${{ matrix.timeout_minutes || 45 }}
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: ${{ fromJSON(needs.prepare_sdk_required_matrix.outputs.matrix_json) }}
+    steps:
+      - name: No one-time SDK tests are registered
+        if: matrix.execute == false
+        run: echo "No SDK-required single-version test suite is currently registered."
+      - uses: actions/checkout@v4
+        if: matrix.execute == true
+      - uses: actions/setup-java@v4
+        if: matrix.execute == true
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+        if: matrix.execute == true
+      - name: Install Cangjie SDK runtime dependencies
+        if: matrix.execute == true
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libncurses5 libllvm14
+      - name: Set up the exact manifest SDK
+        if: matrix.execute == true
+        uses: ./.github/actions/setup-cangjie-sdk
+        with:
+          version: ${{ matrix.sdk_version }}
+          cjc-version: ${{ matrix.cjc_version }}
+          package: ${{ matrix.sdk_package }}
+          archive-type: ${{ matrix.archive_type }}
+          url: ${{ matrix.archive_url }}
+          sha256: ${{ matrix.sha256 }}
+          components: ${{ matrix.components }}
+          required-components: ${{ matrix.required_components }}
+      - name: Run SDK-required suite ${{ matrix.suite_id }} once on SDK ${{ matrix.sdk_version }}
+        if: matrix.execute == true
+        shell: bash
+        run: |
+          source "$CANGJIE_HOME/envsetup.sh"
+          chmod +x ./gradlew
+          ./gradlew "${{ matrix.gradle_task }}" --no-daemon --stacktrace \
+            -PciTestProfile=sdkRequired \
+            -PsdkSuiteId="${{ matrix.suite_id }}" \
+            -PsdkProjects="${{ matrix.gradle_projects }}" \
+            -Pcangjie.sdk.version="${{ matrix.sdk_version }}"
+      - name: Upload SDK-required test reports
+        if: always() && matrix.execute == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            **/build/test-results/**/*.xml
+            **/build/reports/tests/**
+            !intellij-ide/**
+
   complete:
-    needs: [build_llvm_jni, prepare_sdk_matrix, prepare_pinned_matrix, sdk_test_inventory, domain_tests, backend_native, sdk_compatibility, pinned_sdk]
+    needs: [build_llvm_jni, prepare_sdk_matrix, prepare_pinned_matrix, prepare_sdk_required_matrix, sdk_test_inventory, domain_tests, backend_native, sdk_compatibility, pinned_sdk, sdk_required]
     runs-on: ubuntu-22.04
     outputs:
       base_version: ${{ steps.version.outputs.base_version }}

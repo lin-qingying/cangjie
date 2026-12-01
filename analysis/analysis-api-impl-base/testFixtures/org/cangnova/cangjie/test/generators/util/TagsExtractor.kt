@@ -73,6 +73,11 @@ fun extractTagsFromTestFile(file: File): List<String> {
         require("sdkRequired" in tags) { "${file.path}: sdkCompatibility implies sdkRequired" }
         require(suite != null) { "${file.path}: sdkCompatibility fixture requires TEST_SDK_SUITE" }
     }
+    if ("realProject" in tags) {
+        require("sdkCompatibility" in tags && suite != null) {
+            "${file.path}: realProject fixtures must belong to an SDK compatibility suite"
+        }
+    }
     if ("sdkRequired" in tags) {
         require(suite != null) { "${file.path}: sdkRequired fixture requires TEST_SDK_SUITE" }
     }
@@ -85,6 +90,7 @@ fun extractTagsFromTestFile(file: File): List<String> {
         }
         require("sdkRequired" in tags) { "${file.path}: TEST_PINNED_SDK requires sdkRequired" }
         require("sdkCompatibility" !in tags) { "${file.path}: pinned SDK regressions cannot be sdkCompatibility" }
+        tags += "sdkPinned"
         tags += "sdkPinned-${pinnedSdk.replace('.', '_')}"
     }
     val source = file.readText()

@@ -89,6 +89,18 @@ tasks.register<Exec>("resolvePinnedSdkMatrix") {
     providers.gradleProperty("matrixOutputKey").orNull?.let { args("--output-key", it) }
 }
 
+tasks.register<Exec>("resolveSdkRequiredMatrix") {
+    group = "verification"
+    description = "Resolve SDK-required tests that run once on the newest capable supported SDK."
+    inputs.file(matrixScript)
+    inputs.file(rootProject.file("ci/sdk-supported-versions.json"))
+    inputs.file(rootProject.file("ci/sdk-test-suites.yml"))
+    inputs.files(fileTree(rootDir) { include("**/testData/**/*.cj", "**/test/**/*.kt", "**/tests/**/*.kt") })
+    commandLine("python3", matrixScript.absolutePath, "--sdk-required")
+    providers.gradleProperty("githubOutput").orNull?.let { args("--github-output", it) }
+    providers.gradleProperty("matrixOutputKey").orNull?.let { args("--output-key", it) }
+}
+
 val sdkInventoryTask = tasks.register<Exec>("sdkTestInventory") {
     group = "verification"
     description = "Validate and write the SDK fixture/direct-test inventory."
@@ -122,12 +134,19 @@ gradle.projectsEvaluated {
                 "sdkCompatibility" -> {
                     val suite = sdkSuiteId.orNull
                         ?: throw GradleException("-PsdkSuiteId is required for the sdkCompatibilityTest profile")
-                    useJUnitPlatform { includeTags("sdkSuite-$suite") }
+                    useJUnitPlatform { includeTags("sdkSuite-$suite & sdkCompatibility") }
+                }
+                "sdkRequired" -> {
+                    val suite = sdkSuiteId.orNull
+                        ?: throw GradleException("-PsdkSuiteId is required for the sdkRequiredTest profile")
+                    useJUnitPlatform {
+                        includeTags("sdkSuite-$suite & sdkRequired & !sdkCompatibility & !sdkPinned & !realProject")
+                    }
                 }
                 "pinnedSdk" -> {
                     val version = pinnedSdkVersion.orNull
                         ?: throw GradleException("-PpinnedSdkVersion is required for the pinnedSdkTest profile")
-                    useJUnitPlatform { includeTags("sdkPinned-${version.replace('.', '_')}") }
+                    useJUnitPlatform { includeTags("sdkPinned-${version.replace('.', '_')} & sdkPinned") }
                 }
                 "realProject" -> useJUnitPlatform { includeTags("sdkSuite-real-project") }
             }
@@ -180,6 +199,23 @@ tasks.register("pinnedSdkTest") {
     }
 }
 
+tasks.register("sdkRequiredTest") {
+    group = "verification"
+    description = "Run SDK-required tests once on the selected supported SDK, excluding compatibility and pinned tests."
+    val selectedProjects = sdkProjects.orNull?.split(',')?.filter(String::isNotBlank).orEmpty()
+    selectedProjects.forEach { projectPath ->
+        val targetProject = findProject(projectPath)
+            ?: throw GradleException("SDK-required inventory references unknown Gradle project '$projectPath'")
+        dependsOn(targetProject.tasks.matching { it.name == "test" })
+    }
+    doLast {
+        val testCount = rootProject.countXmlTestCases(selectedProjects)
+        if (testCount == 0) {
+            throw GradleException("SDK-required suite '${sdkSuiteId.orNull}' discovered no test cases in $selectedProjects")
+        }
+    }
+}
+
 tasks.register("realProjectTest") {
     group = "verification"
     description = "Run a single selected real project against one SDK."
@@ -203,6 +239,11 @@ gradle.taskGraph.whenReady {
         (pinnedSdkVersion.orNull.isNullOrBlank() || sdkProjects.orNull.isNullOrBlank() || ciTestProfile.orNull != "pinnedSdk")
     ) {
         throw GradleException("Resolve pinned SDK regressions first, then pass -PpinnedSdkVersion, -PsdkProjects and -PciTestProfile=pinnedSdk")
+    }
+    if ("sdkRequiredTest" in requestedNames &&
+        (sdkSuiteId.orNull.isNullOrBlank() || sdkProjects.orNull.isNullOrBlank() || ciTestProfile.orNull != "sdkRequired")
+    ) {
+        throw GradleException("Resolve the SDK-required matrix first, then pass -PsdkSuiteId, -PsdkProjects and -PciTestProfile=sdkRequired")
     }
     if ("realProjectTest" in requestedNames && ciTestProfile.orNull != "realProject") {
         throw GradleException("realProjectTest requires -PciTestProfile=realProject")

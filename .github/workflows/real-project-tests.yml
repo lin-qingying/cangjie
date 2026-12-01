@@ -74,7 +74,7 @@ jobs:
   real_project:
     needs: [prepare_matrix, sdk_test_inventory]
     runs-on: ubuntu-22.04
-    timeout-minutes: 60
+    timeout-minutes: ${{ matrix.timeout_minutes }}
     strategy:
       fail-fast: false
       max-parallel: 3

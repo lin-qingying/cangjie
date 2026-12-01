@@ -4,6 +4,7 @@
     {
       "id": "cjo-binary",
       "gradleTask": "sdkCompatibilityTest",
+      "sdkRequiredTask": "sdkRequiredTest",
       "components": ["cjc", "stdlib"],
       "triggers": ["pull_request", "push", "workflow_dispatch"],
       "profiles": ["pr", "nightly", "release"],
@@ -13,6 +14,7 @@
     {
       "id": "macro-lsp",
       "gradleTask": "sdkCompatibilityTest",
+      "sdkRequiredTask": "sdkRequiredTest",
       "components": ["cjc", "stdlib", "macro-server", "macro-runtime"],
       "triggers": ["pull_request", "push", "workflow_dispatch"],
       "profiles": ["pr", "nightly", "release"],
@@ -22,6 +24,7 @@
     {
       "id": "cjd-sidecar",
       "gradleTask": "sdkCompatibilityTest",
+      "sdkRequiredTask": "sdkRequiredTest",
       "components": ["cjc", "stdlib", "cjd-sidecars"],
       "triggers": ["pull_request", "push", "workflow_dispatch"],
       "profiles": ["pr", "nightly", "release"],
@@ -31,6 +34,7 @@
     {
       "id": "real-project",
       "gradleTask": "realProjectTest",
+      "sdkRequiredTask": "sdkRequiredTest",
       "components": ["cjc", "stdlib", "cjpm"],
       "triggers": ["schedule", "workflow_dispatch"],
       "profiles": ["pr", "nightly", "release"],
