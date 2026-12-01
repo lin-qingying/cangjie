@@ -1,6 +1,6 @@
 package org.cangnova.cangjie.ide.codeInsight.fixes
 
-import com.intellij.codeInsight.intention.IntentionAction
+import com.intellij.codeInsight.intention.CommonIntentionAction
 import org.cangnova.cangjie.analysis.api.CaSession
 import org.cangnova.cangjie.analysis.api.cfir.diagnostics.CaCfirDiagnostic
 import org.cangnova.cangjie.analysis.api.components.CaDiagnosticCheckerFilter
@@ -26,7 +26,6 @@ import org.cangnova.cangjie.psi.CjFile
  * ```
  */
 object QuickFixTestSupport {
-
     /**
      * 从诊断集合中筛选首个 [D] 类型诊断并运行 [factory]，返回产出的修复列表。
      *
@@ -36,18 +35,21 @@ object QuickFixTestSupport {
     inline fun <reified D : CaCfirDiagnostic<*>> CaSession.fixesFor(
         diagnostics: Collection<CaDiagnosticWithPsi<*>>,
         factory: CangJieQuickFixFactory<D>,
-    ): List<IntentionAction> {
-        val diagnostic = diagnostics.filterIsInstance<D>().firstOrNull()
-            ?: error("夹具必须产出 ${D::class.simpleName} 诊断")
+    ): List<CommonIntentionAction> {
+        val diagnostic =
+            diagnostics.filterIsInstance<D>().firstOrNull()
+                ?: error("夹具必须产出 ${D::class.simpleName} 诊断")
 
-        @Suppress("UNCHECKED_CAST")
-        return with(factory) { createQuickFixes(diagnostic) } as List<IntentionAction>
+        return with(factory) { createQuickFixes(diagnostic) }
     }
 
     /**
      * 断言 [fixes] 恰好产出一条修复，且文本以 [expectedTextPrefix] 开头。
      */
-    fun assertSingleFix(fixes: List<IntentionAction>, expectedTextPrefix: String) {
+    fun assertSingleFix(
+        fixes: List<CommonIntentionAction>,
+        expectedTextPrefix: String,
+    ) {
         check(fixes.size == 1) { "必须产出恰好一条修复，实际 ${fixes.map { it.text }}" }
         check(fixes.single().text.startsWith(expectedTextPrefix)) {
             "修复文本必须以 '$expectedTextPrefix' 开头，实际 ${fixes.single().text}"
@@ -57,7 +59,7 @@ object QuickFixTestSupport {
     /**
      * 断言 [fixes] 为空（降级场景锁定）。
      */
-    fun assertNoFix(fixes: List<IntentionAction>) {
+    fun assertNoFix(fixes: List<CommonIntentionAction>) {
         check(fixes.isEmpty()) { "不得产出修复，实际 ${fixes.map { it.text }}" }
     }
 }

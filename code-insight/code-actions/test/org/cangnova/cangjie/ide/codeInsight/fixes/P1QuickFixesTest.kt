@@ -1,5 +1,6 @@
 package org.cangnova.cangjie.ide.codeInsight.fixes
 
+import com.intellij.codeInsight.intention.CommonIntentionAction
 import org.cangnova.cangjie.analysis.api.CaExperimentalApi
 import org.cangnova.cangjie.analysis.api.cfir.diagnostics.CaCfirDiagnostic
 import org.cangnova.cangjie.analysis.api.components.CaDiagnosticCheckerFilter
@@ -22,9 +23,10 @@ import kotlin.test.assertNotNull
  * - DeprecatedWarning 仅在注解给出 replacement 时产出替换修复。
  */
 @OptIn(CaExperimentalApi::class)
-class P1QuickFixesTest : AbstractAnalysisApiExecutionTest(
-    "code-insight/code-actions/testData/fixes/p1",
-) {
+class P1QuickFixesTest :
+    AbstractAnalysisApiExecutionTest(
+        "code-insight/code-actions/testData/fixes/p1",
+    ) {
     override val configurator = CaCfirStandaloneAnalysisApiTestConfigurator
 
     /**
@@ -89,16 +91,16 @@ class P1QuickFixesTest : AbstractAnalysisApiExecutionTest(
     /**
      * 按诊断类型收集该类型的全部 quick fix。
      */
-    private inline fun <reified D : CaCfirDiagnostic<*>> fixesFor(file: CjFile): List<com.intellij.codeInsight.intention.IntentionAction> {
-        val diagnostic = analyzeForTest(file) {
-            file.collectDiagnostics(CaDiagnosticCheckerFilter.ONLY_COMMON_CHECKERS)
-        }.filterIsInstance<D>().firstOrNull()
+    private inline fun <reified D : CaCfirDiagnostic<*>> fixesFor(file: CjFile): List<CommonIntentionAction> {
+        val diagnostic =
+            analyzeForTest(file) {
+                file.collectDiagnostics(CaDiagnosticCheckerFilter.ONLY_COMMON_CHECKERS)
+            }.filterIsInstance<D>().firstOrNull()
         assertNotNull(diagnostic, "夹具必须产出 ${D::class.simpleName} 诊断")
 
         val factory: CangJieQuickFixFactory<D> = factoryFor()
         return analyzeForTest(file) {
-            @Suppress("UNCHECKED_CAST")
-            with(factory) { createQuickFixes(diagnostic) } as List<com.intellij.codeInsight.intention.IntentionAction>
+            with(factory) { createQuickFixes(diagnostic) }
         }
     }
 
@@ -107,11 +109,12 @@ class P1QuickFixesTest : AbstractAnalysisApiExecutionTest(
      * 与 registrar 注册保持同一来源。
      */
     @Suppress("UNCHECKED_CAST")
-    private inline fun <reified D : CaCfirDiagnostic<*>> factoryFor(): CangJieQuickFixFactory<D> = when (D::class) {
-        CaCfirDiagnostic.RepeatedModifier::class -> ModifierQuickFixFactories.repeatedModifier
-        CaCfirDiagnostic.UnusedImport::class -> P1QuickFixFactories.unusedImport
-        CaCfirDiagnostic.NonExhaustiveMatch::class -> P1QuickFixFactories.nonExhaustiveMatch
-        CaCfirDiagnostic.DeprecatedWarning::class -> P1QuickFixFactories.deprecatedWarning
-        else -> error("No factory mapped for ${D::class.simpleName}")
-    } as CangJieQuickFixFactory<D>
+    private inline fun <reified D : CaCfirDiagnostic<*>> factoryFor(): CangJieQuickFixFactory<D> =
+        when (D::class) {
+            CaCfirDiagnostic.RepeatedModifier::class -> ModifierQuickFixFactories.repeatedModifier
+            CaCfirDiagnostic.UnusedImport::class -> P1QuickFixFactories.unusedImport
+            CaCfirDiagnostic.NonExhaustiveMatch::class -> P1QuickFixFactories.nonExhaustiveMatch
+            CaCfirDiagnostic.DeprecatedWarning::class -> P1QuickFixFactories.deprecatedWarning
+            else -> error("No factory mapped for ${D::class.simpleName}")
+        } as CangJieQuickFixFactory<D>
 }
