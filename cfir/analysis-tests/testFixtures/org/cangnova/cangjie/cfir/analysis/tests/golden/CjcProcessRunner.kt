@@ -81,12 +81,25 @@ object CjcProcessRunner {
 
     private fun runCjc(command: List<String>): CjcCompilationResult {
         val identity = SdkToolchainIdentity.resolve()
+        val timeoutSeconds =
+            (
+                System.getenv("CANGJIE_CJC_TIMEOUT_SECONDS")
+                    ?: System.getProperty("cangjie.cjc.timeoutSeconds", "300")
+            ).toLong()
         val result =
-            SdkProcessRunner.run(
-                command = command,
-                timeout = Duration.ofSeconds(System.getProperty("cangjie.cjc.timeoutSeconds", "300").toLong()),
-                environment = mapOf("CANGJIE_HOME" to identity.sdkHome.toString()),
-            )
+            try {
+                SdkProcessRunner.run(
+                    command = command,
+                    timeout = Duration.ofSeconds(timeoutSeconds),
+                    environment = mapOf("CANGJIE_HOME" to identity.sdkHome.toString()),
+                )
+            } catch (failure: SdkProcessRunner.ProcessTimeoutException) {
+                throw IllegalStateException(
+                    "CJC exceeded ${timeoutSeconds}s with SDK ${identity.sdkVersion ?: "unknown"} " +
+                        "and CJC ${identity.cjcVersion}: ${failure.message}",
+                    failure,
+                )
+            }
         return CjcCompilationResult(result.output, result.exitCode)
     }
 

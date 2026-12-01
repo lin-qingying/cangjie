@@ -4,6 +4,7 @@ plugins {
 
 dependencies {
     api(project(":macro:macro-common"))
+    implementation(project(":util"))
 
     compileOnly(intellijCore())
     implementation(libs.jna)

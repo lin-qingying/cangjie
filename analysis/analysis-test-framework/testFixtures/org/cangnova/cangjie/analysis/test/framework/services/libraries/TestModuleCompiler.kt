@@ -77,7 +77,12 @@ object CjcTestModuleCompiler : TestModuleCompiler() {
                     }
             }
 
-        val timeout = Duration.ofSeconds(System.getProperty("cangjie.cjc.timeoutSeconds", "300").toLong())
+        val timeoutSeconds =
+            (
+                System.getenv("CANGJIE_CJC_TIMEOUT_SECONDS")
+                    ?: System.getProperty("cangjie.cjc.timeoutSeconds", "300")
+            ).toLong()
+        val timeout = Duration.ofSeconds(timeoutSeconds)
         val cacheEnabled = System.getProperty("cangjie.cjc.cache", "true").toBoolean()
         val cacheKey = compileCacheKey(toolchain, sourceRoot, dependencyBinaryRoots, compileArguments)
         if (!cacheEnabled) {

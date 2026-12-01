@@ -27,7 +27,7 @@
 - [x] 3.5 实现 `.cjo` 缓存，键包含 CJC/SDK 版本、平台、源码/依赖摘要、参数、标准库身份及实际使用的语言版本参数。
 - [x] 3.6 对缓存 artifact 校验内容与来源身份，并提供禁用缓存的排障方式。
 - [x] 3.7 将 LSP 宏真实集成、CJC golden/LLT 等所有外部编译器调用接入同一 bounded process runner；逐个清除无 timeout 的 `readText()` + `waitFor()` 路径。
-- [ ] 3.8 全仓搜集 `ProcessBuilder`/`CjcProcessRunner`/SDK executable 调用，确认所有 CJC 与 SDK server 子进程使用统一 timeout、输出收集与 process-tree cleanup。
+- [x] 3.8 全仓搜集 `ProcessBuilder`/`CjcProcessRunner`/SDK executable 调用：CJC、宏包编译和 cjpm 统一使用 `util` 的 bounded process runner；SDK LSPMacroServer 保留协议管道/Windows Job 专用启动，以 300 秒默认的可配置 send/receive deadline、stderr reader 和强制终止处理超时；其余直接进程调用是 Git、测试用 JVM 或 LLVM 工具，不属于 CJC/SDK server。
 
 ## 4. Gradle 测试分组
 

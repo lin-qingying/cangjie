@@ -104,8 +104,9 @@ SDK/CJC 兼容性测试通过文件级版本轴指定期望依据，例如：
 
 ### D5：进程超时和编译缓存是超时治理的一部分
 
-- 编译器 stdout/stderr 由独立 reader 持续消费；主线程使用可配置的有限等待时间。
-- 超时后销毁进程及其子进程，记录命令、耗时、版本、退出原因和输出尾部。
+- `util` 中的 `BoundedProcessRunner` 并行收集 stdout/stderr，使用可配置的有限等待时间，并在超时/中断时有界销毁进程树；SDK 测试 wrapper、宏包编译和真实项目的 `cjpm` 共用此实现。
+- SDK `LSPMacroServer` 必须保留协议管道和平台专用进程启动方式，不能合并协议 stdout；真实连接的 send/receive 有可配置 deadline，默认 300 秒，超时会终止并关闭对应 server。Windows 使用 Job 清理子进程，协议 stderr 由独立 reader 收集，退出观察器在 daemon 线程中等待进程结束。
+- 超时报告包含命令、等待上限、SDK/CJC 身份（可用时）及有界输出尾部；单次 CJC 默认 timeout 为 300 秒。
 - `.cjo` 缓存键包含编译器身份/版本、平台、源码摘要、依赖摘要、语言版本（若确实传给 CJC）、编译参数和标准库/SDK 身份；不允许仅按模块名复用。
 - 缓存命中仍验证输出完整性，失败或 SDK 版本不匹配时不得复用。
 
@@ -133,8 +134,8 @@ SDK/CJC 兼容性测试通过文件级版本轴指定期望依据，例如：
 
 | 用例 / 数据 | 当前行为与依赖 | 多 SDK 结论 |
 |---|---|---|
-| `macro/macro-process/.../LspMacroServerLinuxProbeTest.kt` | 直接从 `CANGJIE_HOME` 启动 SDK 自带 `LSPMacroServer`，再加载同一 SDK 的 `libcangjie-std-deriving.so` | **每个选定 SDK 运行轻量 smoke**；这是 SDK 自带服务/运行库组合的直接兼容性边界 |
-| `lsp/.../LspMacroExpansionRealEngineTest.kt` | 真实 `cjc --compile-macro` + SDK `LSPMacroServer` + 仓库前端引擎 | **每个选定 SDK 运行一个宏编译/展开 smoke**；当前外部进程没有 timeout |
+| `macro/macro-process/.../LspMacroServerLinuxProbeTest.kt` | 直接从 `CANGJIE_HOME` 启动 SDK 自带 `LSPMacroServer`，再加载同一 SDK 的 `libcangjie-std-deriving.so` | **每个选定 SDK 运行轻量 smoke**；这是 SDK 自带服务/运行库组合的直接兼容性边界；协议 I/O 超时会终止 server |
+| `lsp/.../LspMacroExpansionRealEngineTest.kt` | 真实 `cjc --compile-macro` + SDK `LSPMacroServer` + 仓库前端引擎 | **每个选定 SDK 运行一个宏编译/展开 smoke**；宏编译和协议请求均有独立 timeout |
 | `lsp/.../LspMacroExpansionProtocolIntegrationTest.kt` | 真实 CJC 与 SDK 宏服务器；包含多个协议场景 | **所有协议测试均标记 `sdkCompatibility`**，与宏 smoke 一样随 PR/nightly profile 运行；不能把 SDK 宏协议只验证在单一版本 |
 | `LibraryBinaryDecompiled` 测试语料 | 18 个 `.cj` 输入：analysis-api-cfir 15 个、low-level-api-cfir 2 个、analysis-api-standalone 1 个；三处均经 `CjcTestModuleCompiler` 调用真实 CJC 生成 `.cjo` | **18 个全部迁入 SDK binary compatibility suite**。文件级标签进入生成方法；正向 suite task 必须至少发现一个用例 |
 | `CjdBinaryAnnotationIntegrationTest`、`CjdSdkDeclarationBoundaryAuditTest`、`CjdSidecarParserTest`、`CjdSidecarAvailabilityDiagnosticTest` 的真实 SDK 分支 | 通过 `CANGJIE_CJD_SDK_DIR` 读取真实 `.cj.d`；归档安装日志验证 1.1.5 和 1.2.0 均不含 `.cj.d`，原 manifest 能力声明错误 | 保留 CJD compatibility 元数据；移除错误能力声明。若当前无候选 SDK，resolver 输出清晰的 `execute: false` 空操作行，workflow 不安装 SDK、不运行测试。CJO compatibility 中的 `SdkComponentCapabilityTest` 验证实际执行版本的声明与 sidecar 文件一致；未来归档确实提供 sidecar 时，正向 suite 自动恢复，并以 checked-in corpus/语义 contract 校验内容 |
