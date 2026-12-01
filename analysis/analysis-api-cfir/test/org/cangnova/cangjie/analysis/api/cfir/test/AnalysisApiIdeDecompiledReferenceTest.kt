@@ -2,8 +2,8 @@ package org.cangnova.cangjie.analysis.api.cfir.test
 
 import org.cangnova.cangjie.analysis.api.cfir.test.configurators.CaCfirAnalysisApiTestConfiguratorFactory
 import org.cangnova.cangjie.analysis.api.components.CaDiagnosticCheckerFilter
-import org.cangnova.cangjie.analysis.decompiled.psi.file.CjDecompiledFile
 import org.cangnova.cangjie.analysis.api.symbols.CaTypeAliasSymbol
+import org.cangnova.cangjie.analysis.decompiled.psi.file.CjDecompiledFile
 import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExecutionTest
 import org.cangnova.cangjie.analysis.test.framework.projectStructure.CjTestModule
 import org.cangnova.cangjie.analysis.test.framework.projectStructure.cjTestModuleStructure
@@ -33,9 +33,10 @@ import org.junit.jupiter.api.Test
  * 目标是锁定真实路径：
  * `simple-name reference -> getOrBuildCfir(typeRef) -> stub-based library typealias deserialization`。
  */
-class AnalysisApiIdeDecompiledReferenceTest : AbstractAnalysisApiExecutionTest(
-    "analysis/analysis-api-cfir/testData/ideDecompiledReferences",
-) {
+class AnalysisApiIdeDecompiledReferenceTest :
+    AbstractAnalysisApiExecutionTest(
+        "analysis/analysis-api-cfir/testData/ideDecompiledReferences",
+    ) {
     /**
      * 使用 CFIR IDE-mode 配置运行 decompiled library 引用解析测试。
      */
@@ -71,17 +72,19 @@ class AnalysisApiIdeDecompiledReferenceTest : AbstractAnalysisApiExecutionTest(
             libraryModule.caModule in mainModule.caModule.directRegularDependencies,
             "主模块必须直接依赖 `LibraryBinaryDecompiled` 库模块，才能覆盖 IDE 下的真实 library reference 路径。",
         )
-        val referenceExpression = testServices.expressionMarkerProvider
-            .getBottommostElementOfTypeAtCaret<CjSimpleNameExpression>(mainFile)
+        val referenceExpression =
+            testServices.expressionMarkerProvider
+                .getBottommostElementOfTypeAtCaret<CjSimpleNameExpression>(mainFile)
 
         val references = CangJieReferenceProvidersService.getReferencesFromProviders(referenceExpression)
         assertFalse(references.isEmpty(), "type-position simple-name 必须通过 IDE reference provider 产出引用。")
 
-        val (resolvedSymbolKinds, resolvedTypeAliasNames) = analyzeForTest(referenceExpression) {
-            val resolvedSymbols = referenceExpression.resolveToSymbols().toList()
-            resolvedSymbols.map { it::class.simpleName } to
-                resolvedSymbols.filterIsInstance<CaTypeAliasSymbol>().map { it.name.asString() }
-        }
+        val (resolvedSymbolKinds, resolvedTypeAliasNames) =
+            analyzeForTest(referenceExpression) {
+                val resolvedSymbols = referenceExpression.resolveToSymbols().toList()
+                resolvedSymbols.map { it::class.simpleName } to
+                    resolvedSymbols.filterIsInstance<CaTypeAliasSymbol>().map { it.name.asString() }
+            }
         assertEquals(
             1,
             resolvedTypeAliasNames.size,
@@ -134,10 +137,12 @@ class AnalysisApiIdeDecompiledReferenceTest : AbstractAnalysisApiExecutionTest(
     fun decompiledLibraryAliasSignature(mainFile: CjFile) {
         // 诊断对象只能在 `analyze` 生命周期内读取（factoryName/psi 都受 lifetime token 约束），
         // 因此先把它们投影成字符串，再在生命周期外断言。
-        val diagnostics = analyzeForTest(mainFile) {
-            mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
-                .map { diagnostic -> "${diagnostic.factoryName}@${diagnostic.psi.textRange}" }
-        }
+        val diagnostics =
+            analyzeForTest(mainFile) {
+                mainFile
+                    .collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
+                    .map { diagnostic -> "${diagnostic.factoryName}@${diagnostic.psi.textRange}" }
+            }
 
         assertTrue(
             diagnostics.isEmpty(),
@@ -145,5 +150,3 @@ class AnalysisApiIdeDecompiledReferenceTest : AbstractAnalysisApiExecutionTest(
         )
     }
 }
-
-

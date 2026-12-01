@@ -56,12 +56,12 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertNotEquals
-import org.junit.jupiter.api.Assertions.assertNotNull as assertJupiterNotNull
 import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
+import org.junit.jupiter.api.Assertions.assertNotNull as assertJupiterNotNull
 
 /**
  * 真实 CJO 的模式绑定消费链：编译库不挂源码，声明 PSI、公开查询、pointer 与搜索共享叶子身份。
@@ -69,25 +69,28 @@ import java.nio.file.Path
  * 夹具已由官方 cjc 1.1.3 独立编译并运行。全局解构在 CJO 中展开为具名 VarDecl，
  * 每个 wire 记录对应一个单名声明容器，不能恢复成已经丢失的原 tuple 容器。
  */
-class AnalysisApiLibraryPatternBindingTest : AbstractAnalysisApiExecutionTest(
-    "analysis/analysis-api-cfir/testData/libraryPatternBindings",
-) {
-    override val configurator = CaCfirAnalysisApiTestConfiguratorFactory.createConfigurator(
-        AnalysisApiTestConfiguratorFactoryData(
-            frontend = FrontendKind.Cfir,
-            moduleKind = TestModuleKind.Source,
-            analysisSessionMode = AnalysisSessionMode.Normal,
-            analysisApiMode = AnalysisApiMode.Ide,
-        ),
-    )
+class AnalysisApiLibraryPatternBindingTest :
+    AbstractAnalysisApiExecutionTest(
+        "analysis/analysis-api-cfir/testData/libraryPatternBindings",
+    ) {
+    override val configurator =
+        CaCfirAnalysisApiTestConfiguratorFactory.createConfigurator(
+            AnalysisApiTestConfiguratorFactoryData(
+                frontend = FrontendKind.Cfir,
+                moduleKind = TestModuleKind.Source,
+                analysisSessionMode = AnalysisSessionMode.Normal,
+                analysisApiMode = AnalysisApiMode.Ide,
+            ),
+        )
 
     private val libraryPackage = FqName("patternlib")
-    private val globalUses = linkedMapOf(
-        "count" to "countUse",
-        "enabled" to "enabledUse",
-        "title" to "titleUse",
-        "limit" to "limitUse",
-    )
+    private val globalUses =
+        linkedMapOf(
+            "count" to "countUse",
+            "enabled" to "enabledUse",
+            "title" to "titleUse",
+            "limit" to "limitUse",
+        )
 
     /** 每个编译声明容器只有一个叶子；声明名、使用处与包级 named provider 恢复相同身份。 */
     @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
@@ -107,48 +110,50 @@ class AnalysisApiLibraryPatternBindingTest : AbstractAnalysisApiExecutionTest(
         val library = requireBinaryLibrary(mainFile, mainModule, testServices)
         val bindings = compiledBindings(library.file)
         analyzeForTest(mainFile) {
-            val owners = globalUses.map { (name, marker) ->
-                val bindingPsi = bindings.getValue(name)
-                val ownerPsi = assertNotNull(bindingPsi.getStrictParentOfType<CjPatternVariable>())
-                val ownerDeclaration: CaSymbol = ownerPsi.symbol
-                assertFalse(ownerDeclaration is CaCallableSymbol, "CJO 声明容器不能取得 callable 身份。")
-                val owner = assertInstanceOf(CaPatternVariableSymbol::class.java, ownerDeclaration)
-                val leaf = assertNotNull(bindingPsi.bindingSymbol)
-                val usage = reference(mainFile, testServices, marker)
-                val used = assertInstanceOf(CaPatternBindingSymbol::class.java, usage.resolveToSymbol())
-                val named = assertInstanceOf(
-                    CaPatternBindingSymbol::class.java,
-                    getTopLevelCallableSymbols(libraryPackage, Name.identifier(name)).single(),
-                )
+            val owners =
+                globalUses.map { (name, marker) ->
+                    val bindingPsi = bindings.getValue(name)
+                    val ownerPsi = assertNotNull(bindingPsi.getStrictParentOfType<CjPatternVariable>())
+                    val ownerDeclaration: CaSymbol = ownerPsi.symbol
+                    assertFalse(ownerDeclaration is CaCallableSymbol, "CJO 声明容器不能取得 callable 身份。")
+                    val owner = assertInstanceOf(CaPatternVariableSymbol::class.java, ownerDeclaration)
+                    val leaf = assertNotNull(bindingPsi.bindingSymbol)
+                    val usage = reference(mainFile, testServices, marker)
+                    val used = assertInstanceOf(CaPatternBindingSymbol::class.java, usage.resolveToSymbol())
+                    val named =
+                        assertInstanceOf(
+                            CaPatternBindingSymbol::class.java,
+                            getTopLevelCallableSymbols(libraryPackage, Name.identifier(name)).single(),
+                        )
 
-                assertEquals(leaf, used, "使用处必须恢复声明的具名叶子：$name")
-                assertEquals(leaf, named, "包级 callable 查询必须返回叶子：$name")
-                assertEquals(listOf(leaf), owner.entries)
-                assertNotEquals(owner, leaf)
-                assertNotSame(owner, leaf)
-                assertSame(ownerPsi, owner.psi)
-                assertEquals(owner, leaf.containingDeclaration)
-                assertEquals(!leaf.isLet, owner.isVar)
-                assertEquals(leaf.isConst, owner.isConst)
-                assertEquals(CaSymbolLocation.TOP_LEVEL, owner.location)
-                assertEquals(CaSymbolVisibility.PUBLIC, owner.visibility)
-                assertEquals(CaSymbolOrigin.LIBRARY, owner.origin)
-                assertSame(library.module, owner.containingModule)
+                    assertEquals(leaf, used, "使用处必须恢复声明的具名叶子：$name")
+                    assertEquals(leaf, named, "包级 callable 查询必须返回叶子：$name")
+                    assertEquals(listOf(leaf), owner.entries)
+                    assertNotEquals(owner, leaf)
+                    assertNotSame(owner, leaf)
+                    assertSame(ownerPsi, owner.psi)
+                    assertEquals(owner, leaf.containingDeclaration)
+                    assertEquals(!leaf.isLet, owner.isVar)
+                    assertEquals(leaf.isConst, owner.isConst)
+                    assertEquals(CaSymbolLocation.TOP_LEVEL, owner.location)
+                    assertEquals(CaSymbolVisibility.PUBLIC, owner.visibility)
+                    assertEquals(CaSymbolOrigin.LIBRARY, owner.origin)
+                    assertSame(library.module, owner.containingModule)
 
-                listOf(leaf, used, named).forEach { symbol ->
-                    assertGlobalFacts(name, symbol, library.module)
-                    assertSame(bindingPsi, symbol.psi)
+                    listOf(leaf, used, named).forEach { symbol ->
+                        assertGlobalFacts(name, symbol, library.module)
+                        assertSame(bindingPsi, symbol.psi)
+                    }
+                    assertSame(bindingPsi, usage.mainReference.resolve())
+                    val identifier = assertNotNull(bindingPsi.nameIdentifier)
+                    assertSame(
+                        bindingPsi,
+                        CangJieReferenceProvidersService.getInstance(mainFile.project).getNamedDeclarationTarget(identifier),
+                        "编译声明名必须发布规范 binder，不能发布容器或原 tuple。",
+                    )
+                    assertTrue(identifier.references.isEmpty(), "声明名不能计为变量使用。")
+                    owner
                 }
-                assertSame(bindingPsi, usage.mainReference.resolve())
-                val identifier = assertNotNull(bindingPsi.nameIdentifier)
-                assertSame(
-                    bindingPsi,
-                    CangJieReferenceProvidersService.getInstance(mainFile.project).getNamedDeclarationTarget(identifier),
-                    "编译声明名必须发布规范 binder，不能发布容器或原 tuple。",
-                )
-                assertTrue(identifier.references.isEmpty(), "声明名不能计为变量使用。")
-                owner
-            }
             owners.forEachIndexed { index, owner ->
                 owners.drop(index + 1).forEach { other ->
                     assertNotEquals(owner, other, "不同 wire 名字必须拥有独立声明容器。")
@@ -176,45 +181,49 @@ class AnalysisApiLibraryPatternBindingTest : AbstractAnalysisApiExecutionTest(
     ) {
         val library = requireBinaryLibrary(mainFile, mainModule, testServices)
         val bindings = compiledBindings(library.file)
-        val (previousToken, pointers) = analyzeForTest(mainFile) {
-            token to globalUses.map { (name, marker) ->
-                val binding = bindings.getValue(name)
-                val ownerPsi = assertNotNull(binding.getStrictParentOfType<CjPatternVariable>())
-                val leaf = assertInstanceOf(
-                    CaPatternBindingSymbol::class.java,
-                    reference(mainFile, testServices, marker).resolveToSymbol(),
-                )
-                assertEquals(binding.bindingSymbol, leaf)
-                NamedPointers(name, leaf.createPointer(), ownerPsi.symbol.createPointer())
+        val (previousToken, pointers) =
+            analyzeForTest(mainFile) {
+                token to
+                    globalUses.map { (name, marker) ->
+                        val binding = bindings.getValue(name)
+                        val ownerPsi = assertNotNull(binding.getStrictParentOfType<CjPatternVariable>())
+                        val leaf =
+                            assertInstanceOf(
+                                CaPatternBindingSymbol::class.java,
+                                reference(mainFile, testServices, marker).resolveToSymbol(),
+                            )
+                        assertEquals(binding.bindingSymbol, leaf)
+                        NamedPointers(name, leaf.createPointer(), ownerPsi.symbol.createPointer())
+                    }
             }
-        }
 
         CaSessionProvider.getInstance(mainFile.project).clearCaches()
 
         analyzeForTest(mainFile) {
             // 只比较旧 token 的对象身份，不读取旧会话中失效的 symbol 或 type。
             assertNotSame(previousToken, token, "pointer 验收必须进入新 Analysis API 会话。")
-            val restoredLeaves = pointers.map { record ->
-                val leaf = assertInstanceOf(CaPatternBindingSymbol::class.java, restoreSymbol(record.leaf))
-                val owner = assertInstanceOf(CaPatternVariableSymbol::class.java, restoreSymbol(record.owner))
-                val binding = bindings.getValue(record.name)
-                assertGlobalFacts(record.name, leaf, library.module)
-                assertSame(binding, leaf.psi)
-                assertSame(binding.getStrictParentOfType<CjPatternVariable>(), owner.psi)
-                assertEquals(listOf(leaf), owner.entries)
-                assertEquals(owner, leaf.containingDeclaration)
-                assertNotEquals(owner, leaf)
-                assertEquals(binding.bindingSymbol, leaf)
-                assertEquals(
-                    leaf,
-                    reference(mainFile, testServices, globalUses.getValue(record.name)).resolveToSymbol(),
-                )
-                assertEquals(
-                    leaf,
-                    getTopLevelCallableSymbols(libraryPackage, Name.identifier(record.name)).single(),
-                )
-                leaf
-            }
+            val restoredLeaves =
+                pointers.map { record ->
+                    val leaf = assertInstanceOf(CaPatternBindingSymbol::class.java, restoreSymbol(record.leaf))
+                    val owner = assertInstanceOf(CaPatternVariableSymbol::class.java, restoreSymbol(record.owner))
+                    val binding = bindings.getValue(record.name)
+                    assertGlobalFacts(record.name, leaf, library.module)
+                    assertSame(binding, leaf.psi)
+                    assertSame(binding.getStrictParentOfType<CjPatternVariable>(), owner.psi)
+                    assertEquals(listOf(leaf), owner.entries)
+                    assertEquals(owner, leaf.containingDeclaration)
+                    assertNotEquals(owner, leaf)
+                    assertEquals(binding.bindingSymbol, leaf)
+                    assertEquals(
+                        leaf,
+                        reference(mainFile, testServices, globalUses.getValue(record.name)).resolveToSymbol(),
+                    )
+                    assertEquals(
+                        leaf,
+                        getTopLevelCallableSymbols(libraryPackage, Name.identifier(record.name)).single(),
+                    )
+                    leaf
+                }
             assertEquals(globalUses.size, restoredLeaves.toSet().size, "恢复不得把不同名字合并为一个符号。")
         }
     }
@@ -236,10 +245,20 @@ class AnalysisApiLibraryPatternBindingTest : AbstractAnalysisApiExecutionTest(
     ) {
         val library = requireBinaryLibrary(mainFile, mainModule, testServices)
         val target = compiledBindings(library.file).getValue("count")
-        val expected = listOf("firstImport", "secondImport", "firstWrite", "firstRead", "countUse")
-            .map { reference(mainFile, testServices, it) }
+        val expected =
+            listOf("firstImport", "secondImport", "firstWrite", "firstRead", "countUse")
+                .map { reference(mainFile, testServices, it) }
         val usages = findUsages(target)
-        assertEquals(5, usages.size, "两个 import、一次写入、两次读取必须完整且不重复。实际：${usages.map { it.element.text to it.rangeInElement.shiftRight(it.element.textRange.startOffset) }}")
+        assertEquals(
+            5,
+            usages.size,
+            "两个 import、一次写入、两次读取必须完整且不重复。实际：${usages.map {
+                it.element.text to
+                    it.rangeInElement.shiftRight(
+                        it.element.textRange.startOffset,
+                    )
+            }}",
+        )
         assertEquals(
             expected.map { it.containingFile to it.textRange }.toSet(),
             usages.map { it.element.containingFile to it.rangeInElement.shiftRight(it.element.textRange.startOffset) }.toSet(),
@@ -250,8 +269,9 @@ class AnalysisApiLibraryPatternBindingTest : AbstractAnalysisApiExecutionTest(
             assertSame(target, usage.resolve())
         }
 
-        val shadow = testServices.expressionMarkerProvider
-            .getBottommostElementOfTypeAtCaret<CjBindingPattern>(mainFile, "shadowDeclaration")
+        val shadow =
+            testServices.expressionMarkerProvider
+                .getBottommostElementOfTypeAtCaret<CjBindingPattern>(mainFile, "shadowDeclaration")
         val shadowUse = reference(mainFile, testServices, "shadowUse")
         assertSame(shadow, shadowUse.mainReference.resolve())
         assertFalse(shadowUse.mainReference.isReferenceTo(target))
@@ -284,10 +304,11 @@ class AnalysisApiLibraryPatternBindingTest : AbstractAnalysisApiExecutionTest(
                 )
                 assertEquals(PrimitiveTypeKind.INT64, assertInstanceOf(CaPrimitiveType::class.java, field.returnType).kind)
             }
-            val constructor = assertInstanceOf(
-                CaEnumConstructorSymbol::class.java,
-                reference(mainFile, testServices, "readyUse").resolveToSymbol(),
-            )
+            val constructor =
+                assertInstanceOf(
+                    CaEnumConstructorSymbol::class.java,
+                    reference(mainFile, testServices, "readyUse").resolveToSymbol(),
+                )
             val constructorPsi = assertInstanceOf(CjEnumConstructor::class.java, constructor.psi)
             assertSame(library.file, constructorPsi.containingFile)
             assertEquals(constructor, constructorPsi.symbol)
@@ -334,9 +355,10 @@ class AnalysisApiLibraryPatternBindingTest : AbstractAnalysisApiExecutionTest(
     private fun compiledBindings(file: CjFile): Map<String, CjBindingPattern> {
         val owners = PsiTreeUtil.findChildrenOfType(file, CjPatternVariable::class.java)
         assertEquals(globalUses.size, owners.size)
-        val bindings = owners.map { owner ->
-            PsiTreeUtil.findChildrenOfType(owner, CjBindingPattern::class.java).single()
-        }
+        val bindings =
+            owners.map { owner ->
+                PsiTreeUtil.findChildrenOfType(owner, CjBindingPattern::class.java).single()
+            }
         val byName = bindings.associateBy { assertNotNull(it.name) }
         assertEquals(globalUses.keys, byName.keys)
         assertEquals(globalUses.size, byName.size)
@@ -344,7 +366,11 @@ class AnalysisApiLibraryPatternBindingTest : AbstractAnalysisApiExecutionTest(
     }
 
     /** 只根据官方已编译的声明事实检查 mutability、const、类型和作用域。 */
-    private fun CaSession.assertGlobalFacts(name: String, symbol: CaPatternBindingSymbol, module: CaLibraryModule) {
+    private fun CaSession.assertGlobalFacts(
+        name: String,
+        symbol: CaPatternBindingSymbol,
+        module: CaLibraryModule,
+    ) {
         assertEquals(Name.identifier(name), symbol.name)
         assertEquals(CallableId(libraryPackage, Name.identifier(name)), symbol.callableId)
         assertEquals(CaSymbolLocation.TOP_LEVEL, symbol.location)
@@ -355,27 +381,44 @@ class AnalysisApiLibraryPatternBindingTest : AbstractAnalysisApiExecutionTest(
         assertEquals(name == "limit", symbol.isConst, "$name 必须保留官方 const 状态；PSI=${symbol.psi?.parent?.text}")
         assertFalse(symbol.returnType.isErrorType)
         when (name) {
-            "title" -> assertEquals(
-                ClassId(FqName("std.core"), Name.identifier("String")),
-                assertInstanceOf(CaClassLikeType::class.java, symbol.returnType).classId,
-            )
-            "enabled" -> assertEquals(
-                PrimitiveTypeKind.BOOLEAN,
-                assertInstanceOf(CaPrimitiveType::class.java, symbol.returnType).kind,
-            )
-            "count", "limit" -> assertEquals(
-                PrimitiveTypeKind.INT64,
-                assertInstanceOf(CaPrimitiveType::class.java, symbol.returnType).kind,
-            )
-            else -> error("未声明的测试叶子：$name")
+            "title" -> {
+                assertEquals(
+                    ClassId(FqName("std.core"), Name.identifier("String")),
+                    assertInstanceOf(CaClassLikeType::class.java, symbol.returnType).classId,
+                )
+            }
+
+            "enabled" -> {
+                assertEquals(
+                    PrimitiveTypeKind.BOOLEAN,
+                    assertInstanceOf(CaPrimitiveType::class.java, symbol.returnType).kind,
+                )
+            }
+
+            "count", "limit" -> {
+                assertEquals(
+                    PrimitiveTypeKind.INT64,
+                    assertInstanceOf(CaPrimitiveType::class.java, symbol.returnType).kind,
+                )
+            }
+
+            else -> {
+                error("未声明的测试叶子：$name")
+            }
         }
     }
 
-    private fun reference(file: CjFile, services: TestServices, marker: String): CjSimpleNameExpression =
-        services.expressionMarkerProvider.getBottommostElementOfTypeAtCaret<CjSimpleNameExpression>(file, marker)
+    private fun reference(
+        file: CjFile,
+        services: TestServices,
+        marker: String,
+    ): CjSimpleNameExpression = services.expressionMarkerProvider.getBottommostElementOfTypeAtCaret<CjSimpleNameExpression>(file, marker)
 
     /** JUnit 非空断言返回 void；保留输入的具体类型供后续 PSI 和库根查询使用。 */
-    private fun <T : Any> assertNotNull(value: T?, message: String? = null): T {
+    private fun <T : Any> assertNotNull(
+        value: T?,
+        message: String? = null,
+    ): T {
         assertJupiterNotNull(value, message)
         return requireNotNull(value)
     }
@@ -383,20 +426,27 @@ class AnalysisApiLibraryPatternBindingTest : AbstractAnalysisApiExecutionTest(
     /** 使用项目正式 ReferencesSearch executor，保留目标自身的 useScope。 */
     private fun findUsages(target: PsiElement): List<PsiReference> {
         val references = mutableListOf<PsiReference>()
-        val parameters = ReferencesSearch.SearchParameters(
-            target,
-            target.useScope,
-            false,
-            SearchRequestCollector(SearchSession(target)),
+        val parameters =
+            ReferencesSearch.SearchParameters(
+                target,
+                target.useScope,
+                false,
+                SearchRequestCollector(SearchSession(target)),
+            )
+        CangJieReferencesSearchExecutor().execute(
+            parameters,
+            Processor { reference ->
+                references += reference
+                true
+            },
         )
-        CangJieReferencesSearchExecutor().execute(parameters, Processor { reference ->
-            references += reference
-            true
-        })
         return references
     }
 
-    private data class BinaryLibrary(val module: CaLibraryModule, val file: CjFile)
+    private data class BinaryLibrary(
+        val module: CaLibraryModule,
+        val file: CjFile,
+    )
 
     private data class NamedPointers(
         val name: String,

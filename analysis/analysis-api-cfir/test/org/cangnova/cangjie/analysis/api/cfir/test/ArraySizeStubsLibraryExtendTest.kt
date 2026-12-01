@@ -18,17 +18,19 @@ import org.junit.jupiter.api.Test
  * 该用例覆盖 `LLCfirAbstractSessionFactory` 里 `createLibraryExtendProvider(...)` 分支：
  * library 依赖的 extend 只能从 `.cjo` 反序列化来源补齐（stub 摘要索引丢弃 extend）。
  */
-class ArraySizeStubsLibraryExtendTest : AbstractAnalysisApiExecutionTest(
-    "analysis/analysis-api-cfir/testData/diagnostics",
-) {
-    override val configurator = CaCfirAnalysisApiTestConfiguratorFactory.createConfigurator(
-        AnalysisApiTestConfiguratorFactoryData(
-            frontend = FrontendKind.Cfir,
-            moduleKind = TestModuleKind.Source,
-            analysisSessionMode = AnalysisSessionMode.Normal,
-            analysisApiMode = AnalysisApiMode.Ide,
-        ),
-    )
+class ArraySizeStubsLibraryExtendTest :
+    AbstractAnalysisApiExecutionTest(
+        "analysis/analysis-api-cfir/testData/diagnostics",
+    ) {
+    override val configurator =
+        CaCfirAnalysisApiTestConfiguratorFactory.createConfigurator(
+            AnalysisApiTestConfiguratorFactoryData(
+                frontend = FrontendKind.Cfir,
+                moduleKind = TestModuleKind.Source,
+                analysisSessionMode = AnalysisSessionMode.Normal,
+                analysisApiMode = AnalysisApiMode.Ide,
+            ),
+        )
 
     @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
         suite = "cjo-binary",
@@ -42,21 +44,27 @@ class ArraySizeStubsLibraryExtendTest : AbstractAnalysisApiExecutionTest(
     fun arraySizeStubsLibraryExtend(mainFile: CjFile) {
         assertEquals(
             org.cangnova.cangjie.analysis.api.platform.CaDeserializedDeclarationsOrigin.STUBS,
-            org.cangnova.cangjie.analysis.api.platform.CaPlatformSettings.getInstance(mainFile.project)
+            org.cangnova.cangjie.analysis.api.platform.CaPlatformSettings
+                .getInstance(mainFile.project)
                 .deserializedDeclarationsOrigin,
         )
-        val (resolved, diagnostics) = analyzeForTest(mainFile) {
-            val diagnostics = mainFile.collectDiagnostics(
-                org.cangnova.cangjie.analysis.api.components.CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS,
-            ).map { diagnostic -> diagnostic.factoryName }
-            val sizeExpr = com.intellij.psi.util.PsiTreeUtil
-                .findChildrenOfType(mainFile, org.cangnova.cangjie.psi.CjSimpleNameExpression::class.java)
-                .firstOrNull { expression ->
-                    expression.text == "size" && expression.parent?.text?.startsWith("box.size") == true
-                }
-            org.junit.jupiter.api.Assertions.assertNotNull(sizeExpr, "fixture 必须包含 `box.size` 访问")
-            sizeExpr!!.resolveToSymbols().map { symbol -> symbol::class.simpleName ?: "?" } to diagnostics
-        }
+        val (resolved, diagnostics) =
+            analyzeForTest(mainFile) {
+                val diagnostics =
+                    mainFile
+                        .collectDiagnostics(
+                            org.cangnova.cangjie.analysis.api.components.CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS,
+                        ).map { diagnostic -> diagnostic.factoryName }
+                val sizeExpr =
+                    com.intellij.psi.util.PsiTreeUtil
+                        .findChildrenOfType(mainFile, org.cangnova.cangjie.psi.CjSimpleNameExpression::class.java)
+                        .firstOrNull { expression ->
+                            expression.text == "size" && expression.parent?.text?.startsWith("box.size") == true
+                        }
+                org.junit.jupiter.api.Assertions
+                    .assertNotNull(sizeExpr, "fixture 必须包含 `box.size` 访问")
+                sizeExpr!!.resolveToSymbols().map { symbol -> symbol::class.simpleName ?: "?" } to diagnostics
+            }
         assertTrue(diagnostics.isEmpty(), "库 extend 成员的访问不应产生诊断：$diagnostics")
         assertTrue(resolved.any { name -> name.contains("Property") }, "库 extend 的 size 必须解析为属性符号：$resolved")
     }
