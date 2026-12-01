@@ -56,6 +56,41 @@ jobs:
               output.write("matrix_json=" + json.dumps(matrix, separators=(",", ":")) + "\n")
           PY
 
+  prepare_flatc:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ensure Gradle wrapper is executable
+        shell: bash
+        run: chmod +x ./gradlew
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Cache flatc release binary
+        uses: actions/cache@v4
+        with:
+          path: flatbuffers-gen/build/flatc
+          key: flatc-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flatbuffers-gen/build.gradle.kts') }}
+
+      - name: Locate and verify flatc
+        run: ./gradlew :flatbuffers-gen:locateFlatc --no-daemon
+
+      - name: Upload flatc for SDK matrix jobs
+        uses: actions/upload-artifact@v4
+        with:
+          name: flatc-release-binary
+          path: flatbuffers-gen/build/flatc/
+          if-no-files-found: error
+          retention-days: 1
+
   build_llvm_jni:
     runs-on: ubuntu-22.04
     steps:
@@ -131,7 +166,7 @@ jobs:
           retention-days: 1
 
   test:
-    needs: [discover_sdks, build_llvm_jni]
+    needs: [discover_sdks, build_llvm_jni, prepare_flatc]
     runs-on: ubuntu-22.04
     # 单 SDK 手动全量在原 120 分钟窗口内仍有测试进度，给予完整终态所需的时限。
     timeout-minutes: ${{ inputs.sdk_version != '' && 360 || 120 }}
@@ -142,6 +177,15 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Download verified flatc binary
+        uses: actions/download-artifact@v4
+        with:
+          name: flatc-release-binary
+          path: flatbuffers-gen/build/flatc
+
+      - name: Ensure flatc is executable
+        run: chmod +x flatbuffers-gen/build/flatc/flatc
 
       - name: Ensure Gradle wrapper is executable
         shell: bash

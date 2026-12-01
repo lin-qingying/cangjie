@@ -1,8 +1,16 @@
 ﻿import org.apache.tools.ant.taskdefs.condition.Os
+import groovy.json.JsonSlurper
 import java.io.File
+import java.io.IOException
+import java.net.HttpURLConnection
 import java.net.URI
+import java.net.URL
+import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
-import java.util.zip.ZipInputStream
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+import java.util.Locale
+import java.util.zip.ZipFile
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
@@ -67,6 +75,29 @@ abstract class LocateFlatcTask : DefaultTask() {
     @get:LocalState
     abstract val zipFile: RegularFileProperty
 
+    private data class ReleaseAsset(
+        val id: Long,
+        val size: Long,
+        val sha256: String,
+    )
+
+    private class HttpStatusException(val statusCode: Int) : IOException("HTTP $statusCode")
+
+    private class ArchiveValidationException(message: String) : IOException(message)
+
+    companion object {
+        private const val MAX_DOWNLOAD_ATTEMPTS = 3
+        private const val GITHUB_API = "https://api.github.com/repos/google/flatbuffers"
+
+        private val pinnedAssetSha256 = mapOf(
+            "25.2.10/Linux.flatc.binary.clang++-18.zip" to "e3f53135eeda08b30730fc3bc457a4e773d7bdebed76245b8effee345fd82673",
+            "25.2.10/Linux.flatc.binary.g++-13.zip" to "6f01258d7475806f375d6da66a61df47add8016edd73f1774673f37b80b9a711",
+            "25.2.10/Mac.flatc.binary.zip" to "eabd8e8c4d8b9381b7ea4c6324c629f9200d8bb73f94b6b28ef406efc8c06c62",
+            "25.2.10/MacIntel.flatc.binary.zip" to "c0d5142c465809b92fbe1eb1fd528e418de53da9de69bbb078df3fcf7443fee0",
+            "25.2.10/Windows.flatc.binary.zip" to "bd9b3cb6bf5ab8009f1927b6e00207db968c3d5c93e3bc215dae084cc681249a",
+        )
+    }
+
     @TaskAction
     fun locate() {
         val exeName = flatcExeName.get()
@@ -123,49 +154,227 @@ abstract class LocateFlatcTask : DefaultTask() {
         }
 
         logger.lifecycle("No matching system flatc found, downloading from GitHub release")
+        val releaseAsset = resolveReleaseAsset(version, assetName.get())
+        ensureArchive(targetZip, releaseAsset, exeName)
 
-        if (!targetZip.exists()) {
-            val urlString = "https://github.com/google/flatbuffers/releases/download/v${version}/${assetName.get()}"
-            val url = URI(urlString).toURL()
-            logger.lifecycle("Downloading flatc from: $url")
+        val temporaryFlatc = Files.createTempFile(cacheDir.toPath(), "$exeName-", ".part").toFile()
+        try {
+            extractFlatc(targetZip, temporaryFlatc, exeName)
+            temporaryFlatc.setExecutable(true, false)
+            temporaryFlatc.setReadable(true, false)
+            temporaryFlatc.setWritable(true, false)
+
+            if (!temporaryFlatc.isFile || !temporaryFlatc.canExecute()) {
+                throw GradleException("Downloaded flatc is not executable")
+            }
+            if (!temporaryFlatc.hasExpectedFlatcVersion(version)) {
+                throw GradleException("Downloaded flatc version does not match $version")
+            }
+
+            moveAtomically(temporaryFlatc, targetFlatc)
+        } finally {
+            Files.deleteIfExists(temporaryFlatc.toPath())
+        }
+
+        logger.lifecycle("flatc $version is ready at: ${targetFlatc.absolutePath}")
+    }
+
+    private fun resolveReleaseAsset(version: String, expectedName: String): ReleaseAsset {
+        val releaseJson = withRetries("release metadata request") {
+            val connection = openGitHubConnection("$GITHUB_API/releases/tags/v$version", "application/vnd.github+json")
             try {
-                url.openStream().use { input ->
-                    Files.newOutputStream(targetZip.toPath()).use { output ->
-                        input.copyTo(output)
+                val status = connection.responseCode
+                if (status !in 200..299) {
+                    throw HttpStatusException(status)
+                }
+                connection.inputStream.bufferedReader().use { it.readText() }
+            } finally {
+                connection.disconnect()
+            }
+        }
+
+        val release = JsonSlurper().parseText(releaseJson) as? Map<*, *>
+            ?: throw GradleException("GitHub release metadata is not a JSON object")
+        val assets = release["assets"] as? List<*>
+            ?: throw GradleException("GitHub release v$version has no asset list")
+        val asset = assets.asSequence()
+            .mapNotNull { it as? Map<*, *> }
+            .firstOrNull { it["name"] == expectedName }
+            ?: throw GradleException("GitHub release v$version does not contain $expectedName")
+        val id = (asset["id"] as? Number)?.toLong()
+            ?: throw GradleException("GitHub release asset $expectedName has no numeric id")
+        val size = (asset["size"] as? Number)?.toLong()
+            ?: throw GradleException("GitHub release asset $expectedName has no numeric size")
+        val apiDigest = asset["digest"]?.toString()?.takeIf { it.isNotBlank() }?.let { digest ->
+            if (!digest.startsWith("sha256:")) {
+                throw GradleException("GitHub release asset $expectedName has an unsupported digest format")
+            }
+            digest.removePrefix("sha256:").lowercase(Locale.ROOT)
+        }
+        val pinnedDigest = pinnedAssetSha256["$version/$expectedName"]
+        if (apiDigest != null && pinnedDigest != null && apiDigest != pinnedDigest) {
+            throw GradleException("GitHub release asset digest does not match the pinned $version/$expectedName digest")
+        }
+        val expectedDigest = apiDigest ?: pinnedDigest
+            ?: throw GradleException("No SHA-256 is available for flatc release asset $version/$expectedName")
+
+        return ReleaseAsset(id, size, expectedDigest)
+    }
+
+    private fun ensureArchive(targetZip: File, asset: ReleaseAsset, exeName: String) {
+        if (targetZip.isFile && validateArchive(targetZip, asset, exeName) == null) {
+            logger.lifecycle("Reusing verified flatc release archive: ${targetZip.absolutePath}")
+            return
+        }
+        Files.deleteIfExists(targetZip.toPath())
+
+        withRetries("flatc release asset download") {
+            val temporaryZip = Files.createTempFile(targetZip.parentFile.toPath(), "${targetZip.name}-", ".part")
+            try {
+                val connection = openGitHubConnection(
+                    "$GITHUB_API/releases/assets/${asset.id}",
+                    "application/octet-stream",
+                )
+                try {
+                    val status = connection.responseCode
+                    if (status !in 200..299) {
+                        throw HttpStatusException(status)
+                    }
+                    connection.inputStream.use { input ->
+                        Files.newOutputStream(temporaryZip).use { output -> input.copyTo(output) }
+                    }
+                } finally {
+                    connection.disconnect()
+                }
+
+                val validationError = validateArchive(temporaryZip.toFile(), asset, exeName)
+                if (validationError != null) {
+                    throw ArchiveValidationException(validationError)
+                }
+                moveAtomically(temporaryZip.toFile(), targetZip)
+                logger.lifecycle("Downloaded and verified flatc release asset #${asset.id}")
+            } finally {
+                Files.deleteIfExists(temporaryZip)
+            }
+        }
+    }
+
+    private fun openGitHubConnection(url: String, accept: String): HttpURLConnection {
+        return (URI.create(url).toURL().openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 20_000
+            readTimeout = 90_000
+            instanceFollowRedirects = true
+            setRequestProperty("Accept", accept)
+            setRequestProperty("User-Agent", "cangjie-flatbuffers-gen")
+            setRequestProperty("Cache-Control", "no-cache")
+            setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+        }
+    }
+
+    private fun <T> withRetries(operation: String, action: () -> T): T {
+        var lastFailure: Exception? = null
+        for (attempt in 1..MAX_DOWNLOAD_ATTEMPTS) {
+            try {
+                return action()
+            } catch (failure: Exception) {
+                if (!isRetryable(failure) || attempt == MAX_DOWNLOAD_ATTEMPTS) {
+                    throw GradleException(
+                        "GitHub $operation failed after $attempt attempt(s): ${failureSummary(failure)}",
+                    )
+                }
+
+                lastFailure = failure
+                logger.warn(
+                    "GitHub $operation failed (${failureSummary(failure)}); retrying " +
+                        "attempt ${attempt + 1}/$MAX_DOWNLOAD_ATTEMPTS",
+                )
+                try {
+                    Thread.sleep(1_000L * attempt)
+                } catch (_: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    throw GradleException("Interrupted while retrying GitHub $operation")
+                }
+            }
+        }
+
+        throw GradleException("GitHub $operation failed: ${lastFailure?.let(::failureSummary) ?: "unknown error"}")
+    }
+
+    private fun isRetryable(failure: Exception): Boolean = when (failure) {
+        is GradleException -> false
+        is HttpStatusException -> failure.statusCode == 618 || failure.statusCode == 429 || failure.statusCode in 500..599
+        is IOException -> true
+        else -> false
+    }
+
+    private fun failureSummary(failure: Exception): String = when (failure) {
+        is HttpStatusException -> "HTTP ${failure.statusCode}"
+        is ArchiveValidationException -> failure.message ?: "archive validation failed"
+        else -> failure.javaClass.simpleName
+    }
+
+    private fun validateArchive(file: File, asset: ReleaseAsset, exeName: String): String? {
+        if (!file.isFile || file.length() != asset.size) {
+            return "archive size does not match GitHub release metadata"
+        }
+        if (sha256(file) != asset.sha256) {
+            return "archive SHA-256 does not match the pinned release digest"
+        }
+
+        return try {
+            ZipFile(file).use { zip ->
+                val entries = zip.entries()
+                var containsFlatc = false
+                while (entries.hasMoreElements()) {
+                    val entry = entries.nextElement()
+                    if (!entry.isDirectory && entry.name.substringAfterLast('/') == exeName) {
+                        containsFlatc = true
+                        break
                     }
                 }
-            } catch (e: Exception) {
-                throw GradleException("Failed to download flatc", e)
+                if (containsFlatc) null else "archive does not contain $exeName"
+            }
+        } catch (_: Exception) {
+            "downloaded file is not a valid ZIP archive"
+        }
+    }
+
+    private fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
             }
         }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
 
-        ZipInputStream(targetZip.inputStream().buffered()).use { zis ->
-            var entry = zis.nextEntry
-            var extracted = false
-            while (entry != null) {
-                if (!entry.isDirectory && entry.name.substringAfterLast('/') == exeName) {
-                    Files.newOutputStream(targetFlatc.toPath()).use { out ->
-                        zis.copyTo(out)
-                    }
-                    extracted = true
-                    break
-                }
-                entry = zis.nextEntry
-            }
-            if (!extracted) {
-                throw GradleException("flatc executable not found in archive: ${targetZip.absolutePath}")
+    private fun extractFlatc(archive: File, output: File, exeName: String) {
+        ZipFile(archive).use { zip ->
+            val entry = zip.entries().asSequence()
+                .firstOrNull { !it.isDirectory && it.name.substringAfterLast('/') == exeName }
+                ?: throw GradleException("flatc executable not found in archive: ${archive.name}")
+            zip.getInputStream(entry).use { input ->
+                Files.newOutputStream(output.toPath()).use { target -> input.copyTo(target) }
             }
         }
+    }
 
-        targetFlatc.setExecutable(true, false)
-        targetFlatc.setReadable(true, false)
-        targetFlatc.setWritable(true, false)
-
-        if (!targetFlatc.exists() || !targetFlatc.canExecute()) {
-            throw GradleException("flatc is not executable: ${targetFlatc.absolutePath}")
+    private fun moveAtomically(source: File, target: File) {
+        try {
+            Files.move(
+                source.toPath(),
+                target.toPath(),
+                StandardCopyOption.ATOMIC_MOVE,
+                StandardCopyOption.REPLACE_EXISTING,
+            )
+        } catch (_: AtomicMoveNotSupportedException) {
+            Files.move(source.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
         }
-
-        logger.lifecycle("flatc is ready at: ${targetFlatc.absolutePath}")
     }
 
     private fun File.hasExpectedFlatcVersion(version: String): Boolean {
