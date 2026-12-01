@@ -79,7 +79,6 @@
         "stdlib",
         "macro-server",
         "macro-runtime",
-        "cjd-sidecars",
         "cjpm"
       ],
       "platform": "linux-x64"
@@ -166,7 +165,6 @@
         "stdlib",
         "macro-server",
         "macro-runtime",
-        "cjd-sidecars",
         "cjpm"
       ],
       "testTag": "sdkPinned-1_1_3",
