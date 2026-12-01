@@ -7,6 +7,7 @@ import org.cangnova.cangjie.test.cjoFixtureModuleDataProvider
 import PackageFormat.ClassInfo
 import PackageFormat.CompositeTyInfo
 import PackageFormat.DeclKind
+import PackageFormat.EnumInfo
 import PackageFormat.ExprInfo
 import PackageFormat.ExprKind
 import PackageFormat.FuncInfo
@@ -243,6 +244,99 @@ class CjoDefinitionSnapshotTest {
             "An unauthorized self-import Position must retain its actual external package binding")
         assertNull(unselectedFrozenPosition.file,
             "An unauthorized imported Position cannot be projected through the selected output FILE pool")
+    }
+
+    /** Generic constraint endpoints and enum ellipsis keep their own selected header slot grants. */
+    @Test
+    fun selectedCoreConstraintAndEnumPositionsRetainExactCurrentGrants(@TempDir root: Path) {
+        val core = sdk(root)
+        val pkg = core.fixture.source.pkg
+
+        fun freeze(result: CjoDefinitionSnapshotResult.Completed): CjoFrozenSourceInputs {
+            val graph = assertNotNull(result.snapshot.graph)
+            val roots = result.selection.definitions.values.toList()
+            val additionalTypes = mapOf(result.snapshot.domain to result.snapshot.types.values.toList())
+            val additionalDeclarations = result.snapshot.declarations.values.toList()
+            val prepared = org.cangnova.cangjie.cfir.resolve.providers.CfirExportAnalysisInputPreparation.prepare(
+                emptyList(), roots, ::r38PhysicalMembers,
+                canonicalSources = listOf(graph),
+                additionalTypeInputs = additionalTypes,
+                additionalDeclarationInputs = additionalDeclarations,
+            )
+            val analysis = org.cangnova.cangjie.cfir.resolve.providers.CfirExportAnalysis.analyze(
+                emptyList(), roots, ::r38PhysicalMembers,
+                canonicalSources = listOf(graph),
+                additionalTypeInputs = additionalTypes,
+                additionalDeclarationInputs = additionalDeclarations,
+                preparedInput = prepared,
+            )
+            val product = CjoCurrentPackageDefinitionProduct.capture(
+                analysis, prepared, emptyList(), listOf(result),
+            )
+            return CjoFrozenSourceInputs.capture(
+                analysis, listOf(result.snapshot), listOf(core.fixture.source), CjoExportOptions(), listOf(graph), product,
+            )
+        }
+
+        val genericIndex = (0 until pkg.allDeclsLength).single {
+            pkg.allDecls(it)?.identifier == "acquireArrayRawData"
+        }
+        val genericDeclaration = core.fixture.declaration(genericIndex)
+        val genericWire = assertNotNull(pkg.allDecls(genericIndex))
+        val genericInfo = assertNotNull(genericWire.generic)
+        assertTrue(genericInfo.constraintsLength > 0)
+        assertTrue((0 until genericInfo.constraintsLength).any { genericInfo.constraints(it)?.begin != null })
+        assertTrue((0 until genericInfo.constraintsLength).any { genericInfo.constraints(it)?.end != null })
+        val genericResult = complete(core.fixture, core.fixture.request(listOf(genericDeclaration)))
+        val frozenGeneric = assertNotNull(assertNotNull(freeze(genericResult).formats[genericDeclaration]).generic)
+        for (ordinal in 0 until genericInfo.constraintsLength) {
+            val constraint = assertNotNull(genericInfo.constraints(ordinal))
+            fun assertAuthorized(
+                raw: Position?,
+                frozen: CjoFrozenSourcePosition?,
+                slot: CjoCurrentPositionUseSlot,
+            ) {
+                assertEquals(raw != null, frozen != null, "constraint[$ordinal].$slot presence")
+                if (raw == null) return
+                val output = assertNotNull(frozen)
+                val authorization = assertNotNull(output.outputAuthorization, "constraint[$ordinal].$slot grant")
+                assertEquals(slot, authorization.slot)
+                assertEquals(ordinal, authorization.ordinal)
+                assertSame(genericDeclaration, authorization.owner)
+                assertSame(core.fixture.source, authorization.source)
+                assertSame(genericResult.selection.request.binderIdentity, authorization.binder)
+                assertSame(genericResult.selection.request.domain, authorization.domain)
+                assertEquals(CjoSavedFileReference(raw.pkgId, raw.file), authorization.reference)
+                assertEquals(raw.line, output.line)
+                assertEquals(raw.column, output.column)
+                assertEquals(raw.ignore, output.ignore)
+            }
+            val frozenConstraint = frozenGeneric.constraints[ordinal]
+            assertAuthorized(constraint.begin, frozenConstraint.begin, CjoCurrentPositionUseSlot.CONSTRAINT_BEGIN)
+            assertAuthorized(constraint.end, frozenConstraint.end, CjoCurrentPositionUseSlot.CONSTRAINT_END)
+        }
+
+        val enumIndex = (0 until pkg.allDeclsLength).single {
+            pkg.allDecls(it)?.identifier == "Option"
+        }
+        val enumDeclaration = core.fixture.declaration(enumIndex)
+        val enumWire = assertNotNull(pkg.allDecls(enumIndex))
+        val enumInfo = assertIs<EnumInfo>(enumWire.info(EnumInfo()))
+        val sourceEllipsis = assertNotNull(enumInfo.ellipsisPos)
+        val enumResult = complete(core.fixture, core.fixture.request(listOf(enumDeclaration)))
+        val frozenEnum = assertNotNull(assertNotNull(freeze(enumResult).formats[enumDeclaration]).nominal)
+        val outputEllipsis = assertNotNull(frozenEnum.ellipsis)
+        val authorization = assertNotNull(outputEllipsis.outputAuthorization, "enum ellipsis grant")
+        assertEquals(CjoCurrentPositionUseSlot.ENUM_ELLIPSIS, authorization.slot)
+        assertEquals(0, authorization.ordinal)
+        assertSame(enumDeclaration, authorization.owner)
+        assertSame(core.fixture.source, authorization.source)
+        assertSame(enumResult.selection.request.binderIdentity, authorization.binder)
+        assertSame(enumResult.selection.request.domain, authorization.domain)
+        assertEquals(CjoSavedFileReference(sourceEllipsis.pkgId, sourceEllipsis.file), authorization.reference)
+        assertEquals(sourceEllipsis.line, outputEllipsis.line)
+        assertEquals(sourceEllipsis.column, outputEllipsis.column)
+        assertEquals(sourceEllipsis.ignore, outputEllipsis.ignore)
     }
 
     /** 同一个真实 Core 来源具有 Current 类型和 self-import Position；FILE 授权不能由 FullId 推导。 */
