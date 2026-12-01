@@ -254,6 +254,27 @@ class CfirInitializationDependencySerializationTest :
         assertTrue(builtins.all { it.isTopLevel })
         assertTrue(metadata.imports.isEmpty())
 
+        val objectIndex = metadata.declarations.indexOfFirst { it.identifier == "Object" }.toUInt() + 1u
+        val anyIndex = metadata.declarations.indexOfFirst { it.identifier == "Any" }.toUInt() + 1u
+        assertTrue(metadata.declarations.any { it.identifier == "Object" })
+        assertTrue(metadata.declarations.any { it.identifier == "Any" })
+        val coreTypeTargets = metadata.types.mapNotNull { it.semanticInfo as? CjoCompositeTypeInfoMetadata }
+        assertTrue(coreTypeTargets.any {
+            it.packageId == PackageIndex.CURRENT.value && it.declarationIndex == objectIndex
+        }, "A selected Core Object type use must point at its real current output declaration")
+        assertTrue(coreTypeTargets.any {
+            it.packageId == PackageIndex.CURRENT.value && it.declarationIndex == anyIndex
+        }, "A selected Core Any type use must point at its real current output declaration")
+
+        val corePositions = metadata.declarations.filter { it.identifier in setOf("Object", "Any") }
+            .flatMap { declaration -> listOfNotNull(declaration.begin, declaration.end, declaration.identifierPosition) }
+        assertTrue(corePositions.isNotEmpty(), "The selected Core definitions must retain their actual declaration Positions")
+        corePositions.forEach { position ->
+            assertEquals(0u, position.pkgId, "An explicitly authorized Core Position belongs to the output package")
+            assertTrue(position.file in 1u..metadata.allFiles.size.toUInt(),
+                "The authorized Position must resolve through the output's one-based FILE pool")
+        }
+
         val officialPackage = Package.getRootAsPackage(
             ByteBuffer.wrap(
                 requireNotNull(

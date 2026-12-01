@@ -157,6 +157,94 @@ class CjoDefinitionSnapshotTest {
         }
     }
 
+    /** A selected FullId target does not grant every Position use of that source FILE. */
+    @Test
+    fun currentDefinitionAndPositionFileAuthorizationsStayIndependent(@TempDir root: Path) {
+        val core = sdk(root, officialCoreBytesWithAnyHeaderSharingConstructorBodyFile())
+        val objectOnly = complete(core.fixture, core.fixture.request(
+            listOf(core.objectDeclaration),
+            listOf(CjoDefinitionContentRequirement(core.constructor, CjoDefinitionContentSlot.FUNCTION_BODY)),
+        ))
+        assertFalse(index(core.anyDeclaration) in objectOnly.selection.definitions)
+        assertSame(core.anyDeclaration, objectOnly.selection.borrowedHeaders.getValue(index(core.anyDeclaration)))
+
+        val graph = assertNotNull(objectOnly.snapshot.graph)
+        val unitEntry = graph.expressions.entries.single { it.value.payload is CfirSourceExpressionPayload.Literal }
+        val unit = unitEntry.value
+        val imported = assertNotNull(unit.importedPosition)
+        val selectedIdentity = assertNotNull(imported.beginIdentity)
+        val selectedPosition = objectOnly.snapshot.positions.getValue(selectedIdentity)
+        val packageTable = core.fixture.source.pkg
+        val anyBegin = assertNotNull(assertNotNull(packageTable.allDecls(index(core.anyDeclaration))).begin)
+        assertEquals(selectedPosition.pkgId, anyBegin.pkgId)
+        assertEquals(selectedPosition.file, anyBegin.file)
+        assertTrue(selectedPosition.pkgId > 0u, "The shared original FILE must be an external self-import")
+        val selectedReference = CjoSavedFileReference(selectedPosition.pkgId, selectedPosition.file)
+        val selectedBinding = assertIs<CjoPositionFileBinding.Loaded>(objectOnly.selection.positionFiles.getValue(selectedReference))
+        assertSame(core.fixture.source, selectedBinding.originalSource)
+        assertTrue(selectedBinding.belongsToOriginalContext,
+            "The Position binding must resolve to the same loaded Core source, not just a matching package name")
+        assertTrue(objectOnly.selection.positionFiles.getValue(selectedReference) === selectedBinding)
+        assertEquals("std.core", packageTable.imports(selectedPosition.pkgId.toInt() - 1))
+
+        val roots = objectOnly.selection.definitions.values.toList()
+        val additionalTypes = mapOf(objectOnly.snapshot.domain to objectOnly.snapshot.types.values.toList())
+        val additionalDeclarations = objectOnly.snapshot.declarations.values.toList()
+        val prepared = org.cangnova.cangjie.cfir.resolve.providers.CfirExportAnalysisInputPreparation.prepare(
+            emptyList(), roots, ::r38PhysicalMembers,
+            canonicalSources = listOf(graph),
+            additionalTypeInputs = additionalTypes,
+            additionalDeclarationInputs = additionalDeclarations,
+        )
+        val analysis = org.cangnova.cangjie.cfir.resolve.providers.CfirExportAnalysis.analyze(
+            emptyList(), roots, ::r38PhysicalMembers,
+            canonicalSources = listOf(graph),
+            additionalTypeInputs = additionalTypes,
+            additionalDeclarationInputs = additionalDeclarations,
+            preparedInput = prepared,
+        )
+        val product = CjoCurrentPackageDefinitionProduct.capture(
+            analysis, prepared, emptyList(), listOf(objectOnly),
+        )
+
+        val anyTypeUse = prepared.typeReferencesOf(core.objectDeclaration).single { input ->
+            val dependencies = prepared.typeDependenciesOf(input.type, input.domain)
+            listOfNotNull(dependencies.declaration, dependencies.abbreviatedDeclaration,
+                dependencies.expandedDeclaration).any { it === core.anyDeclaration }
+        }
+        assertNull(product.currentTypeTarget(anyTypeUse.reference, core.objectDeclaration),
+            "The imported CURRENT FullId for Any is not an output grant while Any remains borrowed")
+        assertNull(product.currentTypeTarget(anyTypeUse.type, core.objectDeclaration))
+
+        val selectedAuthorization = assertNotNull(product.importedPositionAuthorization(
+            selectedIdentity, unit.context, unitEntry.key, CjoCurrentPositionUseSlot.EXPRESSION_BEGIN,
+        ))
+        assertSame(selectedBinding, selectedAuthorization.binding)
+        assertSame(core.fixture.source, selectedAuthorization.source)
+        assertSame(objectOnly.selection.request.binderIdentity, selectedAuthorization.binder)
+        assertSame(objectOnly.selection.request.domain, selectedAuthorization.domain)
+        assertSame(unit.context, selectedAuthorization.owner)
+        assertEquals(CjoCurrentPositionUseSlot.EXPRESSION_BEGIN, selectedAuthorization.slot)
+        assertEquals(selectedReference, selectedAuthorization.reference)
+        assertNull(product.headerPositionAuthorization(
+            core.anyDeclaration, core.fixture.source, saved(anyBegin), CjoCurrentPositionUseSlot.DECLARATION_BEGIN,
+        ), "Sharing an authorized original FILE must not authorize a borrowed declaration's Position use")
+
+        val frozenSources = CjoFrozenSourceInputs.capture(
+            analysis, listOf(objectOnly.snapshot), listOf(core.fixture.source), CjoExportOptions(), listOf(graph), product,
+        )
+        val unselectedFormat = assertNotNull(frozenSources.formats[core.anyDeclaration])
+        val unselectedFrozenPosition = unselectedFormat.begin
+        assertNotNull(unselectedFrozenPosition)
+        assertNull(unselectedFrozenPosition.outputAuthorization)
+        assertEquals(selectedReference.packageIndex, unselectedFrozenPosition.savedPackageIndex)
+        assertEquals(selectedReference.fileIndex, unselectedFrozenPosition.savedFile)
+        assertEquals("std.core", unselectedFrozenPosition.importedPackage,
+            "An unauthorized self-import Position must retain its actual external package binding")
+        assertNull(unselectedFrozenPosition.file,
+            "An unauthorized imported Position cannot be projected through the selected output FILE pool")
+    }
+
     /** 同一个真实 Core 来源具有 Current 类型和 self-import Position；FILE 授权不能由 FullId 推导。 */
     @Test
     fun officialCoreBodyFileDomainStaysSeparateFromOriginalCurrentAny(@TempDir root: Path) {
@@ -897,6 +985,34 @@ class CjoDefinitionSnapshotTest {
     private fun officialCoreBytes(): ByteArray = assertNotNull(javaClass.classLoader.getResourceAsStream(
         "cjo-sdk/windows_x86_64_cjnative/std/std.core.cjo",
     )).use { it.readBytes() }
+
+    /** Force a borrowed Core header to share one real imported body FILE without rebuilding the CJO. */
+    private fun officialCoreBytesWithAnyHeaderSharingConstructorBodyFile(): ByteArray {
+        val bytes = officialCoreBytes()
+        val packageTable = Package.getRootAsPackage(ByteBuffer.wrap(bytes))
+        val objectIndex = (0 until packageTable.allDeclsLength).single {
+            val declaration = assertNotNull(packageTable.allDecls(it))
+            declaration.isTopLevel && declaration.kind == DeclKind.ClassDecl && declaration.identifier == "Object"
+        }
+        val objectInfo = assertIs<ClassInfo>(assertNotNull(packageTable.allDecls(objectIndex)).info(ClassInfo()))
+        val constructor = assertNotNull(packageTable.allDecls(objectInfo.body(0).toInt() - 1))
+        val functionInfo = assertIs<FuncInfo>(constructor.info(FuncInfo()))
+        val bodyReference = assertNotNull(functionInfo.funcBody).body
+        val block = assertNotNull(packageTable.allExprs(bodyReference.toInt() - 1))
+        val returned = assertNotNull(packageTable.allExprs(block.operands(0).toInt() - 1))
+        val unit = assertNotNull(packageTable.allExprs(returned.operands(0).toInt() - 1))
+        val bodyPosition = assertNotNull(unit.begin)
+        assertTrue(bodyPosition.pkgId > 0u, "The official Core constructor body must contain its real imported FILE")
+
+        val anyIndex = (0 until packageTable.allDeclsLength).single {
+            val declaration = assertNotNull(packageTable.allDecls(it))
+            declaration.isTopLevel && declaration.kind == DeclKind.InterfaceDecl && declaration.identifier == "Any"
+        }
+        val anyBegin = assertNotNull(assertNotNull(packageTable.allDecls(anyIndex)).begin)
+        anyBegin.mutateFile(bodyPosition.file)
+        anyBegin.mutatePkgId(bodyPosition.pkgId)
+        return bytes
+    }
 
     private fun sdkDeclarations(fixture: Fixture): SdkFixture {
         val objectDeclaration = assertIs<CfirClass>(assertNotNull(fixture.provider.getClassLikeSymbolByClassId(
