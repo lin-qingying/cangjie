@@ -145,7 +145,10 @@
       "sha256": "8894e63a181bc0534af24263b449c2d8d4d9dfb16ff1270b793499fe06ce6dcf",
       "components": [
         "cjc",
-        "stdlib"
+        "stdlib",
+        "macro-server",
+        "macro-runtime",
+        "cjpm"
       ],
       "testTag": "sdkPinned-1_0_0",
       "lifecycle": "active-pinned",
@@ -160,7 +163,11 @@
       "sha256": "2b68905afc466e665ae181595c63f96c18d75fd2c1fb6c6f0cb64e179c28d61a",
       "components": [
         "cjc",
-        "stdlib"
+        "stdlib",
+        "macro-server",
+        "macro-runtime",
+        "cjd-sidecars",
+        "cjpm"
       ],
       "testTag": "sdkPinned-1_1_3",
       "lifecycle": "active-pinned",

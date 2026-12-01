@@ -553,6 +553,29 @@ def validate_manifest(manifest: dict[str, Any]) -> list[dict[str, Any]]:
         for required in ("package", "url", "archiveType", "components"):
             if required not in sdk:
                 raise MatrixError(f"SDK {release}: manifest entry is missing '{required}'")
+
+    supported_by_version = {sdk["version"]: sdk for sdk in versions}
+    pinned_seen: set[str] = set()
+    for entry in manifest.get("pinnedRegressions", []):
+        release = entry.get("version", "")
+        version_tuple(release)
+        version_tuple(entry.get("cjcVersion", ""))
+        if release in pinned_seen:
+            raise MatrixError(f"duplicate pinned SDK release '{release}'")
+        pinned_seen.add(release)
+        if not re.fullmatch(r"[0-9a-f]{64}", entry.get("sha256", "")):
+            raise MatrixError(f"Pinned SDK {release}: invalid pinned SHA-256")
+        for required in ("package", "url", "archiveType", "components"):
+            if required not in entry:
+                raise MatrixError(f"Pinned SDK {release}: manifest entry is missing '{required}'")
+        supported = supported_by_version.get(release)
+        if supported and entry["package"] == supported["package"] and entry["sha256"] == supported["sha256"]:
+            for field in ("cjcVersion", "archiveType", "url", "components"):
+                if entry[field] != supported[field]:
+                    raise MatrixError(
+                        f"Pinned SDK {release}: {field} must match the full package capability record "
+                        "for the same archive in supportedSdks"
+                    )
     return sorted(versions, key=lambda sdk: version_tuple(sdk["version"]))
 
 
@@ -688,6 +711,13 @@ def resolve_pinned(manifest: dict[str, Any], registry: dict[str, Any], version: 
         tests = [test for test in direct_tests if test["pinned_sdk"] == entry["version"]]
         if not tests:
             raise MatrixError(f"pinned SDK {entry['version']} has no @SdkTestMetadata tests")
+        required_components = sorted({component for test in tests for component in test["components"]})
+        missing_components = set(required_components) - set(entry["components"])
+        if missing_components:
+            raise MatrixError(
+                f"Pinned SDK {entry['version']} does not declare test-required components "
+                f"{sorted(missing_components)}"
+            )
         rows.append({
             "suite_id": f"pinned-{entry['version']}",
             "gradle_task": "pinnedSdkTest",
@@ -698,7 +728,7 @@ def resolve_pinned(manifest: dict[str, Any], registry: dict[str, Any], version: 
             "archive_url": entry["url"],
             "sha256": entry["sha256"],
             "components": ",".join(entry["components"]),
-            "required_components": ",".join(entry["components"]),
+            "required_components": ",".join(required_components),
             "gradle_projects": ",".join(sorted({test["gradle_project"] for test in tests})),
             "timeout_minutes": 45,
             "artifact": f"sdk-pinned-{entry['version']}",
