@@ -70,7 +70,13 @@ R41 已沿真实当前定义输入复核：原 Windows Core 测试资源自报 *
 
 修订候选 `917690b961566b0e3ecad361cdc1309baf02072f` 的三个新增 Core 限定 snapshot 用例正式通过，1m12s，3/3、0 跳过，源码/SDK/JNI 无漂移。原 XML、环境、命令和 Gradle 流归档于本地 `build/pr17-evidence/core-snapshot-917690b96-evidence.tar.gz`，SHA-256 `436d6cafe1fef1be18314bfdb33ce22725f4bf3166b9c9d8717b5ddc886bc875`。该结果不包含 R41 原 producer 用例，不关闭当前定义产品或逐 use/FILE 输出授权。`587004dfa` 新记录中的两个错误相对链接已修为真实 `../validation/` 入口；完整定向和全量仍待下一窗口。
 
-原 70 项/P0–P10、完整 SOURCE S0–S7、R41/R42 和 H6 的剩余工作及下方实施入口全部保留。修订提交将重跑同一 CI 定向清单及完整 `test --continue`，逐窗口保存实际 SHA、版本、命令、原始日志、真实 XML 和尚待处理失败；PR 保持 Draft。
+`004568b99b1dab709c6952f89f4a151833043f9e` 的完整 CI 定向及 Wasm 联合窗口已结束，16m19s，453 项中 452 通过、1 失败、0 跳过，无测试编译错误。序列化 167 项中 166 通过，原七项异常 flow/两组生命周期 24/24、新 Core 限定输入 3/3、Wasm 6/6 均通过；两 parser 的 SOURCE/CJO/正式消费、FullId、providers、限定快照和词法高亮通过。唯一用例失败仍为 R41 原 `metadata.imports.isEmpty()`，文档门禁的历史 195 条另列。源码、SDK 和 JNI 的前后指纹及开始/结束 SHA 一致。原 XML、环境、命令、流和完整逐文件哈希在本地 `build/pr17-evidence/ci-targeted-004568b99-evidence.tar.gz`，SHA-256 `e2184e8f723960ce90a2ed5f7471177a5c396afc2a9ca25f0f938179ae127f75`。
+
+同 SHA 完整 `test --continue` 于 `2026-11-30T20:15:47.264461Z` 串行接续，窗口为 `build/pr17-resume/ci-full-004568b99`。`2026-12-01T02:39:22.000870+00:00` 接续检查确认 WSL 已重启，原 runner/Gradle 进程与会话均不存在；日志最后停于 LLT PSI Call 的 `testCall22`，无 `BUILD` 终态或 runner `results.json`。已按 [中断窗口封存程序](../validation/pr17-resume/archive-interrupted.py) 归档实际输入、原始日志和生成的 XML，结果明确为 `complete=false`、`exitCode=null`、`end=null`，不能记为运行中或完整全量完成。
+
+中断归档的部分 XML 为 4,383 项：4,126 通过、254 失败、3 跳过，输入无漂移。本地 `build/pr17-evidence/interrupted-ci-full-004568b99/evidence.tar.gz` 的 SHA-256 为 `2a1a6acfd4268c41211f99043c3be94317911c2a823bf5a878437176617f4a41`。此前运行期间的部分完整 key 对照为 main 同 SDK 45 个同 key 失败、159 个同 key 通过、50 个无覆盖；同 key 不证明同根因，无覆盖不归类为历史失败或集成回归。Analysis API 的原声明归属断言失败和真实 CJO header 装载线程抓样已保存；原测试未删、未跳过或改期望。后续须在接续后的实际 SHA 新开定向与完整窗口，旧窗口计数不计为新提交验收。
+
+全量期间远端先推进到 `63d293ac9`，该段变化仅为交接及 R41/前端验证档案，生产代码未变；证据已独立按 Git 原字节取回，本地 `build/pr17-evidence/remote-r41-front-63d293ac9.tar` 的 SHA-256 为 `25d2b7cbf49b964176cb870ac645adcdeafa28c88e325282b38ea02cba0f0e42`。本次同步再核远端为 `d8ea8d7225bc788b0ba8bc30b84520d8f76d4efd`，新增 `3b7ff29d1` 的 CJMP exact-family 类型比较生产修复及其前端验证档案；这些远端记录完整保留，不将旧 `004568b99` 结果升级为新提交验证。远端跳过后端的前端窗口按其原范围单列；本任务的 Wasm 和完整 `test --continue` 仍待接续后的实际 SHA 复验。原 70 项/P0–P10、完整 SOURCE S0–S7、R41/R42 和 H6 的剩余工作及下方实施入口全部保留，PR 保持 Draft。
 
 ## 2026-11-30 当前 PR SHA 的前端 R41 复验
 
