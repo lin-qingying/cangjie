@@ -2,6 +2,13 @@ name: main-tests
 
 on:
   workflow_dispatch:
+    inputs:
+      sdkProfile:
+        description: SDK coverage profile for manual full-matrix validation.
+        type: choice
+        options: [pr, nightly, release]
+        default: pr
+        required: true
   pull_request:
     paths-ignore:
       - "intellij-ide/**"
@@ -36,7 +43,7 @@ jobs:
   tests:
     uses: ./.github/workflows/ci-test-strategy.yml
     with:
-      sdkProfile: pr
+      sdkProfile: ${{ github.event_name == 'workflow_dispatch' && inputs.sdkProfile || 'pr' }}
     permissions:
       contents: read
 
