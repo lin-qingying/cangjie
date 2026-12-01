@@ -58,6 +58,8 @@ jobs:
 
   prepare_flatc:
     runs-on: ubuntu-22.04
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
 
@@ -81,13 +83,18 @@ jobs:
           key: flatc-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flatbuffers-gen/build.gradle.kts') }}
 
       - name: Locate and verify flatc
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: ./gradlew :flatbuffers-gen:locateFlatc --no-daemon
+
+      - name: Package verified flatc directory
+        run: tar -C flatbuffers-gen/build -czf flatbuffers-gen/build/flatc-release.tar.gz flatc
 
       - name: Upload flatc for SDK matrix jobs
         uses: actions/upload-artifact@v4
         with:
           name: flatc-release-binary
-          path: flatbuffers-gen/build/flatc/
+          path: flatbuffers-gen/build/flatc-release.tar.gz
           if-no-files-found: error
           retention-days: 1
 
@@ -168,6 +175,8 @@ jobs:
   test:
     needs: [discover_sdks, build_llvm_jni, prepare_flatc]
     runs-on: ubuntu-22.04
+    permissions:
+      contents: read
     # 单 SDK 手动全量在原 120 分钟窗口内仍有测试进度，给予完整终态所需的时限。
     timeout-minutes: ${{ inputs.sdk_version != '' && 360 || 120 }}
     strategy:
@@ -182,10 +191,15 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: flatc-release-binary
-          path: flatbuffers-gen/build/flatc
+          path: flatbuffers-gen/build
 
-      - name: Ensure flatc is executable
-        run: chmod +x flatbuffers-gen/build/flatc/flatc
+      - name: Extract and verify flatc binary
+        shell: bash
+        run: |
+          tar -xzf flatbuffers-gen/build/flatc-release.tar.gz -C flatbuffers-gen/build
+          test -x flatbuffers-gen/build/flatc/flatc
+          flatc_version="$(flatbuffers-gen/build/flatc/flatc --version)"
+          test "$flatc_version" = "flatc version 25.2.10"
 
       - name: Ensure Gradle wrapper is executable
         shell: bash
@@ -222,6 +236,8 @@ jobs:
         if: inputs.sdk_version != ''
         continue-on-error: true
         shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           source "$CANGJIE_HOME/envsetup.sh"
           export LD_LIBRARY_PATH="/usr/lib/llvm-14/lib:${LD_LIBRARY_PATH:-}"
@@ -267,6 +283,7 @@ jobs:
         shell: bash
         env:
           REQUESTED_SDK_VERSION: ${{ inputs.sdk_version }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           source "$CANGJIE_HOME/envsetup.sh"
           export LD_LIBRARY_PATH="/usr/lib/llvm-14/lib:${LD_LIBRARY_PATH:-}"

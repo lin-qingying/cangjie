@@ -1,5 +1,24 @@
-﻿import org.apache.tools.ant.taskdefs.condition.Os
-import groovy.json.JsonSlurper
+﻿import groovy.json.JsonSlurper
+import org.apache.tools.ant.taskdefs.condition.Os
+import org.gradle.api.DefaultTask
+import org.gradle.api.GradleException
+import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.FileSystemOperations
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.CacheableTask
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.LocalState
+import org.gradle.api.tasks.Optional
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.OutputFile
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
+import org.gradle.process.ExecOperations
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -11,25 +30,6 @@ import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.Locale
 import java.util.zip.ZipFile
-import org.gradle.api.DefaultTask
-import org.gradle.api.file.ConfigurableFileCollection
-import org.gradle.api.file.DirectoryProperty
-import org.gradle.api.file.FileSystemOperations
-import org.gradle.api.GradleException
-import org.gradle.api.file.RegularFileProperty
-import org.gradle.api.provider.Property
-import org.gradle.api.tasks.CacheableTask
-import org.gradle.api.tasks.Input
-import org.gradle.api.tasks.InputFile
-import org.gradle.api.tasks.InputFiles
-import org.gradle.api.tasks.LocalState
-import org.gradle.api.tasks.Optional
-import org.gradle.api.tasks.OutputFile
-import org.gradle.api.tasks.OutputDirectory
-import org.gradle.api.tasks.PathSensitive
-import org.gradle.api.tasks.PathSensitivity
-import org.gradle.api.tasks.TaskAction
-import org.gradle.process.ExecOperations
 import javax.inject.Inject
 
 plugins {
@@ -81,21 +81,26 @@ abstract class LocateFlatcTask : DefaultTask() {
         val sha256: String,
     )
 
-    private class HttpStatusException(val statusCode: Int) : IOException("HTTP $statusCode")
+    private class HttpStatusException(
+        val statusCode: Int,
+    ) : IOException("HTTP $statusCode")
 
-    private class ArchiveValidationException(message: String) : IOException(message)
+    private class ArchiveValidationException(
+        message: String,
+    ) : IOException(message)
 
     companion object {
         private const val MAX_DOWNLOAD_ATTEMPTS = 3
         private const val GITHUB_API = "https://api.github.com/repos/google/flatbuffers"
 
-        private val pinnedAssetSha256 = mapOf(
-            "25.2.10/Linux.flatc.binary.clang++-18.zip" to "e3f53135eeda08b30730fc3bc457a4e773d7bdebed76245b8effee345fd82673",
-            "25.2.10/Linux.flatc.binary.g++-13.zip" to "6f01258d7475806f375d6da66a61df47add8016edd73f1774673f37b80b9a711",
-            "25.2.10/Mac.flatc.binary.zip" to "eabd8e8c4d8b9381b7ea4c6324c629f9200d8bb73f94b6b28ef406efc8c06c62",
-            "25.2.10/MacIntel.flatc.binary.zip" to "c0d5142c465809b92fbe1eb1fd528e418de53da9de69bbb078df3fcf7443fee0",
-            "25.2.10/Windows.flatc.binary.zip" to "bd9b3cb6bf5ab8009f1927b6e00207db968c3d5c93e3bc215dae084cc681249a",
-        )
+        private val pinnedAssetSha256 =
+            mapOf(
+                "25.2.10/Linux.flatc.binary.clang++-18.zip" to "e3f53135eeda08b30730fc3bc457a4e773d7bdebed76245b8effee345fd82673",
+                "25.2.10/Linux.flatc.binary.g++-13.zip" to "6f01258d7475806f375d6da66a61df47add8016edd73f1774673f37b80b9a711",
+                "25.2.10/Mac.flatc.binary.zip" to "eabd8e8c4d8b9381b7ea4c6324c629f9200d8bb73f94b6b28ef406efc8c06c62",
+                "25.2.10/MacIntel.flatc.binary.zip" to "c0d5142c465809b92fbe1eb1fd528e418de53da9de69bbb078df3fcf7443fee0",
+                "25.2.10/Windows.flatc.binary.zip" to "bd9b3cb6bf5ab8009f1927b6e00207db968c3d5c93e3bc215dae084cc681249a",
+            )
     }
 
     @TaskAction
@@ -131,16 +136,18 @@ abstract class LocateFlatcTask : DefaultTask() {
             return
         }
 
-        val pathCandidates = executableSearchPath.orNull
-            ?.split(File.pathSeparator)
-            ?.map { File(it, exeName) }
-            .orEmpty()
+        val pathCandidates =
+            executableSearchPath.orNull
+                ?.split(File.pathSeparator)
+                ?.map { File(it, exeName) }
+                .orEmpty()
 
         val flatcHome = flatcHome.orNull
-        val homeCandidates = listOfNotNull(
-            flatcHome?.let { File(it, "bin${File.separator}$exeName") },
-            flatcHome?.let { File(it, exeName) }
-        )
+        val homeCandidates =
+            listOfNotNull(
+                flatcHome?.let { File(it, "bin${File.separator}$exeName") },
+                flatcHome?.let { File(it, exeName) },
+            )
 
         val candidates = (homeCandidates + pathCandidates).filter { it.canExecute() }
 
@@ -179,49 +186,70 @@ abstract class LocateFlatcTask : DefaultTask() {
         logger.lifecycle("flatc $version is ready at: ${targetFlatc.absolutePath}")
     }
 
-    private fun resolveReleaseAsset(version: String, expectedName: String): ReleaseAsset {
-        val releaseJson = withRetries("release metadata request") {
-            val connection = openGitHubConnection("$GITHUB_API/releases/tags/v$version", "application/vnd.github+json")
-            try {
-                val status = connection.responseCode
-                if (status !in 200..299) {
-                    throw HttpStatusException(status)
+    private fun resolveReleaseAsset(
+        version: String,
+        expectedName: String,
+    ): ReleaseAsset {
+        val releaseJson =
+            withRetries("release metadata request") {
+                val connection =
+                    openGitHubConnection(
+                        "$GITHUB_API/releases/tags/v$version",
+                        "application/vnd.github+json",
+                        useGitHubToken = true,
+                    )
+                try {
+                    val status = connection.responseCode
+                    if (status !in 200..299) {
+                        throw HttpStatusException(status)
+                    }
+                    connection.inputStream.bufferedReader().use { it.readText() }
+                } finally {
+                    connection.disconnect()
                 }
-                connection.inputStream.bufferedReader().use { it.readText() }
-            } finally {
-                connection.disconnect()
             }
-        }
 
-        val release = JsonSlurper().parseText(releaseJson) as? Map<*, *>
-            ?: throw GradleException("GitHub release metadata is not a JSON object")
-        val assets = release["assets"] as? List<*>
-            ?: throw GradleException("GitHub release v$version has no asset list")
-        val asset = assets.asSequence()
-            .mapNotNull { it as? Map<*, *> }
-            .firstOrNull { it["name"] == expectedName }
-            ?: throw GradleException("GitHub release v$version does not contain $expectedName")
-        val id = (asset["id"] as? Number)?.toLong()
-            ?: throw GradleException("GitHub release asset $expectedName has no numeric id")
-        val size = (asset["size"] as? Number)?.toLong()
-            ?: throw GradleException("GitHub release asset $expectedName has no numeric size")
-        val apiDigest = asset["digest"]?.toString()?.takeIf { it.isNotBlank() }?.let { digest ->
-            if (!digest.startsWith("sha256:")) {
-                throw GradleException("GitHub release asset $expectedName has an unsupported digest format")
+        val release =
+            JsonSlurper().parseText(releaseJson) as? Map<*, *>
+                ?: throw GradleException("GitHub release metadata is not a JSON object")
+        val assets =
+            release["assets"] as? List<*>
+                ?: throw GradleException("GitHub release v$version has no asset list")
+        val asset =
+            assets
+                .asSequence()
+                .mapNotNull { it as? Map<*, *> }
+                .firstOrNull { it["name"] == expectedName }
+                ?: throw GradleException("GitHub release v$version does not contain $expectedName")
+        val id =
+            (asset["id"] as? Number)?.toLong()
+                ?: throw GradleException("GitHub release asset $expectedName has no numeric id")
+        val size =
+            (asset["size"] as? Number)?.toLong()
+                ?: throw GradleException("GitHub release asset $expectedName has no numeric size")
+        val apiDigest =
+            asset["digest"]?.toString()?.takeIf { it.isNotBlank() }?.let { digest ->
+                if (!digest.startsWith("sha256:")) {
+                    throw GradleException("GitHub release asset $expectedName has an unsupported digest format")
+                }
+                digest.removePrefix("sha256:").lowercase(Locale.ROOT)
             }
-            digest.removePrefix("sha256:").lowercase(Locale.ROOT)
-        }
         val pinnedDigest = pinnedAssetSha256["$version/$expectedName"]
         if (apiDigest != null && pinnedDigest != null && apiDigest != pinnedDigest) {
             throw GradleException("GitHub release asset digest does not match the pinned $version/$expectedName digest")
         }
-        val expectedDigest = apiDigest ?: pinnedDigest
-            ?: throw GradleException("No SHA-256 is available for flatc release asset $version/$expectedName")
+        val expectedDigest =
+            apiDigest ?: pinnedDigest
+                ?: throw GradleException("No SHA-256 is available for flatc release asset $version/$expectedName")
 
         return ReleaseAsset(id, size, expectedDigest)
     }
 
-    private fun ensureArchive(targetZip: File, asset: ReleaseAsset, exeName: String) {
+    private fun ensureArchive(
+        targetZip: File,
+        asset: ReleaseAsset,
+        exeName: String,
+    ) {
         if (targetZip.isFile && validateArchive(targetZip, asset, exeName) == null) {
             logger.lifecycle("Reusing verified flatc release archive: ${targetZip.absolutePath}")
             return
@@ -231,10 +259,11 @@ abstract class LocateFlatcTask : DefaultTask() {
         withRetries("flatc release asset download") {
             val temporaryZip = Files.createTempFile(targetZip.parentFile.toPath(), "${targetZip.name}-", ".part")
             try {
-                val connection = openGitHubConnection(
-                    "$GITHUB_API/releases/assets/${asset.id}",
-                    "application/octet-stream",
-                )
+                val connection =
+                    openGitHubConnection(
+                        "$GITHUB_API/releases/assets/${asset.id}",
+                        "application/octet-stream",
+                    )
                 try {
                     val status = connection.responseCode
                     if (status !in 200..299) {
@@ -259,8 +288,12 @@ abstract class LocateFlatcTask : DefaultTask() {
         }
     }
 
-    private fun openGitHubConnection(url: String, accept: String): HttpURLConnection {
-        return (URI.create(url).toURL().openConnection() as HttpURLConnection).apply {
+    private fun openGitHubConnection(
+        url: String,
+        accept: String,
+        useGitHubToken: Boolean = false,
+    ): HttpURLConnection =
+        (URI.create(url).toURL().openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 20_000
             readTimeout = 90_000
@@ -269,10 +302,17 @@ abstract class LocateFlatcTask : DefaultTask() {
             setRequestProperty("User-Agent", "cangjie-flatbuffers-gen")
             setRequestProperty("Cache-Control", "no-cache")
             setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+            if (useGitHubToken) {
+                System.getenv("GITHUB_TOKEN")?.takeIf { it.isNotBlank() }?.let {
+                    setRequestProperty("Authorization", "Bearer $it")
+                }
+            }
         }
-    }
 
-    private fun <T> withRetries(operation: String, action: () -> T): T {
+    private fun <T> withRetries(
+        operation: String,
+        action: () -> T,
+    ): T {
         var lastFailure: Exception? = null
         for (attempt in 1..MAX_DOWNLOAD_ATTEMPTS) {
             try {
@@ -301,20 +341,26 @@ abstract class LocateFlatcTask : DefaultTask() {
         throw GradleException("GitHub $operation failed: ${lastFailure?.let(::failureSummary) ?: "unknown error"}")
     }
 
-    private fun isRetryable(failure: Exception): Boolean = when (failure) {
-        is GradleException -> false
-        is HttpStatusException -> failure.statusCode == 618 || failure.statusCode == 429 || failure.statusCode in 500..599
-        is IOException -> true
-        else -> false
-    }
+    private fun isRetryable(failure: Exception): Boolean =
+        when (failure) {
+            is GradleException -> false
+            is HttpStatusException -> failure.statusCode == 618 || failure.statusCode == 429 || failure.statusCode in 500..599
+            is IOException -> true
+            else -> false
+        }
 
-    private fun failureSummary(failure: Exception): String = when (failure) {
-        is HttpStatusException -> "HTTP ${failure.statusCode}"
-        is ArchiveValidationException -> failure.message ?: "archive validation failed"
-        else -> failure.javaClass.simpleName
-    }
+    private fun failureSummary(failure: Exception): String =
+        when (failure) {
+            is HttpStatusException -> "HTTP ${failure.statusCode}"
+            is ArchiveValidationException -> failure.message ?: "archive validation failed"
+            else -> failure.javaClass.simpleName
+        }
 
-    private fun validateArchive(file: File, asset: ReleaseAsset, exeName: String): String? {
+    private fun validateArchive(
+        file: File,
+        asset: ReleaseAsset,
+        exeName: String,
+    ): String? {
         if (!file.isFile || file.length() != asset.size) {
             return "archive size does not match GitHub release metadata"
         }
@@ -353,18 +399,28 @@ abstract class LocateFlatcTask : DefaultTask() {
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
-    private fun extractFlatc(archive: File, output: File, exeName: String) {
+    private fun extractFlatc(
+        archive: File,
+        output: File,
+        exeName: String,
+    ) {
         ZipFile(archive).use { zip ->
-            val entry = zip.entries().asSequence()
-                .firstOrNull { !it.isDirectory && it.name.substringAfterLast('/') == exeName }
-                ?: throw GradleException("flatc executable not found in archive: ${archive.name}")
+            val entry =
+                zip
+                    .entries()
+                    .asSequence()
+                    .firstOrNull { !it.isDirectory && it.name.substringAfterLast('/') == exeName }
+                    ?: throw GradleException("flatc executable not found in archive: ${archive.name}")
             zip.getInputStream(entry).use { input ->
                 Files.newOutputStream(output.toPath()).use { target -> input.copyTo(target) }
             }
         }
     }
 
-    private fun moveAtomically(source: File, target: File) {
+    private fun moveAtomically(
+        source: File,
+        target: File,
+    ) {
         try {
             Files.move(
                 source.toPath(),
@@ -377,18 +433,22 @@ abstract class LocateFlatcTask : DefaultTask() {
         }
     }
 
-    private fun File.hasExpectedFlatcVersion(version: String): Boolean {
-        return try {
-            val process = ProcessBuilder(absolutePath, "--version")
-                .redirectErrorStream(true)
-                .start()
-            val result = process.inputStream.bufferedReader().use { it.readText() }.trim()
+    private fun File.hasExpectedFlatcVersion(version: String): Boolean =
+        try {
+            val process =
+                ProcessBuilder(absolutePath, "--version")
+                    .redirectErrorStream(true)
+                    .start()
+            val result =
+                process.inputStream
+                    .bufferedReader()
+                    .use { it.readText() }
+                    .trim()
             process.waitFor()
             result.contains("flatc version") && result.contains(version)
         } catch (_: Exception) {
             false
         }
-    }
 }
 
 /**
@@ -397,192 +457,205 @@ abstract class LocateFlatcTask : DefaultTask() {
  * schema、flatc 二进制和生成选项全部作为任务输入，输出目录作为唯一产物参与 Gradle 缓存。
  */
 @CacheableTask
-abstract class GenerateKotlinFlatBuffersTask @Inject constructor(
-    private val execOperations: ExecOperations,
-    private val fileSystemOperations: FileSystemOperations,
-) : DefaultTask() {
-    @get:InputFile
-    @get:PathSensitive(PathSensitivity.NONE)
-    abstract val flatcPath: RegularFileProperty
+abstract class GenerateKotlinFlatBuffersTask
+    @Inject
+    constructor(
+        private val execOperations: ExecOperations,
+        private val fileSystemOperations: FileSystemOperations,
+    ) : DefaultTask() {
+        @get:InputFile
+        @get:PathSensitive(PathSensitivity.NONE)
+        abstract val flatcPath: RegularFileProperty
 
-    @get:InputFiles
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val schemaFiles: ConfigurableFileCollection
+        @get:InputFiles
+        @get:PathSensitive(PathSensitivity.RELATIVE)
+        abstract val schemaFiles: ConfigurableFileCollection
 
-    @get:OutputDirectory
-    abstract val outputDir: DirectoryProperty
+        @get:OutputDirectory
+        abstract val outputDir: DirectoryProperty
 
-    @get:Input
-    abstract val generateMutableObjects: Property<Boolean>
+        @get:Input
+        abstract val generateMutableObjects: Property<Boolean>
 
-    @get:Input
-    abstract val generateObjectApi: Property<Boolean>
+        @get:Input
+        abstract val generateObjectApi: Property<Boolean>
 
-    init {
-        generateMutableObjects.convention(true)
-        generateObjectApi.convention(true)
-    }
-
-    @TaskAction
-    fun generate() {
-        val output = outputDir.get().asFile
-        fileSystemOperations.delete {
-            delete(output)
+        init {
+            generateMutableObjects.convention(true)
+            generateObjectApi.convention(true)
         }
-        output.mkdirs()
 
-        val args = buildList {
-            add(flatcPath.get().asFile.absolutePath)
-            add("--kotlin")
-            if (generateMutableObjects.get()) {
-                add("--gen-mutable")
+        @TaskAction
+        fun generate() {
+            val output = outputDir.get().asFile
+            fileSystemOperations.delete {
+                delete(output)
             }
-            if (generateObjectApi.get()) {
-                add("--gen-object-api")
-            }
-            add("-o")
-            add(output.absolutePath)
-            addAll(schemaFiles.files.sortedBy { it.absolutePath }.map { it.absolutePath })
-        }
+            output.mkdirs()
 
-        execOperations.exec {
-            commandLine(args)
+            val args =
+                buildList {
+                    add(flatcPath.get().asFile.absolutePath)
+                    add("--kotlin")
+                    if (generateMutableObjects.get()) {
+                        add("--gen-mutable")
+                    }
+                    if (generateObjectApi.get()) {
+                        add("--gen-object-api")
+                    }
+                    add("-o")
+                    add(output.absolutePath)
+                    addAll(schemaFiles.files.sortedBy { it.absolutePath }.map { it.absolutePath })
+                }
+
+            execOperations.exec {
+                commandLine(args)
+            }
         }
     }
-}
 
 /** 为需要整体导入的官方 CHIR 版本生成 Java object API。 */
 @CacheableTask
-abstract class GenerateJavaFlatBuffersObjectApiTask @Inject constructor(
-    private val execOperations: ExecOperations,
-    private val fileSystemOperations: FileSystemOperations,
-) : DefaultTask() {
-    @get:InputFile
-    @get:PathSensitive(PathSensitivity.NONE)
-    abstract val flatcPath: RegularFileProperty
+abstract class GenerateJavaFlatBuffersObjectApiTask
+    @Inject
+    constructor(
+        private val execOperations: ExecOperations,
+        private val fileSystemOperations: FileSystemOperations,
+    ) : DefaultTask() {
+        @get:InputFile
+        @get:PathSensitive(PathSensitivity.NONE)
+        abstract val flatcPath: RegularFileProperty
 
-    @get:InputFile
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val schemaFile: RegularFileProperty
+        @get:InputFile
+        @get:PathSensitive(PathSensitivity.RELATIVE)
+        abstract val schemaFile: RegularFileProperty
 
-    @get:OutputDirectory
-    abstract val outputDir: DirectoryProperty
+        @get:OutputDirectory
+        abstract val outputDir: DirectoryProperty
 
-    @TaskAction
-    fun generate() {
-        val output = outputDir.get().asFile
-        fileSystemOperations.delete {
-            delete(output)
-        }
-        output.mkdirs()
-
-        execOperations.exec {
-            commandLine(
-                flatcPath.get().asFile.absolutePath,
-                "--java",
-                "--gen-object-api",
-                "--java-package-prefix",
-                "org.cangnova.cangjie.chir.official.v113.",
-                "-o",
-                output.absolutePath,
-                schemaFile.get().asFile.absolutePath,
-            )
-        }
-
-        patchJavaReservedFieldAccessors(output)
-    }
-
-    /** flatc 25.2.10 的 Java object API 对 Java 关键字字段名存在 accessor 拼写不一致。 */
-    private fun patchJavaReservedFieldAccessors(output: File) {
-        output.walkTopDown()
-            .filter { it.isFile && it.extension == "java" }
-            .forEach { sourceFile ->
-                var source = sourceFile.readText(Charsets.UTF_8)
-                val generatedLengthAccessors = Regex("public\\s+int\\s+(\\w+)_Length\\(\\)")
-                    .findAll(source)
-                    .map { it.groupValues[1] }
-                    .toSet()
-                for (fieldName in generatedLengthAccessors) {
-                    val propertyName = fieldName.replaceFirstChar(Char::uppercaseChar)
-                    source = source
-                        .replace("${fieldName}Length()", "${fieldName}_Length()")
-                        .replace("get${propertyName}_()", "get${propertyName}()")
-                }
-                if (source != sourceFile.readText(Charsets.UTF_8)) {
-                    sourceFile.writeText(source, Charsets.UTF_8)
-                }
+        @TaskAction
+        fun generate() {
+            val output = outputDir.get().asFile
+            fileSystemOperations.delete {
+                delete(output)
             }
+            output.mkdirs()
+
+            execOperations.exec {
+                commandLine(
+                    flatcPath.get().asFile.absolutePath,
+                    "--java",
+                    "--gen-object-api",
+                    "--java-package-prefix",
+                    "org.cangnova.cangjie.chir.official.v113.",
+                    "-o",
+                    output.absolutePath,
+                    schemaFile.get().asFile.absolutePath,
+                )
+            }
+
+            patchJavaReservedFieldAccessors(output)
+        }
+
+        /** flatc 25.2.10 的 Java object API 对 Java 关键字字段名存在 accessor 拼写不一致。 */
+        private fun patchJavaReservedFieldAccessors(output: File) {
+            output
+                .walkTopDown()
+                .filter { it.isFile && it.extension == "java" }
+                .forEach { sourceFile ->
+                    var source = sourceFile.readText(Charsets.UTF_8)
+                    val generatedLengthAccessors =
+                        Regex("public\\s+int\\s+(\\w+)_Length\\(\\)")
+                            .findAll(source)
+                            .map { it.groupValues[1] }
+                            .toSet()
+                    for (fieldName in generatedLengthAccessors) {
+                        val propertyName = fieldName.replaceFirstChar(Char::uppercaseChar)
+                        source =
+                            source
+                                .replace("${fieldName}Length()", "${fieldName}_Length()")
+                                .replace("get${propertyName}_()", "get$propertyName()")
+                    }
+                    if (source != sourceFile.readText(Charsets.UTF_8)) {
+                        sourceFile.writeText(source, Charsets.UTF_8)
+                    }
+                }
+        }
     }
-}
 
 /** 将官方 CHIR schema 的反射描述作为运行时校验器元数据打包。 */
 @CacheableTask
-abstract class GenerateFlatBuffersReflectionSchemaTask @Inject constructor(
-    private val execOperations: ExecOperations,
-    private val fileSystemOperations: FileSystemOperations,
-) : DefaultTask() {
-    @get:InputFile
-    @get:PathSensitive(PathSensitivity.NONE)
-    abstract val flatcPath: RegularFileProperty
+abstract class GenerateFlatBuffersReflectionSchemaTask
+    @Inject
+    constructor(
+        private val execOperations: ExecOperations,
+        private val fileSystemOperations: FileSystemOperations,
+    ) : DefaultTask() {
+        @get:InputFile
+        @get:PathSensitive(PathSensitivity.NONE)
+        abstract val flatcPath: RegularFileProperty
 
-    @get:InputFile
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val schemaFile: RegularFileProperty
+        @get:InputFile
+        @get:PathSensitive(PathSensitivity.RELATIVE)
+        abstract val schemaFile: RegularFileProperty
 
-    @get:OutputDirectory
-    abstract val outputDir: DirectoryProperty
+        @get:OutputDirectory
+        abstract val outputDir: DirectoryProperty
 
-    @TaskAction
-    fun generate() {
-        val output = outputDir.get().asFile
-        fileSystemOperations.delete {
-            delete(output)
-        }
-        output.mkdirs()
-        execOperations.exec {
-            commandLine(
-                flatcPath.get().asFile.absolutePath,
-                "--binary",
-                "--schema",
-                "--bfbs-comments",
-                "-o",
-                output.absolutePath,
-                schemaFile.get().asFile.absolutePath,
-            )
+        @TaskAction
+        fun generate() {
+            val output = outputDir.get().asFile
+            fileSystemOperations.delete {
+                delete(output)
+            }
+            output.mkdirs()
+            execOperations.exec {
+                commandLine(
+                    flatcPath.get().asFile.absolutePath,
+                    "--binary",
+                    "--schema",
+                    "--bfbs-comments",
+                    "-o",
+                    output.absolutePath,
+                    schemaFile.get().asFile.absolutePath,
+                )
+            }
         }
     }
-}
 
 val resolvedFlatcVersion = "25.2.10"
 val resolvedFlatcExeName = "flatc" + if (Os.isFamily(Os.FAMILY_WINDOWS)) ".exe" else ""
-val resolvedAssetName = run {
-    val os = when {
-        Os.isFamily(Os.FAMILY_WINDOWS) -> "Windows"
-        Os.isFamily(Os.FAMILY_MAC) && Os.isArch("arm64") -> "MacIntel"
-        Os.isFamily(Os.FAMILY_MAC) -> "Mac"
-        else -> "Linux"
-    }
+val resolvedAssetName =
+    run {
+        val os =
+            when {
+                Os.isFamily(Os.FAMILY_WINDOWS) -> "Windows"
+                Os.isFamily(Os.FAMILY_MAC) && Os.isArch("arm64") -> "MacIntel"
+                Os.isFamily(Os.FAMILY_MAC) -> "Mac"
+                else -> "Linux"
+            }
 
-    val compilerSuffix = if (Os.isFamily(Os.FAMILY_UNIX)) ".clang++-18" else ""
-    "$os.flatc.binary$compilerSuffix.zip"
-}
+        val compilerSuffix = if (Os.isFamily(Os.FAMILY_UNIX)) ".clang++-18" else ""
+        "$os.flatc.binary$compilerSuffix.zip"
+    }
 
 val cacheDirProvider = layout.buildDirectory.dir("flatc")
 val flatcPathProvider = cacheDirProvider.map { it.file(resolvedFlatcExeName) }
 val zipFileProvider = cacheDirProvider.map { it.file(resolvedAssetName) }
 
-val locateFlatc = tasks.register<LocateFlatcTask>("locateFlatc") {
-    this.flatcVersion.set(resolvedFlatcVersion)
-    this.flatcExeName.set(resolvedFlatcExeName)
-    this.assetName.set(resolvedAssetName)
-    flatcHome.set(providers.environmentVariable("FLATC_HOME"))
-    executableSearchPath.set(providers.environmentVariable("PATH"))
-    providers.gradleProperty("cangjie.flatc.path").orNull?.let {
-        configuredFlatcPath.fileValue(file(it))
+val locateFlatc =
+    tasks.register<LocateFlatcTask>("locateFlatc") {
+        this.flatcVersion.set(resolvedFlatcVersion)
+        this.flatcExeName.set(resolvedFlatcExeName)
+        this.assetName.set(resolvedAssetName)
+        flatcHome.set(providers.environmentVariable("FLATC_HOME"))
+        executableSearchPath.set(providers.environmentVariable("PATH"))
+        providers.gradleProperty("cangjie.flatc.path").orNull?.let {
+            configuredFlatcPath.fileValue(file(it))
+        }
+        flatcPath.set(flatcPathProvider)
+        zipFile.set(zipFileProvider)
     }
-    flatcPath.set(flatcPathProvider)
-    zipFile.set(zipFileProvider)
-}
 
 val inputDir = layout.projectDirectory.dir("flatbuffers")
 val flatbuffersOutputDir = layout.projectDirectory.dir("gen")
@@ -592,9 +665,11 @@ val officialChirV113ReflectionSchemaDir = layout.buildDirectory.dir("generated/r
 tasks.register<GenerateKotlinFlatBuffersTask>("generateKotlinFlatBuffers") {
     dependsOn(locateFlatc)
     flatcPath.set(flatcPathProvider)
-    schemaFiles.from(fileTree(inputDir.asFile) {
-        include("**/*.fbs")
-    })
+    schemaFiles.from(
+        fileTree(inputDir.asFile) {
+            include("**/*.fbs")
+        },
+    )
     outputDir.set(flatbuffersOutputDir)
 }
 
