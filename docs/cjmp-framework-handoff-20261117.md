@@ -1,5 +1,17 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## 2026-12-01 本机验证：冻结 type-use 保留原 TypeRef 身份
+
+按用户要求直接在本机运行 Gradle，不等待 GitHub Actions 才做测试。当前基线提交为 `d0df1e652fe1fcf8831bc2ede662e0e10ab0f6b8`，通过测试的工作区补丁 SHA-256 为 `6f4bdbb8b388f9ca60938d42b40f27d6688168b00d6732185d8120eaaa85a6ea`；这是带明示补丁的工作区结果，不冒充提交 SHA。Linux 工具链为 Eclipse Adoptium JDK `21.0.13+9`、Gradle `9.4.0`，providers 用例不依赖仓颉 SDK。
+
+| 定向项 | 实际结果 |
+| --- | --- |
+| `:cfir:providers:test --tests org.cangnova.cangjie.cfir.resolve.providers.CfirExportAnalysisInputSnapshotTest` | `BUILD SUCCESSFUL`；65 项通过、0 失败、0 跳过。新增测试验证冻结的 semantic type use 保留确切源 `CfirTypeRef` 身份及 Cone 目标。 |
+
+完整日志、JUnit XML、环境、退出状态、源码补丁和哈希清单见[本机证据](../validation/pr17-resume/type-use-reference-identity/README.md)。首次尝试仅因新增测试使用了当前 JUnit API 不支持的 helper 而在测试源码编译阶段失败，保留在该证据目录的 `attempt-1/`；改用仓库已有断言后，随后本机重跑通过。
+
+这项验证只确认 providers 的精确 TypeRef 身份契约，尚未实现 R41 Core 定义输出与逐 use 的 CURRENT/FILE 授权，也未关闭完整 SOURCE 验收。原 70 项/P0–P10、R41、逐 key flow 核对继续 OPEN；LSP 由用户本地处理，后端/Wasm 工作跳过，PR 保持 Draft。
+
 ## 当前接续 SHA 的本机定向复跑
 
 本机直接运行了 Gradle，没有等待 GitHub Actions 才做行为验证。测试基线为 PR 分支提交 `1e8dc6f1b6b049be5fee509b9e622de8fd5318c9`，运行时另包含工作区补丁 `ff3012f2a306b4c7f10b6c16922a1f14a44617dde8d547e8f427a34339ae584b`；因此这是明确记录的未提交工作区结果，不冒充某个提交 SHA 的结果。环境为 Linux、Eclipse Temurin JDK `21.0.13+9`、Gradle `9.4.0`。

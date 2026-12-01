@@ -1,0 +1,9 @@
+10bce2fa24d55b482b350254b65331475aaba506a0718f39d0f3720e36c342ce  validation/pr17-resume/type-use-reference-identity/README.md
+f76048a6cc55d121dae778fa79822ce6385283cdb8dd447cce83122954c3dccb  validation/pr17-resume/type-use-reference-identity/environment.txt
+6f4bdbb8b388f9ca60938d42b40f27d6688168b00d6732185d8120eaaa85a6ea  validation/pr17-resume/type-use-reference-identity/worktree.patch
+cee96d8e68ba35ef73a218b523a6c2aebc47dccdd317db43d79f2d64b09214e4  validation/pr17-resume/type-use-reference-identity/gradle.log
+bde294368bfed77c2cddf8cec271d398aee9cdbab3b26e1059281bd33adb0120  validation/pr17-resume/type-use-reference-identity/exit-status.txt
+25f3de5bc3952066ffbd7c2862b6b387debe55026226e40458f7ab2a8f33be5e  validation/pr17-resume/type-use-reference-identity/TEST-org.cangnova.cangjie.cfir.resolve.providers.CfirExportAnalysisInputSnapshotTest.xml
+44f6c448bd0bede773a7926a4abc75dcd65e7bf703b900f359256a73f78e9d54  validation/pr17-resume/type-use-reference-identity/attempt-1/gradle.log
+990e1ad1fe8f04d8b7205dde4932f994ed79331af7eca6c540aa2e4958601cae  validation/pr17-resume/type-use-reference-identity/attempt-1/worktree.patch
+85acfd2e79dd47df07d214334642196301332f72d792b52068cdfd8898755409  validation/pr17-resume/type-use-reference-identity/attempt-1/exit-status.txt

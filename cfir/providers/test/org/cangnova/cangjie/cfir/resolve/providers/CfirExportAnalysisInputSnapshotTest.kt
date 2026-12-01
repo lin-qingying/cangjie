@@ -1446,6 +1446,23 @@ class CfirExportAnalysisInputSnapshotTest {
         assertThrows(IllegalStateException::class.java) { input.validateUnchanged() }
     }
 
+    /** 即使多个 TypeRef 指向同一 Cone，冻结的 semantic use 也保留原语法 use 身份。 */
+    @Test
+    fun frozenSemanticTypeUseRetainsItsExactSourceReference() {
+        val fixture = Fixture()
+        val reference = fixture.function.returnTypeRef as CfirResolvedTypeRef
+        reference.replaceTypeUseOrigin(org.cangnova.cangjie.cfir.types.CfirTypeRefOrigin.SOURCE)
+
+        val analysis = CfirExportAnalysis.analyze(listOf(fixture.file))
+        val selected = analysis.typeUseGraph().reference(reference)
+        assertTrue(selected is CfirExportTypeUse.Semantic)
+        val use = selected as CfirExportTypeUse.Semantic
+
+        assertSame(reference, use.sourceReference)
+        assertSame(reference.coneType, use.type.identity)
+        analysis.validateSourceUnchanged()
+    }
+
     /** 相等primitive仍有不同输入身份；重复参数、ABI与closure/variadic分别保存。 */
     @Test
     fun frozenFunctionTypeRetainsOrderedRepeatedParametersAndRejectsEqualReplacement() {
