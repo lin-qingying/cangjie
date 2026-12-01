@@ -22,7 +22,7 @@ RANGE = re.compile(r"^\[\s*(\*|\d+\.\d+\.\d+)\s*,\s*(\*|\d+\.\d+\.\d+)\s*([\]\)]
 COMPARISON = re.compile(r"^(>=|<=|>|<|=)\s*(\d+\.\d+\.\d+)$")
 KOTLIN_METADATA = re.compile(r"@(?:[A-Za-z0-9_.]+\.)?SdkTestMetadata\s*\((.*?)\)", re.DOTALL)
 GENERATED_METADATA = re.compile(r'@TestMetadata\("([^"]+)"\)')
-GENERATED_TAG = re.compile(r'@Tag\("([^"]+)"\)')
+GENERATED_TAG = re.compile(r'@(?:[A-Za-z_][\w]*\.)*Tag\("([^"]+)"\)')
 
 
 class MatrixError(RuntimeError):
@@ -305,7 +305,9 @@ def collect_generated_test_metadata(fixtures: list[dict[str, Any]]) -> list[dict
     fixture_by_path = {record["source"]: record for record in fixtures}
     project_dirs = gradle_project_directories()
     generated_files = set(ROOT.glob("**/tests-gen/**/*.java"))
+    generated_files.update(ROOT.glob("**/tests-gen/**/*.kt"))
     generated_files.update(ROOT.glob("**/build/generated/**/tests-gen/**/*.java"))
+    generated_files.update(ROOT.glob("**/build/generated/**/tests-gen/**/*.kt"))
     generated_tests: list[dict[str, Any]] = []
     for generated_file in sorted(generated_files):
         if any(part in {".gradle", ".git"} for part in generated_file.parts):
@@ -325,11 +327,16 @@ def collect_generated_test_metadata(fixtures: list[dict[str, Any]]) -> list[dict
             if not metadata_match:
                 continue
             data_path = metadata_match.group(1).replace("\\", "/").lstrip("./")
-            full_data_path = (
-                data_path
-                if "testData/" in data_path or not class_metadata
-                else "/".join((class_metadata.strip("/"), data_path.strip("/")))
-            )
+            method_body = "\n".join(lines[line_number + 1:line_number + 12])
+            run_test_match = re.search(r'\brunTest\(\s*"([^"]+)"', method_body)
+            if run_test_match and "testData/" in run_test_match.group(1):
+                full_data_path = run_test_match.group(1).replace("\\", "/").lstrip("./")
+            else:
+                full_data_path = (
+                    data_path
+                    if "testData/" in data_path or not class_metadata
+                    else "/".join((class_metadata.strip("/"), data_path.strip("/")))
+                )
             data_suffix = full_data_path.split("testData/", 1)[-1]
             record = fixture_by_path.get(full_data_path)
             if record is None:
@@ -350,10 +357,13 @@ def collect_generated_test_metadata(fixtures: list[dict[str, Any]]) -> list[dict
             annotation_start = line_number
             while annotation_start > 0 and lines[annotation_start - 1].strip().startswith("@"):
                 annotation_start -= 1
-            annotation_lines = "\n".join(lines[annotation_start:line_number + 1])
+            annotation_end = line_number + 1
+            while annotation_end < len(lines) and lines[annotation_end].strip().startswith("@"):
+                annotation_end += 1
+            annotation_lines = "\n".join(lines[annotation_start:annotation_end])
             if not re.search(r"@Test(?:\s|$)", annotation_lines):
                 continue
-            method_match = re.search(r"\bvoid\s+(\w+)\s*\(", "\n".join(lines[line_number + 1:line_number + 8]))
+            method_match = re.search(r"\b(?:void|fun)\s+(\w+)\s*\(", method_body)
             if not method_match:
                 continue
             tags = set(GENERATED_TAG.findall(annotation_lines))
@@ -621,6 +631,7 @@ def select_pr_versions(
 
 def matrix_entry(suite: dict[str, Any], sdk: dict[str, Any]) -> dict[str, Any]:
     return {
+        "execute": True,
         "suite_id": suite["id"],
         "gradle_task": suite["gradleTask"],
         "sdk_version": sdk["version"],
@@ -660,6 +671,13 @@ def resolve_compatibility(args: argparse.Namespace, manifest: dict[str, Any], re
         if args.profile not in suite["profiles"]:
             continue
         suite_id = suite["id"]
+        project_paths = sorted({
+            record["gradle_project"]
+            for record in fixtures + direct_tests
+            if record["suite_id"] == suite_id and record["sdk_compatibility"]
+        })
+        if not project_paths:
+            raise MatrixError(f"suite '{suite_id}' has no sdkCompatibility test metadata")
         candidates = [
             sdk for sdk in sdks
             if manifest.get("platform") == "linux-x64" and set(suite["components"]).issubset(sdk["components"])
@@ -669,17 +687,22 @@ def resolve_compatibility(args: argparse.Namespace, manifest: dict[str, Any], re
         rules.extend(rule for fixture in suite_fixtures for rule in fixture["version_rules"])
         # Reconstruct compact Rule values from the fixture inventory for PR boundary selection.
         rules = [Rule(**rule) if isinstance(rule, dict) else rule for rule in rules]
+        if not candidates and suite.get("allowNoCompatibleSdk") is True and not rules:
+            matrix.append({
+                "execute": False,
+                "skip_reason": "No supported SDK archive currently provides the required components.",
+                "suite_id": suite_id,
+                "gradle_task": suite["gradleTask"],
+                "required_components": ",".join(suite["components"]),
+                "gradle_projects": ",".join(project_paths),
+                "timeout_minutes": 5,
+                "artifact": f"{suite['artifact']}-unavailable",
+            })
+            continue
         sdk_set = sdks if args.profile in {"nightly", "release"} else select_pr_versions(candidates, rules, suite_id)
         sdk_set = [sdk for sdk in sdk_set if sdk in candidates]
         if not sdk_set:
             raise MatrixError(f"suite '{suite_id}' has no SDK selected for profile '{args.profile}'")
-        project_paths = sorted({
-            record["gradle_project"]
-            for record in fixtures + direct_tests
-            if record["suite_id"] == suite_id and record["sdk_compatibility"]
-        })
-        if not project_paths:
-            raise MatrixError(f"suite '{suite_id}' has no sdkCompatibility test metadata")
         project_ids = suite.get("projectIds", [""])
         if args.project_id:
             if args.project_id not in project_ids:

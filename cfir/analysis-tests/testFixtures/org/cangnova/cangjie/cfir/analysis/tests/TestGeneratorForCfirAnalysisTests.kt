@@ -24,6 +24,7 @@
 
 package org.cangnova.cangjie.cfir.analysis.tests
 
+import org.cangnova.cangjie.test.generators.util.extractTagsFromTestFile
 import java.io.File
 
 /**
@@ -558,6 +559,9 @@ object TestGeneratorForCfirAnalysisTests {
     ) {
         val testName = fileNameToTestName(file.nameWithoutExtension)
         val rel = projectRoot.toPath().relativize(file.toPath()).toString().replace('\\', '/')
+        extractTagsFromTestFile(file).forEach { tag ->
+            appendLine("${indent}@org.junit.jupiter.api.Tag(\"$tag\")")
+        }
         appendLine("${indent}@TestMetadata(\"${file.name}\")")
         appendLine("${indent}@Test")
         appendLine("${indent}fun $testName() {")

@@ -19,108 +19,216 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
         assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro")
     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
     @TestMetadata("missingMacroArtifactWithoutSourceRoot.cj")
     @Test
     fun testMissingMacroArtifactWithoutSourceRoot() {
         runTest("cfir/analysis-tests/testData/macro/missingMacroArtifactWithoutSourceRoot.cj")
     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
     @TestMetadata("samePackageCrossFileGeneratedDeclarationConflict.cj")
     @Test
     fun testSamePackageCrossFileGeneratedDeclarationConflict() {
         runTest("cfir/analysis-tests/testData/macro/samePackageCrossFileGeneratedDeclarationConflict.cj")
     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
     @TestMetadata("sameProjectGeneratedDeclarationConflict.cj")
     @Test
     fun testSameProjectGeneratedDeclarationConflict() {
         runTest("cfir/analysis-tests/testData/macro/sameProjectGeneratedDeclarationConflict.cj")
     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
     @TestMetadata("sameProjectMacroExpressionBodySemantics.cj")
     @Test
     fun testSameProjectMacroExpressionBodySemantics() {
         runTest("cfir/analysis-tests/testData/macro/sameProjectMacroExpressionBodySemantics.cj")
     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
     @TestMetadata("sameProjectMacroGeneratedAlphaEquivalentGenericConflict.cj")
     @Test
     fun testSameProjectMacroGeneratedAlphaEquivalentGenericConflict() {
         runTest("cfir/analysis-tests/testData/macro/sameProjectMacroGeneratedAlphaEquivalentGenericConflict.cj")
     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
     @TestMetadata("sameProjectMacroGeneratedParameterOverload.cj")
     @Test
     fun testSameProjectMacroGeneratedParameterOverload() {
         runTest("cfir/analysis-tests/testData/macro/sameProjectMacroGeneratedParameterOverload.cj")
     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
     @TestMetadata("sameProjectMacroGeneratedReferenceDoesNotConflict.cj")
     @Test
     fun testSameProjectMacroGeneratedReferenceDoesNotConflict() {
         runTest("cfir/analysis-tests/testData/macro/sameProjectMacroGeneratedReferenceDoesNotConflict.cj")
     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
     @TestMetadata("sameProjectMacroGeneratedTypeAliasConflict.cj")
     @Test
     fun testSameProjectMacroGeneratedTypeAliasConflict() {
         runTest("cfir/analysis-tests/testData/macro/sameProjectMacroGeneratedTypeAliasConflict.cj")
     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
     @TestMetadata("sameProjectMacroGroupConflict.cj")
     @Test
     fun testSameProjectMacroGroupConflict() {
         runTest("cfir/analysis-tests/testData/macro/sameProjectMacroGroupConflict.cj")
     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
     @TestMetadata("sameProjectMacroPackageDeclarationReference.cj")
     @Test
     fun testSameProjectMacroPackageDeclarationReference() {
         runTest("cfir/analysis-tests/testData/macro/sameProjectMacroPackageDeclarationReference.cj")
     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
     @TestMetadata("sameProjectMacroPackageExpression.cj")
     @Test
     fun testSameProjectMacroPackageExpression() {
         runTest("cfir/analysis-tests/testData/macro/sameProjectMacroPackageExpression.cj")
     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
     @TestMetadata("sameProjectMacroPackageExpressionAliasImport.cj")
     @Test
     fun testSameProjectMacroPackageExpressionAliasImport() {
         runTest("cfir/analysis-tests/testData/macro/sameProjectMacroPackageExpressionAliasImport.cj")
     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
     @TestMetadata("sameProjectMacroPackageExpressionAllUnderImport.cj")
     @Test
     fun testSameProjectMacroPackageExpressionAllUnderImport() {
         runTest("cfir/analysis-tests/testData/macro/sameProjectMacroPackageExpressionAllUnderImport.cj")
     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
     @TestMetadata("sameProjectMacroPackageExpressionAutoCompileDisabled.cj")
     @Test
     fun testSameProjectMacroPackageExpressionAutoCompileDisabled() {
         runTest("cfir/analysis-tests/testData/macro/sameProjectMacroPackageExpressionAutoCompileDisabled.cj")
     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
     @TestMetadata("sameProjectMacroPackageExpressionRootPackage.cj")
     @Test
     fun testSameProjectMacroPackageExpressionRootPackage() {
         runTest("cfir/analysis-tests/testData/macro/sameProjectMacroPackageExpressionRootPackage.cj")
     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
     @TestMetadata("sameProjectMacroPackageImportOnly.cj")
     @Test
     fun testSameProjectMacroPackageImportOnly() {
         runTest("cfir/analysis-tests/testData/macro/sameProjectMacroPackageImportOnly.cj")
     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
     @TestMetadata("sameProjectMacroPackagePublicImportExpression.cj")
     @Test
     fun testSameProjectMacroPackagePublicImportExpression() {
         runTest("cfir/analysis-tests/testData/macro/sameProjectMacroPackagePublicImportExpression.cj")
     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
     @TestMetadata("sameProjectMacroReturnTypeOnlyConflict.cj")
     @Test
     fun testSameProjectMacroReturnTypeOnlyConflict() {
@@ -145,6 +253,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                 assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/diagnostics/annotation")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("annotationNoConstInitRich.cj")
             @Test
             fun testAnnotationNoConstInitRich() {
@@ -170,6 +284,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                     assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/diagnostics/coverage/extensions")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("extendCTypeNotAllowed.cj")
                 @Test
                 fun testExtendCTypeNotAllowed() {
@@ -197,6 +317,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                 assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/diagnostics2/annotation")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("annotationNoConstInit.cj")
             @Test
             fun testAnnotationNoConstInit() {
@@ -213,48 +339,96 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                 assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/diagnostics2/interop")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("callingConventionBoundaryPlaceholder.cj")
             @Test
             fun testCallingConventionBoundaryPlaceholder() {
                 runTest("cfir/analysis-tests/testData/macro/diagnostics2/interop/callingConventionBoundaryPlaceholder.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("callingConventionOnClassPlaceholder.cj")
             @Test
             fun testCallingConventionOnClassPlaceholder() {
                 runTest("cfir/analysis-tests/testData/macro/diagnostics2/interop/callingConventionOnClassPlaceholder.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("callingConventionOnPropertyPlaceholder.cj")
             @Test
             fun testCallingConventionOnPropertyPlaceholder() {
                 runTest("cfir/analysis-tests/testData/macro/diagnostics2/interop/callingConventionOnPropertyPlaceholder.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("callingConventionPlacementPlaceholder.cj")
             @Test
             fun testCallingConventionPlacementPlaceholder() {
                 runTest("cfir/analysis-tests/testData/macro/diagnostics2/interop/callingConventionPlacementPlaceholder.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("foreignNameLegalityPlaceholder.cj")
             @Test
             fun testForeignNameLegalityPlaceholder() {
                 runTest("cfir/analysis-tests/testData/macro/diagnostics2/interop/foreignNameLegalityPlaceholder.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("objcCJMappingBoundaryPlaceholder.cj")
             @Test
             fun testObjcCJMappingBoundaryPlaceholder() {
                 runTest("cfir/analysis-tests/testData/macro/diagnostics2/interop/objcCJMappingBoundaryPlaceholder.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("objcInitMethodBoundaryPlaceholder.cj")
             @Test
             fun testObjcInitMethodBoundaryPlaceholder() {
                 runTest("cfir/analysis-tests/testData/macro/diagnostics2/interop/objcInitMethodBoundaryPlaceholder.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("objcMirrorImplTypeBoundaryPlaceholder.cj")
             @Test
             fun testObjcMirrorImplTypeBoundaryPlaceholder() {
@@ -281,12 +455,24 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                 assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("index.cj")
             @Test
             fun testIndex() {
                 runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/index.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("index.mac.cj")
             @Test
             fun testIndexMac() {
@@ -302,210 +488,420 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                     assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("call_hide1.cj")
                 @Test
                 fun testCallHide1() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/call_hide1.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("call_hide2.cj")
                 @Test
                 fun testCallHide2() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/call_hide2.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("call_hide3.cj")
                 @Test
                 fun testCallHide3() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/call_hide3.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("call_hide_err.cj")
                 @Test
                 fun testCallHideErr() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/call_hide_err.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("call_hide_extend.cj")
                 @Test
                 fun testCallHideExtend() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/call_hide_extend.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("call_hide_param.cj")
                 @Test
                 fun testCallHideParam() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/call_hide_param.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("call_hide_param_dep_err.cj")
                 @Test
                 fun testCallHideParamDepErr() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/call_hide_param_dep_err.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("call_hide_param_ok.cj")
                 @Test
                 fun testCallHideParamOk() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/call_hide_param_ok.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("hide_in_extend1.cj")
                 @Test
                 fun testHideInExtend1() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/hide_in_extend1.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("hide_in_extend2.cj")
                 @Test
                 fun testHideInExtend2() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/hide_in_extend2.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("hide_in_extend3.cj")
                 @Test
                 fun testHideInExtend3() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/hide_in_extend3.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("hide_in_extend4.cj")
                 @Test
                 fun testHideInExtend4() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/hide_in_extend4.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("hide_in_extend5.cj")
                 @Test
                 fun testHideInExtend5() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/hide_in_extend5.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("hide_in_extend6.cj")
                 @Test
                 fun testHideInExtend6() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/hide_in_extend6.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("hide_without_compilerTimeVisible.cj")
                 @Test
                 fun testHideWithoutCompilerTimeVisible() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/hide_without_compilerTimeVisible.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("mix_anno.cj")
                 @Test
                 fun testMixAnno() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/mix_anno.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("mix_macro1.cj")
                 @Test
                 fun testMixMacro1() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/mix_macro1.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("mix_macro1_use.cj")
                 @Test
                 fun testMixMacro1Use() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/mix_macro1_use.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("mix_macro2.cj")
                 @Test
                 fun testMixMacro2() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/mix_macro2.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("mix_macro2_use.cj")
                 @Test
                 fun testMixMacro2Use() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/mix_macro2_use.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("multi_hide.cj")
                 @Test
                 fun testMultiHide() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/multi_hide.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("override_by_hide1.cj")
                 @Test
                 fun testOverrideByHide1() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/override_by_hide1.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("override_by_hide2.cj")
                 @Test
                 fun testOverrideByHide2() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/override_by_hide2.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("override_by_hide3_1.cj")
                 @Test
                 fun testOverrideByHide31() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/override_by_hide3_1.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("override_by_hide3_2.cj")
                 @Test
                 fun testOverrideByHide32() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/override_by_hide3_2.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("override_by_hide3_3.cj")
                 @Test
                 fun testOverrideByHide33() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/override_by_hide3_3.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("override_by_hide3_4.cj")
                 @Test
                 fun testOverrideByHide34() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/override_by_hide3_4.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("override_by_hide3_5.cj")
                 @Test
                 fun testOverrideByHide35() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/override_by_hide3_5.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("override_by_hide4_1.cj")
                 @Test
                 fun testOverrideByHide41() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/override_by_hide4_1.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("override_by_hide4_2.cj")
                 @Test
                 fun testOverrideByHide42() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/override_by_hide4_2.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("override_by_hide4_3.cj")
                 @Test
                 fun testOverrideByHide43() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/override_by_hide4_3.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("override_by_hide5.cj")
                 @Test
                 fun testOverrideByHide5() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/override_by_hide5.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("override_by_hide6_1.cj")
                 @Test
                 fun testOverrideByHide61() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/override_by_hide6_1.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("override_by_hide6_2.cj")
                 @Test
                 fun testOverrideByHide62() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/hide/override_by_hide6_2.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("use_qualifiedtype.cj")
                 @Test
                 fun testUseQualifiedtype() {
@@ -522,42 +918,84 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                     assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("call_construct.cj")
                 @Test
                 fun testCallConstruct() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/call_construct.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("dep_err.cj")
                 @Test
                 fun testDepErr() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/dep_err.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("dep_ok1.cj")
                 @Test
                 fun testDepOk1() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/dep_ok1.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("invalid_ref.cj")
                 @Test
                 fun testInvalidRef() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/invalid_ref.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("multi_anno.cj")
                 @Test
                 fun testMultiAnno() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/multi_anno.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("non_literal.cj")
                 @Test
                 fun testNonLiteral() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/non_literal.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("test_dep01.cj")
                 @Test
                 fun testTestDep01() {
@@ -573,18 +1011,36 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                         assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("merge1.cj")
                     @Test
                     fun testMerge1() {
                         runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge1.cj")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("merge2.cj")
                     @Test
                     fun testMerge2() {
                         runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge2.cj")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("merge3.cj")
                     @Test
                     fun testMerge3() {
@@ -600,12 +1056,24 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                             assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge01")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("merge1.cj")
                         @Test
                         fun testMerge1() {
                             runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge01/merge1.cj")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("merge2.cj")
                         @Test
                         fun testMerge2() {
@@ -622,6 +1090,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                             assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge02")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("merge3.cj")
                         @Test
                         fun testMerge3() {
@@ -638,36 +1112,72 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                             assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge03")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("test1.cj")
                         @Test
                         fun testTest1() {
                             runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge03/test1.cj")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("test2.cj")
                         @Test
                         fun testTest2() {
                             runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge03/test2.cj")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("test3.cj")
                         @Test
                         fun testTest3() {
                             runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge03/test3.cj")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("test4.cj")
                         @Test
                         fun testTest4() {
                             runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge03/test4.cj")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("test5.cj")
                         @Test
                         fun testTest5() {
                             runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge03/test5.cj")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("test6.cj")
                         @Test
                         fun testTest6() {
@@ -684,24 +1194,48 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                             assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge04")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("test1.cj")
                         @Test
                         fun testTest1() {
                             runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge04/test1.cj")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("test2.cj")
                         @Test
                         fun testTest2() {
                             runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge04/test2.cj")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("test3.cj")
                         @Test
                         fun testTest3() {
                             runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge04/test3.cj")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("test4.cj")
                         @Test
                         fun testTest4() {
@@ -718,6 +1252,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                             assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge05")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("test.cj")
                         @Test
                         fun testTest() {
@@ -734,12 +1274,24 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                             assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge_std")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("importall.cj")
                         @Test
                         fun testImportall() {
                             runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge_std/importall.cj")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("importsingle.cj")
                         @Test
                         fun testImportsingle() {
@@ -758,42 +1310,84 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                     assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("call_construct.cj")
                 @Test
                 fun testCallConstruct() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/call_construct.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("dep_err.cj")
                 @Test
                 fun testDepErr() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/dep_err.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("dep_ok1.cj")
                 @Test
                 fun testDepOk1() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/dep_ok1.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("invalid_ref.cj")
                 @Test
                 fun testInvalidRef() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/invalid_ref.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("multi_anno.cj")
                 @Test
                 fun testMultiAnno() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/multi_anno.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("non_literal.cj")
                 @Test
                 fun testNonLiteral() {
                     runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/non_literal.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("test_dep01.cj")
                 @Test
                 fun testTestDep01() {
@@ -809,18 +1403,36 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                         assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("merge1.cj")
                     @Test
                     fun testMerge1() {
                         runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno/merge1.cj")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("merge2.cj")
                     @Test
                     fun testMerge2() {
                         runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno/merge2.cj")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("merge3.cj")
                     @Test
                     fun testMerge3() {
@@ -836,12 +1448,24 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                             assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno/merge01")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("merge1.cj")
                         @Test
                         fun testMerge1() {
                             runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno/merge01/merge1.cj")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("merge2.cj")
                         @Test
                         fun testMerge2() {
@@ -858,6 +1482,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                             assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno/merge02")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("merge3.cj")
                         @Test
                         fun testMerge3() {
@@ -874,36 +1504,72 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                             assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno/merge03")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("test1.cj")
                         @Test
                         fun testTest1() {
                             runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno/merge03/test1.cj")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("test2.cj")
                         @Test
                         fun testTest2() {
                             runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno/merge03/test2.cj")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("test3.cj")
                         @Test
                         fun testTest3() {
                             runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno/merge03/test3.cj")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("test4.cj")
                         @Test
                         fun testTest4() {
                             runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno/merge03/test4.cj")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("test5.cj")
                         @Test
                         fun testTest5() {
                             runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno/merge03/test5.cj")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("test6.cj")
                         @Test
                         fun testTest6() {
@@ -920,24 +1586,48 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                             assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno/merge04")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("test1.cj")
                         @Test
                         fun testTest1() {
                             runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno/merge04/test1.cj")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("test2.cj")
                         @Test
                         fun testTest2() {
                             runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno/merge04/test2.cj")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("test3.cj")
                         @Test
                         fun testTest3() {
                             runTest("cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno/merge04/test3.cj")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("test4.cj")
                         @Test
                         fun testTest4() {
@@ -954,6 +1644,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                             assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno/merge05")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("test.cj")
                         @Test
                         fun testTest() {
@@ -970,6 +1666,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                             assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno/merge_std")
                         }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("importall.cj")
                         @Test
                         fun testImportall() {
@@ -989,210 +1691,420 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                 assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/annotation")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("deprecated_arguments.cj")
             @Test
             fun testDeprecatedArguments() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/deprecated_arguments.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("err_abstract.cj")
             @Test
             fun testErrAbstract() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/err_abstract.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("err_annotation_no_const_init.cj")
             @Test
             fun testErrAnnotationNoConstInit() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/err_annotation_no_const_init.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("err_const_arg_00.cj")
             @Test
             fun testErrConstArg00() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/err_const_arg_00.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("err_const_arg_01.cj")
             @Test
             fun testErrConstArg01() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/err_const_arg_01.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("err_custom_annotation_place_func_01.cj")
             @Test
             fun testErrCustomAnnotationPlaceFunc01() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/err_custom_annotation_place_func_01.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("err_custom_annotation_place_var_01.cj")
             @Test
             fun testErrCustomAnnotationPlaceVar01() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/err_custom_annotation_place_var_01.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("err_custom_annotation_place_var_02.cj")
             @Test
             fun testErrCustomAnnotationPlaceVar02() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/err_custom_annotation_place_var_02.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("err_open.cj")
             @Test
             fun testErrOpen() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/err_open.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("err_sealed.cj")
             @Test
             fun testErrSealed() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/err_sealed.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("err_target_type.cj")
             @Test
             fun testErrTargetType() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/err_target_type.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("intrinsic_duplicate.cj")
             @Test
             fun testIntrinsicDuplicate() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/intrinsic_duplicate.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("intrinsic_semantics.cj")
             @Test
             fun testIntrinsicSemantics() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/intrinsic_semantics.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("ok_class_00.cj")
             @Test
             fun testOkClass00() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/ok_class_00.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("ok_class_01.cj")
             @Test
             fun testOkClass01() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/ok_class_01.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("ok_class_02.cj")
             @Test
             fun testOkClass02() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/ok_class_02.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("ok_class_03.cj")
             @Test
             fun testOkClass03() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/ok_class_03.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("ok_class_04.cj")
             @Test
             fun testOkClass04() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/ok_class_04.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("ok_class_05.cj")
             @Test
             fun testOkClass05() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/ok_class_05.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("ok_class_05_dep.cj")
             @Test
             fun testOkClass05Dep() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/ok_class_05_dep.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("ok_class_06.cj")
             @Test
             fun testOkClass06() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/ok_class_06.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("ok_class_06_dep.cj")
             @Test
             fun testOkClass06Dep() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/ok_class_06_dep.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("ok_class_07.cj")
             @Test
             fun testOkClass07() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/ok_class_07.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("ok_class_07_dep.cj")
             @Test
             fun testOkClass07Dep() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/ok_class_07_dep.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("ok_class_08.cj")
             @Test
             fun testOkClass08() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/ok_class_08.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("ok_class_08_dep.cj")
             @Test
             fun testOkClass08Dep() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/ok_class_08_dep.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("ok_default_impl_00.cj")
             @Test
             fun testOkDefaultImpl00() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/ok_default_impl_00.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("ok_different_instantiation_00.cj")
             @Test
             fun testOkDifferentInstantiation00() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/ok_different_instantiation_00.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("ok_enum_func.cj")
             @Test
             fun testOkEnumFunc() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/ok_enum_func.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("ok_member_inextend.cj")
             @Test
             fun testOkMemberInextend() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/ok_member_inextend.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("ok_non_public_warning.cj")
             @Test
             fun testOkNonPublicWarning() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/ok_non_public_warning.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("ok_param_00.cj")
             @Test
             fun testOkParam00() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/ok_param_00.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("ok_param_01.cj")
             @Test
             fun testOkParam01() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/ok_param_01.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("ok_same_annotation_00.cj")
             @Test
             fun testOkSameAnnotation00() {
                 runTest("cfir/analysis-tests/testData/macro/llt/annotation/ok_same_annotation_00.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("ok_same_annotation_01.cj")
             @Test
             fun testOkSameAnnotation01() {
@@ -1208,66 +2120,132 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                     assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/annotation/globals")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("allkinds.cj")
                 @Test
                 fun testAllkinds() {
                     runTest("cfir/analysis-tests/testData/macro/llt/annotation/globals/allkinds.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("derive.cj")
                 @Test
                 fun testDerive() {
                     runTest("cfir/analysis-tests/testData/macro/llt/annotation/globals/derive.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("enum_cons.cj")
                 @Test
                 fun testEnumCons() {
                     runTest("cfir/analysis-tests/testData/macro/llt/annotation/globals/enum_cons.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("enum_constructor_payload_members.cj")
                 @Test
                 fun testEnumConstructorPayloadMembers() {
                     runTest("cfir/analysis-tests/testData/macro/llt/annotation/globals/enum_constructor_payload_members.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("enumcons_inside_macro.cj")
                 @Test
                 fun testEnumconsInsideMacro() {
                     runTest("cfir/analysis-tests/testData/macro/llt/annotation/globals/enumcons_inside_macro.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("extend.cj")
                 @Test
                 fun testExtend() {
                     runTest("cfir/analysis-tests/testData/macro/llt/annotation/globals/extend.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("finalizer.cj")
                 @Test
                 fun testFinalizer() {
                     runTest("cfir/analysis-tests/testData/macro/llt/annotation/globals/finalizer.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("global.cj")
                 @Test
                 fun testGlobal() {
                     runTest("cfir/analysis-tests/testData/macro/llt/annotation/globals/global.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("global_vp.cj")
                 @Test
                 fun testGlobalVp() {
                     runTest("cfir/analysis-tests/testData/macro/llt/annotation/globals/global_vp.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("instantiated.cj")
                 @Test
                 fun testInstantiated() {
                     runTest("cfir/analysis-tests/testData/macro/llt/annotation/globals/instantiated.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("key.cj")
                 @Test
                 fun testKey() {
@@ -1283,24 +2261,48 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                         assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/annotation/globals/bad")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("enum_constructor_payload_type.cj")
                     @Test
                     fun testEnumConstructorPayloadType() {
                         runTest("cfir/analysis-tests/testData/macro/llt/annotation/globals/bad/enum_constructor_payload_type.cj")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("globalfunc_on_globalvar.cj")
                     @Test
                     fun testGlobalfuncOnGlobalvar() {
                         runTest("cfir/analysis-tests/testData/macro/llt/annotation/globals/bad/globalfunc_on_globalvar.cj")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("globalvar_on_globalfunc.cj")
                     @Test
                     fun testGlobalvarOnGlobalfunc() {
                         runTest("cfir/analysis-tests/testData/macro/llt/annotation/globals/bad/globalvar_on_globalfunc.cj")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("instantiated.cj")
                     @Test
                     fun testInstantiated() {
@@ -1317,12 +2319,24 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                         assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/annotation/globals/datarace")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("globalfunc.cj")
                     @Test
                     fun testGlobalfunc() {
                         runTest("cfir/analysis-tests/testData/macro/llt/annotation/globals/datarace/globalfunc.cj")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("globalfunc_dep.cj")
                     @Test
                     fun testGlobalfuncDep() {
@@ -1339,12 +2353,24 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                         assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/annotation/globals/multipkgs")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("255.cj")
                     @Test
                     fun test255() {
                         runTest("cfir/analysis-tests/testData/macro/llt/annotation/globals/multipkgs/255.cj")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("all.cj")
                     @Test
                     fun testAll() {
@@ -1362,54 +2388,108 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                     assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/annotation/ifavailable")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("basecase.cj")
                 @Test
                 fun testBasecase() {
                     runTest("cfir/analysis-tests/testData/macro/llt/annotation/ifavailable/basecase.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("err_desugar.cj")
                 @Test
                 fun testErrDesugar() {
                     runTest("cfir/analysis-tests/testData/macro/llt/annotation/ifavailable/err_desugar.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("err_lambda_with_param.cj")
                 @Test
                 fun testErrLambdaWithParam() {
                     runTest("cfir/analysis-tests/testData/macro/llt/annotation/ifavailable/err_lambda_with_param.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("err_not_lambda.cj")
                 @Test
                 fun testErrNotLambda() {
                     runTest("cfir/analysis-tests/testData/macro/llt/annotation/ifavailable/err_not_lambda.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("err_not_literal.cj")
                 @Test
                 fun testErrNotLiteral() {
                     runTest("cfir/analysis-tests/testData/macro/llt/annotation/ifavailable/err_not_literal.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("err_without_import.cj")
                 @Test
                 fun testErrWithoutImport() {
                     runTest("cfir/analysis-tests/testData/macro/llt/annotation/ifavailable/err_without_import.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("lambda_not_unit_return_type.cj")
                 @Test
                 fun testLambdaNotUnitReturnType() {
                     runTest("cfir/analysis-tests/testData/macro/llt/annotation/ifavailable/lambda_not_unit_return_type.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("level_limit.cj")
                 @Test
                 fun testLevelLimit() {
                     runTest("cfir/analysis-tests/testData/macro/llt/annotation/ifavailable/level_limit.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("nested.cj")
                 @Test
                 fun testNested() {
@@ -1425,6 +2505,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                         assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/annotation/ifavailable/external_weak")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("external_weak.cj")
                     @Test
                     fun testExternalWeak() {
@@ -1441,66 +2527,132 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                         assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/annotation/ifavailable/level_syscap_check")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("syscap_test01.cj")
                     @Test
                     fun testSyscapTest01() {
                         runTest("cfir/analysis-tests/testData/macro/llt/annotation/ifavailable/level_syscap_check/syscap_test01.cj")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("syscap_test02.cj")
                     @Test
                     fun testSyscapTest02() {
                         runTest("cfir/analysis-tests/testData/macro/llt/annotation/ifavailable/level_syscap_check/syscap_test02.cj")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("test01.cj")
                     @Test
                     fun testTest01() {
                         runTest("cfir/analysis-tests/testData/macro/llt/annotation/ifavailable/level_syscap_check/test01.cj")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("test02.cj")
                     @Test
                     fun testTest02() {
                         runTest("cfir/analysis-tests/testData/macro/llt/annotation/ifavailable/level_syscap_check/test02.cj")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("test03.cj")
                     @Test
                     fun testTest03() {
                         runTest("cfir/analysis-tests/testData/macro/llt/annotation/ifavailable/level_syscap_check/test03.cj")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("test04.cj")
                     @Test
                     fun testTest04() {
                         runTest("cfir/analysis-tests/testData/macro/llt/annotation/ifavailable/level_syscap_check/test04.cj")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("test05.cj")
                     @Test
                     fun testTest05() {
                         runTest("cfir/analysis-tests/testData/macro/llt/annotation/ifavailable/level_syscap_check/test05.cj")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("test06.cj")
                     @Test
                     fun testTest06() {
                         runTest("cfir/analysis-tests/testData/macro/llt/annotation/ifavailable/level_syscap_check/test06.cj")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("test07.cj")
                     @Test
                     fun testTest07() {
                         runTest("cfir/analysis-tests/testData/macro/llt/annotation/ifavailable/level_syscap_check/test07.cj")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("test08.cj")
                     @Test
                     fun testTest08() {
                         runTest("cfir/analysis-tests/testData/macro/llt/annotation/ifavailable/level_syscap_check/test08.cj")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("test09.cj")
                     @Test
                     fun testTest09() {
@@ -1518,6 +2670,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                     assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/annotation/ok_different_pkgs_00")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("b.cj")
                 @Test
                 fun testB() {
@@ -1534,6 +2692,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                     assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/annotation/ok_different_pkgs_01")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("a.cj")
                 @Test
                 fun testA() {
@@ -1551,30 +2715,60 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                 assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/const_evaluation")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("const_safe_declaration_scopes.cj")
             @Test
             fun testConstSafeDeclarationScopes() {
                 runTest("cfir/analysis-tests/testData/macro/llt/const_evaluation/const_safe_declaration_scopes.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("const_safe_macro_not_std.cj")
             @Test
             fun testConstSafeMacroNotStd() {
                 runTest("cfir/analysis-tests/testData/macro/llt/const_evaluation/const_safe_macro_not_std.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("const_safe_std.cj")
             @Test
             fun testConstSafeStd() {
                 runTest("cfir/analysis-tests/testData/macro/llt/const_evaluation/const_safe_std.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("const_safe_std_package.cj")
             @Test
             fun testConstSafeStdPackage() {
                 runTest("cfir/analysis-tests/testData/macro/llt/const_evaluation/const_safe_std_package.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("or_in_annotation.cj")
             @Test
             fun testOrInAnnotation() {
@@ -1591,6 +2785,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                 assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/enum")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("ok_same_macro_name.cj")
             @Test
             fun testOkSameMacroName() {
@@ -1607,6 +2807,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                 assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/ffi")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("c_type_interface.cj")
             @Test
             fun testCTypeInterface() {
@@ -1623,12 +2829,24 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                 assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/function")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("nest_function_generic_inst01.cj")
             @Test
             fun testNestFunctionGenericInst01() {
                 runTest("cfir/analysis-tests/testData/macro/llt/function/nest_function_generic_inst01.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("nest_function_generic_inst02.cj")
             @Test
             fun testNestFunctionGenericInst02() {
@@ -1644,24 +2862,48 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                     assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/function/defaultParameter_pkg_02")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("test.cj")
                 @Test
                 fun testTest() {
                     runTest("cfir/analysis-tests/testData/macro/llt/function/defaultParameter_pkg_02/test.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("test_macro.cj")
                 @Test
                 fun testTestMacro() {
                     runTest("cfir/analysis-tests/testData/macro/llt/function/defaultParameter_pkg_02/test_macro.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("test_macro_definition.cj")
                 @Test
                 fun testTestMacroDefinition() {
                     runTest("cfir/analysis-tests/testData/macro/llt/function/defaultParameter_pkg_02/test_macro_definition.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("test_mutation.cj")
                 @Test
                 fun testTestMutation() {
@@ -1677,6 +2919,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                         assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/function/defaultParameter_pkg_02/f2")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("test3.cj")
                     @Test
                     fun testTest3() {
@@ -1693,6 +2941,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                         assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/function/defaultParameter_pkg_02/g1")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("test2.cj")
                     @Test
                     fun testTest2() {
@@ -1720,6 +2974,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                     assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/functionlinkage/ok_no_sub_pkg_01")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("main.cj")
                 @Test
                 fun testMain() {
@@ -1736,6 +2996,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                     assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/functionlinkage/used_internal_decl_02")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("test.cj")
                 @Test
                 fun testTest() {
@@ -1762,6 +3028,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                     assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/generics/instantiation_rearrange_03")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("main.cj")
                 @Test
                 fun testMain() {
@@ -1797,6 +3069,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                         assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/if-let-expr/enhancedcondition/libast")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("letcond.cj")
                     @Test
                     fun testLetcond() {
@@ -1815,6 +3093,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                 assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/join_meet")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("join_03.cj")
             @Test
             fun testJoin03() {
@@ -1849,6 +3133,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                         assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/lookup/multi_files_private_01/pkg")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("main.cj")
                     @Test
                     fun testMain() {
@@ -1867,6 +3157,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                 assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/operator")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("err_quote_unary.cj")
             @Test
             fun testErrQuoteUnary() {
@@ -1883,6 +3179,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                 assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/operator_overload")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("err_binary_00.cj")
             @Test
             fun testErrBinary00() {
@@ -1899,42 +3201,84 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                 assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/quote_expr")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("err1.cj")
             @Test
             fun testErr1() {
                 runTest("cfir/analysis-tests/testData/macro/llt/quote_expr/err1.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("main_err.cj")
             @Test
             fun testMainErr() {
                 runTest("cfir/analysis-tests/testData/macro/llt/quote_expr/main_err.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("main_err1.cj")
             @Test
             fun testMainErr1() {
                 runTest("cfir/analysis-tests/testData/macro/llt/quote_expr/main_err1.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("main_ok.cj")
             @Test
             fun testMainOk() {
                 runTest("cfir/analysis-tests/testData/macro/llt/quote_expr/main_ok.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("main_ok1.cj")
             @Test
             fun testMainOk1() {
                 runTest("cfir/analysis-tests/testData/macro/llt/quote_expr/main_ok1.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("ok1.cj")
             @Test
             fun testOk1() {
                 runTest("cfir/analysis-tests/testData/macro/llt/quote_expr/ok1.cj")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("testa.cj")
             @Test
             fun testTesta() {
@@ -1960,36 +3304,72 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                     assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/type/int_type_suffix")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("002.cj")
                 @Test
                 fun test002() {
                     runTest("cfir/analysis-tests/testData/macro/llt/type/int_type_suffix/002.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("003.cj")
                 @Test
                 fun test003() {
                     runTest("cfir/analysis-tests/testData/macro/llt/type/int_type_suffix/003.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("004.cj")
                 @Test
                 fun test004() {
                     runTest("cfir/analysis-tests/testData/macro/llt/type/int_type_suffix/004.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("005.cj")
                 @Test
                 fun test005() {
                     runTest("cfir/analysis-tests/testData/macro/llt/type/int_type_suffix/005.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("010.cj")
                 @Test
                 fun test010() {
                     runTest("cfir/analysis-tests/testData/macro/llt/type/int_type_suffix/010.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("011.cj")
                 @Test
                 fun test011() {
@@ -2016,6 +3396,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                     assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/typealias/import_macro_alias")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("typeaslias.cj")
                 @Test
                 fun testTypeaslias() {
@@ -2051,6 +3437,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                         assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/unusedImport/unusedImport001/unused014")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("unused.cj")
                     @Test
                     fun testUnused() {
@@ -2068,6 +3460,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                     assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/unusedImport/unusedImport002")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("unused012.cj")
                 @Test
                 fun testUnused012() {
@@ -2084,12 +3482,24 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                     assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/unusedImport/unusedImport005")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("unused001.cj")
                 @Test
                 fun testUnused001() {
                     runTest("cfir/analysis-tests/testData/macro/llt/unusedImport/unusedImport005/unused001.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("unused002.cj")
                 @Test
                 fun testUnused002() {
@@ -2105,6 +3515,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                         assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/unusedImport/unusedImport005/unused003")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("unused003.cj")
                     @Test
                     fun testUnused003() {
@@ -2121,6 +3537,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                         assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/unusedImport/unusedImport005/unused004")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("unused004.cj")
                     @Test
                     fun testUnused004() {
@@ -2137,6 +3559,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                         assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/unusedImport/unusedImport005/unused005")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("unused005.cj")
                     @Test
                     fun testUnused005() {
@@ -2153,6 +3581,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                         assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/unusedImport/unusedImport005/unused006")
                     }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                     @TestMetadata("unused006.cj")
                     @Test
                     fun testUnused006() {
@@ -2171,6 +3605,12 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                 assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/varray")
             }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
             @TestMetadata("subsript_with_member_access_let.cj")
             @Test
             fun testSubsriptWithMemberAccessLet() {
@@ -2186,78 +3626,156 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                     assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/varray/varray_cffi")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("varray_cstruct01.cj")
                 @Test
                 fun testVarrayCstruct01() {
                     runTest("cfir/analysis-tests/testData/macro/llt/varray/varray_cffi/varray_cstruct01.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("varray_cstruct02.cj")
                 @Test
                 fun testVarrayCstruct02() {
                     runTest("cfir/analysis-tests/testData/macro/llt/varray/varray_cffi/varray_cstruct02.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("varray_cstruct03.cj")
                 @Test
                 fun testVarrayCstruct03() {
                     runTest("cfir/analysis-tests/testData/macro/llt/varray/varray_cffi/varray_cstruct03.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("varray_cstruct04.cj")
                 @Test
                 fun testVarrayCstruct04() {
                     runTest("cfir/analysis-tests/testData/macro/llt/varray/varray_cffi/varray_cstruct04.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("varray_cstruct05.cj")
                 @Test
                 fun testVarrayCstruct05() {
                     runTest("cfir/analysis-tests/testData/macro/llt/varray/varray_cffi/varray_cstruct05.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("varray_ctype01.cj")
                 @Test
                 fun testVarrayCtype01() {
                     runTest("cfir/analysis-tests/testData/macro/llt/varray/varray_cffi/varray_ctype01.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("varray_ctype02.cj")
                 @Test
                 fun testVarrayCtype02() {
                     runTest("cfir/analysis-tests/testData/macro/llt/varray/varray_cffi/varray_ctype02.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("varray_ctype03.cj")
                 @Test
                 fun testVarrayCtype03() {
                     runTest("cfir/analysis-tests/testData/macro/llt/varray/varray_cffi/varray_ctype03.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("varray_inout.cj")
                 @Test
                 fun testVarrayInout() {
                     runTest("cfir/analysis-tests/testData/macro/llt/varray/varray_cffi/varray_inout.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("varray_inout02.cj")
                 @Test
                 fun testVarrayInout02() {
                     runTest("cfir/analysis-tests/testData/macro/llt/varray/varray_cffi/varray_inout02.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("varray_inout03.cj")
                 @Test
                 fun testVarrayInout03() {
                     runTest("cfir/analysis-tests/testData/macro/llt/varray/varray_cffi/varray_inout03.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("varray_inout04.cj")
                 @Test
                 fun testVarrayInout04() {
                     runTest("cfir/analysis-tests/testData/macro/llt/varray/varray_cffi/varray_inout04.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("varray_inout05.cj")
                 @Test
                 fun testVarrayInout05() {
@@ -2274,42 +3792,84 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                     assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/varray/varray_with_reftype")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("lambda_rettype.cj")
                 @Test
                 fun testLambdaRettype() {
                     runTest("cfir/analysis-tests/testData/macro/llt/varray/varray_with_reftype/lambda_rettype.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("varray_with_reftype01.cj")
                 @Test
                 fun testVarrayWithReftype01() {
                     runTest("cfir/analysis-tests/testData/macro/llt/varray/varray_with_reftype/varray_with_reftype01.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("varray_with_reftype02.cj")
                 @Test
                 fun testVarrayWithReftype02() {
                     runTest("cfir/analysis-tests/testData/macro/llt/varray/varray_with_reftype/varray_with_reftype02.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("varray_with_reftype03.cj")
                 @Test
                 fun testVarrayWithReftype03() {
                     runTest("cfir/analysis-tests/testData/macro/llt/varray/varray_with_reftype/varray_with_reftype03.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("varray_with_reftype04.cj")
                 @Test
                 fun testVarrayWithReftype04() {
                     runTest("cfir/analysis-tests/testData/macro/llt/varray/varray_with_reftype/varray_with_reftype04.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("varray_with_reftype05.cj")
                 @Test
                 fun testVarrayWithReftype05() {
                     runTest("cfir/analysis-tests/testData/macro/llt/varray/varray_with_reftype/varray_with_reftype05.cj")
                 }
 
+    @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+    @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+    @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("varray_with_reftype06.cj")
                 @Test
                 fun testVarrayWithReftype06() {
