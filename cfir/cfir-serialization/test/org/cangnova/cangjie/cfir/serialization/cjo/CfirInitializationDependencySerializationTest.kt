@@ -492,6 +492,61 @@ class CfirInitializationDependencySerializationTest :
     }
 
     @Test
+    fun selectedStdCoreImportedPositionsMapIntoTheOutputFilePool() {
+        val coreRoot = officialCoreRootWithSharedExternalPositionFile()
+        val fixture = sourceFile(
+            CfirCjmpMode.COMMON,
+            targetType = ConeClassLikeType(
+                ConeClassLikeLookupTagImpl(StdlibClassIds.RawArray),
+                typeArguments = listOf(ConePrimitiveType(PrimitiveTypeKind.INT64)),
+            ),
+            targetPackageFqName = FqName("std.core"),
+            includeCType = true,
+            dependencies = { module ->
+                CfirCompositeSymbolProvider(
+                    module.session,
+                    listOf(CfirBuiltinSymbolProvider(module.session, module), module.session.dependenciesSymbolProvider),
+                )
+            },
+            coreRoot = coreRoot,
+        )
+
+        val metadata = CfirCjoPackageMetadataProducer.produce(listOf(fixture.file))
+        assertTrue(metadata.imports.isEmpty(), "Authorized selected Core positions must not retain a self-import")
+
+        val sourcePackage = Package.getRootAsPackage(
+            ByteBuffer.wrap(Files.readAllBytes(coreRoot.resolve(CjoConstants.packageNameToPath("std.core")))),
+        )
+        val selectedPositionFiles = setOf("Object", "Any").map { name ->
+            val sourceIndex = (0 until sourcePackage.allDeclsLength).single {
+                sourcePackage.allDecls(it)?.identifier == name
+            }
+            val sourcePosition = requireNotNull(requireNotNull(sourcePackage.allDecls(sourceIndex)).begin)
+            assertEquals(1u, sourcePosition.pkgId)
+            assertEquals("std.core", sourcePackage.imports(sourcePosition.pkgId.toInt() - 1))
+
+            val output = metadata.declarations.single { it.identifier == name }
+            val outputPosition = requireNotNull(output.begin)
+            assertEquals(0u, outputPosition.pkgId, "$name's authorized Position must use the current output package")
+            assertTrue(outputPosition.file in 1u..metadata.allFiles.size.toUInt())
+            assertEquals(sourcePosition.line, outputPosition.line)
+            assertEquals(sourcePosition.column, outputPosition.column)
+            assertEquals(sourcePosition.ignore, outputPosition.ignore)
+            assertEquals(
+                "$name must resolve through the output's actual FILE pool entry",
+                sourcePackage.allFiles(sourcePosition.file.toInt()),
+                metadata.allFiles[outputPosition.file.toInt() - 1],
+            )
+            outputPosition.file
+        }
+        assertEquals(
+            "Selected Core Position uses of one original FILE may share one output FILE row",
+            1,
+            selectedPositionFiles.distinct().size,
+        )
+    }
+
+    @Test
     fun stdCoreCurrentDefinitionsDoNotPromoteUnselectedSamePackageTypes() {
         val fixture = sourceFile(
             CfirCjmpMode.COMMON,
@@ -683,8 +738,9 @@ class CfirInitializationDependencySerializationTest :
         targetPackageFqName: FqName = FqName("initialization.dependencies"),
         includeCType: Boolean = false,
         dependencies: (CfirModuleData) -> CfirSymbolProvider = { it.session.dependenciesSymbolProvider },
+        coreRoot: Path? = officialCoreRoot,
     ): SourceFixture {
-        val module = Module(mode, coreRoot = officialCoreRoot)
+        val module = Module(mode, coreRoot = coreRoot)
         val dependencyProvider = dependencies(module)
         require(!includeCType || targetPackageFqName == FqName("std.core"))
         val packageName = targetPackageFqName
@@ -792,6 +848,41 @@ class CfirInitializationDependencySerializationTest :
         resolveCjoSourceFixtureStatuses(module.session, file.declarations, file)
         completeCjoSourceFixtureBodies(file)
         return SourceFixture(file, owner, target, dependent)
+    }
+
+    private fun officialCoreRootWithSharedExternalPositionFile(): Path {
+        val root = fixtureDirectory.resolve("official-core-shared-position")
+        val corePath = root.resolve(CjoConstants.packageNameToPath("std.core"))
+        Files.createDirectories(corePath.parent)
+        val bytes = requireNotNull(javaClass.classLoader.getResourceAsStream(
+            "cjo-sdk/windows_x86_64_cjnative/std/std.core.cjo",
+        )) { "official std.core CJO test fixture must be available" }.use { it.readBytes() }
+        val sourcePackage = Package.getRootAsPackage(ByteBuffer.wrap(bytes))
+        val objectIndex = (0 until sourcePackage.allDeclsLength).single {
+            sourcePackage.allDecls(it)?.let { declaration ->
+                declaration.isTopLevel && declaration.kind == DeclKind.ClassDecl && declaration.identifier == "Object"
+            } == true
+        }
+        val objectInfo = sourcePackage.allDecls(objectIndex)!!.info(PackageFormat.ClassInfo()) as PackageFormat.ClassInfo
+        val constructor = requireNotNull(sourcePackage.allDecls(objectInfo.body(0).toInt() - 1))
+        val functionInfo = constructor.info(PackageFormat.FuncInfo()) as PackageFormat.FuncInfo
+        val bodyReference = requireNotNull(functionInfo.funcBody).body
+        val block = requireNotNull(sourcePackage.allExprs(bodyReference.toInt() - 1))
+        val returned = requireNotNull(sourcePackage.allExprs(block.operands(0).toInt() - 1))
+        val unit = requireNotNull(sourcePackage.allExprs(returned.operands(0).toInt() - 1))
+        val bodyPosition = requireNotNull(unit.begin)
+        assertEquals(1u, bodyPosition.pkgId, "The selected Core body supplies a real self-import FILE")
+
+        for (name in listOf("Object", "Any")) {
+            val declarationIndex = (0 until sourcePackage.allDeclsLength).single {
+                sourcePackage.allDecls(it)?.identifier == name
+            }
+            val position = requireNotNull(requireNotNull(sourcePackage.allDecls(declarationIndex)).begin)
+            position.mutateFile(bodyPosition.file)
+            position.mutatePkgId(bodyPosition.pkgId)
+        }
+        Files.write(corePath, bytes)
+        return root
     }
 
     private fun externalInstanceField(source: CfirFieldVariable, name: String): CfirFieldVariable {
