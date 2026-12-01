@@ -517,30 +517,40 @@ class CfirInitializationDependencySerializationTest :
         val sourcePackage = Package.getRootAsPackage(
             ByteBuffer.wrap(Files.readAllBytes(coreRoot.resolve(CjoConstants.packageNameToPath("std.core")))),
         )
-        val selectedPositionFiles = setOf("Object", "Any").map { name ->
+        val selectedPositionFiles = setOf("Object", "Any").flatMap { name ->
             val sourceIndex = (0 until sourcePackage.allDeclsLength).single {
                 sourcePackage.allDecls(it)?.identifier == name
             }
-            val sourcePosition = requireNotNull(requireNotNull(sourcePackage.allDecls(sourceIndex)).begin)
-            assertEquals(1u, sourcePosition.pkgId)
-            assertEquals("std.core", sourcePackage.imports(sourcePosition.pkgId.toInt() - 1))
-
-            val output = metadata.declarations.single { it.identifier == name }
-            val outputPosition = requireNotNull(output.begin)
-            assertEquals(0u, outputPosition.pkgId, "$name's authorized Position must use the current output package")
-            assertTrue(outputPosition.file in 1u..metadata.allFiles.size.toUInt())
-            assertEquals(sourcePosition.line, outputPosition.line)
-            assertEquals(sourcePosition.column, outputPosition.column)
-            assertEquals(sourcePosition.ignore, outputPosition.ignore)
-            assertEquals(
-                "$name must resolve through the output's actual FILE pool entry",
-                sourcePackage.allFiles(sourcePosition.file.toInt()),
-                metadata.allFiles[outputPosition.file.toInt() - 1],
+            val sourceDeclaration = requireNotNull(sourcePackage.allDecls(sourceIndex))
+            val outputDeclaration = metadata.declarations.single { it.identifier == name }
+            val positions = listOf(
+                "begin" to (sourceDeclaration.begin to outputDeclaration.begin),
+                "end" to (sourceDeclaration.end to outputDeclaration.end),
+                "identifier" to (sourceDeclaration.identifierPos to outputDeclaration.identifierPosition),
             )
-            outputPosition.file
+            positions.mapNotNull { (slot, pair) ->
+                val (sourcePosition, outputPosition) = pair
+                assertEquals(sourcePosition != null, outputPosition != null, "$name.$slot presence")
+                if (sourcePosition == null) return@mapNotNull null
+                val output = requireNotNull(outputPosition)
+                assertEquals(1u, sourcePosition.pkgId, "$name.$slot original package")
+                assertEquals("std.core", sourcePackage.imports(sourcePosition.pkgId.toInt() - 1))
+                assertEquals(0u, output.pkgId, "$name.$slot must use the current output package")
+                assertTrue(output.file in 1u..metadata.allFiles.size.toUInt(), "$name.$slot output FILE index")
+                assertEquals(sourcePosition.line, output.line, "$name.$slot line")
+                assertEquals(sourcePosition.column, output.column, "$name.$slot column")
+                assertEquals(sourcePosition.ignore, output.ignore, "$name.$slot ignore")
+                assertEquals(
+                    "$name.$slot must resolve through the output's actual FILE pool entry",
+                    sourcePackage.allFiles(sourcePosition.file.toInt()),
+                    metadata.allFiles[output.file.toInt() - 1],
+                )
+                output.file
+            }
         }
+        assertTrue(selectedPositionFiles.isNotEmpty(), "At least one selected declaration Position must be present")
         assertEquals(
-            "Selected Core Position uses of one original FILE may share one output FILE row",
+            "Selected Core declaration Position uses of one original FILE may share one output FILE row",
             1,
             selectedPositionFiles.distinct().size,
         )
@@ -877,9 +887,11 @@ class CfirInitializationDependencySerializationTest :
             val declarationIndex = (0 until sourcePackage.allDeclsLength).single {
                 sourcePackage.allDecls(it)?.identifier == name
             }
-            val position = requireNotNull(requireNotNull(sourcePackage.allDecls(declarationIndex)).begin)
-            position.mutateFile(bodyPosition.file)
-            position.mutatePkgId(bodyPosition.pkgId)
+            val declaration = requireNotNull(sourcePackage.allDecls(declarationIndex))
+            listOfNotNull(declaration.begin, declaration.end, declaration.identifierPos).forEach { position ->
+                position.mutateFile(bodyPosition.file)
+                position.mutatePkgId(bodyPosition.pkgId)
+            }
         }
         Files.write(corePath, bytes)
         return root
