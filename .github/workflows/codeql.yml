@@ -40,6 +40,9 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Prepare verified flatc
+        uses: ./.github/actions/prepare-flatc
+
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4
         with:
