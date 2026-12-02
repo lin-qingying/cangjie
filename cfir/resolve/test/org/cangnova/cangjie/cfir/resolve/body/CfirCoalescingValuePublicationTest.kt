@@ -2,6 +2,7 @@
     org.cangnova.cangjie.cfir.CfirImplementationDetail::class,
     org.cangnova.cangjie.cfir.resolve.dfa.cfg.CfgInternals::class,
     org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProviderInternals::class,
+    org.cangnova.cangjie.util.PrivateForInline::class,
 )
 
 package org.cangnova.cangjie.cfir.resolve.body
@@ -57,6 +58,7 @@ import org.cangnova.cangjie.cfir.resolve.dfa.cfg.DataFlowAnalysisState
 import org.cangnova.cangjie.cfir.resolve.services.CfirImportBindingStore
 import org.cangnova.cangjie.cfir.resolve.inference.CfirPCLAInferenceSession
 import org.cangnova.cangjie.cfir.resolve.inference.ConstraintSystemTestHarness
+import org.cangnova.cangjie.cfir.resolve.inference.inferenceComponents
 import org.cangnova.cangjie.cfir.resolve.providers.CfirCompositeSymbolProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirNullSymbolNamesProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolNamesProvider
@@ -451,7 +453,7 @@ class CfirCoalescingValuePublicationTest {
             it.register(CfirExceptionHandler::class, CfirCliExceptionHandler)
         }
         val option = optionEnum(session = session, classId = optionClassId)
-        session.registerHierarchyProviders(listOf(option))
+        session.registerHierarchyProviders(listOf(option.declaration))
 
         val optionType = ConeEnumType(option.symbol.toLookupTag(), listOf(ConePrimitiveType.INT64))
         val ownerSymbol = CfirNamedFunctionSymbol(CallableId(FqName("coalescing"), Name.identifier("valueOwner")))
