@@ -2,7 +2,7 @@
 
 package org.cangnova.cangjie.lsp.analysis
 
-import com.intellij.openapi.Disposer
+import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vfs.VirtualFileManager
 import com.intellij.psi.PsiManager
 import com.intellij.psi.search.GlobalSearchScope
