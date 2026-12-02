@@ -1,0 +1,1 @@
+cjc not installed; Cangjie SDK unavailable/not required for this synthetic CFIR test

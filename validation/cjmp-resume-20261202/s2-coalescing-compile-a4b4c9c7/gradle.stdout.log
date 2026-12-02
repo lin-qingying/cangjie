@@ -1,0 +1,1942 @@
+Initialized native services in: /home/agent/.gradle/native
+Initialized jansi services in: /home/agent/.gradle/native
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.4.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Starting process 'Gradle build daemon'. Working directory: /home/agent/.gradle/daemon/9.4.0 Command: /workspace/.cloud-setup/tools/jdk-21/bin/java --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.lang.invoke=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.prefs/java.util.prefs=ALL-UNNAMED --add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED --add-exports=jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.prefs/java.util.prefs=ALL-UNNAMED --add-opens=java.base/java.nio.charset=ALL-UNNAMED --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED --add-opens=java.xml/javax.xml.namespace=ALL-UNNAMED --add-opens=java.base/java.time=ALL-UNNAMED -XX:MaxMetaspaceSize=1g -Xmx3g -Dfile.encoding=UTF-8 -Djavax.net.ssl.trustStore=/tmp/cjmp-resume-20261202/cacerts -Djavax.net.ssl.trustStorePassword=changeit -Djavax.net.ssl.trustStoreType=JKS -Duser.country -Duser.language=en -Duser.variant -cp /home/agent/.gradle/wrapper/dists/gradle-9.4.0-bin/lcvyxq3t37f6mx9miaydrrgs/gradle-9.4.0/lib/gradle-daemon-main-9.4.0.jar -javaagent:/home/agent/.gradle/wrapper/dists/gradle-9.4.0-bin/lcvyxq3t37f6mx9miaydrrgs/gradle-9.4.0/lib/agents/gradle-instrumentation-agent-9.4.0.jar org.gradle.launcher.daemon.bootstrap.GradleDaemon 9.4.0
+Successfully started process 'Gradle build daemon'
+An attempt to start the daemon took 1.868 secs.
+The client will now receive all logging from the daemon (pid: 47113). The daemon log file: /home/agent/.gradle/daemon/9.4.0/daemon-47113.out.log
+Daemon will be stopped at the end of the build 
+Using 1 worker leases.
+Operational build model parameters: {cachingModelBuilding=false, configurationCache=true, configurationCacheDisabledReason=null, configurationCacheParallelLoad=true, configurationCacheParallelStore=false, configureOnDemand=false, invalidateCoupledProjects=false, isolatedProjects=false, modelAsProjectDependency=false, modelBuilding=false, parallelModelBuilding=false, parallelProjectConfiguration=false, parallelProjectExecution=false, resilientModelBuilding=false}
+Received JVM installation metadata from '/workspace/.cloud-setup/tools/jdk-21': {JAVA_HOME=/workspace/.cloud-setup/tools/jdk-21, JAVA_VERSION=21.0.13, JAVA_VENDOR=Eclipse Adoptium, RUNTIME_NAME=OpenJDK Runtime Environment, RUNTIME_VERSION=21.0.13+9-LTS, VM_NAME=OpenJDK 64-Bit Server VM, VM_VERSION=21.0.13+9-LTS, VM_VENDOR=Eclipse Adoptium, OS_ARCH=amd64}
+Encryption key source: default Gradle keystore (pkcs12)
+Calculating task graph as no cached configuration is available for tasks: :cfir:resolve:compileKotlin
+Watching the file system is configured to be enabled if available
+Not watching /workspace/cangjie since the file system is not supported
+Not watching /workspace/cangjie/buildSrc since the file system is not supported
+File system watching is active
+Starting Build
+Not watching /workspace/cangjie/repo/gradle-settings-conventions since the file system is not supported
+Resolved plugin [id: 'org.gradle.toolchains.foojay-resolver-convention', version: '1.0.0']
+Using local directory build cache for build ':gradle-settings-conventions' (location = /home/agent/.gradle/caches/build-cache-1, remove unused entries = after 7 days).
+Not watching /workspace/cangjie/repo/gradle-build-conventions since the file system is not supported
+
+> Configure project :gradle-settings-conventions
+Evaluating project ':gradle-settings-conventions' using build file '/workspace/cangjie/repo/gradle-settings-conventions/build.gradle.kts'.
+
+> Configure project :gradle-settings-conventions:jvm-toolchain-provisioning
+Evaluating project ':gradle-settings-conventions:jvm-toolchain-provisioning' using build file '/workspace/cangjie/repo/gradle-settings-conventions/jvm-toolchain-provisioning/build.gradle.kts'.
+Resolved plugin [id: 'org.gradle.kotlin.kotlin-dsl', version: '6.5.2']
+Build c4136f96-a5c3-4b3b-b1f8-3394cd4c7819 is started
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+file or directory '/workspace/cangjie/repo/gradle-settings-conventions/jvm-toolchain-provisioning/src/main/java', not found
+Resolved plugin [id: 'jvm-toolchain-provisioning']
+Starting process 'command '/home/agent/.gradle/jdks/eclipse_adoptium-21-amd64-linux.2/bin/java''. Working directory: /home/agent/.gradle/.tmp/tmp-jvm8674445359083750995probe Command: /home/agent/.gradle/jdks/eclipse_adoptium-21-amd64-linux.2/bin/java -Xmx32m -Xms32m -cp . JavaProbe
+Successfully started process 'command '/home/agent/.gradle/jdks/eclipse_adoptium-21-amd64-linux.2/bin/java''
+Received JVM installation metadata from '/home/agent/.gradle/jdks/eclipse_adoptium-21-amd64-linux.2': {JAVA_HOME=/home/agent/.gradle/jdks/eclipse_adoptium-21-amd64-linux.2, JAVA_VERSION=21.0.13.1, JAVA_VENDOR=Eclipse Adoptium, RUNTIME_NAME=OpenJDK Runtime Environment, RUNTIME_VERSION=21.0.13.1+2-LTS, VM_NAME=OpenJDK 64-Bit Server VM, VM_VERSION=21.0.13.1+2-LTS, VM_VENDOR=Eclipse Adoptium, OS_ARCH=amd64}
+Starting process 'command '/home/agent/.jdks/temurin-21.0.13.1+2/bin/java''. Working directory: /home/agent/.gradle/.tmp/tmp-jvm15939584085507555574probe Command: /home/agent/.jdks/temurin-21.0.13.1+2/bin/java -Xmx32m -Xms32m -cp . JavaProbe
+Successfully started process 'command '/home/agent/.jdks/temurin-21.0.13.1+2/bin/java''
+Received JVM installation metadata from '/home/agent/.jdks/temurin-21.0.13.1+2': {JAVA_HOME=/home/agent/.jdks/temurin-21.0.13.1+2, JAVA_VERSION=21.0.13.1, JAVA_VENDOR=Eclipse Adoptium, RUNTIME_NAME=OpenJDK Runtime Environment, RUNTIME_VERSION=21.0.13.1+2-LTS, VM_NAME=OpenJDK 64-Bit Server VM, VM_VERSION=21.0.13.1+2-LTS, VM_VENDOR=Eclipse Adoptium, OS_ARCH=amd64}
+Starting process 'command '/usr/lib/jvm/java-21-openjdk-amd64/bin/java''. Working directory: /home/agent/.gradle/.tmp/tmp-jvm5265403412923147532probe Command: /usr/lib/jvm/java-21-openjdk-amd64/bin/java -Xmx32m -Xms32m -cp . JavaProbe
+Successfully started process 'command '/usr/lib/jvm/java-21-openjdk-amd64/bin/java''
+Received JVM installation metadata from '/usr/lib/jvm/java-21-openjdk-amd64': {JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64, JAVA_VERSION=21.0.12.1, JAVA_VENDOR=Debian, RUNTIME_NAME=OpenJDK Runtime Environment, RUNTIME_VERSION=21.0.12.1+1-1-deb13u1-Debian, VM_NAME=OpenJDK 64-Bit Server VM, VM_VERSION=21.0.12.1+1-1-deb13u1-Debian, VM_VENDOR=Debian, OS_ARCH=amd64}
+Resolve mutations for :gradle-settings-conventions:jvm-toolchain-provisioning:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+:gradle-settings-conventions:jvm-toolchain-provisioning:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:checkKotlinGradlePluginConfigurationErrors SKIPPED
+Skipping task ':gradle-settings-conventions:jvm-toolchain-provisioning:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+Resolve mutations for :gradle-settings-conventions:jvm-toolchain-provisioning:generateExternalPluginSpecBuilders (Thread[#64,included builds,5,main]) started.
+:gradle-settings-conventions:jvm-toolchain-provisioning:generateExternalPluginSpecBuilders (Thread[#64,included builds,5,main]) started.
+
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:generateExternalPluginSpecBuilders UP-TO-DATE
+Build cache key for task ':gradle-settings-conventions:jvm-toolchain-provisioning:generateExternalPluginSpecBuilders' is 8c523f8152ceb3dacd00cb1529524a00
+Skipping task ':gradle-settings-conventions:jvm-toolchain-provisioning:generateExternalPluginSpecBuilders' as it is up-to-date.
+Resolve mutations for :gradle-settings-conventions:jvm-toolchain-provisioning:extractPrecompiledScriptPluginPlugins (Thread[#64,included builds,5,main]) started.
+:gradle-settings-conventions:jvm-toolchain-provisioning:extractPrecompiledScriptPluginPlugins (Thread[#64,included builds,5,main]) started.
+
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+Build cache key for task ':gradle-settings-conventions:jvm-toolchain-provisioning:extractPrecompiledScriptPluginPlugins' is d6d326f710397f635b6b020d169c807a
+Skipping task ':gradle-settings-conventions:jvm-toolchain-provisioning:extractPrecompiledScriptPluginPlugins' as it is up-to-date.
+Resolve mutations for :gradle-settings-conventions:jvm-toolchain-provisioning:compilePluginsBlocks (Thread[#64,included builds,5,main]) started.
+:gradle-settings-conventions:jvm-toolchain-provisioning:compilePluginsBlocks (Thread[#64,included builds,5,main]) started.
+
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:compilePluginsBlocks UP-TO-DATE
+Custom actions are attached to task ':gradle-settings-conventions:jvm-toolchain-provisioning:compilePluginsBlocks'.
+Build cache key for task ':gradle-settings-conventions:jvm-toolchain-provisioning:compilePluginsBlocks' is a15c85f42d909f3f7d51ff41bbe2efeb
+Skipping task ':gradle-settings-conventions:jvm-toolchain-provisioning:compilePluginsBlocks' as it is up-to-date.
+Resolve mutations for :gradle-settings-conventions:jvm-toolchain-provisioning:generatePrecompiledScriptPluginAccessors (Thread[#64,included builds,5,main]) started.
+:gradle-settings-conventions:jvm-toolchain-provisioning:generatePrecompiledScriptPluginAccessors (Thread[#64,included builds,5,main]) started.
+
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+Build cache key for task ':gradle-settings-conventions:jvm-toolchain-provisioning:generatePrecompiledScriptPluginAccessors' is 26423a812f673071fcda194b46647859
+Skipping task ':gradle-settings-conventions:jvm-toolchain-provisioning:generatePrecompiledScriptPluginAccessors' as it is up-to-date.
+Resolve mutations for :gradle-settings-conventions:jvm-toolchain-provisioning:generateScriptPluginAdapters (Thread[#64,included builds,5,main]) started.
+:gradle-settings-conventions:jvm-toolchain-provisioning:generateScriptPluginAdapters (Thread[#64,included builds,5,main]) started.
+
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:generateScriptPluginAdapters UP-TO-DATE
+Build cache key for task ':gradle-settings-conventions:jvm-toolchain-provisioning:generateScriptPluginAdapters' is cfa01327e88e44af1fc7799b12f48f31
+Skipping task ':gradle-settings-conventions:jvm-toolchain-provisioning:generateScriptPluginAdapters' as it is up-to-date.
+Resolve mutations for :gradle-settings-conventions:jvm-toolchain-provisioning:compileKotlin (Thread[#64,included builds,5,main]) started.
+:gradle-settings-conventions:jvm-toolchain-provisioning:compileKotlin (Thread[#64,included builds,5,main]) started.
+
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:compileKotlin UP-TO-DATE
+Custom actions are attached to task ':gradle-settings-conventions:jvm-toolchain-provisioning:compileKotlin'.
+Build cache key for task ':gradle-settings-conventions:jvm-toolchain-provisioning:compileKotlin' is c31e3cb598a76e8781a14eb011797100
+Skipping task ':gradle-settings-conventions:jvm-toolchain-provisioning:compileKotlin' as it is up-to-date.
+Resolve mutations for :gradle-settings-conventions:jvm-toolchain-provisioning:compileJava (Thread[#64,included builds,5,main]) started.
+:gradle-settings-conventions:jvm-toolchain-provisioning:compileJava (Thread[#64,included builds,5,main]) started.
+
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:compileJava NO-SOURCE
+Skipping task ':gradle-settings-conventions:jvm-toolchain-provisioning:compileJava' as it has no source files and no previous output files.
+Resolve mutations for :gradle-settings-conventions:jvm-toolchain-provisioning:pluginDescriptors (Thread[#64,included builds,5,main]) started.
+:gradle-settings-conventions:jvm-toolchain-provisioning:pluginDescriptors (Thread[#64,included builds,5,main]) started.
+
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:pluginDescriptors UP-TO-DATE
+Caching disabled for task ':gradle-settings-conventions:jvm-toolchain-provisioning:pluginDescriptors' because:
+  Not worth caching
+Skipping task ':gradle-settings-conventions:jvm-toolchain-provisioning:pluginDescriptors' as it is up-to-date.
+Resolve mutations for :gradle-settings-conventions:jvm-toolchain-provisioning:processResources (Thread[#64,included builds,5,main]) started.
+:gradle-settings-conventions:jvm-toolchain-provisioning:processResources (Thread[#64,included builds,5,main]) started.
+
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:processResources UP-TO-DATE
+Caching disabled for task ':gradle-settings-conventions:jvm-toolchain-provisioning:processResources' because:
+  Not worth caching
+Skipping task ':gradle-settings-conventions:jvm-toolchain-provisioning:processResources' as it is up-to-date.
+Resolve mutations for :gradle-settings-conventions:jvm-toolchain-provisioning:classes (Thread[#64,included builds,5,main]) started.
+:gradle-settings-conventions:jvm-toolchain-provisioning:classes (Thread[#64,included builds,5,main]) started.
+
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:classes UP-TO-DATE
+Skipping task ':gradle-settings-conventions:jvm-toolchain-provisioning:classes' as it has no actions.
+Resolve mutations for :gradle-settings-conventions:jvm-toolchain-provisioning:jar (Thread[#64,included builds,5,main]) started.
+:gradle-settings-conventions:jvm-toolchain-provisioning:jar (Thread[#64,included builds,5,main]) started.
+
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:jar UP-TO-DATE
+Caching disabled for task ':gradle-settings-conventions:jvm-toolchain-provisioning:jar' because:
+  Not worth caching
+Skipping task ':gradle-settings-conventions:jvm-toolchain-provisioning:jar' as it is up-to-date.
+Using local directory build cache for build ':gradle-build-conventions' (location = /home/agent/.gradle/caches/build-cache-1, remove unused entries = after 7 days).
+Resolved plugin [id: 'jvm-toolchain-provisioning']
+Settings evaluated using settings file '/workspace/cangjie/settings.gradle.kts'.
+Using local directory build cache for the root build (location = /home/agent/.gradle/caches/build-cache-1, remove unused entries = after 7 days).
+Projects loaded. Root project using build file '/workspace/cangjie/build.gradle.kts'.
+Included projects: [root project 'cangjie', project ':analysis', project ':cfir', project ':chir', project ':code-insight', project ':common', project ':compiler', project ':dependencies', project ':flatbuffers-gen', project ':generators', project ':gradle-queue-cli', project ':llvm-interop', project ':lsp', project ':macro', project ':prepare', project ':psi', project ':resolution.common', project ':tests', project ':util', project ':analysis:analysis-api', project ':analysis:analysis-api-cfir', project ':analysis:analysis-api-impl-base', project ':analysis:analysis-api-platform-interface', project ':analysis:analysis-api-standalone', project ':analysis:analysis-internal-utils', project ':analysis:analysis-performance-test', project ':analysis:analysis-real-project-test', project ':analysis:analysis-test-framework', project ':analysis:analysis-tools', project ':analysis:cj-references', project ':analysis:decompiled', project ':analysis:light-declarations', project ':analysis:low-level-api-cfir', project ':analysis:macro-expansion', project ':analysis:stubs', project ':analysis:symbol-light-declarations', project ':cfir:analysis-tests', project ':cfir:cfir-common', project ':cfir:cfir-cones', project ':cfir:cfir-serialization', project ':cfir:cfir-tree', project ':cfir:checkers', project ':cfir:diagnostic-renderers', project ':cfir:entrypoint', project ':cfir:providers', project ':cfir:raw-cfir', project ':cfir:resolve', project ':cfir:semantics', project ':cfir:semantics.api', project ':chir:cfir2chir', project ':chir:chir-tree', project ':chir:cjmp-linker', project ':code-insight:api', project ':code-insight:code-actions', project ':code-insight:completion', project ':code-insight:editor', project ':code-insight:highlighting', project ':code-insight:hints', project ':code-insight:refactoring', project ':common:diagnostics', project ':compiler:arguments', project ':compiler:cli', project ':compiler:codegen', project ':compiler:compiler.version', project ':compiler:config', project ':compiler:frontend', project ':compiler:frontend-arguments-generator', project ':compiler:jvm-codegen', project ':compiler:phaser', project ':compiler:plugin', project ':compiler:wasm', project ':dependencies:intellij-core', project ':llvm-interop:llvm-interop-api', project ':llvm-interop:llvm-interop-jni', project ':macro:macro-common', project ':macro:macro-process', project ':macro:macro-stub', project ':prepare:analysis-test-framework', project ':prepare:frontend', project ':prepare:frontend-embeddable', project ':prepare:ide-plugin-dependencies', project ':prepare:ide-plugin-dependencies-module', project ':prepare:test-infrastructure', project ':tests:test-infrastructure', project ':analysis:analysis-api-cfir:analysis-api-cfir-generator', project ':analysis:decompiled:decompiler-to-file-stubs', project ':analysis:decompiled:decompiler-to-psi', project ':analysis:decompiled:decompiler-to-stubs', project ':analysis:decompiled:light-declarations-for-decompiled', project ':cfir:cfir-tree:tree-generator', project ':cfir:checkers:checkers-component-generator', project ':cfir:raw-cfir:light-tree2cfir', project ':cfir:raw-cfir:psi2cfir', project ':cfir:raw-cfir:raw-cfir-common', project ':compiler:cli:cli-base', project ':compiler:wasm:wasm-codegen', project ':compiler:wasm:wasm-common', project ':compiler:wasm:wasm-ir', project ':prepare:ide-plugin-dependencies:cangjie-frontend-analysis-api-cfir-for-ide', project ':prepare:ide-plugin-dependencies:cangjie-frontend-analysis-api-for-ide', project ':prepare:ide-plugin-dependencies:cangjie-frontend-analysis-api-standalone-for-ide', project ':prepare:ide-plugin-dependencies:cangjie-frontend-cfir-for-ide', project ':prepare:ide-plugin-dependencies:cangjie-frontend-code-insight-for-ide', project ':prepare:ide-plugin-dependencies:cangjie-frontend-common-for-ide', project ':prepare:ide-plugin-dependencies:cangjie-frontend-psi-for-ide', project ':prepare:ide-plugin-dependencies-module:cangjie-frontend-analysis-api-cfir-for-ide-module', project ':prepare:ide-plugin-dependencies-module:cangjie-frontend-analysis-api-for-ide-module', project ':prepare:ide-plugin-dependencies-module:cangjie-frontend-analysis-api-standalone-for-ide-module', project ':prepare:ide-plugin-dependencies-module:cangjie-frontend-cfir-for-ide-module', project ':prepare:ide-plugin-dependencies-module:cangjie-frontend-code-insight-for-ide-module', project ':prepare:ide-plugin-dependencies-module:cangjie-frontend-common-for-ide-module', project ':prepare:ide-plugin-dependencies-module:cangjie-frontend-psi-for-ide-module']
+
+> Configure project :buildSrc
+Evaluating project ':buildSrc' using build file '/workspace/cangjie/buildSrc/build.gradle'.
+Resolve mutations for :buildSrc:compileJava (Thread[#64,included builds,5,main]) started.
+:buildSrc:compileJava (Thread[#64,included builds,5,main]) started.
+
+> Task :buildSrc:compileJava UP-TO-DATE
+Build cache key for task ':buildSrc:compileJava' is 5ae23abe905607de70acf6045ca353ac
+Skipping task ':buildSrc:compileJava' as it is up-to-date.
+No compile result for :buildSrc:compileJava
+No compile result for :buildSrc:compileJava
+Resolve mutations for :buildSrc:compileGroovy (Thread[#64,included builds,5,main]) started.
+:buildSrc:compileGroovy (Thread[#64,included builds,5,main]) started.
+
+> Task :buildSrc:compileGroovy NO-SOURCE
+Skipping task ':buildSrc:compileGroovy' as it has no source files and no previous output files.
+Resolve mutations for :buildSrc:processResources (Thread[#64,included builds,5,main]) started.
+:buildSrc:processResources (Thread[#64,included builds,5,main]) started.
+
+> Task :buildSrc:processResources NO-SOURCE
+Skipping task ':buildSrc:processResources' as it has no source files and no previous output files.
+Resolve mutations for :buildSrc:classes (Thread[#64,included builds,5,main]) started.
+:buildSrc:classes (Thread[#64,included builds,5,main]) started.
+
+> Task :buildSrc:classes UP-TO-DATE
+Skipping task ':buildSrc:classes' as it has no actions.
+Resolve mutations for :buildSrc:jar (Thread[#64,included builds,5,main]) started.
+:buildSrc:jar (Thread[#64,included builds,5,main]) started.
+
+> Task :buildSrc:jar UP-TO-DATE
+Caching disabled for task ':buildSrc:jar' because:
+  Not worth caching
+Skipping task ':buildSrc:jar' as it is up-to-date.
+
+> Configure project :gradle-build-conventions
+Evaluating project ':gradle-build-conventions' using build file '/workspace/cangjie/repo/gradle-build-conventions/build.gradle.kts'.
+
+> Configure project :gradle-build-conventions:analysis-coverage-convention
+Evaluating project ':gradle-build-conventions:analysis-coverage-convention' using build file '/workspace/cangjie/repo/gradle-build-conventions/analysis-coverage-convention/build.gradle.kts'.
+Resolved plugin [id: 'org.gradle.kotlin.kotlin-dsl', version: '6.5.2']
+Resolved plugin [id: 'org.gradle.java-gradle-plugin']
+Build 7faf3651-c295-45cc-8d75-c6f2349535a1 is started
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+file or directory '/workspace/cangjie/repo/gradle-build-conventions/analysis-coverage-convention/src/main/java', not found
+
+> Configure project :gradle-build-conventions:buildsrc-compat
+Evaluating project ':gradle-build-conventions:buildsrc-compat' using build file '/workspace/cangjie/repo/gradle-build-conventions/buildsrc-compat/build.gradle.kts'.
+Resolved plugin [id: 'org.gradle.kotlin.kotlin-dsl', version: '6.5.2']
+Resolved plugin [id: 'org.gradle.java-gradle-plugin']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+file or directory '/workspace/cangjie/repo/gradle-build-conventions/buildsrc-compat/src/main/java', not found
+
+> Configure project :gradle-build-conventions:generators
+Evaluating project ':gradle-build-conventions:generators' using build file '/workspace/cangjie/repo/gradle-build-conventions/generators/build.gradle.kts'.
+Resolved plugin [id: 'org.gradle.kotlin.kotlin-dsl', version: '6.5.2']
+Resolved plugin [id: 'org.gradle.java-gradle-plugin']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+file or directory '/workspace/cangjie/repo/gradle-build-conventions/generators/src/main/java', not found
+
+> Configure project :gradle-build-conventions:gradle-plugins-common
+Evaluating project ':gradle-build-conventions:gradle-plugins-common' using build file '/workspace/cangjie/repo/gradle-build-conventions/gradle-plugins-common/build.gradle.kts'.
+Resolved plugin [id: 'org.gradle.kotlin.kotlin-dsl', version: '6.5.2']
+Resolved plugin [id: 'org.gradle.java-gradle-plugin']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+file or directory '/workspace/cangjie/repo/gradle-build-conventions/gradle-plugins-common/src/main/java', not found
+
+> Configure project :gradle-build-conventions:native-compile-plugin
+Evaluating project ':gradle-build-conventions:native-compile-plugin' using build file '/workspace/cangjie/repo/gradle-build-conventions/native-compile-plugin/build.gradle.kts'.
+Resolved plugin [id: 'org.gradle.kotlin.kotlin-dsl', version: '6.5.2']
+Resolved plugin [id: 'org.gradle.java-gradle-plugin']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+file or directory '/workspace/cangjie/repo/gradle-build-conventions/native-compile-plugin/src/main/java', not found
+
+> Configure project :
+Evaluating root project 'cangjie' using build file '/workspace/cangjie/build.gradle.kts'.
+Resolved plugin [id: 'org.gradle.base']
+Resolved plugin [id: 'org.gradle.idea']
+
+> Configure project :gradle-build-conventions:project-tests-convention
+Evaluating project ':gradle-build-conventions:project-tests-convention' using build file '/workspace/cangjie/repo/gradle-build-conventions/project-tests-convention/build.gradle.kts'.
+Resolved plugin [id: 'org.gradle.kotlin.kotlin-dsl', version: '6.5.2']
+Resolved plugin [id: 'org.gradle.java-gradle-plugin']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+file or directory '/workspace/cangjie/repo/gradle-build-conventions/project-tests-convention/src/main/java', not found
+
+> Configure project :gradle-build-conventions:utilities
+Evaluating project ':gradle-build-conventions:utilities' using build file '/workspace/cangjie/repo/gradle-build-conventions/utilities/build.gradle.kts'.
+Resolved plugin [id: 'org.gradle.kotlin.kotlin-dsl', version: '6.5.2']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+file or directory '/workspace/cangjie/repo/gradle-build-conventions/utilities/src/main/java', not found
+
+> Task :gradle-build-conventions:buildsrc-compat:checkKotlinGradlePluginConfigurationErrors SKIPPED
+Skipping task ':gradle-build-conventions:buildsrc-compat:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+
+> Task :gradle-build-conventions:gradle-plugins-common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+Skipping task ':gradle-build-conventions:gradle-plugins-common:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+
+> Task :gradle-build-conventions:utilities:checkKotlinGradlePluginConfigurationErrors SKIPPED
+Skipping task ':gradle-build-conventions:utilities:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+
+> Task :gradle-build-conventions:utilities:compileKotlin UP-TO-DATE
+Build cache key for task ':gradle-build-conventions:utilities:compileKotlin' is bad9200c23b89e5502602baa7dadd5ab
+Skipping task ':gradle-build-conventions:utilities:compileKotlin' as it is up-to-date.
+
+> Task :gradle-build-conventions:utilities:compileJava NO-SOURCE
+Skipping task ':gradle-build-conventions:utilities:compileJava' as it has no source files and no previous output files.
+
+> Task :gradle-build-conventions:gradle-plugins-common:compileKotlin NO-SOURCE
+Skipping task ':gradle-build-conventions:gradle-plugins-common:compileKotlin' as it has no source files and no previous output files.
+
+> Task :gradle-build-conventions:gradle-plugins-common:compileJava NO-SOURCE
+Skipping task ':gradle-build-conventions:gradle-plugins-common:compileJava' as it has no source files and no previous output files.
+
+> Task :gradle-build-conventions:buildsrc-compat:generateExternalPluginSpecBuilders UP-TO-DATE
+Build cache key for task ':gradle-build-conventions:buildsrc-compat:generateExternalPluginSpecBuilders' is 73b59f4ee510c2cda1c0773edfce7edf
+Skipping task ':gradle-build-conventions:buildsrc-compat:generateExternalPluginSpecBuilders' as it is up-to-date.
+
+> Task :gradle-build-conventions:buildsrc-compat:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+Build cache key for task ':gradle-build-conventions:buildsrc-compat:extractPrecompiledScriptPluginPlugins' is cfb747fb614dbe91eac0d138cfb42afb
+Skipping task ':gradle-build-conventions:buildsrc-compat:extractPrecompiledScriptPluginPlugins' as it is up-to-date.
+
+> Task :gradle-build-conventions:buildsrc-compat:compilePluginsBlocks UP-TO-DATE
+Custom actions are attached to task ':gradle-build-conventions:buildsrc-compat:compilePluginsBlocks'.
+Build cache key for task ':gradle-build-conventions:buildsrc-compat:compilePluginsBlocks' is a86c3907820d406f857ad9e7b310e46f
+Skipping task ':gradle-build-conventions:buildsrc-compat:compilePluginsBlocks' as it is up-to-date.
+
+> Task :gradle-build-conventions:gradle-plugins-common:pluginDescriptors UP-TO-DATE
+Caching disabled for task ':gradle-build-conventions:gradle-plugins-common:pluginDescriptors' because:
+  Not worth caching
+Skipping task ':gradle-build-conventions:gradle-plugins-common:pluginDescriptors' as it is up-to-date.
+
+> Task :gradle-build-conventions:gradle-plugins-common:processResources NO-SOURCE
+Skipping task ':gradle-build-conventions:gradle-plugins-common:processResources' as it has no source files and no previous output files.
+
+> Task :gradle-build-conventions:gradle-plugins-common:classes UP-TO-DATE
+Skipping task ':gradle-build-conventions:gradle-plugins-common:classes' as it has no actions.
+
+> Task :gradle-build-conventions:gradle-plugins-common:jar UP-TO-DATE
+Caching disabled for task ':gradle-build-conventions:gradle-plugins-common:jar' because:
+  Not worth caching
+Skipping task ':gradle-build-conventions:gradle-plugins-common:jar' as it is up-to-date.
+
+> Task :gradle-build-conventions:utilities:pluginDescriptors UP-TO-DATE
+Caching disabled for task ':gradle-build-conventions:utilities:pluginDescriptors' because:
+  Not worth caching
+Skipping task ':gradle-build-conventions:utilities:pluginDescriptors' as it is up-to-date.
+
+> Task :gradle-build-conventions:utilities:processResources NO-SOURCE
+Skipping task ':gradle-build-conventions:utilities:processResources' as it has no source files and no previous output files.
+
+> Task :gradle-build-conventions:utilities:classes UP-TO-DATE
+Skipping task ':gradle-build-conventions:utilities:classes' as it has no actions.
+
+> Task :gradle-build-conventions:utilities:jar UP-TO-DATE
+Caching disabled for task ':gradle-build-conventions:utilities:jar' because:
+  Not worth caching
+Skipping task ':gradle-build-conventions:utilities:jar' as it is up-to-date.
+
+> Task :gradle-build-conventions:buildsrc-compat:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+Build cache key for task ':gradle-build-conventions:buildsrc-compat:generatePrecompiledScriptPluginAccessors' is 574605cd8556e16784bb749bec34ac9e
+Skipping task ':gradle-build-conventions:buildsrc-compat:generatePrecompiledScriptPluginAccessors' as it is up-to-date.
+
+> Task :gradle-build-conventions:buildsrc-compat:generateScriptPluginAdapters UP-TO-DATE
+Build cache key for task ':gradle-build-conventions:buildsrc-compat:generateScriptPluginAdapters' is 3c71c11f68911d2840b760b224fe35b7
+Skipping task ':gradle-build-conventions:buildsrc-compat:generateScriptPluginAdapters' as it is up-to-date.
+
+> Task :gradle-build-conventions:buildsrc-compat:compileKotlin UP-TO-DATE
+Custom actions are attached to task ':gradle-build-conventions:buildsrc-compat:compileKotlin'.
+Build cache key for task ':gradle-build-conventions:buildsrc-compat:compileKotlin' is 7aac447599aab00613a5701678932a06
+Skipping task ':gradle-build-conventions:buildsrc-compat:compileKotlin' as it is up-to-date.
+
+> Task :gradle-build-conventions:buildsrc-compat:compileJava NO-SOURCE
+Skipping task ':gradle-build-conventions:buildsrc-compat:compileJava' as it has no source files and no previous output files.
+
+> Task :gradle-build-conventions:buildsrc-compat:pluginDescriptors UP-TO-DATE
+Caching disabled for task ':gradle-build-conventions:buildsrc-compat:pluginDescriptors' because:
+  Not worth caching
+Skipping task ':gradle-build-conventions:buildsrc-compat:pluginDescriptors' as it is up-to-date.
+
+> Task :gradle-build-conventions:buildsrc-compat:processResources UP-TO-DATE
+Caching disabled for task ':gradle-build-conventions:buildsrc-compat:processResources' because:
+  Not worth caching
+Skipping task ':gradle-build-conventions:buildsrc-compat:processResources' as it is up-to-date.
+
+> Task :gradle-build-conventions:buildsrc-compat:classes UP-TO-DATE
+Skipping task ':gradle-build-conventions:buildsrc-compat:classes' as it has no actions.
+
+> Task :gradle-build-conventions:buildsrc-compat:jar UP-TO-DATE
+Caching disabled for task ':gradle-build-conventions:buildsrc-compat:jar' because:
+  Not worth caching
+Skipping task ':gradle-build-conventions:buildsrc-compat:jar' as it is up-to-date.
+
+> Task :gradle-build-conventions:analysis-coverage-convention:checkKotlinGradlePluginConfigurationErrors SKIPPED
+Skipping task ':gradle-build-conventions:analysis-coverage-convention:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+
+> Task :gradle-build-conventions:analysis-coverage-convention:generateExternalPluginSpecBuilders UP-TO-DATE
+Build cache key for task ':gradle-build-conventions:analysis-coverage-convention:generateExternalPluginSpecBuilders' is b6964a717cde7f0cf88cd36950580b33
+Skipping task ':gradle-build-conventions:analysis-coverage-convention:generateExternalPluginSpecBuilders' as it is up-to-date.
+
+> Task :gradle-build-conventions:analysis-coverage-convention:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+Build cache key for task ':gradle-build-conventions:analysis-coverage-convention:extractPrecompiledScriptPluginPlugins' is cdf05cd809b9dad44291f93d90e42786
+Skipping task ':gradle-build-conventions:analysis-coverage-convention:extractPrecompiledScriptPluginPlugins' as it is up-to-date.
+
+> Task :gradle-build-conventions:analysis-coverage-convention:compilePluginsBlocks UP-TO-DATE
+Custom actions are attached to task ':gradle-build-conventions:analysis-coverage-convention:compilePluginsBlocks'.
+Build cache key for task ':gradle-build-conventions:analysis-coverage-convention:compilePluginsBlocks' is 70531c4d68e4d33572323f93597922c5
+Skipping task ':gradle-build-conventions:analysis-coverage-convention:compilePluginsBlocks' as it is up-to-date.
+
+> Task :gradle-build-conventions:analysis-coverage-convention:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+Build cache key for task ':gradle-build-conventions:analysis-coverage-convention:generatePrecompiledScriptPluginAccessors' is 919f20e2f497b01f808d09f7aaee2da2
+Skipping task ':gradle-build-conventions:analysis-coverage-convention:generatePrecompiledScriptPluginAccessors' as it is up-to-date.
+
+> Task :gradle-build-conventions:analysis-coverage-convention:generateScriptPluginAdapters UP-TO-DATE
+Build cache key for task ':gradle-build-conventions:analysis-coverage-convention:generateScriptPluginAdapters' is 47f8c3bbf19f80176f6c42bd38a3f0d2
+Skipping task ':gradle-build-conventions:analysis-coverage-convention:generateScriptPluginAdapters' as it is up-to-date.
+
+> Task :gradle-build-conventions:analysis-coverage-convention:compileKotlin UP-TO-DATE
+Custom actions are attached to task ':gradle-build-conventions:analysis-coverage-convention:compileKotlin'.
+Build cache key for task ':gradle-build-conventions:analysis-coverage-convention:compileKotlin' is f891bb27fde4a7e12099392e24fd8e8e
+Skipping task ':gradle-build-conventions:analysis-coverage-convention:compileKotlin' as it is up-to-date.
+
+> Task :gradle-build-conventions:analysis-coverage-convention:compileJava NO-SOURCE
+Skipping task ':gradle-build-conventions:analysis-coverage-convention:compileJava' as it has no source files and no previous output files.
+
+> Task :gradle-build-conventions:analysis-coverage-convention:pluginDescriptors UP-TO-DATE
+Caching disabled for task ':gradle-build-conventions:analysis-coverage-convention:pluginDescriptors' because:
+  Not worth caching
+Skipping task ':gradle-build-conventions:analysis-coverage-convention:pluginDescriptors' as it is up-to-date.
+
+> Task :gradle-build-conventions:analysis-coverage-convention:processResources UP-TO-DATE
+Caching disabled for task ':gradle-build-conventions:analysis-coverage-convention:processResources' because:
+  Not worth caching
+Skipping task ':gradle-build-conventions:analysis-coverage-convention:processResources' as it is up-to-date.
+
+> Task :gradle-build-conventions:analysis-coverage-convention:classes UP-TO-DATE
+Skipping task ':gradle-build-conventions:analysis-coverage-convention:classes' as it has no actions.
+
+> Task :gradle-build-conventions:analysis-coverage-convention:jar UP-TO-DATE
+Caching disabled for task ':gradle-build-conventions:analysis-coverage-convention:jar' because:
+  Not worth caching
+Skipping task ':gradle-build-conventions:analysis-coverage-convention:jar' as it is up-to-date.
+
+> Task :gradle-build-conventions:project-tests-convention:checkKotlinGradlePluginConfigurationErrors SKIPPED
+Skipping task ':gradle-build-conventions:project-tests-convention:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+
+> Task :gradle-build-conventions:project-tests-convention:generateExternalPluginSpecBuilders UP-TO-DATE
+Build cache key for task ':gradle-build-conventions:project-tests-convention:generateExternalPluginSpecBuilders' is 834508b8452ea7f06612031129f0e5ac
+Skipping task ':gradle-build-conventions:project-tests-convention:generateExternalPluginSpecBuilders' as it is up-to-date.
+
+> Task :gradle-build-conventions:project-tests-convention:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+Build cache key for task ':gradle-build-conventions:project-tests-convention:extractPrecompiledScriptPluginPlugins' is 0297c626458872b07a9bccd5dd2b0d35
+Skipping task ':gradle-build-conventions:project-tests-convention:extractPrecompiledScriptPluginPlugins' as it is up-to-date.
+
+> Task :gradle-build-conventions:project-tests-convention:compilePluginsBlocks UP-TO-DATE
+Custom actions are attached to task ':gradle-build-conventions:project-tests-convention:compilePluginsBlocks'.
+Build cache key for task ':gradle-build-conventions:project-tests-convention:compilePluginsBlocks' is 47bae0f51c27475dc6e5587d16a4da26
+Skipping task ':gradle-build-conventions:project-tests-convention:compilePluginsBlocks' as it is up-to-date.
+
+> Task :gradle-build-conventions:project-tests-convention:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+Build cache key for task ':gradle-build-conventions:project-tests-convention:generatePrecompiledScriptPluginAccessors' is 376bb3055d400f301cb506e0bf245d7f
+Skipping task ':gradle-build-conventions:project-tests-convention:generatePrecompiledScriptPluginAccessors' as it is up-to-date.
+
+> Task :gradle-build-conventions:project-tests-convention:generateScriptPluginAdapters UP-TO-DATE
+Build cache key for task ':gradle-build-conventions:project-tests-convention:generateScriptPluginAdapters' is 7fb785ba4e73870e8ab70b6d5eedbc15
+Skipping task ':gradle-build-conventions:project-tests-convention:generateScriptPluginAdapters' as it is up-to-date.
+
+> Task :gradle-build-conventions:project-tests-convention:compileKotlin UP-TO-DATE
+Custom actions are attached to task ':gradle-build-conventions:project-tests-convention:compileKotlin'.
+Build cache key for task ':gradle-build-conventions:project-tests-convention:compileKotlin' is 43c05cf8b5550c695b2cf837858b1126
+Skipping task ':gradle-build-conventions:project-tests-convention:compileKotlin' as it is up-to-date.
+
+> Task :gradle-build-conventions:project-tests-convention:compileJava NO-SOURCE
+Skipping task ':gradle-build-conventions:project-tests-convention:compileJava' as it has no source files and no previous output files.
+
+> Task :gradle-build-conventions:project-tests-convention:pluginDescriptors UP-TO-DATE
+Caching disabled for task ':gradle-build-conventions:project-tests-convention:pluginDescriptors' because:
+  Not worth caching
+Skipping task ':gradle-build-conventions:project-tests-convention:pluginDescriptors' as it is up-to-date.
+
+> Configure project :
+Registering project ':gradle-settings-conventions' in composite build. Will substitute for module ':gradle-settings-conventions'.
+Registering project ':gradle-settings-conventions:jvm-toolchain-provisioning' in composite build. Will substitute for module 'gradle-settings-conventions:jvm-toolchain-provisioning'.
+Resolved plugin [id: 'org.jetbrains.kotlinx.kover', version: '0.9.1']
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm', version: '2.2.0', apply: false]
+Resolved plugin [id: 'common-configuration', apply: false]
+Resolved plugin [id: 'cangjie-publishing', apply: false]
+Resolved plugin [id: 'analysis-coverage-convention', apply: false]
+Resolved plugin [id: 'project-tests-convention', apply: false]
+Resolve mutations for :gradle-build-conventions:buildsrc-compat:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:buildsrc-compat:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:gradle-plugins-common:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:gradle-plugins-common:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:utilities:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:utilities:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:utilities:compileKotlin (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:utilities:compileKotlin (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:utilities:compileJava (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:utilities:compileJava (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :gradle-build-conventions:utilities) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :gradle-build-conventions:utilities) (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:gradle-plugins-common:compileKotlin (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:gradle-plugins-common:compileKotlin (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:gradle-plugins-common:compileJava (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:gradle-plugins-common:compileJava (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :gradle-build-conventions:gradle-plugins-common) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :gradle-build-conventions:gradle-plugins-common) (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:buildsrc-compat:generateExternalPluginSpecBuilders (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:buildsrc-compat:generateExternalPluginSpecBuilders (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:buildsrc-compat:extractPrecompiledScriptPluginPlugins (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:buildsrc-compat:extractPrecompiledScriptPluginPlugins (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:buildsrc-compat:compilePluginsBlocks (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:buildsrc-compat:compilePluginsBlocks (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:gradle-plugins-common:pluginDescriptors (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:gradle-plugins-common:pluginDescriptors (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:gradle-plugins-common:processResources (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:gradle-plugins-common:processResources (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:gradle-plugins-common:classes (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:gradle-plugins-common:classes (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:gradle-plugins-common:jar (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:gradle-plugins-common:jar (Thread[#64,included builds,5,main]) started.
+work action resolve gradle-plugins-common.jar (project :gradle-build-conventions:gradle-plugins-common) (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:utilities:pluginDescriptors (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:utilities:pluginDescriptors (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:utilities:processResources (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:utilities:processResources (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:utilities:classes (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:utilities:classes (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:utilities:jar (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:utilities:jar (Thread[#64,included builds,5,main]) started.
+work action resolve utilities.jar (project :gradle-build-conventions:utilities) (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:buildsrc-compat:generatePrecompiledScriptPluginAccessors (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:buildsrc-compat:generatePrecompiledScriptPluginAccessors (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:buildsrc-compat:generateScriptPluginAdapters (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:buildsrc-compat:generateScriptPluginAdapters (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:buildsrc-compat:compileKotlin (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:buildsrc-compat:compileKotlin (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:buildsrc-compat:compileJava (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:buildsrc-compat:compileJava (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:buildsrc-compat:pluginDescriptors (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:buildsrc-compat:pluginDescriptors (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:buildsrc-compat:processResources (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:buildsrc-compat:processResources (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:buildsrc-compat:classes (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:buildsrc-compat:classes (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:buildsrc-compat:jar (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:buildsrc-compat:jar (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:analysis-coverage-convention:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:analysis-coverage-convention:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+destroyer locations for task group 0 (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:analysis-coverage-convention:generateExternalPluginSpecBuilders (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:analysis-coverage-convention:generateExternalPluginSpecBuilders (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:analysis-coverage-convention:extractPrecompiledScriptPluginPlugins (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:analysis-coverage-convention:extractPrecompiledScriptPluginPlugins (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:analysis-coverage-convention:compilePluginsBlocks (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:analysis-coverage-convention:compilePluginsBlocks (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:analysis-coverage-convention:generatePrecompiledScriptPluginAccessors (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:analysis-coverage-convention:generatePrecompiledScriptPluginAccessors (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:analysis-coverage-convention:generateScriptPluginAdapters (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:analysis-coverage-convention:generateScriptPluginAdapters (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:analysis-coverage-convention:compileKotlin (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:analysis-coverage-convention:compileKotlin (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:analysis-coverage-convention:compileJava (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:analysis-coverage-convention:compileJava (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:analysis-coverage-convention:pluginDescriptors (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:analysis-coverage-convention:pluginDescriptors (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:analysis-coverage-convention:processResources (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:analysis-coverage-convention:processResources (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:analysis-coverage-convention:classes (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:analysis-coverage-convention:classes (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:analysis-coverage-convention:jar (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:analysis-coverage-convention:jar (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:project-tests-convention:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:project-tests-convention:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+destroyer locations for task group 1 (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:project-tests-convention:generateExternalPluginSpecBuilders (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:project-tests-convention:generateExternalPluginSpecBuilders (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:project-tests-convention:extractPrecompiledScriptPluginPlugins (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:project-tests-convention:extractPrecompiledScriptPluginPlugins (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:project-tests-convention:compilePluginsBlocks (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:project-tests-convention:compilePluginsBlocks (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:project-tests-convention:generatePrecompiledScriptPluginAccessors (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:project-tests-convention:generatePrecompiledScriptPluginAccessors (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:project-tests-convention:generateScriptPluginAdapters (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:project-tests-convention:generateScriptPluginAdapters (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:project-tests-convention:compileKotlin (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:project-tests-convention:compileKotlin (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:project-tests-convention:compileJava (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:project-tests-convention:compileJava (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:project-tests-convention:pluginDescriptors (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:project-tests-convention:pluginDescriptors (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:project-tests-convention:processResources (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:project-tests-convention:processResources (Thread[#64,included builds,5,main]) started.
+
+> Task :gradle-build-conventions:project-tests-convention:processResources UP-TO-DATE
+Caching disabled for task ':gradle-build-conventions:project-tests-convention:processResources' because:
+  Not worth caching
+Skipping task ':gradle-build-conventions:project-tests-convention:processResources' as it is up-to-date.
+
+> Task :gradle-build-conventions:project-tests-convention:classes UP-TO-DATE
+Skipping task ':gradle-build-conventions:project-tests-convention:classes' as it has no actions.
+
+> Task :gradle-build-conventions:project-tests-convention:jar UP-TO-DATE
+Caching disabled for task ':gradle-build-conventions:project-tests-convention:jar' because:
+  Not worth caching
+Skipping task ':gradle-build-conventions:project-tests-convention:jar' as it is up-to-date.
+
+> Configure project :
+Resolve mutations for :gradle-build-conventions:project-tests-convention:classes (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:project-tests-convention:classes (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:project-tests-convention:jar (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:project-tests-convention:jar (Thread[#64,included builds,5,main]) started.
+
+> Configure project :analysis
+Evaluating project ':analysis' using build file '/workspace/cangjie/analysis/build.gradle'.
+
+> Configure project :cfir
+Evaluating project ':cfir' using build file '/workspace/cangjie/cfir/build.gradle.kts'.
+
+> Configure project :chir
+Evaluating project ':chir' using build file '/workspace/cangjie/chir/build.gradle.kts'.
+
+> Configure project :code-insight
+Evaluating project ':code-insight' using build file '/workspace/cangjie/code-insight/build.gradle'.
+
+> Configure project :common
+Evaluating project ':common' using build file '/workspace/cangjie/common/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Build 0ecb99a2-285b-46c6-880f-0f7a5a2924a0 is started
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :compiler
+Evaluating project ':compiler' using build file '/workspace/cangjie/compiler/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :dependencies
+Evaluating project ':dependencies' using build file '/workspace/cangjie/dependencies/build.gradle'.
+
+> Configure project :flatbuffers-gen
+Evaluating project ':flatbuffers-gen' using build file '/workspace/cangjie/flatbuffers-gen/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :generators
+Evaluating project ':generators' using build file '/workspace/cangjie/generators/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :gradle-queue-cli
+Evaluating project ':gradle-queue-cli' using build file '/workspace/cangjie/gradle-queue-cli/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'org.gradle.application']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :llvm-interop
+Evaluating project ':llvm-interop' using build file '/workspace/cangjie/llvm-interop/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :lsp
+Evaluating project ':lsp' using build file '/workspace/cangjie/lsp/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'java-test-fixtures']
+Resolved plugin [id: 'org.gradle.application']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testFixturesKotlinScriptDef
+
+> Configure project :macro
+Evaluating project ':macro' using build file '/workspace/cangjie/macro/build.gradle'.
+
+> Configure project :prepare
+Evaluating project ':prepare' using build file '/workspace/cangjie/prepare/build.gradle'.
+
+> Configure project :psi
+Evaluating project ':psi' using build file '/workspace/cangjie/psi/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'java-test-fixtures']
+Resolved plugin [id: 'project-tests-convention']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testFixturesKotlinScriptDef
+
+> Configure project :resolution.common
+Evaluating project ':resolution.common' using build file '/workspace/cangjie/resolution.common/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :tests
+Evaluating project ':tests' using build file '/workspace/cangjie/tests/build.gradle.kts'.
+
+> Configure project :util
+Evaluating project ':util' using build file '/workspace/cangjie/util/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'common-configuration']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :analysis:analysis-api
+Evaluating project ':analysis:analysis-api' using build file '/workspace/cangjie/analysis/analysis-api/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Task :gradle-build-conventions:generators:checkKotlinGradlePluginConfigurationErrors SKIPPED
+Skipping task ':gradle-build-conventions:generators:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+
+> Task :gradle-build-conventions:generators:generateExternalPluginSpecBuilders UP-TO-DATE
+Build cache key for task ':gradle-build-conventions:generators:generateExternalPluginSpecBuilders' is 59c704d785ffe9b481a9ed824e772102
+Skipping task ':gradle-build-conventions:generators:generateExternalPluginSpecBuilders' as it is up-to-date.
+
+> Task :gradle-build-conventions:generators:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+Build cache key for task ':gradle-build-conventions:generators:extractPrecompiledScriptPluginPlugins' is 40b5c2813b4cb276c0ec76b3b2dde4e8
+Skipping task ':gradle-build-conventions:generators:extractPrecompiledScriptPluginPlugins' as it is up-to-date.
+
+> Task :gradle-build-conventions:generators:compilePluginsBlocks UP-TO-DATE
+Custom actions are attached to task ':gradle-build-conventions:generators:compilePluginsBlocks'.
+Build cache key for task ':gradle-build-conventions:generators:compilePluginsBlocks' is c470bdfed0c5deed7859ff9c740f7ddc
+Skipping task ':gradle-build-conventions:generators:compilePluginsBlocks' as it is up-to-date.
+
+> Task :gradle-build-conventions:generators:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+Build cache key for task ':gradle-build-conventions:generators:generatePrecompiledScriptPluginAccessors' is 0b04f2950ea80d780b392dd3f52a4373
+Skipping task ':gradle-build-conventions:generators:generatePrecompiledScriptPluginAccessors' as it is up-to-date.
+
+> Task :gradle-build-conventions:generators:generateScriptPluginAdapters UP-TO-DATE
+Build cache key for task ':gradle-build-conventions:generators:generateScriptPluginAdapters' is 6424b826f0ebd66a620ee537735fe149
+Skipping task ':gradle-build-conventions:generators:generateScriptPluginAdapters' as it is up-to-date.
+
+> Task :gradle-build-conventions:generators:compileKotlin UP-TO-DATE
+Custom actions are attached to task ':gradle-build-conventions:generators:compileKotlin'.
+Build cache key for task ':gradle-build-conventions:generators:compileKotlin' is bfa0a516b0fa2ef59f5073b7f4e1b6fb
+Skipping task ':gradle-build-conventions:generators:compileKotlin' as it is up-to-date.
+
+> Task :gradle-build-conventions:generators:compileJava NO-SOURCE
+Skipping task ':gradle-build-conventions:generators:compileJava' as it has no source files and no previous output files.
+
+> Task :gradle-build-conventions:generators:pluginDescriptors UP-TO-DATE
+Caching disabled for task ':gradle-build-conventions:generators:pluginDescriptors' because:
+  Not worth caching
+Skipping task ':gradle-build-conventions:generators:pluginDescriptors' as it is up-to-date.
+
+> Task :gradle-build-conventions:generators:processResources UP-TO-DATE
+Caching disabled for task ':gradle-build-conventions:generators:processResources' because:
+  Not worth caching
+Skipping task ':gradle-build-conventions:generators:processResources' as it is up-to-date.
+
+> Task :gradle-build-conventions:generators:classes UP-TO-DATE
+Skipping task ':gradle-build-conventions:generators:classes' as it has no actions.
+
+> Task :gradle-build-conventions:generators:jar UP-TO-DATE
+Caching disabled for task ':gradle-build-conventions:generators:jar' because:
+  Not worth caching
+Skipping task ':gradle-build-conventions:generators:jar' as it is up-to-date.
+
+> Configure project :analysis:analysis-api-cfir
+Evaluating project ':analysis:analysis-api-cfir' using build file '/workspace/cangjie/analysis/analysis-api-cfir/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'analysis-coverage-convention']
+Resolved plugin [id: 'java-test-fixtures']
+Resolved plugin [id: 'generated-sources']
+Resolved plugin [id: 'project-tests-convention']
+Ignoring listeners of task graph ready event, as this build (:gradle-build-conventions) has already executed work.
+Resolve mutations for :gradle-build-conventions:generators:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:generators:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:generators:generateExternalPluginSpecBuilders (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:generators:generateExternalPluginSpecBuilders (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:generators:extractPrecompiledScriptPluginPlugins (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:generators:extractPrecompiledScriptPluginPlugins (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:generators:compilePluginsBlocks (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:generators:compilePluginsBlocks (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:generators:generatePrecompiledScriptPluginAccessors (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:generators:generatePrecompiledScriptPluginAccessors (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:generators:generateScriptPluginAdapters (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:generators:generateScriptPluginAdapters (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:generators:compileKotlin (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:generators:compileKotlin (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:generators:compileJava (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:generators:compileJava (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:generators:pluginDescriptors (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:generators:pluginDescriptors (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:generators:processResources (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:generators:processResources (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:generators:classes (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:generators:classes (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:generators:jar (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:generators:jar (Thread[#64,included builds,5,main]) started.
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testFixturesKotlinScriptDef
+
+> Configure project :analysis:analysis-api-impl-base
+Evaluating project ':analysis:analysis-api-impl-base' using build file '/workspace/cangjie/analysis/analysis-api-impl-base/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'java-test-fixtures']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testFixturesKotlinScriptDef
+
+> Configure project :analysis:analysis-api-platform-interface
+Evaluating project ':analysis:analysis-api-platform-interface' using build file '/workspace/cangjie/analysis/analysis-api-platform-interface/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :analysis:analysis-api-standalone
+Evaluating project ':analysis:analysis-api-standalone' using build file '/workspace/cangjie/analysis/analysis-api-standalone/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'java-test-fixtures']
+Resolved plugin [id: 'project-tests-convention']
+Resolved plugin [id: 'generated-sources']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testFixturesKotlinScriptDef
+
+> Configure project :analysis:analysis-internal-utils
+Evaluating project ':analysis:analysis-internal-utils' using build file '/workspace/cangjie/analysis/analysis-internal-utils/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :analysis:analysis-performance-test
+Evaluating project ':analysis:analysis-performance-test' using build file '/workspace/cangjie/analysis/analysis-performance-test/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'java-test-fixtures']
+Resolved plugin [id: 'project-tests-convention']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testFixturesKotlinScriptDef
+
+> Configure project :analysis:analysis-real-project-test
+Evaluating project ':analysis:analysis-real-project-test' using build file '/workspace/cangjie/analysis/analysis-real-project-test/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'java-test-fixtures']
+Resolved plugin [id: 'project-tests-convention']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testFixturesKotlinScriptDef
+
+> Configure project :analysis:analysis-test-framework
+Evaluating project ':analysis:analysis-test-framework' using build file '/workspace/cangjie/analysis/analysis-test-framework/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'java-test-fixtures']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testFixturesKotlinScriptDef
+
+> Configure project :analysis:analysis-tools
+Evaluating project ':analysis:analysis-tools' using build file '/workspace/cangjie/analysis/analysis-tools/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :analysis:cj-references
+Evaluating project ':analysis:cj-references' using build file '/workspace/cangjie/analysis/cj-references/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'analysis-coverage-convention']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :analysis:decompiled
+Evaluating project ':analysis:decompiled' using build file '/workspace/cangjie/analysis/decompiled/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'analysis-coverage-convention']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :analysis:light-declarations
+Evaluating project ':analysis:light-declarations' using build file '/workspace/cangjie/analysis/light-declarations/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'analysis-coverage-convention']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :analysis:low-level-api-cfir
+Evaluating project ':analysis:low-level-api-cfir' using build file '/workspace/cangjie/analysis/low-level-api-cfir/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'java-test-fixtures']
+Resolved plugin [id: 'project-tests-convention']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testFixturesKotlinScriptDef
+
+> Configure project :analysis:macro-expansion
+Evaluating project ':analysis:macro-expansion' using build file '/workspace/cangjie/analysis/macro-expansion/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'java-test-fixtures']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testFixturesKotlinScriptDef
+
+> Configure project :analysis:stubs
+Evaluating project ':analysis:stubs' using build file '/workspace/cangjie/analysis/stubs/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'analysis-coverage-convention']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :analysis:symbol-light-declarations
+Evaluating project ':analysis:symbol-light-declarations' using build file '/workspace/cangjie/analysis/symbol-light-declarations/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'analysis-coverage-convention']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :cfir:analysis-tests
+Evaluating project ':cfir:analysis-tests' using build file '/workspace/cangjie/cfir/analysis-tests/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'java-test-fixtures']
+Resolved plugin [id: 'project-tests-convention']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testFixturesKotlinScriptDef
+
+> Configure project :cfir:cfir-common
+Evaluating project ':cfir:cfir-common' using build file '/workspace/cangjie/cfir/cfir-common/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :cfir:cfir-cones
+Evaluating project ':cfir:cfir-cones' using build file '/workspace/cangjie/cfir/cfir-cones/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :cfir:cfir-serialization
+Evaluating project ':cfir:cfir-serialization' using build file '/workspace/cangjie/cfir/cfir-serialization/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :cfir:cfir-tree
+Evaluating project ':cfir:cfir-tree' using build file '/workspace/cangjie/cfir/cfir-tree/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'generated-sources']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :cfir:checkers
+Evaluating project ':cfir:checkers' using build file '/workspace/cangjie/cfir/checkers/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'generated-sources']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :cfir:diagnostic-renderers
+Evaluating project ':cfir:diagnostic-renderers' using build file '/workspace/cangjie/cfir/diagnostic-renderers/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :cfir:entrypoint
+Evaluating project ':cfir:entrypoint' using build file '/workspace/cangjie/cfir/entrypoint/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :cfir:providers
+Evaluating project ':cfir:providers' using build file '/workspace/cangjie/cfir/providers/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :cfir:raw-cfir
+Evaluating project ':cfir:raw-cfir' using build file '/workspace/cangjie/cfir/raw-cfir/build.gradle.kts'.
+
+> Configure project :cfir:resolve
+Evaluating project ':cfir:resolve' using build file '/workspace/cangjie/cfir/resolve/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :cfir:semantics
+Evaluating project ':cfir:semantics' using build file '/workspace/cangjie/cfir/semantics/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :cfir:semantics.api
+Evaluating project ':cfir:semantics.api' using build file '/workspace/cangjie/cfir/semantics.api/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :chir:cfir2chir
+Evaluating project ':chir:cfir2chir' using build file '/workspace/cangjie/chir/cfir2chir/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :chir:chir-tree
+Evaluating project ':chir:chir-tree' using build file '/workspace/cangjie/chir/chir-tree/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :chir:cjmp-linker
+Evaluating project ':chir:cjmp-linker' using build file '/workspace/cangjie/chir/cjmp-linker/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :code-insight:api
+Evaluating project ':code-insight:api' using build file '/workspace/cangjie/code-insight/api/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :code-insight:code-actions
+Evaluating project ':code-insight:code-actions' using build file '/workspace/cangjie/code-insight/code-actions/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :code-insight:completion
+Evaluating project ':code-insight:completion' using build file '/workspace/cangjie/code-insight/completion/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :code-insight:editor
+Evaluating project ':code-insight:editor' using build file '/workspace/cangjie/code-insight/editor/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :code-insight:highlighting
+Evaluating project ':code-insight:highlighting' using build file '/workspace/cangjie/code-insight/highlighting/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :code-insight:hints
+Evaluating project ':code-insight:hints' using build file '/workspace/cangjie/code-insight/hints/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :code-insight:refactoring
+Evaluating project ':code-insight:refactoring' using build file '/workspace/cangjie/code-insight/refactoring/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :common:diagnostics
+Evaluating project ':common:diagnostics' using build file '/workspace/cangjie/common/diagnostics/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :compiler:arguments
+Evaluating project ':compiler:arguments' using build file '/workspace/cangjie/compiler/arguments/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :compiler:cli
+Evaluating project ':compiler:cli' using build file '/workspace/cangjie/compiler/cli/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :compiler:codegen
+Evaluating project ':compiler:codegen' using build file '/workspace/cangjie/compiler/codegen/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'java-test-fixtures']
+Resolved plugin [id: 'project-tests-convention']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testFixturesKotlinScriptDef
+
+> Configure project :compiler:compiler.version
+Evaluating project ':compiler:compiler.version' using build file '/workspace/cangjie/compiler/compiler.version/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :compiler:config
+Evaluating project ':compiler:config' using build file '/workspace/cangjie/compiler/config/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :compiler:frontend
+Evaluating project ':compiler:frontend' using build file '/workspace/cangjie/compiler/frontend/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'generated-sources']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :compiler:frontend-arguments-generator
+Evaluating project ':compiler:frontend-arguments-generator' using build file '/workspace/cangjie/compiler/frontend-arguments-generator/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'org.gradle.application']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :compiler:jvm-codegen
+Evaluating project ':compiler:jvm-codegen' using build file '/workspace/cangjie/compiler/jvm-codegen/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'project-tests-convention']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :compiler:phaser
+Evaluating project ':compiler:phaser' using build file '/workspace/cangjie/compiler/phaser/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :compiler:plugin
+Evaluating project ':compiler:plugin' using build file '/workspace/cangjie/compiler/plugin/build.gradle.kts'.
+Resolved plugin [id: 'java']
+
+> Configure project :compiler:wasm
+Evaluating project ':compiler:wasm' using build file '/workspace/cangjie/compiler/wasm/build.gradle'.
+
+> Configure project :dependencies:intellij-core
+Evaluating project ':dependencies:intellij-core' using build file '/workspace/cangjie/dependencies/intellij-core/build.gradle.kts'.
+Resolved plugin [id: 'org.gradle.java-library']
+
+> Configure project :llvm-interop:llvm-interop-api
+Evaluating project ':llvm-interop:llvm-interop-api' using build file '/workspace/cangjie/llvm-interop/llvm-interop-api/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Task :gradle-build-conventions:native-compile-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+Skipping task ':gradle-build-conventions:native-compile-plugin:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+
+> Task :gradle-build-conventions:native-compile-plugin:compileKotlin UP-TO-DATE
+Build cache key for task ':gradle-build-conventions:native-compile-plugin:compileKotlin' is 84be85af56c5e9a78243b31bc2b1b4fc
+Skipping task ':gradle-build-conventions:native-compile-plugin:compileKotlin' as it is up-to-date.
+
+> Task :gradle-build-conventions:native-compile-plugin:compileJava NO-SOURCE
+Skipping task ':gradle-build-conventions:native-compile-plugin:compileJava' as it has no source files and no previous output files.
+
+> Task :gradle-build-conventions:native-compile-plugin:pluginDescriptors UP-TO-DATE
+Caching disabled for task ':gradle-build-conventions:native-compile-plugin:pluginDescriptors' because:
+  Not worth caching
+Skipping task ':gradle-build-conventions:native-compile-plugin:pluginDescriptors' as it is up-to-date.
+
+> Task :gradle-build-conventions:native-compile-plugin:processResources UP-TO-DATE
+Caching disabled for task ':gradle-build-conventions:native-compile-plugin:processResources' because:
+  Not worth caching
+Skipping task ':gradle-build-conventions:native-compile-plugin:processResources' as it is up-to-date.
+
+> Task :gradle-build-conventions:native-compile-plugin:classes UP-TO-DATE
+Skipping task ':gradle-build-conventions:native-compile-plugin:classes' as it has no actions.
+
+> Task :gradle-build-conventions:native-compile-plugin:jar UP-TO-DATE
+Caching disabled for task ':gradle-build-conventions:native-compile-plugin:jar' because:
+  Not worth caching
+Skipping task ':gradle-build-conventions:native-compile-plugin:jar' as it is up-to-date.
+
+> Configure project :llvm-interop:llvm-interop-jni
+Evaluating project ':llvm-interop:llvm-interop-jni' using build file '/workspace/cangjie/llvm-interop/llvm-interop-jni/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'native-compile-plugin']
+Ignoring listeners of task graph ready event, as this build (:gradle-build-conventions) has already executed work.
+Resolve mutations for :gradle-build-conventions:native-compile-plugin:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:native-compile-plugin:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:native-compile-plugin:compileKotlin (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:native-compile-plugin:compileKotlin (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:native-compile-plugin:compileJava (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:native-compile-plugin:compileJava (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:native-compile-plugin:pluginDescriptors (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:native-compile-plugin:pluginDescriptors (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:native-compile-plugin:processResources (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:native-compile-plugin:processResources (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:native-compile-plugin:classes (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:native-compile-plugin:classes (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :gradle-build-conventions:native-compile-plugin:jar (Thread[#64,included builds,5,main]) started.
+:gradle-build-conventions:native-compile-plugin:jar (Thread[#64,included builds,5,main]) started.
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :macro:macro-common
+Evaluating project ':macro:macro-common' using build file '/workspace/cangjie/macro/macro-common/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :macro:macro-process
+Evaluating project ':macro:macro-process' using build file '/workspace/cangjie/macro/macro-process/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :macro:macro-stub
+Evaluating project ':macro:macro-stub' using build file '/workspace/cangjie/macro/macro-stub/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :prepare:analysis-test-framework
+Evaluating project ':prepare:analysis-test-framework' using build file '/workspace/cangjie/prepare/analysis-test-framework/build.gradle.kts'.
+Resolved plugin [id: 'org.gradle.java-library']
+
+> Configure project :prepare:frontend
+Evaluating project ':prepare:frontend' using build file '/workspace/cangjie/prepare/frontend/build.gradle.kts'.
+Resolved plugin [id: 'org.gradle.java-library']
+
+> Configure project :prepare:frontend-embeddable
+Evaluating project ':prepare:frontend-embeddable' using build file '/workspace/cangjie/prepare/frontend-embeddable/build.gradle.kts'.
+Resolved plugin [id: 'org.gradle.java-library']
+Resolved plugin [id: 'com.gradleup.shadow']
+Skipping Develocity integration for Shadow plugin.
+Setting org.gradle.jvm.version attribute for shadowRuntimeElements configuration.
+Setting target JVM version to 21 for shadowRuntimeElements configuration.
+Adding shadowRuntimeElements variant to Java component.
+
+> Configure project :prepare:ide-plugin-dependencies
+Evaluating project ':prepare:ide-plugin-dependencies' using build file '/workspace/cangjie/prepare/ide-plugin-dependencies/build.gradle'.
+
+> Configure project :prepare:ide-plugin-dependencies-module
+Evaluating project ':prepare:ide-plugin-dependencies-module' using build file '/workspace/cangjie/prepare/ide-plugin-dependencies-module/build.gradle'.
+
+> Configure project :prepare:test-infrastructure
+Evaluating project ':prepare:test-infrastructure' using build file '/workspace/cangjie/prepare/test-infrastructure/build.gradle.kts'.
+Resolved plugin [id: 'org.gradle.java-library']
+
+> Configure project :tests:test-infrastructure
+Evaluating project ':tests:test-infrastructure' using build file '/workspace/cangjie/tests/test-infrastructure/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'java-test-fixtures']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testFixturesKotlinScriptDef
+
+> Configure project :analysis:analysis-api-cfir:analysis-api-cfir-generator
+Evaluating project ':analysis:analysis-api-cfir:analysis-api-cfir-generator' using build file '/workspace/cangjie/analysis/analysis-api-cfir/analysis-api-cfir-generator/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'org.gradle.application']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :analysis:decompiled:decompiler-to-file-stubs
+Evaluating project ':analysis:decompiled:decompiler-to-file-stubs' using build file '/workspace/cangjie/analysis/decompiled/decompiler-to-file-stubs/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :analysis:decompiled:decompiler-to-psi
+Evaluating project ':analysis:decompiled:decompiler-to-psi' using build file '/workspace/cangjie/analysis/decompiled/decompiler-to-psi/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'org.gradle.java-test-fixtures']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testFixturesKotlinScriptDef
+
+> Configure project :analysis:decompiled:decompiler-to-stubs
+Evaluating project ':analysis:decompiled:decompiler-to-stubs' using build file '/workspace/cangjie/analysis/decompiled/decompiler-to-stubs/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :analysis:decompiled:light-declarations-for-decompiled
+Evaluating project ':analysis:decompiled:light-declarations-for-decompiled' using build file '/workspace/cangjie/analysis/decompiled/light-declarations-for-decompiled/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :cfir:cfir-tree:tree-generator
+Evaluating project ':cfir:cfir-tree:tree-generator' using build file '/workspace/cangjie/cfir/cfir-tree/tree-generator/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'org.gradle.application']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :cfir:checkers:checkers-component-generator
+Evaluating project ':cfir:checkers:checkers-component-generator' using build file '/workspace/cangjie/cfir/checkers/checkers-component-generator/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'org.gradle.application']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :cfir:raw-cfir:light-tree2cfir
+Evaluating project ':cfir:raw-cfir:light-tree2cfir' using build file '/workspace/cangjie/cfir/raw-cfir/light-tree2cfir/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'java-test-fixtures']
+Resolved plugin [id: 'project-tests-convention']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testFixturesKotlinScriptDef
+
+> Configure project :cfir:raw-cfir:psi2cfir
+Evaluating project ':cfir:raw-cfir:psi2cfir' using build file '/workspace/cangjie/cfir/raw-cfir/psi2cfir/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Resolved plugin [id: 'java-test-fixtures']
+Resolved plugin [id: 'project-tests-convention']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testFixturesKotlinScriptDef
+
+> Configure project :cfir:raw-cfir:raw-cfir-common
+Evaluating project ':cfir:raw-cfir:raw-cfir-common' using build file '/workspace/cangjie/cfir/raw-cfir/raw-cfir-common/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :compiler:cli:cli-base
+Evaluating project ':compiler:cli:cli-base' using build file '/workspace/cangjie/compiler/cli/cli-base/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :compiler:wasm:wasm-codegen
+Evaluating project ':compiler:wasm:wasm-codegen' using build file '/workspace/cangjie/compiler/wasm/wasm-codegen/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :compiler:wasm:wasm-common
+Evaluating project ':compiler:wasm:wasm-common' using build file '/workspace/cangjie/compiler/wasm/wasm-common/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :compiler:wasm:wasm-ir
+Evaluating project ':compiler:wasm:wasm-ir' using build file '/workspace/cangjie/compiler/wasm/wasm-ir/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :prepare:ide-plugin-dependencies:cangjie-frontend-analysis-api-cfir-for-ide
+Evaluating project ':prepare:ide-plugin-dependencies:cangjie-frontend-analysis-api-cfir-for-ide' using build file '/workspace/cangjie/prepare/ide-plugin-dependencies/cangjie-frontend-analysis-api-cfir-for-ide/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :prepare:ide-plugin-dependencies:cangjie-frontend-analysis-api-for-ide
+Evaluating project ':prepare:ide-plugin-dependencies:cangjie-frontend-analysis-api-for-ide' using build file '/workspace/cangjie/prepare/ide-plugin-dependencies/cangjie-frontend-analysis-api-for-ide/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :prepare:ide-plugin-dependencies:cangjie-frontend-analysis-api-standalone-for-ide
+Evaluating project ':prepare:ide-plugin-dependencies:cangjie-frontend-analysis-api-standalone-for-ide' using build file '/workspace/cangjie/prepare/ide-plugin-dependencies/cangjie-frontend-analysis-api-standalone-for-ide/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :prepare:ide-plugin-dependencies:cangjie-frontend-cfir-for-ide
+Evaluating project ':prepare:ide-plugin-dependencies:cangjie-frontend-cfir-for-ide' using build file '/workspace/cangjie/prepare/ide-plugin-dependencies/cangjie-frontend-cfir-for-ide/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :prepare:ide-plugin-dependencies:cangjie-frontend-code-insight-for-ide
+Evaluating project ':prepare:ide-plugin-dependencies:cangjie-frontend-code-insight-for-ide' using build file '/workspace/cangjie/prepare/ide-plugin-dependencies/cangjie-frontend-code-insight-for-ide/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :prepare:ide-plugin-dependencies:cangjie-frontend-common-for-ide
+Evaluating project ':prepare:ide-plugin-dependencies:cangjie-frontend-common-for-ide' using build file '/workspace/cangjie/prepare/ide-plugin-dependencies/cangjie-frontend-common-for-ide/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :prepare:ide-plugin-dependencies:cangjie-frontend-psi-for-ide
+Evaluating project ':prepare:ide-plugin-dependencies:cangjie-frontend-psi-for-ide' using build file '/workspace/cangjie/prepare/ide-plugin-dependencies/cangjie-frontend-psi-for-ide/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :prepare:ide-plugin-dependencies-module:cangjie-frontend-analysis-api-cfir-for-ide-module
+Evaluating project ':prepare:ide-plugin-dependencies-module:cangjie-frontend-analysis-api-cfir-for-ide-module' using build file '/workspace/cangjie/prepare/ide-plugin-dependencies-module/cangjie-frontend-analysis-api-cfir-for-ide-module/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :prepare:ide-plugin-dependencies-module:cangjie-frontend-analysis-api-for-ide-module
+Evaluating project ':prepare:ide-plugin-dependencies-module:cangjie-frontend-analysis-api-for-ide-module' using build file '/workspace/cangjie/prepare/ide-plugin-dependencies-module/cangjie-frontend-analysis-api-for-ide-module/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :prepare:ide-plugin-dependencies-module:cangjie-frontend-analysis-api-standalone-for-ide-module
+Evaluating project ':prepare:ide-plugin-dependencies-module:cangjie-frontend-analysis-api-standalone-for-ide-module' using build file '/workspace/cangjie/prepare/ide-plugin-dependencies-module/cangjie-frontend-analysis-api-standalone-for-ide-module/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :prepare:ide-plugin-dependencies-module:cangjie-frontend-cfir-for-ide-module
+Evaluating project ':prepare:ide-plugin-dependencies-module:cangjie-frontend-cfir-for-ide-module' using build file '/workspace/cangjie/prepare/ide-plugin-dependencies-module/cangjie-frontend-cfir-for-ide-module/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :prepare:ide-plugin-dependencies-module:cangjie-frontend-code-insight-for-ide-module
+Evaluating project ':prepare:ide-plugin-dependencies-module:cangjie-frontend-code-insight-for-ide-module' using build file '/workspace/cangjie/prepare/ide-plugin-dependencies-module/cangjie-frontend-code-insight-for-ide-module/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :prepare:ide-plugin-dependencies-module:cangjie-frontend-common-for-ide-module
+Evaluating project ':prepare:ide-plugin-dependencies-module:cangjie-frontend-common-for-ide-module' using build file '/workspace/cangjie/prepare/ide-plugin-dependencies-module/cangjie-frontend-common-for-ide-module/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :prepare:ide-plugin-dependencies-module:cangjie-frontend-psi-for-ide-module
+Evaluating project ':prepare:ide-plugin-dependencies-module:cangjie-frontend-psi-for-ide-module' using build file '/workspace/cangjie/prepare/ide-plugin-dependencies-module/cangjie-frontend-psi-for-ide-module/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+All projects evaluated.
+Task path ':cfir:resolve:compileKotlin' matched project ':cfir:resolve'
+Task name matched 'compileKotlin'
+Selected primary task 'compileKotlin' from project :cfir:resolve
+Tasks to be executed: [task ':common:checkKotlinGradlePluginConfigurationErrors', task ':util:checkKotlinGradlePluginConfigurationErrors', task ':dependencies:intellij-core:compileJava', task ':util:compileKotlin', task ':util:compileJava', task ':util:processResources', task ':util:classes', task ':common:compileKotlin', task ':common:compileJava', task ':common:processResources', task ':common:classes', task ':psi:checkKotlinGradlePluginConfigurationErrors', task ':psi:generateCDocLexer', task ':psi:generateCangJieLexer', task ':psi:generateLexers', task ':psi:compileKotlin', task ':psi:compileJava', task ':psi:processResources', task ':psi:classes', task ':resolution.common:checkKotlinGradlePluginConfigurationErrors', task ':resolution.common:compileKotlin', task ':resolution.common:compileJava', task ':resolution.common:processResources', task ':resolution.common:classes', task ':cfir:cfir-common:checkKotlinGradlePluginConfigurationErrors', task ':common:diagnostics:checkKotlinGradlePluginConfigurationErrors', task ':common:diagnostics:compileKotlin', task ':common:diagnostics:compileJava', task ':common:diagnostics:processResources', task ':common:diagnostics:classes', task ':compiler:config:checkKotlinGradlePluginConfigurationErrors', task ':compiler:config:compileKotlin', task ':compiler:config:compileJava', task ':compiler:config:processResources', task ':compiler:config:classes', task ':cfir:cfir-common:compileKotlin', task ':cfir:cfir-common:compileJava', task ':cfir:cfir-common:processResources', task ':cfir:cfir-common:classes', task ':cfir:cfir-cones:checkKotlinGradlePluginConfigurationErrors', task ':cfir:cfir-cones:compileKotlin', task ':cfir:cfir-cones:compileJava', task ':cfir:cfir-cones:processResources', task ':cfir:cfir-cones:classes', task ':cfir:cfir-tree:checkKotlinGradlePluginConfigurationErrors', task ':generators:checkKotlinGradlePluginConfigurationErrors', task ':generators:compileKotlin', task ':generators:compileJava', task ':generators:processResources', task ':dependencies:intellij-core:processResources', task ':generators:classes', task ':cfir:cfir-tree:tree-generator:checkKotlinGradlePluginConfigurationErrors', task ':cfir:cfir-tree:tree-generator:compileKotlin', task ':cfir:cfir-tree:tree-generator:compileJava', task ':cfir:cfir-tree:tree-generator:processResources', task ':cfir:cfir-tree:generateTree', task ':cfir:cfir-tree:compileKotlin', task ':cfir:cfir-tree:compileJava', task ':cfir:cfir-tree:processResources', task ':cfir:cfir-tree:classes', task ':cfir:providers:checkKotlinGradlePluginConfigurationErrors', task ':cfir:semantics.api:checkKotlinGradlePluginConfigurationErrors', task ':cfir:semantics.api:compileKotlin', task ':cfir:semantics.api:compileJava', task ':cfir:semantics.api:processResources', task ':cfir:semantics.api:classes', task ':cfir:providers:compileKotlin', task ':cfir:providers:compileJava', task ':cfir:providers:processResources', task ':cfir:providers:classes', task ':cfir:resolve:checkKotlinGradlePluginConfigurationErrors', task ':cfir:semantics:checkKotlinGradlePluginConfigurationErrors', task ':cfir:semantics:compileKotlin', task ':cfir:semantics:compileJava', task ':cfir:semantics:processResources', task ':cfir:semantics:classes', task ':cfir:resolve:compileKotlin']
+Tasks that were excluded: []
+Build 0ecb99a2-285b-46c6-880f-0f7a5a2924a0 is closed
+Using local directory build cache for the root build (location = /home/agent/.gradle/caches/build-cache-1, remove unused entries = after 7 days).
+Ignoring listeners of task graph ready event, as this build (:) has already executed work.
+Resolve mutations for :common:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+:common:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+
+> Task :common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+Skipping task ':common:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+Resolve mutations for :util:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+:util:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+
+> Task :util:checkKotlinGradlePluginConfigurationErrors SKIPPED
+Skipping task ':util:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+Resolve mutations for :dependencies:intellij-core:compileJava (Thread[#64,included builds,5,main]) started.
+:dependencies:intellij-core:compileJava (Thread[#64,included builds,5,main]) started.
+
+> Task :dependencies:intellij-core:compileJava NO-SOURCE
+Skipping task ':dependencies:intellij-core:compileJava' as it has no source files and no previous output files.
+work action resolve main (project :dependencies:intellij-core) (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :util:compileKotlin (Thread[#64,included builds,5,main]) started.
+:util:compileKotlin (Thread[#64,included builds,5,main]) started.
+
+> Task :util:compileKotlin UP-TO-DATE
+Build cache key for task ':util:compileKotlin' is 6f0ea174e81a8c159c2dd236d804779a
+Skipping task ':util:compileKotlin' as it is up-to-date.
+Resolve mutations for :util:compileJava (Thread[#64,included builds,5,main]) started.
+:util:compileJava (Thread[#64,included builds,5,main]) started.
+
+> Task :util:compileJava NO-SOURCE
+Skipping task ':util:compileJava' as it has no source files and no previous output files.
+Resolve mutations for :util:processResources (Thread[#64,included builds,5,main]) started.
+:util:processResources (Thread[#64,included builds,5,main]) started.
+
+> Task :util:processResources NO-SOURCE
+Skipping task ':util:processResources' as it has no source files and no previous output files.
+Resolve mutations for :util:classes (Thread[#64,included builds,5,main]) started.
+:util:classes (Thread[#64,included builds,5,main]) started.
+
+> Task :util:classes UP-TO-DATE
+Skipping task ':util:classes' as it has no actions.
+work action resolve main (project :util) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :util) (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :common:compileKotlin (Thread[#64,included builds,5,main]) started.
+:common:compileKotlin (Thread[#64,included builds,5,main]) started.
+
+> Task :common:compileKotlin UP-TO-DATE
+Build cache key for task ':common:compileKotlin' is e9331701b90f7775a33c55eb3617dcf3
+Skipping task ':common:compileKotlin' as it is up-to-date.
+Resolve mutations for :common:compileJava (Thread[#64,included builds,5,main]) started.
+:common:compileJava (Thread[#64,included builds,5,main]) started.
+
+> Task :common:compileJava NO-SOURCE
+Skipping task ':common:compileJava' as it has no source files and no previous output files.
+Resolve mutations for :common:processResources (Thread[#64,included builds,5,main]) started.
+:common:processResources (Thread[#64,included builds,5,main]) started.
+
+> Task :common:processResources NO-SOURCE
+Skipping task ':common:processResources' as it has no source files and no previous output files.
+Resolve mutations for :common:classes (Thread[#64,included builds,5,main]) started.
+:common:classes (Thread[#64,included builds,5,main]) started.
+
+> Task :common:classes UP-TO-DATE
+Skipping task ':common:classes' as it has no actions.
+Resolve mutations for :psi:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+:psi:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+
+> Task :psi:checkKotlinGradlePluginConfigurationErrors SKIPPED
+Skipping task ':psi:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+Resolve mutations for :psi:generateCDocLexer (Thread[#64,included builds,5,main]) started.
+:psi:generateCDocLexer (Thread[#64,included builds,5,main]) started.
+
+> Task :psi:generateCDocLexer UP-TO-DATE
+Caching disabled for task ':psi:generateCDocLexer' because:
+  Gradle would require more information to cache this task
+Skipping task ':psi:generateCDocLexer' as it is up-to-date.
+Resolve mutations for :psi:generateCangJieLexer (Thread[#64,included builds,5,main]) started.
+:psi:generateCangJieLexer (Thread[#64,included builds,5,main]) started.
+
+> Task :psi:generateCangJieLexer UP-TO-DATE
+Caching disabled for task ':psi:generateCangJieLexer' because:
+  Gradle would require more information to cache this task
+Skipping task ':psi:generateCangJieLexer' as it is up-to-date.
+Resolve mutations for :psi:generateLexers (Thread[#64,included builds,5,main]) started.
+:psi:generateLexers (Thread[#64,included builds,5,main]) started.
+
+> Task :psi:generateLexers UP-TO-DATE
+Skipping task ':psi:generateLexers' as it has no actions.
+work action resolve main (project :common) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :common) (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :psi:compileKotlin (Thread[#64,included builds,5,main]) started.
+:psi:compileKotlin (Thread[#64,included builds,5,main]) started.
+
+> Task :psi:compileKotlin UP-TO-DATE
+Build cache key for task ':psi:compileKotlin' is 0b5d33ac69efad12bd0828774a434ce8
+Skipping task ':psi:compileKotlin' as it is up-to-date.
+Resolve mutations for :psi:compileJava (Thread[#64,included builds,5,main]) started.
+:psi:compileJava (Thread[#64,included builds,5,main]) started.
+
+> Task :psi:compileJava UP-TO-DATE
+Build cache key for task ':psi:compileJava' is 032ba8c7e310a724eaaca39d045078bf
+Skipping task ':psi:compileJava' as it is up-to-date.
+No compile result for :psi:compileJava
+No compile result for :psi:compileJava
+No compile result for :psi:compileJava
+No compile result for :psi:compileJava
+No compile result for :psi:compileJava
+Resolve mutations for :psi:processResources (Thread[#64,included builds,5,main]) started.
+:psi:processResources (Thread[#64,included builds,5,main]) started.
+
+> Task :psi:processResources UP-TO-DATE
+Caching disabled for task ':psi:processResources' because:
+  Not worth caching
+Skipping task ':psi:processResources' as it is up-to-date.
+Resolve mutations for :psi:classes (Thread[#64,included builds,5,main]) started.
+:psi:classes (Thread[#64,included builds,5,main]) started.
+
+> Task :psi:classes UP-TO-DATE
+Skipping task ':psi:classes' as it has no actions.
+Resolve mutations for :resolution.common:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+:resolution.common:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+
+> Task :resolution.common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+Skipping task ':resolution.common:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+Resolve mutations for :resolution.common:compileKotlin (Thread[#64,included builds,5,main]) started.
+:resolution.common:compileKotlin (Thread[#64,included builds,5,main]) started.
+
+> Task :resolution.common:compileKotlin UP-TO-DATE
+Build cache key for task ':resolution.common:compileKotlin' is 8d9cf67fa49cbdd02801d1a6b0b2f49a
+Skipping task ':resolution.common:compileKotlin' as it is up-to-date.
+Resolve mutations for :resolution.common:compileJava (Thread[#64,included builds,5,main]) started.
+:resolution.common:compileJava (Thread[#64,included builds,5,main]) started.
+
+> Task :resolution.common:compileJava UP-TO-DATE
+Build cache key for task ':resolution.common:compileJava' is ec5d47d641d3a2e4798586af7fd61188
+Skipping task ':resolution.common:compileJava' as it is up-to-date.
+No compile result for :resolution.common:compileJava
+No compile result for :resolution.common:compileJava
+No compile result for :resolution.common:compileJava
+No compile result for :resolution.common:compileJava
+No compile result for :resolution.common:compileJava
+Resolve mutations for :resolution.common:processResources (Thread[#64,included builds,5,main]) started.
+:resolution.common:processResources (Thread[#64,included builds,5,main]) started.
+
+> Task :resolution.common:processResources NO-SOURCE
+Skipping task ':resolution.common:processResources' as it has no source files and no previous output files.
+Resolve mutations for :resolution.common:classes (Thread[#64,included builds,5,main]) started.
+:resolution.common:classes (Thread[#64,included builds,5,main]) started.
+
+> Task :resolution.common:classes UP-TO-DATE
+Skipping task ':resolution.common:classes' as it has no actions.
+Resolve mutations for :cfir:cfir-common:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+:cfir:cfir-common:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:cfir-common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+Skipping task ':cfir:cfir-common:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+Resolve mutations for :common:diagnostics:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+:common:diagnostics:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+
+> Task :common:diagnostics:checkKotlinGradlePluginConfigurationErrors SKIPPED
+Skipping task ':common:diagnostics:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+work action resolve main (project :psi) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :psi) (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :common:diagnostics:compileKotlin (Thread[#64,included builds,5,main]) started.
+:common:diagnostics:compileKotlin (Thread[#64,included builds,5,main]) started.
+
+> Task :common:diagnostics:compileKotlin UP-TO-DATE
+Build cache key for task ':common:diagnostics:compileKotlin' is 802a4cff7d633c3de3d2717704652ac6
+Skipping task ':common:diagnostics:compileKotlin' as it is up-to-date.
+Resolve mutations for :common:diagnostics:compileJava (Thread[#64,included builds,5,main]) started.
+:common:diagnostics:compileJava (Thread[#64,included builds,5,main]) started.
+
+> Task :common:diagnostics:compileJava NO-SOURCE
+Skipping task ':common:diagnostics:compileJava' as it has no source files and no previous output files.
+Resolve mutations for :common:diagnostics:processResources (Thread[#64,included builds,5,main]) started.
+:common:diagnostics:processResources (Thread[#64,included builds,5,main]) started.
+
+> Task :common:diagnostics:processResources NO-SOURCE
+Skipping task ':common:diagnostics:processResources' as it has no source files and no previous output files.
+Resolve mutations for :common:diagnostics:classes (Thread[#64,included builds,5,main]) started.
+:common:diagnostics:classes (Thread[#64,included builds,5,main]) started.
+
+> Task :common:diagnostics:classes UP-TO-DATE
+Skipping task ':common:diagnostics:classes' as it has no actions.
+Resolve mutations for :compiler:config:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+:compiler:config:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+
+> Task :compiler:config:checkKotlinGradlePluginConfigurationErrors SKIPPED
+Skipping task ':compiler:config:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+work action resolve main (project :common:diagnostics) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :common:diagnostics) (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :compiler:config:compileKotlin (Thread[#64,included builds,5,main]) started.
+:compiler:config:compileKotlin (Thread[#64,included builds,5,main]) started.
+
+> Task :compiler:config:compileKotlin UP-TO-DATE
+Build cache key for task ':compiler:config:compileKotlin' is aa8c100402600940f152bf5094cb46eb
+Skipping task ':compiler:config:compileKotlin' as it is up-to-date.
+Resolve mutations for :compiler:config:compileJava (Thread[#64,included builds,5,main]) started.
+:compiler:config:compileJava (Thread[#64,included builds,5,main]) started.
+
+> Task :compiler:config:compileJava NO-SOURCE
+Skipping task ':compiler:config:compileJava' as it has no source files and no previous output files.
+Resolve mutations for :compiler:config:processResources (Thread[#64,included builds,5,main]) started.
+:compiler:config:processResources (Thread[#64,included builds,5,main]) started.
+
+> Task :compiler:config:processResources NO-SOURCE
+Skipping task ':compiler:config:processResources' as it has no source files and no previous output files.
+Resolve mutations for :compiler:config:classes (Thread[#64,included builds,5,main]) started.
+:compiler:config:classes (Thread[#64,included builds,5,main]) started.
+
+> Task :compiler:config:classes UP-TO-DATE
+Skipping task ':compiler:config:classes' as it has no actions.
+work action resolve main (project :compiler:config) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :compiler:config) (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :cfir:cfir-common:compileKotlin (Thread[#64,included builds,5,main]) started.
+:cfir:cfir-common:compileKotlin (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:cfir-common:compileKotlin UP-TO-DATE
+Build cache key for task ':cfir:cfir-common:compileKotlin' is 1a9db8a53d82d015e7612e54862ef6d9
+Skipping task ':cfir:cfir-common:compileKotlin' as it is up-to-date.
+Resolve mutations for :cfir:cfir-common:compileJava (Thread[#64,included builds,5,main]) started.
+:cfir:cfir-common:compileJava (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:cfir-common:compileJava NO-SOURCE
+Skipping task ':cfir:cfir-common:compileJava' as it has no source files and no previous output files.
+Resolve mutations for :cfir:cfir-common:processResources (Thread[#64,included builds,5,main]) started.
+:cfir:cfir-common:processResources (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:cfir-common:processResources NO-SOURCE
+Skipping task ':cfir:cfir-common:processResources' as it has no source files and no previous output files.
+Resolve mutations for :cfir:cfir-common:classes (Thread[#64,included builds,5,main]) started.
+:cfir:cfir-common:classes (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:cfir-common:classes UP-TO-DATE
+Skipping task ':cfir:cfir-common:classes' as it has no actions.
+Resolve mutations for :cfir:cfir-cones:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+:cfir:cfir-cones:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:cfir-cones:checkKotlinGradlePluginConfigurationErrors SKIPPED
+Skipping task ':cfir:cfir-cones:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+work action resolve main (project :cfir:cfir-common) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :cfir:cfir-common) (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :cfir:cfir-cones:compileKotlin (Thread[#64,included builds,5,main]) started.
+:cfir:cfir-cones:compileKotlin (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:cfir-cones:compileKotlin UP-TO-DATE
+Build cache key for task ':cfir:cfir-cones:compileKotlin' is 9375e153c4aaa026e0b71f51f06284e0
+Skipping task ':cfir:cfir-cones:compileKotlin' as it is up-to-date.
+Resolve mutations for :cfir:cfir-cones:compileJava (Thread[#64,included builds,5,main]) started.
+:cfir:cfir-cones:compileJava (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:cfir-cones:compileJava NO-SOURCE
+Skipping task ':cfir:cfir-cones:compileJava' as it has no source files and no previous output files.
+Resolve mutations for :cfir:cfir-cones:processResources (Thread[#64,included builds,5,main]) started.
+:cfir:cfir-cones:processResources (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:cfir-cones:processResources NO-SOURCE
+Skipping task ':cfir:cfir-cones:processResources' as it has no source files and no previous output files.
+Resolve mutations for :cfir:cfir-cones:classes (Thread[#64,included builds,5,main]) started.
+:cfir:cfir-cones:classes (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:cfir-cones:classes UP-TO-DATE
+Skipping task ':cfir:cfir-cones:classes' as it has no actions.
+Resolve mutations for :cfir:cfir-tree:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+:cfir:cfir-tree:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:cfir-tree:checkKotlinGradlePluginConfigurationErrors SKIPPED
+Skipping task ':cfir:cfir-tree:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+Resolve mutations for :generators:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+:generators:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+
+> Task :generators:checkKotlinGradlePluginConfigurationErrors SKIPPED
+Skipping task ':generators:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+Resolve mutations for :generators:compileKotlin (Thread[#64,included builds,5,main]) started.
+:generators:compileKotlin (Thread[#64,included builds,5,main]) started.
+
+> Task :generators:compileKotlin UP-TO-DATE
+Build cache key for task ':generators:compileKotlin' is 826b76ac1a7ccebc2cf8d5029a2cc827
+Skipping task ':generators:compileKotlin' as it is up-to-date.
+Resolve mutations for :generators:compileJava (Thread[#64,included builds,5,main]) started.
+:generators:compileJava (Thread[#64,included builds,5,main]) started.
+
+> Task :generators:compileJava NO-SOURCE
+Skipping task ':generators:compileJava' as it has no source files and no previous output files.
+Resolve mutations for :generators:processResources (Thread[#64,included builds,5,main]) started.
+:generators:processResources (Thread[#64,included builds,5,main]) started.
+
+> Task :generators:processResources NO-SOURCE
+Skipping task ':generators:processResources' as it has no source files and no previous output files.
+Resolve mutations for :dependencies:intellij-core:processResources (Thread[#64,included builds,5,main]) started.
+:dependencies:intellij-core:processResources (Thread[#64,included builds,5,main]) started.
+
+> Task :dependencies:intellij-core:processResources NO-SOURCE
+Skipping task ':dependencies:intellij-core:processResources' as it has no source files and no previous output files.
+Resolve mutations for :generators:classes (Thread[#64,included builds,5,main]) started.
+:generators:classes (Thread[#64,included builds,5,main]) started.
+
+> Task :generators:classes UP-TO-DATE
+Skipping task ':generators:classes' as it has no actions.
+Resolve mutations for :cfir:cfir-tree:tree-generator:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+:cfir:cfir-tree:tree-generator:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:cfir-tree:tree-generator:checkKotlinGradlePluginConfigurationErrors SKIPPED
+Skipping task ':cfir:cfir-tree:tree-generator:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+work action resolve main (project :cfir:cfir-cones) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :cfir:cfir-cones) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :generators) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :generators) (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :cfir:cfir-tree:tree-generator:compileKotlin (Thread[#64,included builds,5,main]) started.
+:cfir:cfir-tree:tree-generator:compileKotlin (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:cfir-tree:tree-generator:compileKotlin UP-TO-DATE
+Build cache key for task ':cfir:cfir-tree:tree-generator:compileKotlin' is 07c10c470161ef3fb848ad212aa55d4d
+Skipping task ':cfir:cfir-tree:tree-generator:compileKotlin' as it is up-to-date.
+Resolve mutations for :cfir:cfir-tree:tree-generator:compileJava (Thread[#64,included builds,5,main]) started.
+:cfir:cfir-tree:tree-generator:compileJava (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:cfir-tree:tree-generator:compileJava NO-SOURCE
+Skipping task ':cfir:cfir-tree:tree-generator:compileJava' as it has no source files and no previous output files.
+Resolve mutations for :cfir:cfir-tree:tree-generator:processResources (Thread[#64,included builds,5,main]) started.
+:cfir:cfir-tree:tree-generator:processResources (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:cfir-tree:tree-generator:processResources NO-SOURCE
+Skipping task ':cfir:cfir-tree:tree-generator:processResources' as it has no source files and no previous output files.
+work action resolve main (project :dependencies:intellij-core) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :cfir:cfir-cones) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :cfir:cfir-common) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :cfir:cfir-tree:tree-generator) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :util) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :common:diagnostics) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :compiler:config) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :psi) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :common) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :util) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :cfir:cfir-common) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :cfir:cfir-cones) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :dependencies:intellij-core) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :compiler:config) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :common) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :util) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :cfir:cfir-common) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :common:diagnostics) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :generators) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :cfir:cfir-tree:tree-generator) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :cfir:cfir-tree:tree-generator) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :psi) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :common) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :generators) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :generators) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :common:diagnostics) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :psi) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :compiler:config) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :cfir:cfir-cones) (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :cfir:cfir-tree:generateTree (Thread[#64,included builds,5,main]) started.
+:cfir:cfir-tree:generateTree (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:cfir-tree:generateTree UP-TO-DATE
+Build cache key for task ':cfir:cfir-tree:generateTree' is 720d019da4b2f4e9d0185cc8a4269167
+Skipping task ':cfir:cfir-tree:generateTree' as it is up-to-date.
+work action resolve main (project :resolution.common) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :resolution.common) (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :cfir:cfir-tree:compileKotlin (Thread[#64,included builds,5,main]) started.
+:cfir:cfir-tree:compileKotlin (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:cfir-tree:compileKotlin UP-TO-DATE
+Build cache key for task ':cfir:cfir-tree:compileKotlin' is 54c35bf447d140111ce859b4988b598a
+Skipping task ':cfir:cfir-tree:compileKotlin' as it is up-to-date.
+Resolve mutations for :cfir:cfir-tree:compileJava (Thread[#64,included builds,5,main]) started.
+:cfir:cfir-tree:compileJava (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:cfir-tree:compileJava NO-SOURCE
+Skipping task ':cfir:cfir-tree:compileJava' as it has no source files and no previous output files.
+Resolve mutations for :cfir:cfir-tree:processResources (Thread[#64,included builds,5,main]) started.
+:cfir:cfir-tree:processResources (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:cfir-tree:processResources NO-SOURCE
+Skipping task ':cfir:cfir-tree:processResources' as it has no source files and no previous output files.
+Resolve mutations for :cfir:cfir-tree:classes (Thread[#64,included builds,5,main]) started.
+:cfir:cfir-tree:classes (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:cfir-tree:classes UP-TO-DATE
+Skipping task ':cfir:cfir-tree:classes' as it has no actions.
+Resolve mutations for :cfir:providers:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+:cfir:providers:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:providers:checkKotlinGradlePluginConfigurationErrors SKIPPED
+Skipping task ':cfir:providers:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+Resolve mutations for :cfir:semantics.api:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+:cfir:semantics.api:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:semantics.api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+Skipping task ':cfir:semantics.api:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+work action resolve main (project :cfir:cfir-tree) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :cfir:cfir-tree) (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :cfir:semantics.api:compileKotlin (Thread[#64,included builds,5,main]) started.
+:cfir:semantics.api:compileKotlin (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:semantics.api:compileKotlin UP-TO-DATE
+Build cache key for task ':cfir:semantics.api:compileKotlin' is 422272844bc8883f913d7a559d902370
+Skipping task ':cfir:semantics.api:compileKotlin' as it is up-to-date.
+Resolve mutations for :cfir:semantics.api:compileJava (Thread[#64,included builds,5,main]) started.
+:cfir:semantics.api:compileJava (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:semantics.api:compileJava NO-SOURCE
+Skipping task ':cfir:semantics.api:compileJava' as it has no source files and no previous output files.
+Resolve mutations for :cfir:semantics.api:processResources (Thread[#64,included builds,5,main]) started.
+:cfir:semantics.api:processResources (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:semantics.api:processResources NO-SOURCE
+Skipping task ':cfir:semantics.api:processResources' as it has no source files and no previous output files.
+Resolve mutations for :cfir:semantics.api:classes (Thread[#64,included builds,5,main]) started.
+:cfir:semantics.api:classes (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:semantics.api:classes UP-TO-DATE
+Skipping task ':cfir:semantics.api:classes' as it has no actions.
+work action resolve main (project :cfir:semantics.api) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :cfir:semantics.api) (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :cfir:providers:compileKotlin (Thread[#64,included builds,5,main]) started.
+:cfir:providers:compileKotlin (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:providers:compileKotlin UP-TO-DATE
+Build cache key for task ':cfir:providers:compileKotlin' is e836fa3315e5307c670ce48863cb2555
+Skipping task ':cfir:providers:compileKotlin' as it is up-to-date.
+Resolve mutations for :cfir:providers:compileJava (Thread[#64,included builds,5,main]) started.
+:cfir:providers:compileJava (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:providers:compileJava NO-SOURCE
+Skipping task ':cfir:providers:compileJava' as it has no source files and no previous output files.
+Resolve mutations for :cfir:providers:processResources (Thread[#64,included builds,5,main]) started.
+:cfir:providers:processResources (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:providers:processResources NO-SOURCE
+Skipping task ':cfir:providers:processResources' as it has no source files and no previous output files.
+Resolve mutations for :cfir:providers:classes (Thread[#64,included builds,5,main]) started.
+:cfir:providers:classes (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:providers:classes UP-TO-DATE
+Skipping task ':cfir:providers:classes' as it has no actions.
+Resolve mutations for :cfir:resolve:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+:cfir:resolve:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:resolve:checkKotlinGradlePluginConfigurationErrors SKIPPED
+Skipping task ':cfir:resolve:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+Resolve mutations for :cfir:semantics:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+:cfir:semantics:checkKotlinGradlePluginConfigurationErrors (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:semantics:checkKotlinGradlePluginConfigurationErrors SKIPPED
+Skipping task ':cfir:semantics:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+work action resolve main (project :cfir:providers) (Thread[#64,included builds,5,main]) started.
+work action resolve main (project :cfir:providers) (Thread[#64,included builds,5,main]) started.
+Resolve mutations for :cfir:semantics:compileKotlin (Thread[#64,included builds,5,main]) started.
+:cfir:semantics:compileKotlin (Thread[#64,included builds,5,main]) started.
+
+> Task :cfir:semantics:compileKotlin
+Build cache key for task ':cfir:semantics:compileKotlin' is ef4359fb9b7a3f85e98b57dddc540670
+Task ':cfir:semantics:compileKotlin' is not up-to-date because:
+  Input property 'sources' file /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/dfa/cfg/CFGNode.kt has changed.
+  Input property 'sources' file /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/dfa/cfg/ControlFlowGraph.kt has changed.
+file or directory '/workspace/cangjie/cfir/semantics/src/main/kotlin', not found
+file or directory '/workspace/cangjie/cfir/semantics/src/main/kotlin', not found
+file or directory '/workspace/cangjie/cfir/semantics/src/main/kotlin', not found
+file or directory '/workspace/cangjie/cfir/semantics/src/main/kotlin', not found
+Kotlin source files: /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/declarations/ImplicitReceiverUtils.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/diagnostic/ConeDiagnostic.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/diagnostic/ConeIncompatibleExpressionTypesError.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/diagnostic/ResolutionDiagnostic.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/expressions/ReferenceUtils.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/ImplicitValueStorage.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/LocalVariableScopeStorage.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/calls/CfirLambdaParameterTypeRules.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/calls/ExplicitTypeArgumentConstraints.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/constants/CfirFloatConstantEvalUtils.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/constants/CfirIntConstantEvalUtils.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/constants/CfirNumericLiteralTypes.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/dfa/CfirControlFlowGraphReferenceImpl.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/dfa/DfaInternals.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/dfa/DfaVariables.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/dfa/Flow.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/dfa/FlowPath.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/dfa/LogicSystem.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/dfa/Stack.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/dfa/cfg/CFGNode.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/dfa/cfg/ControlFlowGraph.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/dfa/cfg/ControlFlowGraphVisitor.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/dfa/cfg/ControlFlowGraphVisitorVoid.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/dfa/cfg/BooleanOperatorElements.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/dfa/cfg/ControlFlowGraphCompletionPath.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/dfa/model.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/dfa/statements.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/dfa/util.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/dfa/DfaSourceVisitor.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/inference/model/CfirConstraintPositionAndErrors.kt.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/inference/model/ConeConstraintPositionAndErrors.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/match/CfirMatchPatternModel.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/match/CfirMatchTypeRelations.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/match/CfirOrPatternLowering.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/match/CfirPatternLiteralTypes.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/match/CfirTuplePatternShape.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/match/CfirTypePatternMatching.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/match/exhaustive/ExhaustivenessAnalyzer.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/match/exhaustive/ExhaustivenessChecker.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/match/exhaustive/ExhaustivenessResult.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/match/exhaustive/HybridDispatcher.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/match/exhaustive/MatchExhaustivenessContext.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/match/exhaustive/inria/MarangetChecker.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/match/exhaustive/inria/MarangetException.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/match/exhaustive/inria/MatrixUtils.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/match/exhaustive/inria/RowSpecializer.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/match/exhaustive/inria/Witness.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/match/exhaustive/specialized/BooleanChecker.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/match/exhaustive/specialized/CharIntervalChecker.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/match/exhaustive/specialized/IntegerIntervalChecker.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/match/exhaustive/specialized/SmallEnumBitVectorChecker.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/match/exhaustive/structural/NestedFlattenChecker.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/match/exhaustive/structural/TupleComponentChecker.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/match/exhaustive/trivial/TrivialChecker.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/CfirGenericConstraintCompatibility.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/cjmp/CfirCjmpMatcher.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/cjmp/CfirCjmpMatchingContext.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resovle/calls/ConeTypeVariables.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resovle/calls/TypeVariableReplacement.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/semantics/AbstractCallCandidate.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/semantics/AbstractCallInfo.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/semantics/AbstractCandidate.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/semantics/AbstractConeResolutionAtom.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/semantics/CandidateApplicability.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/semantics/ResolutionDiagnostic.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/semantics/BareEnumConstructorInsufficientInformation.kt, /workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/semantics/ConeCyclicTypeBound.kt
+Java source files: 
+Script source files: 
+Script file extensions: 
+Using Kotlin/JVM incremental compilation
+[KOTLIN] Kotlin compilation 'jdkHome' argument: /workspace/.cloud-setup/tools/jdk-21
+Finished executing kotlin compiler using IN_PROCESS strategy
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+Restoring task outputs to pre-compilation state
+
+> Task :cfir:semantics:compileKotlin FAILED
+Build 7faf3651-c295-45cc-8d75-c6f2349535a1 is closed
+Build c4136f96-a5c3-4b3b-b1f8-3394cd4c7819 is closed
+Build ce6b8bdd-bb77-4b1d-aaa2-f86f45374197 is started
+Build ce6b8bdd-bb77-4b1d-aaa2-f86f45374197 is closed
+
+See the complete report at file:///workspace/cangjie/build/reports/configuration-cache/9w5nafebowrs3h8wpz9fuq7go/1p0vq7jonp0o3kh05iydgxzco/configuration-cache-report.html
+76 actionable tasks: 1 executed, 75 up-to-date
+Some of the file system contents retained in the virtual file system are on file systems that Gradle doesn't support watching. The relevant state was discarded to ensure changes to these locations are properly detected. You can override this by explicitly enabling file system watching.
+Configuration cache entry stored.

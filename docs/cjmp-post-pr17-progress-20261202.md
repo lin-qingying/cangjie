@@ -5,6 +5,7 @@
 - 本记录以远端 main 的合并提交 51d08b6d30c4471b50daac1a56aac79049bad6b9 为基线；本次通过 `git ls-remote` 确认它仍是最新 `origin/main`。PR #17 已合并。
 - 原计划范围为原 70 项及 P0–P10 的前端部分，**总体包含 LSP，跳过后端工作**。按用户最新指令，当前先暂停 LSP、优先推进前端/SOURCE；这只是实施顺序调整，不从总目标删除 LSP。H6 混合项只保留前端加载、CLI、模式和版本门；被用户排除的后端余额继续保留在原分母，不计为完成。
 - 当前工作在分支 `codex/cjmp-post-pr17-followup-20261202`，PR #20 保持 Draft/Open。PR #21 状态为 Closed、未合并；GitHub 不提供删除 PR 的操作。当前环境已可构建、编辑和运行测试。最近一次 LSP 受测源码 SHA 是 `800343b7cf2ccc6c2dcd9144fb7956eb9a9fc652`。
+- 原 70 项的当前证据账：**0/70 已按当前 item-key 与完整验收门确认关闭；17 项仍明确未完成；53 项仍待当前 main/R41/R42 与原 testcase-key 复验**。历史模块通过数不替代逐项证据；本轮 S2 子项测试不改变这三个计数。
 - 机器台账本身的观测时间为 2026-11-17。该台账把每项状态标为“历史实现闭环、需要当前门禁复验”或“前端余额/完整验收未闭”，不是本轮完成证明。未找到对应当前 item-key 证据的条目继续标为“待核实”。
 
 ## 原 70 项逐项状态
@@ -108,7 +109,7 @@ P1–P10 的条目归属与余额来自原前端子集台账；P0/P10 的前端�
 | --- | --- | --- | --- |
 | S0 | 已限定验收，非整条交付关闭 | 旧 SOURCE payload/providers 同代测试 36/36（源清单记载的 SHA/输入）；之后的 providers 65/65 属另一组 R42-c snapshot 覆盖。 | 只在 S1/S3 出现有证据的阻塞字段时扩充；不把 providers 局部绿当作 SOURCE 全链通过。 |
 | S1 | OPEN | 历史 helper 生命周期/两 parser 子集有局部通过。 | binding 前生产独立 helper；经正常 provider、TYPES、STATUS、BODY、LL 路径接入并验声明/类型/词法 owner。 |
-| S2 | OPEN | 历史 SHA `898090eed` 的复制类为 28/28，PSI/LightTree helper 定向用例 SHA `5750226d` 为 2/2；`e82e77a5` 的旧测试布局为 29/29。隔离后的测试在 SHA `a0f37eac63b218c43d66417b11843f9e4faa5fc4` 以 tree 31/31 + resolve guard 1/1 通过，0 失败/错误/跳过；原始日志、XML、环境和逐 SHA 失败记录见[证据目录](../validation/cjmp-resume-20261202/s2-isolated-copy-98c2fe5a/README.md)。完整 S2 仍有所有权、重绑定、分析就绪与生产接线余额。 | 按原 owned graph 清单补齐其余字段/图矩阵、analysis rebuild/readiness 和 SOURCE 正式 consumer 合同；S2 保持 OPEN，直到每个目标有同 SHA 证据。 |
+| S2 | OPEN | 历史 SHA `898090eed` 的复制类为 28/28，PSI/LightTree helper 定向用例 SHA `5750226d` 为 2/2；`e82e77a5` 的旧测试布局为 29/29。隔离后的测试在 SHA `a0f37eac63b218c43d66417b11843f9e4faa5fc4` 以 tree 31/31 + resolve guard 1/1 通过，0 失败/错误/跳过；原始日志、XML、环境和逐 SHA 失败记录见[证据目录](../validation/cjmp-resume-20261202/s2-isolated-copy-98c2fe5a/README.md)。新增 coalescing result publication / fresh PCLA probe 在 SHA `c6655f656d9e60702b1b48e29cedd5c41ba24120` 定向测试 7/7；保留 PCLA pending candidate 并验证 owner CFG，详见[本轮证据](../validation/cjmp-resume-20261202/s2-coalescing-c6655f65/README.md)。这些局部测试不覆盖 parser-driven lambda e2e。完整 S2 仍有所有权、重绑定、分析就绪与生产接线余额。 | 按原 owned graph 清单补齐其余字段/图矩阵、analysis rebuild/readiness 和 SOURCE 正式 consumer 合同；补 parser/PSI/LightTree lambda e2e；S2 保持 OPEN，直到每个目标有同 SHA 证据。 |
 | S3 | OPEN | 现有冻结输入协议和局部 canonical-source 证据不足以证明 30 节点 native canonical 图完整。 | 保留 Return/Nothing、compound/ForIn、is/as、pattern、array/pointer/spawn/effect 等原生顺序与身份规则，补全生产图及测试。 |
 | S4 | OPEN | cfir-serialization 与 SOURCE consumer 局部窗口已通过，未覆盖完整 SOURCE14 的所有非零正文/表/边/闭包。 | 统一 CJO 图 encoder，完成 d/e/t 池、reserve/fill、snapshot、FullId 和 Position 的真实写入验收。 |
 | S5 | OPEN | 现有 CJO 读侧与部分正式消费测试不覆盖完整 SOURCE materialization。 | 按正式 loader 完成壳/owner/body/type/回边填充及身份/来源快照隔离。 |
@@ -182,6 +183,16 @@ P1–P10 的条目归属与余额来自原前端子集台账；P0/P10 的前端�
 - 同一 SHA 的本地 ktlint 1.8.0 对 PR 相对最新 `origin/main` 的 10 个 Kotlin/Kotlin DSL 文件检查通过，退出码 0；完整文件清单、原始日志和二进制 SHA 见[ktlint 记录](../validation/cjmp-resume-20261202/s2-isolated-copy-98c2fe5a/ktlint/)。代码已推送 PR #20；远端 run `46869876232` 的 ktlint 与 run `46869876255` 的 commit-message-check 均通过。2026-12-02 11:21 UTC 的 API 快照中，main-tests run `46869876426` 仍在执行，prepare_flatc 与 SDK matrix preparation jobs 成功；CodeQL `46869876245` 和 Qodana `46869876359` 仍在执行。没有读取测试 job 日志；后端测试 job 由 workflow 自动触发，但不在本轮范围内。当前快照未见新的 CI 准备/基础设施失败。
 - 环境：Linux amd64、Eclipse Temurin full JDK `21.0.13+9-LTS`、`javac 21.0.13`、Gradle `9.4.0`；Cangjie SDK 未设置且这些用例不调用外部编译器。resolve classpath 有 CHIR/JVM-codegen 生产 JAR 依赖处于 `UP-TO-DATE`，未选择或运行后端测试任务。仓库默认 JDK 17，本次不代表 JDK 17 验证。
 - 这批结果补齐 S2 的三个局部复制/重绑定前置回归，不关闭完整 S2、S1–S7、P8、任何完整 70 项或整体目标。
+
+## 2026-12-02 S2 coalescing value publication 与 PCLA pending call
+
+- 在 `CfirIndependentCallTrial.kt` 增加 coalescing 专用的 fallback type 探测策略：对子类型/理想值做安全归一化，遇到 `ConeInvalidType`、错误/占位/stub/未定型或未列入稳定白名单的类型 fail closed；普通 `??` operator 行为不变。
+- `CfirCoalescingValuePublicationTest` 通过真实 `CfirImportResolveTransformer`、production `declarationsTransformer.withFile` 和 owner function CFG 检查分支合流。7 个用例覆盖 Some/fallback 合流、非 core 同名 Option fail closed、PCLA fallback call 归属及 completion、ideal integer/tuple 探测，以及 invalid payload 不产生 `Option<ConeInvalidType>` 约束。
+- 最新测试 SHA `c6655f656d9e60702b1b48e29cedd5c41ba24120`：7/7 通过，0 失败/错误/跳过，`BUILD SUCCESSFUL in 1m 4s`。fallback call 被断言为成功、非错误的 pending candidate，仍使用 outer CS 且由该 PCLA session 持有；断言保留其 exact symbol identity、owner CFG call enter/exit 与结果类型。完整命令、stdout/stderr、JUnit XML、退出码和 JUnit XML SHA-256 见[验证目录](../validation/cjmp-resume-20261202/s2-coalescing-c6655f65/README.md)。
+- 环境：Linux amd64，Eclipse Temurin full JDK `21.0.13.1+2-LTS`（`javac 21.0.13.1`），Gradle `9.4.0`；`cjc` 未安装，合成 CFIR 用例不依赖 Cangjie SDK。仓库 toolchain 默认 JDK 17；本次不是 JDK 17 验证。未运行后端测试任务。
+- Gradle task graph 包含传递依赖 `:chir:*` 和 `:compiler:jvm-codegen:*` 的 compile/JAR 节点，但它们全部为 `UP-TO-DATE`，未执行编译动作；没有选择或运行后端测试任务。
+- `01f40f15`、`ee64fadd` 的 Kotlin fixture scope 编译失败日志与 `0e886f89` 的 6/7（过早期待 resolved reference）JUnit XML 均保留在[证据索引](../validation/cjmp-resume-20261202/s2-coalescing-c6655f65/README.md)，不与最终通过合并计数。独立 Cangjie-semantics、test-semantics 和 Kotlin-gatekeeper 复审确认 pending candidate 是 PCLA 合同，最终 fixture/assertions 均 ACCEPT。
+- 该子项通过不等于完整 S2：没有 parser-driven anonymous-function/lambda PSI/LightTree e2e，也未完成 owned graph 全字段、重绑定、CFG/BODY readiness、SOURCE 正式 consumer 或 S1–S7 闭环。原 70 项统计不变：0/70 当前完整关闭，17 项明确未完成、53 项待逐项复验；PR #20 保持 Draft。
 
 ## 2026-12-02 LSP G3 ownership 定向测试
 

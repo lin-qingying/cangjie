@@ -4,6 +4,8 @@
 
 PR #20（分支 codex/cjmp-post-pr17-followup-20261202）是 PR #17 合并后的唯一 Draft 后续；本轮继续在其上实施，base 为最新 `origin/main` SHA 51d08b6d30c4471b50daac1a56aac79049bad6b9。总体范围包含 LSP、跳过后端；按用户最新指令，当前先暂停 LSP，优先推进前端/SOURCE。PR #21 已 Closed、未合并；GitHub 不提供删除 PR 的操作。以下记录覆盖本文件中较早的“LSP 由用户本地处理”说明，历史证据继续保留。
 
+原 70 项的当前逐项证据统计为 **0 项完整关闭、17 项明确未完成、53 项待以当前 SHA 和原 testcase-key 复验**。新的 S2 coalescing/PCLA 通过只关闭一个窄测试切片，不增加原 70 项的完成数；P0–P10 与 SOURCE S0–S7 继续 OPEN。
+
 - PR #20 提交：LSP 代码提交 9bec6e87befc711d154a256633b3526719fb448d；flatc CI 修复提交 1f796ac9cf9bc157f02b0498e341e6fca0efebf5；S2 lambda syntax fact 修复 `898090eed682ffdebf07d1b20cd0fabf5cd02510`；修正 CFG 断言并通过定向测试的提交 `5750226d1293c43c72247eebbc7ee1d5ab29376c`；修正 LSP test `Disposer` 导入的提交 `800343b7cf2ccc6c2dcd9144fb7956eb9a9fc652`。PR #20 当前仍为 Draft/Open。
 - LSP / G3：LSP 未登记物理文件的回退现在从候选模块的真实 contentScope 选 owner，按根深度确定候选；use-site 仅在真实 tie 中消歧，fallback 结果不缓存。此前排除 CHIR、CFIR-to-CHIR 与 JVM-codegen 的尝试在 `:compiler:frontend:compileKotlin` 因缺少被排除模块类型停止，见 [历史验证记录](../validation/cjmp-resume-20261202/lsp-targeted-a615939c1/README.md)。随后在 SHA `800343b7cf2ccc6c2dcd9144fb7956eb9a9fc652` 运行 `:lsp:test --tests org.cangnova.cangjie.lsp.analysis.AnalysisApiLspModuleOwnershipTest`，JUnit 2/2、0 失败/跳过；首次 SHA `5750226d` 的测试编译误导入 `Disposer`，经静态复审 ACCEPT 后修正并提交。完整失败/成功日志、XML、退出码、SHA 与 task graph 见 [LSP targeted evidence](../validation/cjmp-resume-20261202/lsp-targeted-5750226d/)。任务图只选择 `:lsp:test` 为测试任务，但实际解析/打包了 LSP 所需 CHIR/JVM-codegen 生产依赖；没有运行后端测试。G3 总体仍 OPEN，因为完整 LL/Analysis API/standalone/LSP 生命周期门尚未覆盖。
 - CI 基础设施修复：历史 GitHub 日志确认 prepare-flatc 和 artifact 解压/可执行验证均成功；随后 Gradle 却把同一 flatbuffers-gen/build/flatc/flatc 同时作为 configuredFlatcPath @InputFile 与 flatcPath @OutputFile，在 task action 之前输入校验失败。修复只在两个归一化绝对路径相同时省略重复的 configured input；不同外部路径仍作为输入校验和复制。KotlinParityGatekeeper 对此变更静态复审 ACCEPT。
@@ -12,6 +14,7 @@ PR #20（分支 codex/cjmp-post-pr17-followup-20261202）是 PR #17 合并后的
 - Kotlin 对位：本轮再次检查没有找到 /workspace/kotlin；LSP 映射使用 Kotlin 固定快照 3c7a5041f238102285764d370665f56f587f9dc4 与官方 Cangjie compiler 14276740ffec1262b81b6b5236b1d840af270b37 的源码证据。
 - S2 当前测试：`:cfir:cfir-tree:test --tests org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest` 在 SHA `898090eed` 为 28/28（[日志](../validation/cjmp-resume-20261202/s2-898090eed/cfir-tree-test.log)）；SHA `5750226d` 的 PSI/LightTree helper 测试为 2/2（[日志](../validation/cjmp-resume-20261202/s2-5750226d/analysis-tests.log)、[XML](../validation/cjmp-resume-20261202/s2-5750226d/junit/TEST-org.cangnova.cangjie.cfir.analysis.tests.CfirDeclarationOwnerTest.xml)）。最终运行使用 Temurin JDK `21.0.13.1+2` full JDK 与 Gradle `9.4.0`；Cangjie SDK 未配置，测试不调用外部工具。SHA `a55ef33a` 未分类 key 失败日志也保留（[日志](../validation/cjmp-resume-20261202/s2-a55ef33a8/analysis-tests.log)）。
 - 新增 S2 owned-copy 定向结果：测试提交 `e82e77a5853cbdc13c31c131a80e6636107895fb` 上，`:cfir:cfir-tree:test --tests org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest` 实际执行 29/29，0 失败/错误/跳过，`BUILD SUCCESSFUL in 34s`。新增 `Evaluated.result` owned edge distinct/alias、类型重映射及旧/新函数 target role/owner 断言。Cangjie semantics、test semantics、Kotlin parity 三个子代理对最终 diff 均 ACCEPT。完整 Gradle 日志、JUnit XML、命令、工具链、退出码和父 SHA 编译失败尝试见[验证目录](../validation/cjmp-resume-20261202/s2-evaluated-result-e82e77a58/README.md)。环境：Temurin full JDK `21.0.13+9-LTS`、`javac 21.0.13`、Gradle `9.4.0`；SDK 未配置且不需要。此局部通过不关闭 S2。
+- 新增 coalescing/PCLA 子项：生产 fallback-probe 过滤 `ConeInvalidType` 并对未知类型 fail closed；测试夹具经真实 IMPORTS transformer、production file scope 与 owner CFG。测试提交 `c6655f656d9e60702b1b48e29cedd5c41ba24120` 上 `:cfir:resolve:test --tests org.cangnova.cangjie.cfir.resolve.body.CfirCoalescingValuePublicationTest` 7/7 通过，0 失败/错误/跳过。成功证据与此前编译/断言失败日志、JUnit XML、命令、SHA、工具链及失败分类见[验证目录](../validation/cjmp-resume-20261202/s2-coalescing-c6655f65/README.md)。工具链为 Temurin `21.0.13.1+2-LTS` full JDK、Gradle `9.4.0`；Cangjie SDK 未安装且该合成测试不需要。Gradle 的传递 `:chir:*` / `:compiler:jvm-codegen:*` compile/JAR 节点均 `UP-TO-DATE`，未执行编译动作；未运行后端测试。pending candidate 的 exact symbol、outer-CS、PCLA queue ownership 与 owner CFG completion 已由 Cangjie-semantics、test-semantics 和 Kotlin-gatekeeper 独立 ACCEPT；没有 parser-driven lambda e2e，完整 S2 仍 OPEN。
 - 隔离重跑：为避免历史测试文件格式问题触发 ktlint，提交 `98c2fe5a` 将旧 `CfirOwnedGraphCopyTest.kt` 恢复到父提交 `4a44d5d6`，迁出 Evaluated.result 和函数 target role/owner 用例，并新增真实 Candidate guard 测试。`98c2fe5a` 的 tree 编译失败仅为 `CfirSourceModuleData` import 路径错误，JUnit 未启动；复审通过后，`a0f37eac63b218c43d66417b11843f9e4faa5fc4` 修正该 import 并获得 tree 31/31、resolve 1/1。完整失败/成功 stdout/stderr、4份成功 JUnit XML、命令、退出码、UTC、JDK/Gradle/SDK 和 SHA-256 清单见[验证目录](../validation/cjmp-resume-20261202/s2-isolated-copy-98c2fe5a/README.md)。三个审查角色接受 Cangjie 局部合同及 parity 边界；没有声称 candidate guard 或 owned attribute copier 与 Kotlin 等价。该 SHA 的 ktlint 1.8.0 对相对 `origin/main` 的10个 Kotlin/Kotlin DSL 文件本地通过；远端 ktlint run `46869876232` 与 commit-message-check run `46869876255` 已通过。Temurin `21.0.13+9-LTS` full JDK、`javac 21.0.13`、Gradle `9.4.0`，Cangjie SDK 未设置/不需要；未选择后端测试。2026-12-02 11:21 UTC 时 main-tests、CodeQL、Qodana 仍运行，prepare_flatc 和 SDK matrix preparation 成功，未见CI基础设施失败，也未读取测试 job 日志。完整 S2 仍 OPEN。
 - LSP G3 当前定向测试：SHA `800343b7` 的 ownership 测试 2/2（[日志](../validation/cjmp-resume-20261202/lsp-targeted-5750226d/rerun-800343b7/test.log)、[XML](../validation/cjmp-resume-20261202/lsp-targeted-5750226d/rerun-800343b7/junit/TEST-org.cangnova.cangjie.lsp.analysis.AnalysisApiLspModuleOwnershipTest.xml)）；Temurin JDK `21.0.13.1+2`、Gradle `9.4.0`、Cangjie SDK 未配置。实际 Gradle 解析并打包了 CHIR/JVM-codegen 编译依赖，但只运行 LSP 测试，无后端 test task。
 - SHA `800343b7` 的本地 ktlint 1.8.0 对 7 个 PR 变更 Kotlin/Kotlin DSL 文件通过（[日志](../validation/cjmp-resume-20261202/pr20-ktlint-1.8.0-800343b7/check.log)）；远端 `ktlint` 与 `prepare_flatc` 成功，链接分别为 [ktlint](https://github.com/lin-qingying/cangjie/actions/runs/46853398819/job/143363626992) 和 [prepare_flatc](https://github.com/lin-qingying/cangjie/actions/runs/46853398907/job/143363944794)。`tests` workflow 在 2026-12-02 09:54:56 UTC 的 API 快照仍非终态（run `queued`，11 jobs completed、9 in-progress、2 queued；`conclusion=null`）；没有读取测试 job 日志。
@@ -970,7 +973,7 @@ S0 核心文件位于 providers 的 `resolve/providers/`：`CfirExportSourcePayl
 
 原70项仍为历史57整项、12部分、C3零，`447/7÷70＝91.22%` 是实现估算，全面验收未完成；本轮交接不增加整项分数。其它原余额仍保留，不能把 SOURCE14 绿或复制器单测绿等同 P8、E6/G1 或总目标关闭。
 
-## S2 当前候选已应用，尚未通过
+## 2026-11-17 S2 owned-copy 候选状态快照（历史，不覆盖当前子项）
 
 候选来源：`build/source-expression-codec-audit-v113/source-copy-implementation.patch.txt`，172,072字节。已核对旧文件内容及九路径，仅在 tree 范围应用。不要重新盲目应用整份候选；当前工作区就是继续修订的起点。
 
@@ -1053,9 +1056,9 @@ org.cangnova.cangjie.cfir.analysis.tests.CfirCjmpStoredMemberInstantiationCjo*Te
 org.cangnova.cangjie.cfir.analysis.tests.CfirCjmpStoredMemberInstantiationCjo*Test.referencedPrivateDefaultHelperIsCollectedOutsideClassBody
 ```
 
-冻结输入要在生成器成功和实际代码修订完成后取样，再执行行为测试并做终态核验。保存真实窗口、原XML与逐case ledger；不能用旧XML、UP-TO-DATE报告或不同轮次重复计数冒称本轮验收。交接中的54/54、36/36、2/14和30/34都是各自历史运行，最新S2尚无行为通过证据。
+冻结输入要在生成器成功和实际代码修订完成后取样，再执行行为测试并做终态核验。保存真实窗口、原XML与逐case ledger；不能用旧XML、UP-TO-DATE报告或不同轮次重复计数冒称本轮验收。交接中的54/54、36/36、2/14和30/34都是各自历史运行。新的 coalescing/PCLA 子项在 SHA `c6655f65` 为 7/7；完整 S2 仍缺 parser-driven lambda e2e、完整 owned graph/重绑定、analysis readiness 和 SOURCE 正式消费证据。
 
 ## 本次交接完成状态
 
-本次新增交接正文、机器状态快照和完整生成器终端，给原计划与滚动审计补最新入口。实现候选与所有历史修改保留；未提交、未归档方案、未声明goal完成或原条目关闭。这里只执行文档/状态核对，不为新S2补记未执行的测试。后续从上述真实失败与交付链继续实施。
+本次接续已提交 coalescing result publication/PCLA probe 的生产改动与夹具修正，并在测试 SHA `c6655f656d9e60702b1b48e29cedd5c41ba24120` 实际通过 7/7；原始失败尝试和最终 XML 已归档。该结果只关闭此窄测试切片，不关闭完整 S2、SOURCE S1–S7、P8 或原 70 项任何完整目标。17 项明确未完成、53 项待当前 item-key 复验；当前没有原 70 项可按完整证据标记关闭。PR #20 继续 Draft，不合并；LSP 暂停，后端跳过。后续按剩余 owned graph/readiness/正式 consumer 与 parser lambda 缺口继续实施。
 
