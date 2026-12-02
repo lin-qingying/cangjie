@@ -37,6 +37,7 @@ import org.cangnova.cangjie.cfir.expressions.builder.buildLiteralExpression
 import org.cangnova.cangjie.cfir.expressions.builder.buildNamedAccessExpression
 import org.cangnova.cangjie.cfir.expressions.builder.buildTupleLiteral
 import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
+import org.cangnova.cangjie.cfir.resolve.calls.candidate.CfirErrorReferenceWithCandidate
 import org.cangnova.cangjie.cfir.references.builder.buildNamedReference
 import org.cangnova.cangjie.cfir.references.builder.buildResolvedNamedReference
 import org.cangnova.cangjie.cfir.resolve.ResolutionMode
@@ -228,7 +229,11 @@ class CfirCoalescingValuePublicationTest {
     fun freshPclaLeftProbeLeavesFallbackCallForItsOwnerGraph() {
         val fixture = analyzeFreshPclaLeft(PclaRight.CALL_WITH_INPUT_TYPE_VARIABLE)
         val right = assertInstanceOf(CfirFunctionCall::class.java, fixture.right)
-        assertInstanceOf(CfirResolvedNamedReference::class.java, right.calleeReference)
+        assertInstanceOf(
+            CfirResolvedNamedReference::class.java,
+            right.calleeReference,
+            "Fallback call diagnostic: ${(right.calleeReference as? CfirErrorReferenceWithCandidate)?.diagnostic}",
+        )
 
         val callEnter = fixture.graph.nodes.filterIsInstance<FunctionCallEnterNode>().single { it.fir === right }
         val callExit = fixture.graph.nodes.filterIsInstance<FunctionCallExitNode>().single { it.fir === right }
@@ -288,7 +293,11 @@ class CfirCoalescingValuePublicationTest {
         val fixture = analyzeFreshPclaLeft(PclaRight.INVALID_TYPED_CALL)
         val invalidOptionType = ConeEnumType(fixture.option.symbol.toLookupTag(), listOf(ConeInvalidType))
         val right = assertInstanceOf(CfirFunctionCall::class.java, fixture.right)
-        assertInstanceOf(CfirResolvedNamedReference::class.java, right.calleeReference)
+        assertInstanceOf(
+            CfirResolvedNamedReference::class.java,
+            right.calleeReference,
+            "Fallback call diagnostic: ${(right.calleeReference as? CfirErrorReferenceWithCandidate)?.diagnostic}",
+        )
         val callExit = fixture.graph.nodes.filterIsInstance<FunctionCallExitNode>().single { it.fir === right }
         assertEquals(ConeInvalidType, callExit.flow.getExpressionCompletion(right).type)
 
