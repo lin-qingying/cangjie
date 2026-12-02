@@ -68,7 +68,7 @@ fun Project.publishCangjieJarsForIde(
         tasks.named<Jar>("sourcesJar").configure {
             sourceProjects.forEach { sourceProject ->
                 sourceProject.tasks.findByName("compileKotlin")?.let { compileTask ->
-                    dependsOn(compileTask.dependsOn)
+                    dependsOn(compileTask)
                 }
             }
             from(sourceSets)

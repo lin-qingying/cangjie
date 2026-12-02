@@ -876,19 +876,21 @@ class CfirOwnedGraphCopyTest {
             buildNamedAccessExpression {
                 source = source("first-binding-reference")
                 coneTypeOrNull = elementType
-                calleeReference = buildResolvedNamedReference {
-                    name = firstBinding.name
-                    resolvedSymbol = firstBinding.symbol
-                }
+                calleeReference =
+                    buildResolvedNamedReference {
+                        name = firstBinding.name
+                        resolvedSymbol = firstBinding.symbol
+                    }
             }
         val secondAccess =
             buildNamedAccessExpression {
                 source = source("second-binding-reference")
                 coneTypeOrNull = elementType
-                calleeReference = buildResolvedNamedReference {
-                    name = secondBinding.name
-                    resolvedSymbol = secondBinding.symbol
-                }
+                calleeReference =
+                    buildResolvedNamedReference {
+                        name = secondBinding.name
+                        resolvedSymbol = secondBinding.symbol
+                    }
             }
         val body =
             buildBlock {
@@ -900,13 +902,15 @@ class CfirOwnedGraphCopyTest {
             buildCallExpression {
                 source = source("tuple-pattern-iterable")
                 coneTypeOrNull = iterableType
-                base = buildNamedAccessExpression {
-                    coneTypeOrNull = ConeFunctionType(emptyList(), iterableType)
-                    calleeReference = buildResolvedNamedReference {
-                        name = Name.identifier("tupleItems")
-                        resolvedSymbol = CfirNamedFunctionSymbol(CallableId(name))
+                base =
+                    buildNamedAccessExpression {
+                        coneTypeOrNull = ConeFunctionType(emptyList(), iterableType)
+                        calleeReference =
+                            buildResolvedNamedReference {
+                                name = Name.identifier("tupleItems")
+                                resolvedSymbol = CfirNamedFunctionSymbol(CallableId(name))
+                            }
                     }
-                }
                 callKind = CfirSourceCallKind.DECLARED
                 hasSideEffect = false
             }
