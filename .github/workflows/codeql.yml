@@ -47,7 +47,8 @@ jobs:
           build-mode: ${{ matrix.build-mode }}
 
       - name: Build production outputs for CodeQL
-        run: bash ./gradlew --no-daemon --console=plain assemble
+        # CodeQL consumes compiled classes; application distribution archives are unrelated to analysis.
+        run: bash ./gradlew --no-daemon --console=plain assemble -x distTar -x distZip
 
       - name: Analyze
         uses: github/codeql-action/analyze@v4

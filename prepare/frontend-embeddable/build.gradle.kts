@@ -98,7 +98,7 @@ gradle.projectsEvaluated {
     tasks.named<Jar>("sourcesJar").configure {
         sourceProjects.forEach { sourceProject ->
             sourceProject.tasks.findByName("compileKotlin")?.let { compileTask ->
-                dependsOn(compileTask)
+                dependsOn(compileTask.taskDependencies.getDependencies(compileTask))
             }
         }
         from(sourceSets)

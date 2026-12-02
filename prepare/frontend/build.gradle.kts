@@ -76,7 +76,11 @@ tasks.named<Jar>("sourcesJar") {
     for (projectPath in frontendProjectPaths) {
         val projectTasks = project(projectPath).tasks
         if (projectTasks.names.any { it == "compileKotlin" }) {
-            dependsOn(projectTasks.named("compileKotlin"))
+            dependsOn(
+                projectTasks.named("compileKotlin").map { compileTask ->
+                    compileTask.taskDependencies.getDependencies(compileTask)
+                },
+            )
         }
     }
     from({
