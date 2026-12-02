@@ -2,9 +2,9 @@
 
 ## 结论与基线
 
-- 本记录以远端 main 的合并提交 51d08b6d30c4471b50daac1a56aac79049bad6b9 为基线。GitHub PR #17 信息确认它已合并；截至本次读取，它也是仓库最近提交。
-- 原计划范围为原 70 项及 P0–P10 的前端部分；**后端继续跳过，LSP 由用户本地处理**。H6 混合项只保留前端加载、CLI、模式和版本门；被用户排除的后端余额继续保留在原分母，不计为完成。
-- 初始本地检出记录为分支 work、工作区干净；该检出没有 origin/main 本地引用。随后 Cloud 执行环境状态为 deleted/offline，本轮本机 fetch、改码和测试无法继续。最新主线由 GitHub 远端提交记录核实；本轮的后续分支和文档提交经 GitHub 接口写入，不覆盖本地工作区。
+- 本记录以远端 main 的合并提交 51d08b6d30c4471b50daac1a56aac79049bad6b9 为基线；本次通过 `git ls-remote` 确认它仍是最新 `origin/main`。PR #17 已合并。
+- 原计划范围为原 70 项及 P0–P10 的前端部分，**包含 LSP，跳过后端工作**。H6 混合项只保留前端加载、CLI、模式和版本门；被用户排除的后端余额继续保留在原分母，不计为完成。
+- 当前工作在分支 `codex/cjmp-post-pr17-followup-20261202`，PR #20 保持 Draft/Open。PR #21 状态为 Closed、未合并；GitHub 不提供删除 PR 的操作。当前环境已可构建、编辑和运行测试。最近一次 LSP 受测源码 SHA 是 `800343b7cf2ccc6c2dcd9144fb7956eb9a9fc652`。
 - 机器台账本身的观测时间为 2026-11-17。该台账把每项状态标为“历史实现闭环、需要当前门禁复验”或“前端余额/完整验收未闭”，不是本轮完成证明。未找到对应当前 item-key 证据的条目继续标为“待核实”。
 
 ## 原 70 项逐项状态
@@ -55,7 +55,7 @@
 | F8 | 配对存储没有区分读接口和写接口（低） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
 | G1 | 生产 LL 会话拿不到 CJMP 模式和 dependsOn 关系 | 1/3 | 未完成（前端余额或完整验收未闭） | 从真实 source module/production LL 入口验 mode、dependsOn 与 TYPES 配置。 |
 | G2 | 门关闭时不推进阶段，BODY_RESOLVE 的前置阶段随 session 变化（中） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
-| G3 | "按文件真实归属找模块"只修了测试 provider（中） | 1/2 | 未完成（LSP运行验证未完成） | LSP 未登记源码回退已按真实 contentScope 筛选 owner，use-site 仅参与实际候选消歧；KotlinParityGatekeeper 静态 ACCEPT。后端排除任务图 dry-run 通过；真实测试在 :compiler:frontend:compileKotlin 缺少被排除模块符号而未启动。保留 OPEN，见 [G3 验证记录](../validation/cjmp-resume-20261202/lsp-targeted-a615939c1/README.md)。 |
+| G3 | "按文件真实归属找模块"只修了测试 provider（中） | 1/2（历史分数） | 未完成（LSP ownership 定向 2/2，但完整 G3 生命周期门未闭） | LSP 未登记源码回退已按真实 contentScope 筛选 owner，use-site 仅参与实际候选消歧；`AnalysisApiLspModuleOwnershipTest` 在 SHA `800343b7` 为 2/2。原计划还要求 LL/Analysis API/standalone/LSP 生命周期、phase-lock、重建/取消/失效及 source/CJO 对照，故 G3 保持 OPEN。此前排除必要编译依赖的尝试失败于前端编译；见 [G3 历史验证记录](../validation/cjmp-resume-20261202/lsp-targeted-a615939c1/README.md) 和 [本次 LSP 测试日志](../validation/cjmp-resume-20261202/lsp-targeted-5750226d/rerun-800343b7/test.log)。 |
 | G4 | LL extend provider 合并漏掉了常规源码依赖（中） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
 | G5 | LL 的 TYPES 阶段容器配置是手抄的副本（中） | 1/2 | 未完成（前端余额或完整验收未闭） | 从真实 source module/production LL 入口验 mode、dependsOn 与 TYPES 配置。 |
 | G6 | 多 common 模块的 first-fit 固化了 v1.1.3 不支持的语义（中） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
@@ -108,7 +108,7 @@ P1–P10 的条目归属与余额来自原前端子集台账；P0/P10 的前端�
 | --- | --- | --- | --- |
 | S0 | 已限定验收，非整条交付关闭 | 旧 SOURCE payload/providers 同代测试 36/36（源清单记载的 SHA/输入）；之后的 providers 65/65 属另一组 R42-c snapshot 覆盖。 | 只在 S1/S3 出现有证据的阻塞字段时扩充；不把 providers 局部绿当作 SOURCE 全链通过。 |
 | S1 | OPEN | 历史 helper 生命周期/两 parser 子集有局部通过。 | binding 前生产独立 helper；经正常 provider、TYPES、STATUS、BODY、LL 路径接入并验声明/类型/词法 owner。 |
-| S2 | OPEN | 11-17 生成器曾以 :cfir:cfir-tree:tree-generator:compileKotlin 失败（OwnedGraphCopyPrinter 的 typeName unresolved、typeRef 不能 smart-cast）；该日志是历史证据，需在当前 main 重核，不能当作当前复现。 | 检查当前代码后修复/确认完整 owned graph 两遍复制、重绑定、CFG/BODY 分析就绪合同；运行生成、编译及原行为矩阵。 |
+| S2 | OPEN | `:cfir:cfir-tree:test --tests org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest` 在 SHA `898090eed` 为 28/28；PSI/LightTree helper 定向用例在最终 SHA `5750226d` 为 2/2。旧 `a55ef33a` 失败于未分类的 `LambdaParameterTypeOmittedKey`，`898090eed` 的集成用例随后只因一个错误的 pattern-container CFG 节点断言失败，现已按 CFG 实际合同删除该单条断言并通过。完整 S2 仍有所有权、重绑定、分析就绪与生产接线余额。 | 完成生成/编译验证并逐项关闭完整 owned graph、typed 重绑定、CFG/BODY 就绪与生产 consumer 合同；运行其余行为矩阵。 |
 | S3 | OPEN | 现有冻结输入协议和局部 canonical-source 证据不足以证明 30 节点 native canonical 图完整。 | 保留 Return/Nothing、compound/ForIn、is/as、pattern、array/pointer/spawn/effect 等原生顺序与身份规则，补全生产图及测试。 |
 | S4 | OPEN | cfir-serialization 与 SOURCE consumer 局部窗口已通过，未覆盖完整 SOURCE14 的所有非零正文/表/边/闭包。 | 统一 CJO 图 encoder，完成 d/e/t 池、reserve/fill、snapshot、FullId 和 Position 的真实写入验收。 |
 | S5 | OPEN | 现有 CJO 读侧与部分正式消费测试不覆盖完整 SOURCE materialization。 | 按正式 loader 完成壳/owner/body/type/回边填充及身份/来源快照隔离。 |
@@ -154,16 +154,33 @@ P1–P10 的条目归属与余额来自原前端子集台账；P0/P10 的前端�
 - PR #20 远端 LSP 实现提交 9bec6e87befc711d154a256633b3526719fb448d，flatc CI 修复提交 1f796ac9cf9bc157f02b0498e341e6fca0efebf5；branch base 仍为 main 51d08b6d30c4471b50daac1a56aac79049bad6b9。
 - CI 基础设施根因是 Gradle 将由 prepare-flatc 下载/解压的同一路径同时建模为 locateFlatc 的 @InputFile 和 @OutputFile。现改为相同绝对规范化路径时仅跟踪 task output；不同路径保留 configured input。
 - 本地定向 Gradle task 在测试 SHA 801f5a70aa21eead1155ad3bf7d3bfc1400bc64b 上验证同路径强制运行和不同路径强制运行均成功，同路径重复任务为 UP-TO-DATE；JDK Temurin 21.0.13.1+2-LTS、Gradle 9.4.0、flatc 25.2.10、Cangjie SDK 未配置。原始命令输出和退出码见 [flatc 验证日志](../validation/cjmp-resume-20261202/flatc-ci-fix-local/README.md)。
-- LSP 定向测试实际未进入 JUnit，G3 仍 OPEN；受测 SHA、工具链、阻塞原因和日志见 [LSP 验证日志](../validation/cjmp-resume-20261202/lsp-targeted-a615939c1/README.md)。
-- 旧 #20 的“LSP 排除”范围由本次用户指令覆盖；#21 是误建的重复 PR，在确认 #20 接收新提交后关闭。后端仍跳过，70 项、P0–P10、SOURCE S0–S7 未全部完成。PR #20 继续 Draft。
+- 较早 LSP 定向测试在 SHA `a615939c1f7e630885c4d724710cf27530c3415d` 未进入 JUnit，见 [旧验证日志](../validation/cjmp-resume-20261202/lsp-targeted-a615939c1/README.md)。后续已在 SHA `800343b7cf2ccc6c2dcd9144fb7956eb9a9fc652` 将 `AnalysisApiLspModuleOwnershipTest` 运行至 JUnit 并通过 2/2；完整命令、JDK/SDK 与两次尝试日志见下方 G3 记录。G3 总体仍 OPEN。
+- 旧 #20 的“LSP 排除”范围由本次用户指令覆盖；PR #21 已关闭、未合并且不能删除，PR #20 是唯一后续工作线。后端仍跳过；70 项、P0–P10、SOURCE S0–S7 未全部完成。PR #20 继续 Draft。
+
+## 2026-12-02 S2 lambda syntax fact 定向验证
+
+- 在 `CfirOwnedGraphCopy.kt` 为 `LambdaParameterTypeOmittedKey` 明确声明复制协议：它是 Boolean 原始语法事实，不拥有 CFIR 子节点；`true`/`false` 按值复制，未设置的 `null` 继续缺省。key 从 `private` 改为最小模块可见级别，未知 key 仍显式报错，不增加通用吞并路径。
+- SHA `a55ef33a8824e5e94bf90fdb0c4ae350e2c26ab6` 的 PSI/LightTree 初次集成测试因该 key 未分类而失败，原始[Gradle 日志](../validation/cjmp-resume-20261202/s2-a55ef33a8/analysis-tests.log)与[退出码](../validation/cjmp-resume-20261202/s2-a55ef33a8/analysis-tests.exit)保留。修复后的 SHA `898090eed682ffdebf07d1b20cd0fabf5cd02510`：owned-copy 单测 28/28（[日志](../validation/cjmp-resume-20261202/s2-898090eed/cfir-tree-test.log)、[JUnit XML](../validation/cjmp-resume-20261202/s2-898090eed/cfir-tree-test.xml)）；PSI/LightTree 集成两例曾失败于“pattern container 必须是 CFG node”的错误期望（[日志](../validation/cjmp-resume-20261202/s2-898090eed/analysis-tests.log)、[XML](../validation/cjmp-resume-20261202/s2-898090eed/analysis-tests.xml)）。两名独立子代理审查确认 `CfirPatternVariable` 容器不应进入 `graph.nodes`，且 `copiedReturn.result` 对此 fixture 有真实 CFG node 合同；只移除了该单条错误断言。
+- 最终测试 SHA `5750226d1293c43c72247eebbc7ee1d5ab29376c`：`psiDefaultHelpersS1NestedScopes` 与 `lightTreeDefaultHelpersS1NestedScopes` 共 **2/2 通过**，JUnit XML `tests=2, failures=0, errors=0, skipped=0`，Gradle `BUILD SUCCESSFUL in 1m 17s`。查看[Gradle 日志](../validation/cjmp-resume-20261202/s2-5750226d/analysis-tests.log)与[JUnit XML](../validation/cjmp-resume-20261202/s2-5750226d/junit/TEST-org.cangnova.cangjie.cfir.analysis.tests.CfirDeclarationOwnerTest.xml)。历史失败和中间 SHA 的证据分目录保留，没有改写。
+- 环境：Eclipse Temurin JDK `21.0.13.1+2` full JDK（Gradle launcher/test worker）、Gradle `9.4.0`；Cangjie SDK 未配置，这两项测试不调用外部 Cangjie 工具。项目 AGENTS 声明 JDK 17 默认工具链，但本次设置插件要求 JDK 21，未声称有 JDK 17 测试结果。没有选择后端测试任务。
+- SHA `800343b7cf2ccc6c2dcd9144fb7956eb9a9fc652` 上本地 ktlint `1.8.0` 检查 PR 相对 main 的 7 个 Kotlin/Kotlin DSL 文件通过，退出码 0（[检查日志](../validation/cjmp-resume-20261202/pr20-ktlint-1.8.0-800343b7/check.log)、[文件清单](../validation/cjmp-resume-20261202/pr20-ktlint-1.8.0-800343b7/changed-files.txt)）；该 SHA 的远端 ktlint 与 `tests / prepare_flatc` 通过，分别见 run `46853398819` / job `143363626992` 和 run `46853398907` / job `143363944794`。run `46853398907` 在 09:50 查询为 `in_progress`；09:54:56 UTC 的后续 API 快照为 `queued`（`updated_at=09:51:59Z`，`conclusion=null`），jobs API 同时列出 11 completed、9 in-progress、2 queued，prepare_flatc 保持 success。workflow 仍非终态；未读取测试 job 日志或据此推断测试/CI 根因。
+- S2 保持 OPEN：上述结果仅验证一个 metadata key 协议与两个 PSI/LightTree consumer 测试；不证明完整 owned graph 字段/所有权、符号与 target 重绑定、CFG/BODY 就绪或 SOURCE 正式生产接线。
+
+## 2026-12-02 LSP G3 ownership 定向测试
+
+- 任务图 dry-run 在 SHA `5750226d1293c43c72247eebbc7ee1d5ab29376c` 成功，只有 `:lsp:test` 测试任务。实际首次运行也在该 SHA 选择了 `:lsp:test --tests org.cangnova.cangjie.lsp.analysis.AnalysisApiLspModuleOwnershipTest`，但 `:lsp:compileTestKotlin` 因新增测试误导入 `com.intellij.openapi.Disposer` 而失败，JUnit 未启动；保留[失败日志](../validation/cjmp-resume-20261202/lsp-targeted-5750226d/lsp-test.log)与[退出码](../validation/cjmp-resume-20261202/lsp-targeted-5750226d/lsp-test.exit)。
+- 该失败经子代理复审 ACCEPT 后，将导入改为与 LSP 生产代码/其它测试一致的 `com.intellij.openapi.util.Disposer`，提交 `800343b7cf2ccc6c2dcd9144fb7956eb9a9fc652` 已推送至 PR #20。重跑同一目标后 `AnalysisApiLspModuleOwnershipTest` **2/2 通过**，0 失败/错误/跳过，Gradle `BUILD SUCCESSFUL in 57s`；JUnit class runtime 为 1.895s。原失败证据未覆盖或改写，查看[成功日志](../validation/cjmp-resume-20261202/lsp-targeted-5750226d/rerun-800343b7/test.log)、[JUnit XML](../validation/cjmp-resume-20261202/lsp-targeted-5750226d/rerun-800343b7/junit/TEST-org.cangnova.cangjie.lsp.analysis.AnalysisApiLspModuleOwnershipTest.xml)和[任务图日志](../validation/cjmp-resume-20261202/lsp-targeted-5750226d/task-graph-dry-run.log)。
+- 工具链：Eclipse Temurin JDK `21.0.13.1+2` full JDK（Gradle launcher 与测试 worker）、Gradle `9.4.0`；Cangjie SDK 未配置，这个 ownership fixture 不调用外部 Cangjie 工具。`:lsp:test` 是唯一测试任务；构建共 157 actionable tasks（46 executed、111 up-to-date）。CHIR/JVM-codegen 的 `compileKotlin` 均 UP-TO-DATE，Gradle 执行了传递依赖的 `:chir:cfir2chir:jar`、`:chir:chir-tree:jar`、`:compiler:jvm-codegen:jar` 打包任务以供 LSP classpath 使用；没有运行后端测试任务。
+- 本次只覆盖两个物理文件/overlay ownership 行为。原 G3 要求还包括 LL、Analysis API、standalone 与 LSP 的完整生命周期、phase-lock、重建/取消/失效及 source/CJO 对照；因此 G3 仍 OPEN，不提高原 70 项整体完成状态。
+- 同 SHA 的本地 ktlint 1.8.0 检查 7 个 PR 变更 Kotlin/Kotlin DSL 文件通过（[检查日志](../validation/cjmp-resume-20261202/pr20-ktlint-1.8.0-800343b7/check.log)）；远端 ktlint 与 `tests / prepare_flatc` 均通过。GitHub `tests` workflow 的 09:54:56 UTC API 快照为非终态：run `queued`、11 jobs completed、9 in-progress、2 queued；此处只检查了 lint 与 flatc 准备 job，没有读取测试 job 日志。
 
 ## 剩余工作、阻塞与下一步
 
-1. 当前环境记录为 desired_phase=deleted、observed_phase=deleted、connectivity=offline；本机未能在新 main 上检出分支、编辑源码或运行本轮测试。远端状态账和 Draft PR 已先建立。恢复可执行 checkout 后，从该 PR 分支继续，不 reset/覆盖本地工作。
-2. 先核对合并后 tree-generator、CJO serializer、FullId/Position provider/input snapshot 和 Core definition 当前源码；只修当前可复现且属于前端范围的问题。
-3. 按 S2→S1→S3→S4→S5→S6 顺序补实现；每个产物用 PSI/LightTree、source→CJO→正式 consumer 和相应序列化/provider 定向测试验收。
+1. 当前从最新 `origin/main`（`51d08b6d30c4471b50daac1a56aac79049bad6b9`）派生的 PR #20 分支继续；PR #20 保持 Draft。PR #21 已 Closed/未合并且不能删除。
+2. 按 S2→S1→S3→S4→S5→S6 顺序补实现；每个产物用 PSI/LightTree、source→CJO→正式 consumer 和相应序列化/provider 定向测试验收，同时把 LSP 纳入范围并跳过后端工作。
+3. 扩展 G3 的真实 consumer/lifecycle 矩阵（LL、Analysis API、standalone、LSP、phase-lock、取消/失效与 source/CJO）；继续关闭 S2 剩余 owned graph、重绑定、CFG/BODY 与正式 consumer 合同。LSP 目标测试需要的 CHIR/JVM-codegen 是传递生产编译依赖，不运行这些模块的测试。
 4. 测试日志必须记实际受测 SHA、Java/Gradle/SDK 版本、完整命令、退出码、JUnit/XML 位置与失败分类；没有日志或 SHA 对齐证据的条目继续“待核实”。
-5. 最后做 P0/P10 前端矩阵：双 parser、source/ordinary/common/depends-on、受支持版本、当前 main/R41/R42 testcase-key 比较、frontend API/IDE/document 检查。后端与 LSP 仍排除。
+5. 最后做 P0/P10 前端矩阵：双 parser、source/ordinary/common/depends-on、受支持版本、当前 main/R41/R42 testcase-key 比较、frontend API/IDE/document 与 LSP 检查；跳过后端工作。
 6. 仅在 70 项和 P0–P10 按证据全部关闭，或用户明确接受剩余阻塞时，才报告原方案目标完成。
 
 ## 可继续实施的原始入口

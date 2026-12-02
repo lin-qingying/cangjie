@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.lsp.analysis.AnalysisApiLspModuleOwnershipTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-02T09:41:44.085Z" hostname="1c53b405dfdc" time="1.895">
+  <properties/>
+  <testcase name="diskAndOverlayFilesKeepTheirWorkspaceOwners()" classname="org.cangnova.cangjie.lsp.analysis.AnalysisApiLspModuleOwnershipTest" time="1.703"/>
+  <testcase name="unregisteredPhysicalFileUsesItsUniqueContentScopeOwner()" classname="org.cangnova.cangjie.lsp.analysis.AnalysisApiLspModuleOwnershipTest" time="0.167"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[Dec 02, 2026 5:41:44 PM org.cangnova.cangjie.lsp.analysis.AnalysisApiLspServiceRegistrar register
+INFO: LSP 容器没有 OpenTelemetry provider，补全统计保持 noop
+WARN: Attempt to load key 'ide.hide.excluded.files' for not yet loaded registry
+WARN: Attempt to load key 'psi.sleep.in.validity.check' for not yet loaded registry
+WARN: Attempt to load key 'psi.track.invalidation' for not yet loaded registry
+WARN: Attempt to load key 'psi.incremental.reparse.depth.limit' for not yet loaded registry
+WARN: Attempt to load key 'cangjie.analysis.statistics' for not yet loaded registry
+Dec 02, 2026 5:41:45 PM org.cangnova.cangjie.lsp.analysis.AnalysisApiLspServiceRegistrar register
+INFO: LSP 容器没有 OpenTelemetry provider，补全统计保持 noop
+]]></system-err>
+</testsuite>
