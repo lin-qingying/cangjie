@@ -6755,7 +6755,13 @@ open class CfirExpressionsResolveTransformer(
      * 返回 range 表达式中类型为错误的端点类型（start/end/step），用于错误类型短路。
      */
     private fun CfirRangeExpression.errorEndpointTypeOrNull(): ConeCangJieType? {
-        return listOfNotNull(start.coneTypeOrNull, end.coneTypeOrNull, step?.coneTypeOrNull)
+        val endpointTypes =
+            listOfNotNull(
+                start.coneTypeOrNull.takeUnless { CfirMissingRangeEndpoint.isStart(start) },
+                end.coneTypeOrNull.takeUnless { CfirMissingRangeEndpoint.isEnd(end) },
+                step?.coneTypeOrNull,
+            )
+        return endpointTypes
             .firstOrNull { it is ConeErrorType }
     }
 
