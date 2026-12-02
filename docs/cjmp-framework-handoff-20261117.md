@@ -1066,8 +1066,17 @@ org.cangnova.cangjie.cfir.analysis.tests.CfirCjmpStoredMemberInstantiationCjo*Te
 
 ## 2026-12-02 当前指针：SOURCE S2 与 CI 状态
 
-PR #20 仍是唯一后续 Draft；最新 `origin/main` 是 `51d08b6d30c4471b50daac1a56aac79049bad6b9`。LSP 暂停、后端跳过，刚完成的 SOURCE S2 子项是 coalescing result publication/PCLA；当前活动项转到 owned graph 字段/回边分类与复制后重绑定合同，完整 S2 保持 OPEN。最近的代码 SHA `bb4e553f3dac00056e4dd4b80e10ef0ed91c6015` 对该单组测试 7/7，测试证据和 JDK/Gradle/SDK 记录见 [最终 SHA 目录](../validation/cjmp-resume-20261202/s2-coalescing-final-bb4e553/README.md)。该结果不增加原 70 项已关闭数：仍为 0/70、17 明确未完成、53 待当前 testcase-key 复验。
+PR #20 仍是唯一后续 Draft；最新 `origin/main` 是 `51d08b6d30c4471b50daac1a56aac79049bad6b9`。LSP 暂停、后端实施跳过。当前受测 head 为 `468ff3cc899ca7dc30d33566a2601771a6247de8`，PR #20 Open/Draft。S2 的 coalescing/PCLA 子项在 `bb4e553f3dac00056e4dd4b80e10ef0ed91c6015` 为 7/7；随后在 `468ff3cc` 增加 `CfirPatternBindingVariable.ownedInitializer` 物理拥有边与 whole-value 派生 view 用例，最终 SHA 定向测试 1/1。完整命令、JUnit XML、日志、环境及 hash 在[验证目录](../validation/cjmp-resume-20261202/s2-owned-initializer-468ff3cc/README.md)。Cangjie semantics 与 test semantics 两位子代理只读复核 ACCEPT；此项没有证明生产 copier 有缺陷。原 70 项计数不变：0/70 完整关闭、17 明确未完成、53 待复验。
 
-本轮 GitHub CI 工程修复见 [门禁记录](../validation/cjmp-resume-20261202/ci-gates-bb4e553/README.md)：修复 xargs 退出码聚合的 ktlint fail-open，并修复 GitHub 首次重跑暴露的相对可执行路径问题（SHA `2174b59` 本地22文件全量检查通过）；提交历史 39 个标题通过 Conventional Commit 检查；CodeQL 由 autobuild 改为手动 production `assemble`，绕开测试源码编译而非吞掉测试结果。Kotlin 和 CodeQL 变更均经子代理审查 ACCEPT。SHA `a0341c1` 的 GitHub ktlint 曾因相对路径未解析而失败；修复已提交，新的 GitHub ktlint/CodeQL workflow 结果待确认。旧 CI 的源码/测试失败继续单独记录，不当作 CI 基础设施结论。
+## 当前代码指针
 
-后续紧邻工作仍是 S2 owned graph：逐项补充尚未复制/验证的字段与非拥有回边，证明复制后的 owner/symbol/target 重绑定和分析 readiness，再接 parser-driven lambda PSI/LightTree 与 SOURCE 正式 consumer。不得把上述 7/7 记成完整 S2，也不改动 70 项统计。
+下一具体 S2 证据项是 `CfirTuplePattern.elements` 的递归 owned edge 和多 binding 引用重绑定。现有 copy tests 覆盖直接 ForIn binding 和单 binding whole-value pattern，但没有 tuple pattern fixture。计划先添加 owner-root tuple pattern（两个 binding，两个 resolved access），断言 copied elements/bindings fresh、`patternTreeOwner` 指向 copied owner、两个引用使用各自的新 symbol，并验证原图未变。只读审查未发现当前 copier 有明确缺陷；这项首先是 owned graph 覆盖缺口。之后再处理 analysis rebuild/readiness、SOURCE 正式 consumer 与 parser-driven lambda PSI/LightTree；S2 继续 OPEN。
+
+## 当前 GitHub CI
+
+- 前一 head `ff9b5c6841b8cd60474f70821b33d767ff80e98d` 的 KtLint 失败来自新增测试 4 个 multiline-expression-wrapping 诊断；已修，当前 run [46915566172](https://github.com/lin-qingying/cangjie/actions/runs/46915566172) 对 SHA `468ff3cc` 通过。
+- 前一 head CodeQL manual `assemble` 在 `repo/gradle-settings-conventions/settings.gradle.kts:9` 未能解析 Foojay resolver plugin。仓库其它 Gradle jobs 使用 `gradle/actions/setup-gradle@v4`；CodeQL workflow 已在 JDK setup 后、CodeQL init 前加此 step。gatekeeper 子代理 ACCEPT，认为它先准备 wrapper/dependency cache，再由 CodeQL tracer 包围后续 production assemble；缓存是否解决此次解析失败仍待验证。新 run [46915566568](https://github.com/lin-qingying/cangjie/actions/runs/46915566568) 查询时仍在运行。
+- 同一前一 head 的 checkout post-cleanup 报 `No url found for submodule path '.scratch/sites/cangjie-compiler-site' in .gitmodules`。该空 gitlink 指向父仓库不可读的 commit。`468ff3cc` 只从 index 删除这一无效 gitlink；旁边 site tar archive 与其它 scratch artifacts 保留。Kotlin gatekeeper 子代理对该最小修复 ACCEPT。
+- 当前 commit-message run [46915566231](https://github.com/lin-qingying/cangjie/actions/runs/46915566231) 通过；main tests [46915566450](https://github.com/lin-qingying/cangjie/actions/runs/46915566450) 与 Qodana [46915566458](https://github.com/lin-qingying/cangjie/actions/runs/46915566458) 查询时仍运行中。这里只继续跟踪 CI 配置门，不从未结束的测试 job 推断源码或测试结果。
+
+Draft 继续保持；不合并，不新建 PR。所有目标无完整证据时仍保持 OPEN，原 70 项统计不变。

@@ -1,0 +1,1 @@
+JAVA_HOME=/home/agent/.jdks/temurin-21.0.13.1+2 bash ./gradlew --no-daemon :cfir:cfir-tree:test --tests "org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest.patternBindingCopiesOwnedInitializerAndRebuildsWholeValueView" --console=plain --no-parallel --max-workers=1 --stacktrace --rerun
