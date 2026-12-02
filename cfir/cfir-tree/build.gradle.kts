@@ -13,6 +13,8 @@ dependencies {
 
     compileOnly(intellijCore())
 
+    // Resolve-owned analysis lifecycle integration coverage without the broad shared test infrastructure.
+    testImplementation(project(":cfir:resolve"))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(intellijCore())
 
