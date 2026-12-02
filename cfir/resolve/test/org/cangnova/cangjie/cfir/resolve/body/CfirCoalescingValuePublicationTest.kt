@@ -311,18 +311,8 @@ class CfirCoalescingValuePublicationTest {
         val option = optionEnum(session, StdlibClassIds.Option)
         session.registerHierarchyProviders(listOf(option.declaration))
 
-        val resolver = session.bodyResolveTransformer
-        val pclaOwner = CallResolutionTestFixtures.buildFunctionSymbol(session, "coalescingPclaOwner")
-        val pclaCandidate = CallResolutionTestFixtures.buildCandidate(
-            session,
-            pclaOwner,
-            CallResolutionTestFixtures.buildCallInfo(session, pclaOwner.name.asString()),
-        )
-        val pcla = CfirPCLAInferenceSession(pclaCandidate, session.inferenceComponents)
-        resolver.context.inferenceSession = pcla
-        val leftTypeVariable = ConstraintSystemTestHarness.newVariable(pcla.currentCommonSystem, "FreshOption")
         val rightTypeVariable = if (rightKind == PclaRight.CALL_WITH_INPUT_TYPE_VARIABLE) {
-            ConstraintSystemTestHarness.newVariable(pcla.currentCommonSystem, "FallbackResult")
+            ConeTypeVariable("FallbackResult")
         } else {
             null
         }
@@ -349,6 +339,18 @@ class CfirCoalescingValuePublicationTest {
                 ),
             )
         }
+
+        val pclaOwner = CallResolutionTestFixtures.buildFunctionSymbol(session, "coalescingPclaOwner")
+        val pclaCandidate = CallResolutionTestFixtures.buildCandidate(
+            session,
+            pclaOwner,
+            CallResolutionTestFixtures.buildCallInfo(session, pclaOwner.name.asString()),
+        )
+        val pcla = CfirPCLAInferenceSession(pclaCandidate, session.inferenceComponents)
+        rightTypeVariable?.let(pcla.currentCommonSystem::registerVariable)
+        val leftTypeVariable = ConstraintSystemTestHarness.newVariable(pcla.currentCommonSystem, "FreshOption")
+        val resolver = session.bodyResolveTransformer
+        resolver.context.inferenceSession = pcla
 
         val right: CfirExpression = when (rightKind) {
             PclaRight.CALL_WITH_INPUT_TYPE_VARIABLE, PclaRight.INVALID_TYPED_CALL -> buildFunctionCall {
