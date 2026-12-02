@@ -1,0 +1,11 @@
+65f712040961446554a0d8126c2e079b071c6347b1bdea976db68c2250c8cde7  validation/cjmp-resume-20261202/s3-descending-range-step-29221c8c3/README.md
+fa031f2f7b20bad02a3885f5f68f7368bc8dce4254d04176409c98b0b0d18e8f  validation/cjmp-resume-20261202/s3-descending-range-step-29221c8c3/command.txt
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  validation/cjmp-resume-20261202/s3-descending-range-step-29221c8c3/exit-code.txt
+e099847a2c02280e84d46b944a6920203ce776be6cd3a1e2df62956727a28e08  validation/cjmp-resume-20261202/s3-descending-range-step-29221c8c3/gradle-test.log
+72960b118128e4a09ec2c781fea69d4a0e76cb5655d03339bf8dcab01101fc55  validation/cjmp-resume-20261202/s3-descending-range-step-29221c8c3/test-summary.txt
+aff48527aeaa50add0f0d7fb0bef62e57b6c7614aa70f01ad46cd6ab603c7f9f  validation/cjmp-resume-20261202/s3-descending-range-step-29221c8c3/toolchain.txt
+ed10b961e06d757b5dcde66de2212e05141c609e37ad07ba5f83857b96b01c67  validation/cjmp-resume-20261202/s3-descending-range-step-29221c8c3/backend-task-scan.txt
+16e15c50b20250c090fce328077c44adde9e97704faefb7c17c9afcc690d4466  validation/cjmp-resume-20261202/s3-descending-range-step-29221c8c3/fixture-sha256.txt
+4a6abc91bb1c811a1ad99fa6d61dadf36c934c95ea6504c54a0a9404bac9ea7b  validation/cjmp-resume-20261202/s3-descending-range-step-29221c8c3/TEST-org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphTest.xml
+9cbbfa9ce3289887e789952b978b0e764026c5785600fe2461f1a2475a476a1a  validation/cjmp-resume-20261202/s3-descending-range-step-29221c8c3/TEST-org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphLightTreeTest.xml
+059f62b0391bb48febfba6f19b969ebaf9548a6ba92aeacc59574a00fcf0668d  cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/descendingRangeForIn.cj

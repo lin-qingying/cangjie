@@ -1,0 +1,1 @@
+JAVA_HOME=/workspace/.cloud-setup/tools/jdk-21 bash ./gradlew :cfir:analysis-tests:generateTestGeneratorForCfirAnalysisTestsTests --no-parallel --max-workers=1 --console=plain
