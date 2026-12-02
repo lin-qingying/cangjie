@@ -1064,11 +1064,11 @@ org.cangnova.cangjie.cfir.analysis.tests.CfirCjmpStoredMemberInstantiationCjo*Te
 
 
 
-## 2026-12-02 当前指针：SOURCE S2 与 CI 状态
+## 2026-12-02 历史指针快照：SOURCE S2 与 CI 状态（后续由 S3 接续）
 
 PR #20 仍是唯一后续 Draft；最新 `origin/main` 是 `51d08b6d30c4471b50daac1a56aac79049bad6b9`。LSP 暂停、后端实施跳过。当前受测 head 为 `468ff3cc899ca7dc30d33566a2601771a6247de8`，PR #20 Open/Draft。S2 的 coalescing/PCLA 子项在 `bb4e553f3dac00056e4dd4b80e10ef0ed91c6015` 为 7/7；随后在 `468ff3cc` 增加 `CfirPatternBindingVariable.ownedInitializer` 物理拥有边与 whole-value 派生 view 用例，最终 SHA 定向测试 1/1。完整命令、JUnit XML、日志、环境及 hash 在[验证目录](../validation/cjmp-resume-20261202/s2-owned-initializer-468ff3cc/README.md)。Cangjie semantics 与 test semantics 两位子代理只读复核 ACCEPT；此项没有证明生产 copier 有缺陷。原 70 项计数不变：0/70 完整关闭、17 明确未完成、53 待复验。
 
-## 当前代码指针
+## 当时的 S2 代码指针（历史快照）
 
 下一具体 S2 证据项是 `CfirTuplePattern.elements` 的递归 owned edge 和多 binding 引用重绑定。现有 copy tests 覆盖直接 ForIn binding 和单 binding whole-value pattern，但没有 tuple pattern fixture。计划先添加 owner-root tuple pattern（两个 binding，两个 resolved access），断言 copied elements/bindings fresh、`patternTreeOwner` 指向 copied owner、两个引用使用各自的新 symbol，并验证原图未变。只读审查未发现当前 copier 有明确缺陷；这项首先是 owned graph 覆盖缺口。之后再处理 analysis rebuild/readiness、SOURCE 正式 consumer 与 parser-driven lambda PSI/LightTree；S2 继续 OPEN。
 
@@ -1080,3 +1080,21 @@ PR #20 仍是唯一后续 Draft；最新 `origin/main` 是 `51d08b6d30c4471b50da
 - 当前 commit-message run [46915566231](https://github.com/lin-qingying/cangjie/actions/runs/46915566231) 通过；main tests [46915566450](https://github.com/lin-qingying/cangjie/actions/runs/46915566450) 与 Qodana [46915566458](https://github.com/lin-qingying/cangjie/actions/runs/46915566458) 查询时仍运行中。这里只继续跟踪 CI 配置门，不从未结束的测试 job 推断源码或测试结果。
 
 Draft 继续保持；不合并，不新建 PR。所有目标无完整证据时仍保持 OPEN，原 70 项统计不变。
+
+## 2026-12-02 当前指针：SOURCE S3 `is/as Nothing` 运行期分类
+
+PR #20 是唯一后续 PR，分支 `codex/cjmp-post-pr17-followup-20261202`，base `origin/main@51d08b6d30c4471b50daac1a56aac79049bad6b9`，保持 Open/Draft。当前已推送代码 head 为 `fce648c5260bcd4b05cf530a126577fa089ba7b5`。提交 `b0110b6e` 首次测试因 resolve 源码编译时错误 import package 失败（JUnit 未启动）；`a6e012b4` 修正后 PSI/LightTree canonical graph 2/2 通过；最终 SHA 的格式及 generated runner 更新随后重跑了完整选定用例。
+
+### 最终 SHA `fce648c5` 的实现与证据
+
+- `CfirTypePatternMatching.needsRuntimeTypeCheckAgainst` 在展开 target 后对 `Nothing` 返回 false；SOURCE `Context.typePattern` 复用 `resolveTypePatternMatchingKind`，把 `ALWAYS`、`RUNTIME`、`NEVER` 映射到原生 pattern flags。
+- 新 fixture `nothingTypeOperations.cj` 由 PSI 与 LightTree canonical graph 同时验证 `is Nothing`、`as Nothing`、`Bool` 两分支、`Option<Nothing>`、生成 binding 与真实 std.core `Some/None` 引用。
+- 受测 SHA `fce648c5260bcd4b05cf530a126577fa089ba7b5`：两个 canonical graph 测试 2/2 通过；generated diagnostics2 的 PSI、LightTree runner 再通过 2/2。without-alias-expansion runner 中 1 项因为 fixture 不含 type alias，按 `OnlyTestsWithTypeAliasesMetaConfigurator` 跳过。总计 4 passed、1 skipped、0 failed/errors；Gradle 退出码 0，`BUILD SUCCESSFUL in 6m 3s`。完整命令、日志、任务图、5 份 JUnit XML 与 SHA-256 见[最终证据目录](../validation/cjmp-resume-20261202/s3-nothing-runtime-fce648c5/README.md)。
+- 环境：Linux x86_64，Eclipse Temurin full JDK `21.0.13+9-LTS` / `javac 21.0.13`，Gradle `9.4.0`。这是 JDK 21 运行，不是仓库 JDK 17 运行。`cjc` 不在 PATH；本轮没有调用官方 Cangjie SDK。测试 harness 的 language version 1.1.3 不能替代 SDK 编译证据。实际选择/执行任务中没有 `:chir:*` 或 `:compiler:jvm-codegen:*`。
+- GitHub KtLint 在前一代码 SHA `a6e012b4` 的 run `46942037001` 报 changed-line formatting（代码格式问题，不是 CI 基础设施问题）；已修复。固定 KtLint `1.8.0` 在最终 SHA 检查 33 个 PR changed Kotlin 文件无改动行违规，GitHub run `46948564929` 也通过。commit-check `46948565023`、Conventional Commits `46948564789`、`prepare_flatc` 均通过。2026-12-02 19:16:46 UTC 的 API 快照中 frontend-analysis/support/syntax、CodeQL、Qodana 仍运行；没有把 pending 当作通过，也没有查看后端或 middleware 测试日志。完整状态、原始响应与本地 lint 记录见最终证据目录 `ci/`。
+- 语义依据来自 `/workspace/cangjie_compiler` HEAD `41b22350b8eb5b0c8244704f906b7b8d3096eb9c` 的 `TypeCheckUtil.cpp::IsNeedRuntimeCheck`；这是当前官方源码 checkout，不是冻结的 v1.1.3 revision。原四个 v1.1.3 SDK golden fixture 的证据范围不变。两个语义子代理和测试子代理 ACCEPT；`..=` 闭区间单位步进 direct 分支经只读核对为原生特例，本轮未改动。
+- 首轮 import 失败和 system runtime 缺少 `javac` 的 dry-run 失败都保留原始日志及退出码；不把编译前失败算测试失败，也不与通过结果合并计数。
+
+### 剩余工作
+
+S3 仍 OPEN：只完成 `is/as Nothing` 一个子项，30 节点 native canonical 图、Return/Nothing 全矩阵、compound/ForIn、patterns、array/pointer/spawn/effect、SOURCE14 与正式 consumer 未完整验收。原 70 项统计不变：0/70 按完整当前 item-key 门关闭、17 项明确未完成、53 项待当前 SHA/item-key 复验；S1–S7、P0–P10 和总体目标 OPEN。LSP 按用户最新指令暂停，后端实施跳过。后续先继续 S3 中有官方依据的 canonical 图缺口，再接 SOURCE 正式 consumer 与 S2 readiness/owned graph 余额。
