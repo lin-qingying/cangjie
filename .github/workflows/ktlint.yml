@@ -55,7 +55,12 @@ jobs:
           fi
 
           if [[ -s ktlint-files ]]; then
-            xargs -0 -r ./ktlint < ktlint-files
+            python3 .github/scripts/check_ktlint_diff.py \
+              --base "$BASE_SHA" \
+              --head "$HEAD_SHA" \
+              --files-file ktlint-files \
+              --ktlint ./ktlint \
+              --report ktlint-report.txt
           else
             echo "No changed Kotlin files to check."
           fi
