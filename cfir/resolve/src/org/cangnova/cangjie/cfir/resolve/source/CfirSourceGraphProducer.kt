@@ -35,6 +35,7 @@ import org.cangnova.cangjie.descriptors.Modality
 import org.cangnova.cangjie.descriptors.Visibilities
 import org.cangnova.cangjie.name.CallableId
 import org.cangnova.cangjie.name.ClassId
+import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.name.OperatorNameConventions
 import org.cangnova.cangjie.source.text
@@ -484,8 +485,8 @@ object CfirSourceGraphProducer {
             ))
             val argument = generated(owner, commandType, CfirSourceExpressionPayload.Argument(
                 expression(expression.expression, owner),
-                isNamed = false,
-                isInout = false,
+                isDefaultValue = false,
+                withInout = false,
             ))
             return CfirSourceExpressionPayload.Call(callee, listOf(argument), CfirSourceCallKind.DECLARED, hasSideEffect = false)
         }
