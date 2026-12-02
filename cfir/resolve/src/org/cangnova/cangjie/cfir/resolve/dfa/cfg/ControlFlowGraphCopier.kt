@@ -389,22 +389,39 @@ internal class ControlFlowGraphCopier : ControlFlowGraphVisitor<CFGNode<*>, Unit
         BooleanOperatorExitNode(get(node.owner), node.fir, get(node.leftOperandNode), get(node.rightOperandNode), node.level)
 
     /** 复制 coalescing 入口节点。 */
-    override fun visitCoalescingEnterNode(node: CoalescingEnterNode, data: Unit): CFGNode<*> =
-        CoalescingEnterNode(get(node.owner), node.fir, node.level)
+    override fun visitCoalescingEnterNode(
+        node: CoalescingEnterNode,
+        data: Unit,
+    ): CFGNode<*> = CoalescingEnterNode(get(node.owner), node.fir, node.level)
 
     /** 复制 coalescing 左操作数出口节点。 */
-    override fun visitCoalescingLeftOperandExitNode(node: CoalescingLeftOperandExitNode, data: Unit): CFGNode<*> =
-        CoalescingLeftOperandExitNode(get(node.owner), node.fir, node.level)
+    override fun visitCoalescingLeftOperandExitNode(
+        node: CoalescingLeftOperandExitNode,
+        data: Unit,
+    ): CFGNode<*> = CoalescingLeftOperandExitNode(get(node.owner), node.fir, node.level)
 
     /** 复制 coalescing fallback 操作数入口节点。 */
-    override fun visitCoalescingRightOperandEnterNode(node: CoalescingRightOperandEnterNode, data: Unit): CFGNode<*> =
-        CoalescingRightOperandEnterNode(get(node.owner), node.fir, node.level)
+    override fun visitCoalescingRightOperandEnterNode(
+        node: CoalescingRightOperandEnterNode,
+        data: Unit,
+    ): CFGNode<*> = CoalescingRightOperandEnterNode(get(node.owner), node.fir, node.level)
 
     /** 复制 coalescing 结果及其真实操作数、payload 符号和类型。 */
-    override fun visitCoalescingExitNode(node: CoalescingExitNode, data: Unit): CFGNode<*> =
+    override fun visitCoalescingExitNode(
+        node: CoalescingExitNode,
+        data: Unit,
+    ): CFGNode<*> =
         CoalescingExitNode(
-            get(node.owner), node.fir, get(node.leftOperandNode), get(node.rightOperandNode),
-            node.leftOperand, node.rightOperand, node.someConstructor, node.payloadType, node.resultType, node.level,
+            get(node.owner),
+            node.fir,
+            get(node.leftOperandNode),
+            get(node.rightOperandNode),
+            node.leftOperand,
+            node.rightOperand,
+            node.someConstructor,
+            node.payloadType,
+            node.resultType,
+            node.level,
         )
 
     /** 复制类型操作调用节点。 */

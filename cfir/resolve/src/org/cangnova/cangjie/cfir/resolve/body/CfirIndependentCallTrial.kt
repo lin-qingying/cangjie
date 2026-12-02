@@ -154,9 +154,12 @@ internal class CfirIndependentCallTrial private constructor(
             if (resolved.firstErrorTypeOrNull(session) != null) return@withIsolatedContext null
             val resolvedType = resolved.coneTypeOrNull ?: return@withIsolatedContext null
             when (resultTypePolicy) {
-                ResultTypePolicy.CLOSED -> resolvedType.takeIf {
-                    it.isClosedOperatorInputType() && !it.hasUncertainExpectedTypeCompatibilityShape()
+                ResultTypePolicy.CLOSED -> {
+                    resolvedType.takeIf {
+                        it.isClosedOperatorInputType() && !it.hasUncertainExpectedTypeCompatibilityShape()
+                    }
                 }
+
                 ResultTypePolicy.COALESCING_ELEMENT -> {
                     val normalizedType = IdealTypeResolver.replaceIdealTypes(resolvedType)
                     normalizedType.takeIf {
@@ -168,14 +171,18 @@ internal class CfirIndependentCallTrial private constructor(
     }
 
     /** Accept known semantic payload types; reject unsupported states and trial-owned variables. */
-    private fun ConeCangJieType.isSafeCoalescingProbeResult(
-        inputTypeVariables: Set<TypeConstructorMarker>,
-    ): Boolean {
+    private fun ConeCangJieType.isSafeCoalescingProbeResult(inputTypeVariables: Set<TypeConstructorMarker>): Boolean {
         var safe = true
         forEachTypeIncludingMetadata { type ->
             when (type) {
-                is ConeErrorType, is ConeInvalidType, is ConePlaceholderType, is ConeQuestType, is ConeStubType -> safe = false
-                is ConeTypeVariableType -> if (type.typeConstructor !in inputTypeVariables) safe = false
+                is ConeErrorType, is ConeInvalidType, is ConePlaceholderType, is ConeQuestType, is ConeStubType -> {
+                    safe = false
+                }
+
+                is ConeTypeVariableType -> {
+                    if (type.typeConstructor !in inputTypeVariables) safe = false
+                }
+
                 is ConeClassLikeType,
                 is ConeCStringType,
                 is ConeEnumType,
@@ -191,8 +198,13 @@ internal class CfirIndependentCallTrial private constructor(
                 is ConeUnionType,
                 is ConeVArrayType,
                 ConeAnyType,
-                -> Unit
-                else -> safe = false
+                -> {
+                    Unit
+                }
+
+                else -> {
+                    safe = false
+                }
             }
             if (type.isIdealType) safe = false
         }

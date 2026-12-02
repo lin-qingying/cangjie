@@ -457,6 +457,7 @@ object CfirResolvedGraphAnalysisRebuilder : CfirOwnedGraphAnalysisRebuilder {
                         visit(payload.right)
                         analyzer.exitBooleanOperatorExpression(expression)
                     }
+
                     CfirBinaryOpKind.COALESCING -> {
                         val binaryOp = expression as CfirBinaryOp
                         analyzer.enterCoalescingExpression(binaryOp)

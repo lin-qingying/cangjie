@@ -1304,14 +1304,10 @@ class ControlFlowGraphBuilder private constructor(
     }
 
     /** `??` 先计算左侧，再分别构建 Some 直达出口与 None 进入 RHS 的路径。 */
-    fun enterCoalescingExpression(
-        expression: CfirExpression,
-    ): CoalescingEnterNode =
+    fun enterCoalescingExpression(expression: CfirExpression): CoalescingEnterNode =
         createCoalescingEnterNode(expression).also { addNewSimpleNode(it) }
 
-    fun exitLeftCoalescingOperand(
-        expression: CfirExpression,
-    ): Pair<CoalescingLeftOperandExitNode, CoalescingRightOperandEnterNode> {
+    fun exitLeftCoalescingOperand(expression: CfirExpression): Pair<CoalescingLeftOperandExitNode, CoalescingRightOperandEnterNode> {
         val leftExitNode = createCoalescingLeftOperandExitNode(expression)
         val rightEnterNode = createCoalescingRightOperandEnterNode(expression)
         addNewSimpleNode(leftExitNode)
@@ -1330,9 +1326,17 @@ class ControlFlowGraphBuilder private constructor(
     ): CoalescingExitNode {
         val rightNode = lastNodes.pop()
         val leftNode = lastNodes.pop() as CoalescingLeftOperandExitNode
-        val exitNode = createCoalescingExitNode(
-            expression, leftNode, rightNode, leftOperand, rightOperand, someConstructor, payloadType, resultType,
-        )
+        val exitNode =
+            createCoalescingExitNode(
+                expression,
+                leftNode,
+                rightNode,
+                leftOperand,
+                rightOperand,
+                someConstructor,
+                payloadType,
+                resultType,
+            )
         addEdge(leftNode, exitNode, propagateDeadness = false, label = CoalescingSomePath)
         addEdge(rightNode, exitNode, propagateDeadness = false)
         exitNode.updateDeadStatus()

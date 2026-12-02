@@ -5707,13 +5707,15 @@ open class CfirExpressionsResolveTransformer(
 
         // 这里只探测 RHS 类型，不要先解析原始 CFIR：函数调用会替换 callee reference，后续正式 BODY
         // 会命中已解析引用快路径，导致该调用不进入 owner CFG，也无法发布自己的值事件。
-        val rightType = CfirIndependentCallTrial.prepare(right, components)
-            .resolveCoalescingElementType(
-                ResolutionMode.ContextDependent,
-                components,
-                captureLocalDeclarationExpressionContext(),
-            )
-            ?: return null
+        val rightType =
+            CfirIndependentCallTrial
+                .prepare(right, components)
+                .resolveCoalescingElementType(
+                    ResolutionMode.ContextDependent,
+                    components,
+                    captureLocalDeclarationExpressionContext(),
+                )
+                ?: return null
         if (rightType is ConeErrorType) return null
 
         left.applyCoalescingLeftExpectedType(rightType)

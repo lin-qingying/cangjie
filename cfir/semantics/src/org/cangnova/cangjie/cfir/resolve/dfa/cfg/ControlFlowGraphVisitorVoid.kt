@@ -194,6 +194,7 @@ abstract class ControlFlowGraphVisitorVoid : ControlFlowGraphVisitor<Unit, Nothi
     open fun visitCoalescingRightOperandEnterNode(node: CoalescingRightOperandEnterNode) = visitNode(node)
 
     open fun visitCoalescingExitNode(node: CoalescingExitNode) = visitNode(node)
+
     /** 访问类型操作节点。 */
     open fun visitLetPatternExpressionExitNode(node: LetPatternExpressionExitNode) = visitNode(node)
 
@@ -408,13 +409,26 @@ abstract class ControlFlowGraphVisitorVoid : ControlFlowGraphVisitor<Unit, Nothi
     /** 桥接短路布尔运算出口节点的双参数访问到无 data 访问。 */
     final override fun visitBooleanOperatorExitNode(node: BooleanOperatorExitNode, data: Nothing?) = visitBooleanOperatorExitNode(node)
 
-    final override fun visitCoalescingEnterNode(node: CoalescingEnterNode, data: Nothing?) = visitCoalescingEnterNode(node)
+    final override fun visitCoalescingEnterNode(
+        node: CoalescingEnterNode,
+        data: Nothing?,
+    ) = visitCoalescingEnterNode(node)
 
-    final override fun visitCoalescingLeftOperandExitNode(node: CoalescingLeftOperandExitNode, data: Nothing?) = visitCoalescingLeftOperandExitNode(node)
+    final override fun visitCoalescingLeftOperandExitNode(
+        node: CoalescingLeftOperandExitNode,
+        data: Nothing?,
+    ) = visitCoalescingLeftOperandExitNode(node)
 
-    final override fun visitCoalescingRightOperandEnterNode(node: CoalescingRightOperandEnterNode, data: Nothing?) = visitCoalescingRightOperandEnterNode(node)
+    final override fun visitCoalescingRightOperandEnterNode(
+        node: CoalescingRightOperandEnterNode,
+        data: Nothing?,
+    ) = visitCoalescingRightOperandEnterNode(node)
 
-    final override fun visitCoalescingExitNode(node: CoalescingExitNode, data: Nothing?) = visitCoalescingExitNode(node)
+    final override fun visitCoalescingExitNode(
+        node: CoalescingExitNode,
+        data: Nothing?,
+    ) = visitCoalescingExitNode(node)
+
     /** 桥接类型操作节点的双参数访问到无 data 访问。 */
     final override fun visitLetPatternExpressionExitNode(node: LetPatternExpressionExitNode, data: Nothing?) = visitLetPatternExpressionExitNode(node)
 

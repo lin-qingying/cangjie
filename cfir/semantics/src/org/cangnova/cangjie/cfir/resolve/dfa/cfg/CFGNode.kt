@@ -281,6 +281,7 @@ sealed class CFGNode<out E : CfirElement>(val owner: ControlFlowGraph, val level
             is TupleLiteralElementExitNode -> visitor.visitElement(tuple)
             is TupleLiteralExitNode -> elementExitNodes.forEach(visitor::visitNode)
             is IfExitNode -> resultSources.forEach { (node, expression) -> visitor.visitNode(node); expression?.let(visitor::visitElement) }
+
             is CoalescingExitNode -> {
                 visitor.visitNode(leftOperandNode)
                 visitor.visitNode(rightOperandNode)
@@ -1204,20 +1205,40 @@ class BooleanOperatorExitNode(owner: ControlFlowGraph, override val fir: CfirExp
 }
 
 /** `??` 入口；它有独立 Option 分支协议，不属于布尔短路运算。 */
-class CoalescingEnterNode(owner: ControlFlowGraph, override val fir: CfirExpression, level: Int) : CFGNode<CfirExpression>(owner, level) {
-    override fun <R, D> accept(visitor: ControlFlowGraphVisitor<R, D>, data: D): R = visitor.visitCoalescingEnterNode(this, data)
+class CoalescingEnterNode(
+    owner: ControlFlowGraph,
+    override val fir: CfirExpression,
+    level: Int,
+) : CFGNode<CfirExpression>(owner, level) {
+    override fun <R, D> accept(
+        visitor: ControlFlowGraphVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitCoalescingEnterNode(this, data)
 }
 
 /** 左侧 Option 完成后分出 Some 结果与 None fallback。 */
-class CoalescingLeftOperandExitNode(owner: ControlFlowGraph, override val fir: CfirExpression, level: Int) :
-    CFGNode<CfirExpression>(owner, level) {
-    override fun <R, D> accept(visitor: ControlFlowGraphVisitor<R, D>, data: D): R = visitor.visitCoalescingLeftOperandExitNode(this, data)
+class CoalescingLeftOperandExitNode(
+    owner: ControlFlowGraph,
+    override val fir: CfirExpression,
+    level: Int,
+) : CFGNode<CfirExpression>(owner, level) {
+    override fun <R, D> accept(
+        visitor: ControlFlowGraphVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitCoalescingLeftOperandExitNode(this, data)
 }
 
 /** 只有 None/fallback 路径进入右操作数。 */
-class CoalescingRightOperandEnterNode(owner: ControlFlowGraph, override val fir: CfirExpression, level: Int) :
-    CFGNode<CfirExpression>(owner, level), EnterNodeMarker {
-    override fun <R, D> accept(visitor: ControlFlowGraphVisitor<R, D>, data: D): R = visitor.visitCoalescingRightOperandEnterNode(this, data)
+class CoalescingRightOperandEnterNode(
+    owner: ControlFlowGraph,
+    override val fir: CfirExpression,
+    level: Int,
+) : CFGNode<CfirExpression>(owner, level),
+    EnterNodeMarker {
+    override fun <R, D> accept(
+        visitor: ControlFlowGraphVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitCoalescingRightOperandEnterNode(this, data)
 }
 
 /**
@@ -1234,7 +1255,8 @@ class CoalescingExitNode(
     val payloadType: ConeCangJieType?,
     val resultType: ConeCangJieType?,
     level: Int,
-) : CFGNode<CfirExpression>(owner, level), ExitNodeMarker {
+) : CFGNode<CfirExpression>(owner, level),
+    ExitNodeMarker {
     var leftOperandNode: CoalescingLeftOperandExitNode = leftOperandNode
         private set
     var rightOperandNode: CFGNode<*> = rightOperandNode
@@ -1248,14 +1270,20 @@ class CoalescingExitNode(
     val hasResolvedProjection: Boolean get() = someConstructor != null
 
     @CfgInternals
-    override fun copyData(from: CFGNode<*>, mapper: ControlFlowNodeMapper) {
+    override fun copyData(
+        from: CFGNode<*>,
+        mapper: ControlFlowNodeMapper,
+    ) {
         super.copyData(from, mapper)
         from as CoalescingExitNode
         leftOperandNode = mapper[from.leftOperandNode]
         rightOperandNode = mapper[from.rightOperandNode]
     }
 
-    override fun <R, D> accept(visitor: ControlFlowGraphVisitor<R, D>, data: D): R = visitor.visitCoalescingExitNode(this, data)
+    override fun <R, D> accept(
+        visitor: ControlFlowGraphVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitCoalescingExitNode(this, data)
 }
 
 /** 类型操作表达式节点。 */

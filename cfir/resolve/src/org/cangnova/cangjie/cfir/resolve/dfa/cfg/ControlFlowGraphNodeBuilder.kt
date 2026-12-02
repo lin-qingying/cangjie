@@ -429,8 +429,16 @@ fun ControlFlowGraphBuilder.createCoalescingExitNode(
     resultType: org.cangnova.cangjie.cfir.types.ConeCangJieType?,
 ): CoalescingExitNode =
     CoalescingExitNode(
-        currentGraph, fir, leftOperandNode, rightOperandNode, leftOperand, rightOperand,
-        someConstructor, payloadType, resultType, levelCounter,
+        currentGraph,
+        fir,
+        leftOperandNode,
+        rightOperandNode,
+        leftOperand,
+        rightOperand,
+        someConstructor,
+        payloadType,
+        resultType,
+        levelCounter,
     )
 
 // ----------------------------------- Operator calls / expressions -----------------------------------

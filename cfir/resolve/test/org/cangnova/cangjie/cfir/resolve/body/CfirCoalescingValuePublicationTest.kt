@@ -30,22 +30,22 @@ import org.cangnova.cangjie.cfir.expressions.CfirBinaryOpKind
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirFunctionCall
 import org.cangnova.cangjie.cfir.expressions.CfirLiteralKind
-import org.cangnova.cangjie.cfir.expressions.builder.buildFunctionCall
 import org.cangnova.cangjie.cfir.expressions.builder.buildBinaryOp
 import org.cangnova.cangjie.cfir.expressions.builder.buildBlock
+import org.cangnova.cangjie.cfir.expressions.builder.buildFunctionCall
 import org.cangnova.cangjie.cfir.expressions.builder.buildLiteralExpression
 import org.cangnova.cangjie.cfir.expressions.builder.buildNamedAccessExpression
 import org.cangnova.cangjie.cfir.expressions.builder.buildTupleLiteral
 import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
-import org.cangnova.cangjie.cfir.resolve.calls.candidate.CfirErrorReferenceWithCandidate
-import org.cangnova.cangjie.cfir.resolve.calls.candidate.CfirNamedReferenceWithCandidate
 import org.cangnova.cangjie.cfir.references.builder.buildNamedReference
 import org.cangnova.cangjie.cfir.references.builder.buildResolvedNamedReference
+import org.cangnova.cangjie.cfir.resolve.CfirDefaultImportsProvider
+import org.cangnova.cangjie.cfir.resolve.CfirDiagnosticCollector
 import org.cangnova.cangjie.cfir.resolve.ResolutionMode
 import org.cangnova.cangjie.cfir.resolve.calls.CallResolutionTestFixtures
 import org.cangnova.cangjie.cfir.resolve.calls.CallResolutionTestFixtures.registerHierarchyProviders
-import org.cangnova.cangjie.cfir.resolve.dfa.cfg.FunctionCallEnterNode
-import org.cangnova.cangjie.cfir.resolve.dfa.cfg.FunctionCallExitNode
+import org.cangnova.cangjie.cfir.resolve.calls.candidate.CfirErrorReferenceWithCandidate
+import org.cangnova.cangjie.cfir.resolve.calls.candidate.CfirNamedReferenceWithCandidate
 import org.cangnova.cangjie.cfir.resolve.dfa.CfirControlFlowGraphReferenceImpl
 import org.cangnova.cangjie.cfir.resolve.dfa.CompletedValueVariable
 import org.cangnova.cangjie.cfir.resolve.dfa.ProjectedValueVariable
@@ -57,25 +57,25 @@ import org.cangnova.cangjie.cfir.resolve.dfa.cfg.CoalescingRightOperandEnterNode
 import org.cangnova.cangjie.cfir.resolve.dfa.cfg.CoalescingSomePath
 import org.cangnova.cangjie.cfir.resolve.dfa.cfg.ControlFlowGraph
 import org.cangnova.cangjie.cfir.resolve.dfa.cfg.DataFlowAnalysisState
-import org.cangnova.cangjie.cfir.resolve.CfirDefaultImportsProvider
-import org.cangnova.cangjie.cfir.resolve.CfirDiagnosticCollector
-import org.cangnova.cangjie.cfir.resolve.services.CfirImportBindingStore
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.FunctionCallEnterNode
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.FunctionCallExitNode
 import org.cangnova.cangjie.cfir.resolve.inference.CfirPCLAInferenceSession
 import org.cangnova.cangjie.cfir.resolve.inference.ConstraintSystemTestHarness
 import org.cangnova.cangjie.cfir.resolve.inference.inferenceComponents
-import org.cangnova.cangjie.cfir.resolve.transformers.CfirImportResolveTransformer
 import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessibilityChecker
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolNamesProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
+import org.cangnova.cangjie.cfir.resolve.services.CfirImportBindingStore
+import org.cangnova.cangjie.cfir.resolve.transformers.CfirImportResolveTransformer
 import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
 import org.cangnova.cangjie.cfir.scopes.CfirDefaultImportsProviderHolder
 import org.cangnova.cangjie.cfir.session.CfirBuiltinTypes
 import org.cangnova.cangjie.cfir.session.CfirSession
-import org.cangnova.cangjie.cfir.types.ConeInvalidType
+import org.cangnova.cangjie.cfir.source.CfirSourceStringKind
+import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
-import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirEnumConstructorSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirEnumSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirFileSymbol
@@ -86,6 +86,7 @@ import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterTypeImpl
 import org.cangnova.cangjie.cfir.symbols.toLookupTag
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.types.ConeEnumType
+import org.cangnova.cangjie.cfir.types.ConeInvalidType
 import org.cangnova.cangjie.cfir.types.ConePrimitiveType
 import org.cangnova.cangjie.cfir.types.ConeTupleType
 import org.cangnova.cangjie.cfir.types.ConeTypeVariable
@@ -98,7 +99,6 @@ import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.source.CjBinarySourceElement
-import org.cangnova.cangjie.cfir.source.CfirSourceStringKind
 import org.junit.jupiter.api.Assertions.assertDoesNotThrow
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -167,9 +167,18 @@ class CfirCoalescingValuePublicationTest {
     @Test
     fun coalescingJoinsSomePayloadAndFallbackFromTheirOwnPaths() {
         val fixture = analyze(StdlibClassIds.Option)
-        val leftExit = fixture.graph.nodes.filterIsInstance<CoalescingLeftOperandExitNode>().single()
-        val rightEnter = fixture.graph.nodes.filterIsInstance<CoalescingRightOperandEnterNode>().single()
-        val exit = fixture.graph.nodes.filterIsInstance<CoalescingExitNode>().single()
+        val leftExit =
+            fixture.graph.nodes
+                .filterIsInstance<CoalescingLeftOperandExitNode>()
+                .single()
+        val rightEnter =
+            fixture.graph.nodes
+                .filterIsInstance<CoalescingRightOperandEnterNode>()
+                .single()
+        val exit =
+            fixture.graph.nodes
+                .filterIsInstance<CoalescingExitNode>()
+                .single()
 
         assertSame(fixture.expression, leftExit.fir)
         assertSame(fixture.expression, rightEnter.fir)
@@ -194,20 +203,22 @@ class CfirCoalescingValuePublicationTest {
         assertNotSame(leftInput.value, result.value)
         val joinedValue = assertInstanceOf(CompletedValueVariable::class.java, result.value)
         assertEquals(2, joinedValue.inputs.size)
-        val payloadValue = assertInstanceOf(
-            ProjectedValueVariable::class.java,
-            joinedValue.inputs.single { it is ProjectedValueVariable },
-        )
+        val payloadValue =
+            assertInstanceOf(
+                ProjectedValueVariable::class.java,
+                joinedValue.inputs.single { it is ProjectedValueVariable },
+            )
         assertSame(leftInput.value, payloadValue.subject)
         assertEquals(0, payloadValue.index)
         assertEquals(ConePrimitiveType.INT64, payloadValue.originalType)
         assertTrue(joinedValue.inputs.contains(rightInput.value))
         assertEquals(2, result.event.inputs.size)
-        val pathInputs = result.event.inputs.map { event ->
-            assertSame(fixture.expression, event.expression)
-            assertEquals(1, event.inputs.size)
-            event.inputs.single()
-        }
+        val pathInputs =
+            result.event.inputs.map { event ->
+                assertSame(fixture.expression, event.expression)
+                assertEquals(1, event.inputs.size)
+                event.inputs.single()
+            }
         assertEquals(setOf(leftInput.event, rightInput.event), pathInputs.toSet())
 
         assertTrue(exit.flowInitialized)
@@ -219,7 +230,10 @@ class CfirCoalescingValuePublicationTest {
     fun sameNamedNonCoreOptionDoesNotPublishAReadyCoalescingResult() {
         val nonCoreOptionId = ClassId(FqName("foreign.core"), Name.identifier("Option"))
         val fixture = analyze(nonCoreOptionId)
-        val exit = fixture.graph.nodes.filterIsInstance<CoalescingExitNode>().single()
+        val exit =
+            fixture.graph.nodes
+                .filterIsInstance<CoalescingExitNode>()
+                .single()
 
         assertFalse(exit.hasResolvedProjection)
         assertNull(exit.someConstructor)
@@ -239,23 +253,34 @@ class CfirCoalescingValuePublicationTest {
         assertTrue(fixture.pcla.ownsMutableSourceCall(calleeReference.candidate, right))
         assertSame(fixture.fallbackSymbol, calleeReference.candidateSymbol)
 
-        val callEnter = fixture.graph.nodes.filterIsInstance<FunctionCallEnterNode>().single { it.fir === right }
-        val callExit = fixture.graph.nodes.filterIsInstance<FunctionCallExitNode>().single { it.fir === right }
+        val callEnter =
+            fixture.graph.nodes
+                .filterIsInstance<FunctionCallEnterNode>()
+                .single { it.fir === right }
+        val callExit =
+            fixture.graph.nodes
+                .filterIsInstance<FunctionCallExitNode>()
+                .single { it.fir === right }
         assertSame(fixture.graph, callEnter.owner)
         assertSame(fixture.graph, callExit.owner)
         val callCompletion = checkNotNull(callExit.flow.getExpressionCompletionOrNull(right))
         assertSame(right, callCompletion.event.expression)
         assertEquals(fixture.rightTypeVariable!!.defaultType, callCompletion.type)
 
-        val expectedLeftType = ConeEnumType(
-            fixture.option.symbol.toLookupTag(),
-            listOf(fixture.rightTypeVariable.defaultType),
-        )
+        val expectedLeftType =
+            ConeEnumType(
+                fixture.option.symbol.toLookupTag(),
+                listOf(fixture.rightTypeVariable.defaultType),
+            )
         assertTrue(
-            ConstraintSystemTestHarness.upperBoundsOf(fixture.pcla.currentCommonSystem, fixture.leftTypeVariable)
+            ConstraintSystemTestHarness
+                .upperBoundsOf(fixture.pcla.currentCommonSystem, fixture.leftTypeVariable)
                 .contains(expectedLeftType),
         )
-        val coalescingExit = fixture.graph.nodes.filterIsInstance<CoalescingExitNode>().single()
+        val coalescingExit =
+            fixture.graph.nodes
+                .filterIsInstance<CoalescingExitNode>()
+                .single()
         assertFalse(coalescingExit.hasResolvedProjection)
         assertEquals(DataFlowAnalysisState.CONTROL_FLOW_READY, coalescingExit.dataFlowAnalysisState)
         assertTrue(fixture.graph.hasPendingSemanticTransfers)
@@ -266,11 +291,15 @@ class CfirCoalescingValuePublicationTest {
         val fixture = analyzeFreshPclaLeft(PclaRight.IDEAL_INTEGER_LITERAL)
         val expectedLeftType = ConeEnumType(fixture.option.symbol.toLookupTag(), listOf(ConePrimitiveType.INT64))
         assertTrue(
-            ConstraintSystemTestHarness.upperBoundsOf(fixture.pcla.currentCommonSystem, fixture.leftTypeVariable)
+            ConstraintSystemTestHarness
+                .upperBoundsOf(fixture.pcla.currentCommonSystem, fixture.leftTypeVariable)
                 .contains(expectedLeftType),
         )
         assertEquals(ConePrimitiveType.INT64, fixture.expression.coneTypeOrNull)
-        val coalescingExit = fixture.graph.nodes.filterIsInstance<CoalescingExitNode>().single()
+        val coalescingExit =
+            fixture.graph.nodes
+                .filterIsInstance<CoalescingExitNode>()
+                .single()
         assertFalse(coalescingExit.hasResolvedProjection)
         assertEquals(DataFlowAnalysisState.CONTROL_FLOW_READY, coalescingExit.dataFlowAnalysisState)
         assertTrue(fixture.graph.hasPendingSemanticTransfers)
@@ -282,11 +311,15 @@ class CfirCoalescingValuePublicationTest {
         val tupleType = ConeTupleType(listOf(ConePrimitiveType.INT64))
         val expectedLeftType = ConeEnumType(fixture.option.symbol.toLookupTag(), listOf(tupleType))
         assertTrue(
-            ConstraintSystemTestHarness.upperBoundsOf(fixture.pcla.currentCommonSystem, fixture.leftTypeVariable)
+            ConstraintSystemTestHarness
+                .upperBoundsOf(fixture.pcla.currentCommonSystem, fixture.leftTypeVariable)
                 .contains(expectedLeftType),
         )
         assertEquals(tupleType, fixture.expression.coneTypeOrNull)
-        val coalescingExit = fixture.graph.nodes.filterIsInstance<CoalescingExitNode>().single()
+        val coalescingExit =
+            fixture.graph.nodes
+                .filterIsInstance<CoalescingExitNode>()
+                .single()
         assertFalse(coalescingExit.hasResolvedProjection)
         assertEquals(DataFlowAnalysisState.CONTROL_FLOW_READY, coalescingExit.dataFlowAnalysisState)
         assertTrue(fixture.graph.hasPendingSemanticTransfers)
@@ -302,46 +335,57 @@ class CfirCoalescingValuePublicationTest {
             right.calleeReference,
             "Fallback call diagnostic: ${(right.calleeReference as? CfirErrorReferenceWithCandidate)?.diagnostic}",
         )
-        val callExit = fixture.graph.nodes.filterIsInstance<FunctionCallExitNode>().single { it.fir === right }
+        val callExit =
+            fixture.graph.nodes
+                .filterIsInstance<FunctionCallExitNode>()
+                .single { it.fir === right }
         assertEquals(ConeInvalidType, callExit.flow.getExpressionCompletion(right).type)
 
         assertFalse(
-            ConstraintSystemTestHarness.upperBoundsOf(fixture.pcla.currentCommonSystem, fixture.leftTypeVariable)
+            ConstraintSystemTestHarness
+                .upperBoundsOf(fixture.pcla.currentCommonSystem, fixture.leftTypeVariable)
                 .contains(invalidOptionType),
         )
-        val coalescingExit = fixture.graph.nodes.filterIsInstance<CoalescingExitNode>().single()
+        val coalescingExit =
+            fixture.graph.nodes
+                .filterIsInstance<CoalescingExitNode>()
+                .single()
         assertFalse(coalescingExit.hasResolvedProjection)
         assertEquals(DataFlowAnalysisState.CONTROL_FLOW_READY, coalescingExit.dataFlowAnalysisState)
         assertTrue(fixture.graph.hasPendingSemanticTransfers)
     }
 
     private fun analyzeFreshPclaLeft(rightKind: PclaRight): FreshPclaFixture {
-        val session = CallResolutionTestFixtures.newTestSession().also {
-            it.register(CfirBuiltinTypes::class, CfirBuiltinTypes())
-            it.register(CfirAccessibilityChecker::class, CfirAccessibilityChecker(it))
-            it.register(CfirExceptionHandler::class, CfirCliExceptionHandler)
-        }
+        val session =
+            CallResolutionTestFixtures.newTestSession().also {
+                it.register(CfirBuiltinTypes::class, CfirBuiltinTypes())
+                it.register(CfirAccessibilityChecker::class, CfirAccessibilityChecker(it))
+                it.register(CfirExceptionHandler::class, CfirCliExceptionHandler)
+            }
         val option = optionEnum(session, StdlibClassIds.Option)
         session.registerHierarchyProviders(listOf(option.declaration))
 
-        val rightTypeVariable = if (rightKind == PclaRight.CALL_WITH_INPUT_TYPE_VARIABLE) {
-            ConeTypeVariable("FallbackResult")
-        } else {
-            null
-        }
+        val rightTypeVariable =
+            if (rightKind == PclaRight.CALL_WITH_INPUT_TYPE_VARIABLE) {
+                ConeTypeVariable("FallbackResult")
+            } else {
+                null
+            }
 
-        val fallbackType = when (rightKind) {
-            PclaRight.CALL_WITH_INPUT_TYPE_VARIABLE -> checkNotNull(rightTypeVariable).defaultType
-            PclaRight.INVALID_TYPED_CALL -> ConeInvalidType
-            PclaRight.IDEAL_INTEGER_LITERAL, PclaRight.IDEAL_INTEGER_TUPLE -> null
-        }
-        val fallbackSymbol = fallbackType?.let { type ->
-            CallResolutionTestFixtures.buildFunctionSymbol(
-                session,
-                "fallback",
-                type,
-            )
-        }
+        val fallbackType =
+            when (rightKind) {
+                PclaRight.CALL_WITH_INPUT_TYPE_VARIABLE -> checkNotNull(rightTypeVariable).defaultType
+                PclaRight.INVALID_TYPED_CALL -> ConeInvalidType
+                PclaRight.IDEAL_INTEGER_LITERAL, PclaRight.IDEAL_INTEGER_TUPLE -> null
+            }
+        val fallbackSymbol =
+            fallbackType?.let { type ->
+                CallResolutionTestFixtures.buildFunctionSymbol(
+                    session,
+                    "fallback",
+                    type,
+                )
+            }
         if (fallbackSymbol != null) {
             session.register(
                 CfirSymbolProvider::class,
@@ -350,94 +394,116 @@ class CfirCoalescingValuePublicationTest {
         }
 
         val pclaOwner = CallResolutionTestFixtures.buildFunctionSymbol(session, "coalescingPclaOwner")
-        val pclaCandidate = CallResolutionTestFixtures.buildCandidate(
-            session,
-            pclaOwner,
-            CallResolutionTestFixtures.buildCallInfo(session, pclaOwner.name.asString()),
-        )
+        val pclaCandidate =
+            CallResolutionTestFixtures.buildCandidate(
+                session,
+                pclaOwner,
+                CallResolutionTestFixtures.buildCallInfo(session, pclaOwner.name.asString()),
+            )
         val pcla = CfirPCLAInferenceSession(pclaCandidate, session.inferenceComponents)
         rightTypeVariable?.let(pcla.currentCommonSystem::registerVariable)
         val leftTypeVariable = ConstraintSystemTestHarness.newVariable(pcla.currentCommonSystem, "FreshOption")
         val resolver = session.bodyResolveTransformer
         resolver.context.inferenceSession = pcla
 
-        val right: CfirExpression = when (rightKind) {
-            PclaRight.CALL_WITH_INPUT_TYPE_VARIABLE, PclaRight.INVALID_TYPED_CALL -> buildFunctionCall {
-                source = source("fallback-call")
-                calleeReference = buildNamedReference {
-                    source = source("fallback-reference")
-                    name = Name.identifier("fallback")
+        val right: CfirExpression =
+            when (rightKind) {
+                PclaRight.CALL_WITH_INPUT_TYPE_VARIABLE, PclaRight.INVALID_TYPED_CALL -> {
+                    buildFunctionCall {
+                        source = source("fallback-call")
+                        calleeReference =
+                            buildNamedReference {
+                                source = source("fallback-reference")
+                                name = Name.identifier("fallback")
+                            }
+                    }
+                }
+
+                PclaRight.IDEAL_INTEGER_LITERAL -> {
+                    buildLiteralExpression {
+                        source = source("fallback-integer")
+                        kind = CfirLiteralKind.INT
+                        value = 1L
+                        stringKind = CfirSourceStringKind.NORMAL
+                    }
+                }
+
+                PclaRight.IDEAL_INTEGER_TUPLE -> {
+                    buildTupleLiteral {
+                        source = source("fallback-tuple")
+                        elements +=
+                            buildLiteralExpression {
+                                source = source("fallback-tuple-integer")
+                                kind = CfirLiteralKind.INT
+                                value = 1L
+                                stringKind = CfirSourceStringKind.NORMAL
+                            }
+                    }
                 }
             }
-            PclaRight.IDEAL_INTEGER_LITERAL -> buildLiteralExpression {
-                source = source("fallback-integer")
-                kind = CfirLiteralKind.INT
-                value = 1L
-                stringKind = CfirSourceStringKind.NORMAL
-            }
-            PclaRight.IDEAL_INTEGER_TUPLE -> buildTupleLiteral {
-                source = source("fallback-tuple")
-                elements += buildLiteralExpression {
-                    source = source("fallback-tuple-integer")
-                    kind = CfirLiteralKind.INT
-                    value = 1L
-                    stringKind = CfirSourceStringKind.NORMAL
-                }
-            }
-        }
         if (right is CfirFunctionCall) {
             assertFalse(right.calleeReference is CfirResolvedNamedReference)
         }
 
         val ownerSymbol = CfirNamedFunctionSymbol(CallableId(FqName.ROOT, Name.identifier("freshCoalescingOwner")))
-        val leftParameter = CallResolutionTestFixtures.buildValueParameter(
-            session = session,
-            name = "option",
-            type = leftTypeVariable.defaultType,
-            containingDeclarationSymbol = ownerSymbol,
-        )
-        val expression = buildBinaryOp {
-            source = source("fresh-coalescing-expression")
-            kind = CfirBinaryOpKind.COALESCING
-            left = access(leftParameter)
-            this.right = right
-        }
-        val body = buildBlock {
-            source = source("fresh-coalescing-body")
-            statements += expression
-        }
-        val resultType = rightTypeVariable?.defaultType ?: when (rightKind) {
-            PclaRight.IDEAL_INTEGER_LITERAL -> ConePrimitiveType.INT64
-            PclaRight.IDEAL_INTEGER_TUPLE -> ConeTupleType(listOf(ConePrimitiveType.INT64))
-            PclaRight.CALL_WITH_INPUT_TYPE_VARIABLE -> error("Call fallback must carry its parent type variable")
-            PclaRight.INVALID_TYPED_CALL -> ConeInvalidType
-        }
-        val owner = buildNamedFunction {
-            source = source("fresh-coalescing-owner")
-            moduleData = session.moduleData
-            origin = CfirDeclarationOrigin.Source
-            resolvePhase = CfirResolvePhase.BODY_RESOLVE
-            attributes = CfirDeclarationAttributes.EMPTY
-            isLocal = false
-            isMut = false
-            symbol = ownerSymbol
-            name = ownerSymbol.name
-            status = CfirDeclarationStatusImpl(Visibilities.Public)
-            returnTypeRef = buildResolvedTypeRef { coneType = resultType }
-            valueParameters += leftParameter
-            this.body = body
-        }
-        val file = buildFile {
-            source = source("fresh-coalescing.cj")
-            moduleData = session.moduleData
-            origin = CfirDeclarationOrigin.Source
-            resolvePhase = CfirResolvePhase.BODY_RESOLVE
-            attributes = CfirDeclarationAttributes.EMPTY
-            name = "fresh-coalescing.cj"
-            symbol = CfirFileSymbol()
-            packageDirective = buildPackageDirective { packageFqName = FqName.ROOT; isMacroPackage = false }
-            declarations += owner
-        }
+        val leftParameter =
+            CallResolutionTestFixtures.buildValueParameter(
+                session = session,
+                name = "option",
+                type = leftTypeVariable.defaultType,
+                containingDeclarationSymbol = ownerSymbol,
+            )
+        val expression =
+            buildBinaryOp {
+                source = source("fresh-coalescing-expression")
+                kind = CfirBinaryOpKind.COALESCING
+                left = access(leftParameter)
+                this.right = right
+            }
+        val body =
+            buildBlock {
+                source = source("fresh-coalescing-body")
+                statements += expression
+            }
+        val resultType =
+            rightTypeVariable?.defaultType ?: when (rightKind) {
+                PclaRight.IDEAL_INTEGER_LITERAL -> ConePrimitiveType.INT64
+                PclaRight.IDEAL_INTEGER_TUPLE -> ConeTupleType(listOf(ConePrimitiveType.INT64))
+                PclaRight.CALL_WITH_INPUT_TYPE_VARIABLE -> error("Call fallback must carry its parent type variable")
+                PclaRight.INVALID_TYPED_CALL -> ConeInvalidType
+            }
+        val owner =
+            buildNamedFunction {
+                source = source("fresh-coalescing-owner")
+                moduleData = session.moduleData
+                origin = CfirDeclarationOrigin.Source
+                resolvePhase = CfirResolvePhase.BODY_RESOLVE
+                attributes = CfirDeclarationAttributes.EMPTY
+                isLocal = false
+                isMut = false
+                symbol = ownerSymbol
+                name = ownerSymbol.name
+                status = CfirDeclarationStatusImpl(Visibilities.Public)
+                returnTypeRef = buildResolvedTypeRef { coneType = resultType }
+                valueParameters += leftParameter
+                this.body = body
+            }
+        val file =
+            buildFile {
+                source = source("fresh-coalescing.cj")
+                moduleData = session.moduleData
+                origin = CfirDeclarationOrigin.Source
+                resolvePhase = CfirResolvePhase.BODY_RESOLVE
+                attributes = CfirDeclarationAttributes.EMPTY
+                name = "fresh-coalescing.cj"
+                symbol = CfirFileSymbol()
+                packageDirective =
+                    buildPackageDirective {
+                        packageFqName = FqName.ROOT
+                        isMacroPackage = false
+                    }
+                declarations += owner
+            }
         session.register(CfirImportBindingStore::class, CfirImportBindingStore())
         session.register(
             CfirDefaultImportsProviderHolder::class,
@@ -448,14 +514,15 @@ class CfirCoalescingValuePublicationTest {
         val analyzer = resolver.components.dataFlowAnalyzer
         var graph: ControlFlowGraph? = null
         resolver.declarationsTransformer.withFile(file) {
-            graph = resolver.context.withContainer(owner) {
-                analyzer.enterFunction(owner)
-                analyzer.enterValueParameter(leftParameter)
-                analyzer.exitValueParameter(leftParameter)
-                assertSame(body, body.transformSingle(resolver, ResolutionMode.ContextIndependent))
-                assertInstanceOf(CfirControlFlowGraphReferenceImpl::class.java, analyzer.exitFunction(owner))
-                    .controlFlowGraph
-            }
+            graph =
+                resolver.context.withContainer(owner) {
+                    analyzer.enterFunction(owner)
+                    analyzer.enterValueParameter(leftParameter)
+                    analyzer.exitValueParameter(leftParameter)
+                    assertSame(body, body.transformSingle(resolver, ResolutionMode.ContextIndependent))
+                    assertInstanceOf(CfirControlFlowGraphReferenceImpl::class.java, analyzer.exitFunction(owner))
+                        .controlFlowGraph
+                }
             file
         }
         return FreshPclaFixture(
@@ -474,65 +541,76 @@ class CfirCoalescingValuePublicationTest {
         optionClassId: ClassId,
         onActiveGraph: (CfirDataFlowAnalyzer, CfirDataFlowAnalyzerContext, ActiveFixture) -> Unit = { _, _, _ -> },
     ): Fixture {
-        val session = CallResolutionTestFixtures.newTestSession().also {
-            it.register(CfirBuiltinTypes::class, CfirBuiltinTypes())
-            it.register(CfirExceptionHandler::class, CfirCliExceptionHandler)
-        }
+        val session =
+            CallResolutionTestFixtures.newTestSession().also {
+                it.register(CfirBuiltinTypes::class, CfirBuiltinTypes())
+                it.register(CfirExceptionHandler::class, CfirCliExceptionHandler)
+            }
         val option = optionEnum(session = session, classId = optionClassId)
         session.registerHierarchyProviders(listOf(option.declaration))
 
         val optionType = ConeEnumType(option.symbol.toLookupTag(), listOf(ConePrimitiveType.INT64))
         val ownerSymbol = CfirNamedFunctionSymbol(CallableId(FqName("coalescing"), Name.identifier("valueOwner")))
-        val optionParameter = CallResolutionTestFixtures.buildValueParameter(
-            session = session,
-            name = "option",
-            type = optionType,
-            containingDeclarationSymbol = ownerSymbol,
-        )
-        val fallbackParameter = CallResolutionTestFixtures.buildValueParameter(
-            session = session,
-            name = "fallback",
-            type = ConePrimitiveType.INT64,
-            containingDeclarationSymbol = ownerSymbol,
-        )
+        val optionParameter =
+            CallResolutionTestFixtures.buildValueParameter(
+                session = session,
+                name = "option",
+                type = optionType,
+                containingDeclarationSymbol = ownerSymbol,
+            )
+        val fallbackParameter =
+            CallResolutionTestFixtures.buildValueParameter(
+                session = session,
+                name = "fallback",
+                type = ConePrimitiveType.INT64,
+                containingDeclarationSymbol = ownerSymbol,
+            )
         val left = access(optionParameter)
         val right = access(fallbackParameter)
-        val expression = buildBinaryOp {
-            source = source("coalescing-expression")
-            kind = CfirBinaryOpKind.COALESCING
-            this.left = left
-            this.right = right
-        }
-        val body = buildBlock {
-            source = source("coalescing-body")
-            statements += expression
-        }
-        val owner = buildNamedFunction {
-            source = source("coalescing-owner")
-            moduleData = session.moduleData
-            origin = CfirDeclarationOrigin.Source
-            resolvePhase = CfirResolvePhase.BODY_RESOLVE
-            attributes = CfirDeclarationAttributes.EMPTY
-            isLocal = false
-            isMut = false
-            symbol = ownerSymbol
-            name = ownerSymbol.name
-            status = CfirDeclarationStatusImpl(Visibilities.Public)
-            returnTypeRef = buildResolvedTypeRef { coneType = ConePrimitiveType.INT64 }
-            valueParameters += listOf(optionParameter, fallbackParameter)
-            this.body = body
-        }
-        val file = buildFile {
-            source = source("coalescing.cj")
-            moduleData = session.moduleData
-            origin = CfirDeclarationOrigin.Source
-            resolvePhase = CfirResolvePhase.BODY_RESOLVE
-            attributes = CfirDeclarationAttributes.EMPTY
-            name = "coalescing.cj"
-            symbol = CfirFileSymbol()
-            packageDirective = buildPackageDirective { packageFqName = FqName("coalescing"); isMacroPackage = false }
-            declarations += owner
-        }
+        val expression =
+            buildBinaryOp {
+                source = source("coalescing-expression")
+                kind = CfirBinaryOpKind.COALESCING
+                this.left = left
+                this.right = right
+            }
+        val body =
+            buildBlock {
+                source = source("coalescing-body")
+                statements += expression
+            }
+        val owner =
+            buildNamedFunction {
+                source = source("coalescing-owner")
+                moduleData = session.moduleData
+                origin = CfirDeclarationOrigin.Source
+                resolvePhase = CfirResolvePhase.BODY_RESOLVE
+                attributes = CfirDeclarationAttributes.EMPTY
+                isLocal = false
+                isMut = false
+                symbol = ownerSymbol
+                name = ownerSymbol.name
+                status = CfirDeclarationStatusImpl(Visibilities.Public)
+                returnTypeRef = buildResolvedTypeRef { coneType = ConePrimitiveType.INT64 }
+                valueParameters += listOf(optionParameter, fallbackParameter)
+                this.body = body
+            }
+        val file =
+            buildFile {
+                source = source("coalescing.cj")
+                moduleData = session.moduleData
+                origin = CfirDeclarationOrigin.Source
+                resolvePhase = CfirResolvePhase.BODY_RESOLVE
+                attributes = CfirDeclarationAttributes.EMPTY
+                name = "coalescing.cj"
+                symbol = CfirFileSymbol()
+                packageDirective =
+                    buildPackageDirective {
+                        packageFqName = FqName("coalescing")
+                        isMacroPackage = false
+                    }
+                declarations += owner
+            }
         val importBindings = CfirImportBindingStore()
         session.register(CfirImportBindingStore::class, importBindings)
         importBindings.record(file, emptyList())
@@ -541,103 +619,115 @@ class CfirCoalescingValuePublicationTest {
         val resolver = CfirBodyResolveTransformer(session, ScopeSession())
         val context = resolver.context
         val analyzer = resolver.components.dataFlowAnalyzer
-        val graph = context.withFile(file) {
-            analyzer.enterFile(file, buildGraph = true)
-            val functionGraph = context.withContainer(owner) {
-                analyzer.enterFunction(owner)
-                owner.valueParameters.forEach { parameter ->
-                    assertSame(owner.symbol, parameter.containingDeclarationSymbol)
-                    analyzer.enterValueParameter(parameter)
-                    analyzer.exitValueParameter(parameter)
-                }
-                assertSame(body, body.transformSingle(resolver, ResolutionMode.ContextIndependent))
-                assertSame(expression, body.statements.single())
-                onActiveGraph(analyzer, context.dataFlowAnalyzerContext, activeFixture)
-                val graphReference = assertInstanceOf(
-                    CfirControlFlowGraphReferenceImpl::class.java,
-                    analyzer.exitFunction(owner),
-                )
-                graphReference.controlFlowGraph
+        val graph =
+            context.withFile(file) {
+                analyzer.enterFile(file, buildGraph = true)
+                val functionGraph =
+                    context.withContainer(owner) {
+                        analyzer.enterFunction(owner)
+                        owner.valueParameters.forEach { parameter ->
+                            assertSame(owner.symbol, parameter.containingDeclarationSymbol)
+                            analyzer.enterValueParameter(parameter)
+                            analyzer.exitValueParameter(parameter)
+                        }
+                        assertSame(body, body.transformSingle(resolver, ResolutionMode.ContextIndependent))
+                        assertSame(expression, body.statements.single())
+                        onActiveGraph(analyzer, context.dataFlowAnalyzerContext, activeFixture)
+                        val graphReference =
+                            assertInstanceOf(
+                                CfirControlFlowGraphReferenceImpl::class.java,
+                                analyzer.exitFunction(owner),
+                            )
+                        graphReference.controlFlowGraph
+                    }
+                assertNotNull(analyzer.exitFile())
+                functionGraph
             }
-            assertNotNull(analyzer.exitFile())
-            functionGraph
-        }
 
         return Fixture(option, optionType, left, right, expression, graph)
     }
 
-    private fun optionEnum(session: CallResolutionTestFixtures.TestSession, classId: ClassId): OptionFixture {
+    private fun optionEnum(
+        session: CallResolutionTestFixtures.TestSession,
+        classId: ClassId,
+    ): OptionFixture {
         val enumSymbol = CfirEnumSymbol(classId)
-        val typeParameter = buildTypeParameter {
-            source = source("Option.T")
-            moduleData = session.moduleData
-            resolvePhase = CfirResolvePhase.BODY_RESOLVE
-            origin = CfirDeclarationOrigin.Library
-            attributes = CfirDeclarationAttributes.EMPTY
-            containingDeclarationSymbol = enumSymbol
-            symbol = CfirTypeParameterSymbol()
-            name = Name.identifier("T")
-        }
+        val typeParameter =
+            buildTypeParameter {
+                source = source("Option.T")
+                moduleData = session.moduleData
+                resolvePhase = CfirResolvePhase.BODY_RESOLVE
+                origin = CfirDeclarationOrigin.Library
+                attributes = CfirDeclarationAttributes.EMPTY
+                containingDeclarationSymbol = enumSymbol
+                symbol = CfirTypeParameterSymbol()
+                name = Name.identifier("T")
+            }
         val typeParameterType = ConeTypeParameterTypeImpl(typeParameter.symbol.toLookupTag())
         val genericOptionType = ConeEnumType(enumSymbol.toLookupTag(), listOf(typeParameterType))
         val someSymbol = CfirEnumConstructorSymbol(CallableId(classId, Name.identifier("Some")))
-        val some = buildEnumConstructor {
-            source = source("Option.Some")
-            moduleData = session.moduleData
-            resolvePhase = CfirResolvePhase.BODY_RESOLVE
-            origin = CfirDeclarationOrigin.Library
-            attributes = CfirDeclarationAttributes.EMPTY
-            isLocal = false
-            symbol = someSymbol
-            status = CfirDeclarationStatusImpl()
-            name = Name.identifier("Some")
-            returnTypeRef = buildResolvedTypeRef { coneType = genericOptionType }
-            valueParameters += CallResolutionTestFixtures.buildValueParameter(
-                session = session,
-                name = "value",
-                type = typeParameterType,
-                containingDeclarationSymbol = someSymbol,
-            )
-        }.also { it.containingClassForStaticMemberAttr = enumSymbol.toLookupTag() }
+        val some =
+            buildEnumConstructor {
+                source = source("Option.Some")
+                moduleData = session.moduleData
+                resolvePhase = CfirResolvePhase.BODY_RESOLVE
+                origin = CfirDeclarationOrigin.Library
+                attributes = CfirDeclarationAttributes.EMPTY
+                isLocal = false
+                symbol = someSymbol
+                status = CfirDeclarationStatusImpl()
+                name = Name.identifier("Some")
+                returnTypeRef = buildResolvedTypeRef { coneType = genericOptionType }
+                valueParameters +=
+                    CallResolutionTestFixtures.buildValueParameter(
+                        session = session,
+                        name = "value",
+                        type = typeParameterType,
+                        containingDeclarationSymbol = someSymbol,
+                    )
+            }.also { it.containingClassForStaticMemberAttr = enumSymbol.toLookupTag() }
         val noneSymbol = CfirEnumConstructorSymbol(CallableId(classId, Name.identifier("None")))
-        val none = buildEnumConstructor {
-            source = source("Option.None")
-            moduleData = session.moduleData
-            resolvePhase = CfirResolvePhase.BODY_RESOLVE
-            origin = CfirDeclarationOrigin.Library
-            attributes = CfirDeclarationAttributes.EMPTY
-            isLocal = false
-            symbol = noneSymbol
-            status = CfirDeclarationStatusImpl()
-            name = Name.identifier("None")
-            returnTypeRef = buildResolvedTypeRef { coneType = genericOptionType }
-        }.also { it.containingClassForStaticMemberAttr = enumSymbol.toLookupTag() }
-        val declaration = buildEnum {
-            source = source("Option")
-            moduleData = session.moduleData
-            resolvePhase = CfirResolvePhase.BODY_RESOLVE
-            origin = CfirDeclarationOrigin.Library
-            attributes = CfirDeclarationAttributes.EMPTY
-            scopeProvider = CfirCangJieScopeProvider()
-            status = CfirDeclarationStatusImpl()
-            symbol = enumSymbol
-            name = Name.identifier("Option")
-            typeParameters += typeParameter
-            declarations += listOf(some, none)
-            isRefEnum = false
-            isNonExhaustive = false
-        }
+        val none =
+            buildEnumConstructor {
+                source = source("Option.None")
+                moduleData = session.moduleData
+                resolvePhase = CfirResolvePhase.BODY_RESOLVE
+                origin = CfirDeclarationOrigin.Library
+                attributes = CfirDeclarationAttributes.EMPTY
+                isLocal = false
+                symbol = noneSymbol
+                status = CfirDeclarationStatusImpl()
+                name = Name.identifier("None")
+                returnTypeRef = buildResolvedTypeRef { coneType = genericOptionType }
+            }.also { it.containingClassForStaticMemberAttr = enumSymbol.toLookupTag() }
+        val declaration =
+            buildEnum {
+                source = source("Option")
+                moduleData = session.moduleData
+                resolvePhase = CfirResolvePhase.BODY_RESOLVE
+                origin = CfirDeclarationOrigin.Library
+                attributes = CfirDeclarationAttributes.EMPTY
+                scopeProvider = CfirCangJieScopeProvider()
+                status = CfirDeclarationStatusImpl()
+                symbol = enumSymbol
+                name = Name.identifier("Option")
+                typeParameters += typeParameter
+                declarations += listOf(some, none)
+                isRefEnum = false
+                isNonExhaustive = false
+            }
         return OptionFixture(declaration, some)
     }
 
     private fun access(parameter: CfirValueParameter): CfirExpression =
         buildNamedAccessExpression {
             source = source("read-${parameter.name}")
-            calleeReference = buildResolvedNamedReference {
-                source = parameter.source
-                name = parameter.name
-                resolvedSymbol = parameter.symbol
-            }
+            calleeReference =
+                buildResolvedNamedReference {
+                    source = parameter.source
+                    name = parameter.name
+                    resolvedSymbol = parameter.symbol
+                }
         }
 
     private fun source(identity: String) = object : CjBinarySourceElement(identity, null, identity) {}
@@ -667,7 +757,10 @@ private enum class PclaRight {
     IDEAL_INTEGER_TUPLE,
 }
 
-private data class OptionFixture(val declaration: CfirEnum, val some: CfirEnumConstructor) {
+private data class OptionFixture(
+    val declaration: CfirEnum,
+    val some: CfirEnumConstructor,
+) {
     val symbol: CfirEnumSymbol get() = declaration.symbol
 }
 
@@ -689,26 +782,26 @@ private class FallbackFunctionSymbolProvider(
 ) : CfirSymbolProvider(session) {
     private val optionPackage: FqName = option.symbol.classId.packageFqName
 
-    override val symbolNamesProvider: CfirSymbolNamesProvider = object : CfirSymbolNamesProvider() {
-        override fun getPackageNames(): Set<String> = setOf(FqName.ROOT.asString(), optionPackage.asString())
+    override val symbolNamesProvider: CfirSymbolNamesProvider =
+        object : CfirSymbolNamesProvider() {
+            override fun getPackageNames(): Set<String> = setOf(FqName.ROOT.asString(), optionPackage.asString())
 
-        override val hasSpecificClassifierPackageNamesComputation: Boolean = true
+            override val hasSpecificClassifierPackageNamesComputation: Boolean = true
 
-        override fun getPackageNamesWithTopLevelClassifiers(): Set<String> = setOf(optionPackage.asString())
+            override fun getPackageNamesWithTopLevelClassifiers(): Set<String> = setOf(optionPackage.asString())
 
-        override fun getTopLevelClassifierNamesInPackage(packageFqName: FqName): Set<Name> =
-            if (packageFqName == optionPackage) setOf(option.declaration.name) else emptySet()
+            override fun getTopLevelClassifierNamesInPackage(packageFqName: FqName): Set<Name> =
+                if (packageFqName == optionPackage) setOf(option.declaration.name) else emptySet()
 
-        override val hasSpecificCallablePackageNamesComputation: Boolean = true
+            override val hasSpecificCallablePackageNamesComputation: Boolean = true
 
-        override fun getPackageNamesWithTopLevelCallables(): Set<String> = setOf(FqName.ROOT.asString())
+            override fun getPackageNamesWithTopLevelCallables(): Set<String> = setOf(FqName.ROOT.asString())
 
-        override fun getTopLevelCallableNamesInPackage(packageFqName: FqName): Set<Name> =
-            if (packageFqName.isRoot) setOf(fallback.name) else emptySet()
-    }
+            override fun getTopLevelCallableNamesInPackage(packageFqName: FqName): Set<Name> =
+                if (packageFqName.isRoot) setOf(fallback.name) else emptySet()
+        }
 
-    override fun getClassLikeSymbolByClassId(classId: ClassId): CfirClassLikeSymbol<*>? =
-        option.symbol.takeIf { it.classId == classId }
+    override fun getClassLikeSymbolByClassId(classId: ClassId): CfirClassLikeSymbol<*>? = option.symbol.takeIf { it.classId == classId }
 
     override fun getTopLevelCallableSymbolsTo(
         destination: MutableList<CfirCallableSymbol<*>>,
@@ -737,5 +830,6 @@ private class FallbackFunctionSymbolProvider(
 
 private object CoalescingIdentityMapper : SnapshotCfirMapper {
     override fun <T : CfirBasedSymbol<*>> mapSymbol(symbol: T): T = symbol
+
     override fun <T : CfirElement> mapElement(element: T): T = element
 }
