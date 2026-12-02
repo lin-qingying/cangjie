@@ -132,8 +132,16 @@ P1–P10 的条目归属与余额来自原前端子集台账；P0/P10 的前端�
 - PR #17 的 run [46811374470](https://github.com/lin-qingying/cangjie/actions/runs/46811374470) 是合并前 test ref 34a679c7805cbd07cc9fdfa3a03463890c12beb2，基于当时 base 200142275d824efcb4d24f5f835e0376b0a357ad；它不是本次已确认的最新 main 基线。
 - 该 run 的 prepare_flatc 成功，consumer job 的 “Extract and verify flatc binary” 也成功；但 Gradle 后续仍以 :flatbuffers-gen:locateFlatc FAILED 结束，并报告 configured path .../flatbuffers-gen/build/flatc/flatc 不存在。多个前端测试 job 和 CJO SDK job复现同一文件缺失，因此当前将其归为 **CI 文件准备/任务输入基础设施失败**，不是已确认的前端源码失败。部分模块测试任务与此并发运行，需读 JUnit artifact 后再判断是否另有测试失败。
 - run 中还出现 actions/checkout post-cleanup 对 .scratch/sites/cangjie-compiler-site “No url found for submodule path”的警告；它不是 Gradle测试断言。
-- ktlint 与 CodeQL job 为红，Qodana 和 commit-message check 为绿。它们不是已确认的必需门禁；其中 ktlint 的历史局部检查有 764 项格式发现。新 Draft PR 的最新 Actions 状态仍需观察，不能用 PR #17 旧状态替代。
+- PR #17 旧 run 中 ktlint、CodeQL 为红，Qodana 和 commit-message 为绿；这些不属于已确认的必需门禁，ktlint 历史局部检查有 764 项格式发现。PR #20 的最新状态见下节，旧状态不替代新 run。
 - 后续处理顺序：检查新 PR 的 prepare_flatc、SDK discovery 和 Gradle实际输入路径；若 flatc 仍失败，单独归档基础设施失败并继续可运行的定向验证，不把 CI 红色状态直接记作源代码缺陷。
+
+## PR #20 的最新 main-tests 复核（run #285）
+
+- 运行：[main-tests #285 / run 46818277982](https://github.com/lin-qingying/cangjie/actions/runs/46818277982)。PR head 为 `b6e14d211bc301ff80779ab5c6114b0a3bcffdd2`，基线是已合并的 main `51d08b6d30c4471b50daac1a56aac79049bad6b9`；Actions 实际测试的临时 merge SHA 为 `8693ce6494bdfdf9e5b3edbdcef63ddf8a38bf1c`。截至 2026-12-02 最近一次读取，main-tests 仍在运行（两个 pinned SDK job 尚未结束）。
+- 环境记录：GitHub Actions Temurin JDK `21.0.13+2`。frontend-analysis/support/syntax 运行的是不含 SDK 依赖用例的域测试；CJO binary SDK 兼容 job 选择 SDK `1.2.1` 与 `1.0.0`。该 run 没有在本地执行，也没有新的 Cangjie SDK 本地版本记录。
+- `prepare_flatc` job [143245305564](https://github.com/lin-qingying/cangjie/actions/runs/46818277982/job/143245305564) 成功，前端 consumer job 的 “Extract and verify flatc binary” 步骤也成功；随后 Gradle 在 frontend-analysis [143245938655](https://github.com/lin-qingying/cangjie/actions/runs/46818277982/job/143245938655)、frontend-support [143245938719](https://github.com/lin-qingying/cangjie/actions/runs/46818277982/job/143245938719)、frontend-syntax [143245938725](https://github.com/lin-qingying/cangjie/actions/runs/46818277982/job/143245938725) 均在 `:flatbuffers-gen:locateFlatc` 失败：配置文件 `flatbuffers-gen/build/flatc/flatc` 不存在。同一错误也出现在 CJO binary SDK `1.2.1` [job 143246785401](https://github.com/lin-qingying/cangjie/actions/runs/46818277982/job/143246785401) 和 `1.0.0` [job 143246785408](https://github.com/lin-qingying/cangjie/actions/runs/46818277982/job/143246785408)。这是最新 main 上复现的 CI 文件准备/任务输入故障；这些 job 没有给出可归因于源码的断言失败证据。
+- 可复核日志与工件：[frontend-analysis job log](https://github.com/lin-qingying/cangjie/actions/runs/46818277982/job/143245938655)、[frontend-support job log](https://github.com/lin-qingying/cangjie/actions/runs/46818277982/job/143245938719)、[frontend-syntax job log](https://github.com/lin-qingying/cangjie/actions/runs/46818277982/job/143245938725)、[analysis JUnit artifact 15575355342](https://github.com/lin-qingying/cangjie/actions/runs/46818277982/artifacts/15575355342)、[support JUnit artifact 15574238973](https://github.com/lin-qingying/cangjie/actions/runs/46818277982/artifacts/15574238973)、[flatc producer artifact 15573448807](https://github.com/lin-qingying/cangjie/actions/runs/46818277982/artifacts/15573448807)。工件已由 CI 保存；JUnit XML 尚未审阅，须在可读工作区检查，判断并发任务是否另有测试结果。
+- 同一 PR head 的 ktlint 与 commit-message 检查通过；CodeQL 失败，Qodana 当时仍在运行。除非仓库另有必需门禁约定，这些静态检查状态本身不关闭或阻止本计划。自动触发的 backend 与 macro-lsp job 均不在本轮审查范围，按用户约束未检查、未计入前端状态。
 
 ## 剩余工作、阻塞与下一步
 
