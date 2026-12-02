@@ -4,7 +4,8 @@
 
 - PR #17 已合并，merge SHA 为 51d08b6d30c4471b50daac1a56aac79049bad6b9；GitHub 远端最近 main 提交仍为该 SHA。后续分支为 codex/cjmp-post-pr17-followup-20261202，Draft PR：https://github.com/lin-qingying/cangjie/pull/20，基于该主线提交创建。
 - 原始 70 项、P0–P10 和 SOURCE S0–S7 已逐项整理到 [PR #17 后续进度核对](cjmp-post-pr17-progress-20261202.md)。历史实现分数不作当前完成证据；53 项待当前门禁复验，17 项标为前端未完成/验收未闭。后端继续跳过，LSP 仍由用户本地处理。
-- 本轮从 GitHub 日志确认旧 PR #17 main-tests 的多个 job 在成功下载/解压 flatc 后，Gradle 仍因 configuredFlatcPath 指向的 flatbuffers-gen/build/flatc/flatc 不存在而失败；此为 CI 文件准备/任务输入故障线索，新 PR 会以 51d08b6d 为 base 再核实。不要将红色状态直接视为源码失败。
+- 本轮从 GitHub 日志确认旧 PR #17 main-tests 的多个 job 在成功下载/解压 flatc 后，Gradle 仍因 configuredFlatcPath 指向的 flatbuffers-gen/build/flatc/flatc 不存在而失败；PR #20 已在以 51d08b6d 为 base 的 main-tests #285 再核实并复现同一错误。不要将红色状态直接视为源码失败。
+- PR #20 首轮复核：run [46818277982](https://github.com/lin-qingying/cangjie/actions/runs/46818277982)，PR head `b6e14d211bc301ff80779ab5c6114b0a3bcffdd2`，实际测试 merge SHA `8693ce6494bdfdf9e5b3edbdcef63ddf8a38bf1c`，base `51d08b6d30c4471b50daac1a56aac79049bad6b9`，GitHub Actions Temurin JDK `21.0.13+2`。prepare_flatc 成功，但 frontend-analysis/support/syntax 与 CJO binary SDK 1.2.1/1.0.0 job 均因 configured flatc 文件不存在，在 `:flatbuffers-gen:locateFlatc` 失败；job 日志和 JUnit artifact 链接及尚未审阅 XML 的说明见进度表。该 run 最近读取时仍有两个 pinned SDK job 运行中；自动 backend 和 macro-lsp job 按范围未检查。
 - 本地原检出为干净的 work 分支且没有 origin/main 本地引用；随后选中的 Cloud executor 报告 deleted/offline。本轮无法在本机切分支、编辑源码或运行新测试；所有旧测试结果均按其实际 SHA/工具链引用，没有冒充为本轮重跑。新工作已在远端 Draft PR 分支留档。
 - 新环境可用后从上述 Draft PR 分支继续：先检查当前 generator/CJO/FullId/providers/Core definition 源码，再依依赖顺序完成 S2、S1、S3–S6，最后做 S7 与 P0/P10 前端全矩阵；测试保存当前 SHA、JDK/Gradle/SDK、日志/XML和逐 key 差异。70 项和阶段验收未全部闭合前，不宣称原方案完成。
 
