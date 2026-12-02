@@ -425,13 +425,24 @@ object CfirResolvedGraphAnalysisRebuilder : CfirOwnedGraphAnalysisRebuilder {
                     analyzer.exitUnaryExpression(expression as CfirUnaryExpression)
                 }
                 is CfirExportSourcePayload.SourceBinary -> {
+                    val binaryExpression = expression as? CfirBinaryExpression
                     val shortCircuit = payload.operation == CfirSourceOperator.LOGICAL_AND || payload.operation == CfirSourceOperator.LOGICAL_OR
-                    if (shortCircuit) analyzer.enterBooleanOperatorExpression(expression)
+                    val coalescing = payload.operation == CfirSourceOperator.COALESCING
+                    when {
+                        shortCircuit -> analyzer.enterBooleanOperatorExpression(expression)
+                        coalescing -> analyzer.enterCoalescingExpression(checkNotNull(binaryExpression))
+                    }
                     visit(payload.left)
-                    if (shortCircuit) analyzer.exitLeftBooleanOperatorExpressionArgument(expression)
+                    when {
+                        shortCircuit -> analyzer.exitLeftBooleanOperatorExpressionArgument(expression)
+                        coalescing -> analyzer.exitLeftCoalescingOperand(checkNotNull(binaryExpression))
+                    }
                     visit(payload.right)
-                    if (shortCircuit) analyzer.exitBooleanOperatorExpression(expression)
-                    else analyzer.exitBinaryExpression(expression as CfirBinaryExpression)
+                    when {
+                        shortCircuit -> analyzer.exitBooleanOperatorExpression(expression)
+                        coalescing -> analyzer.exitCoalescingExpression(checkNotNull(binaryExpression))
+                        else -> analyzer.exitBinaryExpression(expression as CfirBinaryExpression)
+                    }
                 }
                 is CfirExportSourcePayload.SourceArgument -> payload.value?.let(::visit)
                 is CfirExportSourcePayload.Increment -> {
@@ -446,7 +457,14 @@ object CfirResolvedGraphAnalysisRebuilder : CfirOwnedGraphAnalysisRebuilder {
                         visit(payload.right)
                         analyzer.exitBooleanOperatorExpression(expression)
                     }
-                    CfirBinaryOpKind.COALESCING -> error("Coalescing requires the shared conditional analysis protocol")
+                    CfirBinaryOpKind.COALESCING -> {
+                        val binaryOp = expression as CfirBinaryOp
+                        analyzer.enterCoalescingExpression(binaryOp)
+                        visit(payload.left)
+                        analyzer.exitLeftCoalescingOperand(binaryOp)
+                        visit(payload.right)
+                        analyzer.exitCoalescingExpression(binaryOp)
+                    }
                     CfirBinaryOpKind.PIPELINE, CfirBinaryOpKind.COMPOSITION -> error("Flow expressions must complete their actual call lowering before analysis rebuilding")
                 }
                 is CfirExportSourcePayload.Comparison -> {

@@ -190,6 +190,15 @@ abstract class ControlFlowGraphVisitor<out R, in D> {
     /** 访问布尔运算出口节点。 */
     open fun visitBooleanOperatorExitNode(node: BooleanOperatorExitNode, data: D): R = visitNode(node, data)
 
+    /** 访问 coalescing 入口。 */
+    open fun visitCoalescingEnterNode(node: CoalescingEnterNode, data: D): R = visitNode(node, data)
+    /** 访问 coalescing 左操作数出口。 */
+    open fun visitCoalescingLeftOperandExitNode(node: CoalescingLeftOperandExitNode, data: D): R = visitNode(node, data)
+    /** 访问 coalescing fallback 操作数入口。 */
+    open fun visitCoalescingRightOperandEnterNode(node: CoalescingRightOperandEnterNode, data: D): R = visitNode(node, data)
+    /** 访问 coalescing 结果合流出口。 */
+    open fun visitCoalescingExitNode(node: CoalescingExitNode, data: D): R = visitNode(node, data)
+
     /** 访问类型操作节点。 */
     open fun visitLetPatternExpressionExitNode(node: LetPatternExpressionExitNode, data: D): R = visitNode(node, data)
 

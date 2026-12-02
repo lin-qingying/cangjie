@@ -5151,7 +5151,10 @@ open class CfirExpressionsResolveTransformer(
                 binaryOp.resolveLogicalOperatorType()
             }
 
-            CfirBinaryOpKind.COALESCING -> transformCoalescingExpression(binaryOp, data)
+            CfirBinaryOpKind.COALESCING -> {
+                components.dataFlowAnalyzer.enterCoalescingExpression(binaryOp)
+                transformCoalescingExpression(binaryOp, data)
+            }
 
             CfirBinaryOpKind.PIPELINE,
             CfirBinaryOpKind.COMPOSITION,
@@ -5161,6 +5164,8 @@ open class CfirExpressionsResolveTransformer(
         // 实际出口先取得已解析的结果类型，再建立同次值事件和短路蕴含，不能使用尚无值的条件。
         if (binaryOp.kind == CfirBinaryOpKind.AND || binaryOp.kind == CfirBinaryOpKind.OR) {
             components.dataFlowAnalyzer.exitBooleanOperatorExpression(binaryOp)
+        } else if (binaryOp.kind == CfirBinaryOpKind.COALESCING) {
+            components.dataFlowAnalyzer.exitCoalescingExpression(binaryOp)
         }
         return binaryOp
     }
@@ -5644,9 +5649,10 @@ open class CfirExpressionsResolveTransformer(
     ): ConeCangJieType {
         binaryOp.transformAnnotations(transformer, data)
         binaryOp.transformLeft(transformer, ResolutionMode.ContextIndependent)
+        components.dataFlowAnalyzer.exitLeftCoalescingOperand(binaryOp)
 
-        val leftElementType = binaryOp.left.coneTypeOrNull?.optionElementType
-            ?: binaryOp.inferCoalescingElementTypeFromFreshLeftOperand(data)
+        val knownElementType = binaryOp.left.coneTypeOrNull?.optionElementType
+        val leftElementType = knownElementType ?: binaryOp.inferCoalescingElementTypeFromFreshLeftOperand(data)
         if (leftElementType == null) {
             binaryOp.transformRight(transformer, ResolutionMode.ContextIndependent)
             // 官方 `ChkCoalescingExpr`：左操作数已定型且不是 Option 时报 sema_invalid_coalescing；
@@ -5699,9 +5705,14 @@ open class CfirExpressionsResolveTransformer(
             return expectedElementType
         }
 
-        right.transform<CfirExpression, ResolutionMode>(transformer, ResolutionMode.ContextDependent)
-        val rightType = right.coneTypeOrNull
-            ?.let { IdealTypeResolver.resolveIfIdeal(it) }
+        // 这里只探测 RHS 类型，不要先解析原始 CFIR：函数调用会替换 callee reference，后续正式 BODY
+        // 会命中已解析引用快路径，导致该调用不进入 owner CFG，也无法发布自己的值事件。
+        val rightType = CfirIndependentCallTrial.prepare(right, components)
+            .resolveCoalescingElementType(
+                ResolutionMode.ContextDependent,
+                components,
+                captureLocalDeclarationExpressionContext(),
+            )
             ?: return null
         if (rightType is ConeErrorType) return null
 

@@ -1303,6 +1303,43 @@ class ControlFlowGraphBuilder private constructor(
         return exitNode
     }
 
+    /** `??` 先计算左侧，再分别构建 Some 直达出口与 None 进入 RHS 的路径。 */
+    fun enterCoalescingExpression(
+        expression: CfirExpression,
+    ): CoalescingEnterNode =
+        createCoalescingEnterNode(expression).also { addNewSimpleNode(it) }
+
+    fun exitLeftCoalescingOperand(
+        expression: CfirExpression,
+    ): Pair<CoalescingLeftOperandExitNode, CoalescingRightOperandEnterNode> {
+        val leftExitNode = createCoalescingLeftOperandExitNode(expression)
+        val rightEnterNode = createCoalescingRightOperandEnterNode(expression)
+        addNewSimpleNode(leftExitNode)
+        lastNodes.push(leftExitNode)
+        addNewSimpleNode(rightEnterNode, label = CoalescingFallbackPath)
+        return leftExitNode to rightEnterNode
+    }
+
+    fun exitCoalescingExpression(
+        expression: CfirExpression,
+        leftOperand: CfirExpression,
+        rightOperand: CfirExpression,
+        someConstructor: org.cangnova.cangjie.cfir.symbols.CfirEnumConstructorSymbol?,
+        payloadType: ConeCangJieType?,
+        resultType: ConeCangJieType?,
+    ): CoalescingExitNode {
+        val rightNode = lastNodes.pop()
+        val leftNode = lastNodes.pop() as CoalescingLeftOperandExitNode
+        val exitNode = createCoalescingExitNode(
+            expression, leftNode, rightNode, leftOperand, rightOperand, someConstructor, payloadType, resultType,
+        )
+        addEdge(leftNode, exitNode, propagateDeadness = false, label = CoalescingSomePath)
+        addEdge(rightNode, exitNode, propagateDeadness = false)
+        exitNode.updateDeadStatus()
+        lastNodes.push(exitNode)
+        return exitNode
+    }
+
     fun exitLetPatternExpression(expression: CfirLetPatternExpression): LetPatternExpressionExitNode =
         LetPatternExpressionExitNode(currentGraph, expression, levelCounter).also { addNewSimpleNode(it) }
 

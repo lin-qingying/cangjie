@@ -407,6 +407,32 @@ fun ControlFlowGraphBuilder.createBooleanOperatorExitNode(
 ): BooleanOperatorExitNode =
     BooleanOperatorExitNode(currentGraph, fir, leftOperandNode, rightOperandNode, levelCounter)
 
+// ----------------------------------- Coalescing (`??`) -----------------------------------
+
+fun ControlFlowGraphBuilder.createCoalescingEnterNode(fir: CfirExpression): CoalescingEnterNode =
+    CoalescingEnterNode(currentGraph, fir, levelCounter)
+
+fun ControlFlowGraphBuilder.createCoalescingLeftOperandExitNode(fir: CfirExpression): CoalescingLeftOperandExitNode =
+    CoalescingLeftOperandExitNode(currentGraph, fir, levelCounter)
+
+fun ControlFlowGraphBuilder.createCoalescingRightOperandEnterNode(fir: CfirExpression): CoalescingRightOperandEnterNode =
+    CoalescingRightOperandEnterNode(currentGraph, fir, levelCounter)
+
+fun ControlFlowGraphBuilder.createCoalescingExitNode(
+    fir: CfirExpression,
+    leftOperandNode: CoalescingLeftOperandExitNode,
+    rightOperandNode: CFGNode<*>,
+    leftOperand: CfirExpression,
+    rightOperand: CfirExpression,
+    someConstructor: org.cangnova.cangjie.cfir.symbols.CfirEnumConstructorSymbol?,
+    payloadType: org.cangnova.cangjie.cfir.types.ConeCangJieType?,
+    resultType: org.cangnova.cangjie.cfir.types.ConeCangJieType?,
+): CoalescingExitNode =
+    CoalescingExitNode(
+        currentGraph, fir, leftOperandNode, rightOperandNode, leftOperand, rightOperand,
+        someConstructor, payloadType, resultType, levelCounter,
+    )
+
 // ----------------------------------- Operator calls / expressions -----------------------------------
 
 /** 创建类型操作调用节点。 */

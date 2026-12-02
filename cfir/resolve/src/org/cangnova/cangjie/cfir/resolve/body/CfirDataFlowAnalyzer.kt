@@ -81,6 +81,7 @@ import org.cangnova.cangjie.cfir.patterns.CfirPattern
 import org.cangnova.cangjie.cfir.patterns.CfirTuplePattern
 import org.cangnova.cangjie.cfir.types.*
 import org.cangnova.cangjie.cfir.source.CfirSourceForInKind
+import org.cangnova.cangjie.name.Name
 
 /**
  * CFIR body-resolve 数据流门面，对位 Kotlin FIR `FirDataFlowAnalyzer` 的 CFG / assignment facade 角色。
@@ -101,6 +102,12 @@ class CfirDataFlowAnalyzer(
     /** 拥有图重建对借用 reference 的有效目标投影；普通解析保留实际符号。 */
     private val symbolMapper: (CfirBasedSymbol<*>) -> CfirBasedSymbol<*> = { it },
 ) : SessionHolder by sessionHolder {
+    private data class CoalescingProjection(
+        val someConstructor: CfirEnumConstructorSymbol,
+        val payloadType: ConeCangJieType,
+        val resultType: ConeCangJieType,
+    )
+
     /** 合成异常程序点按依赖交付；普通语法节点仍只能由自己的正式分析事件发布。 */
     private val computingSyntheticFlows = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<CFGNode<*>, Boolean>())
     private val logicSystem: LogicSystem by lazy(LazyThreadSafetyMode.NONE) {
@@ -296,6 +303,101 @@ class CfirDataFlowAnalyzer(
 
     fun exitBooleanOperatorExpression(expression: CfirExpression) {
         if (hasActiveGraph) graphBuilder.exitBooleanOperatorExpression(expression).mergeIncomingFlow()
+    }
+
+    /** `??` 有 Option 专属 Some/fallback 控制流，不能复用 Bool 短路谓词。 */
+    fun enterCoalescingExpression(expression: CfirBinaryOp) {
+        enterCoalescingExpressionOwner(expression)
+    }
+
+    fun enterCoalescingExpression(expression: CfirBinaryExpression) {
+        enterCoalescingExpressionOwner(expression)
+    }
+
+    private fun enterCoalescingExpressionOwner(expression: CfirExpression) {
+        if (hasActiveGraph) graphBuilder.enterCoalescingExpression(expression).mergeIncomingFlow()
+    }
+
+    fun exitLeftCoalescingOperand(expression: CfirBinaryOp) {
+        exitLeftCoalescingOperand(expression as CfirExpression)
+    }
+
+    fun exitLeftCoalescingOperand(expression: CfirBinaryExpression) {
+        exitLeftCoalescingOperand(expression as CfirExpression)
+    }
+
+    private fun exitLeftCoalescingOperand(expression: CfirExpression) {
+        if (hasActiveGraph) {
+            val (left, fallback) = graphBuilder.exitLeftCoalescingOperand(expression)
+            left.mergeIncomingFlow()
+            fallback.mergeIncomingFlow()
+        }
+    }
+
+    /**
+     * Some 的 payload 与 fallback RHS 是不同路径的结果值。只有解析到真实 core Option.Some，
+     * 并证明左右结果类型后，出口才可发布表达式完成值。
+     */
+    fun exitCoalescingExpression(expression: CfirBinaryOp) {
+        exitCoalescingExpression(expression, expression.left, expression.right)
+    }
+
+    fun exitCoalescingExpression(expression: CfirBinaryExpression) {
+        exitCoalescingExpression(expression, expression.left, expression.right)
+    }
+
+    private fun exitCoalescingExpression(
+        expression: CfirExpression,
+        leftOperand: CfirExpression,
+        rightOperand: CfirExpression,
+    ) {
+        if (!hasActiveGraph) return
+        val projection = coalescingProjectionOrNull(expression, leftOperand, rightOperand)?.let { resolved ->
+            val constructor = symbolMapper(resolved.someConstructor) as? CfirEnumConstructorSymbol
+                ?: return@let null
+            val declaration = constructor.cfir as? CfirEnumConstructor ?: return@let null
+            if (!constructor.isBound || constructor.callableId.classId != StdlibClassIds.Option ||
+                declaration.symbol !== constructor || declaration.name != Name.identifier("Some")
+            ) {
+                return@let null
+            }
+            resolved.copy(someConstructor = constructor)
+        }
+        if (projection == null) graphBuilder.currentGraph.requireSemanticTransfer(expression)
+        graphBuilder.exitCoalescingExpression(
+            expression,
+            leftOperand,
+            rightOperand,
+            projection?.someConstructor,
+            projection?.payloadType,
+            projection?.resultType,
+        ).mergeIncomingFlow(semanticTransferComplete = projection != null)
+    }
+
+    private fun coalescingProjectionOrNull(
+        expression: CfirExpression,
+        leftOperand: CfirExpression,
+        rightOperand: CfirExpression,
+    ): CoalescingProjection? {
+        val leftType = leftOperand.coneTypeOrNull?.takeUnless { it.containsErrorType() } ?: return null
+        val elementType = leftType.optionElementType?.takeUnless { it.containsErrorType() } ?: return null
+        val enumType = leftType.expandedPatternEnumType(session) ?: return null
+        if (enumType.classId != StdlibClassIds.Option) return null
+        val enum = enumType.toSymbol(session)?.cfir as? CfirEnum ?: return null
+        if (enum.symbol.classId != StdlibClassIds.Option || enum.symbol.cfir !== enum) return null
+        val some = enum.declarations.filterIsInstance<CfirEnumConstructor>().singleOrNull { constructor ->
+            constructor.name == Name.identifier("Some") && constructor.valueParameters.size == 1
+        } ?: return null
+        if (!some.symbol.isBound || some.symbol.cfir !== some) return null
+        val payloadType = some.substitutedPayloadParameterTypes(enum, enumType).singleOrNull()
+            ?.takeUnless { it.containsErrorType() }
+            ?: return null
+        if (!AbstractTypeChecker.equalTypes(session.typeContext, payloadType, elementType)) return null
+        val resultType = expression.coneTypeOrNull?.takeUnless { it.containsErrorType() } ?: return null
+        if (AbstractTypeChecker.isSubtypeOf(session.typeContext, payloadType, resultType) != true) return null
+        val rightType = rightOperand.coneTypeOrNull?.takeUnless { it.containsErrorType() } ?: return null
+        if (AbstractTypeChecker.isSubtypeOf(session.typeContext, rightType, resultType) != true) return null
+        return CoalescingProjection(some.symbol, payloadType, resultType)
     }
 
     fun exitLetPatternExpression(expression: CfirLetPatternExpression) {
@@ -1219,15 +1321,33 @@ class CfirDataFlowAnalyzer(
                     checkNotNull(alternate) { "A finally completion edge requires its actual alternate flow: $path" }
                 } else alternate ?: node.flow
             } else node.flow
-            val flow = flowOnIncomingEdge(node, edge, previous, FlowPath.Default)
+            val incomingFlow = flowOnIncomingEdge(node, edge, previous, FlowPath.Default)
+            val (flow, result) = when (this) {
+                is IfExitNode -> incomingFlow to resultFrom(node, incomingFlow)
+                is CoalescingExitNode -> {
+                    val branchFlow = incomingFlow.fork()
+                    val completion = resultFrom(node, branchFlow)
+                    branchFlow.freeze() to completion
+                }
+                else -> incomingFlow to null
+            }
             previousFlows += flow
             if (edge.label != PostponedPath) statementFlows += flow
-            if (this is IfExitNode) {
-                requiredResults += resultSources.containsKey(node)
-                results += resultFrom(node, flow)
+            when (this) {
+                is IfExitNode -> {
+                    requiredResults += resultSources.containsKey(node)
+                    results += result
+                }
+                is CoalescingExitNode -> {
+                    requiredResults += hasResolvedProjection
+                    results += result
+                }
+                else -> Unit
             }
         }
-        val resultInput = if (this is IfExitNode) ExpressionJoinInput(fir, results, requiredResults) else null
+        val resultInput = if (this is IfExitNode || this is CoalescingExitNode) {
+            ExpressionJoinInput(fir as CfirExpression, results, requiredResults)
+        } else null
         val result = logicSystem.joinFlow(previousFlows, statementFlows, isUnion, fir, resultInput)
         if (graphBuilder.lastNodeOrNull === this) {
             if (currentSmartCastPosition == null || currentSmartCastPosition != previousFlows.singleOrNull()) {
@@ -1250,17 +1370,35 @@ class CfirDataFlowAnalyzer(
             for (incomingPath in listOf(FlowPath.Default) + node.requiredAlternateFlowPaths) {
                 if (projectIncomingPath(node, edge, incomingPath) != path) continue
                 val source = node.getFlow(incomingPath)
-                val flow = flowOnIncomingEdge(node, edge, source, incomingPath)
+                val incomingFlow = flowOnIncomingEdge(node, edge, source, incomingPath)
+                val (flow, result) = when (this) {
+                    is IfExitNode -> incomingFlow to resultFrom(node, incomingFlow)
+                    is CoalescingExitNode -> {
+                        val branchFlow = incomingFlow.fork()
+                        val completion = resultFrom(node, branchFlow)
+                        branchFlow.freeze() to completion
+                    }
+                    else -> incomingFlow to null
+                }
                 previousFlows += flow
                 if (edge.label != PostponedPath) statementFlows += flow
-                if (this is IfExitNode) {
-                    requiredResults += resultSources.containsKey(node)
-                    results += resultFrom(node, flow)
+                when (this) {
+                    is IfExitNode -> {
+                        requiredResults += resultSources.containsKey(node)
+                        results += result
+                    }
+                    is CoalescingExitNode -> {
+                        requiredResults += hasResolvedProjection
+                        results += result
+                    }
+                    else -> Unit
                 }
             }
         }
         check(previousFlows.isNotEmpty()) { "A required completion path has no actual incoming flow: $path" }
-        val resultInput = if (this is IfExitNode) ExpressionJoinInput(fir, results, requiredResults) else null
+        val resultInput = if (this is IfExitNode || this is CoalescingExitNode) {
+            ExpressionJoinInput(fir as CfirExpression, results, requiredResults)
+        } else null
         return logicSystem.joinFlow(previousFlows, statementFlows, isUnion, fir, resultInput).also { builder(path, it) }
     }
 
@@ -1272,6 +1410,25 @@ class CfirDataFlowAnalyzer(
         if (fir.coneTypeOrNull?.isUnit != true) return null
         val type = checkNotNull(fir.coneTypeOrNull)
         return ExpressionCompletion(CompletedValueVariable(fir, type), type, ExpressionEvent(fir, node.fir))
+    }
+
+    /** Each `??` predecessor supplies only its own result; Some projects the bound enum payload. */
+    private fun CoalescingExitNode.resultFrom(node: CFGNode<*>, flow: MutableFlow): ExpressionCompletion? {
+        if (!hasResolvedProjection) return null
+        val constructor = someConstructor?.takeIf { it.isBound && it.cfir is CfirEnumConstructor } ?: return null
+        val payloadSlotType = this.payloadType ?: return null
+        val targetType = this.resultType ?: return null
+        val source = when (node) {
+            leftOperandNode -> flow.getExpressionCompletionOrNull(leftOperand) ?: return null
+            rightOperandNode -> flow.getExpressionCompletionOrNull(rightOperand) ?: return null
+            else -> return null
+        }
+        val value = if (node === leftOperandNode) {
+            logicSystem.projectEnumPayload(flow, source.asUse(), constructor, 0, payloadSlotType).value
+        } else {
+            source.value
+        }
+        return ExpressionCompletion(value, targetType, ExpressionEvent(fir, node.fir, listOf(source.event)))
     }
 
     /** guard 分支在合流前分别批准，不能把 latch 的所有输入一并当作 guard=false。 */
@@ -1309,7 +1466,8 @@ class CfirDataFlowAnalyzer(
             // buildDefaultFlow已同步合流后的implicit栈；比较基线必须是尚未执行transfer的不可变P1。
             if (path === FlowPath.Default && currentSmartCastPosition === flow) positionBeforeTransfer = flow.freeze()
             val expression = valueExpression()
-            val joinedResult = this is IfExitNode && flow.getExpressionCompletionOrNull(fir) != null
+            val joinedResult = (this is IfExitNode || this is CoalescingExitNode) &&
+                flow.getExpressionCompletionOrNull(fir) != null
             if (!joinedResult) expression?.let { logicSystem.retireExpression(flow, it) }
             if (this is FunctionCallExitNode) {
                 captureExceptionFlow(path, flow.freeze())
@@ -1397,7 +1555,7 @@ class CfirDataFlowAnalyzer(
         is LiteralExpressionNode, is QualifiedAccessNode, is FunctionCallExitNode,
         is TypeOperatorCallNode, is LetPatternExpressionExitNode, is ComparisonExpressionNode, is BooleanOperatorExitNode,
         is BinaryExpressionNode, is UnaryExpressionNode, is CallExpressionNode,
-        is WrappedExpressionNode, is BlockExitNode, is IfExitNode, is MatchExitNode,
+        is WrappedExpressionNode, is BlockExitNode, is IfExitNode, is CoalescingExitNode, is MatchExitNode,
         is TryExpressionExitNode, is UnsafeExitNode, is SynchronizedExitNode,
         is SpawnExpressionNode, is AnonymousFunctionExpressionNode, is AnonymousFunctionCaptureNode,
         is VariableAssignmentNode, is IncrementDecrementNode -> fir as CfirExpression
@@ -1409,7 +1567,7 @@ class CfirDataFlowAnalyzer(
         val type = expression.coneTypeOrNull ?: return null
         // 目标的声明/地址知识先登记；base失败只拒绝本次值，不删除合法的Real知识节点。
         val accessVariable = if (this is QualifiedAccessNode) flow.rememberVariableWithoutUnwrappingAlias(expression) else null
-        if (this is IfExitNode || this is MatchExitNode || this is TryExpressionExitNode ||
+        if (this is IfExitNode || this is CoalescingExitNode || this is MatchExitNode || this is TryExpressionExitNode ||
             this is CallExpressionNode || this is AnonymousFunctionCaptureNode || this is AnonymousFunctionExpressionNode) {
             graphBuilder.currentGraph.requireSemanticTransfer(expression)
             return null
@@ -1531,7 +1689,7 @@ class CfirDataFlowAnalyzer(
     /** 仓颉模式判定的成功/失败是 finally 内的普通分叉，跳转/异常/postponed 标签仍另行处理。 */
     private val EdgeLabel.continuesAlternateFlow: Boolean
         get() = this == NormalPath || this == MatchBranchSuccess || this == MatchBranchFailure ||
-            this == IfBranchTrue || this == IfBranchFalse
+            this == IfBranchTrue || this == IfBranchFalse || this == CoalescingSomePath || this == CoalescingFallbackPath
 
     private fun CFGNode<*>.completionInputLabel(edge: Edge): EdgeLabel =
         if (this is CompletionOverrideNode) incomingCompletionLabel else edge.label

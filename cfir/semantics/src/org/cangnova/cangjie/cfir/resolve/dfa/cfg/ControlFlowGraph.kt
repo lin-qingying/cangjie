@@ -399,6 +399,16 @@ data object MatchBranchFailure : EdgeLabel {
     override val label: String get() = "match-failure"
 }
 
+/** `??` 左侧已确认是 Some 的路径；标签不单独承载 AST owner。 */
+data object CoalescingSomePath : EdgeLabel {
+    override val label: String get() = "coalescing-some"
+}
+
+/** `??` 左侧为 None 后执行 RHS 的路径。 */
+data object CoalescingFallbackPath : EdgeLabel {
+    override val label: String get() = "coalescing-fallback"
+}
+
 /** if 条件成立的路径，包含 then 分支。 */
 data object IfBranchTrue : EdgeLabel {
     override val label: String get() = "if-true"
