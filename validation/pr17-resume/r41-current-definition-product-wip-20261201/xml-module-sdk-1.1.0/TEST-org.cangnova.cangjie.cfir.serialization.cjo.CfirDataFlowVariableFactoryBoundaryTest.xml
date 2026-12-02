@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowVariableFactoryBoundaryTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-01T21:14:56.489Z" hostname="fe66f76f080c" time="0.257">
+  <properties/>
+  <testcase name="aliasChainExpandsToActualNominalAndMapsThatSymbolWithoutConflatingSameClassId()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowVariableFactoryBoundaryTest" time="0.044"/>
+  <testcase name="intermediateOriginRebindingSelectsMappedChainForMemberAndReceiverWithoutChangingBorrowedChain()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowVariableFactoryBoundaryTest" time="0.018"/>
+  <testcase name="twoProducerSubstitutionWrappersOfOneOriginShareCanonicalVariable()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowVariableFactoryBoundaryTest" time="0.013"/>
+  <testcase name="optionalActualAssignmentCompoundAssignmentAndIncrementHaveNoFactoryOrFlowValue()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowVariableFactoryBoundaryTest" time="0.019"/>
+  <testcase name="ordinaryUnitCallInOptionalReadChainRetainsSyntheticOptionUnitValue()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowVariableFactoryBoundaryTest" time="0.035"/>
+  <testcase name="borrowedWrapperOriginMappingAndExplicitWrapperRebindingBothRemainEffective()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowVariableFactoryBoundaryTest" time="0.018"/>
+  <testcase name="legalMutableLocalParameterAndImmutablePatternBindingKeepTheirActualIdentities()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowVariableFactoryBoundaryTest" time="0.014"/>
+  <testcase name="nonlocalMutableStaticAndFinalReceiverFieldsAreUnstableButImmutableControlsAreStable()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowVariableFactoryBoundaryTest" time="0.014"/>
+  <testcase name="mappedOriginThatIsStillAProducerWrapperContinuesToFinalCanonicalTarget()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowVariableFactoryBoundaryTest" time="0.014"/>
+  <testcase name="primitiveAliasAndActualTypeParameterDoNotBecomeNominalStorage()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowVariableFactoryBoundaryTest" time="0.034"/>
+  <testcase name="optionValuedSelectorKeepsOuterOptionAndCheckedPayloadIsDistinctFromContainer()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowVariableFactoryBoundaryTest" time="0.012"/>
+  <testcase name="classStructEnumAndInterfaceQualifiersRememberOneCanonicalVariableForTwoOccurrences()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowVariableFactoryBoundaryTest" time="0.015"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

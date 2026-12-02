@@ -349,7 +349,7 @@ object CangJieSemanticHighlightingRules {
         listOfNotNull(expression.input?.quoteTokens, expression.attr?.quoteTokens)
             .flatMap { tokenContainer ->
                 PsiTreeUtil.collectElements(tokenContainer) { element ->
-                    element.node.elementType in MACRO_ESCAPE_TOKENS
+                    element.node.elementType == CjNodeTypes.MACRO_TOKEN_ESCAPE
                 }.toList()
             }
 
@@ -489,14 +489,6 @@ object CangJieSemanticHighlightingRules {
     }
 
     private const val MISSING_CFIR_DECLARATION_PREFIX = "CfirDeclaration was not found for declaration "
-
-    private val MACRO_ESCAPE_TOKENS = setOf(
-        CjTokens.ESCAPE_LPAR,
-        CjTokens.ESCAPE_RPAR,
-        CjTokens.ESCAPE_LBRACKET,
-        CjTokens.ESCAPE_RBRACKET,
-        CjTokens.ESCAPE_AT,
-    )
 
     private val SAFE_ACCESS_SUFFIX_TOKENS = setOf(
         CjTokens.DOT,

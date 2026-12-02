@@ -1,5 +1,8 @@
 package org.cangnova.cangjie.ide.codeInsight.fixes
 
+import com.intellij.modcommand.ActionContext
+import com.intellij.openapi.util.TextRange
+import com.intellij.psi.PsiElement
 import org.cangnova.cangjie.analysis.api.CaExperimentalApi
 import org.cangnova.cangjie.analysis.api.cfir.diagnostics.CaCfirDiagnostic
 import org.cangnova.cangjie.analysis.api.components.CaDiagnosticCheckerFilter
@@ -18,10 +21,9 @@ import kotlin.test.assertNotNull
  * 与 IDE 侧 light fixture 覆盖，这里锁定的是「诊断 → 修复」映射这一新增接缝。
  */
 @OptIn(CaExperimentalApi::class)
-class ImportQuickFixesTest :
-    AbstractAnalysisApiExecutionTest(
-        "code-insight/code-actions/testData/fixes/imports",
-    ) {
+class ImportQuickFixesTest : AbstractAnalysisApiExecutionTest(
+    "code-insight/code-actions/testData/fixes/imports",
+) {
     override val configurator = CaCfirStandaloneAnalysisApiTestConfigurator
 
     /**
@@ -31,18 +33,13 @@ class ImportQuickFixesTest :
     fun useExprWithoutImportProducesAddImportFix(useExprWithoutImport: CjFile) {
         val diagnostic = collectSingleDiagnostic<CaCfirDiagnostic.UseExprWithoutImport>(useExprWithoutImport)
 
-        val fixes =
-            analyzeForTest(useExprWithoutImport) {
-                with(QuickFixTestSupport) {
-                    fixesFor(listOf(diagnostic), ImportQuickFixFactories.useExprWithoutImport)
-                }
-            }
+        val fixes = analyzeForTest(useExprWithoutImport) {
+            ImportQuickFixFactories.useExprWithoutImport.run { createQuickFixes(diagnostic) }
+        }
 
         assertEquals(1, fixes.size, "必须产出恰好一条修复")
-        assertTrue(
-            fixes.single().text.contains("std.ast"),
-            "修复文本必须指向诊断给出的路径，实际 ${fixes.single().text}",
-        )
+        val text = assertNotNull(fixes.single().getPresentation(actionContext(useExprWithoutImport, diagnostic.psi))).name
+        assertTrue(text.contains("std.ast"), "修复文本必须指向诊断给出的路径，实际 $text")
     }
 
     /**
@@ -52,15 +49,13 @@ class ImportQuickFixesTest :
     fun unresolvedImportProducesRemoveFix(unresolvedImport: CjFile) {
         val diagnostic = collectSingleDiagnostic<CaCfirDiagnostic.UnresolvedImport>(unresolvedImport)
 
-        val fixes =
-            analyzeForTest(unresolvedImport) {
-                with(QuickFixTestSupport) {
-                    fixesFor(listOf(diagnostic), ImportQuickFixFactories.unresolvedImport)
-                }
-            }
+        val fixes = analyzeForTest(unresolvedImport) {
+            ImportQuickFixFactories.unresolvedImport.run { createQuickFixes(diagnostic) }
+        }
 
         assertEquals(1, fixes.size, "必须产出恰好一条修复")
-        assertEquals("Remove unresolved import", fixes.single().text)
+        val presentation = assertNotNull(fixes.single().getPresentation(actionContext(unresolvedImport, diagnostic.psi)))
+        assertEquals("Remove unresolved import", presentation.name)
     }
 
     /**
@@ -81,10 +76,14 @@ class ImportQuickFixesTest :
      * 按类型收集夹具中唯一的目标诊断。
      */
     private inline fun <reified D : CaCfirDiagnostic<*>> collectSingleDiagnostic(file: CjFile): D {
-        val diagnostic =
-            analyzeForTest(file) {
-                file.collectDiagnostics(CaDiagnosticCheckerFilter.ONLY_COMMON_CHECKERS)
-            }.filterIsInstance<D>().firstOrNull()
+        val diagnostic = analyzeForTest(file) {
+            file.collectDiagnostics(CaDiagnosticCheckerFilter.ONLY_COMMON_CHECKERS)
+        }.filterIsInstance<D>().firstOrNull()
         return assertNotNull(diagnostic, "夹具必须产出 ${D::class.simpleName} 诊断")
+    }
+
+    private fun actionContext(file: CjFile, element: PsiElement): ActionContext {
+        val offset = element.textRange.startOffset
+        return ActionContext(file.project, file, offset, TextRange(offset, offset), element)
     }
 }

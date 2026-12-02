@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowPositionLifecycleTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-01T19:09:30.210Z" hostname="fe66f76f080c" time="21.26">
+  <properties/>
+  <testcase name="namedOptionalChainScalarKeepsOriginalChainEntryAndControlReadySuccessors()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowPositionLifecycleTest" time="7.76"/>
+  <testcase name="namedLambdaUsesSameNaturalDeferredBodyAndKeepsWrapperIdentity()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowPositionLifecycleTest" time="2.587"/>
+  <testcase name="unfinishedTupleNativeIteratorSourceCallAndOptionCastKeepSuccessorsControlReady()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowPositionLifecycleTest" time="2.339"/>
+  <testcase name="namedOptionalChainOfOptionScalarRetainsNestedOptionWithoutFlattening()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowPositionLifecycleTest" time="1.845"/>
+  <testcase name="passingThrowingClosureToIgnoringFunctionKeepsCallAndOuterSuccessorLive()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowPositionLifecycleTest" time="1.735"/>
+  <testcase name="inoutLambdaModelUsesSameDeferredEventsWithoutClaimingSemaLegality()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowPositionLifecycleTest" time="2.019"/>
+  <testcase name="directLambdaUsesNaturalDeferredBodyBetweenCallEnterAndExit()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowPositionLifecycleTest" time="2.775"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[WARN: Attempt to load key 'psi.track.invalidation' for not yet loaded registry
+]]></system-err>
+</testsuite>

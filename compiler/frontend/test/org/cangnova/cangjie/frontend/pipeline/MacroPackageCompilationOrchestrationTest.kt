@@ -1,8 +1,7 @@
 package org.cangnova.cangjie.frontend.pipeline
 
-import PackageFormat.PackageKind
-import org.cangnova.cangjie.CjIoFileSourceFile
 import org.cangnova.cangjie.annotations.BuiltInAnnotationRegistry
+import PackageFormat.PackageKind
 import org.cangnova.cangjie.cfir.common.CfirPlatform
 import org.cangnova.cangjie.cfir.common.CfirSourceModuleData
 import org.cangnova.cangjie.cfir.declarations.CfirDeclarationAttributes
@@ -15,9 +14,12 @@ import org.cangnova.cangjie.cfir.declarations.builder.buildImport
 import org.cangnova.cangjie.cfir.declarations.builder.buildPackageDirective
 import org.cangnova.cangjie.cfir.entrypoint.configuration.createForCfirFrontend
 import org.cangnova.cangjie.cfir.resolve.providers.macro.CfirReplaceHandle
+import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageDeclaration
+import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageMetadata
+import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriter
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroConstructionDiagnostic
-import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroDefinitionEntry
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroDemandClassification
+import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroDefinitionEntry
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroSurface
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroSurfaceContainerContext
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroSurfaceExpr
@@ -25,11 +27,11 @@ import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroSurfaceScopeContex
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroSurfaceToken
 import org.cangnova.cangjie.cfir.resolve.providers.macro.PreMacroRawBuildResult
 import org.cangnova.cangjie.cfir.resolve.providers.macro.buildPreMacroRawFiles
-import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageDeclaration
-import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageMetadata
-import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriter
+import org.cangnova.cangjie.cfir.resolve.providers.macro.CfirAnnotationMetadataBuilder
+import org.cangnova.cangjie.cfir.resolve.providers.macro.PreMacroCfirFile
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.symbols.CfirFileSymbol
+import org.cangnova.cangjie.CjIoFileSourceFile
 import org.cangnova.cangjie.config.CompilerConfiguration
 import org.cangnova.cangjie.config.addCangJieSourceRoot
 import org.cangnova.cangjie.config.addClasspathRoot
@@ -39,6 +41,7 @@ import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.platform.CangJiePlatforms
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -48,10 +51,10 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicInteger
 
+@OptIn(CompilerConfiguration.Internals::class)
 /**
  * 覆盖宏源码包按需编译选择、artifact 准备和外部 cjc 调度行为。
  */
-@OptIn(CompilerConfiguration.Internals::class)
 class MacroPackageCompilationOrchestrationTest {
     /**
      * 每个测试独占的临时目录。
@@ -64,13 +67,12 @@ class MacroPackageCompilationOrchestrationTest {
      */
     @Test
     fun missingOrchestratorReportsCompileFailedDiagnostic() {
-        val request =
-            MacroSourcePackageCompilationRequest(
-                packageFqName = FqName("macros.pkg"),
-                sourceRoots = listOf("src/macros"),
-                compileInvocationId = "compile-macros.pkg",
-                sourceDiagnosticsRef = "diagnostics://macros.pkg",
-            )
+        val request = MacroSourcePackageCompilationRequest(
+            packageFqName = FqName("macros.pkg"),
+            sourceRoots = listOf("src/macros"),
+            compileInvocationId = "compile-macros.pkg",
+            sourceDiagnosticsRef = "diagnostics://macros.pkg",
+        )
 
         val diagnostics = unresolvedMacroPackageCompilationDiagnostics(listOf(request))
 
@@ -89,40 +91,36 @@ class MacroPackageCompilationOrchestrationTest {
     @Test
     fun configuredOrchestratorReceivesRequestsAndCacheContext() {
         val configuration = CompilerConfiguration()
-        val cacheContext =
-            MacroCompilationCacheContext(
-                compilerOptionsFingerprint = "options",
-                debugFlagsFingerprint = "debug",
-                parallelFlagsFingerprint = "parallel",
-                targetPlatform = CangJiePlatforms.cjvm,
-                runtimeLoaderEnvironmentFingerprint = "loader-env",
-            )
-        val request =
-            MacroSourcePackageCompilationRequest(
-                packageFqName = FqName("macros.pkg"),
-                sourceRoots = listOf("src/macros"),
-            )
+        val cacheContext = MacroCompilationCacheContext(
+            compilerOptionsFingerprint = "options",
+            debugFlagsFingerprint = "debug",
+            parallelFlagsFingerprint = "parallel",
+            targetPlatform = CangJiePlatforms.cjvm,
+            runtimeLoaderEnvironmentFingerprint = "loader-env",
+        )
+        val request = MacroSourcePackageCompilationRequest(
+            packageFqName = FqName("macros.pkg"),
+            sourceRoots = listOf("src/macros"),
+        )
 
         configuration.macroSourcePackageCompilationRequests = listOf(request)
         configuration.macroCompilationCacheContext = cacheContext
-        configuration.macroPackageCompilationOrchestrator =
-            MacroPackageCompilationOrchestrator { requests, context ->
-                assertEquals(listOf(request), requests)
-                assertSame(configuration, context.configuration)
-                assertEquals(configuration.macroExecutorAbiVersion, context.executorAbiVersion)
-                assertEquals(cacheContext, context.cacheContext)
-                MacroPackageCompilationResult()
-            }
+        configuration.macroPackageCompilationOrchestrator = MacroPackageCompilationOrchestrator { requests, context ->
+            assertEquals(listOf(request), requests)
+            assertSame(configuration, context.configuration)
+            assertEquals(configuration.macroExecutorAbiVersion, context.executorAbiVersion)
+            assertEquals(cacheContext, context.cacheContext)
+            MacroPackageCompilationResult()
+        }
 
-        val result =
-            configuration.macroPackageCompilationOrchestrator!!.compileMacroPackages(
-                configuration.macroSourcePackageCompilationRequests,
-                MacroPackageCompilationContext(
-                    configuration = configuration,
-                    executorAbiVersion = configuration.macroExecutorAbiVersion,
-                    cacheContext = configuration.macroCompilationCacheContext,
-                ),
-            )
+        val result = configuration.macroPackageCompilationOrchestrator!!.compileMacroPackages(
+            configuration.macroSourcePackageCompilationRequests,
+            MacroPackageCompilationContext(
+                configuration = configuration,
+                executorAbiVersion = configuration.macroExecutorAbiVersion,
+                cacheContext = configuration.macroCompilationCacheContext,
+            ),
+        )
 
         assertTrue(result.diagnostics.isEmpty())
         assertTrue(result.artifactPackages.isEmpty())
@@ -133,10 +131,9 @@ class MacroPackageCompilationOrchestrationTest {
      */
     @Test
     fun defaultMacroCacheContextInheritsConfigurationTargetPlatformPlaceholder() {
-        val configuration =
-            CompilerConfiguration().apply {
-                targetPlatform = CangJiePlatforms.cjvm
-            }
+        val configuration = CompilerConfiguration().apply {
+            targetPlatform = CangJiePlatforms.cjvm
+        }
 
         assertSame(CangJiePlatforms.cjvm, configuration.macroCompilationCacheContext.targetPlatform)
     }
@@ -160,10 +157,9 @@ class MacroPackageCompilationOrchestrationTest {
     @Test
     fun cfirFrontendInitializationPreservesCustomMacroPackageCompilationOrchestrator() {
         val custom = MacroPackageCompilationOrchestrator { _, _ -> MacroPackageCompilationResult() }
-        val configuration =
-            CompilerConfiguration().apply {
-                macroPackageCompilationOrchestrator = custom
-            }
+        val configuration = CompilerConfiguration().apply {
+            macroPackageCompilationOrchestrator = custom
+        }
 
         configuration.initializeCfirFrontendMacroCompilationConfiguration()
 
@@ -175,28 +171,24 @@ class MacroPackageCompilationOrchestrationTest {
      */
     @Test
     fun expansionDemandSelectsOnlyImportedMacroSourcePackageRequests() {
-        val fixture =
-            macroDemandFixture(
-                imports = listOf(macroImport("macros.pkg.Generated")),
-                surface = macroSurface("Generated"),
-            )
-        val required =
-            MacroSourcePackageCompilationRequest(
-                packageFqName = FqName("macros.pkg"),
-                sourceRoots = listOf("src/macros"),
-            )
-        val unrelated =
-            MacroSourcePackageCompilationRequest(
-                packageFqName = FqName("unused.pkg"),
-                sourceRoots = listOf("src/unused"),
-            )
+        val fixture = macroDemandFixture(
+            imports = listOf(macroImport("macros.pkg.Generated")),
+            surface = macroSurface("Generated"),
+        )
+        val required = MacroSourcePackageCompilationRequest(
+            packageFqName = FqName("macros.pkg"),
+            sourceRoots = listOf("src/macros"),
+        )
+        val unrelated = MacroSourcePackageCompilationRequest(
+            packageFqName = FqName("unused.pkg"),
+            sourceRoots = listOf("src/unused"),
+        )
 
-        val selected =
-            selectMacroSourcePackageCompilationRequestsForExpansion(
-                preResults = listOf(fixture.pre),
-                requests = listOf(required, unrelated),
-                suppliedArtifacts = emptyList(),
-            )
+        val selected = selectMacroSourcePackageCompilationRequestsForExpansion(
+            preResults = listOf(fixture.pre),
+            requests = listOf(required, unrelated),
+            suppliedArtifacts = emptyList(),
+        )
 
         assertEquals(listOf(required), selected)
     }
@@ -206,23 +198,20 @@ class MacroPackageCompilationOrchestrationTest {
      */
     @Test
     fun expansionDemandSelectsQualifiedMacroSourcePackageRequestWithoutImport() {
-        val fixture =
-            macroDemandFixture(
-                imports = emptyList(),
-                surface = macroSurface("macros.pkg.Generated"),
-            )
-        val request =
-            MacroSourcePackageCompilationRequest(
-                packageFqName = FqName("macros.pkg"),
-                sourceRoots = listOf("src/macros"),
-            )
+        val fixture = macroDemandFixture(
+            imports = emptyList(),
+            surface = macroSurface("macros.pkg.Generated"),
+        )
+        val request = MacroSourcePackageCompilationRequest(
+            packageFqName = FqName("macros.pkg"),
+            sourceRoots = listOf("src/macros"),
+        )
 
-        val selected =
-            selectMacroSourcePackageCompilationRequestsForExpansion(
-                preResults = listOf(fixture.pre),
-                requests = listOf(request),
-                suppliedArtifacts = emptyList(),
-            )
+        val selected = selectMacroSourcePackageCompilationRequestsForExpansion(
+            preResults = listOf(fixture.pre),
+            requests = listOf(request),
+            suppliedArtifacts = emptyList(),
+        )
 
         assertEquals(listOf(request), selected)
     }
@@ -232,23 +221,20 @@ class MacroPackageCompilationOrchestrationTest {
      */
     @Test
     fun expansionDemandSelectsAllUnderImportedMacroSourcePackageRequest() {
-        val fixture =
-            macroDemandFixture(
-                imports = listOf(macroImport("macros.pkg", isAllUnder = true)),
-                surface = macroSurface("Generated"),
-            )
-        val request =
-            MacroSourcePackageCompilationRequest(
-                packageFqName = FqName("macros.pkg"),
-                sourceRoots = listOf("src/macros"),
-            )
+        val fixture = macroDemandFixture(
+            imports = listOf(macroImport("macros.pkg", isAllUnder = true)),
+            surface = macroSurface("Generated"),
+        )
+        val request = MacroSourcePackageCompilationRequest(
+            packageFqName = FqName("macros.pkg"),
+            sourceRoots = listOf("src/macros"),
+        )
 
-        val selected =
-            selectMacroSourcePackageCompilationRequestsForExpansion(
-                preResults = listOf(fixture.pre),
-                requests = listOf(request),
-                suppliedArtifacts = emptyList(),
-            )
+        val selected = selectMacroSourcePackageCompilationRequestsForExpansion(
+            preResults = listOf(fixture.pre),
+            requests = listOf(request),
+            suppliedArtifacts = emptyList(),
+        )
 
         assertEquals(listOf(request), selected)
     }
@@ -258,23 +244,20 @@ class MacroPackageCompilationOrchestrationTest {
      */
     @Test
     fun expansionDemandSelectsAliasedMacroSourcePackageRequest() {
-        val fixture =
-            macroDemandFixture(
-                imports = listOf(macroImport("macros.pkg.Generated", alias = "Make")),
-                surface = macroSurface("Make"),
-            )
-        val request =
-            MacroSourcePackageCompilationRequest(
-                packageFqName = FqName("macros.pkg"),
-                sourceRoots = listOf("src/macros"),
-            )
+        val fixture = macroDemandFixture(
+            imports = listOf(macroImport("macros.pkg.Generated", alias = "Make")),
+            surface = macroSurface("Make"),
+        )
+        val request = MacroSourcePackageCompilationRequest(
+            packageFqName = FqName("macros.pkg"),
+            sourceRoots = listOf("src/macros"),
+        )
 
-        val selected =
-            selectMacroSourcePackageCompilationRequestsForExpansion(
-                preResults = listOf(fixture.pre),
-                requests = listOf(request),
-                suppliedArtifacts = emptyList(),
-            )
+        val selected = selectMacroSourcePackageCompilationRequestsForExpansion(
+            preResults = listOf(fixture.pre),
+            requests = listOf(request),
+            suppliedArtifacts = emptyList(),
+        )
 
         assertEquals(listOf(request), selected)
     }
@@ -284,32 +267,28 @@ class MacroPackageCompilationOrchestrationTest {
      */
     @Test
     fun expansionDemandDoesNotCompileSourcePackageWhenArtifactIsAlreadySupplied() {
-        val fixture =
-            macroDemandFixture(
-                imports = listOf(macroImport("macros.pkg.Generated")),
-                surface = macroSurface("Generated"),
-            )
-        val request =
-            MacroSourcePackageCompilationRequest(
-                packageFqName = FqName("macros.pkg"),
-                sourceRoots = listOf("src/macros"),
-            )
-        val suppliedArtifact =
-            MacroArtifactPackage(
-                packageFqName = FqName("macros.pkg"),
-                kind = MacroArtifactPackage.Kind.MACRO,
-                cjoPath = "compiled/macros.pkg.cjo",
-                dynamicLibPath = "compiled/lib-macro_macros.pkg.dll",
-                dependenciesBchirPaths = emptyList(),
-                origin = MacroArtifactPackage.Origin.ORCHESTRATION,
-            )
+        val fixture = macroDemandFixture(
+            imports = listOf(macroImport("macros.pkg.Generated")),
+            surface = macroSurface("Generated"),
+        )
+        val request = MacroSourcePackageCompilationRequest(
+            packageFqName = FqName("macros.pkg"),
+            sourceRoots = listOf("src/macros"),
+        )
+        val suppliedArtifact = MacroArtifactPackage(
+            packageFqName = FqName("macros.pkg"),
+            kind = MacroArtifactPackage.Kind.MACRO,
+            cjoPath = "compiled/macros.pkg.cjo",
+            dynamicLibPath = "compiled/lib-macro_macros.pkg.${dynamicLibraryExtension()}",
+            dependenciesBchirPaths = emptyList(),
+            origin = MacroArtifactPackage.Origin.ORCHESTRATION,
+        )
 
-        val selected =
-            selectMacroSourcePackageCompilationRequestsForExpansion(
-                preResults = listOf(fixture.pre),
-                requests = listOf(request),
-                suppliedArtifacts = listOf(suppliedArtifact),
-            )
+        val selected = selectMacroSourcePackageCompilationRequestsForExpansion(
+            preResults = listOf(fixture.pre),
+            requests = listOf(request),
+            suppliedArtifacts = listOf(suppliedArtifact),
+        )
 
         assertTrue(selected.isEmpty())
     }
@@ -324,45 +303,32 @@ class MacroPackageCompilationOrchestrationTest {
         val macroSource = packageSourceRoot.resolve("macros.cj")
         Files.writeString(
             macroSource,
-            "macro package app.macros\npublic macro Generated(input: Tokens): Tokens { input }\n",
+            "macro package app.macros\npublic macro Generated(input: Tokens): Tokens { input }\n"
         )
-        val fixture =
-            macroDemandFixture(
-                imports = listOf(macroImport("app.macros.Generated")),
-                surface = macroSurface("Generated"),
-                extraFiles = listOf(macroPackageFile("app.macros", macroSource.toFile())),
-            )
-        val configuration =
-            CompilerConfiguration().apply {
-                addCangJieSourceRoot(sourceRoot.toString())
-                macroPackageCompilationOrchestrator =
-                    MacroPackageCompilationOrchestrator { requests, _ ->
-                        val request = requests.single()
-                        assertEquals(FqName("app.macros"), request.packageFqName)
-                        assertEquals(
-                            listOf(
-                                packageSourceRoot
-                                    .toFile()
-                                    .absoluteFile
-                                    .normalize()
-                                    .path,
-                            ),
-                            request.sourceRoots,
-                        )
-                        MacroPackageCompilationResult(
-                            diagnostics =
-                                listOf(
-                                    MacroConstructionDiagnostic(
-                                        severity = MacroConstructionDiagnostic.Severity.ERROR,
-                                        message = "stop after request assertion",
-                                        kind = MacroConstructionDiagnostic.Kind.MACRO_DEPENDENCY_COMPILE_FAILED,
-                                        artifactPackage = request.packageFqName,
-                                        diagnosticOrigin = MacroConstructionDiagnostic.Origin.ORCHESTRATION,
-                                    ),
-                                ),
-                        )
-                    }
+        val fixture = macroDemandFixture(
+            imports = listOf(macroImport("app.macros.Generated")),
+            surface = macroSurface("Generated"),
+            extraFiles = listOf(macroPackageFile("app.macros", macroSource.toFile())),
+        )
+        val configuration = CompilerConfiguration().apply {
+            addCangJieSourceRoot(sourceRoot.toString())
+            macroPackageCompilationOrchestrator = MacroPackageCompilationOrchestrator { requests, _ ->
+                val request = requests.single()
+                assertEquals(FqName("app.macros"), request.packageFqName)
+                assertEquals(listOf(packageSourceRoot.toFile().absoluteFile.normalize().path), request.sourceRoots)
+                MacroPackageCompilationResult(
+                    diagnostics = listOf(
+                        MacroConstructionDiagnostic(
+                            severity = MacroConstructionDiagnostic.Severity.ERROR,
+                            message = "stop after request assertion",
+                            kind = MacroConstructionDiagnostic.Kind.MACRO_DEPENDENCY_COMPILE_FAILED,
+                            artifactPackage = request.packageFqName,
+                            diagnosticOrigin = MacroConstructionDiagnostic.Origin.ORCHESTRATION,
+                        ),
+                    ),
+                )
             }
+        }
 
         val result = prepareMacroArtifactDefinitionsForPreResults(configuration, listOf(fixture.pre))
 
@@ -381,28 +347,25 @@ class MacroPackageCompilationOrchestrationTest {
         val macroSource = sourceRoot.resolve("macros.cj")
         Files.writeString(
             macroSource,
-            "macro package macros.pkg\npublic macro Generated(input: Tokens): Tokens { input }\n",
+            "macro package macros.pkg\npublic macro Generated(input: Tokens): Tokens { input }\n"
         )
         val outputDir = Files.createDirectories(tempDir.resolve("compiled"))
-        val fixture =
-            macroDemandFixture(
-                imports = listOf(macroImport("macros.pkg.Generated")),
-                surface = macroSurface("Generated"),
-                extraFiles = listOf(macroPackageFile("macros.pkg", macroSource.toFile())),
-            )
+        val fixture = macroDemandFixture(
+            imports = listOf(macroImport("macros.pkg.Generated")),
+            surface = macroSurface("Generated"),
+            extraFiles = listOf(macroPackageFile("macros.pkg", macroSource.toFile())),
+        )
         var compileCalls = 0
-        val configuration =
-            CompilerConfiguration().apply {
-                addCangJieSourceRoot(sourceRoot.toString())
-                macroPackageCompilationOrchestrator =
-                    MacroPackageCompilationOrchestrator { requests, context ->
-                        compileCalls++
-                        assertEquals(listOf(FqName("macros.pkg")), requests.map { it.packageFqName })
-                        assertEquals(CompilerConfiguration().macroExecutorAbiVersion, context.executorAbiVersion)
-                        writeCompiledMacroArtifact(outputDir, "macros.pkg")
-                        MacroPackageCompilationResult(artifactSearchPaths = listOf(outputDir.toString()))
-                    }
+        val configuration = CompilerConfiguration().apply {
+            addCangJieSourceRoot(sourceRoot.toString())
+            macroPackageCompilationOrchestrator = MacroPackageCompilationOrchestrator { requests, context ->
+                compileCalls++
+                assertEquals(listOf(FqName("macros.pkg")), requests.map { it.packageFqName })
+                assertEquals(CompilerConfiguration().macroExecutorAbiVersion, context.executorAbiVersion)
+                writeCompiledMacroArtifact(outputDir, "macros.pkg")
+                MacroPackageCompilationResult(artifactSearchPaths = listOf(outputDir.toString()))
             }
+        }
 
         val result = prepareMacroArtifactDefinitionsForPreResults(configuration, listOf(fixture.pre))
 
@@ -412,7 +375,7 @@ class MacroPackageCompilationOrchestrationTest {
         assertEquals(MacroDefinitionEntry.Source.MACRO_ARTIFACT, result.definitions.single().source)
         assertEquals(
             outputDir.resolve("lib-macro_macros.pkg.${dynamicLibraryExtension()}").toString(),
-            result.definitions.single().libPath,
+            result.definitions.single().libPath
         )
         assertEquals(listOf(FqName("macros.pkg")), result.locatedArtifacts.map { it.packageFqName })
     }
@@ -426,25 +389,22 @@ class MacroPackageCompilationOrchestrationTest {
         val macroSource = sourceRoot.resolve("macros.cj")
         Files.writeString(
             macroSource,
-            "macro package macros.pkg\npublic macro Generated(input: Tokens): Tokens { input }\n",
+            "macro package macros.pkg\npublic macro Generated(input: Tokens): Tokens { input }\n"
         )
-        val fixture =
-            macroDemandFixture(
-                imports = listOf(macroImport("macros.pkg.Generated")),
-                surface = macroSurface("Generated"),
-                extraFiles = listOf(macroPackageFile("macros.pkg", macroSource.toFile())),
-            )
+        val fixture = macroDemandFixture(
+            imports = listOf(macroImport("macros.pkg.Generated")),
+            surface = macroSurface("Generated"),
+            extraFiles = listOf(macroPackageFile("macros.pkg", macroSource.toFile())),
+        )
         var compileCalls = 0
-        val configuration =
-            CompilerConfiguration().apply {
-                addCangJieSourceRoot(sourceRoot.toString())
-                macroExpansionDemandAutoCompilationEnabled = false
-                macroPackageCompilationOrchestrator =
-                    MacroPackageCompilationOrchestrator { _, _ ->
-                        compileCalls++
-                        error("Auto compilation is disabled and must not invoke the orchestrator")
-                    }
+        val configuration = CompilerConfiguration().apply {
+            addCangJieSourceRoot(sourceRoot.toString())
+            macroExpansionDemandAutoCompilationEnabled = false
+            macroPackageCompilationOrchestrator = MacroPackageCompilationOrchestrator { _, _ ->
+                compileCalls++
+                error("Auto compilation is disabled and must not invoke the orchestrator")
             }
+        }
 
         val result = prepareMacroArtifactDefinitionsForPreResults(configuration, listOf(fixture.pre))
 
@@ -461,20 +421,17 @@ class MacroPackageCompilationOrchestrationTest {
      */
     @Test
     fun expansionDemandWithoutSameProjectSourceRootReportsMissingRootDiagnostic() {
-        val fixture =
-            macroDemandFixture(
-                imports = listOf(macroImport("macros.pkg.Generated")),
-                surface = macroSurface("Generated"),
-            )
+        val fixture = macroDemandFixture(
+            imports = listOf(macroImport("macros.pkg.Generated")),
+            surface = macroSurface("Generated"),
+        )
         var compileCalls = 0
-        val configuration =
-            CompilerConfiguration().apply {
-                macroPackageCompilationOrchestrator =
-                    MacroPackageCompilationOrchestrator { _, _ ->
-                        compileCalls++
-                        error("Missing same-project source root must be reported before invoking the orchestrator")
-                    }
+        val configuration = CompilerConfiguration().apply {
+            macroPackageCompilationOrchestrator = MacroPackageCompilationOrchestrator { _, _ ->
+                compileCalls++
+                error("Missing same-project source root must be reported before invoking the orchestrator")
             }
+        }
 
         val result = prepareMacroArtifactDefinitionsForPreResults(configuration, listOf(fixture.pre))
 
@@ -498,26 +455,23 @@ class MacroPackageCompilationOrchestrationTest {
         val macroSource = sourceRoot.resolve("macros.cj")
         Files.writeString(
             macroSource,
-            "macro package macros.pkg\npublic macro Generated(input: Tokens): Tokens { input }\n",
+            "macro package macros.pkg\npublic macro Generated(input: Tokens): Tokens { input }\n"
         )
         writeCompiledMacroArtifact(artifactRoot, "macros.pkg")
-        val fixture =
-            macroDemandFixture(
-                imports = listOf(macroImport("macros.pkg.Generated")),
-                surface = macroSurface("Generated"),
-                extraFiles = listOf(macroPackageFile("macros.pkg", macroSource.toFile())),
-            )
+        val fixture = macroDemandFixture(
+            imports = listOf(macroImport("macros.pkg.Generated")),
+            surface = macroSurface("Generated"),
+            extraFiles = listOf(macroPackageFile("macros.pkg", macroSource.toFile())),
+        )
         var compileCalls = 0
-        val configuration =
-            CompilerConfiguration().apply {
-                addCangJieSourceRoot(sourceRoot.toString())
-                addClasspathRoot(artifactRoot.toString())
-                macroPackageCompilationOrchestrator =
-                    MacroPackageCompilationOrchestrator { _, _ ->
-                        compileCalls++
-                        error("Existing artifact should satisfy demand before source compilation")
-                    }
+        val configuration = CompilerConfiguration().apply {
+            addCangJieSourceRoot(sourceRoot.toString())
+            addClasspathRoot(artifactRoot.toString())
+            macroPackageCompilationOrchestrator = MacroPackageCompilationOrchestrator { _, _ ->
+                compileCalls++
+                error("Existing artifact should satisfy demand before source compilation")
             }
+        }
 
         val result = prepareMacroArtifactDefinitionsForPreResults(configuration, listOf(fixture.pre))
 
@@ -537,7 +491,7 @@ class MacroPackageCompilationOrchestrationTest {
         val macroSource = sourceRoot.resolve("macros.cj")
         Files.writeString(
             macroSource,
-            "macro package macros.pkg\npublic macro Generated(input: Tokens): Tokens { input }\n",
+            "macro package macros.pkg\npublic macro Generated(input: Tokens): Tokens { input }\n"
         )
         writeCompiledMacroArtifact(
             outputDir = artifactRoot,
@@ -545,23 +499,20 @@ class MacroPackageCompilationOrchestrationTest {
             cjoPackageFqName = "ordinary.pkg",
             kind = PackageKind.Normal,
         )
-        val fixture =
-            macroDemandFixture(
-                imports = listOf(macroImport("macros.pkg.Generated")),
-                surface = macroSurface("Generated"),
-                extraFiles = listOf(macroPackageFile("macros.pkg", macroSource.toFile())),
-            )
+        val fixture = macroDemandFixture(
+            imports = listOf(macroImport("macros.pkg.Generated")),
+            surface = macroSurface("Generated"),
+            extraFiles = listOf(macroPackageFile("macros.pkg", macroSource.toFile())),
+        )
         var compileCalls = 0
-        val configuration =
-            CompilerConfiguration().apply {
-                addCangJieSourceRoot(sourceRoot.toString())
-                addClasspathRoot(artifactRoot.toString())
-                macroPackageCompilationOrchestrator =
-                    MacroPackageCompilationOrchestrator { _, _ ->
-                        compileCalls++
-                        error("Invalid existing artifact must be reported by resolver, not bypassed by fallback compilation")
-                    }
+        val configuration = CompilerConfiguration().apply {
+            addCangJieSourceRoot(sourceRoot.toString())
+            addClasspathRoot(artifactRoot.toString())
+            macroPackageCompilationOrchestrator = MacroPackageCompilationOrchestrator { _, _ ->
+                compileCalls++
+                error("Invalid existing artifact must be reported by resolver, not bypassed by fallback compilation")
             }
+        }
 
         val result = prepareMacroArtifactDefinitionsForPreResults(configuration, listOf(fixture.pre))
 
@@ -577,16 +528,10 @@ class MacroPackageCompilationOrchestrationTest {
     @Test
     fun sdkStdMacroPackageIsResolvedFromSdkWithoutSameProjectCompilation() {
         val sdkHome = Files.createDirectories(tempDir.resolve("sdk"))
-        val host =
-            when {
-                System.getProperty("os.name").contains("Windows", ignoreCase = true) -> "windows_x86_64_cjnative"
-                System.getProperty("os.name").contains("Mac", ignoreCase = true) -> "darwin_x86_64_cjnative"
-                else -> "linux_x86_64_cjnative"
-            }
         val modulesDir =
-            Files.createDirectories(sdkHome.resolve("modules").resolve(host).resolve("std"))
+            Files.createDirectories(sdkHome.resolve("modules").resolve(defaultCangjieLibHost()).resolve("std"))
         val runtimeDir =
-            Files.createDirectories(sdkHome.resolve("runtime").resolve("lib").resolve(host))
+            Files.createDirectories(sdkHome.resolve("runtime").resolve("lib").resolve(defaultCangjieLibHost()))
         CjoPackageWriter.write(
             modulesDir.resolve("std.core.cjo"),
             CjoPackageMetadata(
@@ -597,21 +542,18 @@ class MacroPackageCompilationOrchestrationTest {
             ),
         )
         Files.write(runtimeDir.resolve("libcangjie-std-core.${dynamicLibraryExtension()}"), byteArrayOf(1, 2, 3))
-        val fixture =
-            macroDemandFixture(
-                imports = emptyList(),
-                surface = macroSurface("std.core.Generated"),
-            )
+        val fixture = macroDemandFixture(
+            imports = emptyList(),
+            surface = macroSurface("std.core.Generated"),
+        )
         var compileCalls = 0
-        val configuration =
-            CompilerConfiguration().apply {
-                macroSdkHome = sdkHome.toString()
-                macroPackageCompilationOrchestrator =
-                    MacroPackageCompilationOrchestrator { _, _ ->
-                        compileCalls++
-                        error("SDK std macro artifact should be resolved from SDK modules/runtime paths")
-                    }
+        val configuration = CompilerConfiguration().apply {
+            macroSdkHome = sdkHome.toString()
+            macroPackageCompilationOrchestrator = MacroPackageCompilationOrchestrator { _, _ ->
+                compileCalls++
+                error("SDK std macro artifact should be resolved from SDK modules/runtime paths")
             }
+        }
 
         val result = prepareMacroArtifactDefinitionsForPreResults(configuration, listOf(fixture.pre))
 
@@ -622,6 +564,92 @@ class MacroPackageCompilationOrchestrationTest {
         assertTrue(requireNotNull(result.definitions.single().libPath).endsWith("libcangjie-std-core.${dynamicLibraryExtension()}"))
     }
 
+    /** 外部 artifact 的定位与校验不要求存在可用 SDK，也不触发源码编译。 */
+    @Test
+    fun suppliedAndSearchRootArtifactsRemainUsableWithoutAValidSdk() {
+        val outputDir = Files.createDirectories(tempDir.resolve("artifacts"))
+        writeCompiledMacroArtifact(outputDir, "macros.pkg")
+        val explicitArtifact = MacroArtifactPackage(
+            packageFqName = FqName("macros.pkg"),
+            kind = MacroArtifactPackage.Kind.MACRO,
+            cjoPath = outputDir.resolve("macros.pkg.cjo").toString(),
+            dynamicLibPath = outputDir.resolve("lib-macro_macros.pkg.${dynamicLibraryExtension()}").toString(),
+            origin = MacroArtifactPackage.Origin.EXTERNAL_PATH,
+        )
+        val selections = listOf(
+            MacroSdkSelection.Absent,
+            MacroSdkSelector.select(MacroSdkSelectionInputs(tempDir.resolve("missing-sdk").toString(), null, null, null)),
+        )
+        for (selection in selections) {
+            for (supplyExplicitly in listOf(false, true)) {
+                val fixture = macroDemandFixture(
+                    imports = listOf(macroImport("macros.pkg.Generated")),
+                    surface = macroSurface("Generated"),
+                )
+                val configuration = CompilerConfiguration().apply {
+                    if (supplyExplicitly) macroArtifactPackages = listOf(explicitArtifact)
+                    else addClasspathRoot(outputDir.toString())
+                    macroPackageCompilationOrchestrator = MacroPackageCompilationOrchestrator { _, _ ->
+                        error("Available artifact must not trigger SDK-dependent source compilation")
+                    }
+                }
+                val result = prepareMacroArtifactDefinitionsForExpansion(
+                    configuration, listOf(configuration.createMacroDemandClassification(fixture.pre)), selection,
+                )
+                assertSame(selection, result.sdkSelection)
+                assertTrue(result.diagnostics.isEmpty(), "Unexpected diagnostics: ${result.diagnostics}")
+                assertEquals(listOf("Generated"), result.definitions.map { it.name.asString() })
+                assertEquals(explicitArtifact.cjoPath, result.locatedArtifacts.single().cjoPath)
+            }
+        }
+    }
+
+    /** 同一配置切换 SDK 时，每轮的 compiler、环境和 artifact 准备结果使用同一选择。 */
+    @Test
+    fun repeatedPreparationSharesEachSelectedSdkWithCompilerAndChildEnvironment() {
+        val sourceRoot = Files.createDirectories(tempDir.resolve("source"))
+        val outputDir = Files.createDirectories(tempDir.resolve("out"))
+        val sdkHomes = listOf("sdk-a", "sdk-b").map { Files.createDirectories(tempDir.resolve(it)) }
+        sdkHomes.forEach { writeCjcExecutable(it) }
+        val commands = mutableListOf<MacroCompilerCommand>()
+        val configuration = CompilerConfiguration().apply {
+            macroSourcePackageCompilationRequests = listOf(
+                MacroSourcePackageCompilationRequest(
+                    packageFqName = FqName("macros.pkg"), sourceRoots = listOf(sourceRoot.toString()),
+                    outputDirectory = outputDir.toString(),
+                ),
+            )
+            macroPackageCompilationOrchestrator = ExternalCjcMacroPackageCompilationOrchestrator(
+                commandRunner = MacroCompilerCommandRunner { command ->
+                    commands += command
+                    writeCompiledMacroArtifact(outputDir, "macros.pkg")
+                    MacroCompilerCommandResult(0, "ok", "")
+                },
+            )
+        }
+        val results = sdkHomes.map { sdkHome ->
+            configuration.macroSdkHome = sdkHome.toString()
+            val fixture = macroDemandFixture(
+                imports = listOf(macroImport("macros.pkg.Generated")), surface = macroSurface("Generated"),
+            )
+            prepareMacroArtifactDefinitionsForExpansion(
+                configuration, listOf(configuration.createMacroDemandClassification(fixture.pre)),
+            )
+        }
+
+        assertEquals(2, commands.size)
+        for (index in sdkHomes.indices) {
+            val selected = results[index].sdkSelection.requireSelected()
+            assertEquals(sdkHomes[index], selected.home)
+            assertEquals(selected.compilerExecutable.toString(), commands[index].arguments.first())
+            assertEquals(selected.home.toString(), commands[index].environment["CANGJIE_HOME"])
+            val childPath = commands[index].environment.entries.single { it.key.equals("PATH", ignoreCase = true) }.value
+            assertEquals(selected.home.resolve("bin").toString(), childPath.split(File.pathSeparatorChar).first())
+            assertTrue(results[index].diagnostics.isEmpty(), "Unexpected diagnostics: ${results[index].diagnostics}")
+            assertEquals(listOf("Generated"), results[index].definitions.map { it.name.asString() })
+        }
+    }
+
     /**
      * 验证默认 cjc resolver 优先使用配置的宏 SDK 根。
      */
@@ -630,110 +658,128 @@ class MacroPackageCompilationOrchestrationTest {
         val sdkHome = Files.createDirectories(tempDir.resolve("configured-sdk"))
         val cjc = writeCjcExecutable(sdkHome)
 
-        assertEquals(cjc, DefaultMacroCompilerExecutableResolver.resolve(sdkHome.toString()))
+        val selection = MacroSdkSelector.select(MacroSdkSelectionInputs(sdkHome.toString(), null, null, null))
+        assertEquals(cjc, DefaultMacroCompilerExecutableResolver.resolve(selection))
     }
 
-    /**
-     * 验证没有配置 SDK 时 resolver 使用 CANGJIE_HOME。
-     */
     @Test
     fun defaultCjcResolverUsesCangjieHomeWhenNoSdkIsConfigured() {
-        val cangjieHome = Files.createDirectories(tempDir.resolve("cangjie-home"))
-        val cjc = writeCjcExecutable(cangjieHome)
+        val sdkHome = Files.createDirectories(tempDir.resolve("environment-sdk"))
+        val cjc = writeCjcExecutable(sdkHome)
+        val selection = MacroSdkSelector.select(MacroSdkSelectionInputs(null, sdkHome.toString(), null, null))
 
-        val resolved =
-            DefaultMacroCompilerExecutableResolver.resolve(
-                sdkHome = "",
-                cangjieHome = cangjieHome.toString(),
-                cjcHome = null,
-                pathValue = null,
-                userHome = tempDir.resolve("home"),
-            )
-
-        assertEquals(cjc, resolved)
+        assertEquals(MacroSdkOrigin.CANGJIE_HOME, selection.requireSelected().origin)
+        assertEquals(cjc, DefaultMacroCompilerExecutableResolver.resolve(selection))
     }
 
-    /**
-     * 验证 CANGJIE_HOME 缺失时 resolver 使用 cjc.home 系统属性。
-     */
     @Test
-    fun defaultCjcResolverUsesSystemPropertyHomeAfterCangjieHome() {
-        val cjcHome = Files.createDirectories(tempDir.resolve("cjc-home"))
-        val cjc = writeCjcExecutable(cjcHome)
+    fun defaultCjcResolverUsesSystemPropertyHomeWhenEnvironmentHomeIsAbsent() {
+        val sdkHome = Files.createDirectories(tempDir.resolve("property-sdk"))
+        val cjc = writeCjcExecutable(sdkHome)
+        val selection = MacroSdkSelector.select(MacroSdkSelectionInputs(null, null, sdkHome.toString(), null))
 
-        val resolved =
-            DefaultMacroCompilerExecutableResolver.resolve(
-                sdkHome = "",
-                cangjieHome = tempDir.resolve("missing-cangjie-home").toString(),
-                cjcHome = cjcHome.toString(),
-                pathValue = null,
-                userHome = tempDir.resolve("home"),
-            )
-
-        assertEquals(cjc, resolved)
+        assertEquals(MacroSdkOrigin.CJC_HOME_PROPERTY, selection.requireSelected().origin)
+        assertEquals(cjc, DefaultMacroCompilerExecutableResolver.resolve(selection))
     }
 
-    /**
-     * 验证显式 home 均缺失时 resolver 可从 PATH 查找 cjc。
-     */
     @Test
-    fun defaultCjcResolverUsesPathAfterExplicitHomes() {
-        val pathDirectory = Files.createDirectories(tempDir.resolve("path-bin"))
-        val cjc = writeCjcExecutable(pathDirectory, alreadyBinDirectory = true)
+    fun defaultCjcResolverUsesPathWhenNoSdkHomesAreConfigured() {
+        val sdkHome = Files.createDirectories(tempDir.resolve("discovered-sdk"))
+        val cjc = writeCjcExecutable(sdkHome)
+        val selection = MacroSdkSelector.select(MacroSdkSelectionInputs(null, null, null, cjc.parent.toString()))
 
-        val resolved =
-            DefaultMacroCompilerExecutableResolver.resolve(
-                sdkHome = "",
-                cangjieHome = tempDir.resolve("missing-cangjie-home").toString(),
-                cjcHome = tempDir.resolve("missing-cjc-home").toString(),
-                pathValue = pathDirectory.toString(),
-                userHome = tempDir.resolve("home"),
-            )
-
-        assertEquals(cjc, resolved)
+        assertEquals(MacroSdkOrigin.PATH, selection.requireSelected().origin)
+        assertEquals(cjc, DefaultMacroCompilerExecutableResolver.resolve(selection))
     }
 
-    /**
-     * 验证 resolver 最后会选择用户目录中最新版本 SDK。
-     */
     @Test
-    fun defaultCjcResolverUsesNewestUserHomeSdkFallback() {
+    fun defaultCjcResolverUsesNewestUserHomeSdkWhenNoSdkIsOtherwiseSelected() {
         val userHome = Files.createDirectories(tempDir.resolve("home"))
-        val olderSdk = Files.createDirectories(userHome.resolve("sdk").resolve("cangjie-sdk-1.0.4").resolve("cangjie"))
-        val newerSdk = Files.createDirectories(userHome.resolve("sdk").resolve("cangjie-sdk-1.0.5").resolve("cangjie"))
+        val olderSdk = Files.createDirectories(userHome.resolve("sdk/cangjie-sdk-1.0.4/cangjie"))
+        val newerSdk = Files.createDirectories(userHome.resolve("sdk/cangjie-sdk-1.0.5/cangjie"))
         writeCjcExecutable(olderSdk)
         val cjc = writeCjcExecutable(newerSdk)
+        val selection = MacroSdkSelector.select(MacroSdkSelectionInputs(null, null, null, null, userHome = userHome))
 
-        val resolved =
-            DefaultMacroCompilerExecutableResolver.resolve(
-                sdkHome = "",
-                cangjieHome = null,
-                cjcHome = null,
-                pathValue = null,
-                userHome = userHome,
-            )
-
-        assertEquals(cjc, resolved)
+        assertEquals(cjc, DefaultMacroCompilerExecutableResolver.resolve(selection))
     }
 
     /**
-     * 验证所有候选位置缺失时 resolver 报告找不到可执行文件。
+     * 显式 SDK 无效时必须拒绝，不能使用另一个有效环境 SDK。
+     */
+    @Test
+    fun defaultCjcResolverRejectsInvalidConfiguredSdkInsteadOfChangingToEnvironmentSdk() {
+        val cangjieHome = Files.createDirectories(tempDir.resolve("cangjie-home"))
+        writeCjcExecutable(cangjieHome)
+        val selection = MacroSdkSelector.select(
+            MacroSdkSelectionInputs(tempDir.resolve("missing-sdk").toString(), cangjieHome.toString(), null, null),
+        )
+        val error = assertThrows(IllegalStateException::class.java) {
+            DefaultMacroCompilerExecutableResolver.resolve(selection)
+        }
+        assertTrue(error.message.orEmpty().contains("COMPILER_CONFIGURATION"))
+    }
+
+    /**
+     * 无效 CANGJIE_HOME 不能被有效 cjc.home 静默替换。
+     */
+    @Test
+    fun defaultCjcResolverRejectsInvalidEnvironmentHomeInsteadOfChangingToPropertySdk() {
+        val cjcHome = Files.createDirectories(tempDir.resolve("cjc-home"))
+        writeCjcExecutable(cjcHome)
+        val selection = MacroSdkSelector.select(
+            MacroSdkSelectionInputs(null, tempDir.resolve("missing-cangjie-home").toString(), cjcHome.toString(), null),
+        )
+        val error = assertThrows(IllegalStateException::class.java) {
+            DefaultMacroCompilerExecutableResolver.resolve(selection)
+        }
+        assertTrue(error.message.orEmpty().contains("CANGJIE_HOME"))
+    }
+
+    /**
+     * 无效系统属性 SDK 不能被 PATH 中的另一个安装替换。
+     */
+    @Test
+    fun defaultCjcResolverRejectsInvalidPropertyHomeInsteadOfChangingToPathSdk() {
+        val pathSdk = Files.createDirectories(tempDir.resolve("path-sdk"))
+        val cjc = writeCjcExecutable(pathSdk)
+        val selection = MacroSdkSelector.select(
+            MacroSdkSelectionInputs(null, null, tempDir.resolve("missing-cjc-home").toString(), cjc.parent.toString()),
+        )
+        val error = assertThrows(IllegalStateException::class.java) {
+            DefaultMacroCompilerExecutableResolver.resolve(selection)
+        }
+        assertTrue(error.message.orEmpty().contains("CJC_HOME_PROPERTY"))
+    }
+
+    /**
+     * 已选择 SDK 缺少 cjc 时报告该组件缺失，不能重新发现安装。
+     */
+    @Test
+    fun defaultCjcResolverRejectsSelectedSdkWithoutCompilerComponent() {
+        val sdkHome = Files.createDirectories(tempDir.resolve("artifact-only-sdk"))
+        val selection = MacroSdkSelector.select(
+            MacroSdkSelectionInputs(sdkHome.toString(), null, null, null),
+        )
+        assertTrue(selection is MacroSdkSelection.Selected)
+        val error = assertThrows(IllegalStateException::class.java) {
+            DefaultMacroCompilerExecutableResolver.resolve(selection)
+        }
+        assertTrue(error.message.orEmpty().contains("Selected macro SDK has no cjc executable"))
+        assertTrue(error.message.orEmpty().contains(sdkHome.toString()))
+    }
+
+    /**
+     * 未选择 SDK 时 cjc resolver 明确报告配置缺失。
      */
     @Test
     fun defaultCjcResolverReportsMissingExecutableWhenNoSourceMatches() {
-        val error =
-            kotlin
-                .runCatching {
-                    DefaultMacroCompilerExecutableResolver.resolve(
-                        sdkHome = "",
-                        cangjieHome = tempDir.resolve("missing-cangjie-home").toString(),
-                        cjcHome = tempDir.resolve("missing-cjc-home").toString(),
-                        pathValue = tempDir.resolve("missing-path").toString(),
-                        userHome = tempDir.resolve("home"),
-                    )
-                }.exceptionOrNull()
-
-        assertTrue(requireNotNull(error).message.orEmpty().contains("Cannot find"))
+        val selection = MacroSdkSelector.select(MacroSdkSelectionInputs(null, null, null, null, userHome = null))
+        assertEquals(MacroSdkSelection.Absent, selection)
+        val error = assertThrows(IllegalStateException::class.java) {
+            DefaultMacroCompilerExecutableResolver.resolve(selection)
+        }
+        assertTrue(error.message.orEmpty().contains("Macro SDK is not configured"))
     }
 
     /**
@@ -745,17 +791,13 @@ class MacroPackageCompilationOrchestrationTest {
         val cangjieHome = Files.createDirectories(tempDir.resolve("environment-sdk"))
         writeCjcExecutable(cangjieHome)
 
-        val error =
-            kotlin
-                .runCatching {
-                    DefaultMacroCompilerExecutableResolver.resolve(
-                        sdkHome = configuredSdk.toString(),
-                        cangjieHome = cangjieHome.toString(),
-                        cjcHome = null,
-                        pathValue = null,
-                        userHome = tempDir.resolve("home"),
-                    )
-                }.exceptionOrNull()
+        val error = kotlin.runCatching {
+            DefaultMacroCompilerExecutableResolver.resolve(
+                MacroSdkSelector.select(
+                    MacroSdkSelectionInputs(configuredSdk.toString(), cangjieHome.toString(), null, null, tempDir.resolve("home")),
+                ),
+            )
+        }.exceptionOrNull()
 
         assertTrue(requireNotNull(error).message.orEmpty().contains(configuredSdk.toString()))
     }
@@ -783,34 +825,29 @@ class MacroPackageCompilationOrchestrationTest {
         val depBchir = depRoot.resolve("std.core.bchir")
         Files.write(depBchir, byteArrayOf(9, 9))
 
-        val orchestrator =
-            ExternalCjcMacroPackageCompilationOrchestrator(
-                executableResolver = MacroCompilerExecutableResolver { Path.of("C:/sdk/bin/cjc.exe") },
-                commandRunner =
-                    MacroCompilerCommandRunner {
-                        MacroCompilerCommandResult(exitCode = 0, stdout = "ok", stderr = "")
-                    },
-            )
+        val orchestrator = ExternalCjcMacroPackageCompilationOrchestrator(
+            executableResolver = MacroCompilerExecutableResolver { Path.of("C:/sdk/bin/cjc.exe") },
+            commandRunner = MacroCompilerCommandRunner {
+                MacroCompilerCommandResult(exitCode = 0, stdout = "ok", stderr = "")
+            },
+        )
 
-        val result =
-            orchestrator.compileMacroPackages(
-                requests =
-                    listOf(
-                        MacroSourcePackageCompilationRequest(
-                            packageFqName = FqName("macros.pkg"),
-                            sourceRoots = listOf(sourceRoot.toString()),
-                            importPaths = listOf(depRoot.toString()),
-                            outputDirectory = outputDir.toString(),
-                            compileInvocationId = "compile-macros.pkg",
-                        ),
-                    ),
-                context =
-                    MacroPackageCompilationContext(
-                        configuration = CompilerConfiguration(),
-                        executorAbiVersion = "executor-abi-v1",
-                        cacheContext = MacroCompilationCacheContext(),
-                    ),
-            )
+        val result = orchestrator.compileMacroPackages(
+            requests = listOf(
+                MacroSourcePackageCompilationRequest(
+                    packageFqName = FqName("macros.pkg"),
+                    sourceRoots = listOf(sourceRoot.toString()),
+                    importPaths = listOf(depRoot.toString()),
+                    outputDirectory = outputDir.toString(),
+                    compileInvocationId = "compile-macros.pkg",
+                ),
+            ),
+            context = MacroPackageCompilationContext(
+                configuration = CompilerConfiguration(),
+                executorAbiVersion = "executor-abi-v1",
+                cacheContext = MacroCompilationCacheContext(),
+            ),
+        )
 
         assertTrue(result.diagnostics.isEmpty(), "Unexpected diagnostics: ${result.diagnostics}")
         val artifact = result.artifactPackages.single()
@@ -832,27 +869,23 @@ class MacroPackageCompilationOrchestrationTest {
         val sourceFile = sourceRoot.resolve("macros.cj")
         Files.writeString(sourceFile, "macro package macros.pkg\n")
         val commandCalls = AtomicInteger()
-        val orchestrator =
-            ExternalCjcMacroPackageCompilationOrchestrator(
-                executableResolver = MacroCompilerExecutableResolver { Path.of("C:/sdk/bin/cjc.exe") },
-                commandRunner =
-                    MacroCompilerCommandRunner { command ->
-                        commandCalls.incrementAndGet()
-                        writeCompiledMacroArtifact(command.workingDirectory.toPath(), "macros.pkg")
-                        MacroCompilerCommandResult(exitCode = 0, stdout = "ok", stderr = "")
-                    },
-            )
-        val request =
-            MacroSourcePackageCompilationRequest(
-                packageFqName = FqName("macros.pkg"),
-                sourceRoots = listOf(sourceRoot.toString()),
-            )
-        val context =
-            MacroPackageCompilationContext(
-                configuration = CompilerConfiguration(),
-                executorAbiVersion = "executor-abi-v1",
-                cacheContext = MacroCompilationCacheContext(),
-            )
+        val orchestrator = ExternalCjcMacroPackageCompilationOrchestrator(
+            executableResolver = MacroCompilerExecutableResolver { Path.of("C:/sdk/bin/cjc.exe") },
+            commandRunner = MacroCompilerCommandRunner { command ->
+                commandCalls.incrementAndGet()
+                writeCompiledMacroArtifact(command.workingDirectory.toPath(), "macros.pkg")
+                MacroCompilerCommandResult(exitCode = 0, stdout = "ok", stderr = "")
+            },
+        )
+        val request = MacroSourcePackageCompilationRequest(
+            packageFqName = FqName("macros.pkg"),
+            sourceRoots = listOf(sourceRoot.toString()),
+        )
+        val context = MacroPackageCompilationContext(
+            configuration = CompilerConfiguration(),
+            executorAbiVersion = "executor-abi-v1",
+            cacheContext = MacroCompilationCacheContext(),
+        )
 
         val first = orchestrator.compileMacroPackages(listOf(request), context)
         val second = orchestrator.compileMacroPackages(listOf(request), context)
@@ -877,50 +910,38 @@ class MacroPackageCompilationOrchestrationTest {
     fun externalCjcOrchestratorUsesCompactCacheForLongWindowsProjectPath() {
         assumeTrue(System.getProperty("os.name").startsWith("Windows", ignoreCase = true))
 
-        val sourceRoot =
-            Files.createDirectories(
-                tempDir
-                    .resolve("macro-project-${"x".repeat(90)}")
-                    .resolve("src")
-                    .resolve("macros"),
-            )
+        val sourceRoot = Files.createDirectories(
+            tempDir.resolve("macro-project-${"x".repeat(90)}")
+                .resolve("src")
+                .resolve("macros"),
+        )
         Files.writeString(sourceRoot.resolve("macros.cj"), "macro package macros.pkg\n")
         var capturedCommand: MacroCompilerCommand? = null
-        val orchestrator =
-            ExternalCjcMacroPackageCompilationOrchestrator(
-                executableResolver = MacroCompilerExecutableResolver { Path.of("C:/sdk/bin/cjc.exe") },
-                commandRunner =
-                    MacroCompilerCommandRunner { command ->
-                        capturedCommand = command
-                        writeCompiledMacroArtifact(command.workingDirectory.toPath(), "macros.pkg")
-                        MacroCompilerCommandResult(exitCode = 0, stdout = "ok", stderr = "")
-                    },
-            )
+        val orchestrator = ExternalCjcMacroPackageCompilationOrchestrator(
+            executableResolver = MacroCompilerExecutableResolver { Path.of("C:/sdk/bin/cjc.exe") },
+            commandRunner = MacroCompilerCommandRunner { command ->
+                capturedCommand = command
+                writeCompiledMacroArtifact(command.workingDirectory.toPath(), "macros.pkg")
+                MacroCompilerCommandResult(exitCode = 0, stdout = "ok", stderr = "")
+            },
+        )
 
-        val result =
-            orchestrator.compileMacroPackages(
-                requests =
-                    listOf(
-                        MacroSourcePackageCompilationRequest(
-                            packageFqName = FqName("macros.pkg"),
-                            sourceRoots = listOf(sourceRoot.toString()),
-                        ),
-                    ),
-                context =
-                    MacroPackageCompilationContext(
-                        configuration = CompilerConfiguration(),
-                        executorAbiVersion = "executor-abi-v1",
-                        cacheContext = MacroCompilationCacheContext(),
-                    ),
-            )
+        val result = orchestrator.compileMacroPackages(
+            requests = listOf(
+                MacroSourcePackageCompilationRequest(
+                    packageFqName = FqName("macros.pkg"),
+                    sourceRoots = listOf(sourceRoot.toString()),
+                ),
+            ),
+            context = MacroPackageCompilationContext(
+                configuration = CompilerConfiguration(),
+                executorAbiVersion = "executor-abi-v1",
+                cacheContext = MacroCompilationCacheContext(),
+            ),
+        )
 
         assertTrue(result.diagnostics.isEmpty(), "Unexpected diagnostics: ${result.diagnostics}")
-        val outputDirectory =
-            requireNotNull(capturedCommand)
-                .workingDirectory
-                .toPath()
-                .toAbsolutePath()
-                .normalize()
+        val outputDirectory = requireNotNull(capturedCommand).workingDirectory.toPath().toAbsolutePath().normalize()
         assertTrue(outputDirectory.startsWith(Path.of(System.getProperty("java.io.tmpdir")).toAbsolutePath().normalize()))
         assertTrue(outputDirectory.toString().length <= 180, "cjc output directory is too long: $outputDirectory")
     }
@@ -935,44 +956,38 @@ class MacroPackageCompilationOrchestrationTest {
         val classpathA = Files.createDirectories(tempDir.resolve("classpath-a"))
         val classpathB = Files.createDirectories(tempDir.resolve("classpath-b"))
         writeCompiledMacroArtifact(outputDir, "macros.pkg")
-        val selectedSdkEnvironment =
-            mapOf(
-                "CANGJIE_HOME" to tempDir.resolve("selected-sdk").toString(),
-                "PATH" to "${tempDir.resolve("selected-sdk").resolve("bin")}${File.pathSeparator}inherited-path",
-            )
+        val selectedSdkEnvironment = mapOf(
+            "CANGJIE_HOME" to tempDir.resolve("selected-sdk").toString(),
+            "PATH" to "${tempDir.resolve("selected-sdk").resolve("bin")}${File.pathSeparator}inherited-path",
+        )
 
         var capturedCommand: MacroCompilerCommand? = null
-        val orchestrator =
-            ExternalCjcMacroPackageCompilationOrchestrator(
-                executableResolver = MacroCompilerExecutableResolver { Path.of("C:/sdk/bin/cjc.exe") },
-                commandRunner =
-                    MacroCompilerCommandRunner { command ->
-                        capturedCommand = command
-                        MacroCompilerCommandResult(exitCode = 0, stdout = "ok", stderr = "")
-                    },
-            )
+        val orchestrator = ExternalCjcMacroPackageCompilationOrchestrator(
+            executableResolver = MacroCompilerExecutableResolver { Path.of("C:/sdk/bin/cjc.exe") },
+            commandRunner = MacroCompilerCommandRunner { command ->
+                capturedCommand = command
+                MacroCompilerCommandResult(exitCode = 0, stdout = "ok", stderr = "")
+            },
+        )
 
-        val result =
-            orchestrator.compileMacroPackages(
-                requests =
-                    listOf(
-                        MacroSourcePackageCompilationRequest(
-                            packageFqName = FqName("macros.pkg"),
-                            sourceRoots = listOf(sourceRoot.toString()),
-                            classpath = listOf(classpathA.toString(), classpathB.toString(), classpathA.toString()),
-                            outputDirectory = outputDir.toString(),
-                        ),
-                    ),
-                context =
-                    MacroPackageCompilationContext(
-                        configuration =
-                            CompilerConfiguration().apply {
-                                macroCompilerEnvironment = selectedSdkEnvironment
-                            },
-                        executorAbiVersion = "executor-abi-v1",
-                        cacheContext = MacroCompilationCacheContext(),
-                    ),
-            )
+        val result = orchestrator.compileMacroPackages(
+            requests = listOf(
+                MacroSourcePackageCompilationRequest(
+                    packageFqName = FqName("macros.pkg"),
+                    sourceRoots = listOf(sourceRoot.toString()),
+                    classpath = listOf(classpathA.toString(), classpathB.toString(), classpathA.toString()),
+                    outputDirectory = outputDir.toString(),
+                ),
+            ),
+            context = MacroPackageCompilationContext(
+                configuration = CompilerConfiguration().apply {
+                    macroCompilerEnvironment = selectedSdkEnvironment
+                },
+                executorAbiVersion = "executor-abi-v1",
+                cacheContext = MacroCompilationCacheContext(),
+                sdkSelection = MacroSdkSelection.Absent,
+            ),
+        )
 
         assertTrue(result.diagnostics.isEmpty(), "Unexpected diagnostics: ${result.diagnostics}")
         val command = requireNotNull(capturedCommand)
@@ -996,33 +1011,28 @@ class MacroPackageCompilationOrchestrationTest {
     fun externalCjcOrchestratorReturnsCompileFailedDiagnosticWithPersistedOutputReference() {
         val sourceRoot = Files.createDirectories(tempDir.resolve("src").resolve("broken"))
         val outputDir = Files.createDirectories(tempDir.resolve("broken-out"))
-        val orchestrator =
-            ExternalCjcMacroPackageCompilationOrchestrator(
-                executableResolver = MacroCompilerExecutableResolver { Path.of("C:/sdk/bin/cjc.exe") },
-                commandRunner =
-                    MacroCompilerCommandRunner {
-                        MacroCompilerCommandResult(exitCode = 1, stdout = "", stderr = "macro compilation failed")
-                    },
-            )
+        val orchestrator = ExternalCjcMacroPackageCompilationOrchestrator(
+            executableResolver = MacroCompilerExecutableResolver { Path.of("C:/sdk/bin/cjc.exe") },
+            commandRunner = MacroCompilerCommandRunner {
+                MacroCompilerCommandResult(exitCode = 1, stdout = "", stderr = "macro compilation failed")
+            },
+        )
 
-        val result =
-            orchestrator.compileMacroPackages(
-                requests =
-                    listOf(
-                        MacroSourcePackageCompilationRequest(
-                            packageFqName = FqName("broken.pkg"),
-                            sourceRoots = listOf(sourceRoot.toString()),
-                            outputDirectory = outputDir.toString(),
-                            compileInvocationId = "compile-broken.pkg",
-                        ),
-                    ),
-                context =
-                    MacroPackageCompilationContext(
-                        configuration = CompilerConfiguration(),
-                        executorAbiVersion = "executor-abi-v1",
-                        cacheContext = MacroCompilationCacheContext(),
-                    ),
-            )
+        val result = orchestrator.compileMacroPackages(
+            requests = listOf(
+                MacroSourcePackageCompilationRequest(
+                    packageFqName = FqName("broken.pkg"),
+                    sourceRoots = listOf(sourceRoot.toString()),
+                    outputDirectory = outputDir.toString(),
+                    compileInvocationId = "compile-broken.pkg",
+                ),
+            ),
+            context = MacroPackageCompilationContext(
+                configuration = CompilerConfiguration(),
+                executorAbiVersion = "executor-abi-v1",
+                cacheContext = MacroCompilationCacheContext(),
+            ),
+        )
 
         assertTrue(result.artifactPackages.isEmpty())
         val diagnostic = result.diagnostics.single()
@@ -1041,38 +1051,33 @@ class MacroPackageCompilationOrchestrationTest {
     @Test
     fun externalCjcOrchestratorRejectsEmptyAndMultipleSourceRootsBeforeCommandInvocation() {
         var commandCalls = 0
-        val orchestrator =
-            ExternalCjcMacroPackageCompilationOrchestrator(
-                executableResolver = MacroCompilerExecutableResolver { Path.of("C:/sdk/bin/cjc.exe") },
-                commandRunner =
-                    MacroCompilerCommandRunner {
-                        commandCalls++
-                        error("Invalid source roots must be reported before cjc command invocation")
-                    },
-            )
+        val orchestrator = ExternalCjcMacroPackageCompilationOrchestrator(
+            executableResolver = MacroCompilerExecutableResolver { Path.of("C:/sdk/bin/cjc.exe") },
+            commandRunner = MacroCompilerCommandRunner {
+                commandCalls++
+                error("Invalid source roots must be reported before cjc command invocation")
+            },
+        )
 
-        val result =
-            orchestrator.compileMacroPackages(
-                requests =
-                    listOf(
-                        MacroSourcePackageCompilationRequest(
-                            packageFqName = FqName("empty.pkg"),
-                            sourceRoots = emptyList(),
-                            compileInvocationId = "compile-empty.pkg",
-                        ),
-                        MacroSourcePackageCompilationRequest(
-                            packageFqName = FqName("multi.pkg"),
-                            sourceRoots = listOf("src/one", "src/two"),
-                            compileInvocationId = "compile-multi.pkg",
-                        ),
-                    ),
-                context =
-                    MacroPackageCompilationContext(
-                        configuration = CompilerConfiguration(),
-                        executorAbiVersion = "executor-abi-v1",
-                        cacheContext = MacroCompilationCacheContext(),
-                    ),
-            )
+        val result = orchestrator.compileMacroPackages(
+            requests = listOf(
+                MacroSourcePackageCompilationRequest(
+                    packageFqName = FqName("empty.pkg"),
+                    sourceRoots = emptyList(),
+                    compileInvocationId = "compile-empty.pkg",
+                ),
+                MacroSourcePackageCompilationRequest(
+                    packageFqName = FqName("multi.pkg"),
+                    sourceRoots = listOf("src/one", "src/two"),
+                    compileInvocationId = "compile-multi.pkg",
+                ),
+            ),
+            context = MacroPackageCompilationContext(
+                configuration = CompilerConfiguration(),
+                executorAbiVersion = "executor-abi-v1",
+                cacheContext = MacroCompilationCacheContext(),
+            ),
+        )
 
         assertEquals(0, commandCalls)
         assertTrue(result.artifactPackages.isEmpty())
@@ -1080,8 +1085,7 @@ class MacroPackageCompilationOrchestrationTest {
         assertEquals(2, result.diagnostics.size)
         assertEquals(
             listOf("compile-empty.pkg", "compile-multi.pkg"),
-            result.diagnostics.map { it.compileInvocationId },
-        )
+            result.diagnostics.map { it.compileInvocationId })
         assertTrue(result.diagnostics[0].message.contains("has no source roots"))
         assertTrue(result.diagnostics[1].message.contains("exactly one package source root"))
     }
@@ -1093,33 +1097,28 @@ class MacroPackageCompilationOrchestrationTest {
     fun externalCjcOrchestratorPersistsCommandRunnerExceptionDiagnostic() {
         val sourceRoot = Files.createDirectories(tempDir.resolve("src").resolve("throwing"))
         val outputDir = Files.createDirectories(tempDir.resolve("throwing-out"))
-        val orchestrator =
-            ExternalCjcMacroPackageCompilationOrchestrator(
-                executableResolver = MacroCompilerExecutableResolver { Path.of("C:/sdk/bin/cjc.exe") },
-                commandRunner =
-                    MacroCompilerCommandRunner {
-                        throw IllegalStateException("runner exploded")
-                    },
-            )
+        val orchestrator = ExternalCjcMacroPackageCompilationOrchestrator(
+            executableResolver = MacroCompilerExecutableResolver { Path.of("C:/sdk/bin/cjc.exe") },
+            commandRunner = MacroCompilerCommandRunner {
+                throw IllegalStateException("runner exploded")
+            },
+        )
 
-        val result =
-            orchestrator.compileMacroPackages(
-                requests =
-                    listOf(
-                        MacroSourcePackageCompilationRequest(
-                            packageFqName = FqName("throwing.pkg"),
-                            sourceRoots = listOf(sourceRoot.toString()),
-                            outputDirectory = outputDir.toString(),
-                            compileInvocationId = "compile-throwing.pkg",
-                        ),
-                    ),
-                context =
-                    MacroPackageCompilationContext(
-                        configuration = CompilerConfiguration(),
-                        executorAbiVersion = "executor-abi-v1",
-                        cacheContext = MacroCompilationCacheContext(),
-                    ),
-            )
+        val result = orchestrator.compileMacroPackages(
+            requests = listOf(
+                MacroSourcePackageCompilationRequest(
+                    packageFqName = FqName("throwing.pkg"),
+                    sourceRoots = listOf(sourceRoot.toString()),
+                    outputDirectory = outputDir.toString(),
+                    compileInvocationId = "compile-throwing.pkg",
+                ),
+            ),
+            context = MacroPackageCompilationContext(
+                configuration = CompilerConfiguration(),
+                executorAbiVersion = "executor-abi-v1",
+                cacheContext = MacroCompilationCacheContext(),
+            ),
+        )
 
         assertTrue(result.artifactPackages.isEmpty())
         val diagnostic = result.diagnostics.single()
@@ -1140,33 +1139,28 @@ class MacroPackageCompilationOrchestrationTest {
     fun externalCjcOrchestratorReportsSuccessfulInvocationWithMissingArtifacts() {
         val sourceRoot = Files.createDirectories(tempDir.resolve("src").resolve("missing-artifact"))
         val outputDir = Files.createDirectories(tempDir.resolve("missing-artifact-out"))
-        val orchestrator =
-            ExternalCjcMacroPackageCompilationOrchestrator(
-                executableResolver = MacroCompilerExecutableResolver { Path.of("C:/sdk/bin/cjc.exe") },
-                commandRunner =
-                    MacroCompilerCommandRunner {
-                        MacroCompilerCommandResult(exitCode = 0, stdout = "compiled", stderr = "")
-                    },
-            )
+        val orchestrator = ExternalCjcMacroPackageCompilationOrchestrator(
+            executableResolver = MacroCompilerExecutableResolver { Path.of("C:/sdk/bin/cjc.exe") },
+            commandRunner = MacroCompilerCommandRunner {
+                MacroCompilerCommandResult(exitCode = 0, stdout = "compiled", stderr = "")
+            },
+        )
 
-        val result =
-            orchestrator.compileMacroPackages(
-                requests =
-                    listOf(
-                        MacroSourcePackageCompilationRequest(
-                            packageFqName = FqName("missing.pkg"),
-                            sourceRoots = listOf(sourceRoot.toString()),
-                            outputDirectory = outputDir.toString(),
-                            compileInvocationId = "compile-missing.pkg",
-                        ),
-                    ),
-                context =
-                    MacroPackageCompilationContext(
-                        configuration = CompilerConfiguration(),
-                        executorAbiVersion = "executor-abi-v1",
-                        cacheContext = MacroCompilationCacheContext(),
-                    ),
-            )
+        val result = orchestrator.compileMacroPackages(
+            requests = listOf(
+                MacroSourcePackageCompilationRequest(
+                    packageFqName = FqName("missing.pkg"),
+                    sourceRoots = listOf(sourceRoot.toString()),
+                    outputDirectory = outputDir.toString(),
+                    compileInvocationId = "compile-missing.pkg",
+                ),
+            ),
+            context = MacroPackageCompilationContext(
+                configuration = CompilerConfiguration(),
+                executorAbiVersion = "executor-abi-v1",
+                cacheContext = MacroCompilationCacheContext(),
+            ),
+        )
 
         assertTrue(result.artifactPackages.isEmpty())
         assertTrue(result.artifactSearchPaths.isEmpty())
@@ -1198,86 +1192,75 @@ class MacroPackageCompilationOrchestrationTest {
         extraFiles: List<CfirFile> = emptyList(),
     ): MacroDemandFixture {
         val session = object : CfirSession(CfirSession.Kind.Source) {}
-        val moduleData =
-            CfirSourceModuleData(
-                name = Name.identifier("test"),
-                dependencies = emptyList(),
-                refinementDependencies = emptyList(),
-                targetPlatform = CangJiePlatforms.defaultCangJiePlatform,
-                platform = CfirPlatform.DEFAULT,
-            ).also {
-                it.bindSession(session)
-                session.register(org.cangnova.cangjie.cfir.common.CfirModuleData::class, it)
-            }
-        val file =
-            buildFile {
+        val moduleData = CfirSourceModuleData(
+            name = Name.identifier("test"),
+            dependencies = emptyList(),
+            refinementDependencies = emptyList(),
+            targetPlatform = CangJiePlatforms.defaultCangJiePlatform,
+            platform = CfirPlatform.DEFAULT,
+        ).also {
+            it.bindSession(session)
+            session.register(org.cangnova.cangjie.cfir.common.CfirModuleData::class, it)
+        }
+        val file = buildFile {
+            source = null
+            this.moduleData = moduleData
+            resolvePhase = CfirResolvePhase.RAW_CFIR
+            origin = CfirDeclarationOrigin.Library
+            attributes = CfirDeclarationAttributes.EMPTY
+            symbol = CfirFileSymbol()
+            name = "sample.cj"
+            sourceFile = null
+            packageDirective = buildPackageDirective {
                 source = null
-                this.moduleData = moduleData
-                resolvePhase = CfirResolvePhase.RAW_CFIR
-                origin = CfirDeclarationOrigin.Library
-                attributes = CfirDeclarationAttributes.EMPTY
-                symbol = CfirFileSymbol()
-                name = "sample.cj"
-                sourceFile = null
-                packageDirective =
-                    buildPackageDirective {
-                        source = null
-                        packageFqName = FqName("app")
-                        isMacroPackage = false
-                    }
-                this.imports += imports
-                sourceFileLinesMapping = null
+                packageFqName = FqName("app")
+                isMacroPackage = false
             }
+            this.imports += imports
+            sourceFileLinesMapping = null
+        }
         return MacroDemandFixture(
-            pre =
-                buildPreMacroRawFiles(
-                    session,
-                    listOf(file) + extraFiles.onEach { it.moduleData.bindSession(session) },
-                    listOf(listOf(surface)) + List(extraFiles.size) { emptyList() },
-                ),
+            pre = buildPreMacroRawFiles(
+                session,
+                listOf(PreMacroCfirFile(file, listOf(surface), CfirAnnotationMetadataBuilder())) +
+                    extraFiles.map { extraFile ->
+                        extraFile.moduleData.bindSession(session)
+                        PreMacroCfirFile(extraFile, annotationMetadata = CfirAnnotationMetadataBuilder())
+                    },
+            ),
         )
     }
 
     /**
      * 构造同项目宏包源文件对应的 CFIR 文件。
      */
-    private fun macroPackageFile(
-        packageFqName: String,
-        file: File,
-    ): CfirFile =
-        buildFile {
+    private fun macroPackageFile(packageFqName: String, file: File): CfirFile = buildFile {
+        source = null
+        moduleData = CfirSourceModuleData(
+            name = Name.identifier("test"),
+            dependencies = emptyList(),
+            refinementDependencies = emptyList(),
+            targetPlatform = CangJiePlatforms.defaultCangJiePlatform,
+            platform = CfirPlatform.DEFAULT,
+        )
+        resolvePhase = CfirResolvePhase.RAW_CFIR
+        origin = CfirDeclarationOrigin.Library
+        attributes = CfirDeclarationAttributes.EMPTY
+        symbol = CfirFileSymbol()
+        name = file.name
+        sourceFile = CjIoFileSourceFile(file)
+        packageDirective = buildPackageDirective {
             source = null
-            moduleData =
-                CfirSourceModuleData(
-                    name = Name.identifier("test"),
-                    dependencies = emptyList(),
-                    refinementDependencies = emptyList(),
-                    targetPlatform = CangJiePlatforms.defaultCangJiePlatform,
-                    platform = CfirPlatform.DEFAULT,
-                )
-            resolvePhase = CfirResolvePhase.RAW_CFIR
-            origin = CfirDeclarationOrigin.Library
-            attributes = CfirDeclarationAttributes.EMPTY
-            symbol = CfirFileSymbol()
-            name = file.name
-            sourceFile = CjIoFileSourceFile(file)
-            packageDirective =
-                buildPackageDirective {
-                    source = null
-                    this.packageFqName = FqName(packageFqName)
-                    isMacroPackage = true
-                }
-            sourceFileLinesMapping = null
+            this.packageFqName = FqName(packageFqName)
+            isMacroPackage = true
         }
+        sourceFileLinesMapping = null
+    }
 
     /**
      * 构造测试用宏 import。
      */
-    private fun macroImport(
-        fqName: String,
-        isAllUnder: Boolean = false,
-        alias: String? = null,
-    ): CfirImport =
+    private fun macroImport(fqName: String, isAllUnder: Boolean = false, alias: String? = null): CfirImport =
         buildImport {
             source = null
             importedFqName = FqName(fqName)
@@ -1290,36 +1273,40 @@ class MacroPackageCompilationOrchestrationTest {
      * 构造测试用表达式宏 surface。
      * qualifiedName 参数就是 capturedRawSyntax 中的源码拼写。
      */
-    private fun macroSurface(qualifiedName: String): MacroSurfaceExpr =
-        MacroSurfaceExpr(
-            surfaceId = 1,
-            qualifiedName = FqName(qualifiedName),
-            isQualifiedName = '.' in qualifiedName,
-            kind = MacroSurface.Kind.PLAIN,
-            hasParenthesis = true,
-            attrTokens = emptyList(),
-            hasAttr = false,
-            inputTokens = listOf(MacroSurfaceToken("arg", 0, 3)),
-            sourceRange = null,
-            scopeContext =
-                MacroSurfaceScopeContext(
-                    packageFqName = FqName("app"),
-                    sourceModuleName = BuiltInAnnotationRegistry.sourceModuleName(FqName("app")),
-                    enclosingClassFqName = null,
-                    enclosingFunctionName = null,
-                ),
-            modifiers = emptyList(),
-            carriedAnnotations = emptyList(),
-            capturedRawSyntax = "@$qualifiedName(arg)",
-            containerContext =
-                MacroSurfaceContainerContext(
-                    outerDeclarationKind = MacroSurfaceContainerContext.OuterDeclarationKind.FUNCTION_BODY,
-                    isInsidePrimaryConstructor = false,
-                    isInsideEnumBody = false,
-                    isInsideBlock = true,
-                ),
-            replaceHandle = CfirReplaceHandle(1),
-        )
+    private fun macroSurface(qualifiedName: String): MacroSurfaceExpr = MacroSurfaceExpr(
+        surfaceId = 1,
+        qualifiedName = FqName(qualifiedName),
+        isQualifiedName = '.' in qualifiedName,
+        kind = MacroSurface.Kind.PLAIN,
+        parsingFacts = org.cangnova.cangjie.parsing.MacroParsingFacts(
+            org.cangnova.cangjie.parsing.MacroParsingScope.Expression(
+                org.cangnova.cangjie.parsing.CjExprKind.UNKNOWN_EXPR,
+            ),
+            org.cangnova.cangjie.parsing.CjMacroFragmentParent.OTHER,
+            null,
+        ),
+        hasParenthesis = true,
+        attrTokens = emptyList(),
+        hasAttr = false,
+        inputTokens = listOf(MacroSurfaceToken("arg", 0, 3)),
+        sourceRange = null,
+        scopeContext = MacroSurfaceScopeContext(
+            packageFqName = FqName("app"),
+            sourceModuleName = BuiltInAnnotationRegistry.sourceModuleName(FqName("app")),
+            enclosingClassFqName = null,
+            enclosingFunctionName = null,
+        ),
+        modifiers = emptyList(),
+        carriedAnnotations = emptyList(),
+        capturedRawSyntax = "@$qualifiedName(arg)",
+        containerContext = MacroSurfaceContainerContext(
+            outerDeclarationKind = MacroSurfaceContainerContext.OuterDeclarationKind.FUNCTION_BODY,
+            isInsidePrimaryConstructor = false,
+            isInsideEnumBody = false,
+            isInsideBlock = true,
+        ),
+        replaceHandle = CfirReplaceHandle(1, topLevelMacroOwnerSnapshot(FqName("app"))),
+    )
 
     /**
      * 写入一组可被 locator/resolver 识别的已编译宏 artifact 文件。
@@ -1332,7 +1319,7 @@ class MacroPackageCompilationOrchestrationTest {
         declarations: List<String> = listOf("Generated"),
     ) {
         CjoPackageWriter.write(
-            outputDir.resolve("$packageFqName.cjo"),
+            outputDir.resolve("${packageFqName}.cjo"),
             CjoPackageMetadata(
                 fullPackageName = cjoPackageFqName,
                 moduleName = "macros",
@@ -1349,13 +1336,10 @@ class MacroPackageCompilationOrchestrationTest {
     /**
      * 写入测试用 cjc 可执行文件占位。
      */
-    private fun writeCjcExecutable(
-        root: Path,
-        alreadyBinDirectory: Boolean = false,
-    ): Path {
+    private fun writeCjcExecutable(root: Path): Path {
         val executableName =
             if (System.getProperty("os.name").contains("Windows", ignoreCase = true)) "cjc.exe" else "cjc"
-        val binDirectory = if (alreadyBinDirectory) root else root.resolve("bin")
+        val binDirectory = root.resolve("bin")
         val cjc = binDirectory.resolve(executableName)
         Files.createDirectories(cjc.parent)
         Files.write(cjc, byteArrayOf(1, 2, 3))

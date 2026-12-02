@@ -1,6 +1,5 @@
 FILE: stringTemplateForms.cj
     internal? class User {
-        init()
         internal? var name: R|String| = ...
             initializer:
                 STRING("cj")
@@ -11,6 +10,8 @@ FILE: stringTemplateForms.cj
                     NAMED_ACCESS(name)
                 }
             }
+        }
+        init() {
         }
     }
     internal? func stringTemplateForms(u: R|User|, xs: R|Array<R|String|>|, n: R|Int64|): R|String| {

@@ -1,7 +1,9 @@
 FILE: classWithSupertype.cj
     internal? open class Base {
-        init()
+        init() {
+        }
     }
     internal? class Child <: R|Base| {
-        init()
+        init() {
+        }
     }

@@ -49,7 +49,7 @@ class MacroRawSignatureTest : AbstractLightTree2CfirConverterTestCase() {
 
     private fun forEachBuilder(source: String, assertion: (CfirFile) -> Unit) {
         val psiSession = createTestSession()
-        assertion(PsiRawCfirBuilder(psiSession, BodyBuildingMode.LAZY_BODIES)
+        assertion(PsiRawCfirBuilder(psiSession, bodyBuildingMode = BodyBuildingMode.LAZY_BODIES)
             .buildCfirFile(createCjFile("macroSignaturePsi", source)))
         assertion(buildCfirFileFromLightTree(source, bodyBuildingMode = BodyBuildingMode.LAZY_BODIES))
     }

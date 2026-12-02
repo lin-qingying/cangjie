@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" tests="36" skipped="0" failures="0" errors="0" timestamp="2026-12-01T17:35:54.962Z" hostname="fe66f76f080c" time="135.097">
+  <properties/>
+  <testcase name="lightTreePrivateParentAndChildFieldsKeepSeparateIdentities()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="3.192"/>
+  <testcase name="psiPrivateParentErrorRetainsItsActualSourceFile()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="3.281"/>
+  <testcase name="lightTreeAllNormalReturnsInitializeTheParentField()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="4.277"/>
+  <testcase name="lightTreeEarlyNormalReturnKeepsTheParentFieldError()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="3.149"/>
+  <testcase name="lightTreeInitializedParentDoesNotInitializeTheChildOwnField()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="3.352"/>
+  <testcase name="psiGeneratedParentConstructorKeepsFieldInitializerFacts()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="4.841"/>
+  <testcase name="lightTreeImplicitDefaultReportsOnlyMissingNonParameterSuper()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="3.456"/>
+  <testcase name="lightTreeReversedSourceRootsKeepTheActualParent()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="3.998"/>
+  <testcase name="psiFirstIncompleteParentConstructorKeepsItsNativeFieldError()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="4.536"/>
+  <testcase name="psiParentInLaterSourceFilePublishesBeforeSuperRead()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="3.902"/>
+  <testcase name="psiChildWritesCannotEraseTheLaterParentConstructorError()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="6.15"/>
+  <testcase name="lightTreeLastIncompleteParentConstructorKeepsItsNativeFieldError()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="3.918"/>
+  <testcase name="lightTreeThrowPathsDoNotPolluteInitializedNormalExits()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="3.071"/>
+  <testcase name="lightTreeGeneratedParentConstructorKeepsFieldInitializerFacts()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="3.64"/>
+  <testcase name="psiThisDelegationCompletesTheActualParentConstructor()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="3.528"/>
+  <testcase name="lightTreeFirstIncompleteParentConstructorKeepsItsNativeFieldError()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="4.544"/>
+  <testcase name="psiPrivateParentFieldDoesNotLeakIntoChildInitialization()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="3.57"/>
+  <testcase name="psiThrowPathsDoNotPolluteInitializedNormalExits()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="2.913"/>
+  <testcase name="psiLastIncompleteParentConstructorKeepsItsNativeFieldError()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="3.275"/>
+  <testcase name="psiFieldInitializersAndConstructorAssignmentsCompose()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="4.281"/>
+  <testcase name="psiThrowOnlyConstructorHasNoNormalInitializationExit()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="3.117"/>
+  <testcase name="lightTreeChildWritesCannotEraseTheLaterParentConstructorError()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="3.336"/>
+  <testcase name="lightTreeParentInLaterSourceFilePublishesBeforeSuperRead()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="3.418"/>
+  <testcase name="lightTreeThisDelegationCompletesTheActualParentConstructor()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="4.122"/>
+  <testcase name="lightTreePrivateParentFieldDoesNotLeakIntoChildInitialization()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="3.051"/>
+  <testcase name="psiEarlyNormalReturnKeepsTheParentFieldError()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="3.637"/>
+  <testcase name="psiAllNormalReturnsInitializeTheParentField()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="3.876"/>
+  <testcase name="psiReversedSourceRootsKeepTheActualParent()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="3.399"/>
+  <testcase name="lightTreeFieldInitializersAndConstructorAssignmentsCompose()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="3.868"/>
+  <testcase name="lightTreeThrowOnlyConstructorHasNoNormalInitializationExit()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="3.204"/>
+  <testcase name="psiPrivateParentAndChildFieldsKeepSeparateIdentities()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="3.372"/>
+  <testcase name="psiInitializedParentDoesNotInitializeTheChildOwnField()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="3.453"/>
+  <testcase name="lightTreeParentDeclaredAfterChildPublishesBeforeSuperRead()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="4.072"/>
+  <testcase name="psiParentDeclaredAfterChildPublishesBeforeSuperRead()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="3.32"/>
+  <testcase name="lightTreePrivateParentErrorRetainsItsActualSourceFile()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="4.067"/>
+  <testcase name="psiImplicitDefaultReportsOnlyMissingNonParameterSuper()" classname="org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest" time="4.844"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

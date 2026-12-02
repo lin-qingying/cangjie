@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.cjd.CjdSidecarLocatorTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-01T23:49:22.672Z" hostname="fe66f76f080c" time="0.02">
+  <properties/>
+  <testcase name="readable sidecar is found without reading its contents()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdSidecarLocatorTest" time="0.009"/>
+  <testcase name="directory is not a sidecar()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdSidecarLocatorTest" time="0.002"/>
+  <testcase name="reject non cjo suffixes()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdSidecarLocatorTest" time="0.001"/>
+  <testcase name="preserve relative path()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdSidecarLocatorTest" time="0.0"/>
+  <testcase name="missing sidecar is ignored()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdSidecarLocatorTest" time="0.0"/>
+  <testcase name="derive sibling declaration path()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdSidecarLocatorTest" time="0.001"/>
+  <testcase name="missing result is not cached()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdSidecarLocatorTest" time="0.001"/>
+  <testcase name="preserve directory and earlier cjo segments()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdSidecarLocatorTest" time="0.001"/>
+  <testcase name="reject filesystem root()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdSidecarLocatorTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

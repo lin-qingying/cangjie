@@ -1,0 +1,461 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.4.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Reusing configuration cache.
+> Task :util:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :resolution.common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :common:processResources NO-SOURCE
+> Task :resolution.common:processResources NO-SOURCE
+> Task :util:processResources NO-SOURCE
+> Task :cfir:cfir-common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dependencies:intellij-core:compileJava NO-SOURCE
+> Task :psi:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :common:diagnostics:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :common:diagnostics:processResources NO-SOURCE
+> Task :compiler:config:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compiler:config:processResources NO-SOURCE
+> Task :cfir:cfir-common:processResources NO-SOURCE
+> Task :cfir:cfir-cones:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:cfir-cones:processResources NO-SOURCE
+> Task :cfir:cfir-tree:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :generators:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :generators:processResources NO-SOURCE
+> Task :dependencies:intellij-core:processResources NO-SOURCE
+> Task :cfir:cfir-tree:tree-generator:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:cfir-tree:tree-generator:processResources NO-SOURCE
+> Task :cfir:cfir-tree:processResources NO-SOURCE
+> Task :cfir:providers:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:semantics.api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :psi:processResources UP-TO-DATE
+> Task :psi:generateCangJieLexer UP-TO-DATE
+> Task :cfir:semantics.api:processResources NO-SOURCE
+> Task :psi:generateCDocLexer UP-TO-DATE
+> Task :psi:generateLexers UP-TO-DATE
+> Task :flatbuffers-gen:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:providers:processResources NO-SOURCE
+> Task :cfir:semantics:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:cfir-serialization:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compiler:compiler.version:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:semantics:processResources NO-SOURCE
+> Task :compiler:compiler.version:processResources UP-TO-DATE
+> Task :compiler:compiler.version:compileKotlin NO-SOURCE
+> Task :flatbuffers-gen:locateFlatc UP-TO-DATE
+> Task :cfir:cfir-serialization:processResources NO-SOURCE
+> Task :flatbuffers-gen:generateOfficialChirV113ReflectionSchema UP-TO-DATE
+> Task :flatbuffers-gen:generateJavaFlatBuffersObjectApi UP-TO-DATE
+> Task :flatbuffers-gen:processResources UP-TO-DATE
+> Task :cfir:checkers:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:checkers:checkers-component-generator:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:checkers:checkers-component-generator:processResources NO-SOURCE
+> Task :cfir:diagnostic-renderers:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:diagnostic-renderers:processResources NO-SOURCE
+> Task :cfir:checkers:processResources NO-SOURCE
+> Task :cfir:entrypoint:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:resolve:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:resolve:processResources NO-SOURCE
+> Task :cfir:raw-cfir:light-tree2cfir:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:raw-cfir:raw-cfir-common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compiler:compiler.version:compileJava UP-TO-DATE
+> Task :compiler:compiler.version:classes UP-TO-DATE
+> Task :cfir:raw-cfir:raw-cfir-common:processResources NO-SOURCE
+> Task :cfir:raw-cfir:psi2cfir:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:raw-cfir:light-tree2cfir:processResources NO-SOURCE
+> Task :cfir:raw-cfir:psi2cfir:processResources NO-SOURCE
+> Task :chir:chir-tree:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:entrypoint:processResources NO-SOURCE
+> Task :chir:cfir2chir:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :chir:chir-tree:processResources NO-SOURCE
+> Task :compiler:frontend:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :chir:cfir2chir:processResources NO-SOURCE
+> Task :compiler:arguments:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compiler:frontend-arguments-generator:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compiler:arguments:processResources NO-SOURCE
+> Task :compiler:frontend-arguments-generator:processResources NO-SOURCE
+> Task :compiler:jvm-codegen:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compiler:phaser:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compiler:jvm-codegen:processResources NO-SOURCE
+> Task :macro:macro-common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compiler:phaser:processResources NO-SOURCE
+> Task :macro:macro-process:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :macro:macro-process:processResources NO-SOURCE
+> Task :macro:macro-common:processResources NO-SOURCE
+> Task :flatbuffers-gen:generateKotlinFlatBuffers UP-TO-DATE
+> Task :compiler:frontend:processResources NO-SOURCE
+> Task :tests:test-infrastructure:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :tests:test-infrastructure:processResources NO-SOURCE
+> Task :cfir:providers:processTestResources NO-SOURCE
+> Task :dependencies:intellij-core:classes UP-TO-DATE
+> Task :compiler:compiler.version:jar UP-TO-DATE
+> Task :dependencies:intellij-core:jar UP-TO-DATE
+> Task :tests:test-infrastructure:processTestFixturesResources NO-SOURCE
+> Task :flatbuffers-gen:compileKotlin UP-TO-DATE
+> Task :util:compileKotlin UP-TO-DATE
+> Task :util:compileJava NO-SOURCE
+> Task :util:classes UP-TO-DATE
+> Task :util:jar UP-TO-DATE
+> Task :flatbuffers-gen:compileJava UP-TO-DATE
+> Task :flatbuffers-gen:classes UP-TO-DATE
+> Task :flatbuffers-gen:jar UP-TO-DATE
+> Task :common:compileKotlin UP-TO-DATE
+> Task :common:compileJava NO-SOURCE
+> Task :common:classes UP-TO-DATE
+> Task :chir:chir-tree:compileKotlin UP-TO-DATE
+> Task :generators:compileKotlin UP-TO-DATE
+> Task :generators:compileJava NO-SOURCE
+> Task :generators:classes UP-TO-DATE
+> Task :chir:chir-tree:compileJava NO-SOURCE
+> Task :chir:chir-tree:classes UP-TO-DATE
+> Task :compiler:arguments:compileKotlin UP-TO-DATE
+> Task :compiler:arguments:compileJava NO-SOURCE
+> Task :compiler:arguments:classes UP-TO-DATE
+> Task :resolution.common:compileKotlin UP-TO-DATE
+> Task :common:jar UP-TO-DATE
+> Task :resolution.common:compileJava UP-TO-DATE
+> Task :resolution.common:classes UP-TO-DATE
+> Task :resolution.common:jar UP-TO-DATE
+> Task :compiler:frontend-arguments-generator:compileKotlin UP-TO-DATE
+> Task :compiler:frontend-arguments-generator:compileJava NO-SOURCE
+> Task :compiler:frontend:generateFrontendArguments UP-TO-DATE
+> Task :chir:chir-tree:jar UP-TO-DATE
+> Task :psi:compileKotlin UP-TO-DATE
+> Task :compiler:jvm-codegen:compileKotlin UP-TO-DATE
+> Task :compiler:jvm-codegen:compileJava NO-SOURCE
+> Task :compiler:jvm-codegen:classes UP-TO-DATE
+> Task :compiler:jvm-codegen:jar UP-TO-DATE
+> Task :psi:compileJava UP-TO-DATE
+> Task :psi:classes UP-TO-DATE
+> Task :psi:jar UP-TO-DATE
+> Task :common:diagnostics:compileKotlin UP-TO-DATE
+> Task :common:diagnostics:compileJava NO-SOURCE
+> Task :common:diagnostics:classes UP-TO-DATE
+> Task :tests:test-infrastructure:compileKotlin NO-SOURCE
+> Task :common:diagnostics:jar UP-TO-DATE
+> Task :tests:test-infrastructure:compileJava NO-SOURCE
+> Task :tests:test-infrastructure:classes UP-TO-DATE
+> Task :tests:test-infrastructure:jar UP-TO-DATE
+> Task :compiler:config:compileKotlin UP-TO-DATE
+> Task :compiler:config:compileJava NO-SOURCE
+> Task :compiler:config:classes UP-TO-DATE
+> Task :compiler:config:jar UP-TO-DATE
+> Task :compiler:phaser:compileKotlin UP-TO-DATE
+> Task :compiler:phaser:compileJava NO-SOURCE
+> Task :compiler:phaser:classes UP-TO-DATE
+> Task :compiler:phaser:jar UP-TO-DATE
+> Task :cfir:cfir-common:compileKotlin UP-TO-DATE
+> Task :cfir:cfir-common:compileJava NO-SOURCE
+> Task :cfir:cfir-common:classes UP-TO-DATE
+> Task :cfir:cfir-common:jar UP-TO-DATE
+> Task :cfir:cfir-cones:compileKotlin UP-TO-DATE
+> Task :cfir:cfir-cones:compileJava NO-SOURCE
+> Task :cfir:cfir-cones:classes UP-TO-DATE
+> Task :cfir:cfir-cones:jar UP-TO-DATE
+> Task :cfir:cfir-tree:tree-generator:compileKotlin UP-TO-DATE
+> Task :cfir:cfir-tree:tree-generator:compileJava NO-SOURCE
+> Task :cfir:cfir-tree:tree-generator:classes UP-TO-DATE
+> Task :cfir:cfir-tree:generateTree UP-TO-DATE
+> Task :cfir:cfir-tree:compileKotlin UP-TO-DATE
+> Task :cfir:cfir-tree:compileJava NO-SOURCE
+> Task :cfir:cfir-tree:classes UP-TO-DATE
+> Task :cfir:cfir-tree:jar UP-TO-DATE
+> Task :chir:cfir2chir:compileKotlin UP-TO-DATE
+> Task :chir:cfir2chir:compileJava NO-SOURCE
+> Task :chir:cfir2chir:classes UP-TO-DATE
+> Task :cfir:diagnostic-renderers:compileKotlin UP-TO-DATE
+> Task :cfir:diagnostic-renderers:compileJava NO-SOURCE
+> Task :cfir:diagnostic-renderers:classes UP-TO-DATE
+> Task :cfir:diagnostic-renderers:jar UP-TO-DATE
+> Task :chir:cfir2chir:jar UP-TO-DATE
+> Task :cfir:semantics.api:compileKotlin UP-TO-DATE
+> Task :cfir:semantics.api:compileJava NO-SOURCE
+> Task :cfir:semantics.api:classes UP-TO-DATE
+> Task :cfir:semantics.api:jar UP-TO-DATE
+> Task :cfir:checkers:checkers-component-generator:compileKotlin UP-TO-DATE
+> Task :cfir:checkers:checkers-component-generator:compileJava NO-SOURCE
+> Task :cfir:checkers:generateCheckersComponents UP-TO-DATE
+> Task :cfir:providers:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+w: file:///workspace/cangjie/cfir/providers/src/org/cangnova/cangjie/cfir/scopes/impl/CfirExtendMemberScope.kt:293:129 Check for instance is always 'true'.
+
+> Task :cfir:providers:compileJava NO-SOURCE
+> Task :cfir:providers:classes UP-TO-DATE
+> Task :cfir:providers:jar
+
+> Task :macro:macro-common:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :macro:macro-common:compileJava NO-SOURCE
+> Task :macro:macro-common:classes UP-TO-DATE
+> Task :macro:macro-common:jar UP-TO-DATE
+
+> Task :cfir:raw-cfir:raw-cfir-common:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :cfir:raw-cfir:raw-cfir-common:compileJava NO-SOURCE
+> Task :cfir:raw-cfir:raw-cfir-common:classes UP-TO-DATE
+> Task :cfir:raw-cfir:raw-cfir-common:jar UP-TO-DATE
+> Task :cfir:semantics:compileKotlin
+
+> Task :macro:macro-process:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :macro:macro-process:compileJava NO-SOURCE
+> Task :macro:macro-process:classes UP-TO-DATE
+> Task :macro:macro-process:jar UP-TO-DATE
+
+> Task :cfir:semantics:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+w: file:///workspace/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/match/CfirTypePatternMatching.kt:55:46 Check for instance is always 'true'.
+
+> Task :cfir:semantics:compileJava NO-SOURCE
+> Task :cfir:semantics:classes UP-TO-DATE
+> Task :cfir:resolve:compileKotlin
+> Task :cfir:checkers:compileKotlin
+> Task :cfir:raw-cfir:light-tree2cfir:compileKotlin
+> Task :cfir:cfir-serialization:compileKotlin
+
+> Task :cfir:raw-cfir:light-tree2cfir:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :cfir:raw-cfir:light-tree2cfir:compileJava NO-SOURCE
+> Task :cfir:raw-cfir:light-tree2cfir:classes UP-TO-DATE
+> Task :cfir:raw-cfir:psi2cfir:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :cfir:raw-cfir:psi2cfir:compileJava NO-SOURCE
+> Task :cfir:raw-cfir:psi2cfir:classes UP-TO-DATE
+> Task :cfir:semantics:jar UP-TO-DATE
+> Task :cfir:raw-cfir:light-tree2cfir:jar UP-TO-DATE
+> Task :cfir:raw-cfir:psi2cfir:jar UP-TO-DATE
+
+> Task :cfir:cfir-serialization:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+w: file:///workspace/cangjie/cfir/cfir-serialization/src/org/cangnova/cangjie/cfir/serialization/deserialize/CfirDeclDeserializer.kt:2894:65 Condition is always 'true'.
+w: file:///workspace/cangjie/cfir/cfir-serialization/src/org/cangnova/cangjie/cfir/serialization/deserialize/CfirDeclDeserializer.kt:2928:65 Condition is always 'true'.
+w: file:///workspace/cangjie/cfir/cfir-serialization/src/org/cangnova/cangjie/cfir/serialization/provider/CjoDeserializationBinding.kt:144:36 The corresponding parameter in the supertype 'CjoPackageContextProvider' is named 'packageName'. This may cause problems when calling this function with named arguments.
+
+> Task :cfir:cfir-serialization:compileJava NO-SOURCE
+> Task :cfir:cfir-serialization:classes UP-TO-DATE
+> Task :cfir:cfir-serialization:jar
+
+> Task :cfir:checkers:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+w: file:///workspace/cangjie/cfir/checkers/src/org/cangnova/cangjie/cfir/analysis/checkers/declaration/CfirInheritanceDeepChecker.kt:1140:80 Condition is always 'true'.
+w: file:///workspace/cangjie/cfir/checkers/src/org/cangnova/cangjie/cfir/analysis/checkers/declaration/CfirInheritanceDeepChecker.kt:1140:103 Condition is always 'true'.
+w: file:///workspace/cangjie/cfir/checkers/src/org/cangnova/cangjie/cfir/analysis/checkers/declaration/CfirInheritanceDeepChecker.kt:1196:63 Condition is always 'true'.
+w: file:///workspace/cangjie/cfir/checkers/src/org/cangnova/cangjie/cfir/analysis/checkers/declaration/CfirInheritanceDeepChecker.kt:1196:86 Condition is always 'true'.
+w: file:///workspace/cangjie/cfir/checkers/src/org/cangnova/cangjie/cfir/analysis/checkers/declaration/CfirInheritanceDeepChecker.kt:1208:17 Condition is always 'true'.
+w: file:///workspace/cangjie/cfir/checkers/src/org/cangnova/cangjie/cfir/analysis/checkers/declaration/CfirInheritanceDeepChecker.kt:1208:40 Condition is always 'true'.
+w: file:///workspace/cangjie/cfir/checkers/src/org/cangnova/cangjie/cfir/analysis/checkers/declaration/CfirInheritanceDeepChecker.kt:1211:17 Condition is always 'true'.
+w: file:///workspace/cangjie/cfir/checkers/src/org/cangnova/cangjie/cfir/analysis/checkers/declaration/CfirInheritanceDeepChecker.kt:1211:40 Condition is always 'true'.
+w: file:///workspace/cangjie/cfir/checkers/src/org/cangnova/cangjie/cfir/analysis/checkers/declaration/CfirInheritanceDeepChecker.kt:1329:17 Condition is always 'false'.
+
+> Task :cfir:checkers:compileJava NO-SOURCE
+> Task :cfir:checkers:classes UP-TO-DATE
+> Task :cfir:checkers:jar UP-TO-DATE
+
+> Task :cfir:resolve:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+w: file:///workspace/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/body/CfirCallResolver.kt:3159:42 Unchecked cast of 'Map<Candidate, ConeDiagnostic?>' to 'Map<AbstractCandidate, ConeDiagnostic?>'.
+w: file:///workspace/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/body/CfirDeclarationsResolveTransformer.kt:326:62 Unchecked cast of 'CfirDeclaration' to 'T (of fun <T : CfirClassLikeDeclaration> transformOtherClassLikeDeclaration)'.
+w: file:///workspace/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/body/CfirExpressionsResolveTransformer.kt:719:45 The corresponding parameter in the supertype 'CfirAbstractPhaseTransformer' is named 'resolvedQualifier'. This may cause problems when calling this function with named arguments.
+w: file:///workspace/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/body/CfirExpressionsResolveTransformer.kt:1757:23 Check for instance is always 'true'.
+w: file:///workspace/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/body/CfirExpressionsResolveTransformer.kt:5098:20 Check for instance is always 'true'.
+w: file:///workspace/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/body/CfirResolvedGraphAnalysisRebuilder.kt:281:23 Check for instance is always 'true'.
+w: file:///workspace/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/body/CfirTowerDataContext.kt:483:13 Check for instance is always 'false'.
+w: file:///workspace/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/calls/stages/CfirCreateFreshTypeVariableSubstitutorStage.kt:679:13 Check for instance is always 'true'.
+w: file:///workspace/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/calls/stages/CfirCreateFreshTypeVariableSubstitutorStage.kt:680:13 'when' is exhaustive so 'else' is redundant here.
+w: file:///workspace/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/calls/tower/TowerLevelHandler.kt:669:24 This extension is shadowed by a member: 'fun mayContainName(name: Name): Boolean' defined in 'org/cangnova/cangjie/cfir/scopes/CfirScope'.
+w: file:///workspace/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/dfa/CfirLocalVariableAssignmentAnalyzer.kt:835:54 The corresponding parameter in the supertype 'CfirVisitor' is named 'patternBindingVariable'. This may cause problems when calling this function with named arguments.
+w: file:///workspace/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/dfa/CfirLocalVariableAssignmentAnalyzer.kt:839:45 The corresponding parameter in the supertype 'CfirVisitor' is named 'fieldVariable'. This may cause problems when calling this function with named arguments.
+w: file:///workspace/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/dfa/CfirLocalVariableAssignmentAnalyzer.kt:843:46 The corresponding parameter in the supertype 'CfirVisitor' is named 'valueParameter'. This may cause problems when calling this function with named arguments.
+w: file:///workspace/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/dfa/CfirLocalVariableAssignmentAnalyzer.kt:848:47 The corresponding parameter in the supertype 'CfirVisitor' is named 'patternVariable'. This may cause problems when calling this function with named arguments.
+w: file:///workspace/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/dfa/CfirLocalVariableAssignmentAnalyzer.kt:871:51 The corresponding parameter in the supertype 'CfirVisitor' is named 'augmentedAssignment'. This may cause problems when calling this function with named arguments.
+w: file:///workspace/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/dfa/CfirLocalVariableAssignmentAnalyzer.kt:880:60 The corresponding parameter in the supertype 'CfirVisitor' is named 'incrementDecrementExpression'. This may cause problems when calling this function with named arguments.
+w: file:///workspace/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/inference/CfirCallCompletionResultsWriterTransformer.kt:968:21 Check for instance is always 'true'.
+w: file:///workspace/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/inference/PostponedArgumentsAnalyzer.kt:131:21 Check for instance is always 'true'.
+w: file:///workspace/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/services/CfirTypeAwareSupertypeProviderImpl.kt:492:13 Check for instance is always 'true'.
+w: file:///workspace/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/services/CfirTypeAwareSupertypeProviderImpl.kt:493:13 'when' is exhaustive so 'else' is redundant here.
+w: file:///workspace/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/services/CfirTypeAwareSupertypeProviderImpl.kt:553:13 Check for instance is always 'true'.
+w: file:///workspace/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/services/CfirTypeAwareSupertypeProviderImpl.kt:554:13 'when' is exhaustive so 'else' is redundant here.
+w: file:///workspace/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/transformers/IntegerLiteralAndOperatorApproximationTransformer.kt:82:55 The corresponding parameter in the supertype 'CfirTransformer' is named 'anonymousFunctionExpression'. This may cause problems when calling this function with named arguments.
+w: file:///workspace/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/transformers/IntegerLiteralAndOperatorApproximationTransformer.kt:90:40 The corresponding parameter in the supertype 'CfirTransformer' is named 'tupleLiteral'. This may cause problems when calling this function with named arguments.
+w: file:///workspace/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/transformers/IntegerLiteralAndOperatorApproximationTransformer.kt:102:46 The corresponding parameter in the supertype 'CfirTransformer' is named 'optionalExpression'. This may cause problems when calling this function with named arguments.
+w: file:///workspace/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/transformers/IntegerLiteralAndOperatorApproximationTransformer.kt:109:51 The corresponding parameter in the supertype 'CfirTransformer' is named 'optionalChainExpression'. This may cause problems when calling this function with named arguments.
+w: file:///workspace/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/transformers/IntegerLiteralAndOperatorApproximationTransformer.kt:116:40 The corresponding parameter in the supertype 'CfirTransformer' is named 'arrayLiteral'. This may cause problems when calling this function with named arguments.
+w: file:///workspace/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/transformers/IntegerLiteralAndOperatorApproximationTransformer.kt:129:44 The corresponding parameter in the supertype 'CfirTransformer' is named 'returnExpression'. This may cause problems when calling this function with named arguments.
+w: file:///workspace/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/transformers/IntegerLiteralAndOperatorApproximationTransformer.kt:153:40 The corresponding parameter in the supertype 'CfirTransformer' is named 'functionCall'. This may cause problems when calling this function with named arguments.
+
+> Task :cfir:resolve:compileJava NO-SOURCE
+> Task :cfir:resolve:classes UP-TO-DATE
+> Task :cfir:resolve:jar UP-TO-DATE
+
+> Task :cfir:entrypoint:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :cfir:entrypoint:compileJava NO-SOURCE
+> Task :cfir:entrypoint:classes UP-TO-DATE
+> Task :cfir:entrypoint:jar UP-TO-DATE
+
+> Task :compiler:frontend:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :compiler:frontend:compileJava NO-SOURCE
+> Task :compiler:frontend:classes UP-TO-DATE
+> Task :compiler:frontend:jar UP-TO-DATE
+
+> Task :tests:test-infrastructure:compileTestFixturesKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+w: file:///workspace/cangjie/tests/test-infrastructure/testFixtures/org/cangnova/cangjie/test/config/BaseDiagnosticConfiguration.kt:153:1 Expected performance impact from inlining is insignificant. Inlining works best for functions with parameters of function types.
+
+> Task :tests:test-infrastructure:compileTestFixturesJava UP-TO-DATE
+> Task :tests:test-infrastructure:testFixturesClasses UP-TO-DATE
+> Task :tests:test-infrastructure:testFixturesJar UP-TO-DATE
+
+> Task :cfir:providers:compileTestKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+e: file:///workspace/cangjie/cfir/providers/test/org/cangnova/cangjie/cfir/resolve/providers/CfirExportAnalysisInputSnapshotTest.kt:1457:19 Unresolved reference 'assertInstanceOf'.
+
+> Task :cfir:providers:compileTestKotlin FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':cfir:providers:compileTestKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 5m 40s
+84 actionable tasks: 16 executed, 68 up-to-date
+Configuration cache entry reused.

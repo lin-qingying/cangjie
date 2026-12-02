@@ -1,6 +1,5 @@
 FILE: structMemberFunction.cj
     internal? struct S {
-        init()
         internal? var v: R|Int64| = ...
             initializer:
                 INT(0)
@@ -11,5 +10,7 @@ FILE: structMemberFunction.cj
                         <element: CfirThisReceiverExpression>
                 }
             }
+        }
+        init() {
         }
     }

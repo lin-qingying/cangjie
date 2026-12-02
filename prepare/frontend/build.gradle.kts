@@ -16,43 +16,44 @@ description = "供 IntelliJ Platform / IDEA 插件等受控 classpath 场景使�
  * 对齐 Kotlin 的 fatJarContents 模式：显式列出需要打入 fat jar 的一方模块，
  * 直接引用各项目 jar 输出，不通过 configuration resolution 拉取传递依赖。
  */
-val frontendProjectPaths =
-    listOf(
-        // 编译器核心
-        ":compiler:frontend",
-        ":compiler:phaser",
-        ":compiler:config",
-        // CFIR 全系列
-        ":cfir:entrypoint",
-        ":cfir:cfir-common",
-        ":cfir:cfir-tree",
-        ":cfir:cfir-cones",
-        ":cfir:providers",
-        ":cfir:resolve",
-        ":cfir:semantics",
-        ":cfir:checkers",
-        ":cfir:diagnostic-renderers",
-        ":cfir:cfir-serialization",
-        ":cfir:raw-cfir:raw-cfir-common",
-        ":cfir:raw-cfir:psi2cfir",
-        ":cfir:raw-cfir:light-tree2cfir",
-        // 基础设施
-        ":common",
-        ":common:diagnostics",
-        ":util",
-        ":psi",
-        ":resolution.common",
-        // 宏
-        ":macro:macro-common",
-        // FlatBuffers 生成
-        ":flatbuffers-gen",
-    )
+val frontendProjectPaths = listOf(
+    // 编译器核心
+    ":compiler:frontend",
+    ":compiler:phaser",
+    ":compiler:config",
+    ":compiler:compiler.version",
+    // CFIR 全系列
+    ":cfir:entrypoint",
+    ":cfir:cfir-common",
+    ":cfir:cfir-tree",
+    ":cfir:cfir-cones",
+    ":cfir:providers",
+    ":cfir:resolve",
+    ":cfir:semantics",
+    ":cfir:checkers",
+    ":cfir:diagnostic-renderers",
+    ":cfir:cfir-serialization",
+    ":cfir:raw-cfir:raw-cfir-common",
+    ":cfir:raw-cfir:psi2cfir",
+    ":cfir:raw-cfir:light-tree2cfir",
+    // 基础设施
+    ":common",
+    ":common:diagnostics",
+    ":util",
+    ":psi",
+    ":resolution.common",
+    // 宏
+    ":macro:macro-common",
+    // FlatBuffers 生成
+    ":flatbuffers-gen",
+)
 
 dependencies {
     // 三方运行时依赖保持为 POM 依赖，不打入 fat jar
     implementation(libs.guava)
     implementation(libs.flatbuffers.java)
     implementation(libs.kotlinx.collections.immutable)
+    implementation("com.ibm.icu:icu4j:72.1")
 }
 
 tasks.named<Jar>("jar") {
@@ -60,6 +61,11 @@ tasks.named<Jar>("jar") {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     isZip64 = true
     exclude("META-INF/maven/**")
+    from({
+        frontendProjectPaths.map { projectPath ->
+            zipTree(project(projectPath).tasks.named<Jar>("jar").get().archiveFile.get().asFile)
+        }
+    })
     manifest.attributes["Implementation-Title"] = "cangjie-frontend"
     manifest.attributes["Implementation-Version"] = project.version.toString()
 }
@@ -67,35 +73,17 @@ tasks.named<Jar>("jar") {
 tasks.named<Jar>("sourcesJar") {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     isZip64 = true
-}
-
-gradle.projectsEvaluated {
-    val projectJarTrees =
-        frontendProjectPaths.map { projectPath ->
-            val archiveFile = project(projectPath).tasks.named<Jar>("jar").flatMap { it.archiveFile }
-            zipTree(archiveFile)
+    for (projectPath in frontendProjectPaths) {
+        val projectTasks = project(projectPath).tasks
+        if (projectTasks.names.any { it == "compileKotlin" }) {
+            dependsOn(projectTasks.named("compileKotlin").map { it.dependsOn })
         }
-    tasks.named<Jar>("jar").configure { from(projectJarTrees) }
-
-    val sourceProjects =
+    }
+    from({
         frontendProjectPaths
             .map(::project)
             .filter { it.plugins.hasPlugin("java-base") }
             .distinctBy { it.path }
-    val sourceSets =
-        sourceProjects.map {
-            it.extensions
-                .getByType<JavaPluginExtension>()
-                .sourceSets
-                .getByName("main")
-                .allSource
-        }
-    tasks.named<Jar>("sourcesJar").configure {
-        sourceProjects.forEach { sourceProject ->
-            sourceProject.tasks.findByName("compileKotlin")?.let { compileTask ->
-                dependsOn(compileTask.dependsOn)
-            }
-        }
-        from(sourceSets)
-    }
+            .map { it.extensions.getByType<JavaPluginExtension>().sourceSets.getByName("main").allSource }
+    })
 }

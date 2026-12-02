@@ -76,11 +76,11 @@ open class CangjiePsiParseTimingService {
         private val NO_OP: CangjiePsiParseTimingService = CangjiePsiParseTimingService()
 
         /**
-         * 取 [project] 的解析耗时上报服务；未注册实现时返回无操作兜底。
+         * 取 [project] 的解析耗时上报服务；独立 builder 与未注册服务的项目使用无操作实现。
          */
         @JvmStatic
-        fun getInstance(project: Project): CangjiePsiParseTimingService =
-            project.getService(CangjiePsiParseTimingService::class.java) ?: NO_OP
+        fun getInstance(project: Project?): CangjiePsiParseTimingService =
+            project?.getService(CangjiePsiParseTimingService::class.java) ?: NO_OP
     }
 }
 

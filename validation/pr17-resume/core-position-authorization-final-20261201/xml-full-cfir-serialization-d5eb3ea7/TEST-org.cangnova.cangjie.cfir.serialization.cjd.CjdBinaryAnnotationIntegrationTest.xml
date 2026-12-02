@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryAnnotationIntegrationTest" tests="9" skipped="3" failures="0" errors="0" timestamp="2026-12-01T22:43:10.290Z" hostname="fe66f76f080c" time="0.335">
+  <properties/>
+  <testcase name="testConfiguredSdkMatchCoverage()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryAnnotationIntegrationTest" time="0.024">
+    <skipped message="org.opentest4j.TestAbortedException: Assumption failed: Set CANGJIE_CJD_SDK_DIR to enable real SDK validation" type="org.opentest4j.TestAbortedException">org.opentest4j.TestAbortedException: Assumption failed: Set CANGJIE_CJD_SDK_DIR to enable real SDK validation
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:321)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:120)
+	at org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryAnnotationIntegrationTest.testConfiguredSdkMatchCoverage(CjdBinaryAnnotationIntegrationTest.kt:344)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+</skipped>
+  </testcase>
+  <testcase name="testOfficialPlatformAnnoKindWithoutTargetRestoresIdentity()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryAnnotationIntegrationTest" time="0.184"/>
+  <testcase name="testWholeContextRebuildAndBinarySignaturePreserved()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryAnnotationIntegrationTest" time="0.034"/>
+  <testcase name="testMembersAndParametersMergeDuringTheirOwnPublication()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryAnnotationIntegrationTest" time="0.027"/>
+  <testcase name="testConfiguredSdkConsoleByteAliasBoundary()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryAnnotationIntegrationTest" time="0.005">
+    <skipped message="org.opentest4j.TestAbortedException: Assumption failed: Set CANGJIE_CJD_SDK_DIR to enable real SDK validation" type="org.opentest4j.TestAbortedException">org.opentest4j.TestAbortedException: Assumption failed: Set CANGJIE_CJD_SDK_DIR to enable real SDK validation
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:321)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:120)
+	at org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryAnnotationIntegrationTest.testConfiguredSdkConsoleByteAliasBoundary(CjdBinaryAnnotationIntegrationTest.kt:276)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+</skipped>
+  </testcase>
+  <testcase name="testConfiguredSdkRoundingModeAvailability()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryAnnotationIntegrationTest" time="0.005">
+    <skipped message="org.opentest4j.TestAbortedException: Assumption failed: Set CANGJIE_CJD_SDK_DIR to enable real SDK validation" type="org.opentest4j.TestAbortedException">org.opentest4j.TestAbortedException: Assumption failed: Set CANGJIE_CJD_SDK_DIR to enable real SDK validation
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:321)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:120)
+	at org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryAnnotationIntegrationTest.testConfiguredSdkRoundingModeAvailability(CjdBinaryAnnotationIntegrationTest.kt:242)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+</skipped>
+  </testcase>
+  <testcase name="testMergedBeforePublicationAndCacheIsIdempotent()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryAnnotationIntegrationTest" time="0.016"/>
+  <testcase name="testProviderCachesRemainIsolatedAcrossSidecarReplacement()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryAnnotationIntegrationTest" time="0.025"/>
+  <testcase name="testAmbiguityAndAbsentSidecarDoNotMerge()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryAnnotationIntegrationTest" time="0.011"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

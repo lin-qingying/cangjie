@@ -10,7 +10,15 @@ class CjoDeclarationDeserializationException(
     val declarationIndex: Int,
     val mode: CjoDeserializationMode,
     cause: Throwable,
-) : IllegalStateException("Invalid CJO declaration $packageName[$declarationIndex] ($mode)", cause)
+) : IllegalStateException("Invalid CJO declaration $packageName[$declarationIndex] ($mode)", cause) {
+    internal var constantOwner: CfirDeserializationContext? = null
+        private set
+
+    internal constructor(owner: CfirDeserializationContext, declarationIndex: Int, cause: Throwable) :
+        this(owner.header.fullPkgName, declarationIndex, owner.mode, cause) {
+        constantOwner = owner
+    }
+}
 
 /** 状态中的 Header 是已经绑定真实声明的规范记录，绝不创建临时符号。 */
 internal sealed interface CjoDeclarationCacheEntry {

@@ -32,6 +32,7 @@ import org.cangnova.cangjie.cfir.patterns.CfirPatternTreeNode
 import org.cangnova.cangjie.cfir.patterns.CfirPatternTreeOwner
 import org.cangnova.cangjie.cfir.patterns.CfirTuplePattern
 import org.cangnova.cangjie.cfir.patterns.CfirWildcardPattern
+import org.cangnova.cangjie.cfir.patterns.simpleVariableBindingOrNull
 import org.cangnova.cangjie.cfir.references.CfirNamedReference
 import org.cangnova.cangjie.cfir.session.cangjieScopeProvider
 import org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid
@@ -208,17 +209,19 @@ class PatternBindingRawCfirOwnershipTest : AbstractLightTree2CfirConverterTestCa
                 val pattern = checkAssertIs<CfirCatchPattern>(caught.pattern)
                 assertTreeOwner(caught, pattern, RESOURCE_AND_CATCH_DECLARATIONS)
                 checkAssertEquals(listOf("Exception"), pattern.typeRefs.map { sourceText(it.source, RESOURCE_AND_CATCH_DECLARATIONS) })
-                checkAssertNull(pattern.resolvedTypeRef)
+                checkAssertNull(pattern.semanticTypeRef)
             }
-            val namedPattern = catches[0].pattern
-            checkAssertFalse(namedPattern.isWildcard)
-            checkAssertEquals("failure", checkAssertNotNull(namedPattern.bindingName).asString())
-            val failure = checkAssertNotNull(namedPattern.bindingVariable)
+            val namedPattern = checkAssertIs<CfirCatchPattern>(catches[0].pattern)
+            val namedBindingPattern = checkAssertIs<CfirBindingPattern>(namedPattern.nestedPattern)
+            checkAssertFalse(namedPattern.nestedPattern is CfirWildcardPattern)
+            checkAssertEquals("failure", checkAssertNotNull(namedBindingPattern.name).asString())
+            val failure = checkAssertNotNull(namedBindingPattern.bindingVariable)
             assertSpecialHostBinding(failure, catches[0], "failure", RESOURCE_AND_CATCH_DECLARATIONS)
             checkAssertSame(failure, collectElements<CfirPatternBindingVariable>(namedPattern).single())
-            val wildcardPattern = catches[1].pattern
-            checkAssertTrue(wildcardPattern.isWildcard)
-            checkAssertNull(wildcardPattern.bindingVariable)
+            val wildcardPattern = checkAssertIs<CfirCatchPattern>(catches[1].pattern)
+            checkAssertIs<CfirWildcardPattern>(wildcardPattern.nestedPattern)
+            checkAssertTrue(wildcardPattern.nestedPattern is CfirWildcardPattern)
+            checkAssertNull(wildcardPattern.nestedPattern.simpleVariableBindingOrNull())
             checkAssertTrue(collectElements<CfirVariable>(wildcardPattern).isEmpty(), "$builder: catch wildcard 不产生 variable")
             checkAssertNotSame(namedPattern, wildcardPattern)
             assertDistinctIdentities(resources.map { it.symbol } + failure.symbol)
@@ -232,19 +235,21 @@ class PatternBindingRawCfirOwnershipTest : AbstractLightTree2CfirConverterTestCa
             handlers.forEach { handler ->
                 val pattern = checkAssertIs<CfirCommandTypePattern>(handler.commandPattern)
                 assertTreeOwner(handler, pattern, COMMAND_DECLARATIONS)
-                checkAssertNull(pattern.resolvedTypeRef)
+                checkAssertNull(pattern.semanticTypeRef)
             }
-            val namedPattern = handlers[0].commandPattern
-            checkAssertFalse(namedPattern.isWildcard)
-            checkAssertEquals("effect", checkAssertNotNull(namedPattern.bindingName).asString())
+            val namedPattern = checkAssertIs<CfirCommandTypePattern>(handlers[0].commandPattern)
+            val namedBindingPattern = checkAssertIs<CfirBindingPattern>(namedPattern.nestedPattern)
+            checkAssertFalse(namedPattern.nestedPattern is CfirWildcardPattern)
+            checkAssertEquals("effect", checkAssertNotNull(namedBindingPattern.name).asString())
             checkAssertEquals(listOf("Effect1", "Effect2"), namedPattern.typeRefs.map { sourceText(it.source, COMMAND_DECLARATIONS) })
-            val effect = checkAssertNotNull(namedPattern.bindingVariable)
+            val effect = checkAssertNotNull(namedBindingPattern.bindingVariable)
             assertSpecialHostBinding(effect, handlers[0], "effect", COMMAND_DECLARATIONS)
             checkAssertSame(effect, collectElements<CfirPatternBindingVariable>(namedPattern).single())
-            val wildcardPattern = handlers[1].commandPattern
-            checkAssertTrue(wildcardPattern.isWildcard)
+            val wildcardPattern = checkAssertIs<CfirCommandTypePattern>(handlers[1].commandPattern)
+            checkAssertIs<CfirWildcardPattern>(wildcardPattern.nestedPattern)
+            checkAssertTrue(wildcardPattern.nestedPattern is CfirWildcardPattern)
             checkAssertEquals(listOf("Effect1"), wildcardPattern.typeRefs.map { sourceText(it.source, COMMAND_DECLARATIONS) })
-            checkAssertNull(wildcardPattern.bindingVariable)
+            checkAssertNull(wildcardPattern.nestedPattern.simpleVariableBindingOrNull())
             checkAssertTrue(collectElements<CfirVariable>(wildcardPattern).isEmpty(), "$builder: command wildcard 不产生 variable")
             assertDistinctIdentities(handlers)
             checkAssertNotSame(namedPattern, wildcardPattern)
@@ -257,12 +262,12 @@ class PatternBindingRawCfirOwnershipTest : AbstractLightTree2CfirConverterTestCa
             val session = createTestSession()
             val fileName = "patternBindingOwnership${builder.name}"
             val file = when (builder) {
-                RawBuilder.PSI -> PsiRawCfirBuilder(session, BodyBuildingMode.NORMAL)
+                RawBuilder.PSI -> PsiRawCfirBuilder(session, bodyBuildingMode = BodyBuildingMode.NORMAL)
                     .buildCfirFile(createCjFile(fileName, text))
                 RawBuilder.LIGHT_TREE -> LightTree2Cfir(session, session.cangjieScopeProvider)
-                    .buildCfirFileWithSurfaces(
-                        parseLightTree(text), CjInMemoryTextSourceFile("$fileName.cj", null, text), text.toSourceLinesMapping(),
-                    ).first
+                    .buildPreMacroCfirFile(
+                        parseLightFile(text), CjInMemoryTextSourceFile("$fileName.cj", null, text), text.toSourceLinesMapping(),
+                    ).cfirFile
             }
             checkAssertTrue(collectElements<CfirErrorExpression>(file).isEmpty(), "$builder: 合法语法不能产生 raw error expression")
             assertions(file, builder.name)

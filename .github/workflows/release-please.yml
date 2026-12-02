@@ -80,10 +80,14 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
+      - name: Prepare verified flatc
+        uses: ./.github/actions/prepare-flatc
       - name: Build LSP distribution
         run: |
           chmod +x ./gradlew
-          ./gradlew :lsp:distZip --no-daemon --stacktrace -PcangjieVersion="${{ needs.release.outputs.version }}"
+          ./gradlew :lsp:distZip --no-daemon --stacktrace \
+            -PcangjieVersion="${{ needs.release.outputs.version }}" \
+            -Pcangjie.flatc.path="$GITHUB_WORKSPACE/flatbuffers-gen/build/flatc/flatc"
       - name: Attach LSP distribution to the GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}

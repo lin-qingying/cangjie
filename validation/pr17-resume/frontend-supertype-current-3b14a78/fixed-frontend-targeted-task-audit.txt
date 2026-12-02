@@ -1,0 +1,12 @@
+gradle_task_records=454
+backend_named_task_records=8
+backend_named_tasks_with_actions=0
+backend_named_task_records_detail:
+:gradle-build-conventions:native-compile-plugin:checkKotlinGradlePluginConfigurationErrors SKIPPED
+:gradle-build-conventions:native-compile-plugin:compileKotlin UP-TO-DATE
+:gradle-build-conventions:native-compile-plugin:compileJava NO-SOURCE
+:gradle-build-conventions:native-compile-plugin:pluginDescriptors UP-TO-DATE
+:gradle-build-conventions:native-compile-plugin:processResources UP-TO-DATE
+:gradle-build-conventions:native-compile-plugin:classes UP-TO-DATE
+:gradle-build-conventions:native-compile-plugin:jar UP-TO-DATE
+:flatbuffers-gen:generateOfficialChirV113ReflectionSchema UP-TO-DATE

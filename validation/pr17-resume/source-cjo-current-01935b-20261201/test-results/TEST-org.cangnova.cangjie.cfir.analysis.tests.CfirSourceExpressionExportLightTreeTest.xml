@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportLightTreeTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-02T00:28:35.519Z" hostname="fe66f76f080c" time="62.984">
+  <properties/>
+  <testcase name="controlFlow()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportLightTreeTest" time="6.669"/>
+  <testcase name="operatorsConversions()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportLightTreeTest" time="17.534"/>
+  <testcase name="declarationsCalls()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportLightTreeTest" time="8.921"/>
+  <testcase name="referenceInstantiation()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportLightTreeTest" time="8.461"/>
+  <testcase name="exceptionsResources()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportLightTreeTest" time="9.747"/>
+  <testcase name="originalDefaultAssignmentFactsAndFinalSelection()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportLightTreeTest" time="4.023"/>
+  <testcase name="referenceDerivedInstantiation()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportLightTreeTest" time="7.625"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

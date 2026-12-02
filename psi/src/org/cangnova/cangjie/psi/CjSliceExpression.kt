@@ -33,6 +33,8 @@ import org.cangnova.cangjie.lexer.CjTokens
 class CjSliceExpression(node: ASTNode) : CjRangeExpressionBase(node) {
     override val rangeOperatorNode: ASTNode
         get() = node.getChildren(null).firstOrNull {
-            it.elementType == CjTokens.RANGE || it.elementType == CjTokens.RANGEEQ
+            val token = if (it.elementType == CjNodeTypes.OPERATION_REFERENCE) it.firstChildNode?.elementType
+                else it.elementType
+            token == CjTokens.RANGE || token == CjTokens.RANGEEQ
         } ?: error("No range operator for slice expression")
 }

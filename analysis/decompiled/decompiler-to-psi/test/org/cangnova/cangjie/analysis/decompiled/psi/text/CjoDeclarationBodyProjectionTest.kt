@@ -13,6 +13,7 @@ import org.cangnova.cangjie.cfir.ScopeSession
 import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.CfirExceptionHandler
 import org.cangnova.cangjie.cfir.analysis.tests.AbstractCfirAnalysisResolveTest
+import org.cangnova.cangjie.cfir.analysis.checkers.MppCheckerKind
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
@@ -452,7 +453,7 @@ class CjoDeclarationBodyProjectionTest : AbstractCfirAnalysisResolveTest() {
         val resolveCollector = CfirDiagnosticCollector()
         resolveToPhase(cfirFile, session, targetPhase, resolveCollector)
         val checkerCollector = RecordingDiagnosticsCollector()
-        session.runCheckers(ScopeSession(), listOf(cfirFile), checkerCollector)
+        session.runCheckers(ScopeSession(), listOf(cfirFile), checkerCollector, MppCheckerKind.Common)
         val diagnostics = (resolveCollector.rawDiagnostics + checkerCollector.diagnostics)
             .map { it.factoryName.removePrefix("CFIR_") }
         val forbidden = setOf(

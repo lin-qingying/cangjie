@@ -192,6 +192,7 @@ class Cfir2ChirJvmPipelineTest {
      */
     @Test
     fun `lowers member function chain through this to executable JVM instance methods`() {
+        val boxSymbol = CfirClassSymbol(BoxClassId)
         val boxType = ConeClassLikeType(ConeClassLikeLookupTagImpl(BoxClassId))
         val answer = memberFunction(
             name = "answer",
@@ -210,7 +211,7 @@ class Cfir2ChirJvmPipelineTest {
                 dispatchReceiver = buildThisReceiverExpression {
                     coneTypeOrNull = boxType
                     calleeReference = buildThisReference {
-                        boundSymbol = CfirClassSymbol(BoxClassId)
+                        boundSymbol = boxSymbol
                         isImplicit = true
                     }
                 }
@@ -225,7 +226,7 @@ class Cfir2ChirJvmPipelineTest {
             attributes = CfirDeclarationAttributes.EMPTY
             scopeProvider = UnusedScopeProvider
             status = CfirDeclarationStatusImpl()
-            symbol = CfirClassSymbol(BoxClassId)
+            symbol = boxSymbol
             name = Name.identifier("Box")
             declarations += answer
             declarations += answerTwice
@@ -252,6 +253,7 @@ class Cfir2ChirJvmPipelineTest {
      */
     @Test
     fun `lowers member field access through this to executable JVM instance fields`() {
+        val boxSymbol = CfirClassSymbol(BoxClassId)
         val boxType = ConeClassLikeType(ConeClassLikeLookupTagImpl(BoxClassId))
         val setValueSymbol = CfirNamedFunctionSymbol(CallableId(PackageName, Name.identifier("setValue")))
         val valueField = buildFieldVariable {
@@ -271,7 +273,7 @@ class Cfir2ChirJvmPipelineTest {
         val thisReceiver = buildThisReceiverExpression {
             coneTypeOrNull = boxType
             calleeReference = buildThisReference {
-                boundSymbol = CfirClassSymbol(BoxClassId)
+                boundSymbol = boxSymbol
                 isImplicit = true
             }
         }
@@ -348,7 +350,7 @@ class Cfir2ChirJvmPipelineTest {
                     dispatchReceiver = buildThisReceiverExpression {
                         coneTypeOrNull = boxType
                         calleeReference = buildThisReference {
-                            boundSymbol = CfirClassSymbol(BoxClassId)
+                            boundSymbol = boxSymbol
                             isImplicit = true
                         }
                     }
@@ -362,7 +364,7 @@ class Cfir2ChirJvmPipelineTest {
             attributes = CfirDeclarationAttributes.EMPTY
             scopeProvider = UnusedScopeProvider
             status = CfirDeclarationStatusImpl()
-            symbol = CfirClassSymbol(BoxClassId)
+            symbol = boxSymbol
             name = Name.identifier("Box")
             declarations += valueField
             declarations += setValue
@@ -954,6 +956,7 @@ class Cfir2ChirJvmPipelineTest {
             klass: org.cangnova.cangjie.cfir.declarations.CfirClass,
             useSiteSession: CfirSession,
             scopeSession: ScopeSession,
+            memberRequiredPhase: CfirResolvePhase?,
         ): org.cangnova.cangjie.cfir.scopes.CfirTypeScope = error("scope provider must not be used by JVM pipeline tests")
 
         /**

@@ -1,9 +1,10 @@
 FILE: assignmentForms.cj
     internal? class Counter {
-        init()
         internal? var count: R|Int64| = ...
             initializer:
                 INT(0)
+        init() {
+        }
     }
     internal? func assignmentForms(): R|Unit| {
         local? var a: R|Int64| = ...

@@ -1,6 +1,5 @@
 package org.cangnova.cangjie.cfir.analysis.tests
 
-import com.intellij.lang.PsiBuilderFactory
 import org.cangnova.cangjie.CjInMemoryTextSourceFile
 import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.declarations.CfirFile
@@ -29,7 +28,7 @@ import org.cangnova.cangjie.cfir.resolve.providers.macro.expandWithDefaultContex
 import org.cangnova.cangjie.cfir.resolve.providers.macro.recordExpandedRawFilesOnce
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.session.cangjieScopeProvider
-import org.cangnova.cangjie.cfir.session.cfirProvider
+import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
 import org.cangnova.cangjie.cfir.patterns.CfirBindingPattern
 import org.cangnova.cangjie.cfir.patterns.builder.buildBindingPattern
 import org.cangnova.cangjie.cfir.patterns.builder.buildCatchPattern
@@ -43,9 +42,6 @@ import org.cangnova.cangjie.cfir.symbols.CfirPatternVariableSymbol
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.cfir.visitors.CfirDefaultTransformer
 import org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid
-import org.cangnova.cangjie.lexer.CangJieLexer
-import org.cangnova.cangjie.parsing.CangJieLightParser
-import org.cangnova.cangjie.parsing.CangJieParserDefinition
 import org.cangnova.cangjie.source.toSourceLinesMapping
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -119,8 +115,13 @@ class CfirPatternBindingTreeOwnershipTest : AbstractCfirAnalysisResolveTest() {
         val typePatternBinding = newBinding()
         val typePattern = buildTypePattern {
             typeRef = patternVariable.returnTypeRef
-            bindingName = typePatternBinding.name
-            bindingVariable = typePatternBinding
+            matchBeforeRuntime = true
+            needRuntimeTypeCheck = true
+            nestedPattern = buildBindingPattern {
+                name = typePatternBinding.name
+                bindingVariable = typePatternBinding
+                typeRef = patternVariable.returnTypeRef
+            }
         }
         val typePatternOwner = newOwner(typePattern)
         assertSame(initializer, typePatternBinding.initializer)
@@ -429,33 +430,38 @@ class CfirPatternBindingTreeOwnershipTest : AbstractCfirAnalysisResolveTest() {
         val catchBinding = buildPatternBindingVariableCopy(sourceBinding) {
             symbol = CfirPatternBindingSymbol(sourceBinding.symbol.callableId)
         }
-        val catchPattern = buildCatchPattern {
-            isWildcard = false
-            bindingName = catchBinding.name
+        val catchBindingPattern = buildBindingPattern {
+            name = catchBinding.name
             bindingVariable = catchBinding
+        }
+        val catchPattern = buildCatchPattern {
+            nestedPattern = catchBindingPattern
         }
         val catchClause = buildCatch {
             pattern = catchPattern
             body = buildBlock()
         }
         assertSame(catchClause, catchPattern.patternTreeOwner)
+        assertSame(catchClause, catchBindingPattern.patternTreeOwner)
         assertSame(catchClause, catchBinding.patternTreeOwner)
 
         val replacementCatchBinding = buildPatternBindingVariableCopy(catchBinding) {
             symbol = CfirPatternBindingSymbol(catchBinding.symbol.callableId)
         }
-        catchPattern.replaceBindingVariable(replacementCatchBinding)
+        catchBindingPattern.replaceBindingVariable(replacementCatchBinding)
         assertNull(catchBinding.patternTreeOwner, "Replacing a catch binding must detach its old tree node.")
         assertSame(catchClause, replacementCatchBinding.patternTreeOwner)
 
+        val commandWildcard = buildWildcardPattern()
         val commandPattern = buildCommandTypePattern {
-            isWildcard = true
+            nestedPattern = commandWildcard
         }
         val handleClause = buildHandleClause {
             this.commandPattern = commandPattern
             body = buildBlock()
         }
         assertSame(handleClause, commandPattern.patternTreeOwner)
+        assertSame(handleClause, commandWildcard.patternTreeOwner)
     }
 
     private fun newIntegerInitializer() = buildLiteralExpression {
@@ -539,15 +545,13 @@ class CfirPatternBindingTreeOwnershipTest : AbstractCfirAnalysisResolveTest() {
     }
 
     private fun buildLightTreeCfirFile(name: String, source: String, session: CfirSession): CfirFile {
-        val builder = PsiBuilderFactory.getInstance().createBuilder(CangJieParserDefinition(), CangJieLexer(), source)
-        val lightTree = CangJieLightParser.parse(builder, languageModuleName = "")
-        val built = LightTree2Cfir(session, session.cangjieScopeProvider).buildCfirFileWithSurfaces(
-            lightTree,
+        val built = LightTree2Cfir(session, session.cangjieScopeProvider).buildPreMacroCfirFile(
+            source,
             CjInMemoryTextSourceFile("$name.cj", null, source),
             source.toSourceLinesMapping(),
         )
-        val file = built.first
-        val pre = buildPreMacroRawFiles(session, listOf(file), listOf(built.second))
+        val file = built.cfirFile
+        val pre = buildPreMacroRawFiles(session, listOf(built))
         val result = MacroConstructionService.Identity.expandWithDefaultContext(
             pre = pre,
             mode = MacroConstructionService.Mode.STRICT,

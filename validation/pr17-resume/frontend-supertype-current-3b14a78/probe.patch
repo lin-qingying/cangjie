@@ -1,0 +1,40 @@
+diff --git a/cfir/analysis-tests/tests/org/cangnova/cangjie/cfir/analysis/tests/CfirCjmpStoredMemberInstantiationCjoTest.kt b/cfir/analysis-tests/tests/org/cangnova/cangjie/cfir/analysis/tests/CfirCjmpStoredMemberInstantiationCjoTest.kt
+index 5a5bb36d9..ab68a4871 100644
+--- a/cfir/analysis-tests/tests/org/cangnova/cangjie/cfir/analysis/tests/CfirCjmpStoredMemberInstantiationCjoTest.kt
++++ b/cfir/analysis-tests/tests/org/cangnova/cangjie/cfir/analysis/tests/CfirCjmpStoredMemberInstantiationCjoTest.kt
+@@ -332,6 +332,35 @@ private class StoredMemberInstantiationCjoHandler(
+         val specificResult = compile(specific, root.resolve("specific"), disposable) {
+             configureCjmpCommonPartInputs(listOf(cjo.toString()), emptyList())
+         }
++        if (fixture == StoredMemberCjoFixture.INHERITED_MARKER) {
++            fun describe(type: ConeCangJieType): String = when (type) {
++                is ConeTypeParameterType -> {
++                    val symbol = type.lookupTag.typeParameterSymbol
++                    val parameter = symbol.cfir
++                    val owner = parameter.containingDeclarationSymbol
++                    "type-parameter ${parameter.name} symbol@${System.identityHashCode(symbol)} " +
++                        "owner=${owner.cfir::class.simpleName}@${System.identityHashCode(owner)}"
++                }
++                is ConeClassifierType -> "${type.lookupTag.classId}<${type.typeArguments.joinToString { describe((it as ConeCangJieTypeProjection).type) }}> " +
++                    "symbol@${System.identityHashCode(type.lookupTag)}"
++                else -> "${type::class.simpleName}:$type"
++            }
++            val consumer = checkNotNull(specificResult.artifact).frontendOutput.outputs.single()
++            val sourceChild = consumer.fir.flatMap { it.declarations }.filterIsInstance<CfirClassLikeDeclaration>()
++                .single { it.name.asString() == "Child" }
++            val loadedChild = checkNotNull(consumer.session.dependenciesSymbolProvider
++                .getClassLikeSymbolByClassId(sourceChild.symbol.classId)).cfir as CfirClassLikeDeclaration
++            val commonChild = producedFiles.flatMap { it.declarations }.filterIsInstance<CfirClassLikeDeclaration>()
++                .single { it.name.asString() == "Child" }
++            fun describeSupertypes(label: String, declaration: CfirClassLikeDeclaration) {
++                println("CJMP-PROBE $label owner=${declaration.name} ownerSymbol@${System.identityHashCode(declaration.symbol)} " +
++                    "parameters=${declaration.typeParameters.map { "${it.symbol.name}@${System.identityHashCode(it.symbol)}" }} " +
++                    "supertypes=${declaration.superTypeRefs.map { it.coneTypeOrNull?.let(::describe) ?: "unresolved:${it::class.simpleName}" }}")
++            }
++            describeSupertypes("common-source", commonChild)
++            describeSupertypes("common-loaded", loadedChild)
++            describeSupertypes("specific-source", sourceChild)
++        }
+         assertDiagnostics(specificResult, expectedDiagnostics(specific))
+         // 本组错误都锚在消费端 SOURCE；直接 frontend phase 应保留产物，加载/driver 早退不是反例成功。
+         val consumed = checkNotNull(specificResult.artifact) { "CJO 消费不能因 parser、driver 或 binary 错误提前退出" }

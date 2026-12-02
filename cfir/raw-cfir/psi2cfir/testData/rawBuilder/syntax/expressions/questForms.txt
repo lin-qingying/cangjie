@@ -1,6 +1,5 @@
 FILE: questForms.cj
     internal? class Node {
-        init()
         internal? var value: R|Int64| = ...
             initializer:
                 INT(0)
@@ -12,9 +11,10 @@ FILE: questForms.cj
                 NAMED_ACCESS(value)
             }
         }
+        init() {
+        }
     }
     internal? struct Holder {
-        init()
         internal? var items: R|Array<R|Int64|>| = ...
             initializer:
                 ARRAY_LITERAL {
@@ -30,6 +30,8 @@ FILE: questForms.cj
                         NAMED_ACCESS(i)
                 }
             }
+        }
+        init() {
         }
     }
     internal? func questForms(n: R|Option<R|Node|>|, h: R|Option<R|Holder|>|, o: R|Option<R|Int64|>|): R|Unit| {

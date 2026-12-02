@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.cjo.CfirInitializationDependencySerializationTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-01T21:07:03.641Z" hostname="fe66f76f080c" time="7.526">
+  <properties/>
+  <testcase name="stdCoreProducerInjectsProviderBuiltinsAsPackageRoots()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirInitializationDependencySerializationTest" time="5.78"/>
+  <testcase name="stdCoreCurrentDefinitionsDoNotPromoteUnselectedSamePackageTypes()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirInitializationDependencySerializationTest" time="1.679"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[WARN: Attempt to load key 'psi.sleep.in.validity.check' for not yet loaded registry
+WARN: Attempt to load key 'psi.track.invalidation' for not yet loaded registry
+WARN: Attempt to load key 'psi.incremental.reparse.depth.limit' for not yet loaded registry
+]]></system-err>
+</testsuite>

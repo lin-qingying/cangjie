@@ -1053,10 +1053,7 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                     inner class Merge01 : AbstractCfirPsiMacroDiagnosticsTest() {
                         @Test
                         fun testAllFilesPresent() {
-                            assertAllFilesPresentByMetadata(
-                                this,
-                                "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge01",
-                            )
+                            assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge01")
                         }
 
                         @org.junit.jupiter.api.Tag("sdkComponent-cjc")
@@ -1090,10 +1087,7 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                     inner class Merge02 : AbstractCfirPsiMacroDiagnosticsTest() {
                         @Test
                         fun testAllFilesPresent() {
-                            assertAllFilesPresentByMetadata(
-                                this,
-                                "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge02",
-                            )
+                            assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge02")
                         }
 
                         @org.junit.jupiter.api.Tag("sdkComponent-cjc")
@@ -1115,10 +1109,7 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                     inner class Merge03 : AbstractCfirPsiMacroDiagnosticsTest() {
                         @Test
                         fun testAllFilesPresent() {
-                            assertAllFilesPresentByMetadata(
-                                this,
-                                "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge03",
-                            )
+                            assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge03")
                         }
 
                         @org.junit.jupiter.api.Tag("sdkComponent-cjc")
@@ -1200,10 +1191,7 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                     inner class Merge04 : AbstractCfirPsiMacroDiagnosticsTest() {
                         @Test
                         fun testAllFilesPresent() {
-                            assertAllFilesPresentByMetadata(
-                                this,
-                                "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge04",
-                            )
+                            assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge04")
                         }
 
                         @org.junit.jupiter.api.Tag("sdkComponent-cjc")
@@ -1261,10 +1249,7 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                     inner class Merge05 : AbstractCfirPsiMacroDiagnosticsTest() {
                         @Test
                         fun testAllFilesPresent() {
-                            assertAllFilesPresentByMetadata(
-                                this,
-                                "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge05",
-                            )
+                            assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge05")
                         }
 
                         @org.junit.jupiter.api.Tag("sdkComponent-cjc")
@@ -1286,10 +1271,7 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                     inner class MergeStd : AbstractCfirPsiMacroDiagnosticsTest() {
                         @Test
                         fun testAllFilesPresent() {
-                            assertAllFilesPresentByMetadata(
-                                this,
-                                "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge_std",
-                            )
+                            assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge_std")
                         }
 
                         @org.junit.jupiter.api.Tag("sdkComponent-cjc")
@@ -1463,10 +1445,7 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                     inner class Merge01 : AbstractCfirPsiMacroDiagnosticsTest() {
                         @Test
                         fun testAllFilesPresent() {
-                            assertAllFilesPresentByMetadata(
-                                this,
-                                "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno/merge01",
-                            )
+                            assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno/merge01")
                         }
 
                         @org.junit.jupiter.api.Tag("sdkComponent-cjc")
@@ -1500,10 +1479,7 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                     inner class Merge02 : AbstractCfirPsiMacroDiagnosticsTest() {
                         @Test
                         fun testAllFilesPresent() {
-                            assertAllFilesPresentByMetadata(
-                                this,
-                                "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno/merge02",
-                            )
+                            assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno/merge02")
                         }
 
                         @org.junit.jupiter.api.Tag("sdkComponent-cjc")
@@ -1525,10 +1501,7 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                     inner class Merge03 : AbstractCfirPsiMacroDiagnosticsTest() {
                         @Test
                         fun testAllFilesPresent() {
-                            assertAllFilesPresentByMetadata(
-                                this,
-                                "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno/merge03",
-                            )
+                            assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno/merge03")
                         }
 
                         @org.junit.jupiter.api.Tag("sdkComponent-cjc")
@@ -1610,10 +1583,7 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                     inner class Merge04 : AbstractCfirPsiMacroDiagnosticsTest() {
                         @Test
                         fun testAllFilesPresent() {
-                            assertAllFilesPresentByMetadata(
-                                this,
-                                "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno/merge04",
-                            )
+                            assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno/merge04")
                         }
 
                         @org.junit.jupiter.api.Tag("sdkComponent-cjc")
@@ -1671,10 +1641,7 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                     inner class Merge05 : AbstractCfirPsiMacroDiagnosticsTest() {
                         @Test
                         fun testAllFilesPresent() {
-                            assertAllFilesPresentByMetadata(
-                                this,
-                                "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno/merge05",
-                            )
+                            assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno/merge05")
                         }
 
                         @org.junit.jupiter.api.Tag("sdkComponent-cjc")
@@ -1696,10 +1663,7 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                     inner class MergeStd : AbstractCfirPsiMacroDiagnosticsTest() {
                         @Test
                         fun testAllFilesPresent() {
-                            assertAllFilesPresentByMetadata(
-                                this,
-                                "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno/merge_std",
-                            )
+                            assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno/merge_std")
                         }
 
                         @org.junit.jupiter.api.Tag("sdkComponent-cjc")
@@ -2466,22 +2430,16 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                 @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
                 @org.junit.jupiter.api.Tag("sdkRequired")
                 @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
-                @TestMetadata("err_not_lambda.cj")
-                @Test
-                fun testErrNotLambda() {
-                    runTest("cfir/analysis-tests/testData/macro/llt/annotation/ifavailable/err_not_lambda.cj")
-                }
-
-                @org.junit.jupiter.api.Tag("sdkComponent-cjc")
-                @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
-                @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
-                @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
-                @org.junit.jupiter.api.Tag("sdkRequired")
-                @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                 @TestMetadata("err_not_literal.cj")
                 @Test
                 fun testErrNotLiteral() {
                     runTest("cfir/analysis-tests/testData/macro/llt/annotation/ifavailable/err_not_literal.cj")
+                }
+
+                @TestMetadata("err_unknown_arg_name.cj")
+                @Test
+                fun testErrUnknownArgName() {
+                    runTest("cfir/analysis-tests/testData/macro/llt/annotation/ifavailable/err_unknown_arg_name.cj")
                 }
 
                 @org.junit.jupiter.api.Tag("sdkComponent-cjc")
@@ -2560,10 +2518,7 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                 inner class LevelSyscapCheck : AbstractCfirPsiMacroDiagnosticsTest() {
                     @Test
                     fun testAllFilesPresent() {
-                        assertAllFilesPresentByMetadata(
-                            this,
-                            "cfir/analysis-tests/testData/macro/llt/annotation/ifavailable/level_syscap_check",
-                        )
+                        assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/annotation/ifavailable/level_syscap_check")
                     }
 
                     @org.junit.jupiter.api.Tag("sdkComponent-cjc")
@@ -3473,10 +3428,7 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                 inner class Unused014 : AbstractCfirPsiMacroDiagnosticsTest() {
                     @Test
                     fun testAllFilesPresent() {
-                        assertAllFilesPresentByMetadata(
-                            this,
-                            "cfir/analysis-tests/testData/macro/llt/unusedImport/unusedImport001/unused014",
-                        )
+                        assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/unusedImport/unusedImport001/unused014")
                     }
 
                     @org.junit.jupiter.api.Tag("sdkComponent-cjc")
@@ -3554,10 +3506,7 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                 inner class Unused003 : AbstractCfirPsiMacroDiagnosticsTest() {
                     @Test
                     fun testAllFilesPresent() {
-                        assertAllFilesPresentByMetadata(
-                            this,
-                            "cfir/analysis-tests/testData/macro/llt/unusedImport/unusedImport005/unused003",
-                        )
+                        assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/unusedImport/unusedImport005/unused003")
                     }
 
                     @org.junit.jupiter.api.Tag("sdkComponent-cjc")
@@ -3579,10 +3528,7 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                 inner class Unused004 : AbstractCfirPsiMacroDiagnosticsTest() {
                     @Test
                     fun testAllFilesPresent() {
-                        assertAllFilesPresentByMetadata(
-                            this,
-                            "cfir/analysis-tests/testData/macro/llt/unusedImport/unusedImport005/unused004",
-                        )
+                        assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/unusedImport/unusedImport005/unused004")
                     }
 
                     @org.junit.jupiter.api.Tag("sdkComponent-cjc")
@@ -3604,10 +3550,7 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                 inner class Unused005 : AbstractCfirPsiMacroDiagnosticsTest() {
                     @Test
                     fun testAllFilesPresent() {
-                        assertAllFilesPresentByMetadata(
-                            this,
-                            "cfir/analysis-tests/testData/macro/llt/unusedImport/unusedImport005/unused005",
-                        )
+                        assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/unusedImport/unusedImport005/unused005")
                     }
 
                     @org.junit.jupiter.api.Tag("sdkComponent-cjc")
@@ -3629,10 +3572,7 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
                 inner class Unused006 : AbstractCfirPsiMacroDiagnosticsTest() {
                     @Test
                     fun testAllFilesPresent() {
-                        assertAllFilesPresentByMetadata(
-                            this,
-                            "cfir/analysis-tests/testData/macro/llt/unusedImport/unusedImport005/unused006",
-                        )
+                        assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/unusedImport/unusedImport005/unused006")
                     }
 
                     @org.junit.jupiter.api.Tag("sdkComponent-cjc")
@@ -3933,3 +3873,4 @@ class CfirAnalysisMacroPsiTestGenerated : AbstractCfirPsiMacroDiagnosticsTest() 
         }
     }
 }
+

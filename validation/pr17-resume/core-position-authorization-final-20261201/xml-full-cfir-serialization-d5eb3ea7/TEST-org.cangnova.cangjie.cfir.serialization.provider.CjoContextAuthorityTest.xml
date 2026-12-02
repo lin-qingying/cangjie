@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.provider.CjoContextAuthorityTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-01T22:44:23.859Z" hostname="fe66f76f080c" time="0.018">
+  <properties/>
+  <testcase name="lookupFromAnotherOriginalBindingIsRejectedBeforeRecordsArePublished()" classname="org.cangnova.cangjie.cfir.serialization.provider.CjoContextAuthorityTest" time="0.005"/>
+  <testcase name="anUnregisteredLegacyRouterCannotWinCanonicalPublication()" classname="org.cangnova.cangjie.cfir.serialization.provider.CjoContextAuthorityTest" time="0.001"/>
+  <testcase name="anOriginalRejectingRouterSurvivesAnotherBindingsWarmCanonicalContext()" classname="org.cangnova.cangjie.cfir.serialization.provider.CjoContextAuthorityTest" time="0.001"/>
+  <testcase name="sourceHeaderAndPoolCannotBeCombinedFromDifferentActualFiles()" classname="org.cangnova.cangjie.cfir.serialization.provider.CjoContextAuthorityTest" time="0.003"/>
+  <testcase name="aDerivedProviderCannotSilentlyIgnoreAnotherImportRouterArgument()" classname="org.cangnova.cangjie.cfir.serialization.provider.CjoContextAuthorityTest" time="0.001"/>
+  <testcase name="legacySystemAnnotationConfigurationMustComeFromTheOriginalSession()" classname="org.cangnova.cangjie.cfir.serialization.provider.CjoContextAuthorityTest" time="0.001"/>
+  <testcase name="legacyNineArgumentLookupStaysInItsActualSnapshotInBothPublicationOrders()" classname="org.cangnova.cangjie.cfir.serialization.provider.CjoContextAuthorityTest" time="0.004"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -65,6 +65,8 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
+      - name: Prepare verified flatc
+        uses: ./.github/actions/prepare-flatc
       - name: Build LSP preview distribution
         id: version
         env:
@@ -75,7 +77,9 @@ jobs:
         run: |
           version="${BASE_VERSION}-pr.${PR_NUMBER}.${RUN_NUMBER}"
           chmod +x ./gradlew
-          ./gradlew :lsp:distZip --no-daemon --stacktrace -PcangjieVersion="$version"
+          ./gradlew :lsp:distZip --no-daemon --stacktrace \
+            -PcangjieVersion="$version" \
+            -Pcangjie.flatc.path="$GITHUB_WORKSPACE/flatbuffers-gen/build/flatc/flatc"
           echo "lsp_version=$version" >> "$GITHUB_OUTPUT"
       - name: Upload LSP distribution
         uses: actions/upload-artifact@v4

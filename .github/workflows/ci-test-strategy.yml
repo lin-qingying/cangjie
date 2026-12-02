@@ -20,6 +20,30 @@ permissions:
   contents: read
 
 jobs:
+  prepare_flatc:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ensure Gradle wrapper is executable
+        run: chmod +x ./gradlew
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Prepare verified flatc
+        uses: ./.github/actions/prepare-flatc
+      - name: Package verified flatc directory
+        run: tar -C flatbuffers-gen/build -czf flatbuffers-gen/build/flatc-release.tar.gz flatc
+      - name: Upload flatc for test jobs
+        uses: actions/upload-artifact@v4
+        with:
+          name: flatc-release-binary
+          path: flatbuffers-gen/build/flatc-release.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+
   build_llvm_jni:
     runs-on: ubuntu-22.04
     timeout-minutes: 45
@@ -160,6 +184,7 @@ jobs:
           retention-days: 14
 
   domain_tests:
+    needs: [prepare_flatc]
     runs-on: ubuntu-22.04
     timeout-minutes: ${{ matrix.timeout_minutes }}
     strategy:
@@ -187,6 +212,19 @@ jobs:
             timeout_minutes: 90
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: flatc-release-binary
+          path: flatbuffers-gen/build
+      - name: Extract and verify flatc binary
+        shell: bash
+        run: |
+          tar -xzf flatbuffers-gen/build/flatc-release.tar.gz -C flatbuffers-gen/build
+          test -x flatbuffers-gen/build/flatc/flatc
+          test "$(flatbuffers-gen/build/flatc/flatc --version)" = "flatc version 25.2.10"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.19.0"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -195,7 +233,10 @@ jobs:
       - name: Run ${{ matrix.id }} tests without SDK-dependent cases
         run: |
           chmod +x ./gradlew
-          ./gradlew "${{ matrix.task }}" --continue --no-daemon --stacktrace -PciTestProfile=ordinary
+          ./gradlew "${{ matrix.task }}" --continue --no-daemon --stacktrace \
+            -PciTestProfile=ordinary \
+            -Pcangjie.flatc.path="$GITHUB_WORKSPACE/flatbuffers-gen/build/flatc/flatc" \
+            -Pcangjie.wasm.node="$(command -v node)"
       - name: Upload ${{ matrix.id }} test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -209,11 +250,24 @@ jobs:
             !intellij-ide/**
 
   backend_native:
-    needs: build_llvm_jni
+    needs: [build_llvm_jni, prepare_flatc]
     runs-on: ubuntu-22.04
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: flatc-release-binary
+          path: flatbuffers-gen/build
+      - name: Extract and verify flatc binary
+        shell: bash
+        run: |
+          tar -xzf flatbuffers-gen/build/flatc-release.tar.gz -C flatbuffers-gen/build
+          test -x flatbuffers-gen/build/flatc/flatc
+          test "$(flatbuffers-gen/build/flatc/flatc --version)" = "flatc version 25.2.10"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.19.0"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -233,7 +287,10 @@ jobs:
           export CANGJIE_LLVM_JNI_INTEGRATION=true
           export CANGJIE_LLVM_JNI_LIBRARY_PATH="$GITHUB_WORKSPACE/llvm-interop/llvm-interop-jni/build/prebuilt-native/libcangjie_llvm_jni.so"
           test -s "$CANGJIE_LLVM_JNI_LIBRARY_PATH"
-          ./gradlew ciBackendNativeTest --continue --no-daemon --stacktrace -PciTestProfile=ordinary
+          ./gradlew ciBackendNativeTest --continue --no-daemon --stacktrace \
+            -PciTestProfile=ordinary \
+            -Pcangjie.flatc.path="$GITHUB_WORKSPACE/flatbuffers-gen/build/flatc/flatc" \
+            -Pcangjie.wasm.node="$(command -v node)"
       - name: Upload backend native test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -247,7 +304,7 @@ jobs:
             !intellij-ide/**
 
   sdk_compatibility:
-    needs: [prepare_sdk_matrix, sdk_test_inventory]
+    needs: [prepare_sdk_matrix, sdk_test_inventory, prepare_flatc]
     runs-on: ubuntu-22.04
     timeout-minutes: ${{ matrix.timeout_minutes }}
     strategy:
@@ -260,6 +317,22 @@ jobs:
         run: echo "${{ matrix.skip_reason }}"
       - uses: actions/checkout@v4
         if: matrix.execute == true
+      - uses: actions/download-artifact@v4
+        if: matrix.execute == true
+        with:
+          name: flatc-release-binary
+          path: flatbuffers-gen/build
+      - name: Extract and verify flatc binary
+        if: matrix.execute == true
+        shell: bash
+        run: |
+          tar -xzf flatbuffers-gen/build/flatc-release.tar.gz -C flatbuffers-gen/build
+          test -x flatbuffers-gen/build/flatc/flatc
+          test "$(flatbuffers-gen/build/flatc/flatc --version)" = "flatc version 25.2.10"
+      - uses: actions/setup-node@v4
+        if: matrix.execute == true
+        with:
+          node-version: "24.19.0"
       - uses: actions/setup-java@v4
         if: matrix.execute == true
         with:
@@ -293,7 +366,9 @@ jobs:
             -PciTestProfile=sdkCompatibility \
             -PsdkSuiteId="${{ matrix.suite_id }}" \
             -PsdkProjects="${{ matrix.gradle_projects }}" \
-            -Pcangjie.sdk.version="${{ matrix.sdk_version }}"
+            -Pcangjie.sdk.version="${{ matrix.sdk_version }}" \
+            -Pcangjie.flatc.path="$GITHUB_WORKSPACE/flatbuffers-gen/build/flatc/flatc" \
+            -Pcangjie.wasm.node="$(command -v node)"
       - name: Upload SDK compatibility reports
         if: always() && matrix.execute == true
         uses: actions/upload-artifact@v4
@@ -307,7 +382,7 @@ jobs:
             !intellij-ide/**
 
   pinned_sdk:
-    needs: [prepare_pinned_matrix, sdk_test_inventory]
+    needs: [prepare_pinned_matrix, sdk_test_inventory, prepare_flatc]
     runs-on: ubuntu-22.04
     timeout-minutes: ${{ matrix.timeout_minutes }}
     strategy:
@@ -316,6 +391,19 @@ jobs:
       matrix: ${{ fromJSON(needs.prepare_pinned_matrix.outputs.matrix_json) }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: flatc-release-binary
+          path: flatbuffers-gen/build
+      - name: Extract and verify flatc binary
+        shell: bash
+        run: |
+          tar -xzf flatbuffers-gen/build/flatc-release.tar.gz -C flatbuffers-gen/build
+          test -x flatbuffers-gen/build/flatc/flatc
+          test "$(flatbuffers-gen/build/flatc/flatc --version)" = "flatc version 25.2.10"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.19.0"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -344,7 +432,9 @@ jobs:
             -PciTestProfile=pinnedSdk \
             -PpinnedSdkVersion="${{ matrix.sdk_version }}" \
             -PsdkProjects="${{ matrix.gradle_projects }}" \
-            -Pcangjie.sdk.version="${{ matrix.sdk_version }}"
+            -Pcangjie.sdk.version="${{ matrix.sdk_version }}" \
+            -Pcangjie.flatc.path="$GITHUB_WORKSPACE/flatbuffers-gen/build/flatc/flatc" \
+            -Pcangjie.wasm.node="$(command -v node)"
       - name: Upload pinned SDK regression reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -358,7 +448,7 @@ jobs:
             !intellij-ide/**
 
   sdk_required:
-    needs: [prepare_sdk_required_matrix, sdk_test_inventory]
+    needs: [prepare_sdk_required_matrix, sdk_test_inventory, prepare_flatc]
     runs-on: ubuntu-22.04
     timeout-minutes: ${{ matrix.timeout_minutes || 45 }}
     strategy:
@@ -371,6 +461,22 @@ jobs:
         run: echo "No SDK-required single-version test suite is currently registered."
       - uses: actions/checkout@v4
         if: matrix.execute == true
+      - uses: actions/download-artifact@v4
+        if: matrix.execute == true
+        with:
+          name: flatc-release-binary
+          path: flatbuffers-gen/build
+      - name: Extract and verify flatc binary
+        if: matrix.execute == true
+        shell: bash
+        run: |
+          tar -xzf flatbuffers-gen/build/flatc-release.tar.gz -C flatbuffers-gen/build
+          test -x flatbuffers-gen/build/flatc/flatc
+          test "$(flatbuffers-gen/build/flatc/flatc --version)" = "flatc version 25.2.10"
+      - uses: actions/setup-node@v4
+        if: matrix.execute == true
+        with:
+          node-version: "24.19.0"
       - uses: actions/setup-java@v4
         if: matrix.execute == true
         with:
@@ -404,7 +510,9 @@ jobs:
             -PciTestProfile=sdkRequired \
             -PsdkSuiteId="${{ matrix.suite_id }}" \
             -PsdkProjects="${{ matrix.gradle_projects }}" \
-            -Pcangjie.sdk.version="${{ matrix.sdk_version }}"
+            -Pcangjie.sdk.version="${{ matrix.sdk_version }}" \
+            -Pcangjie.flatc.path="$GITHUB_WORKSPACE/flatbuffers-gen/build/flatc/flatc" \
+            -Pcangjie.wasm.node="$(command -v node)"
       - name: Upload SDK-required test reports
         if: always() && matrix.execute == true
         uses: actions/upload-artifact@v4
@@ -418,7 +526,7 @@ jobs:
             !intellij-ide/**
 
   complete:
-    needs: [build_llvm_jni, prepare_sdk_matrix, prepare_pinned_matrix, prepare_sdk_required_matrix, sdk_test_inventory, domain_tests, backend_native, sdk_compatibility, pinned_sdk, sdk_required]
+    needs: [prepare_flatc, build_llvm_jni, prepare_sdk_matrix, prepare_pinned_matrix, prepare_sdk_required_matrix, sdk_test_inventory, domain_tests, backend_native, sdk_compatibility, pinned_sdk, sdk_required]
     runs-on: ubuntu-22.04
     timeout-minutes: 10
     outputs:

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.frontend.pipeline.CfirComparisonCallLifecycleTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-11-30T22:26:37.420Z" hostname="fe66f76f080c" time="10.52">
+  <properties/>
+  <testcase name="psiComparisonInsideOuterCall()" classname="org.cangnova.cangjie.frontend.pipeline.CfirComparisonCallLifecycleTest" time="7.467"/>
+  <testcase name="lightTreeComparisonInsideOuterCall()" classname="org.cangnova.cangjie.frontend.pipeline.CfirComparisonCallLifecycleTest" time="3.018"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[WARN: Attempt to load key 'ide.hide.excluded.files' for not yet loaded registry
+WARN: Attempt to load key 'psi.sleep.in.validity.check' for not yet loaded registry
+WARN: Attempt to load key 'ast.loading.filter' for not yet loaded registry
+WARN: Attempt to load key 'psi.track.invalidation' for not yet loaded registry
+WARN: Attempt to load key 'psi.incremental.reparse.depth.limit' for not yet loaded registry
+]]></system-err>
+</testsuite>

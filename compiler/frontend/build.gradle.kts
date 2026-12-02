@@ -4,11 +4,13 @@ plugins {
 }
 
 dependencies {
+    api(project(":chir:chir-tree"))
     api(project(":compiler:phaser"))
     implementation(project(":compiler:config"))
     implementation(project(":cfir:entrypoint"))
     implementation(project(":util"))
     implementation(project(":macro:macro-common"))
+    implementation(project(":macro:macro-process"))
     implementation(project(":chir:cfir2chir"))
     implementation(project(":compiler:jvm-codegen"))
 

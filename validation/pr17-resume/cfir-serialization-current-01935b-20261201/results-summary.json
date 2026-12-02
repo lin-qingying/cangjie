@@ -1,0 +1,428 @@
+{
+  "tested_sha": "01935b415a2872035ea2048eee67ce0c9d5b48ef",
+  "xml_files": 58,
+  "counts": {
+    "tests": 584,
+    "skipped": 6,
+    "failures": 0,
+    "errors": 0
+  },
+  "failed": [],
+  "original_seven_flow": {
+    "expected_original_keys": 7,
+    "matched_keys": 7,
+    "missing_keys": [],
+    "class_tests": 17,
+    "failures": 0,
+    "errors": 0
+  },
+  "suites": [
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceExportLifecycleTest",
+      "tests": 8,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriterTest",
+      "tests": 26,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CfirInitializationDependencySerializationTest",
+      "tests": 13,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjd.CjdSidecarParserTest",
+      "tests": 14,
+      "skipped": 1,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjd.CjdAnnotationConverterTest",
+      "tests": 7,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceReviewBoundaryTest",
+      "tests": 15,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CjoDefaultValueMetadataTest",
+      "tests": 10,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CjoExportedTopLevelNamesResolverTest",
+      "tests": 1,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CfirUnifiedForInControlFlowTest",
+      "tests": 1,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CjoSearchPathTest",
+      "tests": 5,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CjoSourcePositionResolverTest",
+      "tests": 10,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeserializationSymbolLookupIsolationTest",
+      "tests": 2,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjd.CjdSdkDeclarationBoundaryAuditTest",
+      "tests": 1,
+      "skipped": 1,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CjoTypedConstantGraphTest",
+      "tests": 21,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryAnnotationIntegrationTest",
+      "tests": 9,
+      "skipped": 3,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowVariableFactoryBoundaryTest",
+      "tests": 12,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CjmpCommonPartCjoTest",
+      "tests": 11,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CjoExportSourceSnapshotsTest",
+      "tests": 7,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceDeclarationKeysTest",
+      "tests": 9,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.provider.CjoLlBuiltinImportOwnerTest",
+      "tests": 2,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CjoSourcePublicPayloadTest",
+      "tests": 13,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.deserialize.CjoConstValueReaderTest",
+      "tests": 3,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjd.CjdSidecarLocatorTest",
+      "tests": 9,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.deserialize.CjoPatternProjectionTest",
+      "tests": 1,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest",
+      "tests": 32,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CjoBodyDeserializerIntegrationTest",
+      "tests": 12,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CjoSdkDeserializationIntegrationTest",
+      "tests": 7,
+      "skipped": 1,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.provider.CjoContextAuthorityTest",
+      "tests": 7,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjd.DeclarationMatchKeyTest",
+      "tests": 4,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.provider.CfirExtendProviderComposerCycleTest",
+      "tests": 2,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowPositionLifecycleTest",
+      "tests": 17,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.provider.CjoReExportBindingCacheTest",
+      "tests": 4,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CjoTypeGraphDeserializationTest",
+      "tests": 15,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.deserialize.CjoSourceHeaderRegistryTest",
+      "tests": 8,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryTypeAdapterTest",
+      "tests": 6,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.BuiltInDeclProbeTest",
+      "tests": 2,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceSnapshotIdentityTest",
+      "tests": 8,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CjoRawArrayLayoutTest",
+      "tests": 2,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdResolverTest",
+      "tests": 5,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceOwnedClosureTest",
+      "tests": 12,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest",
+      "tests": 15,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceEncoderTest",
+      "tests": 17,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CfirNativeForProjectionTest",
+      "tests": 6,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageHeaderTest",
+      "tests": 5,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjd.CjdBinaryDeclarationMatcherTest",
+      "tests": 15,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CfirFlowVariableOwnershipTest",
+      "tests": 16,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.provider.CfirCjoDeserializationTimingObserverTest",
+      "tests": 3,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowLifecycleTest",
+      "tests": 7,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CfirNativeForExecutionControlFlowTest",
+      "tests": 14,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceReferenceFormsTest",
+      "tests": 5,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.deserialize.CjoSourceContentRequestTest",
+      "tests": 60,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CfirPrimaryConstructorMemberFieldSerializationTest",
+      "tests": 2,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.deserialize.CjoConstInitializerAstTest",
+      "tests": 21,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.provider.CjoDeserializationTimingSeamTest",
+      "tests": 2,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CjoDefinitionSnapshotTest",
+      "tests": 16,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceContentSelectionTest",
+      "tests": 12,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.provider.CjoImportTargetContractTest",
+      "tests": 5,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.serialization.cjo.CjoSourcePackageGraphTest",
+      "tests": 10,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    }
+  ],
+  "build_successful": true
+}

@@ -14,6 +14,7 @@ import PackageFormat.TypeKind
 import com.google.flatbuffers.FlatBufferBuilder
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -202,14 +203,9 @@ class CjoPackageHeaderTest {
         assertEquals(listOf("org::sample.Thing"), header.decompiledImportTexts)
     }
 
-    /**
-     * 跨包 FullId 引用键必须同时接受官方 exportId 与声明名。
-     *
-     * 官方 `ASTWriter` 只写 exportId（如 `_CN3prov6MyByteE`），本仓库写出侧目前写声明名；
-     * 头索引把两种键都登记到同一个声明，冲突时 exportId 优先。
-     */
+    /** 同一声明按 exportId 提供跨包身份，按 identifier 提供普通名称查找。 */
     @Test
-    fun `full id reference keys accept both export id and declaration name`() {
+    fun `export id and declaration name retain their own lookup keys`() {
         val builder = FlatBufferBuilder(256)
         val packageNameOffset = builder.createString("prov")
         val moduleNameOffset = builder.createString("prov")
@@ -240,6 +236,7 @@ class CjoPackageHeaderTest {
         val header = CjoPackageHeader.fromPackage(pkg)
 
         assertEquals(0, header.fullIdReferenceKeyToIndex["_CN3prov6MyByteE"], "官方 exportId 键必须可解析")
-        assertEquals(0, header.fullIdReferenceKeyToIndex["MyByte"], "声明名键也必须可解析（本仓写出侧使用）")
+        assertEquals(listOf(0), header.topLevelClassifierNameToIndices["MyByte"])
+        assertNull(header.fullIdReferenceKeyToIndex["MyByte"])
     }
 }

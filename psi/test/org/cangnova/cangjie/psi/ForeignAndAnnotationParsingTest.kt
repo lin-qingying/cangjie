@@ -6,6 +6,7 @@ import org.cangnova.cangjie.annotations.BuiltInAnnotationRegistry
 import org.cangnova.cangjie.lang.CangJieFileType
 import org.cangnova.cangjie.lexer.CjTokens
 import org.cangnova.cangjie.parsing.CangJieParserDefinition
+import org.cangnova.cangjie.parsing.collectParsingDiagnostics
 import org.cangnova.cangjie.psi.stubs.CangJieFeaturesDirectiveStub
 import org.cangnova.cangjie.psi.stubs.CangJieFileStub
 import org.cangnova.cangjie.psi.stubs.elements.CjFileStubBuilder
@@ -129,7 +130,7 @@ class ForeignAndAnnotationParsingTest : CjParsingTestCase(
      * 对限定形式报 `macro_undefined_pkg_name`。
      */
     @Test
-    fun platformAnnotationSurfaceIsRetainedWithoutBuiltinKindFacade() {
+    fun javaMirrorBuiltinIdentityDistinguishesBareAndQualifiedNames() {
         val file = parse(
             "platformAnnotationSurface",
             """
@@ -242,7 +243,7 @@ class ForeignAndAnnotationParsingTest : CjParsingTestCase(
         assertEquals(listOf("NonProduct"), stub.psi.annotationEntries.map { it.shortName?.asString() })
     }
 
-    /** IfAvailable 使用圆括号的独立宏表达式，不能登记为声明注解。 */
+    /** 原始源码中的 IfAvailable 是普通宏；只有宏展开后的特定入口生成专用表达式。 */
     @Test
     fun ifAvailableKeepsItsExpressionForm() {
         val file = parse(
@@ -254,10 +255,50 @@ class ForeignAndAnnotationParsingTest : CjParsingTestCase(
             """.trimIndent(),
         )
         assertTrue(annotations(file).none { it.shortName?.asString() == "IfAvailable" })
-        val expressions = PsiTreeUtil.findChildrenOfType(file, CjIfAvailableExpression::class.java)
+        val expressions = PsiTreeUtil.findChildrenOfType(file, CjMacroExpression::class.java)
         assertEquals(1, expressions.size)
         assertEquals("IfAvailable", expressions.single().text.substringBefore('(').removePrefix("@"))
-        assertEquals("level", expressions.single().conditionName)
+        assertTrue(PsiTreeUtil.findChildrenOfType(file, CjIfAvailableExpression::class.java).isEmpty())
+    }
+
+    @Test
+    fun unattachedBuiltInAnnotationKeepsFollowingReturn() {
+        for (prefix in listOf("@Deprecated", "@Deprecated[\"reason\"]", "@When[os == \"Linux\"]")) {
+            val source = "func verify() {\n    $prefix\n    return\n}"
+            val file = createPsiFile("unattachedAnnotation", source) as CjFile
+            val function = file.declarations.filterIsInstance<CjNamedFunction>().single()
+            val block = checkNotNull(function.bodyBlockExpression)
+
+            val invalid = block.statements.filterIsInstance<CjInvalidDeclaration>().single()
+            assertEquals(prefix, invalid.text.trimEnd())
+            assertSame(block, invalid.parent)
+            val returnExpression = block.statements.filterIsInstance<CjReturnExpression>().single()
+            assertEquals("return", returnExpression.text)
+            assertSame(block, returnExpression.parent)
+
+            val diagnostic = file.collectParsingDiagnostics().single()
+            val returnOffset = source.indexOf("return")
+            assertTrue(diagnostic.isError)
+            assertEquals(returnOffset, diagnostic.startOffset)
+            assertEquals(returnOffset + "return".length, diagnostic.endOffset)
+            assertEquals("expected declaration, found keyword 'return'", diagnostic.message)
+        }
+    }
+
+    @Test
+    fun unattachedBuiltInAnnotationKeepsClosingBrace() {
+        val source = "func verify() {\n    @Deprecated\n}\nfunc following() {}"
+        val file = createPsiFile("annotationBeforeBrace", source) as CjFile
+        val functions = file.declarations.filterIsInstance<CjNamedFunction>()
+        assertEquals(listOf("verify", "following"), functions.map { it.name })
+        val block = checkNotNull(functions.first().bodyBlockExpression)
+        assertEquals("@Deprecated", block.statements.filterIsInstance<CjInvalidDeclaration>().single().text.trimEnd())
+
+        val diagnostic = file.collectParsingDiagnostics().single()
+        assertTrue(diagnostic.isError)
+        assertEquals(source.indexOf('}'), diagnostic.startOffset)
+        assertEquals(source.indexOf('}') + 1, diagnostic.endOffset)
+        assertEquals("expected declaration, found '}'", diagnostic.message)
     }
 
     private fun parse(name: String, source: String): CjFile {

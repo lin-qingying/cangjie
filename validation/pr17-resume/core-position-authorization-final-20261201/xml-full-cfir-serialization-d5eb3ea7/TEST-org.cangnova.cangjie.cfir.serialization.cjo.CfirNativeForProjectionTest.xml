@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.cjo.CfirNativeForProjectionTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-01T22:43:40.431Z" hostname="fe66f76f080c" time="0.031">
+  <properties/>
+  <testcase name="iteratorChildRootsAndWholeLoopPreserveActualResultReferenceAndSomeBinding()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirNativeForProjectionTest" time="0.013"/>
+  <testcase name="stringChildOnlyRootsKeepImplicitCheckAndWriteOnActualMappedIndex()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirNativeForProjectionTest" time="0.004"/>
+  <testcase name="declarationOnlyIteratorCopyKeepsBorrowedReferenceAndUsesFreshConstructor()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirNativeForProjectionTest" time="0.001"/>
+  <testcase name="rangeChildOnlyRootsPreserveHostSlotsAndSeparateEffectiveOperands()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirNativeForProjectionTest" time="0.004"/>
+  <testcase name="symbolOnlyIteratorTransactionRetainsExternalRebindingWithoutOwningEitherDeclaration()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirNativeForProjectionTest" time="0.001"/>
+  <testcase name="borrowedRangeAssignmentRecordsRhsTypeForCopiedDeclarationAndSurvivesSnapshot()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirNativeForProjectionTest" time="0.005"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

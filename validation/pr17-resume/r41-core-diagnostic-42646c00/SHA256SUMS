@@ -1,0 +1,6 @@
+cd762a45f2751df01fcd1b38a25f8a41c84b3341025f94c13257e2be2a9a1d89  validation/pr17-resume/r41-core-diagnostic-42646c00/README.md
+5e64d6e6fd7109a1c3c4020164b7218544a3b301274dc3a7d22c450b66ffd1d9  validation/pr17-resume/r41-core-diagnostic-42646c00/TEST-org.cangnova.cangjie.cfir.serialization.cjo.CfirInitializationDependencySerializationTest.xml
+04a07ad1439e646fe0680003661ae0f71024c7cc22025bb1cdcb4d04acb5bc7f  validation/pr17-resume/r41-core-diagnostic-42646c00/diagnostic.patch
+945912d9ea261b2138f8c60d91ca94fd2e9b63b3cd5be77a6984ab6b505d68d8  validation/pr17-resume/r41-core-diagnostic-42646c00/environment.txt
+85acfd2e79dd47df07d214334642196301332f72d792b52068cdfd8898755409  validation/pr17-resume/r41-core-diagnostic-42646c00/exit-status.txt
+31605621873e4949e11a4834a4f0225ea55b7e865b933ea335d0a7b1edca2b49  validation/pr17-resume/r41-core-diagnostic-42646c00/gradle.log

@@ -1,6 +1,5 @@
 FILE: structStaticConst.cj
     internal? struct S {
-        init()
         public static let k: R|Int64| = ...
             initializer:
                 INT(2)
@@ -8,5 +7,7 @@ FILE: structStaticConst.cj
             RETURN {
                 NAMED_ACCESS(k)
             }
+        }
+        init() {
         }
     }

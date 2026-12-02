@@ -134,23 +134,22 @@ class MacroArtifactLocatorTest {
     }
 
     /**
-     * SDK 的实际 host 目录由模块和 runtime 布局决定，不按操作系统猜测。
+     * 验证 SDK host 目录名从实际 archive 布局发现，不假设固定目录名。
      */
     @Test
     fun locatesStdMacroArtifactsFromSdkProvidedHostLayout() {
-        val sdkHome = Files.createDirectories(tempDir.resolve("sdk"))
-        val sdkHost = "linux_x86_64_llvm"
-        val modulesDir = Files.createDirectories(sdkHome.resolve("modules").resolve(sdkHost).resolve("std"))
-        val runtimeDir = Files.createDirectories(sdkHome.resolve("runtime").resolve("lib").resolve(sdkHost))
+        val sdkHome = Files.createDirectories(tempDir.resolve("sdk-host-layout"))
+        val sdkHost = "sdk_host_variant"
+        val modulesDir = Files.createDirectories(sdkHome.resolve("modules/$sdkHost/std"))
+        val runtimeDir = Files.createDirectories(sdkHome.resolve("runtime/lib/$sdkHost"))
         val cjo = writeFile(modulesDir.resolve("std.core.cjo"))
         val dylib = writeFile(runtimeDir.resolve("libcangjie-std-core.${dynamicLibraryExtension()}"))
 
         val artifact =
-            MacroArtifactLocator(sdkHome = sdkHome.toString())
-                .locate(
-                    packageDemands = setOf(FqName("std.core")),
-                    searchRoots = emptyList(),
-                ).single()
+            MacroArtifactLocator(sdkHome = sdkHome.toString()).locate(
+                packageDemands = setOf(FqName("std.core")),
+                searchRoots = emptyList(),
+            ).single()
 
         assertEquals(cjo.toString(), artifact.cjoPath)
         assertEquals(dylib.toString(), artifact.dynamicLibPath)
@@ -158,38 +157,25 @@ class MacroArtifactLocatorTest {
     }
 
     /**
-     * 验证固定 SDK 中的 std unittest mock 宏 artifact 可被定位并解析。
+     * 验证本次环境明确选择的真实 SDK 中标准宏 artifact 可被定位并解析。
      */
-    @org.junit.jupiter.api.Tag("sdkRequired")
-    @org.junit.jupiter.api.Tag("sdkCompatibility")
-    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
-    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
-        suite = "macro-lsp",
-        components = ["cjc", "stdlib", "macro-runtime"],
-        sdkCompatibility = true,
-    )
     @Test
-    fun locatesAndResolvesFixedSdkStdMacroArtifact() {
-        val sdkHome =
-            DefaultMacroCompilerExecutableResolver
-                .resolve()
-                .parent
-                .parent
-                .toString()
-        val artifact =
-            MacroArtifactLocator(sdkHome = sdkHome)
-                .locate(
-                    packageDemands = setOf(FqName("std.unittest.mock.mockmacro")),
-                    searchRoots = emptyList(),
-                ).single()
+    fun locatesAndResolvesSelectedSdkStdMacroArtifact() {
+        val sdk = MacroSdkSelector.select(explicitHome = null).requireSelected()
+        val artifact = MacroArtifactLocator(
+            sdkHome = sdk.home.toString(),
+        ).locate(
+            packageDemands = setOf(FqName("std.unittest.mock.mockmacro")),
+            searchRoots = emptyList(),
+        ).single()
 
         assertEquals(MacroArtifactPackage.Origin.SDK_STDLIB, artifact.origin)
         assertTrue(artifact.cjoPath.endsWith("std.unittest.mock.mockmacro.cjo"))
         assertTrue(artifact.dynamicLibPath.endsWith("libcangjie-std-unittest.mock.mockmacro.${dynamicLibraryExtension()}"))
 
-        val resolved = MacroArtifactResolver().resolve(listOf(artifact))
+        val resolved = MacroArtifactResolver().resolve(listOf(artifact), sdkHome = sdk.home.toString())
         assertTrue(resolved.diagnostics.isEmpty(), "Unexpected diagnostics: ${resolved.diagnostics}")
-        assertTrue(resolved.definitions.isNotEmpty(), "Fixed SDK std macro artifact must export macro definitions.")
+        assertTrue(resolved.definitions.isNotEmpty(), "Selected SDK std macro artifact must export macro definitions.")
         assertTrue(resolved.definitions.all { it.libPath == artifact.dynamicLibPath })
     }
 

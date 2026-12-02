@@ -4,6 +4,7 @@ import com.intellij.openapi.diagnostic.Logger
 import com.intellij.psi.PsiElement
 import org.cangnova.cangjie.analysis.api.CaImplementationDetail
 import org.cangnova.cangjie.analysis.api.cfir.CaCfirSession
+import org.cangnova.cangjie.analysis.api.cfir.restoreCurrentCompiledPsi
 import org.cangnova.cangjie.analysis.api.cfir.types.CaCfirType
 import org.cangnova.cangjie.analysis.api.cfir.utils.unwrap
 import org.cangnova.cangjie.analysis.api.components.CaExpressionTypeProvider
@@ -343,14 +344,17 @@ internal class CaCfirExpressionTypeProvider(
      * **已解析调用与候选恢复两条分支必须共用本函数**：只补其中一条时，另一条仍会把
      * 数组类型当成元素的期望类型（历史缺陷）。
      */
-    private fun CaCall.expectedTypeOfMappedArgument(argument: CjExpression): CaType? = when (this) {
-        is CaFunctionCall<*> -> valueArgumentMapping[argument]
-            ?.takeIf { (it.symbol as? CaValueParameterSymbol)?.isVararg != true }
-            ?.returnType
+    private fun CaCall.expectedTypeOfMappedArgument(argument: CjExpression): CaType? {
+        val sourceArgument = argument.restoreCurrentCompiledPsi(analysisSession.project) as? CjExpression ?: return null
+        return when (this) {
+            is CaFunctionCall<*> -> valueArgumentMapping[sourceArgument]
+                ?.takeIf { (it.symbol as? CaValueParameterSymbol)?.isVararg != true }
+                ?.returnType
 
-        // 枚举构造器按语言规则不可变长，无需变长判定。
-        is CaEnumConstructorCall<*> -> payloadArgumentMapping[argument]
-        else -> null
+            // 枚举构造器按语言规则不可变长，无需变长判定。
+            is CaEnumConstructorCall<*> -> payloadArgumentMapping[sourceArgument]
+            else -> null
+        }
     }
 
     /**

@@ -42,11 +42,7 @@ class CaStubCompiledIntegrationTest : AbstractAnalysisApiBasedTest() {
      */
     @Test
     fun builtinsCompiledFileParticipatesInStubIndex() {
-        CjoCompiledTestEnvironment.withSlimStdlibFixture(
-            "std.cjo",
-            "std/std.core.cjo",
-            "std/std.objectpool.cjo",
-        ) {
+        CjoCompiledTestEnvironment.withObjectPoolStdlibFixture {
             val testDataFile = CjoCompiledTestEnvironment.locateRepositoryRoot()
                 .resolve("analysis")
                 .resolve("stubs")

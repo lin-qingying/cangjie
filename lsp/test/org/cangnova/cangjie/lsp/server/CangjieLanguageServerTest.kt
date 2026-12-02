@@ -4,7 +4,9 @@ import org.cangnova.cangjie.lsp.analysis.AbstractCangjieAnalysisFacade
 import org.cangnova.cangjie.lsp.analysis.CangjieAnalysisRequestContext
 import org.cangnova.cangjie.lsp.capabilities.CangjieLspFeatureSet
 import org.cangnova.cangjie.lsp.framework.AbstractLspIntegrationTest
+import org.cangnova.cangjie.lsp.framework.LspIntegrationTestSession
 import org.cangnova.cangjie.lsp.state.LspTextDocument
+import org.cangnova.cangjie.lsp.testkit.LspWorkspaceFixtureBuilder
 import org.eclipse.lsp4j.Diagnostic
 import org.eclipse.lsp4j.DiagnosticSeverity
 import org.eclipse.lsp4j.Position
@@ -65,37 +67,36 @@ class CangjieLanguageServerTest : AbstractLspIntegrationTest() {
      */
     @Test
     fun `default analysis facade refreshes diagnostics after document changes`() {
-        val uri = "file:///workspace/main.cj"
-        session.openDocument(
-            uri = uri,
-            text = """
+        val source =
+            """
                 import ghost.pkg.MissingSymbol
 
                 func useGreeting(): Int64 {
                     return 42
                 }
-            """.trimIndent(),
-        )
-        session.awaitDiagnosticsCount(1)
+            """.trimIndent()
+        withSourceSession(source) { session, uri ->
+            session.awaitDiagnosticsCount(1)
 
-        val firstPublish = session.publishedDiagnostics().last()
-        assertEquals(uri, firstPublish.uri)
-        assertFalse(firstPublish.diagnostics.isEmpty(), "未收到真实 Analysis API 诊断")
+            val firstPublish = session.publishedDiagnostics().last()
+            assertEquals(uri, firstPublish.uri)
+            assertFalse(firstPublish.diagnostics.isEmpty(), "未收到真实 Analysis API 诊断")
 
-        session.changeDocument(
-            uri = uri,
-            version = 2,
-            newText = """
-                func useGreeting(): Int64 {
-                    return 42
-                }
-            """.trimIndent(),
-        )
-        session.awaitDiagnosticsCount(2)
+            session.changeDocument(
+                uri = uri,
+                version = 2,
+                newText = """
+                    func useGreeting(): Int64 {
+                        return 42
+                    }
+                """.trimIndent(),
+            )
+            session.awaitDiagnosticsCount(2)
 
-        val secondPublish = session.publishedDiagnostics().last()
-        assertEquals(uri, secondPublish.uri)
-        assertTrue(secondPublish.diagnostics.isEmpty(), "文档修复后诊断没有刷新为空")
+            val secondPublish = session.publishedDiagnostics().last()
+            assertEquals(uri, secondPublish.uri)
+            assertTrue(secondPublish.diagnostics.isEmpty(), "文档修复后诊断没有刷新为空")
+        }
     }
 
     /**
@@ -103,19 +104,29 @@ class CangjieLanguageServerTest : AbstractLspIntegrationTest() {
      */
     @Test
     fun `default analysis facade clears diagnostics after document closed`() {
-        val uri = "file:///workspace/main.cj"
-        session.openDocument(
-            uri = uri,
-            text = "import missing.symbol",
-        )
-        session.awaitDiagnosticsCount(1)
+        withSourceSession("import missing.symbol") { session, uri ->
+            session.awaitDiagnosticsCount(1)
 
-        session.closeDocument(uri)
-        session.awaitDiagnosticsCount(2)
+            session.closeDocument(uri)
+            session.awaitDiagnosticsCount(2)
 
-        val secondPublish = session.publishedDiagnostics().last()
-        assertEquals(uri, secondPublish.uri)
-        assertTrue(secondPublish.diagnostics.isEmpty(), "文档关闭后诊断没有刷新为空")
+            val secondPublish = session.publishedDiagnostics().last()
+            assertEquals(uri, secondPublish.uri)
+            assertTrue(secondPublish.diagnostics.isEmpty(), "文档关闭后诊断没有刷新为空")
+        }
+    }
+
+    private fun withSourceSession(
+        source: String,
+        action: (LspIntegrationTestSession, String) -> Unit,
+    ) {
+        LspWorkspaceFixtureBuilder().source("main.cj", source).build().use { fixture ->
+            createSession(fixture.initializeParams()).use { session ->
+                val uri = fixture.uri("src/main.cj")
+                session.openDocument(uri, source)
+                action(session, uri)
+            }
+        }
     }
 
     /**

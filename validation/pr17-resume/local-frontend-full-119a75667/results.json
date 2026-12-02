@@ -1,0 +1,196 @@
+{
+  "sha": "119a75667a391ecf2cdd60a2493a0a8470dd9eea",
+  "module": ":compiler:frontend:test",
+  "totals": {
+    "tests": 395,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 1,
+    "xml": 25
+  },
+  "failed_by_key": [],
+  "skipped_by_key": [
+    {
+      "classname": "org.cangnova.cangjie.frontend.pipeline.MacroPackageCompilationOrchestrationTest",
+      "name": "externalCjcOrchestratorUsesCompactCacheForLongWindowsProjectPath()",
+      "message": "org.opentest4j.TestAbortedException: Assumption failed: assumption is not true"
+    }
+  ],
+  "suites": [
+    {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suite": "org.cangnova.cangjie.frontend.pipeline.CfirComparisonCallLifecycleTest"
+    },
+    {
+      "tests": 18,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suite": "org.cangnova.cangjie.frontend.pipeline.CfirConstraintBoundSourceLifecycleTest"
+    },
+    {
+      "tests": 26,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suite": "org.cangnova.cangjie.frontend.pipeline.CfirConstructorFinallySourceLifecycleTest"
+    },
+    {
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suite": "org.cangnova.cangjie.frontend.pipeline.CfirDeclarationInheritanceSourceLifecycleTest"
+    },
+    {
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suite": "org.cangnova.cangjie.frontend.pipeline.CfirNativeInitializationDiagnosticsSourceLifecycleTest"
+    },
+    {
+      "tests": 36,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suite": "org.cangnova.cangjie.frontend.pipeline.CfirParentInitializationSourceLifecycleTest"
+    },
+    {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suite": "org.cangnova.cangjie.frontend.pipeline.CfirRawConditionalCompilationMetadataTest"
+    },
+    {
+      "tests": 28,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suite": "org.cangnova.cangjie.frontend.pipeline.CfirReceiverSourceLifecycleTest"
+    },
+    {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suite": "org.cangnova.cangjie.frontend.pipeline.CfirSessionConstructionUtilsTargetPlatformTest"
+    },
+    {
+      "tests": 93,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suite": "org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest"
+    },
+    {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suite": "org.cangnova.cangjie.frontend.pipeline.CjoWritePhaseProfilingTest"
+    },
+    {
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suite": "org.cangnova.cangjie.frontend.pipeline.DependencyListForCliModuleTest"
+    },
+    {
+      "tests": 34,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suite": "org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionExecutionTest"
+    },
+    {
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suite": "org.cangnova.cangjie.frontend.pipeline.FrontendMacroConstructionServiceTest"
+    },
+    {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suite": "org.cangnova.cangjie.frontend.pipeline.FrontendPipelineCompositionTest"
+    },
+    {
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suite": "org.cangnova.cangjie.frontend.pipeline.MacroArtifactLocatorTest"
+    },
+    {
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suite": "org.cangnova.cangjie.frontend.pipeline.MacroArtifactResolverTest"
+    },
+    {
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suite": "org.cangnova.cangjie.frontend.pipeline.MacroConstructionArchitectureGuardTest"
+    },
+    {
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suite": "org.cangnova.cangjie.frontend.pipeline.MacroConstructionReadAccessConfigurationTest"
+    },
+    {
+      "tests": 38,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "suite": "org.cangnova.cangjie.frontend.pipeline.MacroPackageCompilationOrchestrationTest"
+    },
+    {
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suite": "org.cangnova.cangjie.frontend.pipeline.MacroParsingWarningPublicationTest"
+    },
+    {
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suite": "org.cangnova.cangjie.frontend.pipeline.MacroSdkSelectionTest"
+    },
+    {
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suite": "org.cangnova.cangjie.frontend.pipeline.MacroTokenLiteralWireTest"
+    },
+    {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suite": "org.cangnova.cangjie.frontend.pipeline.PhaseProfileReportTest"
+    },
+    {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "suite": "org.cangnova.cangjie.frontend.sources.CjSourceCollectionTest"
+    }
+  ]
+}

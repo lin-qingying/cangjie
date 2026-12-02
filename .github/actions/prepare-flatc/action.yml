@@ -1,0 +1,18 @@
+name: Prepare verified flatc
+description: Restore or download the pinned flatc release binary for Gradle tasks.
+runs:
+  using: composite
+  steps:
+    - name: Cache flatc release binary
+      uses: actions/cache@v4
+      with:
+        path: flatbuffers-gen/build/flatc
+        key: flatc-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('flatbuffers-gen/build.gradle.kts') }}
+
+    - name: Locate and verify flatc
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+      run: |
+        chmod +x ./gradlew
+        ./gradlew :flatbuffers-gen:locateFlatc --no-daemon

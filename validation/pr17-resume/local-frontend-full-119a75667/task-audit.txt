@@ -1,0 +1,9 @@
+Gradle task records: 290
+Task records without UP-TO-DATE/NO-SOURCE/SKIPPED/FROM-CACHE: 1
+Backend-named task records: 0
+
+Task records without non-executed status:
+> Task :compiler:frontend:test
+
+Backend-named task records:
+(none)

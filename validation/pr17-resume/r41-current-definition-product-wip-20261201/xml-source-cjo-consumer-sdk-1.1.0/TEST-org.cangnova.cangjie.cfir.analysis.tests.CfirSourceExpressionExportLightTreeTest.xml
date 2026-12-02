@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportLightTreeTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-01T21:21:41.783Z" hostname="fe66f76f080c" time="75.463">
+  <properties/>
+  <testcase name="controlFlow()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportLightTreeTest" time="13.772"/>
+  <testcase name="operatorsConversions()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportLightTreeTest" time="19.843"/>
+  <testcase name="declarationsCalls()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportLightTreeTest" time="9.154"/>
+  <testcase name="referenceInstantiation()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportLightTreeTest" time="9.47"/>
+  <testcase name="exceptionsResources()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportLightTreeTest" time="9.133"/>
+  <testcase name="originalDefaultAssignmentFactsAndFinalSelection()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportLightTreeTest" time="5.775"/>
+  <testcase name="referenceDerivedInstantiation()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportLightTreeTest" time="8.23"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[WARN: Attempt to load key 'psi.track.invalidation' for not yet loaded registry
+]]></system-err>
+</testsuite>

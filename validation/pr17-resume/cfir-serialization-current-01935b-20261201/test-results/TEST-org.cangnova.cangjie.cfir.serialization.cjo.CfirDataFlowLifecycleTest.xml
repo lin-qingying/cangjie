@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowLifecycleTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-01T23:49:23Z" hostname="fe66f76f080c" time="0.674">
+  <properties/>
+  <testcase name="repeatInvalidatesMutableValueWhileFalseRestoresInputAndDoWhileKeepsActualWrite()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowLifecycleTest" time="0.114"/>
+  <testcase name="inferredImmutableCopyKeepsOldRepresentativeAfterActualRhsAssignment()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowLifecycleTest" time="0.006"/>
+  <testcase name="declaredLocalAndAnonymousFunctionsRestoreOuterPositionAndValue()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowLifecycleTest" time="0.012"/>
+  <testcase name="breakAndContinueFinallyPathsCarryActualAssignmentAndRestoreLoopExit()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowLifecycleTest" time="0.047"/>
+  <testcase name="normalBodyRangeAndStringPublishFlowsAtStoredNativeStages()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowLifecycleTest" time="0.124"/>
+  <testcase name="fileFunctionBlockAndLiteralFreezeWithRealBranchHistory()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowLifecycleTest" time="0.01"/>
+  <testcase name="typedDefaultGraphHasFourBoundariesAndCompletedDefaultIsNeverReplayed()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowLifecycleTest" time="0.006"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

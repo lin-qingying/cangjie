@@ -1,0 +1,19 @@
+Tested code SHA: 575ccf40ef14688fe293571f1d38aaaae5d5d9fe
+OS: Debian GNU/Linux 13.6 (trixie), Linux x86_64, kernel 6.18.57
+JDK: Eclipse Temurin 21.0.13.1+2-LTS
+Gradle: 9.4.0 (wrapper distribution SHA-256 60ea723356d81263e8002fec0fcf9e2b0eee0c0850c7a3d7ab0a63f2ccc601f3)
+Cangjie SDK: 1.1.0 cjnative, target x86_64-unknown-linux-gnu
+CANGJIE_HOME: /tmp/cangjie-sdk/1.1.0/cangjie
+CANGJIE_STDLIB_MODULE: /tmp/cangjie-sdk/1.1.0/cangjie/modules/linux_x86_64_cjnative
+SDK archive SHA-256: d8a2469492866425575bf8eafcfb2a80ace98422706f6067c851c34fd69706c1
+Installed cjc SHA-256: 93f98b7f3db33dfd48d44d7848cdf7711fe91a32cd4e403b926ad10d116c0110
+Installed std.core.cjo SHA-256: b1d655e54e4dd27b88ffc3cd62394c36ea7afd222916b73227efa74e4503d452
+Bundled Windows std.core.cjo fixture version: 1.0.5
+Bundled Windows std.core.cjo fixture SHA-256: e02d58b8af3ba450860c6d14edd37a927e54da3c88c037e0c86dfd7bf10351ad
+
+Environment variables set for Gradle test runs:
+JAVA_HOME=/home/agent/.gradle/jdks/eclipse_adoptium-21-amd64-linux.2
+CANGJIE_HOME=/tmp/cangjie-sdk/1.1.0/cangjie
+CANGJIE_STDLIB_MODULE=/tmp/cangjie-sdk/1.1.0/cangjie/modules/linux_x86_64_cjnative
+
+The local proxy was configured through Java proxy properties; Java TLS verification used a user-local truststore containing the provided proxy CA. No credentials are recorded here.

@@ -1,6 +1,5 @@
 FILE: accessControlMemberModifiers.cj
     internal? class AccessControlMemberModifiers {
-        init()
         private let privateValue: R|Int64| = ...
             initializer:
                 INT(1)
@@ -20,5 +19,7 @@ FILE: accessControlMemberModifiers.cj
         internal func internalFn(): R|Unit| {
         }
         internal? func implicitFn(): R|Unit| {
+        }
+        init() {
         }
     }

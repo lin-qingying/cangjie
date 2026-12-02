@@ -1,6 +1,5 @@
 FILE: staticConstMember.cj
     internal? class C {
-        init()
         public static let x: R|Int64| = ...
             initializer:
                 INT(1)
@@ -8,5 +7,7 @@ FILE: staticConstMember.cj
             RETURN {
                 NAMED_ACCESS(x)
             }
+        }
+        init() {
         }
     }

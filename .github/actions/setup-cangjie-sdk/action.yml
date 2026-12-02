@@ -220,6 +220,7 @@ runs:
         printf 'CANGJIE_SDK_COMPONENTS=%s\n' "$SDK_COMPONENTS" >> "$GITHUB_ENV"
         if [[ -n "$stdlib_root" ]]; then
           printf 'CANGJIE_STDLIB_ROOT=%s\n' "$stdlib_root" >> "$GITHUB_ENV"
+          printf 'CANGJIE_STDLIB_MODULE=%s\n' "$stdlib_root" >> "$GITHUB_ENV"
           printf 'CANGJIE_CJD_SDK_DIR=%s\n' "$stdlib_root" >> "$GITHUB_ENV"
         fi
         printf '%s/bin\n' "$sdk_home" >> "$GITHUB_PATH"

@@ -1,0 +1,9 @@
+// 限制同一验证树的内存及测试并行度，保持真实测试任务和原断言。
+allprojects {
+    tasks.withType(Test).configureEach {
+        maxParallelForks = 1
+        maxHeapSize = '2g'
+        // 每个验证窗口重新执行选中的测试，原 XML 才能覆盖本次受测提交。
+        outputs.upToDateWhen { false }
+    }
+}
