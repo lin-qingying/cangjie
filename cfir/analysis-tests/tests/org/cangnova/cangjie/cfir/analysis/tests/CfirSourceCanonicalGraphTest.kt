@@ -158,7 +158,11 @@ private enum class CanonicalFixture(val fileName: String, val owner: String, val
     DECLARATIONS_CALLS("declarationsCalls", "DeclarationsCalls", "bf8f88e2398ba1f562f848ab0814f68cef90c7803b96c3b1bc6394d145ad9002"),
     CONTROL_FLOW("controlFlow", "ControlFlow", "1d83b1b49f11f98adcb5c5a9e025dc1993ae396436633983624b5960c811930d"),
     OPERATORS_CONVERSIONS("operatorsConversions", "OperatorsConversions", "5b237eb7082ec4d061f9cff7c341dfc8c39ee0af81018db489f0d5be0d2acb98"),
-    NOTHING_TYPE_OPERATIONS("nothingTypeOperations", "NothingTypeOperations", "a915fa1a4169ebc438b84538c233a84307236dfa7fea75be180e75e36fb6dd8f"),
+    NOTHING_TYPE_OPERATIONS(
+        "nothingTypeOperations",
+        "NothingTypeOperations",
+        "a915fa1a4169ebc438b84538c233a84307236dfa7fea75be180e75e36fb6dd8f",
+    ),
     EXCEPTIONS_RESOURCES("exceptionsResources", "ExceptionsResources", "4a017a550e5cd25d828c2750872bf2c1053746bd5e064a0252f7de4cc49d4858"),
 }
 
@@ -539,14 +543,36 @@ private class CanonicalGraphAssertions(private val file: CfirFile, private val g
                 assertTrue(graph.expression(matchId).type.isBoolean)
                 assertEquals("true", payload<SourcePayload.Literal>(onlyExpression(success.body)).text)
                 assertEquals("false", payload<SourcePayload.Literal>(onlyExpression(failure.body)).text)
-                assertEquals(ConePrimitiveType.NOTHING, typePattern.patterns.single().types.single())
+                assertEquals(
+                    ConePrimitiveType.NOTHING,
+                    typePattern
+                        .patterns
+                        .single()
+                        .types
+                        .single(),
+                )
             } else {
                 val resultType = graph.expression(matchId).type as ConeEnumType
-                assertEquals("Option", resultType.lookupTag.classId.shortClassName.asString())
+                assertEquals(
+                    "Option",
+                    resultType
+                        .lookupTag
+                        .classId
+                        .shortClassName
+                        .asString(),
+                )
                 assertEquals(ConePrimitiveType.NOTHING, resultType.typeArguments.single().type)
-                val bound = binding(typePattern.patterns.single())
+                val bound =
+                    binding(
+                        typePattern
+                            .patterns
+                            .single(),
+                    )
                 generated(bound, function)
-                assertEquals(ConePrimitiveType.NOTHING, bound.returnTypeRef.coneType)
+                assertEquals(
+                    ConePrimitiveType.NOTHING,
+                    bound.returnTypeRef.coneType,
+                )
                 some(onlyExpression(success.body), bound, resultType)
                 val noneId = onlyExpression(failure.body)
                 val none = payload<SourcePayload.Reference>(noneId)

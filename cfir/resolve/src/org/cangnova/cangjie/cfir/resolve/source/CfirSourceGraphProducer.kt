@@ -647,9 +647,14 @@ object CfirSourceGraphProducer {
             check(matching != CfirTypePatternMatchingKind.UNKNOWN) {
                 "SOURCE type operation requires completed selector and target types"
             }
-            return CfirSourcePattern(CfirSourcePatternKind.TYPE, listOf(targetType), emptyList(), listOf(inner),
+            return CfirSourcePattern(
+                CfirSourcePatternKind.TYPE,
+                listOf(targetType),
+                emptyList(),
+                listOf(inner),
                 needRuntimeTypeCheck = matching == CfirTypePatternMatchingKind.RUNTIME,
-                matchBeforeRuntime = matching == CfirTypePatternMatchingKind.ALWAYS)
+                matchBeforeRuntime = matching == CfirTypePatternMatchingKind.ALWAYS,
+            )
         }
 
         fun enumConstructor(type: ConeCangJieType, name: String, owner: CfirDeclaration): CfirEnumConstructor {

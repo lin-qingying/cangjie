@@ -470,19 +470,25 @@ class CfirAnalysisDiagnostics2TestGenerated : AbstractCfirLightTreeDiagnosticsTe
             @TestMetadata("javaMirrorNoImplicitConstructor.cj")
             @Test
             fun testJavaMirrorNoImplicitConstructor() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/default-constructor-drafts/javaMirrorNoImplicitConstructor.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/default-constructor-drafts/javaMirrorNoImplicitConstructor.cj",
+                )
             }
 
             @TestMetadata("objcMirrorNoImplicitConstructor.cj")
             @Test
             fun testObjcMirrorNoImplicitConstructor() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/default-constructor-drafts/objcMirrorNoImplicitConstructor.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/default-constructor-drafts/objcMirrorNoImplicitConstructor.cj",
+                )
             }
 
             @TestMetadata("qualifiedDefaultConstructors.cj")
             @Test
             fun testQualifiedDefaultConstructors() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/default-constructor-drafts/qualifiedDefaultConstructors.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/default-constructor-drafts/qualifiedDefaultConstructors.cj",
+                )
             }
         }
 
@@ -898,13 +904,17 @@ class CfirAnalysisDiagnostics2TestGenerated : AbstractCfirLightTreeDiagnosticsTe
             @TestMetadata("cjmpSpecificGroupFiltersCommonOverloadsDuringInstantiation.cj")
             @Test
             fun testCjmpSpecificGroupFiltersCommonOverloadsDuringInstantiation() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/e2e/cjmpSpecificGroupFiltersCommonOverloadsDuringInstantiation.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/e2e/cjmpSpecificGroupFiltersCommonOverloadsDuringInstantiation.cj",
+                )
             }
 
             @TestMetadata("cjmpSpecificGroupFiltersCommonOverloadsDuringInstantiationInExtend.cj")
             @Test
             fun testCjmpSpecificGroupFiltersCommonOverloadsDuringInstantiationInExtend() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/e2e/cjmpSpecificGroupFiltersCommonOverloadsDuringInstantiationInExtend.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/e2e/cjmpSpecificGroupFiltersCommonOverloadsDuringInstantiationInExtend.cj",
+                )
             }
 
             @TestMetadata("cjmpSpecificInitConflictsWithUnmarkedCommonPrimary.cj")
@@ -1095,6 +1105,12 @@ class CfirAnalysisDiagnostics2TestGenerated : AbstractCfirLightTreeDiagnosticsTe
                 runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/exceptionsResources.cj")
             }
 
+            @TestMetadata("nothingTypeOperations.cj")
+            @Test
+            fun testNothingTypeOperations() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/nothingTypeOperations.cj")
+            }
+
             @TestMetadata("operatorsConversions.cj")
             @Test
             fun testOperatorsConversions() {
@@ -1104,7 +1120,9 @@ class CfirAnalysisDiagnostics2TestGenerated : AbstractCfirLightTreeDiagnosticsTe
             @TestMetadata("referenceDerivedInstantiation.cj")
             @Test
             fun testReferenceDerivedInstantiation() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/referenceDerivedInstantiation.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/referenceDerivedInstantiation.cj",
+                )
             }
 
             @TestMetadata("referenceInstantiation.cj")
@@ -1154,19 +1172,25 @@ class CfirAnalysisDiagnostics2TestGenerated : AbstractCfirLightTreeDiagnosticsTe
             @TestMetadata("constructorExactCounterpartNoCollision.cj")
             @Test
             fun testConstructorExactCounterpartNoCollision() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/constructorExactCounterpartNoCollision.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/constructorExactCounterpartNoCollision.cj",
+                )
             }
 
             @TestMetadata("constructorInt64NoCollision.cj")
             @Test
             fun testConstructorInt64NoCollision() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/constructorInt64NoCollision.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/constructorInt64NoCollision.cj",
+                )
             }
 
             @TestMetadata("constructorMarkerCollision.cj")
             @Test
             fun testConstructorMarkerCollision() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/constructorMarkerCollision.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/constructorMarkerCollision.cj",
+                )
             }
 
             @TestMetadata("extendInt64NoCollision.cj")
@@ -1184,7 +1208,9 @@ class CfirAnalysisDiagnostics2TestGenerated : AbstractCfirLightTreeDiagnosticsTe
             @TestMetadata("inheritedCounterpartMarkerCollision.cj")
             @Test
             fun testInheritedCounterpartMarkerCollision() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/inheritedCounterpartMarkerCollision.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/inheritedCounterpartMarkerCollision.cj",
+                )
             }
 
             @TestMetadata("nominalInt64NoCollision.cj")
@@ -1202,25 +1228,33 @@ class CfirAnalysisDiagnostics2TestGenerated : AbstractCfirLightTreeDiagnosticsTe
             @TestMetadata("privateNominalInt32NoCollision.cj")
             @Test
             fun testPrivateNominalInt32NoCollision() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/privateNominalInt32NoCollision.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/privateNominalInt32NoCollision.cj",
+                )
             }
 
             @TestMetadata("privateNominalInt64Collision.cj")
             @Test
             fun testPrivateNominalInt64Collision() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/privateNominalInt64Collision.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/privateNominalInt64Collision.cj",
+                )
             }
 
             @TestMetadata("unmatchedExtendStringCollision.cj")
             @Test
             fun testUnmatchedExtendStringCollision() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/unmatchedExtendStringCollision.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/unmatchedExtendStringCollision.cj",
+                )
             }
 
             @TestMetadata("unmatchedNominalStringCollision.cj")
             @Test
             fun testUnmatchedNominalStringCollision() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/unmatchedNominalStringCollision.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/unmatchedNominalStringCollision.cj",
+                )
             }
         }
     }

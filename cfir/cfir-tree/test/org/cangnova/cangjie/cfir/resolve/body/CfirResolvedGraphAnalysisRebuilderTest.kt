@@ -41,8 +41,8 @@ import org.cangnova.cangjie.cfir.session.CfirLanguageSettingsComponent
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.symbols.CfirFileSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirNamedFunctionSymbol
-import org.cangnova.cangjie.cfir.types.ConePrimitiveType
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
+import org.cangnova.cangjie.cfir.types.ConePrimitiveType
 import org.cangnova.cangjie.cfir.types.TypeComponents
 import org.cangnova.cangjie.cfir.types.builder.buildResolvedTypeRef
 import org.cangnova.cangjie.descriptors.Modality
@@ -62,13 +62,14 @@ import org.junit.jupiter.api.Test
 
 class CfirResolvedGraphAnalysisRebuilderTest : SessionHolder {
     override val session: CfirSession = TestSession()
-    private val module = CfirSourceModuleData(
-        name = Name.identifier("owned-analysis-rebuild-test"),
-        dependencies = emptyList(),
-        refinementDependencies = emptyList(),
-        targetPlatform = CangJiePlatforms.defaultCangJiePlatform,
-        platform = CfirPlatform.DEFAULT,
-    )
+    private val module =
+        CfirSourceModuleData(
+            name = Name.identifier("owned-analysis-rebuild-test"),
+            dependencies = emptyList(),
+            refinementDependencies = emptyList(),
+            targetPlatform = CangJiePlatforms.defaultCangJiePlatform,
+            platform = CfirPlatform.DEFAULT,
+        )
     private val importBindings = CfirImportBindingStore()
 
     init {
@@ -88,43 +89,48 @@ class CfirResolvedGraphAnalysisRebuilderTest : SessionHolder {
 
     @Test
     fun simpleResolvedFunctionRebuildPublishesFreshOwnedAnalysisReadiness() {
-        val function = buildNamedFunction {
-            source = source("simple-owner")
-            moduleData = module
-            resolvePhase = CfirResolvePhase.BODY_RESOLVE
-            origin = CfirDeclarationOrigin.Source
-            attributes = CfirDeclarationAttributes.EMPTY
-            isLocal = false
-            isMut = false
-            symbol = CfirNamedFunctionSymbol(CallableId(FqName("ownedanalysis"), Name.identifier("simpleOwner")))
-            name = symbol.name
-            status = CfirDeclarationStatusImpl().resolved(Visibilities.Public, Modality.FINAL)
-            returnTypeRef = buildResolvedTypeRef { coneType = ConePrimitiveType.UNIT }
-            body = buildBlock {
-                source = source("simple-body")
-                coneTypeOrNull = ConePrimitiveType.UNIT
-                statements += buildLiteralExpression {
-                    source = source("unit")
-                    kind = CfirLiteralKind.UNIT
-                    value = Unit
-                    coneTypeOrNull = ConePrimitiveType.UNIT
-                }
+        val function =
+            buildNamedFunction {
+                source = source("simple-owner")
+                moduleData = module
+                resolvePhase = CfirResolvePhase.BODY_RESOLVE
+                origin = CfirDeclarationOrigin.Source
+                attributes = CfirDeclarationAttributes.EMPTY
+                isLocal = false
+                isMut = false
+                symbol = CfirNamedFunctionSymbol(CallableId(FqName("ownedanalysis"), Name.identifier("simpleOwner")))
+                name = symbol.name
+                status = CfirDeclarationStatusImpl().resolved(Visibilities.Public, Modality.FINAL)
+                returnTypeRef = buildResolvedTypeRef { coneType = ConePrimitiveType.UNIT }
+                body =
+                    buildBlock {
+                        source = source("simple-body")
+                        coneTypeOrNull = ConePrimitiveType.UNIT
+                        statements +=
+                            buildLiteralExpression {
+                                source = source("unit")
+                                kind = CfirLiteralKind.UNIT
+                                value = Unit
+                                coneTypeOrNull = ConePrimitiveType.UNIT
+                            }
+                    }
             }
-        }
-        val file = buildFile {
-            source = source("simple-file")
-            moduleData = module
-            resolvePhase = CfirResolvePhase.BODY_RESOLVE
-            origin = CfirDeclarationOrigin.Source
-            attributes = CfirDeclarationAttributes.EMPTY
-            name = "simple.cj"
-            symbol = CfirFileSymbol()
-            packageDirective = buildPackageDirective {
-                packageFqName = FqName("ownedanalysis")
-                isMacroPackage = false
+        val file =
+            buildFile {
+                source = source("simple-file")
+                moduleData = module
+                resolvePhase = CfirResolvePhase.BODY_RESOLVE
+                origin = CfirDeclarationOrigin.Source
+                attributes = CfirDeclarationAttributes.EMPTY
+                name = "simple.cj"
+                symbol = CfirFileSymbol()
+                packageDirective =
+                    buildPackageDirective {
+                        packageFqName = FqName("ownedanalysis")
+                        isMacroPackage = false
+                    }
+                declarations += function
             }
-            declarations += function
-        }
         importBindings.record(file, emptyList())
 
         val inputGraph = analyze(function, file)
@@ -167,32 +173,39 @@ class CfirResolvedGraphAnalysisRebuilderTest : SessionHolder {
     private fun analyze(
         function: CfirNamedFunction,
         file: CfirFile,
-    ) =
-        BodyResolveContext(ReturnTypeCalculatorForFullBodyResolve.Default, CfirDataFlowAnalyzerContext()).let { context ->
-            val analyzer = CfirDataFlowAnalyzer(this, context)
-            context.withFile(file) {
-                analyzer.enterFile(file, buildGraph = true)
-                context.withContainer(function) {
-                    analyzer.enterFunction(function)
-                    val body = requireNotNull(function.body)
-                    analyzer.enterBlock(body)
-                    analyzer.exitLiteralExpression(body.statements.single() as CfirLiteralExpression)
-                    analyzer.exitBlock(body)
-                    function.replaceControlFlowGraphReference(requireNotNull(analyzer.exitFunction(function)))
-                }
-                requireNotNull(analyzer.exitFile())
+    ) = BodyResolveContext(ReturnTypeCalculatorForFullBodyResolve.Default, CfirDataFlowAnalyzerContext()).let { context ->
+        val analyzer = CfirDataFlowAnalyzer(this, context)
+        context.withFile(file) {
+            analyzer.enterFile(file, buildGraph = true)
+            context.withContainer(function) {
+                analyzer.enterFunction(function)
+                val body = requireNotNull(function.body)
+                analyzer.enterBlock(body)
+                analyzer.exitLiteralExpression(body.statements.single() as CfirLiteralExpression)
+                analyzer.exitBlock(body)
+                function.replaceControlFlowGraphReference(requireNotNull(analyzer.exitFunction(function)))
             }
-            (function.controlFlowGraphReference as CfirControlFlowGraphReferenceImpl).controlFlowGraph
+            requireNotNull(analyzer.exitFile())
         }
-
-    private val attributes = object : CfirOwnedAttributeRemapper {
-        override fun collectOwnedChildren(key: String, value: Any, visit: (CfirElement) -> Unit) {
-            error("Fixture has no extension attribute: $key")
-        }
-
-        override fun copyAttribute(key: String, value: Any, context: CfirOwnedGraphCopyContext): Any =
-            error("Fixture has no extension attribute: $key")
+        (function.controlFlowGraphReference as CfirControlFlowGraphReferenceImpl).controlFlowGraph
     }
+
+    private val attributes =
+        object : CfirOwnedAttributeRemapper {
+            override fun collectOwnedChildren(
+                key: String,
+                value: Any,
+                visit: (CfirElement) -> Unit,
+            ) {
+                error("Fixture has no extension attribute: $key")
+            }
+
+            override fun copyAttribute(
+                key: String,
+                value: Any,
+                context: CfirOwnedGraphCopyContext,
+            ): Any = error("Fixture has no extension attribute: $key")
+        }
 
     private class TestSession : CfirSession(Kind.Source)
 
