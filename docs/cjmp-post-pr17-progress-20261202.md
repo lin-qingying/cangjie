@@ -1,0 +1,153 @@
+# PR #17 合并后的 CJMP 进度核对（2026-12-02）
+
+## 结论与基线
+
+- 本记录以远端 main 的合并提交 51d08b6d30c4471b50daac1a56aac79049bad6b9 为基线。GitHub PR #17 信息确认它已合并；截至本次读取，它也是仓库最近提交。
+- 原计划范围为原 70 项及 P0–P10 的前端部分；**后端继续跳过，LSP 由用户本地处理**。H6 混合项只保留前端加载、CLI、模式和版本门；被用户排除的后端余额继续保留在原分母，不计为完成。
+- 初始本地检出记录为分支 work、工作区干净；该检出没有 origin/main 本地引用。随后 Cloud 执行环境状态为 deleted/offline，本轮本机 fetch、改码和测试无法继续。最新主线由 GitHub 远端提交记录核实；本轮的后续分支和文档提交经 GitHub 接口写入，不覆盖本地工作区。
+- 机器台账本身的观测时间为 2026-11-17。该台账把每项状态标为“历史实现闭环、需要当前门禁复验”或“前端余额/完整验收未闭”，不是本轮完成证明。未找到对应当前 item-key 证据的条目继续标为“待核实”。
+
+## 原 70 项逐项状态
+
+历史分数只用于说明旧账，不是当前完成证据。当前模块级结果见下方“现有测试证据”；不能据此关闭没有逐项 testcase-key 的条目。
+
+| ID | 原计划问题 | 历史分子/分母 | 当前核实状态 | 下一步 |
+| --- | --- | ---: | --- | --- |
+| A1 | 配对阶段排在 IMPLICIT_TYPES 之后 | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| A2 | 读取配对存储时不先推进阶段，并依赖反向查表 | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| A3 | 同名组被整组重跑，失配记录不幂等（中） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| B1 | 反序列化把 FROM_COMMON_PART 当成 common | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| C1 | specific 类的成员 scope 不含 common 成员 | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| C2 | 泛型实例化检查器在 checker 内部自建 common 投影 | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| C3 | 跨 session 成员重载冲突按 fixture 形状打补丁 | 0/1 | 未完成（前端余额或完整验收未闭） | 补完跨 session 冲突/遮蔽实现并按原正负例验收。 |
+| C4 | 遮蔽只在调用解析里做后置过滤，且判据有三套 | 2/3 | 未完成（前端余额或完整验收未闭） | 补完跨 session 冲突/遮蔽实现并按原正负例验收。 |
+| C5 | 默认值读穿只接到了调用解析 | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| D1 | owner 组的泛型视图用错了 receiver，靠补回原始声明来修补 | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| D2 | 早退守卫按 fixture 形状添加，掩盖了补签名绕过 CJMP 遮蔽 | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| D3 | 接口 default peer 判定必须使用有方向的 owner/peer 关系 | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| D4 | 两段式测试的期望被翻转 | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| D5 | scope 按实例化后的签名判定实现关系，`memberOwnerExtend` 只在 owner 模式下修补（中） | 2/3 | 未完成（前端余额或完整验收未闭） | 按实例化签名和 owner/peer 关系复验完整矩阵。 |
+| D6 | 内建目标（CPointer）路径新增的可见性过滤丢掉了 owner 自己的 private（中） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| D7 | 跨包的 EXTEND_CHECK_SEQUENCE_CANNOT_DECIDE 挂在实例化检查器上（中） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| D8 | CJO owner 的可见性用手写规则近似（低） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| D9 | 共享 scope 带了只为一个检查器服务的专用开关（低） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| E1 | 抽象类成员检查的条件与官方不一致 | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| E2 | 注解匹配是单向的，漏掉 nominal，排除表取自 origin/main | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| E3 | 超类型只比较个数 | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| E4 | 修饰符冲突表不区分作用域，还在 extend 处打了补丁 | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| E5 | common let 的不可变赋值被拆成一个独立检查器（中） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| E6 | PARSE_SPECIFIC_MEMBER_MUST_HAVE_IMPLEMENTATION 缺少 SPECIFIC 豁免（中） | 1/2 | 未完成（前端余额或完整验收未闭） | 按官方 checker/映射/诊断顺序补余额并跑原检查器矩阵。 |
+| E7 | COMMON_SPECIFIC_ANNOTATION_NOT_ALLOWED 的禁止集不是官方的，另有跨检查器抑制（中） | 2/3 | 未完成（前端余额或完整验收未闭） | 按官方 checker/映射/诊断顺序补余额并跑原检查器矩阵。 |
+| E8 | 泛型约束比较没有用上存储里的外层类型参数映射（中） | 1/2 | 未完成（前端余额或完整验收未闭） | 按官方 checker/映射/诊断顺序补余额并跑原检查器矩阵。 |
+| E9 | `CfirCommonSpecificExtendChecker` 按名字判重（中） | 1/2 | 未完成（前端余额或完整验收未闭） | 按官方 checker/映射/诊断顺序补余额并跑原检查器矩阵。 |
+| E10 | 遗留的启发式判断与死代码（中） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| E11 | property 的 mut 不一致被报成修饰符诊断（中） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| E12 | K2 结构偏离：AbstractCjmpChecker 与 MppCheckerKind 都没有落地（中） | 2/3 | 未完成（前端余额或完整验收未闭） | 按官方 checker/映射/诊断顺序补余额并跑原检查器矩阵。 |
+| E13 | 隐式 abstract 的例外只覆盖函数，同一规则在三处各写一份（中） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| E14 | 检查器的零散问题（低） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| F1 | 形参类型等价用手写的结构比较，最后退回 `==` | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| F2 | 模式变量走一条绕开共享 first-fit 的专用路径 | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| F3 | enum 构造器配对绕开共享 matcher（中） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| F4 | 模块同一性按名字判定，DAG 只做了传递过滤（低） | 1/2 | 未完成（前端余额或完整验收未闭） | 以模块身份和完整 dependsOn DAG 复验，不按名字判同一。 |
+| F5 | nominal 泛型参数个数的规则比官方判据宽（低） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| F6 | 外围容器有四个来源，含 ThreadLocal 和一条绕开不变量的死路径（低） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| F7 | 种类判别用字符串并带兜底；MISSING_BODY 与第二次绑定的判定顺序和官方相反（低） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| F8 | 配对存储没有区分读接口和写接口（低） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| G1 | 生产 LL 会话拿不到 CJMP 模式和 dependsOn 关系 | 1/3 | 未完成（前端余额或完整验收未闭） | 从真实 source module/production LL 入口验 mode、dependsOn 与 TYPES 配置。 |
+| G2 | 门关闭时不推进阶段，BODY_RESOLVE 的前置阶段随 session 变化（中） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| G3 | "按文件真实归属找模块"只修了测试 provider（中） | 1/2 | 未完成（前端余额或完整验收未闭） | 从真实 source module/production LL 入口验 mode、dependsOn 与 TYPES 配置。 |
+| G4 | LL extend provider 合并漏掉了常规源码依赖（中） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| G5 | LL 的 TYPES 阶段容器配置是手抄的副本（中） | 1/2 | 未完成（前端余额或完整验收未闭） | 从真实 source module/production LL 入口验 mode、dependsOn 与 TYPES 配置。 |
+| G6 | 多 common 模块的 first-fit 固化了 v1.1.3 不支持的语义（中） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| G7 | `isReanalyzableContainer` 照搬 Kotlin，推断返回类型下会保留过期的签名和配对（中，既有问题被本批放大） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| G8 | 覆写测试调换了求值顺序（低） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| G9 | LL 按包枚举文件时借用了 facade 的契约（低） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| H1 | `_CNat3AnyE` 硬编码：为了让合成的默认上界能往返而打的点补丁 | 1/1 | 未完成（前端余额或完整验收未闭） | 接入 SOURCE/CJO 正式产物、FullId/Position/版本消费闭包。 |
+| H2 | common part 按"父目录 + 包名搜索"加载，而不是按显式路径 | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| H3 | CLI 路径下的 common 编译不产出 CJO（原审查问题，2026-10-13 已闭环） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| H4 | `CjmpDeserializedCommonSideReporter` 是 CLI 层的字符串旁路（中） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| H5 | features/options 门按内容启发式决定作用对象（中） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| H6 | 加载门、CLI 形态和模式判据只实现了 origin/main 的行为，没有语言版本门禁（中） | 6/7 | 未完成（前端余额或完整验收未闭） | 接入 SOURCE/CJO 正式产物、FullId/Position/版本消费闭包。 |
+| H7 | 门的比对输入：options 只有测试能设，LightTree 下 features 恒为空（中） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| H8 | 加载门诊断只在 CLI 中外显（中） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| H9 | specific 编译写出的 CJO 不包含 common part 的声明（中） | 1/1 | 未完成（前端余额或完整验收未闭） | 接入 SOURCE/CJO 正式产物、FullId/Position/版本消费闭包。 |
+| H10 | identifierPos 另起了一套定位（低） | 1/1 | 未完成（前端余额或完整验收未闭） | 接入 SOURCE/CJO 正式产物、FullId/Position/版本消费闭包。 |
+| H11 | CJO 位置到诊断位置没有统一的 owner（低） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| H12 | 排序修补放错了层（低） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| H13 | `recordCjoDeclarationPosition` 忽略了 `Position.pkgId`（低） | 1/1 | 未完成（前端余额或完整验收未闭） | 接入 SOURCE/CJO 正式产物、FullId/Position/版本消费闭包。 |
+| H14 | 生产路径里残留了调试探针（低） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| I1 | 推断返回类型时的错误过滤只看根类型（中） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| I2 | 歧义包限定符靠回滚错误引用来触发重新解析（中） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| I3 | `CfirTypeResolver` 里按 `CjBinarySourceElement` 分出的分支只有单测能走到（低） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| I4 | import binding 按 session 存储，LL 需要为外部 session 的文件补录（低） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| I5 | `coneTypeSafe` 为一个从未被构造的节点加了分支（低） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| I6 | 测试辅助的阶段顺序与生产相反（低） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+| J1 | `runCatching` 静默兜底（中） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
+
+## P0–P10 阶段状态
+
+P1–P10 的条目归属与余额来自原前端子集台账；P0/P10 的前端收口条件来自该台账实施顺序。只要旧失败、跨版本、真实 consumer 或逐 key 对照未闭，阶段不记完成。
+
+| 阶段 | 当前状态 | 证据/余额 | 下一步 |
+| --- | --- | --- | --- |
+| P0 | 待核实，收口门未关闭 | 前端子集账要求固定 Kotlin/官方合同、PSI 与 LightTree、source/ordinary/common/depends-on、版本矩阵及无新增失败的 testcase-key 对照；当前没有此完整交付。 | 建立同一受测 SHA 的端到端矩阵与 testcase-key ledger。 |
+| P1 | 部分开放，其余待核实 | A1–A3、J1 与 F/I 相关项在机器账中仍要求当前门禁复验；F4 是明确未闭项。 | 先核对匹配、模块/DAG、类型等价和不变量用例，再复验历史项。 |
+| P2 | 待核实 | B1 历史实现记录为 1/1，但当前门禁仍待复验。 | 在当前 SHA 对照 common/source-qualification 原用例。 |
+| P3 | 未完成 | C3、C4 是明确余额；C1/C2/C5 仍需当前门禁复验。 | 补跨 session 成员冲突和统一遮蔽判据的原矩阵。 |
+| P4 | 未完成 | D5 明确开放；D1–D4、D6–D9 仍需当前门禁复验。 | 用实例化签名及 owner/peer 关系跑声明级继承矩阵。 |
+| P5 | 未完成 | F4 明确开放；F1–F3、F5–F8 仍需当前门禁复验。 | 对照模块身份、DAG 与共享 matcher 全部正负例。 |
+| P6 | 未完成 | E6–E9、E12 明确开放；E1–E5、E10–E11、E13–E14 仍需当前门禁复验。 | 按官方检查顺序、映射和诊断合同逐项补测。 |
+| P7 | 未完成 | G1、G3、G5 明确开放；G2、G4、G6–G9 仍需当前门禁复验。 | 使用真实模块和 production LL 入口验证模式、dependsOn 与 TYPES 配置。 |
+| P8 | 未完成 | H1、H9、H10、H13 的前端产物开放；H6 前端版本门也待完整矩阵。SOURCE S4–S6 与 FullId/Position 正式消费仍未关闭。 | 完成 SOURCE→CJO→普通/common/depends-on 正式消费以及 FullId、Position、位置 owner 验收。 |
+| P9 | 待核实 | I1–I6 的历史实现记录都要求当前门禁复验。 | 当前 SHA 重跑 resolve/import/type-use 原矩阵并核对 testcase keys。 |
+| P10 | 待核实，最终门未关闭 | J1 历史实现项待复验；整体还缺 P0/P10 完整前端门、49 版本范围与 v10 逐 key 比较。 | 完成其余模块/API/IDE/document 前端检查及最终版本/key 账；后端不纳入。 |
+
+## SOURCE S0–S7 交付清单
+
+| 阶段 | 当前状态 | 已有证据 | 未完成/下一步 |
+| --- | --- | --- | --- |
+| S0 | 已限定验收，非整条交付关闭 | 旧 SOURCE payload/providers 同代测试 36/36（源清单记载的 SHA/输入）；之后的 providers 65/65 属另一组 R42-c snapshot 覆盖。 | 只在 S1/S3 出现有证据的阻塞字段时扩充；不把 providers 局部绿当作 SOURCE 全链通过。 |
+| S1 | OPEN | 历史 helper 生命周期/两 parser 子集有局部通过。 | binding 前生产独立 helper；经正常 provider、TYPES、STATUS、BODY、LL 路径接入并验声明/类型/词法 owner。 |
+| S2 | OPEN | 11-17 生成器曾以 :cfir:cfir-tree:tree-generator:compileKotlin 失败（OwnedGraphCopyPrinter 的 typeName unresolved、typeRef 不能 smart-cast）；该日志是历史证据，需在当前 main 重核，不能当作当前复现。 | 检查当前代码后修复/确认完整 owned graph 两遍复制、重绑定、CFG/BODY 分析就绪合同；运行生成、编译及原行为矩阵。 |
+| S3 | OPEN | 现有冻结输入协议和局部 canonical-source 证据不足以证明 30 节点 native canonical 图完整。 | 保留 Return/Nothing、compound/ForIn、is/as、pattern、array/pointer/spawn/effect 等原生顺序与身份规则，补全生产图及测试。 |
+| S4 | OPEN | cfir-serialization 与 SOURCE consumer 局部窗口已通过，未覆盖完整 SOURCE14 的所有非零正文/表/边/闭包。 | 统一 CJO 图 encoder，完成 d/e/t 池、reserve/fill、snapshot、FullId 和 Position 的真实写入验收。 |
+| S5 | OPEN | 现有 CJO 读侧与部分正式消费测试不覆盖完整 SOURCE materialization。 | 按正式 loader 完成壳/owner/body/type/回边填充及身份/来源快照隔离。 |
+| S6 | OPEN | PSI/LightTree SOURCE→CJO→正式 consumer 定向组 31/31（见下方报告）；该组不是完整 SOURCE14 + 全消费闭包。 | 通过正常 frontend/CLI/LL 路径完成普通、common、depends-on、source/default/body/Library 组合。 |
+| S7 | OPEN | 原 70 项/P0–P10、跨版本与全部模块验收未关闭。 | 逐 ID、版本、模块和 testcase-key 完成最终审计；不得把局部通过当作整项关闭。 |
+
+## 当前可复用的测试证据
+
+以下是仓库交接中有完整环境与日志索引的历史本机结果，均不是本轮重跑。执行环境为 Linux、Temurin JDK 21.0.13.1+2-LTS、Gradle 9.4.0、Cangjie SDK 1.1.0 cjnative。注意 JDK 17 是项目工具链设置，不等同于这些日志的 Gradle launcher JDK。
+
+| 用例 | 实际结果 | 证据 |
+| --- | --- | --- |
+| :cfir:cfir-serialization:test | SHA 01935b415a2872035ea2048eee67ce0c9d5b48ef：584 项，578 通过、6 assumption skip、0 失败/错误；R41 原断言及完整 Position/flow 类实际有测试覆盖。 | [日志与 XML 索引](../validation/pr17-resume/cfir-serialization-current-01935b-20261201/README.md) |
+| PSI/LightTree SOURCE→CJO→正式 consumer | 同一交接 SHA 周边的定向组 31/31：PSI 7、LightTree 7、unexported-signature 2、StoredMember consumer 15。 | [日志与 XML 索引](../validation/pr17-resume/source-cjo-current-01935b-20261201/README.md) |
+| R42-c providers snapshot | CfirExportAnalysisInputSnapshotTest 65/65。 | [日志与 XML 索引](../validation/pr17-resume/providers-current-01935b-20261201/README.md) |
+| 完整前端模块（排除后端入口） | :compiler:frontend:test 395 项，394 通过、1 个 Windows 长路径 assumption skip、0 失败/错误；排除了 EmitJvmExecutionTest、ChirJvmCodegenPipelinePhaseTest 和 CHIR/JVM-codegen 任务路径。 | [日志与 XML 索引](../validation/pr17-resume/frontend-full-filtered-01935b-20261201/README.md) |
+| Core Definition/Position 验收门 | 设计门列出的 Position/FullId/来源授权/冻结发布条件仍需独立按新代码 SHA 核实；门报告不可当作通过。 | [设计门与拒绝条件](../validation/pr17-resume/core-definition-design-gate-20261201.md) |
+
+## PR #17 CI 线索的分类
+
+- PR #17 的 run [46811374470](https://github.com/lin-qingying/cangjie/actions/runs/46811374470) 是合并前 test ref 34a679c7805cbd07cc9fdfa3a03463890c12beb2，基于当时 base 200142275d824efcb4d24f5f835e0376b0a357ad；它不是本次已确认的最新 main 基线。
+- 该 run 的 prepare_flatc 成功，consumer job 的 “Extract and verify flatc binary” 也成功；但 Gradle 后续仍以 :flatbuffers-gen:locateFlatc FAILED 结束，并报告 configured path .../flatbuffers-gen/build/flatc/flatc 不存在。多个前端测试 job 和 CJO SDK job复现同一文件缺失，因此当前将其归为 **CI 文件准备/任务输入基础设施失败**，不是已确认的前端源码失败。部分模块测试任务与此并发运行，需读 JUnit artifact 后再判断是否另有测试失败。
+- run 中还出现 actions/checkout post-cleanup 对 .scratch/sites/cangjie-compiler-site “No url found for submodule path”的警告；它不是 Gradle测试断言。
+- ktlint 与 CodeQL job 为红，Qodana 和 commit-message check 为绿。它们不是已确认的必需门禁；其中 ktlint 的历史局部检查有 764 项格式发现。新 Draft PR 的最新 Actions 状态仍需观察，不能用 PR #17 旧状态替代。
+- 后续处理顺序：检查新 PR 的 prepare_flatc、SDK discovery 和 Gradle实际输入路径；若 flatc 仍失败，单独归档基础设施失败并继续可运行的定向验证，不把 CI 红色状态直接记作源代码缺陷。
+
+## 剩余工作、阻塞与下一步
+
+1. 当前环境记录为 desired_phase=deleted、observed_phase=deleted、connectivity=offline；本机未能在新 main 上检出分支、编辑源码或运行本轮测试。远端状态账和 Draft PR 已先建立。恢复可执行 checkout 后，从该 PR 分支继续，不 reset/覆盖本地工作。
+2. 先核对合并后 tree-generator、CJO serializer、FullId/Position provider/input snapshot 和 Core definition 当前源码；只修当前可复现且属于前端范围的问题。
+3. 按 S2→S1→S3→S4→S5→S6 顺序补实现；每个产物用 PSI/LightTree、source→CJO→正式 consumer 和相应序列化/provider 定向测试验收。
+4. 测试日志必须记实际受测 SHA、Java/Gradle/SDK 版本、完整命令、退出码、JUnit/XML 位置与失败分类；没有日志或 SHA 对齐证据的条目继续“待核实”。
+5. 最后做 P0/P10 前端矩阵：双 parser、source/ordinary/common/depends-on、受支持版本、当前 main/R41/R42 testcase-key 比较、frontend API/IDE/document 检查。后端与 LSP 仍排除。
+6. 仅在 70 项和 P0–P10 按证据全部关闭，或用户明确接受剩余阻塞时，才报告原方案目标完成。
+
+## 可继续实施的原始入口
+
+- [70 项原计划](cjmp-framework-review-and-fix-plan-20260928.md)
+- [70 项前端状态索引](cjmp-frontend-subset-audit-20261117.md)
+- [SOURCE S0–S7 清单](cjmp-source-chain-delivery-20261116.md)
+- [Core Definition/Position 设计门](../validation/pr17-resume/core-definition-design-gate-20261201.md)
+- [PR #17 合并记录](https://github.com/lin-qingying/cangjie/pull/17)
