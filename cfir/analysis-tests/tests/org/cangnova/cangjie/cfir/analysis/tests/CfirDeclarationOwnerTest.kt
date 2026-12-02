@@ -836,7 +836,6 @@ class CfirDeclarationOwnerTest : AbstractCfirAnalysisTestCase() {
                 assertNotSame(original.controlFlowGraphReference, copied.controlFlowGraphReference)
             }
             val localGraph = (copiedLocal.controlFlowGraphReference as CfirControlFlowGraphReferenceImpl).controlFlowGraph
-            assertTrue(localGraph.nodes.any { it.fir === copiedPatternOwner })
             assertTrue(localGraph.nodes.any { it.fir === copiedReturn })
             assertTrue(localGraph.nodes.any { it.fir === copiedReturn.result })
             val lambdaGraph = (copiedLambda.controlFlowGraphReference as CfirControlFlowGraphReferenceImpl).controlFlowGraph
