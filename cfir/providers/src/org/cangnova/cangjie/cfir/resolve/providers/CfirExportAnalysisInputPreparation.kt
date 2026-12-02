@@ -27,6 +27,20 @@ import org.cangnova.cangjie.resolve.calls.mpp.CjmpInitializationDependencies
 import java.util.Collections
 import java.util.IdentityHashMap
 
+/** Omits fallback error types, whose getters allocate a new ConeErrorType on each read. */
+internal fun CfirExpression.exportAnalysisConeTypeOrNull(): ConeCangJieType? =
+    when (this) {
+        is CfirErrorExpression -> expression?.exportAnalysisConeTypeOrNull()
+        else -> coneTypeOrNull
+    }
+
+/** True only when an error expression's type comes solely from its synthetic fallback. */
+internal fun CfirExpression.hasOnlySyntheticExportAnalysisConeType(): Boolean =
+    when (this) {
+        is CfirErrorExpression -> expression?.hasOnlySyntheticExportAnalysisConeType() ?: true
+        else -> false
+    }
+
 /**
  * 解析/header owner 先完成导出实际读取的依赖闭包，冻结端只消费此产品。
  * 与 Kotlin 的 resolver/deserializer → serializer 分工一致；仓颉另有 SOURCE 图和
@@ -615,7 +629,9 @@ object CfirExportAnalysisInputPreparation {
         }
 
         private fun elementFields(element: CfirElement, context: CfirDeclaration) {
-            addType((element as? CfirExpression)?.coneTypeOrNull, context.moduleData.session)
+            val expression = element as? CfirExpression
+            val expressionType = expression?.exportAnalysisConeTypeOrNull()
+            addType(expressionType, context.moduleData.session)
             addType((element as? CfirResolvedTypeRef)?.coneType, context.moduleData.session)
             (element as? CfirResolvedNamedReference)?.resolvedSymbol?.takeIf { it.isBound }?.cfir?.let(::reference)
             if (element is CfirResolvedAppliedCallableReference) {

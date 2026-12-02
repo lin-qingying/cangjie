@@ -334,18 +334,24 @@ internal class CfirExportAnalysisInputSnapshot private constructor(
             }
         }
         elements.forEach { (element, input) ->
-            check(element.source === input.source && (element as? CfirExpression)?.coneTypeOrNull === input.type &&
-                (element as? CfirResolvedTypeRef)?.coneType === input.resolvedType &&
-                (element as? CfirResolvedNamedReference)?.resolvedSymbol?.takeIf { it.isBound }?.cfir === input.target &&
-                (element as? CfirQualifiedAccessExpression)?.calleeReference === input.calleeReference &&
-                sameIdentities(input.children, sourceChildren(element, input.context)) &&
-                (element as? CfirResolvedAppliedCallableReference)?.substitutedReturnType === input.appliedReturnType &&
-                (element as? CfirResolvedAppliedCallableReference)?.callSiteType === input.appliedCallSiteType &&
-                sameIdentities(input.appliedParameterTypes,
-                    (element as? CfirResolvedAppliedCallableReference)?.substitutedParameterTypes.orEmpty()) &&
-                (element as? CfirResolvedBuiltinOperatorReference)?.signature == input.builtinSignature &&
-                element.captureExportSourcePayload() == input.payload &&
-                CfirExportSourceSpan.capture(element.source, element is CfirLiteralExpression) == input.span) {
+            val expressionType =
+                (element as? CfirExpression)?.exportAnalysisConeTypeOrNull()
+            check(
+                element.source === input.source && expressionType === input.type &&
+                    (element as? CfirResolvedTypeRef)?.coneType === input.resolvedType &&
+                    (element as? CfirResolvedNamedReference)?.resolvedSymbol?.takeIf { it.isBound }?.cfir === input.target &&
+                    (element as? CfirQualifiedAccessExpression)?.calleeReference === input.calleeReference &&
+                    sameIdentities(input.children, sourceChildren(element, input.context)) &&
+                    (element as? CfirResolvedAppliedCallableReference)?.substitutedReturnType === input.appliedReturnType &&
+                    (element as? CfirResolvedAppliedCallableReference)?.callSiteType === input.appliedCallSiteType &&
+                    sameIdentities(
+                        input.appliedParameterTypes,
+                        (element as? CfirResolvedAppliedCallableReference)?.substitutedParameterTypes.orEmpty(),
+                    ) &&
+                    (element as? CfirResolvedBuiltinOperatorReference)?.signature == input.builtinSignature &&
+                    element.captureExportSourcePayload() == input.payload &&
+                    CfirExportSourceSpan.capture(element.source, element is CfirLiteralExpression) == input.span,
+            ) {
                 "Export expression changed while its resolved input was being captured"
             }
         }
@@ -804,9 +810,11 @@ internal class CfirExportAnalysisInputSnapshot private constructor(
                 check(element !is CfirLazyExpression && element !is CfirLazyBlock) {
                     "Source export requires materialized expression regions: ${context.symbol}"
                 }
-                if (element is CfirExpression && element !is CfirAnnotation) check(element.coneTypeOrNull != null) {
-                    "Source export requires resolved expression types: ${context.symbol}, ${element::class.simpleName}, " +
-                        "sourceOffsets=${element.source?.startOffset}..${element.source?.endOffset}"
+                if (element is CfirExpression && element !is CfirAnnotation) {
+                    check(element.exportAnalysisConeTypeOrNull() != null || element.hasOnlySyntheticExportAnalysisConeType()) {
+                        "Source export requires resolved expression types: ${context.symbol}, ${element::class.simpleName}, " +
+                            "sourceOffsets=${element.source?.startOffset}..${element.source?.endOffset}"
+                    }
                 }
                 if (element is CfirQualifiedAccessExpression) {
                     when (val reference = element.calleeReference) {
@@ -849,7 +857,7 @@ internal class CfirExportAnalysisInputSnapshot private constructor(
                 }
             }
             val children = sourceChildren(element, context)
-            val expressionType = (element as? CfirExpression)?.coneTypeOrNull
+            val expressionType = (element as? CfirExpression)?.exportAnalysisConeTypeOrNull()
             val resolvedType = (element as? CfirResolvedTypeRef)?.coneType
             val target = (element as? CfirResolvedNamedReference)?.resolvedSymbol?.takeIf { it.isBound }?.cfir
             val applied = element as? CfirResolvedAppliedCallableReference

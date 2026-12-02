@@ -977,9 +977,9 @@ private class NormalSourceSnapshot(private val file: CfirFile) {
                 assertEquals(children.size, actual.size)
                 children.zip(actual).forEach { (before, after) -> assertSame(before, after, "normal owned 子边不得被 canonical 改写") }
             }
-            if (element is CfirExpression && !element.isMissingRangeEndpointPlaceholder()) {
-                val type = element.coneTypeOrNull
-                add { assertSame(type, element.coneTypeOrNull, "normal type 对象保持身份") }
+            if (element is CfirExpression && !element.hasSyntheticFallbackConeTypeForSnapshot()) {
+                val type = element.stableConeTypeOrNullForSnapshot()
+                add { assertSame(type, element.stableConeTypeOrNullForSnapshot(), "normal type 对象保持身份") }
             }
             if (element is CfirDeclaration) {
                 val phase = element.resolvePhase
@@ -1048,12 +1048,18 @@ private class NormalSourceSnapshot(private val file: CfirFile) {
     }
 }
 
-/** Raw omitted-range placeholders synthesize a fresh error type on each getter read. */
-private fun CfirExpression.isMissingRangeEndpointPlaceholder(): Boolean {
-    val errorExpression = this as? CfirErrorExpression ?: return false
-    return errorExpression.diagnostic.reason == "Missing range start" ||
-        errorExpression.diagnostic.reason == "Missing range end"
-}
+/** True for error-expression chains whose type comes from a fresh fallback object. */
+private fun CfirExpression.hasSyntheticFallbackConeTypeForSnapshot(): Boolean =
+    when (this) {
+        is CfirErrorExpression -> expression?.hasSyntheticFallbackConeTypeForSnapshot() ?: true
+        else -> false
+    }
+
+private fun CfirExpression.stableConeTypeOrNullForSnapshot(): ConeCangJieType? =
+    when (this) {
+        is CfirErrorExpression -> expression?.stableConeTypeOrNullForSnapshot()
+        else -> coneTypeOrNull
+    }
 
 private fun directChildren(element: CfirElement): List<CfirElement> = buildList {
     element.acceptChildren(object : CfirVisitorVoid() {
