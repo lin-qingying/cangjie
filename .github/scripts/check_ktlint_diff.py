@@ -90,6 +90,8 @@ def main() -> int:
     args = parser.parse_args()
 
     repo_root = Path.cwd().resolve()
+    ktlint = args.ktlint if args.ktlint.is_absolute() else repo_root / args.ktlint
+    ktlint = ktlint.resolve()
     changed = changed_lines(args.base, args.head, repo_root)
     files = [item for item in args.files_file.read_bytes().split(b"\0") if item]
     findings: list[str] = []
@@ -100,7 +102,7 @@ def main() -> int:
         path = raw_path.decode(errors="surrogateescape")
         try:
             result = subprocess.run(
-                [str(args.ktlint), path],
+                [str(ktlint), path],
                 cwd=repo_root,
                 text=True,
                 capture_output=True,
