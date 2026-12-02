@@ -1062,3 +1062,12 @@ org.cangnova.cangjie.cfir.analysis.tests.CfirCjmpStoredMemberInstantiationCjo*Te
 
 本次接续已提交 coalescing result publication/PCLA probe 的生产改动与夹具修正，并在测试 SHA `c6655f656d9e60702b1b48e29cedd5c41ba24120` 实际通过 7/7；原始失败尝试和最终 XML 已归档。该结果只关闭此窄测试切片，不关闭完整 S2、SOURCE S1–S7、P8 或原 70 项任何完整目标。17 项明确未完成、53 项待当前 item-key 复验；当前没有原 70 项可按完整证据标记关闭。PR #20 继续 Draft，不合并；LSP 暂停，后端跳过。后续按剩余 owned graph/readiness/正式 consumer 与 parser lambda 缺口继续实施。
 
+
+
+## 2026-12-02 当前指针：SOURCE S2 与 CI 状态
+
+PR #20 仍是唯一后续 Draft；最新 `origin/main` 是 `51d08b6d30c4471b50daac1a56aac79049bad6b9`。LSP 暂停、后端跳过，刚完成的 SOURCE S2 子项是 coalescing result publication/PCLA；当前活动项转到 owned graph 字段/回边分类与复制后重绑定合同，完整 S2 保持 OPEN。最近的代码 SHA `bb4e553f3dac00056e4dd4b80e10ef0ed91c6015` 对该单组测试 7/7，测试证据和 JDK/Gradle/SDK 记录见 [最终 SHA 目录](../validation/cjmp-resume-20261202/s2-coalescing-final-bb4e553/README.md)。该结果不增加原 70 项已关闭数：仍为 0/70、17 明确未完成、53 待当前 testcase-key 复验。
+
+本轮 GitHub CI 工程修复见 [门禁记录](../validation/cjmp-resume-20261202/ci-gates-bb4e553/README.md)：修复 xargs 退出码聚合的 ktlint fail-open；提交历史 37 个标题通过 Conventional Commit 检查；CodeQL 由 autobuild 改为手动 production `assemble`，绕开测试源码编译而非吞掉测试结果。Kotlin 和 CodeQL 变更均经子代理审查 ACCEPT。推送后的 GitHub workflow 仍待实际 job 结果；旧 CI 的源码/测试失败继续单独记录，不当作 CI 基础设施结论。
+
+后续紧邻工作仍是 S2 owned graph：逐项补充尚未复制/验证的字段与非拥有回边，证明复制后的 owner/symbol/target 重绑定和分析 readiness，再接 parser-driven lambda PSI/LightTree 与 SOURCE 正式 consumer。不得把上述 7/7 记成完整 S2，也不改动 70 项统计。
