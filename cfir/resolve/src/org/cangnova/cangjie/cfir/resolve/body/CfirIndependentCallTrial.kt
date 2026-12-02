@@ -24,14 +24,30 @@ import org.cangnova.cangjie.cfir.resolvedTypeFromPrototype
 import org.cangnova.cangjie.cfir.scopes.CallableCopyTypeCalculator
 import org.cangnova.cangjie.cfir.scopes.deferredCallableCopyReturnType
 import org.cangnova.cangjie.cfir.session.CfirSession
-import org.cangnova.cangjie.cfir.types.IdealTypeResolver
+import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterType
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
+import org.cangnova.cangjie.cfir.types.ConeAnyType
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
+import org.cangnova.cangjie.cfir.types.ConeCStringType
+import org.cangnova.cangjie.cfir.types.ConeClassLikeType
+import org.cangnova.cangjie.cfir.types.ConeEnumType
 import org.cangnova.cangjie.cfir.types.ConeErrorType
+import org.cangnova.cangjie.cfir.types.ConeFunctionType
+import org.cangnova.cangjie.cfir.types.ConeIntersectionType
+import org.cangnova.cangjie.cfir.types.ConeIdealLiteralType
+import org.cangnova.cangjie.cfir.types.ConeInvalidType
 import org.cangnova.cangjie.cfir.types.ConePlaceholderType
+import org.cangnova.cangjie.cfir.types.ConePointerType
+import org.cangnova.cangjie.cfir.types.ConePrimitiveType
 import org.cangnova.cangjie.cfir.types.ConeQuestType
 import org.cangnova.cangjie.cfir.types.ConeStubType
+import org.cangnova.cangjie.cfir.types.ConeStructType
+import org.cangnova.cangjie.cfir.types.ConeTupleType
+import org.cangnova.cangjie.cfir.types.ConeTypeAliasType
 import org.cangnova.cangjie.cfir.types.ConeTypeVariableType
+import org.cangnova.cangjie.cfir.types.ConeUnionType
+import org.cangnova.cangjie.cfir.types.ConeVArrayType
+import org.cangnova.cangjie.cfir.types.IdealTypeResolver
 import org.cangnova.cangjie.cfir.types.forEachTypeIncludingMetadata
 import org.cangnova.cangjie.cfir.types.isIdealType
 import org.cangnova.cangjie.cfir.visitors.transformSingle
@@ -151,15 +167,32 @@ internal class CfirIndependentCallTrial private constructor(
         }
     }
 
-    /** Reject unresolved trial-owned variables while preserving types valid as Option payloads. */
+    /** Accept known semantic payload types; reject unsupported states and trial-owned variables. */
     private fun ConeCangJieType.isSafeCoalescingProbeResult(
         inputTypeVariables: Set<TypeConstructorMarker>,
     ): Boolean {
         var safe = true
         forEachTypeIncludingMetadata { type ->
             when (type) {
-                is ConeErrorType, is ConePlaceholderType, is ConeQuestType, is ConeStubType -> safe = false
+                is ConeErrorType, is ConeInvalidType, is ConePlaceholderType, is ConeQuestType, is ConeStubType -> safe = false
                 is ConeTypeVariableType -> if (type.typeConstructor !in inputTypeVariables) safe = false
+                is ConeClassLikeType,
+                is ConeCStringType,
+                is ConeEnumType,
+                is ConeFunctionType,
+                is ConeIdealLiteralType,
+                is ConeIntersectionType,
+                is ConePointerType,
+                is ConePrimitiveType,
+                is ConeStructType,
+                is ConeTupleType,
+                is ConeTypeAliasType,
+                is ConeTypeParameterType,
+                is ConeUnionType,
+                is ConeVArrayType,
+                ConeAnyType,
+                -> Unit
+                else -> safe = false
             }
             if (type.isIdealType) safe = false
         }

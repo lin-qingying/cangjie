@@ -65,6 +65,7 @@ import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
 import org.cangnova.cangjie.cfir.session.CfirBuiltinTypes
 import org.cangnova.cangjie.cfir.session.CfirSession
+import org.cangnova.cangjie.cfir.types.ConeInvalidType
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
@@ -279,6 +280,25 @@ class CfirCoalescingValuePublicationTest {
         assertTrue(fixture.graph.hasPendingSemanticTransfers)
     }
 
+    @Test
+    fun freshPclaLeftProbeRejectsInvalidPayloadType() {
+        val fixture = analyzeFreshPclaLeft(PclaRight.INVALID_TYPED_CALL)
+        val invalidOptionType = ConeEnumType(fixture.option.symbol.toLookupTag(), listOf(ConeInvalidType))
+        val right = assertInstanceOf(CfirFunctionCall::class.java, fixture.right)
+        assertInstanceOf(CfirResolvedNamedReference::class.java, right.calleeReference)
+        val callExit = fixture.graph.nodes.filterIsInstance<FunctionCallExitNode>().single { it.fir === right }
+        assertEquals(ConeInvalidType, callExit.flow.getExpressionCompletion(right).type)
+
+        assertFalse(
+            ConstraintSystemTestHarness.upperBoundsOf(fixture.pcla.currentCommonSystem, fixture.leftTypeVariable)
+                .contains(invalidOptionType),
+        )
+        val coalescingExit = fixture.graph.nodes.filterIsInstance<CoalescingExitNode>().single()
+        assertFalse(coalescingExit.hasResolvedProjection)
+        assertEquals(DataFlowAnalysisState.CONTROL_FLOW_READY, coalescingExit.dataFlowAnalysisState)
+        assertTrue(fixture.graph.hasPendingSemanticTransfers)
+    }
+
     private fun analyzeFreshPclaLeft(rightKind: PclaRight): FreshPclaFixture {
         val session = CallResolutionTestFixtures.newTestSession().also {
             it.register(CfirBuiltinTypes::class, CfirBuiltinTypes())
@@ -303,11 +323,16 @@ class CfirCoalescingValuePublicationTest {
             null
         }
 
-        val fallbackSymbol = rightTypeVariable?.let { variable ->
+        val fallbackType = when (rightKind) {
+            PclaRight.CALL_WITH_INPUT_TYPE_VARIABLE -> checkNotNull(rightTypeVariable).defaultType
+            PclaRight.INVALID_TYPED_CALL -> ConeInvalidType
+            PclaRight.IDEAL_INTEGER_LITERAL, PclaRight.IDEAL_INTEGER_TUPLE -> null
+        }
+        val fallbackSymbol = fallbackType?.let { type ->
             CallResolutionTestFixtures.buildFunctionSymbol(
                 session,
                 "fallback",
-                variable.defaultType,
+                type,
             )
         }
         if (fallbackSymbol != null) {
@@ -322,7 +347,7 @@ class CfirCoalescingValuePublicationTest {
         }
 
         val right: CfirExpression = when (rightKind) {
-            PclaRight.CALL_WITH_INPUT_TYPE_VARIABLE -> buildFunctionCall {
+            PclaRight.CALL_WITH_INPUT_TYPE_VARIABLE, PclaRight.INVALID_TYPED_CALL -> buildFunctionCall {
                 source = source("fallback-call")
                 calleeReference = buildNamedReference {
                     source = source("fallback-reference")
@@ -370,6 +395,7 @@ class CfirCoalescingValuePublicationTest {
             PclaRight.IDEAL_INTEGER_LITERAL -> ConePrimitiveType.INT64
             PclaRight.IDEAL_INTEGER_TUPLE -> ConeTupleType(listOf(ConePrimitiveType.INT64))
             PclaRight.CALL_WITH_INPUT_TYPE_VARIABLE -> error("Call fallback must carry its parent type variable")
+            PclaRight.INVALID_TYPED_CALL -> ConeInvalidType
         }
         val owner = buildNamedFunction {
             source = source("fresh-coalescing-owner")
@@ -602,6 +628,7 @@ class CfirCoalescingValuePublicationTest {
 
 private enum class PclaRight {
     CALL_WITH_INPUT_TYPE_VARIABLE,
+    INVALID_TYPED_CALL,
     IDEAL_INTEGER_LITERAL,
     IDEAL_INTEGER_TUPLE,
 }
