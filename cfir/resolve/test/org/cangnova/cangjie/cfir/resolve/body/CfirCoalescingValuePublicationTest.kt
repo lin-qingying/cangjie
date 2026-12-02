@@ -639,6 +639,16 @@ class CfirCoalescingValuePublicationTest {
         val expression: CfirBinaryOp,
     )
 
+    private data class Fixture(
+        val option: OptionFixture,
+        val optionType: ConeCangJieType,
+        val left: CfirExpression,
+        val right: CfirExpression,
+        val expression: CfirBinaryOp,
+        val graph: ControlFlowGraph,
+    )
+}
+
 private enum class PclaRight {
     CALL_WITH_INPUT_TYPE_VARIABLE,
     INVALID_TYPED_CALL,
@@ -659,16 +669,6 @@ private data class FreshPclaFixture(
     val pcla: CfirPCLAInferenceSession,
     val graph: ControlFlowGraph,
 )
-
-    private data class Fixture(
-        val option: OptionFixture,
-        val optionType: ConeCangJieType,
-        val left: CfirExpression,
-        val right: CfirExpression,
-        val expression: CfirBinaryOp,
-        val graph: ControlFlowGraph,
-    )
-}
 
 private class FallbackFunctionSymbolProvider(
     session: CfirSession,
