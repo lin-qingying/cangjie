@@ -108,7 +108,7 @@ P1–P10 的条目归属与余额来自原前端子集台账；P0/P10 的前端�
 | --- | --- | --- | --- |
 | S0 | 已限定验收，非整条交付关闭 | 旧 SOURCE payload/providers 同代测试 36/36（源清单记载的 SHA/输入）；之后的 providers 65/65 属另一组 R42-c snapshot 覆盖。 | 只在 S1/S3 出现有证据的阻塞字段时扩充；不把 providers 局部绿当作 SOURCE 全链通过。 |
 | S1 | OPEN | 历史 helper 生命周期/两 parser 子集有局部通过。 | binding 前生产独立 helper；经正常 provider、TYPES、STATUS、BODY、LL 路径接入并验声明/类型/词法 owner。 |
-| S2 | OPEN | 历史 SHA `898090eed` 的复制类为 28/28，PSI/LightTree helper 定向用例 SHA `5750226d` 为 2/2。新增 owned attribute 与 target 测例在精确 SHA `e82e77a5853cbdc13c31c131a80e6636107895fb` 运行 29/29，0 失败/错误/跳过；原始日志及 XML 见[证据目录](../validation/cjmp-resume-20261202/s2-evaluated-result-e82e77a58/README.md)。母提交 `4225f86d` 的系统 JRE/Javac 与测试编译失败日志也保留，修正后才获得上述结果。完整 S2 仍有所有权、重绑定、分析就绪与生产接线余额。 | 按原 owned graph 清单补齐其余字段/图矩阵、analysis rebuild/readiness 和 SOURCE 正式 consumer 合同；S2 保持 OPEN，直到每个目标有同 SHA 证据。 |
+| S2 | OPEN | 历史 SHA `898090eed` 的复制类为 28/28，PSI/LightTree helper 定向用例 SHA `5750226d` 为 2/2；`e82e77a5` 的旧测试布局为 29/29。隔离后的测试在 SHA `a0f37eac63b218c43d66417b11843f9e4faa5fc4` 以 tree 31/31 + resolve guard 1/1 通过，0 失败/错误/跳过；原始日志、XML、环境和逐 SHA 失败记录见[证据目录](../validation/cjmp-resume-20261202/s2-isolated-copy-98c2fe5a/README.md)。完整 S2 仍有所有权、重绑定、分析就绪与生产接线余额。 | 按原 owned graph 清单补齐其余字段/图矩阵、analysis rebuild/readiness 和 SOURCE 正式 consumer 合同；S2 保持 OPEN，直到每个目标有同 SHA 证据。 |
 | S3 | OPEN | 现有冻结输入协议和局部 canonical-source 证据不足以证明 30 节点 native canonical 图完整。 | 保留 Return/Nothing、compound/ForIn、is/as、pattern、array/pointer/spawn/effect 等原生顺序与身份规则，补全生产图及测试。 |
 | S4 | OPEN | cfir-serialization 与 SOURCE consumer 局部窗口已通过，未覆盖完整 SOURCE14 的所有非零正文/表/边/闭包。 | 统一 CJO 图 encoder，完成 d/e/t 池、reserve/fill、snapshot、FullId 和 Position 的真实写入验收。 |
 | S5 | OPEN | 现有 CJO 读侧与部分正式消费测试不覆盖完整 SOURCE materialization。 | 按正式 loader 完成壳/owner/body/type/回边填充及身份/来源快照隔离。 |
@@ -173,6 +173,15 @@ P1–P10 的条目归属与余额来自原前端子集台账；P0/P10 的前端�
 - 完整 Gradle stdout/stderr、JUnit XML、退出码、精确 SHA、命令和 UTC 窗口保存在[验证目录](../validation/cjmp-resume-20261202/s2-evaluated-result-e82e77a58/README.md)。环境为 Linux amd64、Eclipse Temurin full JDK `21.0.13+9-LTS`（`javac 21.0.13`）、Gradle `9.4.0`；Cangjie SDK 未配置且该测试不需要外部编译器。仓库默认 JDK 17，不把本结果记作 JDK 17 运行。
 - 父 SHA `4225f86d810ecc014080858b4de0e99b9230e531` 的两次失败尝试都保留：系统 Java runtime 缺 `javac`，随后 full JDK 编译测试暴露 target API 收窄问题；两者都没有启动 JUnit。修正后的实际通过证据仅计入 SHA `e82e77a5`。
 - 该测试只关闭 `Evaluated.result` owned-copy 和 target 断言这一窄覆盖缺口；完整 S2、SOURCE S1–S7、原 70 项及 P0–P10 仍 OPEN。
+
+## 2026-12-02 S2 测试隔离、candidate guard 与 ktlint
+
+- `e82e77a5` 上的 `CfirOwnedGraphCopyTest.kt` 改动让历史大测试文件进入 PR changed-file ktlint 检查，远端 run `46865487805` 的 ktlint 已成功安装并执行，但报告该整文件的既有格式问题。它不是 CI 执行基础设施故障。为不格式化无关旧代码，提交 `98c2fe5a` 将 `CfirOwnedGraphCopyTest.kt` 复原到父提交 `4a44d5d6`，把 Evaluated.result 与普通函数/lambda target 断言迁入三个独立测试文件；所有新文件经过 ktlint 1.8.0 格式化。三个审查角色接受这些 Cangjie 局部合同及 parity 声明边界；没有声称 candidate guard 或 owned attribute copier 与 Kotlin 等价。
+- `98c2fe5a` 的第一次 tree 执行停在 `compileTestKotlin`：`CfirFunctionTargetCopyTest` 把 `CfirSourceModuleData` 从错误包导入，JUnit 未启动。提交 `a0f37eac` 仅改正包为 `cfir.common` 并重排 import；该失败、退出码及原始 Gradle stdout/stderr 保存在上述验证目录，不与通过结果合并计数。
+- 在受测 SHA `a0f37eac63b218c43d66417b11843f9e4faa5fc4`，`:cfir:cfir-tree:test` 的 `CfirOwnedGraphCopyTest` 28/28、`CfirEvaluatedInitializerCopyTest` 1/1、`CfirFunctionTargetCopyTest` 2/2；`:cfir:resolve:test` 的 `CfirOwnedGraphCandidateGuardTest` 1/1。两次独立 Gradle invocation 合计 32 个所选测试，0 失败/错误/跳过。candidate 测试只验证 resolve 产物进入 owned-copy 时未完成 Candidate 会被拒绝，不代表源语言规则或 Kotlin parity。
+- 同一 SHA 的本地 ktlint 1.8.0 对 PR 相对最新 `origin/main` 的 10 个 Kotlin/Kotlin DSL 文件检查通过，退出码 0；完整文件清单、原始日志和二进制 SHA 见[ktlint 记录](../validation/cjmp-resume-20261202/s2-isolated-copy-98c2fe5a/ktlint/)。代码已推送 PR #20；远端 run `46869876232` 的 ktlint 与 run `46869876255` 的 commit-message-check 均通过。2026-12-02 11:21 UTC 的 API 快照中，main-tests run `46869876426` 仍在执行，prepare_flatc 与 SDK matrix preparation jobs 成功；CodeQL `46869876245` 和 Qodana `46869876359` 仍在执行。没有读取测试 job 日志；后端测试 job 由 workflow 自动触发，但不在本轮范围内。当前快照未见新的 CI 准备/基础设施失败。
+- 环境：Linux amd64、Eclipse Temurin full JDK `21.0.13+9-LTS`、`javac 21.0.13`、Gradle `9.4.0`；Cangjie SDK 未设置且这些用例不调用外部编译器。resolve classpath 有 CHIR/JVM-codegen 生产 JAR 依赖处于 `UP-TO-DATE`，未选择或运行后端测试任务。仓库默认 JDK 17，本次不代表 JDK 17 验证。
+- 这批结果补齐 S2 的三个局部复制/重绑定前置回归，不关闭完整 S2、S1–S7、P8、任何完整 70 项或整体目标。
 
 ## 2026-12-02 LSP G3 ownership 定向测试
 
