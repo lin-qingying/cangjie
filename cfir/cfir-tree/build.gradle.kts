@@ -1,7 +1,6 @@
 plugins {
     kotlin("jvm")
     id("generated-sources")
-
 }
 // CFIR Tree: IR 声明、表达式、类型引用、访问者
 dependencies {
@@ -22,7 +21,6 @@ dependencies {
 sourceSets {
     "main" { projectDefault() }
 }
-
 
 generatedSourcesTask(
     taskName = "generateTree",
