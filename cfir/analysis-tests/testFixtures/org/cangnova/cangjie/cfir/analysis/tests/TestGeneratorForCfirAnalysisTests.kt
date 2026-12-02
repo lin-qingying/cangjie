@@ -24,6 +24,7 @@
 
 package org.cangnova.cangjie.cfir.analysis.tests
 
+import org.cangnova.cangjie.test.generators.util.extractTagsFromTestFile
 import java.io.File
 
 /**
@@ -33,6 +34,8 @@ import java.io.File
  * directory support.
  */
 object TestGeneratorForCfirAnalysisTests {
+    private const val GENERATED_TESTS_OUTPUT_ROOT =
+        "cfir/analysis-tests/tests-gen/org/cangnova/cangjie/cfir/analysis/tests"
 
     /**
      * 测试套件生成模式
@@ -43,6 +46,7 @@ object TestGeneratorForCfirAnalysisTests {
     enum class SuiteGenerationMode {
         /** 单一类：根目录 + 嵌套类 */
         SINGLE_CLASS,
+
         /** 按包分布：每个子目录对应一个 Kotlin 文件和包 */
         PER_PACKAGE,
     }
@@ -59,40 +63,40 @@ object TestGeneratorForCfirAnalysisTests {
         generateDiagnosticsSuite(
             projectRoot = projectRoot,
             relativeTestDataRoot = "cfir/analysis-tests/testData/diagnostics",
-            outputRelativePath = "cfir/analysis-tests/tests-gen/org/cangnova/cangjie/cfir/analysis/tests/CfirAnalysisDiagnosticsTestGenerated.kt",
+            outputRelativePath = "${GENERATED_TESTS_OUTPUT_ROOT}/CfirAnalysisDiagnosticsTestGenerated.kt",
             generatedClassName = "CfirAnalysisDiagnosticsTestGenerated",
         )
         generateDiagnosticsSuite(
             projectRoot = projectRoot,
             relativeTestDataRoot = "cfir/analysis-tests/testData/diagnostics",
-            outputRelativePath = "cfir/analysis-tests/tests-gen/org/cangnova/cangjie/cfir/analysis/tests/CfirAnalysisDiagnosticsWithoutAliasExpansionTestGenerated.kt",
+            outputRelativePath = "${GENERATED_TESTS_OUTPUT_ROOT}/CfirAnalysisDiagnosticsWithoutAliasExpansionTestGenerated.kt",
             generatedClassName = "CfirAnalysisDiagnosticsWithoutAliasExpansionTestGenerated",
             baseClassName = "AbstractCfirLightTreeDiagnosticsWithoutAliasExpansionTest",
         )
         generateDiagnosticsSuite(
             projectRoot = projectRoot,
             relativeTestDataRoot = "cfir/analysis-tests/testData/diagnostics",
-            outputRelativePath = "cfir/analysis-tests/tests-gen/org/cangnova/cangjie/cfir/analysis/tests/CfirAnalysisDiagnosticsPsiTestGenerated.kt",
+            outputRelativePath = "${GENERATED_TESTS_OUTPUT_ROOT}/CfirAnalysisDiagnosticsPsiTestGenerated.kt",
             generatedClassName = "CfirAnalysisDiagnosticsPsiTestGenerated",
             baseClassName = "AbstractCfirPsiDiagnosticTest",
         )
         generateDiagnosticsSuite(
             projectRoot = projectRoot,
             relativeTestDataRoot = "cfir/analysis-tests/testData/diagnostics2",
-            outputRelativePath = "cfir/analysis-tests/tests-gen/org/cangnova/cangjie/cfir/analysis/tests/CfirAnalysisDiagnostics2TestGenerated.kt",
+            outputRelativePath = "${GENERATED_TESTS_OUTPUT_ROOT}/CfirAnalysisDiagnostics2TestGenerated.kt",
             generatedClassName = "CfirAnalysisDiagnostics2TestGenerated",
         )
         generateDiagnosticsSuite(
             projectRoot = projectRoot,
             relativeTestDataRoot = "cfir/analysis-tests/testData/diagnostics2",
-            outputRelativePath = "cfir/analysis-tests/tests-gen/org/cangnova/cangjie/cfir/analysis/tests/CfirAnalysisDiagnostics2WithoutAliasExpansionTestGenerated.kt",
+            outputRelativePath = "${GENERATED_TESTS_OUTPUT_ROOT}/CfirAnalysisDiagnostics2WithoutAliasExpansionTestGenerated.kt",
             generatedClassName = "CfirAnalysisDiagnostics2WithoutAliasExpansionTestGenerated",
             baseClassName = "AbstractCfirLightTreeDiagnosticsWithoutAliasExpansionTest",
         )
         generateDiagnosticsSuite(
             projectRoot = projectRoot,
             relativeTestDataRoot = "cfir/analysis-tests/testData/diagnostics2",
-            outputRelativePath = "cfir/analysis-tests/tests-gen/org/cangnova/cangjie/cfir/analysis/tests/CfirAnalysisDiagnostics2PsiTestGenerated.kt",
+            outputRelativePath = "${GENERATED_TESTS_OUTPUT_ROOT}/CfirAnalysisDiagnostics2PsiTestGenerated.kt",
             generatedClassName = "CfirAnalysisDiagnostics2PsiTestGenerated",
             baseClassName = "AbstractCfirPsiDiagnosticTest",
         )
@@ -106,7 +110,7 @@ object TestGeneratorForCfirAnalysisTests {
         generateDiagnosticsSuite(
             projectRoot = projectRoot,
             relativeTestDataRoot = "cfir/analysis-tests/testData/llt",
-            outputRelativePath = "cfir/analysis-tests/tests-gen/org/cangnova/cangjie/cfir/analysis/tests/CfirAnalysisLLTPsiTestGenerated.kt",
+            outputRelativePath = "${GENERATED_TESTS_OUTPUT_ROOT}/CfirAnalysisLLTPsiTestGenerated.kt",
             generatedClassName = "CfirAnalysisLLTPsiTestGenerated",
             baseClassName = "AbstractCfirPsiLlTDiagnosticsTest",
         )
@@ -116,16 +120,15 @@ object TestGeneratorForCfirAnalysisTests {
             outputRelativePath = "cfir/analysis-tests/tests-gen/org/cangnova/cangjie/cfir/analysis/tests/CfirAnalysisMacroTestGenerated.kt",
             generatedClassName = "CfirAnalysisMacroTestGenerated",
             baseClassName = "AbstractCfirLightTreeMacroDiagnosticsTest",
-            generationMode = SuiteGenerationMode.SINGLE_CLASS
+            generationMode = SuiteGenerationMode.SINGLE_CLASS,
         )
         generateDiagnosticsSuite(
             projectRoot = projectRoot,
             relativeTestDataRoot = "cfir/analysis-tests/testData/macro",
-            outputRelativePath = "cfir/analysis-tests/tests-gen/org/cangnova/cangjie/cfir/analysis/tests/CfirAnalysisMacroPsiTestGenerated.kt",
+            outputRelativePath = "${GENERATED_TESTS_OUTPUT_ROOT}/CfirAnalysisMacroPsiTestGenerated.kt",
             generatedClassName = "CfirAnalysisMacroPsiTestGenerated",
             baseClassName = "AbstractCfirPsiMacroDiagnosticsTest",
-            generationMode = SuiteGenerationMode.SINGLE_CLASS
-
+            generationMode = SuiteGenerationMode.SINGLE_CLASS,
         )
     }
 
@@ -152,36 +155,47 @@ object TestGeneratorForCfirAnalysisTests {
         // 例如: "cfir/analysis-tests/testData/diagnostics" -> "diagnostics"
         val testDataRootName = relativeTestDataRoot.substringAfterLast('/')
 
-        val rootFiles = testDataRoot.listFiles().orEmpty()
-            .filter { it.isGeneratedTestDataFile() }
-            .sortedBy { it.name }
+        val rootFiles =
+            testDataRoot
+                .listFiles()
+                .orEmpty()
+                .filter { it.isGeneratedTestDataFile() }
+                .sortedBy { it.name }
 
-        val subDirs = testDataRoot.listFiles().orEmpty()
-            .filter { it.isDirectory }
-            .sortedBy { it.name }
+        val subDirs =
+            testDataRoot
+                .listFiles()
+                .orEmpty()
+                .filter { it.isDirectory }
+                .sortedBy { it.name }
 
         when (generationMode) {
-            SuiteGenerationMode.SINGLE_CLASS -> generateSingleClassSuite(
-                projectRoot = projectRoot,
-                rootRel = rootRel,
-                rootFiles = rootFiles,
-                subDirs = subDirs,
-                outputRelativePath = outputRelativePath,
-                generatedClassName = generatedClassName,
-                baseClassName = baseClassName,
-                basePackage = basePackage,
-            )
-            SuiteGenerationMode.PER_PACKAGE -> generatePerPackageSuite(
-                projectRoot = projectRoot,
-                rootRel = rootRel,
-                rootFiles = rootFiles,
-                subDirs = subDirs,
-                outputRelativePath = outputRelativePath,
-                generatedClassName = generatedClassName,
-                baseClassName = baseClassName,
-                basePackage = basePackage,
-                testDataRootName = testDataRootName,
-            )
+            SuiteGenerationMode.SINGLE_CLASS -> {
+                generateSingleClassSuite(
+                    projectRoot = projectRoot,
+                    rootRel = rootRel,
+                    rootFiles = rootFiles,
+                    subDirs = subDirs,
+                    outputRelativePath = outputRelativePath,
+                    generatedClassName = generatedClassName,
+                    baseClassName = baseClassName,
+                    basePackage = basePackage,
+                )
+            }
+
+            SuiteGenerationMode.PER_PACKAGE -> {
+                generatePerPackageSuite(
+                    projectRoot = projectRoot,
+                    rootRel = rootRel,
+                    rootFiles = rootFiles,
+                    subDirs = subDirs,
+                    outputRelativePath = outputRelativePath,
+                    generatedClassName = generatedClassName,
+                    baseClassName = baseClassName,
+                    basePackage = basePackage,
+                    testDataRootName = testDataRootName,
+                )
+            }
         }
     }
 
@@ -190,9 +204,10 @@ object TestGeneratorForCfirAnalysisTests {
      * 过期 Kotlin 源继续进入 test source-set。
      */
     private fun cleanGeneratedTests(projectRoot: File) {
-        val generatedRoot = projectRoot.resolve(
-            "cfir/analysis-tests/tests-gen/org/cangnova/cangjie/cfir/analysis/tests"
-        )
+        val generatedRoot =
+            projectRoot.resolve(
+                "cfir/analysis-tests/tests-gen/org/cangnova/cangjie/cfir/analysis/tests",
+            )
         if (generatedRoot.exists()) {
             generatedRoot.deleteRecursively()
         }
@@ -319,9 +334,12 @@ object TestGeneratorForCfirAnalysisTests {
             )
 
             // 递归处理嵌套子目录
-            val nestedSubDirs = dir.listFiles().orEmpty()
-                .filter { it.isDirectory }
-                .sortedBy { it.name }
+            val nestedSubDirs =
+                dir
+                    .listFiles()
+                    .orEmpty()
+                    .filter { it.isDirectory }
+                    .sortedBy { it.name }
             if (nestedSubDirs.isNotEmpty()) {
                 generatePerPackageSubdirs(
                     projectRoot = projectRoot,
@@ -347,47 +365,47 @@ object TestGeneratorForCfirAnalysisTests {
         generatedClassName: String,
         baseClassName: String,
         basePackage: String,
-    ): String = buildString {
-        appendLine("package $basePackage")
-        appendLine()
-        appendLine("import com.intellij.testFramework.TestDataPath")
-        appendLine("import org.cangnova.cangjie.ObsoleteTestInfrastructure")
-        appendLine("import org.cangnova.cangjie.cfir.analysis.tests.runners.$baseClassName")
-        appendLine("import org.cangnova.cangjie.test.TestMetadata")
-        appendLine("import org.junit.jupiter.api.Nested")
-        appendLine("import org.junit.jupiter.api.Test")
-        appendLine("import java.io.File")
-        appendLine()
-        appendLine("/** AUTO-GENERATED by TestGeneratorForCfirAnalysisTests. DO NOT EDIT MANUALLY. */")
-        appendLine("@TestMetadata(\"$rootRel\")")
-        appendLine($$"@TestDataPath(\"${'$'}PROJECT_ROOT\")")
-        appendLine("@OptIn(ObsoleteTestInfrastructure::class)")
-        appendLine("@ObsoleteTestInfrastructure")
-        appendLine("class $generatedClassName : $baseClassName() {")
-        appendLine("    @Test")
-        appendLine("    fun testAllFilesPresent() {")
-        appendLine("        assertAllFilesPresentByMetadata(this, \"$rootRel\")")
-        appendLine("    }")
-
-        for (file in rootFiles) {
+    ): String =
+        buildString {
+            appendLine("package $basePackage")
             appendLine()
-            appendTestMethod(file, projectRoot, indent = "    ")
-        }
+            appendLine("import com.intellij.testFramework.TestDataPath")
+            appendLine("import org.cangnova.cangjie.ObsoleteTestInfrastructure")
+            appendLine("import org.cangnova.cangjie.cfir.analysis.tests.runners.$baseClassName")
+            appendLine("import org.cangnova.cangjie.test.TestMetadata")
+            appendLine("import org.junit.jupiter.api.Nested")
+            appendLine("import org.junit.jupiter.api.Test")
+            appendLine("import java.io.File")
+            appendLine()
+            appendLine("/** AUTO-GENERATED by TestGeneratorForCfirAnalysisTests. DO NOT EDIT MANUALLY. */")
+            appendLine("@TestMetadata(\"$rootRel\")")
+            appendLine($$"@TestDataPath(\"${'$'}PROJECT_ROOT\")")
+            appendLine("@OptIn(ObsoleteTestInfrastructure::class)")
+            appendLine("@ObsoleteTestInfrastructure")
+            appendLine("class $generatedClassName : $baseClassName() {")
+            appendLine("    @Test")
+            appendLine("    fun testAllFilesPresent() {")
+            appendLine("        assertAllFilesPresentByMetadata(this, \"$rootRel\")")
+            appendLine("    }")
 
-        for (dir in subDirs) {
-            appendNestedDirectoryClass(
-                dir = dir,
-                rootRel = rootRel,
-                projectRoot = projectRoot,
-                indent = "    ",
-                relativePathFromRoot = dir.name,
-                baseClassName = baseClassName,
-            )
-        }
+            for (file in rootFiles) {
+                appendLine()
+                appendTestMethod(file, projectRoot, indent = "    ")
+            }
 
-        appendLine("}")
-        appendLine()
-    }
+            for (dir in subDirs) {
+                appendNestedDirectoryClass(
+                    dir = dir,
+                    rootRel = rootRel,
+                    projectRoot = projectRoot,
+                    indent = "    ",
+                    relativePathFromRoot = dir.name,
+                    baseClassName = baseClassName,
+                )
+            }
+
+            appendLine("}")
+        }
 
     /**
      * PER_PACKAGE 模式根文件渲染函数：根目录测试 + 对子目录包的引用（不使用 @Nested）
@@ -400,43 +418,43 @@ object TestGeneratorForCfirAnalysisTests {
         generatedClassName: String,
         baseClassName: String,
         packageName: String,
-    ): String = buildString {
-        appendLine("package $packageName")
-        appendLine()
-        appendLine("import com.intellij.testFramework.TestDataPath")
-        appendLine("import org.cangnova.cangjie.ObsoleteTestInfrastructure")
-        appendLine("import org.cangnova.cangjie.cfir.analysis.tests.runners.$baseClassName")
-        appendLine("import org.cangnova.cangjie.test.TestMetadata")
-        appendLine("import org.junit.jupiter.api.Test")
-        appendLine("import java.io.File")
-        // 导入公共 utility 函数
-        appendLine("import org.cangnova.cangjie.cfir.analysis.tests.assertAllFilesPresentByMetadata")
-        appendLine()
-        appendLine("/** AUTO-GENERATED by TestGeneratorForCfirAnalysisTests. DO NOT EDIT MANUALLY. */")
-        appendLine("@TestMetadata(\"$rootRel\")")
-        appendLine($$"@TestDataPath(\"${'$'}PROJECT_ROOT\")")
-        appendLine("@OptIn(ObsoleteTestInfrastructure::class)")
-        appendLine("@ObsoleteTestInfrastructure")
-        appendLine("class $generatedClassName : $baseClassName() {")
-        appendLine("    @Test")
-        appendLine("    fun testAllFilesPresent() {")
-        appendLine("        assertAllFilesPresentByMetadata(this, \"$rootRel\")")
-        appendLine("    }")
-
-        for (file in rootFiles) {
+    ): String =
+        buildString {
+            appendLine("package $packageName")
             appendLine()
-            appendTestMethod(file, projectRoot, indent = "    ")
-        }
-
-        // PER_PACKAGE 模式：子目录是独立的包/文件，不再用 @Nested
-        for (dir in subDirs) {
+            appendLine("import com.intellij.testFramework.TestDataPath")
+            appendLine("import org.cangnova.cangjie.ObsoleteTestInfrastructure")
+            appendLine("import org.cangnova.cangjie.cfir.analysis.tests.runners.$baseClassName")
+            appendLine("import org.cangnova.cangjie.test.TestMetadata")
+            appendLine("import org.junit.jupiter.api.Test")
+            appendLine("import java.io.File")
+            // 导入公共 utility 函数
+            appendLine("import org.cangnova.cangjie.cfir.analysis.tests.assertAllFilesPresentByMetadata")
             appendLine()
-            appendPackageReference(dir, indent = "    ")
-        }
+            appendLine("/** AUTO-GENERATED by TestGeneratorForCfirAnalysisTests. DO NOT EDIT MANUALLY. */")
+            appendLine("@TestMetadata(\"$rootRel\")")
+            appendLine($$"@TestDataPath(\"${'$'}PROJECT_ROOT\")")
+            appendLine("@OptIn(ObsoleteTestInfrastructure::class)")
+            appendLine("@ObsoleteTestInfrastructure")
+            appendLine("class $generatedClassName : $baseClassName() {")
+            appendLine("    @Test")
+            appendLine("    fun testAllFilesPresent() {")
+            appendLine("        assertAllFilesPresentByMetadata(this, \"$rootRel\")")
+            appendLine("    }")
 
-        appendLine("}")
-        appendLine()
-    }
+            for (file in rootFiles) {
+                appendLine()
+                appendTestMethod(file, projectRoot, indent = "    ")
+            }
+
+            // PER_PACKAGE 模式：子目录是独立的包/文件，不再用 @Nested
+            for (dir in subDirs) {
+                appendLine()
+                appendPackageReference(dir, indent = "    ")
+            }
+
+            appendLine("}")
+        }
 
     /**
      * PER_PACKAGE 模式子目录包渲染函数：生成独立的 Kotlin 文件，每个子目录一个
@@ -449,51 +467,57 @@ object TestGeneratorForCfirAnalysisTests {
         baseClassName: String,
         packageName: String,
         relativePathFromRoot: String,
-    ): String = buildString {
-        appendLine("package $packageName")
-        appendLine()
-        appendLine("import com.intellij.testFramework.TestDataPath")
-        appendLine("import org.cangnova.cangjie.ObsoleteTestInfrastructure")
-        appendLine("import org.cangnova.cangjie.cfir.analysis.tests.runners.$baseClassName")
-        appendLine("import org.cangnova.cangjie.test.TestMetadata")
-        appendLine("import org.junit.jupiter.api.Test")
-        appendLine("import java.io.File")
-        // 导入公共 utility 函数
-        appendLine("import org.cangnova.cangjie.cfir.analysis.tests.assertAllFilesPresentByMetadata")
-        appendLine()
-        appendLine("/** AUTO-GENERATED by TestGeneratorForCfirAnalysisTests. DO NOT EDIT MANUALLY. */")
-        appendLine("@TestMetadata(\"$rootRel/$relativePathFromRoot\")")
-        appendLine($$"@TestDataPath(\"${'$'}PROJECT_ROOT\")")
-        appendLine("@OptIn(ObsoleteTestInfrastructure::class)")
-        appendLine("@ObsoleteTestInfrastructure")
-        appendLine("class $generatedClassName : $baseClassName() {")
-        appendLine("    @Test")
-        appendLine("    fun testAllFilesPresent() {")
-        appendLine("        assertAllFilesPresentByMetadata(this, \"$rootRel/$relativePathFromRoot\")")
-        appendLine("    }")
-
-        val files = dir.listFiles().orEmpty()
-            .filter { it.isGeneratedTestDataFile() }
-            .sortedBy { it.name }
-
-        for (file in files) {
+    ): String =
+        buildString {
+            appendLine("package $packageName")
             appendLine()
-            appendTestMethod(file, projectRoot, indent = "    ")
+            appendLine("import com.intellij.testFramework.TestDataPath")
+            appendLine("import org.cangnova.cangjie.ObsoleteTestInfrastructure")
+            appendLine("import org.cangnova.cangjie.cfir.analysis.tests.runners.$baseClassName")
+            appendLine("import org.cangnova.cangjie.test.TestMetadata")
+            appendLine("import org.junit.jupiter.api.Test")
+            appendLine("import java.io.File")
+            // 导入公共 utility 函数
+            appendLine("import org.cangnova.cangjie.cfir.analysis.tests.assertAllFilesPresentByMetadata")
+            appendLine()
+            appendLine("/** AUTO-GENERATED by TestGeneratorForCfirAnalysisTests. DO NOT EDIT MANUALLY. */")
+            appendLine("@TestMetadata(\"$rootRel/$relativePathFromRoot\")")
+            appendLine($$"@TestDataPath(\"${'$'}PROJECT_ROOT\")")
+            appendLine("@OptIn(ObsoleteTestInfrastructure::class)")
+            appendLine("@ObsoleteTestInfrastructure")
+            appendLine("class $generatedClassName : $baseClassName() {")
+            appendLine("    @Test")
+            appendLine("    fun testAllFilesPresent() {")
+            appendLine("        assertAllFilesPresentByMetadata(this, \"$rootRel/$relativePathFromRoot\")")
+            appendLine("    }")
+
+            val files =
+                dir
+                    .listFiles()
+                    .orEmpty()
+                    .filter { it.isGeneratedTestDataFile() }
+                    .sortedBy { it.name }
+
+            for (file in files) {
+                appendLine()
+                appendTestMethod(file, projectRoot, indent = "    ")
+            }
+
+            // PER_PACKAGE 模式：嵌套子目录作为独立文件处理，由 generatePerPackageSubdirs 递归处理
+            // 此处不再生成 @Nested 类
+
+            appendLine("}")
         }
-
-        // PER_PACKAGE 模式：嵌套子目录作为独立文件处理，由 generatePerPackageSubdirs 递归处理
-        // 此处不再生成 @Nested 类
-
-        appendLine("}")
-        appendLine()
-    }
 
     /**
      * 在 PER_PACKAGE 模式下输出子目录包的引用注释
      */
-    private fun StringBuilder.appendPackageReference(dir: File, indent: String) {
+    private fun StringBuilder.appendPackageReference(
+        dir: File,
+        indent: String,
+    ) {
         val className = "${dirNameToPascalCase(dir.name)}Generated"
-        appendLine("${indent}// Package: ${dir.name} -> $className")
+        appendLine("$indent// Package: ${dir.name} -> $className")
     }
 
     /**
@@ -507,22 +531,28 @@ object TestGeneratorForCfirAnalysisTests {
         relativePathFromRoot: String,
         baseClassName: String,
     ) {
-        val files = dir.listFiles().orEmpty()
-            .filter { it.isGeneratedTestDataFile() }
-            .sortedBy { it.name }
+        val files =
+            dir
+                .listFiles()
+                .orEmpty()
+                .filter { it.isGeneratedTestDataFile() }
+                .sortedBy { it.name }
 
-        val nestedDirs = dir.listFiles().orEmpty()
-            .filter { it.isDirectory }
-            .sortedBy { it.name }
+        val nestedDirs =
+            dir
+                .listFiles()
+                .orEmpty()
+                .filter { it.isDirectory }
+                .sortedBy { it.name }
 
         if (files.isEmpty() && nestedDirs.isEmpty()) return
 
         val className = dirNameToPascalCase(dir.name)
 
         appendLine()
-        appendLine("${indent}@TestMetadata(\"${dir.name}\")")
+        appendLine("$indent@TestMetadata(\"${dir.name}\")")
         appendLine($$"$${indent}@TestDataPath(\"${'$'}PROJECT_ROOT\")")
-        appendLine("${indent}@Nested")
+        appendLine("$indent@Nested")
         appendLine("${indent}inner class $className : $baseClassName() {")
         appendLine("$indent    @Test")
         appendLine("$indent    fun testAllFilesPresent() {")
@@ -545,7 +575,7 @@ object TestGeneratorForCfirAnalysisTests {
             )
         }
 
-        appendLine("${indent}}")
+        appendLine("$indent}")
     }
 
     /**
@@ -557,38 +587,48 @@ object TestGeneratorForCfirAnalysisTests {
         indent: String,
     ) {
         val testName = fileNameToTestName(file.nameWithoutExtension)
-        val rel = projectRoot.toPath().relativize(file.toPath()).toString().replace('\\', '/')
-        appendLine("${indent}@TestMetadata(\"${file.name}\")")
-        appendLine("${indent}@Test")
+        val rel =
+            projectRoot
+                .toPath()
+                .relativize(file.toPath())
+                .toString()
+                .replace('\\', '/')
+        extractTagsFromTestFile(file).forEach { tag ->
+            appendLine("$indent@org.junit.jupiter.api.Tag(\"$tag\")")
+        }
+        appendLine("$indent@TestMetadata(\"${file.name}\")")
+        appendLine("$indent@Test")
         appendLine("${indent}fun $testName() {")
-        appendLine("$indent    runTest(\"$rel\")")
-        appendLine("${indent}}")
+        val runTestLine = "$indent    runTest(\"$rel\")"
+        if (runTestLine.length > 140) {
+            appendLine("$indent    runTest(")
+            appendLine("$indent        \"$rel\",")
+            appendLine("$indent    )")
+        } else {
+            appendLine(runTestLine)
+        }
+        appendLine("$indent}")
     }
 
     /**
      * 将文件名转换为生成测试方法名。
      */
-    private fun fileNameToTestName(nameWithoutExtension: String): String {
-        return "test" + nameToPascalCase(nameWithoutExtension)
-    }
+    private fun fileNameToTestName(nameWithoutExtension: String): String = "test" + nameToPascalCase(nameWithoutExtension)
 
     /**
      * 将目录名转换为可用作 Kotlin 类名的 PascalCase。
      */
-    private fun dirNameToPascalCase(dirName: String): String {
-        return nameToKotlinIdentifier(nameToPascalCase(dirName))
-    }
+    private fun dirNameToPascalCase(dirName: String): String = nameToKotlinIdentifier(nameToPascalCase(dirName))
 
     /**
      * 将任意测试数据名称转换为 PascalCase 片段。
      */
-    private fun nameToPascalCase(name: String): String {
-        return name
+    private fun nameToPascalCase(name: String): String =
+        name
             .split(Regex("[^A-Za-z0-9]+"))
             .filter { it.isNotBlank() }
             .joinToString("") { token -> token.replaceFirstChar { ch -> ch.uppercaseChar() } }
             .ifEmpty { "Generated" }
-    }
 
     /**
      * 将相对目录路径转换为 Kotlin package path。
@@ -603,11 +643,12 @@ object TestGeneratorForCfirAnalysisTests {
      * 生成 Kotlin package 时必须转成合法且非关键字的标识符。
      */
     private fun String.toPackageSegment(): String {
-        val normalized = buildString {
-            for (ch in this@toPackageSegment) {
-                append(if (ch == '_' || ch.isLetterOrDigit()) ch else '_')
-            }
-        }.ifBlank { "generated" }
+        val normalized =
+            buildString {
+                for (ch in this@toPackageSegment) {
+                    append(if (ch == '_' || ch.isLetterOrDigit()) ch else '_')
+                }
+            }.ifBlank { "generated" }
         val startsAsIdentifier = normalized.first() == '_' || normalized.first().isLetter()
         val identifier = if (startsAsIdentifier) normalized else "_$normalized"
         return if (identifier in kotlinHardKeywords) "_$identifier" else identifier
@@ -616,36 +657,37 @@ object TestGeneratorForCfirAnalysisTests {
     /**
      * Kotlin 硬关键字集合，用于避免生成非法 package segment。
      */
-    private val kotlinHardKeywords = setOf(
-        "as",
-        "break",
-        "class",
-        "continue",
-        "do",
-        "else",
-        "false",
-        "for",
-        "fun",
-        "if",
-        "in",
-        "interface",
-        "is",
-        "null",
-        "object",
-        "package",
-        "return",
-        "super",
-        "this",
-        "throw",
-        "true",
-        "try",
-        "typealias",
-        "typeof",
-        "val",
-        "var",
-        "when",
-        "while",
-    )
+    private val kotlinHardKeywords =
+        setOf(
+            "as",
+            "break",
+            "class",
+            "continue",
+            "do",
+            "else",
+            "false",
+            "for",
+            "fun",
+            "if",
+            "in",
+            "interface",
+            "is",
+            "null",
+            "object",
+            "package",
+            "return",
+            "super",
+            "this",
+            "throw",
+            "true",
+            "try",
+            "typealias",
+            "typeof",
+            "val",
+            "var",
+            "when",
+            "while",
+        )
 
     /**
      * 将测试数据目录名规整为 Kotlin 源码可直接声明的类名。
@@ -686,10 +728,5 @@ object TestGeneratorForCfirAnalysisTests {
     /**
      * 判断文件名是否为 LLT 包 companion 文件名。
      */
-    private fun File.isPackageCompanionName(): Boolean =
-        name == "pkg.cj" || name.endsWith(".pkg.cj")
+    private fun File.isPackageCompanionName(): Boolean = name == "pkg.cj" || name.endsWith(".pkg.cj")
 }
-
-
-
-

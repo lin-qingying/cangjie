@@ -7,7 +7,9 @@ import com.sun.jna.platform.win32.WinDef.DWORD
 import com.sun.jna.platform.win32.WinNT
 import com.sun.jna.ptr.IntByReference
 import org.cangnova.cangjie.macro.protocol.MacroMsgCodec
-import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import org.junit.jupiter.api.condition.EnabledOnOs
@@ -22,6 +24,15 @@ import java.util.logging.LogRecord
 import java.util.logging.Logger
 
 /** 使用真实 SDK 与 Win32 管道验证公共启动、继承边界和退出意图。 */
+@org.junit.jupiter.api.Tag("sdkRequired")
+@org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
+@org.junit.jupiter.api.Tag("sdkCompatibility")
+@org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+    suite = "macro-lsp",
+    components = ["cjc", "stdlib", "macro-server", "macro-runtime"],
+    sdkCompatibility = true,
+    realProject = false,
+)
 @EnabledOnOs(OS.WINDOWS)
 @Timeout(30)
 class LspMacroServerWindowsConnectionTest {
@@ -52,10 +63,11 @@ class LspMacroServerWindowsConnectionTest {
 
     @Test
     fun liveServerDoesNotInheritAnUnrelatedParentPipe() {
-        val attributes = WinBase.SECURITY_ATTRIBUTES().apply {
-            dwLength = DWORD(size().toLong())
-            bInheritHandle = true
-        }
+        val attributes =
+            WinBase.SECURITY_ATTRIBUTES().apply {
+                dwLength = DWORD(size().toLong())
+                bInheritHandle = true
+            }
         val read = WinNT.HANDLEByReference()
         val write = WinNT.HANDLEByReference()
         assertTrue(Kernel32.INSTANCE.CreatePipe(read, write, attributes, 0))
@@ -66,10 +78,12 @@ class LspMacroServerWindowsConnectionTest {
             assertTrue(connection.isAlive())
             assertTrue(Kernel32.INSTANCE.CloseHandle(write.value))
             writeClosed = true
-            val observed = executor.submit<Pair<Boolean, Int>> {
-                val success = Kernel32.INSTANCE.ReadFile(read.value, ByteArray(1), 1, IntByReference(), null)
-                success to Native.getLastError()
-            }.get(3, TimeUnit.SECONDS)
+            val observed =
+                executor
+                    .submit<Pair<Boolean, Int>> {
+                        val success = Kernel32.INSTANCE.ReadFile(read.value, ByteArray(1), 1, IntByReference(), null)
+                        success to Native.getLastError()
+                    }.get(3, TimeUnit.SECONDS)
             assertFalse(observed.first)
             assertEquals(109, observed.second, "The live child must not keep the unrelated pipe writer open")
             assertTrue(connection.isAlive())
@@ -102,29 +116,36 @@ class LspMacroServerWindowsConnectionTest {
         }
     }
 
-    private fun start(
-        records: CopyOnWriteArrayList<LogRecord>,
-    ): LspMacroServerProcess {
+    private fun start(records: CopyOnWriteArrayList<LogRecord>): LspMacroServerProcess {
         val sdk = File(checkNotNull(System.getenv("CANGJIE_HOME")) { "Real CANGJIE_HOME is required" })
         val server = File(sdk, "tools/bin/LSPMacroServer.exe")
         assertTrue(server.isFile)
         assertTrue(File(sdk, "bin/cjc.exe").isFile)
-        val directories = listOf(File(sdk, "bin"), File(sdk, "tools/bin")) +
-            listOf(File(sdk, "runtime/lib"), File(sdk, "lib")).flatMap { root ->
-                root.listFiles()?.filter(File::isDirectory).orEmpty()
-            }
+        val directories =
+            listOf(File(sdk, "bin"), File(sdk, "tools/bin")) +
+                listOf(File(sdk, "runtime/lib"), File(sdk, "lib")).flatMap { root ->
+                    root.listFiles()?.filter(File::isDirectory).orEmpty()
+                }
         val environment = System.getenv().toMutableMap()
         val pathKey = environment.keys.single { it.equals("PATH", ignoreCase = true) }
-        environment[pathKey] = (directories.map(File::getAbsolutePath) + environment.getValue(pathKey))
-            .joinToString(File.pathSeparator)
-        val logger = Logger.getAnonymousLogger().apply {
-            useParentHandlers = false
-            addHandler(object : Handler() {
-                override fun publish(record: LogRecord) { records += record }
-                override fun flush() {}
-                override fun close() {}
-            })
-        }
+        environment[pathKey] =
+            (directories.map(File::getAbsolutePath) + environment.getValue(pathKey))
+                .joinToString(File.pathSeparator)
+        val logger =
+            Logger.getAnonymousLogger().apply {
+                useParentHandlers = false
+                addHandler(
+                    object : Handler() {
+                        override fun publish(record: LogRecord) {
+                            records += record
+                        }
+
+                        override fun flush() {}
+
+                        override fun close() {}
+                    },
+                )
+            }
         return LspMacroServerProcess.start(server, sdk.absolutePath, environment, true, logger)
     }
 }

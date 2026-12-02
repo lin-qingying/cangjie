@@ -3,6 +3,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      sdkCacheEnabled:
+        description: Use verified SDK archive caches (disable to troubleshoot cache issues).
+        type: boolean
+        default: true
+        required: false
 permissions:
   contents: write
   pull-requests: write
@@ -28,15 +34,12 @@ jobs:
           python3 .github/scripts/check_commits.py --base "$BASE_SHA" --head "$HEAD_SHA"
   test:
     needs: commit-check
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-      - uses: gradle/actions/setup-gradle@v4
-      - run: chmod +x ./gradlew && ./gradlew test --continue --no-daemon --stacktrace
+    uses: ./.github/workflows/ci-test-strategy.yml
+    with:
+      sdkProfile: release
+      sdkCacheEnabled: ${{ github.event_name != 'workflow_dispatch' || inputs.sdkCacheEnabled }}
+    permissions:
+      contents: read
   release:
     needs: test
     runs-on: ubuntu-24.04

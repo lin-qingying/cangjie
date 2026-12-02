@@ -1,3 +1,6 @@
+// TEST_SDK_SUITE: macro-lsp
+// TEST_TAGS: sdkRequired
+// TEST_SDK_COMPONENTS: cjc stdlib macro-server macro-runtime
 // RUN_PIPELINE_TILL: FRONTEND
 // DUMP_MACRO_EXPANDED_CFIR
 // The call-site range is CFIR's source mapping for the generated declaration, not a language-level cjc anchor guarantee.

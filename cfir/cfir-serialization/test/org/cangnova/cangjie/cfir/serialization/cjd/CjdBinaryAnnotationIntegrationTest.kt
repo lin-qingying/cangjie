@@ -1,41 +1,66 @@
 package org.cangnova.cangjie.cfir.serialization.cjd
 
-import org.cangnova.cangjie.test.bindCjoFixture
-import org.cangnova.cangjie.test.cjoFixtureModuleDataProvider
-import PackageFormat.DeclKind
 import PackageFormat.AnnoKind
+import PackageFormat.DeclKind
 import PackageFormat.TypeKind
+import org.cangnova.cangjie.LanguageVersionSettingsImpl
 import org.cangnova.cangjie.annotations.CangjieAnnotationIdentity
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.common.CfirModuleData
 import org.cangnova.cangjie.cfir.common.CfirPlatform
-import org.cangnova.cangjie.cfir.declarations.*
-import org.cangnova.cangjie.cfir.expressions.*
+import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClass
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationAvailabilityProvider
+import org.cangnova.cangjie.cfir.declarations.CfirEnum
+import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
+import org.cangnova.cangjie.cfir.declarations.EmptyDeprecationsProvider
+import org.cangnova.cangjie.cfir.declarations.interopInfo
+import org.cangnova.cangjie.cfir.expressions.CfirAnnotationCall
+import org.cangnova.cangjie.cfir.expressions.CfirAnnotationResolveState
+import org.cangnova.cangjie.cfir.expressions.CfirLiteralExpression
 import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
-import org.cangnova.cangjie.cfir.serialization.cjo.*
-import org.cangnova.cangjie.cfir.serialization.deserialize.*
+import org.cangnova.cangjie.cfir.serialization.cjo.CjoManager
+import org.cangnova.cangjie.cfir.serialization.cjo.CjoSearchPath
+import org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext
+import org.cangnova.cangjie.cfir.serialization.provider.CfirDeserializedSymbolProvider
+import org.cangnova.cangjie.cfir.session.CfirLanguageSettingsComponent
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.types.coneTypeOrNull
 import org.cangnova.cangjie.lang.declarations.CangJieDeclarationFileType
-import org.cangnova.cangjie.name.*
+import org.cangnova.cangjie.name.ClassId
+import org.cangnova.cangjie.name.FqName
+import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.parsing.CangJieParserDefinition
 import org.cangnova.cangjie.platform.CangJiePlatforms
+import org.cangnova.cangjie.test.bindCjoFixture
+import org.cangnova.cangjie.test.cjoFixtureModuleDataProvider
 import org.cangnova.cangjie.test.testFramework.CjParsingTestCase
-import org.cangnova.cangjie.cfir.serialization.provider.CfirDeserializedSymbolProvider
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
 import java.nio.file.Path
-import kotlin.test.*
-import org.cangnova.cangjie.LanguageVersionSettingsImpl
-import org.cangnova.cangjie.cfir.session.CfirLanguageSettingsComponent
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotSame
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /** 真正执行 binary -> CFIR publication；自包含 FlatBuffers 与磁盘 sidecar，不执行宏。 */
 class CjdBinaryAnnotationIntegrationTest : CjParsingTestCase("", "cj.d", CangJieDeclarationFileType, CangJieParserDefinition()) {
     private lateinit var root: Path
-    @BeforeEach fun setupFixture() { setUp(); root = Files.createTempDirectory("cjd-merge-") }
-    @AfterEach fun teardownFixture() { root.toFile().deleteRecursively(); tearDown() }
+
+    @BeforeEach fun setupFixture() {
+        setUp()
+        root = Files.createTempDirectory("cjd-merge-")
+    }
+
+    @AfterEach fun teardownFixture() {
+        root.toFile().deleteRecursively()
+        tearDown()
+    }
 
     private fun context(text: String? = null): CfirDeserializationContext {
         val fixture = CjdBinaryFixture()
@@ -52,26 +77,55 @@ class CjdBinaryAnnotationIntegrationTest : CjParsingTestCase("", "cj.d", CangJie
         assertEquals(path.toAbsolutePath(), loaded.sourcePath)
         val module = Module(setOf(FqName("ohos.labels.APILevel")))
         val metadataBinding = bindCjoFixture(module, manager, setOf(root))
-        return CfirDeserializationContext(loaded.pkg, loaded.header, module, manager,
-            manager.deserializedSymbolLookups.forBinding(metadataBinding, module,
-                org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeserializationMode.FULL), loaded.sourcePath,
-            setOf(FqName("ohos.labels.APILevel")))
+        return CfirDeserializationContext(
+            loaded.pkg,
+            loaded.header,
+            module,
+            manager,
+            manager.deserializedSymbolLookups.forBinding(
+                metadataBinding,
+                module,
+                org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeserializationMode.FULL,
+            ),
+            loaded.sourcePath,
+            setOf(FqName("ohos.labels.APILevel")),
+        )
     }
 
     @Test fun testMergedBeforePublicationAndCacheIsIdempotent() {
-        val context = context("""
-            @!APILevel[since: "22"]
-            @!APILevel[since: "23"]
-            @Frozen
-            @OverflowWrapping
-            @Deprecated[message: "old"]
-            func f(@!APILevel[since: "24"] x: Int64): Unit
-        """.trimIndent())
+        val context =
+            context(
+                """
+                @!APILevel[since: "22"]
+                @!APILevel[since: "23"]
+                @Frozen
+                @OverflowWrapping
+                @Deprecated[message: "old"]
+                func f(@!APILevel[since: "24"] x: Int64): Unit
+                """.trimIndent(),
+            )
         val function = assertIs<CfirNamedFunction>(context.createDeclDeserializer().deserializeDecl(1))
-        assertEquals(listOf("APILevel", "APILevel", "Frozen", "OverflowWrapping", "Deprecated"), function.annotations.map { it.annotationSourceName })
-        assertEquals(CangjieAnnotationIdentity.SystemMacro(FqName("ohos.labels.APILevel"), "APILevel"), function.annotations.first().annotationIdentity)
+        assertEquals(
+            listOf("APILevel", "APILevel", "Frozen", "OverflowWrapping", "Deprecated"),
+            function.annotations.map {
+                it.annotationSourceName
+            },
+        )
+        assertEquals(
+            CangjieAnnotationIdentity.SystemMacro(FqName("ohos.labels.APILevel"), "APILevel"),
+            function.annotations.first().annotationIdentity,
+        )
         assertEquals(CfirAnnotationResolveState.TYPE_RESOLVED, (function.annotations.first() as CfirAnnotationCall).annotationResolveState)
-        assertEquals("22", ((function.annotations.first() as CfirAnnotationCall).argumentMapping.mapping[Name.identifier("since")] as CfirLiteralExpression).value)
+        assertEquals(
+            "22",
+            (
+                (function.annotations.first() as CfirAnnotationCall).argumentMapping.mapping[
+                    Name.identifier(
+                        "since",
+                    ),
+                ] as CfirLiteralExpression
+            ).value,
+        )
         assertEquals("22", CfirDeclarationAvailabilityProvider(context.moduleData.session).ownApiLevelInfo(function)?.since)
         assertTrue(function.interopInfo!!.isFrozen)
         assertEquals(CangjieOverflowStrategy.WRAPPING, function.interopInfo!!.overflowStrategy)
@@ -80,7 +134,10 @@ class CjdBinaryAnnotationIntegrationTest : CjParsingTestCase("", "cj.d", CangJie
         assertSame(parameter, context.declCache[0]?.declarationRoot)
         assertSame(parameter.symbol, context.declCache[0]?.wireSymbol)
         assertEquals("APILevel", parameter.annotations.single().annotationSourceName)
-        assertEquals(CfirAnnotationResolveState.TYPE_RESOLVED, (parameter.annotations.single() as CfirAnnotationCall).annotationResolveState)
+        assertEquals(
+            CfirAnnotationResolveState.TYPE_RESOLVED,
+            (parameter.annotations.single() as CfirAnnotationCall).annotationResolveState,
+        )
         assertSame(parameter.symbol, (parameter.annotations.single() as CfirAnnotationCall).containingDeclarationSymbol)
         assertSame(function, context.createDeclDeserializer().deserializeDecl(1))
         assertEquals(5, function.annotations.size)
@@ -104,15 +161,19 @@ class CjdBinaryAnnotationIntegrationTest : CjParsingTestCase("", "cj.d", CangJie
         val loaded = kotlin.test.assertNotNull(manager.loadPackageSnapshot("test.pkg"))
         val module = Module()
         val metadataBinding = bindCjoFixture(module, manager, setOf(root))
-        val context = CfirDeserializationContext(
-            loaded.pkg,
-            loaded.header,
-            module,
-            manager,
-            manager.deserializedSymbolLookups.forBinding(metadataBinding, module,
-                org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeserializationMode.FULL),
-            loaded.sourcePath,
-        )
+        val context =
+            CfirDeserializationContext(
+                loaded.pkg,
+                loaded.header,
+                module,
+                manager,
+                manager.deserializedSymbolLookups.forBinding(
+                    metadataBinding,
+                    module,
+                    org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeserializationMode.FULL,
+                ),
+                loaded.sourcePath,
+            )
 
         val function = assertIs<CfirNamedFunction>(context.createDeclDeserializer().deserializeDecl(1))
         val annotation = assertIs<CfirAnnotationCall>(function.annotations.single())
@@ -137,7 +198,14 @@ class CjdBinaryAnnotationIntegrationTest : CjParsingTestCase("", "cj.d", CangJie
         assertFalse(second.interopInfo!!.isFrozen)
         assertEquals(first.name, second.name)
         assertEquals(first.status.visibility, second.status.visibility)
-        assertEquals(first.valueParameters.single().returnTypeRef.coneTypeOrNull, second.valueParameters.single().returnTypeRef.coneTypeOrNull)
+        assertEquals(
+            first.valueParameters
+                .single()
+                .returnTypeRef.coneTypeOrNull,
+            second.valueParameters
+                .single()
+                .returnTypeRef.coneTypeOrNull,
+        )
         assertNull(first.body)
         assertNull(second.body)
         assertEquals("Frozen", first.annotations.single().annotationSourceName)
@@ -149,17 +217,34 @@ class CjdBinaryAnnotationIntegrationTest : CjParsingTestCase("", "cj.d", CangJie
         assertTrue(declaration.annotations.isEmpty())
         assertTrue(ambiguous.sidecar!!.matchDiagnostics.any { it.kind == CjdBinaryMatchDiagnosticKind.AMBIGUOUS })
         val absent = context()
-        assertTrue(absent.createDeclDeserializer().deserializeDecl(1)!!.annotations.isEmpty())
+        assertTrue(
+            absent
+                .createDeclDeserializer()
+                .deserializeDecl(1)!!
+                .annotations
+                .isEmpty(),
+        )
         assertNull(absent.sidecar!!.snapshot)
     }
 
     @Test fun testProviderCachesRemainIsolatedAcrossSidecarReplacement() {
         val original = context("@Frozen\nfunc f(x: Int64): Unit")
-        fun provider(context: CfirDeserializationContext) = context.cjoManager.deserializedSymbolLookups.forBinding(context.binding, context.moduleData,
-            org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeserializationMode.FULL).also { context.moduleData.session.register(org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider::class, it) }
-        fun function(provider: CfirDeserializedSymbolProvider) = provider.getTopLevelFunctionSymbols(
-            FqName("test.pkg"), Name.identifier("f"),
-        ).single().cfir
+
+        fun provider(context: CfirDeserializationContext) =
+            context.cjoManager.deserializedSymbolLookups
+                .forBinding(
+                    context.binding,
+                    context.moduleData,
+                    org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeserializationMode.FULL,
+                ).also { context.moduleData.session.register(org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider::class, it) }
+
+        fun function(provider: CfirDeserializedSymbolProvider) =
+            provider
+                .getTopLevelFunctionSymbols(
+                    FqName("test.pkg"),
+                    Name.identifier("f"),
+                ).single()
+                .cfir
         val firstProvider = provider(original)
         val first = function(firstProvider)
         assertTrue(first.interopInfo!!.isFrozen)
@@ -176,8 +261,14 @@ class CjdBinaryAnnotationIntegrationTest : CjParsingTestCase("", "cj.d", CangJie
         assertEquals(listOf("Deprecated"), second.annotations.map { it.annotationSourceName })
         assertFalse(second.interopInfo!!.isFrozen)
         assertNotSame(EmptyDeprecationsProvider, second.deprecationsProvider)
-        assertEquals(first.valueParameters.single().returnTypeRef.coneTypeOrNull,
-            second.valueParameters.single().returnTypeRef.coneTypeOrNull)
+        assertEquals(
+            first.valueParameters
+                .single()
+                .returnTypeRef.coneTypeOrNull,
+            second.valueParameters
+                .single()
+                .returnTypeRef.coneTypeOrNull,
+        )
     }
 
     @Test fun testMembersAndParametersMergeDuringTheirOwnPublication() {
@@ -189,28 +280,35 @@ class CjdBinaryAnnotationIntegrationTest : CjParsingTestCase("", "cj.d", CangJie
         fixture.build()
         val path = root.resolve("nested.cjo")
         Files.write(path, fixture.builder.sizedByteArray())
-        Files.writeString(CjdSidecarLocator.deriveCjdPath(path), """
+        Files.writeString(
+            CjdSidecarLocator.deriveCjdPath(path),
+            """
             package test.pkg
             @Frozen
             class Box {
                 @Deprecated[message: "member"]
                 func f(@Frozen x: Int64): Unit
             }
-        """.trimIndent())
+            """.trimIndent(),
+        )
         val manager = CjoManager(CjoSearchPath { if (it == "CANGJIE_LIBRARY") root.toString() else null })
         val loaded = kotlin.test.assertNotNull(manager.loadPackageSnapshot("test.pkg"))
         val module = Module(setOf(FqName("ohos.labels.APILevel")))
         val metadataBinding = bindCjoFixture(module, manager, setOf(root))
-        val context = CfirDeserializationContext(
-            loaded.pkg,
-            loaded.header,
-            module,
-            manager,
-            manager.deserializedSymbolLookups.forBinding(metadataBinding, module,
-                org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeserializationMode.FULL),
-            loaded.sourcePath,
-            setOf(FqName("ohos.labels.APILevel")),
-        )
+        val context =
+            CfirDeserializationContext(
+                loaded.pkg,
+                loaded.header,
+                module,
+                manager,
+                manager.deserializedSymbolLookups.forBinding(
+                    metadataBinding,
+                    module,
+                    org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeserializationMode.FULL,
+                ),
+                loaded.sourcePath,
+                setOf(FqName("ohos.labels.APILevel")),
+            )
         val box = assertIs<CfirClass>(context.createDeclDeserializer().deserializeDecl(owner.toInt() - 1))
         val function = assertIs<CfirNamedFunction>(box.declarations.single())
         assertTrue(box.interopInfo!!.isFrozen)
@@ -226,16 +324,36 @@ class CjdBinaryAnnotationIntegrationTest : CjParsingTestCase("", "cj.d", CangJie
     }
 
     /** 只读真实 SDK，走生产 provider 的默认 sidecar 定位与系统注解识别。 */
-    @Test fun testConfiguredSdkRoundingModeAvailability() {
-        val directory = System.getenv("CANGJIE_CJD_SDK_DIR")
-        org.junit.jupiter.api.Assumptions.assumeTrue(!directory.isNullOrBlank(),
-            "Set CANGJIE_CJD_SDK_DIR to enable real SDK validation")
-        val manager = CjoManager(CjoSearchPath {
-            if (it == "CANGJIE_STDLIB_MODULE") directory else null
-        })
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjd-sidecar")
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjd-sidecar",
+        components = ["cjc", "stdlib", "cjd-sidecars"],
+        sdkCompatibility = true,
+    )
+    @Test
+    fun testConfiguredSdkRoundingModeAvailability() {
+        val directory =
+            org.cangnova.cangjie.test.sdk.SdkToolchainIdentity
+                .resolve()
+                .requireComponent("cjd-sidecars")
+                .toString()
+        val manager =
+            CjoManager(
+                CjoSearchPath {
+                    if (it == "CANGJIE_STDLIB_MODULE") directory else null
+                },
+            )
         val module = Module()
-        val provider = CfirDeserializedSymbolProvider(module.session, manager, CfirCangJieScopeProvider(), module,
-            moduleDataProvider = cjoFixtureModuleDataProvider(module, setOf(Path.of(directory!!))))
+        val provider =
+            CfirDeserializedSymbolProvider(
+                module.session,
+                manager,
+                CfirCangJieScopeProvider(),
+                module,
+                moduleDataProvider = cjoFixtureModuleDataProvider(module, setOf(Path.of(directory))),
+            )
         module.session.register(org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider::class, provider)
         val classId = ClassId.topLevel(FqName("std.math.RoundingMode"))
         val declaration = kotlin.test.assertNotNull(provider.getClassLikeSymbolByClassId(classId)).cfir
@@ -244,34 +362,63 @@ class CjdBinaryAnnotationIntegrationTest : CjParsingTestCase("", "cj.d", CangJie
         assertEquals("22", CfirDeclarationAvailabilityProvider(module.session).ownApiLevelInfo(declaration)?.since)
         val enum = assertIs<CfirEnum>(declaration)
         val names = setOf("Ceiling", "Down", "Floor", "HalfEven", "HalfUp", "Up", "toString")
-        val members = enum.declarations.filterIsInstance<CfirCallableDeclaration>().filter { it.symbol.callableId.callableName.asString() in names }
-        assertEquals(names, members.mapTo(linkedSetOf()) { it.symbol.callableId.callableName.asString() })
+        val members =
+            enum.declarations.filterIsInstance<CfirCallableDeclaration>().filter {
+                it.symbol.callableId.callableName
+                    .asString() in
+                    names
+            }
+        assertEquals(
+            names,
+            members.mapTo(linkedSetOf()) {
+                it.symbol.callableId.callableName
+                    .asString()
+            },
+        )
         for (member in members) {
-            kotlin.test.assertEquals("22", CfirDeclarationAvailabilityProvider(module.session).ownApiLevelInfo(member)?.since,
-                member.symbol.callableId.toString())
+            kotlin.test.assertEquals(
+                "22",
+                CfirDeclarationAvailabilityProvider(module.session).ownApiLevelInfo(member)?.since,
+                member.symbol.callableId.toString(),
+            )
         }
         assertSame(declaration, provider.getClassLikeSymbolByClassId(classId)!!.cfir)
     }
 
     /** 只读真实 CJO 参数元数据，固化 Byte 别名对应的未知类型边界。 */
-    @Test fun testConfiguredSdkConsoleByteAliasBoundary() {
-        val directory = System.getenv("CANGJIE_CJD_SDK_DIR")
-        org.junit.jupiter.api.Assumptions.assumeTrue(!directory.isNullOrBlank(),
-            "Set CANGJIE_CJD_SDK_DIR to enable real SDK validation")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjd-sidecar")
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjd-sidecar",
+        components = ["cjc", "stdlib", "cjd-sidecars"],
+        sdkCompatibility = true,
+    )
+    @Test
+    fun testConfiguredSdkConsoleByteAliasBoundary() {
+        val directory =
+            org.cangnova.cangjie.test.sdk.SdkToolchainIdentity
+                .resolve()
+                .requireComponent("cjd-sidecars")
+                .toString()
         val manager = CjoManager(CjoSearchPath { if (it == "CANGJIE_STDLIB_MODULE") directory else null })
         val loaded = kotlin.test.assertNotNull(manager.loadPackageSnapshot("std.console"))
         val module = Module(setOf(FqName("ohos.labels.APILevel")))
-        val metadataBinding = bindCjoFixture(module, manager, setOf(Path.of(directory!!)))
-        val context = CfirDeserializationContext(
-            loaded.pkg,
-            loaded.header,
-            module,
-            manager,
-            manager.deserializedSymbolLookups.forBinding(metadataBinding, module,
-                org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeserializationMode.FULL),
-            loaded.sourcePath,
-            setOf(FqName("ohos.labels.APILevel")),
-        )
+        val metadataBinding = bindCjoFixture(module, manager, setOf(Path.of(directory)))
+        val context =
+            CfirDeserializationContext(
+                loaded.pkg,
+                loaded.header,
+                module,
+                manager,
+                manager.deserializedSymbolLookups.forBinding(
+                    metadataBinding,
+                    module,
+                    org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeserializationMode.FULL,
+                ),
+                loaded.sourcePath,
+                setOf(FqName("ohos.labels.APILevel")),
+            )
         val sidecar = CjdSidecarParser.create().parse(CjdSidecarLocator.deriveCjdPath(loaded.sourcePath))
         assertTrue(sidecar.isUsable)
         val matcher = CjdBinaryDeclarationMatcher.create(context, sidecar)
@@ -280,13 +427,14 @@ class CjdBinaryAnnotationIntegrationTest : CjParsingTestCase("", "cj.d", CangJie
         assertTrue(missing.all { it.kind == CjdBinaryMatchDiagnosticKind.MISSING })
         val missingRanges = missing.map { it.sourceRange }.toSet()
         val aliasArray = TypeKey.Ref("Array", listOf(TypeKey.Ref("Byte")))
-        val entries = buildList {
-            fun collect(entry: CjdDeclarationEntry) {
-                if (entry.range in missingRanges) add(entry)
-                entry.members.forEach(::collect)
+        val entries =
+            buildList {
+                fun collect(entry: CjdDeclarationEntry) {
+                    if (entry.range in missingRanges) add(entry)
+                    entry.members.forEach(::collect)
+                }
+                sidecar.declarations.forEach(::collect)
             }
-            sidecar.declarations.forEach(::collect)
-        }
         assertEquals(setOf("read", "write", "writeln"), entries.map { it.key.identifier }.toSet())
         entries.forEach { entry ->
             assertEquals(aliasArray, assertIs<DeclarationMatchKey.Function>(entry.key).parameters.single().type)
@@ -296,7 +444,10 @@ class CjdBinaryAnnotationIntegrationTest : CjParsingTestCase("", "cj.d", CangJie
         for (index in 0 until loaded.pkg.allDeclsLength) {
             val declaration = loaded.pkg.allDecls(index) ?: continue
             if (declaration.identifier !in entries.map { it.key.identifier } ||
-                declaration.infoType != PackageFormat.DeclInfo.FuncInfo) continue
+                declaration.infoType != PackageFormat.DeclInfo.FuncInfo
+            ) {
+                continue
+            }
             val info = declaration.info(PackageFormat.FuncInfo()) as PackageFormat.FuncInfo
             val parameters = info.funcBody?.paramLists(0) ?: continue
             if (parameters.paramsLength != 1) continue
@@ -319,39 +470,56 @@ class CjdBinaryAnnotationIntegrationTest : CjParsingTestCase("", "cj.d", CangJie
     }
 
     /** 全量只读匹配统计；源码缺项单独报告，不把二进制内部声明无 sidecar 当作覆盖失败。 */
-    @Test fun testConfiguredSdkMatchCoverage() {
-        val directory = System.getenv("CANGJIE_CJD_SDK_DIR")
-        org.junit.jupiter.api.Assumptions.assumeTrue(!directory.isNullOrBlank(),
-            "Set CANGJIE_CJD_SDK_DIR to enable real SDK validation")
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjd-sidecar")
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjd-sidecar",
+        components = ["cjc", "stdlib", "cjd-sidecars"],
+        sdkCompatibility = true,
+    )
+    @Test
+    fun testConfiguredSdkMatchCoverage() {
+        val directory =
+            org.cangnova.cangjie.test.sdk.SdkToolchainIdentity
+                .resolve()
+                .requireComponent("cjd-sidecars")
+                .toString()
         val manager = CjoManager(CjoSearchPath { if (it == "CANGJIE_STDLIB_MODULE") directory else null })
-        val paths = Files.list(Path.of(directory!!)).use { stream ->
-            stream.filter { it.toString().endsWith(".cj.d") }.sorted().toList()
-        }
-        assertEquals(38, paths.size)
+        val paths =
+            Files.list(Path.of(directory)).use { stream ->
+                stream.filter { it.toString().endsWith(".cj.d") }.sorted().toList()
+            }
         var matchedAnnotations = 0
         for (path in paths) {
             val sidecar = CjdSidecarParser.create().parse(path)
             assertTrue(sidecar.isUsable, "$path: ${sidecar.diagnostics}")
             val loaded = kotlin.test.assertNotNull(manager.loadPackageSnapshot(sidecar.annotationContext.packageFqName))
             val module = Module(setOf(FqName("ohos.labels.APILevel")))
-            val metadataBinding = bindCjoFixture(module, manager, setOf(Path.of(directory!!)))
-            val context = CfirDeserializationContext(
-                loaded.pkg,
-                loaded.header,
-                module,
-                manager,
-                manager.deserializedSymbolLookups.forBinding(metadataBinding, module,
-                org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeserializationMode.FULL),
-                loaded.sourcePath,
-                setOf(FqName("ohos.labels.APILevel")),
-            )
+            val metadataBinding = bindCjoFixture(module, manager, setOf(Path.of(directory)))
+            val context =
+                CfirDeserializationContext(
+                    loaded.pkg,
+                    loaded.header,
+                    module,
+                    manager,
+                    manager.deserializedSymbolLookups.forBinding(
+                        metadataBinding,
+                        module,
+                        org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeserializationMode.FULL,
+                    ),
+                    loaded.sourcePath,
+                    setOf(FqName("ohos.labels.APILevel")),
+                )
             val matcher = CjdBinaryDeclarationMatcher.create(context, sidecar)
             val selections = (0 until loaded.pkg.allDeclsLength).mapNotNull(matcher::selection)
             val count = selections.sumOf { it.annotations.count { annotation -> annotation.name == "APILevel" } }
             matchedAnnotations += count
             val sourceIssues = matcher.diagnostics.filter { it.sourceRange != null }
-            assertTrue(matcher.diagnostics.none { it.kind == CjdBinaryMatchDiagnosticKind.AMBIGUOUS },
-                "$path: ${matcher.diagnostics.filter { it.kind == CjdBinaryMatchDiagnosticKind.AMBIGUOUS }}")
+            assertTrue(
+                matcher.diagnostics.none { it.kind == CjdBinaryMatchDiagnosticKind.AMBIGUOUS },
+                "$path: ${matcher.diagnostics.filter { it.kind == CjdBinaryMatchDiagnosticKind.AMBIGUOUS }}",
+            )
             println("${path.fileName}: APILevel=$count, sourceIssues=${sourceIssues.groupingBy { it.kind }.eachCount()}")
             sourceIssues.take(12).forEach { println("  $it") }
         }
@@ -359,7 +527,9 @@ class CjdBinaryAnnotationIntegrationTest : CjParsingTestCase("", "cj.d", CangJie
         assertTrue(matchedAnnotations > 0)
     }
 
-    private class Module(implicitAnnotations: Set<FqName> = emptySet()) : CfirModuleData() {
+    private class Module(
+        implicitAnnotations: Set<FqName> = emptySet(),
+    ) : CfirModuleData() {
         override val name = Name.identifier("cjd-test")
         override val dependencies = emptyList<CfirModuleData>()
         override val refinementDependencies = emptyList<CfirModuleData>()
@@ -368,15 +538,22 @@ class CjdBinaryAnnotationIntegrationTest : CjParsingTestCase("", "cj.d", CangJie
         override val platform = CfirPlatform.DEFAULT
         override val isCommon = false
         override val stableModuleName = "cjd-test"
-        override val session = object : CfirSession(Kind.Library) {}.also {
-            it.register(
-                CfirLanguageSettingsComponent::class,
-                CfirLanguageSettingsComponent(LanguageVersionSettingsImpl.DEFAULT),
-            )
-            it.register(CfirCangJieScopeProvider::class, CfirCangJieScopeProvider())
-            it.register(org.cangnova.cangjie.cfir.session.CfirImplicitSystemAnnotationsProvider::class,
-                org.cangnova.cangjie.cfir.session.ConfiguredCfirImplicitSystemAnnotationsProvider(implicitAnnotations))
+        override val session =
+            object : CfirSession(Kind.Library) {}.also {
+                it.register(
+                    CfirLanguageSettingsComponent::class,
+                    CfirLanguageSettingsComponent(LanguageVersionSettingsImpl.DEFAULT),
+                )
+                it.register(CfirCangJieScopeProvider::class, CfirCangJieScopeProvider())
+                it.register(
+                    org.cangnova.cangjie.cfir.session.CfirImplicitSystemAnnotationsProvider::class,
+                    org.cangnova.cangjie.cfir.session
+                        .ConfiguredCfirImplicitSystemAnnotationsProvider(implicitAnnotations),
+                )
+            }
+
+        init {
+            bindSession(session)
         }
-        init { bindSession(session) }
     }
 }

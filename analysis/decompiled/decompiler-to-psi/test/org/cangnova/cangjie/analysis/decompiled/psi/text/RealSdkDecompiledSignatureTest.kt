@@ -1,10 +1,8 @@
 package org.cangnova.cangjie.analysis.decompiled.psi.text
 
-import org.cangnova.cangjie.test.bindCjoFixture
-import PackageFormat.Package as CjoPackage
-import com.intellij.testFramework.LightVirtualFile
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.util.Disposer
+import com.intellij.testFramework.LightVirtualFile
 import org.cangnova.cangjie.CangJieCoreEnvironment
 import org.cangnova.cangjie.LanguageVersionSettingsImpl
 import org.cangnova.cangjie.analysis.decompiler.stub.CjoFileStubBuilder
@@ -15,6 +13,7 @@ import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageHeader
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoSearchPath
 import org.cangnova.cangjie.cfir.session.DetachedCjoSession
 import org.cangnova.cangjie.name.FqName
+import org.cangnova.cangjie.test.bindCjoFixture
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -22,6 +21,7 @@ import org.junit.jupiter.api.Test
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.file.Path
+import PackageFormat.Package as CjoPackage
 
 /**
  * 真实 SDK `.cjo` 的反编译**自足**契约（不依赖 IDE、不依赖宿主 project）。
@@ -36,34 +36,44 @@ import java.nio.file.Path
  * 2. `std.core` 的 `extend Array<T> <: Collection<T>`（其中实现 `size`）必须出现在反编译文本里，
  *    否则 STUBS 模式下 `array.size` 会报 not-a-member、反编译视图也看不到 `size`。
  */
+@org.junit.jupiter.api.Tag("sdkRequired")
+@org.junit.jupiter.api.Tag("sdkSuite-pinned-sdk")
+@org.junit.jupiter.api.Tag("sdkPinned-1_1_3")
+@org.junit.jupiter.api.Tag("sdkPinned")
+@org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+    suite = "pinned-sdk",
+    components = ["cjc", "stdlib"],
+    pinnedSdk = "1.1.3",
+)
 class RealSdkDecompiledSignatureTest {
     /**
      * `std.io.ByteBuffer` 的方法签名不得退化成 `std.core.Any`。
      */
     @Test
-    fun byteBufferSignatureKeepsByteAlias() = withCoreEnvironment {
-        val text = decompile("std", "std.io.cjo", "std.io")
-        dump("std.io.decompiled.cj", text)
+    fun byteBufferSignatureKeepsByteAlias() =
+        withCoreEnvironment {
+            val text = decompile("std", "std.io.cjo", "std.io")
+            dump("std.io.decompiled.cj", text)
 
-        val byteBuffer = sectionOf(text, "class ByteBuffer")
-        assumeTrue(byteBuffer != null, "反编译文本里没有 ByteBuffer：$text")
-        assertFalse(
-            byteBuffer!!.contains("std.core.Any"),
-            "ByteBuffer 签名出现 std.core.Any（Byte typealias 未解析）：\n$byteBuffer",
-        )
-        assertTrue(
-            Regex("func bytes\\(\\)\\s*:\\s*[^\\n]*Array<").containsMatchIn(byteBuffer),
-            "ByteBuffer.bytes() 的返回类型缺失：\n$byteBuffer",
-        )
-        assertFalse(
-            byteBuffer.contains("typealias "),
-            "反编译文本出现了不可解析的 `typealias ` 关键字（别名应渲染为限定名 + 实参）：\n$byteBuffer",
-        )
-        assertFalse(
-            byteBuffer.contains("std/core/"),
-            "反编译文本出现 `/` 分隔的包路径（不可解析）：\n$byteBuffer",
-        )
-    }
+            val byteBuffer = sectionOf(text, "class ByteBuffer")
+            assumeTrue(byteBuffer != null, "反编译文本里没有 ByteBuffer：$text")
+            assertFalse(
+                byteBuffer!!.contains("std.core.Any"),
+                "ByteBuffer 签名出现 std.core.Any（Byte typealias 未解析）：\n$byteBuffer",
+            )
+            assertTrue(
+                Regex("func bytes\\(\\)\\s*:\\s*[^\\n]*Array<").containsMatchIn(byteBuffer),
+                "ByteBuffer.bytes() 的返回类型缺失：\n$byteBuffer",
+            )
+            assertFalse(
+                byteBuffer.contains("typealias "),
+                "反编译文本出现了不可解析的 `typealias ` 关键字（别名应渲染为限定名 + 实参）：\n$byteBuffer",
+            )
+            assertFalse(
+                byteBuffer.contains("std/core/"),
+                "反编译文本出现 `/` 分隔的包路径（不可解析）：\n$byteBuffer",
+            )
+        }
 
     /**
      * `std.core` 的 `extend Array<T> <: Collection<T>` 必须出现在反编译文本里，且带 `size` 成员。
@@ -73,32 +83,39 @@ class RealSdkDecompiledSignatureTest {
      * 时，IDE 里 `array.size` 会报 not-a-member，且反编译视图里看不到 `size`。
      */
     @Test
-    fun arrayExtendMembersAreDecompiled() = withCoreEnvironment {
-        val text = decompile("std", "std.core.cjo", "std.core")
-        dump("std.core.decompiled.cj", text)
+    fun arrayExtendMembersAreDecompiled() =
+        withCoreEnvironment {
+            val text = decompile("std", "std.core.cjo", "std.core")
+            dump("std.core.decompiled.cj", text)
 
-        // 真实 std.core 里 Array 有多个 extend（无条件 extend / `<: Collection` / `<: ToString` / `<: Equatable`）。
-        // `size` 声明在 `<: Collection` 的那个 extend 里，必须逐段扫描，不能只看第一个。
-        val arrayExtends = Regex("extend\\s+[^\\n]*\\bArray\\b").findAll(text).map { match ->
-            val start = match.range.first
-            val end = text.indexOf("\n}\n", start).let { if (it < 0) text.length else it + 2 }
-            text.substring(start, end)
-        }.toList()
-        assertTrue(arrayExtends.isNotEmpty(), "反编译文本里没有 Array 的 extend 声明：${text.take(2000)}")
-        val collectionExtend = arrayExtends.firstOrNull { extend -> extend.contains("<:") && extend.contains("Collection") }
-        assertTrue(
-            collectionExtend != null,
-            "Array 的 extend 缺少 `<: Collection` 超类型（否则 size/isEmpty 不可见）：\n" +
-                arrayExtends.joinToString("\n---\n"),
-        )
-        assertTrue(
-            collectionExtend!!.contains("prop size") || collectionExtend.contains("func size"),
-            "Array <: Collection 的 extend 里没有 size 成员（数组长度访问会报 not-a-member）：\n$collectionExtend",
-        )
-    }
+            // 真实 std.core 里 Array 有多个 extend（无条件 extend / `<: Collection` / `<: ToString` / `<: Equatable`）。
+            // `size` 声明在 `<: Collection` 的那个 extend 里，必须逐段扫描，不能只看第一个。
+            val arrayExtends =
+                Regex("extend\\s+[^\\n]*\\bArray\\b")
+                    .findAll(text)
+                    .map { match ->
+                        val start = match.range.first
+                        val end = text.indexOf("\n}\n", start).let { if (it < 0) text.length else it + 2 }
+                        text.substring(start, end)
+                    }.toList()
+            assertTrue(arrayExtends.isNotEmpty(), "反编译文本里没有 Array 的 extend 声明：${text.take(2000)}")
+            val collectionExtend = arrayExtends.firstOrNull { extend -> extend.contains("<:") && extend.contains("Collection") }
+            assertTrue(
+                collectionExtend != null,
+                "Array 的 extend 缺少 `<: Collection` 超类型（否则 size/isEmpty 不可见）：\n" +
+                    arrayExtends.joinToString("\n---\n"),
+            )
+            assertTrue(
+                collectionExtend!!.contains("prop size") || collectionExtend.contains("func size"),
+                "Array <: Collection 的 extend 里没有 size 成员（数组长度访问会报 not-a-member）：\n$collectionExtend",
+            )
+        }
 
     /** 取以 [marker] 开头、到下一个顶层 `}` 或下一个同类声明为止的片段，便于按声明断言。 */
-    private fun sectionOf(text: String, marker: String): String? {
+    private fun sectionOf(
+        text: String,
+        marker: String,
+    ): String? {
         val start = text.indexOf(marker)
         if (start < 0) return null
         val end = text.indexOf("\n}\n", start).let { if (it < 0) text.length else it + 2 }
@@ -106,36 +123,49 @@ class RealSdkDecompiledSignatureTest {
     }
 
     /** 反编译 SDK 中指定 `.cjo` 文件。 */
-    private fun decompile(dir: String, fileName: String, packageName: String): String {
-        val modulesRoot = System.getenv("CANGJIE_MODULES_113") ?: DEFAULT_SDK_MODULES
+    private fun decompile(
+        dir: String,
+        fileName: String,
+        packageName: String,
+    ): String {
+        val modulesRoot =
+            org.cangnova.cangjie.test.sdk.SdkToolchainIdentity
+                .resolve()
+                .requireComponent("stdlib")
+                .toString()
         val root = File(modulesRoot)
-        assumeTrue(root.isDirectory, "SDK modules not found: $modulesRoot")
         val cjo = Path.of(modulesRoot, dir, fileName).toFile()
-        assumeTrue(cjo.isFile, "SDK .cjo not found: $cjo")
+        check(cjo.isFile) { "Pinned SDK .cjo not found: $cjo" }
 
         val bytes = cjo.readBytes()
         val pkg = CjoPackage.getRootAsPackage(ByteBuffer.wrap(bytes))
         val fqName = FqName(packageName)
-        val loaded = LoadedCjoPackage(
-            binaryFile = LightVirtualFile(fileName),
-            packageFqName = fqName,
-            pkg = pkg,
-            header = CjoPackageHeader.fromPackage(pkg),
-            cjoManager = CjoManager(
-                CjoSearchPath { key -> if (key == "CANGJIE_STDLIB_MODULE") modulesRoot else null },
-            ),
-            isVersionSupported = true,
-        )
-        val moduleData = DetachedCjoModuleData(
-            fqName,
-            DetachedCjoSession(fqName, LanguageVersionSettingsImpl.DEFAULT),
-        )
+        val loaded =
+            LoadedCjoPackage(
+                binaryFile = LightVirtualFile(fileName),
+                packageFqName = fqName,
+                pkg = pkg,
+                header = CjoPackageHeader.fromPackage(pkg),
+                cjoManager =
+                    CjoManager(
+                        CjoSearchPath { key -> if (key == "CANGJIE_STDLIB_MODULE") modulesRoot else null },
+                    ),
+                isVersionSupported = true,
+            )
+        val moduleData =
+            DetachedCjoModuleData(
+                fqName,
+                DetachedCjoSession(fqName, LanguageVersionSettingsImpl.DEFAULT),
+            )
         bindCjoFixture(moduleData, loaded.cjoManager, setOf(root.toPath()))
         return buildDecompiledText(CjoFileStubBuilder.buildFileStub(loaded, moduleData))
     }
 
     /** 把反编译文本落盘，便于人工核对（不参与断言）。 */
-    private fun dump(name: String, text: String) {
+    private fun dump(
+        name: String,
+        text: String,
+    ) {
         runCatching { File("../.dsh-tmp", name).writeText(text) }
     }
 
@@ -162,5 +192,3 @@ class RealSdkDecompiledSignatureTest {
             "C:\\Users\\lin17\\.cangjie\\sdks\\cangjie-sdk-windows-x64-1.1.3\\cangjie\\modules\\windows_x86_64_cjnative"
     }
 }
-
-

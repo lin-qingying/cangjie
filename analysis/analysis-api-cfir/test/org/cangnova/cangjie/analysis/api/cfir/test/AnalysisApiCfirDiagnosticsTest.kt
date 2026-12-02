@@ -3,19 +3,19 @@ package org.cangnova.cangjie.analysis.api.cfir.test
 import com.intellij.psi.util.PsiTreeUtil
 import org.cangnova.cangjie.analysis.api.components.CaDiagnosticCheckerFilter
 import org.cangnova.cangjie.analysis.api.diagnostics.CaDiagnosticWithPsi
-import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExecutionTest
-import org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics.DiagnosticCollectionFailures
 import org.cangnova.cangjie.analysis.api.standalone.cfir.test.configurators.CaCfirStandaloneAnalysisApiTestConfigurator
+import org.cangnova.cangjie.analysis.api.symbols.CaClassKind
+import org.cangnova.cangjie.analysis.api.symbols.CaClassSymbol
+import org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics.DiagnosticCollectionFailures
+import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExecutionTest
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjNamedFunction
-import org.junit.jupiter.api.Assertions.assertFalse
+import org.cangnova.cangjie.psi.CjSimpleNameExpression
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.cangnova.cangjie.analysis.api.symbols.CaClassSymbol
-import org.cangnova.cangjie.analysis.api.symbols.CaClassKind
-import org.cangnova.cangjie.psi.CjSimpleNameExpression
 import org.junit.jupiter.api.Test
 
 /**
@@ -24,9 +24,10 @@ import org.junit.jupiter.api.Test
  * 这里覆盖文件级与声明级 diagnostics 查询，确保 checker filter、extend 声明和接口类型参数
  * 在 Analysis API 懒解析链路中保持一致的诊断边界。
  */
-class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
-    "analysis/analysis-api-cfir/testData/diagnostics",
-) {
+class AnalysisApiCfirDiagnosticsTest :
+    AbstractAnalysisApiExecutionTest(
+        "analysis/analysis-api-cfir/testData/diagnostics",
+    ) {
     /**
      * 使用 standalone CFIR 配置执行 diagnostics facade 测试。
      */
@@ -41,18 +42,22 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
      */
     @Test
     fun collectDiagnostics(mainFile: CjFile) {
-        val commonDiagnostics = analyzeForTest(mainFile) {
-            mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.ONLY_COMMON_CHECKERS)
-        }
-        val allDiagnostics = analyzeForTest(mainFile) {
-            mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
-        }
-        val extraDiagnostics = analyzeForTest(mainFile) {
-            mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.ONLY_EXTENDED_CHECKERS)
-        }
-        val experimentalDiagnostics = analyzeForTest(mainFile) {
-            mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.ONLY_EXPERIMENTAL_CHECKERS)
-        }
+        val commonDiagnostics =
+            analyzeForTest(mainFile) {
+                mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.ONLY_COMMON_CHECKERS)
+            }
+        val allDiagnostics =
+            analyzeForTest(mainFile) {
+                mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
+            }
+        val extraDiagnostics =
+            analyzeForTest(mainFile) {
+                mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.ONLY_EXTENDED_CHECKERS)
+            }
+        val experimentalDiagnostics =
+            analyzeForTest(mainFile) {
+                mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.ONLY_EXPERIMENTAL_CHECKERS)
+            }
 
         val commonNames = commonDiagnostics.map { it.factoryName }
         val extraNames = extraDiagnostics.map { it.factoryName }
@@ -75,9 +80,10 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
      */
     @Test
     fun extendDiagnostics(mainFile: CjFile) {
-        val allDiagnostics = analyzeForTest(mainFile) {
-            mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
-        }
+        val allDiagnostics =
+            analyzeForTest(mainFile) {
+                mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
+            }
 
         assertTrue(
             allDiagnostics.isEmpty(),
@@ -113,9 +119,10 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
      */
     @Test
     fun ambiguousClassifierTypeUse(mainFile: CjFile) {
-        val diagnostics = analyzeForTest(mainFile) {
-            mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
-        }
+        val diagnostics =
+            analyzeForTest(mainFile) {
+                mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
+            }
 
         val ambiguousUses = diagnostics.filter { it.factoryName == "AMBIGUOUS_USE" }
         assertTrue(
@@ -134,11 +141,12 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
         }
 
         // 高亮必须覆盖整条类型引用（含类型实参），而非仅末段名称。
-        val wholeTypeUses = ambiguousUses.filter { diagnostic ->
-            diagnostic.textRanges.any { range ->
-                mainFile.text.substring(range.startOffset, range.endOffset) in setOf("B<Y, X>", "C<Y, X>")
+        val wholeTypeUses =
+            ambiguousUses.filter { diagnostic ->
+                diagnostic.textRanges.any { range ->
+                    mainFile.text.substring(range.startOffset, range.endOffset) in setOf("B<Y, X>", "C<Y, X>")
+                }
             }
-        }
         assertTrue(
             wholeTypeUses.isNotEmpty(),
             "官方 sema_ambiguous_use 以整节点锚定，类型使用位置的高亮应覆盖整条类型引用" +
@@ -154,15 +162,17 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
      */
     @Test
     fun interfaceTypeParameterDiagnostics(mainFile: CjFile) {
-        val diagnostics = analyzeForTest(mainFile) {
-            mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
-        }
+        val diagnostics =
+            analyzeForTest(mainFile) {
+                mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
+            }
 
         assertFalse(
             diagnostics.any { diagnostic ->
-                diagnostic.factoryName == "UNRESOLVED_REFERENCE" && diagnostic.textRanges.any { range ->
-                    mainFile.text.substring(range.startOffset, range.endOffset) == "T"
-                }
+                diagnostic.factoryName == "UNRESOLVED_REFERENCE" &&
+                    diagnostic.textRanges.any { range ->
+                        mainFile.text.substring(range.startOffset, range.endOffset) == "T"
+                    }
             },
             "interface 成员签名中的外层类型参数 `T` 不应在 Analysis API 懒解析链路上退化成 UNRESOLVED_REFERENCE: " +
                 diagnostics.joinToString { diagnostic -> "${diagnostic.factoryName}@${diagnostic.psi.text}" },
@@ -176,9 +186,10 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
     @Test
     fun subtypeAssignmentAndArrayVarargByteArgument(mainFile: CjFile) {
         DiagnosticCollectionFailures.clear()
-        val diagnostics = analyzeForTest(mainFile) {
-            mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
-        }
+        val diagnostics =
+            analyzeForTest(mainFile) {
+                mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
+            }
         val failures = DiagnosticCollectionFailures.drain()
         val errors = diagnostics.filter { diagnostic -> diagnostic.severity.name == "ERROR" }
 
@@ -191,9 +202,10 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
             errors.isEmpty(),
             "官方编译器接受的接口子类型赋值和 Array 变参调用不应产生错误诊断：" +
                 errors.joinToString { diagnostic ->
-                    diagnostic.factoryName + "@" + diagnostic.textRanges.map { range ->
-                        mainFile.text.substring(range.startOffset, range.endOffset)
-                    }
+                    diagnostic.factoryName + "@" +
+                        diagnostic.textRanges.map { range ->
+                            mainFile.text.substring(range.startOffset, range.endOffset)
+                        }
                 },
         )
     }
@@ -215,9 +227,10 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
      */
     @Test
     fun primitiveExtendMemberDiagnostics(mainFile: CjFile) {
-        val diagnostics = analyzeForTest(mainFile) {
-            mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
-        }
+        val diagnostics =
+            analyzeForTest(mainFile) {
+                mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
+            }
 
         fun textOf(diagnostic: CaDiagnosticWithPsi<*>): List<String> =
             diagnostic.textRanges.map { range -> mainFile.text.substring(range.startOffset, range.endOffset) }
@@ -241,9 +254,10 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
         }
 
         // 基本类型 / 内建类型本身也不能变红：除控制组的 `bogus` 外不应有任何未解析引用。
-        val strayUnresolved = diagnostics.filter { diagnostic ->
-            diagnostic.factoryName == "UNRESOLVED_REFERENCE" && "bogus" !in textOf(diagnostic)
-        }
+        val strayUnresolved =
+            diagnostics.filter { diagnostic ->
+                diagnostic.factoryName == "UNRESOLVED_REFERENCE" && "bogus" !in textOf(diagnostic)
+            }
         assertTrue(
             strayUnresolved.isEmpty(),
             "除控制组 `bogus` 外不得出现未解析引用；基本类型与 CPointer 自身必须保持已解析。实际：" +
@@ -254,12 +268,14 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
     /** Analysis API exposes the peer range and witness attached to an undecidable extend-order diagnostic. */
     @Test
     fun extendCheckSequencePeerNote(mainFile: CjFile) {
-        val diagnostics = analyzeForTest(mainFile) {
-            mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
-        }
-        val sequenceDiagnostics = diagnostics.filter {
-            it.factoryName == "EXTEND_CHECK_SEQUENCE_CANNOT_DECIDE"
-        }
+        val diagnostics =
+            analyzeForTest(mainFile) {
+                mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
+            }
+        val sequenceDiagnostics =
+            diagnostics.filter {
+                it.factoryName == "EXTEND_CHECK_SEQUENCE_CANNOT_DECIDE"
+            }
 
         assertEquals(2, sequenceDiagnostics.size)
         for (diagnostic in sequenceDiagnostics) {
@@ -288,9 +304,10 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
      */
     @Test
     fun stubsArrayMembers(mainFile: CjFile) {
-        val diagnostics = analyzeForTest(mainFile) {
-            mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
-        }
+        val diagnostics =
+            analyzeForTest(mainFile) {
+                mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
+            }
 
         assertTrue(
             diagnostics.isEmpty(),
@@ -306,12 +323,22 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
      * 反编译 stub 链。对应症状：`RETURN_TYPE_MISMATCH(Array<UInt8> vs Array<MyByte>)` 与
      * `NOT_MEMBER_OF('size')`。
      */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun decompiledLibraryAliasExtendMembers(mainFile: CjFile) {
-        val diagnostics = analyzeForTest(mainFile) {
-            mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
-                .map { diagnostic -> "${diagnostic.factoryName}@${diagnostic.psi.textRange}" }
-        }
+        val diagnostics =
+            analyzeForTest(mainFile) {
+                mainFile
+                    .collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
+                    .map { diagnostic -> "${diagnostic.factoryName}@${diagnostic.psi.textRange}" }
+            }
         assertTrue(
             diagnostics.isEmpty(),
             "decompiled 库签名中的别名与 extend 成员不应产生诊断：\n" +
@@ -320,24 +347,27 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
     }
 
     /**
-     * 实现弃用成员时，`DEPRECATION_OVERRIDE_WARNING` 只允许出现一次。
-     *
-     * `EXTENDED_AND_COMMON_CHECKERS` 是 common 与 extended 两个 filter 的并集；同一个 checker
-     * 若被两个集合同时收录，就会在逐 filter 派发时重复报告同一条诊断（mariadb 真实项目里
-     * `DEPRECATION_OVERRIDE_WARNING` 出现 5 对重复）。集合契约是互不重叠。
-     */
-    /**
      * 传递依赖：main 只声明依赖 libUser，别名包 libAlias 不在直接依赖里。
      *
      * 若别名无法在 use-site 解析（Kotlin KDoc 里的 `M1` 不依赖 `L2` 场景），这里会暴露
      * 「别名永远展不开」的问题；通过则说明依赖闭包仍能提供别名声明。
      */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun decompiledCrossPackageAliasTransitive(mainFile: CjFile) {
-        val diagnostics = analyzeForTest(mainFile) {
-            mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
-                .map { diagnostic -> "${diagnostic.factoryName}@${diagnostic.psi.textRange}" }
-        }
+        val diagnostics =
+            analyzeForTest(mainFile) {
+                mainFile
+                    .collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
+                    .map { diagnostic -> "${diagnostic.factoryName}@${diagnostic.psi.textRange}" }
+            }
         assertTrue(
             diagnostics.isEmpty(),
             "仅传递依赖时别名也应可展开：\n" + diagnostics.joinToString("\n") { "  - $it" },
@@ -349,12 +379,22 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
      *
      * STUBS 链路若只在本文件里找别名，这条必然报 RETURN_TYPE_MISMATCH / NOT_MEMBER_OF。
      */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun decompiledCrossPackageAlias(mainFile: CjFile) {
-        val diagnostics = analyzeForTest(mainFile) {
-            mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
-                .map { diagnostic -> "${diagnostic.factoryName}@${diagnostic.psi.textRange}" }
-        }
+        val diagnostics =
+            analyzeForTest(mainFile) {
+                mainFile
+                    .collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
+                    .map { diagnostic -> "${diagnostic.factoryName}@${diagnostic.psi.textRange}" }
+            }
         assertTrue(
             diagnostics.isEmpty(),
             "跨包别名与 extend 成员不应产生诊断：\n" + diagnostics.joinToString("\n") { "  - $it" },
@@ -366,12 +406,22 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
      *
      * 只断言“穷尽 match 无诊断”是 vacuous 的——检查器在别名未展开时会整体 Skipped。
      */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun decompiledLibraryAliasNonexhaustiveMatch(mainFile: CjFile) {
-        val diagnostics = analyzeForTest(mainFile) {
-            mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
-                .map { diagnostic -> diagnostic.factoryName }
-        }
+        val diagnostics =
+            analyzeForTest(mainFile) {
+                mainFile
+                    .collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
+                    .map { diagnostic -> diagnostic.factoryName }
+            }
         assertTrue(
             diagnostics.contains("NON_EXHAUSTIVE_MATCH"),
             "别名指向 enum 时非穷尽 match 必须报 NON_EXHAUSTIVE_MATCH，实际：$diagnostics",
@@ -383,12 +433,22 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
      *
      * 对齐 std.core 的 `Array<T> <: Collection<T>` 机制；STUBS 丢失 extend 超类型/成员时这里会报 NOT_MEMBER_OF。
      */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun decompiledLibraryExtendSupertypeMember(mainFile: CjFile) {
-        val diagnostics = analyzeForTest(mainFile) {
-            mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
-                .map { diagnostic -> diagnostic.factoryName }
-        }
+        val diagnostics =
+            analyzeForTest(mainFile) {
+                mainFile
+                    .collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
+                    .map { diagnostic -> diagnostic.factoryName }
+            }
         assertTrue(
             diagnostics.isEmpty(),
             "库 extend 提供的超类型成员必须可见：$diagnostics",
@@ -400,12 +460,22 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
      *
      * 这三条只要别名的展开语义有任何缺失就会直接报诊断（未知构造器 / 不可调用 / 找不到成员）。
      */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun decompiledLibraryAliasUseSites(mainFile: CjFile) {
-        val diagnostics = analyzeForTest(mainFile) {
-            mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
-                .map { diagnostic -> "${diagnostic.factoryName}@[${diagnostic.psi.text}]${diagnostic.psi.textRange}" }
-        }
+        val diagnostics =
+            analyzeForTest(mainFile) {
+                mainFile
+                    .collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
+                    .map { diagnostic -> "${diagnostic.factoryName}@[${diagnostic.psi.text}]${diagnostic.psi.textRange}" }
+            }
         assertTrue(
             diagnostics.isEmpty(),
             "别名使用点不应产生诊断：\n" + diagnostics.joinToString("\n") { "  - $it" },
@@ -416,23 +486,37 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
      * decompiled 库签名里的声明种类矩阵：interface / class / struct / enum / typealias
      * 以及函数类型、Option、tuple、VArray 等类型形态都必须被 stub 链路正确重建。
      */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun decompiledLibraryTypeMatrix(mainFile: CjFile) {
-        val (diagnostics, kinds) = analyzeForTest(mainFile) {
-            val diagnostics = mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
-                .map { diagnostic -> "${diagnostic.factoryName}@${diagnostic.psi.textRange}" }
-            val kinds = PsiTreeUtil.findChildrenOfType(mainFile, CjSimpleNameExpression::class.java)
-                .filter { expression -> expression.text in setOf("Shape", "ShapeAlias", "Point", "Color") }
-                .mapNotNull { expression ->
-                    val classSymbol = expression.resolveToSymbols()
-                        .filterIsInstance<CaClassSymbol>()
-                        .firstOrNull()
-                        ?: return@mapNotNull null
-                    expression.text to classSymbol.classKind
-                }
-                .toMap()
-            diagnostics to kinds
-        }
+        val (diagnostics, kinds) =
+            analyzeForTest(mainFile) {
+                val diagnostics =
+                    mainFile
+                        .collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
+                        .map { diagnostic -> "${diagnostic.factoryName}@${diagnostic.psi.textRange}" }
+                val kinds =
+                    PsiTreeUtil
+                        .findChildrenOfType(mainFile, CjSimpleNameExpression::class.java)
+                        .filter { expression -> expression.text in setOf("Shape", "ShapeAlias", "Point", "Color") }
+                        .mapNotNull { expression ->
+                            val classSymbol =
+                                expression
+                                    .resolveToSymbols()
+                                    .filterIsInstance<CaClassSymbol>()
+                                    .firstOrNull()
+                                    ?: return@mapNotNull null
+                            expression.text to classSymbol.classKind
+                        }.toMap()
+                diagnostics to kinds
+            }
 
         assertTrue(
             diagnostics.isEmpty(),
@@ -444,14 +528,23 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
         assertEquals(CaClassKind.ENUM, kinds["Color"], "decompiled 库的 enum 必须保持 ENUM：$kinds")
     }
 
+    /**
+     * 实现弃用成员时，`DEPRECATION_OVERRIDE_WARNING` 只允许出现一次。
+     *
+     * `EXTENDED_AND_COMMON_CHECKERS` 是 common 与 extended 两个 filter 的并集；同一个 checker
+     * 若被两个集合同时收录，就会在逐 filter 派发时重复报告同一条诊断（mariadb 真实项目里
+     * `DEPRECATION_OVERRIDE_WARNING` 出现 5 对重复）。集合契约是互不重叠。
+     */
     @Test
     fun deprecatedOverrideReportedOnce(mainFile: CjFile) {
-        val diagnostics = analyzeForTest(mainFile) {
-            mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
-        }
-        val overrideWarnings = diagnostics.filter {
-            it.factoryName == "DEPRECATION_OVERRIDE_WARNING"
-        }
+        val diagnostics =
+            analyzeForTest(mainFile) {
+                mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
+            }
+        val overrideWarnings =
+            diagnostics.filter {
+                it.factoryName == "DEPRECATION_OVERRIDE_WARNING"
+            }
 
         assertEquals(
             1,
@@ -461,8 +554,3 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
         )
     }
 }
-
-
-
-
-

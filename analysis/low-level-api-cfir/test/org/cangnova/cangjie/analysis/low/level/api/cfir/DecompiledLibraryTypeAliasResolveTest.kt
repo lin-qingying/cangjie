@@ -1,26 +1,26 @@
 package org.cangnova.cangjie.analysis.low.level.api.cfir
 
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getOrBuildCfir
-import org.cangnova.cangjie.analysis.low.level.api.cfir.test.getResolvableSessionForTest
 import org.cangnova.cangjie.analysis.low.level.api.cfir.test.configurators.analysisApiCfirSourceTestConfigurator
 import org.cangnova.cangjie.analysis.low.level.api.cfir.test.getResolutionFacadeForTest
+import org.cangnova.cangjie.analysis.low.level.api.cfir.test.getResolvableSessionForTest
 import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExecutionTest
 import org.cangnova.cangjie.analysis.test.framework.projectStructure.CjTestModule
 import org.cangnova.cangjie.analysis.test.framework.projectStructure.cjTestModuleStructure
 import org.cangnova.cangjie.analysis.test.framework.services.expressionMarkerProvider
+import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
+import org.cangnova.cangjie.cfir.psi
+import org.cangnova.cangjie.cfir.session.symbolProvider
 import org.cangnova.cangjie.cfir.types.CfirErrorTypeRef
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.types.CfirUserTypeRef
-import org.cangnova.cangjie.cfir.types.ConeErrorType
-import org.cangnova.cangjie.cfir.types.ConeClassifierType
-import org.cangnova.cangjie.cfir.types.ConePointerType
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
+import org.cangnova.cangjie.cfir.types.ConeClassifierType
+import org.cangnova.cangjie.cfir.types.ConeErrorType
+import org.cangnova.cangjie.cfir.types.ConePointerType
 import org.cangnova.cangjie.cfir.types.coneType
-import org.cangnova.cangjie.cfir.session.symbolProvider
-import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
-import org.cangnova.cangjie.cfir.psi
-import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.ClassId
+import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjNamedFunction
@@ -49,9 +49,10 @@ import org.junit.jupiter.api.Test
  * 这类映射，以便 IDE/Analysis API 仍能从错误外壳里回看到声明侧 alias 名称。
  * 因此这里锁定的真实回归点是：不能崩，并且必须保留 `delegatedTypeRef -> RemoteAlias`。
  */
-class DecompiledLibraryTypeAliasResolveTest : AbstractAnalysisApiExecutionTest(
-    "analysis/low-level-api-cfir/testData/decompiledLibraries",
-) {
+class DecompiledLibraryTypeAliasResolveTest :
+    AbstractAnalysisApiExecutionTest(
+        "analysis/low-level-api-cfir/testData/decompiledLibraries",
+    ) {
     /**
      * 使用源码分析配置，确保测试覆盖 source -> decompiled library 依赖路径。
      */
@@ -60,6 +61,14 @@ class DecompiledLibraryTypeAliasResolveTest : AbstractAnalysisApiExecutionTest(
     /**
      * 验证源码中的 library typealias 引用不会在 low-level CFIR 构建中崩溃，并保留声明侧 alias 名称。
      */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun decompiledTypeAliasReference(
         mainFile: CjFile,
@@ -98,7 +107,11 @@ class DecompiledLibraryTypeAliasResolveTest : AbstractAnalysisApiExecutionTest(
         )
         assertEquals(
             "RemoteAlias",
-            declaredUserTypeRef?.qualifier?.lastOrNull()?.name?.asString(),
+            declaredUserTypeRef
+                ?.qualifier
+                ?.lastOrNull()
+                ?.name
+                ?.asString(),
             "delegatedTypeRef 必须继续指向被声明的 typealias 名称，而不是被提前抹平成展开类型。",
         )
     }
@@ -106,13 +119,23 @@ class DecompiledLibraryTypeAliasResolveTest : AbstractAnalysisApiExecutionTest(
     /**
      * 通过 stub-based library provider 加载 callable，确认其 CPointer pointee ClassId 完整保留。
      */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun decompiledCPointerSignature(mainFile: CjFile) {
         val session = mainFile.getResolvableSessionForTest()
-        val functionSymbol = session.symbolProvider.getTopLevelFunctionSymbols(
-            FqName("sample.lib"),
-            Name.identifier("echoProcessInfo"),
-        ).single()
+        val functionSymbol =
+            session.symbolProvider
+                .getTopLevelFunctionSymbols(
+                    FqName("sample.lib"),
+                    Name.identifier("echoProcessInfo"),
+                ).single()
         val function = functionSymbol.cfir as CfirNamedFunction
         assertTrue((function.psi as CjNamedFunction).containingCjFile.isCompiled)
 
@@ -124,7 +147,11 @@ class DecompiledLibraryTypeAliasResolveTest : AbstractAnalysisApiExecutionTest(
             assertEquals(ClassId.topLevel(FqName("sample.lib.ProcessInfo")), pointeeType.lookupTag.classId)
         }
 
-        assertProcessInfoPointer(function.valueParameters.single().returnTypeRef.coneType)
+        assertProcessInfoPointer(
+            function.valueParameters
+                .single()
+                .returnTypeRef.coneType,
+        )
         assertProcessInfoPointer(function.returnTypeRef.coneType)
     }
 }

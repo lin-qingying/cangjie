@@ -42,9 +42,10 @@ import org.junit.jupiter.api.Test
  * 这条路径与 IDE 内置库模块（同样由 `.cjo` 反编译而来）走同一份 deserializer，
  * 但 IDE 使用 `STUBS` origin、standalone 使用 `BINARIES` origin，因此本测试只覆盖 `BINARIES` 分支。
  */
-class StandaloneDecompiledExtendMemberTest : AbstractAnalysisApiExecutionTest(
-    "analysis/analysis-api-standalone/testData/decompiledExtend",
-) {
+class StandaloneDecompiledExtendMemberTest :
+    AbstractAnalysisApiExecutionTest(
+        "analysis/analysis-api-standalone/testData/decompiledExtend",
+    ) {
     /**
      * 使用 standalone CFIR 配置执行反编译库 extend 测试。
      */
@@ -67,6 +68,14 @@ class StandaloneDecompiledExtendMemberTest : AbstractAnalysisApiExecutionTest(
      * 该异常会被 `suppressAndLogExceptions` 吞掉并连带中止同一元素上剩余 checker——
      * 这正是 IDE 里“extend 成员整片变红”的成因，因此本用例是该症状的直接护栏。
      */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun extendMemberInDecompiledLibrary(
         mainFile: CjFile,
@@ -91,16 +100,20 @@ class StandaloneDecompiledExtendMemberTest : AbstractAnalysisApiExecutionTest(
         assertNull(decompiledExtend.getClassId(), "反编译的 extend 不得持有 `ClassId`，其身份只能是 `getExtendId()`。")
         val extendId = decompiledExtend.getExtendId()
         assertTrue(extendId.isNotBlank(), "反编译 extend 必须能给出稳定 `extendId`。")
-        val decompiledMember = decompiledExtend.declarations.filterIsInstance<CjNamedFunction>()
-            .single { function -> function.name == "render" }
+        val decompiledMember =
+            decompiledExtend.declarations
+                .filterIsInstance<CjNamedFunction>()
+                .single { function -> function.name == "render" }
         assertSame(decompiledExtend, decompiledMember.containingTypeStatement)
 
-        val callExpression = testServices.expressionMarkerProvider
-            .getBottommostElementOfTypeAtCaret<CjCallExpression>(mainFile)
+        val callExpression =
+            testServices.expressionMarkerProvider
+                .getBottommostElementOfTypeAtCaret<CjCallExpression>(mainFile)
 
         context.analyze(callExpression) {
-            val resolvedCall = callExpression.resolveToCall()?.successfulFunctionCallOrNull()
-                ?: error("源码调用点必须解析到库 extend 提供的 `Document.render`。")
+            val resolvedCall =
+                callExpression.resolveToCall()?.successfulFunctionCallOrNull()
+                    ?: error("源码调用点必须解析到库 extend 提供的 `Document.render`。")
             val resolvedSymbol = resolvedCall.partiallyAppliedSymbol.signature.symbol
             assertTrue(
                 resolvedSymbol is CaNamedFunctionSymbol,

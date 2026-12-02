@@ -1,6 +1,8 @@
 package org.cangnova.cangjie.cfir.analysis.tests.golden
 
 import org.cangnova.cangjie.test.codeMetaInfo.clearTextFromDiagnosticMarkup
+import org.cangnova.cangjie.test.sdk.SdkToolchainIdentity
+import org.cangnova.cangjie.test.sdk.VersionedDiagnosticDocument
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
@@ -16,17 +18,12 @@ import java.nio.file.Path
  * 5. 按行号对比期望与实际诊断，输出 OK/MISMATCH/SYNTAX_DIVERGENCE 状态
  */
 object CjcGoldenDiagnosticsVerifier {
-
     /** `/* suggested message: ... */` 注释模式（可能跨行） */
-    private val suggestedMessageRegex = Regex(
-        pattern = """/\*\s*suggested message:.*?\*/""",
-        options = setOf(RegexOption.DOT_MATCHES_ALL),
-    )
-
-    /** `<!TAG!>` 与 `<!>` 标记的简单模式 */
-    private val openMarkerRegex = Regex("""<!([^!>]*?)!>""")
-    /** 内联诊断结束标记 `<!>` 的匹配模式。 */
-    private val closeMarkerRegex = Regex("""<!>""")
+    private val suggestedMessageRegex =
+        Regex(
+            pattern = """/\*\s*suggested message:.*?\*/""",
+            options = setOf(RegexOption.DOT_MATCHES_ALL),
+        )
 
     /**
      * 验证单个测试文件，返回结果。
@@ -34,17 +31,21 @@ object CjcGoldenDiagnosticsVerifier {
      * @param cjcPath cjc 可执行文件路径
      * @param testFile 原始测试 .cj 文件（包含 <!TAG!> 标记）
      */
-    fun verify(cjcPath: Path, testFile: File): VerificationResult {
+    fun verify(
+        cjcPath: Path,
+        testFile: File,
+    ): VerificationResult {
         val originalText = testFile.readText()
 
         // 1. 解析 <!TAG!> 标记 → 期望诊断（按行号分组）
-        val expectedByLine = parseExpectedDiagnosticsByLine(originalText)
+        val expectedByLine = parseExpectedDiagnosticsByLine(originalText, testFile.path)
 
         // 2. 清理出纯净的源代码（去掉 <!TAG!> 和 /* suggested message: ... */）
         //    注意：清理顺序很重要，先清理 suggested message 再清理标记，
         //    避免标记内的 /* */ 与 suggested message 混淆。
-        val cleaned = clearTextFromDiagnosticMarkup(originalText)
-            .let { suggestedMessageRegex.replace(it, "") }
+        val cleaned =
+            clearTextFromDiagnosticMarkup(originalText)
+                .let { suggestedMessageRegex.replace(it, "") }
 
         // 3. 多文件 vs 单文件
         val isMultiFile = cleaned.contains("// FILE:")
@@ -105,23 +106,25 @@ object CjcGoldenDiagnosticsVerifier {
                 )
             }
 
-            val packages = files.map { sub ->
-                val pkg = extractPackageName(sub.content) ?: "default_pkg"
-                val imports = extractImportPackages(sub.content)
-                MultiFilePackage(
-                    logicalFileName = sub.fileName,
-                    content = sub.content,
-                    packageName = pkg,
-                    imports = imports,
-                    fileLineOffset = sub.lineOffset,
-                )
-            }
+            val packages =
+                files.map { sub ->
+                    val pkg = extractPackageName(sub.content) ?: "default_pkg"
+                    val imports = extractImportPackages(sub.content)
+                    MultiFilePackage(
+                        logicalFileName = sub.fileName,
+                        content = sub.content,
+                        packageName = pkg,
+                        imports = imports,
+                        fileLineOffset = sub.lineOffset,
+                    )
+                }
 
-            val sorted = topologicalSort(packages)
-                ?: return VerificationResult.SyntaxDivergence(
-                    fileName = fileName,
-                    reason = "包依赖存在循环或无法解析的引用",
-                )
+            val sorted =
+                topologicalSort(packages)
+                    ?: return VerificationResult.SyntaxDivergence(
+                        fileName = fileName,
+                        reason = "包依赖存在循环或无法解析的引用",
+                    )
 
             // 每个包对应一个目录与一个输出 staticlib
             val pkgDirs = mutableMapOf<String, File>()
@@ -134,9 +137,10 @@ object CjcGoldenDiagnosticsVerifier {
             //  - 调用 cjc -p ... --output-type=staticlib --no-sub-pkg
             //  - 后续依赖该包的编译命令通过 --import-path 引用 outputDir
             val packageNameToFiles = packages.groupBy { it.packageName }
-            val sortedDistinct = LinkedHashSet<String>().apply {
-                for (p in sorted) add(p.packageName)
-            }
+            val sortedDistinct =
+                LinkedHashSet<String>().apply {
+                    for (p in sorted) add(p.packageName)
+                }
             for (pkgName in sortedDistinct) {
                 val pkgFiles = packageNameToFiles[pkgName] ?: continue
                 val pkgDir = File(tempDir, pkgName.replace('.', '_')).apply { mkdirs() }
@@ -147,22 +151,25 @@ object CjcGoldenDiagnosticsVerifier {
                 val outFile = File(outputDir, "lib${pkgName.replace('.', '_')}.a")
                 pkgOutputs[pkgName] = outFile
 
-                val importPaths = pkgFiles
-                    .flatMap { it.imports }
-                    .filter { pkgOutputs.containsKey(it) }
-                    .map { outputDir }
-                    .distinct()
+                val importPaths =
+                    pkgFiles
+                        .flatMap { it.imports }
+                        .filter { pkgOutputs.containsKey(it) }
+                        .map { outputDir }
+                        .distinct()
 
-                val result = CjcProcessRunner.compilePackage(
-                    cjcPath = cjcPath,
-                    packageDir = pkgDir,
-                    outputFile = outFile,
-                    importPaths = importPaths,
-                )
-                val diags = parseJsonOutput(result.output) ?: return VerificationResult.SyntaxDivergence(
-                    fileName = fileName,
-                    reason = "cjc 输出无法解析为 JSON：${result.output.take(200)}",
-                )
+                val result =
+                    CjcProcessRunner.compilePackage(
+                        cjcPath = cjcPath,
+                        packageDir = pkgDir,
+                        outputFile = outFile,
+                        importPaths = importPaths,
+                    )
+                val diags =
+                    parseJsonOutput(result.output) ?: return VerificationResult.SyntaxDivergence(
+                        fileName = fileName,
+                        reason = "cjc 输出无法解析为 JSON：${result.output.take(200)}",
+                    )
                 allDiags += diags
             }
 
@@ -200,10 +207,11 @@ object CjcGoldenDiagnosticsVerifier {
         result: CjcProcessRunner.CjcCompilationResult,
         compiledPath: String,
     ): VerificationResult {
-        val diags = parseJsonOutput(result.output) ?: return VerificationResult.SyntaxDivergence(
-            fileName = fileName,
-            reason = "cjc 输出无法解析为 JSON：${result.output.take(200)}",
-        )
+        val diags =
+            parseJsonOutput(result.output) ?: return VerificationResult.SyntaxDivergence(
+                fileName = fileName,
+                reason = "cjc 输出无法解析为 JSON：${result.output.take(200)}",
+            )
 
         val hasParseError = diags.any { it.diagKind.startsWith("parse_") }
         if (hasParseError && expectedByLine.isEmpty()) {
@@ -281,65 +289,22 @@ object CjcGoldenDiagnosticsVerifier {
      * 注意：清理 `/* suggested message: ... */` 不会改变行数，所以可以直接基于
      * 原始文本逐字符扫描，标记的起始位置即对应行号。
      */
-    private fun parseExpectedDiagnosticsByLine(source: String): Map<Int, Set<String>> {
-        val result = mutableMapOf<Int, MutableSet<String>>()
-        val stack = mutableListOf<Pair<List<String>, Int>>() // names → startLine
-        var line = 1
-        var i = 0
-        while (i < source.length) {
-            if (source.startsWith("<!", i)) {
-                val end = source.indexOf('>', i + 2)
-                if (end < 0) break
-                val payload = source.substring(i + 2, end).removeSuffix("!").trim()
-                if (payload.isEmpty()) {
-                    if (stack.isNotEmpty()) {
-                        val (names, startLine) = stack.removeAt(stack.lastIndex)
-                        for (name in names) {
-                            result.getOrPut(startLine) { mutableSetOf() }.add(name)
-                        }
-                    }
-                } else {
-                    val names = splitTopLevelByComma(payload)
-                        .asSequence()
-                        .map { it.substringBefore("(").trim() }
-                        .filter { it.isNotEmpty() }
-                        .map { it.removePrefix("CFIR_").trim() }
-                        .toList()
-                    if (names.isNotEmpty()) {
-                        stack += names to line
-                    }
-                }
-                i = end + 1
-                continue
-            }
-            if (source[i] == '\n') line++
-            i++
-        }
-        return result
+    private fun parseExpectedDiagnosticsByLine(
+        source: String,
+        filePath: String,
+    ): Map<Int, Set<String>> {
+        val document = VersionedDiagnosticDocument.parse(source, filePath)
+        val identity = if (document.diagnostics.any { it.range != null }) SdkToolchainIdentity.resolve() else null
+        return document
+            .expectedDiagnostics(identity)
+            .groupBy { mark -> lineForOffset(document.cleanText, mark.startOffset) }
+            .mapValues { (_, marks) -> marks.mapTo(linkedSetOf()) { mark -> mark.name } }
     }
 
-    /**
-     * 按顶层逗号切分内联诊断负载。
-     *
-     * 括号内逗号属于诊断参数，不参与分割。
-     */
-    private fun splitTopLevelByComma(raw: String): List<String> {
-        val result = mutableListOf<String>()
-        var depth = 0
-        var start = 0
-        for (i in raw.indices) {
-            when (raw[i]) {
-                '(' -> depth++
-                ')' -> if (depth > 0) depth--
-                ',' -> if (depth == 0) {
-                    result += raw.substring(start, i)
-                    start = i + 1
-                }
-            }
-        }
-        result += raw.substring(start)
-        return result
-    }
+    private fun lineForOffset(
+        text: String,
+        offset: Int,
+    ): Int = text.take(offset.coerceIn(0, text.length)).count { it == '\n' } + 1
 
     /**
      * 从 cjc 进程输出中解析诊断 JSON。
@@ -376,11 +341,12 @@ object CjcGoldenDiagnosticsVerifier {
             val trimmed = l.trimStart()
             if (trimmed.startsWith("// FILE:")) {
                 if (currentName != null) {
-                    result += SubFile(
-                        fileName = currentName,
-                        content = currentBuilder.toString().trimEnd('\n'),
-                        lineOffset = currentStartLine,
-                    )
+                    result +=
+                        SubFile(
+                            fileName = currentName,
+                            content = currentBuilder.toString().trimEnd('\n'),
+                            lineOffset = currentStartLine,
+                        )
                 }
                 currentName = trimmed.removePrefix("// FILE:").trim()
                 currentBuilder = StringBuilder()
@@ -392,11 +358,12 @@ object CjcGoldenDiagnosticsVerifier {
             }
         }
         if (currentName != null) {
-            result += SubFile(
-                fileName = currentName,
-                content = currentBuilder.toString().trimEnd('\n'),
-                lineOffset = currentStartLine,
-            )
+            result +=
+                SubFile(
+                    fileName = currentName,
+                    content = currentBuilder.toString().trimEnd('\n'),
+                    lineOffset = currentStartLine,
+                )
         }
         return result
     }
@@ -404,13 +371,9 @@ object CjcGoldenDiagnosticsVerifier {
     private val packageRegex = Regex("""^\s*package\s+([\w.]+)""", RegexOption.MULTILINE)
     private val importRegex = Regex("""^\s*import\s+([\w.]+)(?:\.\*)?""", RegexOption.MULTILINE)
 
-    private fun extractPackageName(content: String): String? {
-        return packageRegex.find(content)?.groupValues?.get(1)
-    }
+    private fun extractPackageName(content: String): String? = packageRegex.find(content)?.groupValues?.get(1)
 
-    private fun extractImportPackages(content: String): List<String> {
-        return importRegex.findAll(content).map { it.groupValues[1] }.toList()
-    }
+    private fun extractImportPackages(content: String): List<String> = importRegex.findAll(content).map { it.groupValues[1] }.toList()
 
     /**
      * 拓扑排序：返回按依赖顺序排好的包列表（被依赖的在前）。
@@ -514,21 +477,22 @@ object CjcGoldenDiagnosticsVerifier {
             /**
              * 渲染适合断言失败输出的 mismatch 文本。
              */
-            fun render(): String = buildString {
-                appendLine("=== MISMATCH: $fileName ===")
-                if (unexpected.isNotEmpty()) {
-                    appendLine("[UNEXPECTED] cjc 报错但测试未标注：")
-                    for (u in unexpected) {
-                        appendLine("  line ${u.line}: cjc=${u.actualKinds.joinToString(", ")}")
+            fun render(): String =
+                buildString {
+                    appendLine("=== MISMATCH: $fileName ===")
+                    if (unexpected.isNotEmpty()) {
+                        appendLine("[UNEXPECTED] cjc 报错但测试未标注：")
+                        for (u in unexpected) {
+                            appendLine("  line ${u.line}: cjc=${u.actualKinds.joinToString(", ")}")
+                        }
+                    }
+                    if (missing.isNotEmpty()) {
+                        appendLine("[MISSING] 测试标注但 cjc 未报错：")
+                        for (m in missing) {
+                            appendLine("  line ${m.line}: test=${m.expectedNames.joinToString(", ")}")
+                        }
                     }
                 }
-                if (missing.isNotEmpty()) {
-                    appendLine("[MISSING] 测试标注但 cjc 未报错：")
-                    for (m in missing) {
-                        appendLine("  line ${m.line}: test=${m.expectedNames.joinToString(", ")}")
-                    }
-                }
-            }
         }
 
         /**

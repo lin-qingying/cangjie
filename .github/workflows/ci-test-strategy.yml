@@ -1,0 +1,431 @@
+name: CI test strategy
+on:
+  workflow_call:
+    inputs:
+      sdkProfile:
+        description: Supported SDK matrix profile (pr, nightly, or release).
+        type: string
+        required: false
+        default: pr
+      sdkCacheEnabled:
+        description: Use verified SDK archive caches.
+        type: boolean
+        required: false
+        default: true
+    outputs:
+      base_version:
+        description: Repository version from gradle.properties.
+        value: ${{ jobs.complete.outputs.base_version }}
+permissions:
+  contents: read
+
+jobs:
+  build_llvm_jni:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ensure Gradle wrapper is executable
+        run: chmod +x ./gradlew
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install LLVM development files
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends llvm-14-dev
+          mkdir -p /tmp/llvm-jni/lib
+          ln -s /usr/lib/llvm-14/include /tmp/llvm-jni/include
+          ln -s /usr/lib/llvm-14/bin /tmp/llvm-jni/bin
+          ln -s /usr/lib/llvm-14/lib/libLLVM-14.so /tmp/llvm-jni/lib/libLLVM-14.so
+      - name: Build LLVM JNI native library
+        shell: bash
+        env:
+          LLVM_DIR: /tmp/llvm-jni
+        run: |
+          llvm_config="$LLVM_DIR/bin/llvm-config"
+          llvm_lib_dir="$("$llvm_config" --libdir)"
+          llvm_link_flags="$("$llvm_config" --link-shared --ldflags --libs all --system-libs all | tr '\n' ' ')"
+          read -r -a llvm_link_args <<< "$llvm_link_flags"
+          ./gradlew :llvm-interop:llvm-interop-jni:aggregateNativeArtifacts --no-daemon
+          if command -v clang++ >/dev/null 2>&1; then native_compiler=clang++; else native_compiler=g++; fi
+          "$native_compiler" -std=c++17 -fPIC -shared \
+            -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" -I"$LLVM_DIR/include" \
+            llvm-interop/llvm-interop-jni/native/*.cpp -Wl,--no-as-needed \
+            "${llvm_link_args[@]}" -o llvm-interop/llvm-interop-jni/build/native/libcangjie_llvm_jni.so
+          cp llvm-interop/llvm-interop-jni/build/native/libcangjie_llvm_jni.so \
+            llvm-interop/llvm-interop-jni/build/native/linux-x86_64/libcangjie_llvm_jni.so
+          test -s llvm-interop/llvm-interop-jni/build/native/libcangjie_llvm_jni.so
+          test -s llvm-interop/llvm-interop-jni/build/native/linux-x86_64/libcangjie_llvm_jni.so
+          LD_LIBRARY_PATH="$llvm_lib_dir" ldd -r llvm-interop/llvm-interop-jni/build/native/libcangjie_llvm_jni.so \
+            | tee /tmp/cangjie-llvm-jni-dependencies.txt
+          if grep -Eq 'not found|undefined symbol' /tmp/cangjie-llvm-jni-dependencies.txt; then
+            echo "LLVM JNI shared library has unresolved runtime dependencies."
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: llvm-jni-linux-x86_64
+          path: llvm-interop/llvm-interop-jni/build/native/
+          if-no-files-found: error
+          retention-days: 1
+
+  prepare_sdk_matrix:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    outputs:
+      matrix_json: ${{ steps.resolve.outputs.matrix_json }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Verify PR SDK version boundary selection
+        run: python3 ci/scripts/test_resolve_sdk_test_matrix.py
+      - name: Resolve compatibility suite and SDK rows from checked-in metadata
+        id: resolve
+        shell: bash
+        env:
+          SDK_PROFILE: ${{ inputs.sdkProfile }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew resolveSdkTestMatrix --no-daemon \
+            -PsdkProfile="$SDK_PROFILE" -PsdkWorkflow=main \
+            -PgithubOutput="$GITHUB_OUTPUT" -PmatrixOutputKey=matrix_json
+
+  prepare_pinned_matrix:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    outputs:
+      matrix_json: ${{ steps.resolve.outputs.matrix_json }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Resolve fixed-version SDK regressions
+        id: resolve
+        shell: bash
+        run: |
+          chmod +x ./gradlew
+          ./gradlew resolvePinnedSdkMatrix --no-daemon \
+            -PgithubOutput="$GITHUB_OUTPUT" -PmatrixOutputKey=matrix_json
+
+  prepare_sdk_required_matrix:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    outputs:
+      matrix_json: ${{ steps.resolve.outputs.matrix_json }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Resolve SDK-required tests for one capable SDK
+        id: resolve
+        run: |
+          chmod +x ./gradlew
+          ./gradlew resolveSdkRequiredMatrix --no-daemon \
+            -PgithubOutput="$GITHUB_OUTPUT" -PmatrixOutputKey=matrix_json
+
+  sdk_test_inventory:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Generate and verify SDK fixture test IDs and tags
+        run: |
+          chmod +x ./gradlew
+          ./gradlew sdkTestInventory --no-daemon --stacktrace
+      - name: Upload SDK test inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: sdk-test-inventory-${{ github.run_attempt }}
+          path: build/reports/sdk-test-inventory.json
+          if-no-files-found: error
+          retention-days: 14
+
+  domain_tests:
+    runs-on: ubuntu-22.04
+    timeout-minutes: ${{ matrix.timeout_minutes }}
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        include:
+          - id: frontend-syntax
+            task: ciFrontendSyntaxTest
+            timeout_minutes: 60
+          - id: frontend-analysis
+            task: ciFrontendAnalysisTest
+            timeout_minutes: 90
+          - id: frontend-support
+            task: ciFrontendSupportTest
+            timeout_minutes: 60
+          - id: backend-ir
+            task: ciBackendIrTest
+            timeout_minutes: 60
+          - id: backend-codegen
+            task: ciBackendCodegenTest
+            timeout_minutes: 60
+          - id: middleware
+            task: ciMiddlewareTest
+            timeout_minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Run ${{ matrix.id }} tests without SDK-dependent cases
+        run: |
+          chmod +x ./gradlew
+          ./gradlew "${{ matrix.task }}" --continue --no-daemon --stacktrace -PciTestProfile=ordinary
+      - name: Upload ${{ matrix.id }} test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tests-${{ matrix.id }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            **/build/test-results/**/*.xml
+            **/build/reports/tests/**
+            !intellij-ide/**
+
+  backend_native:
+    needs: build_llvm_jni
+    runs-on: ubuntu-22.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install LLVM runtime libraries
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libllvm14
+      - uses: actions/download-artifact@v4
+        with:
+          name: llvm-jni-linux-x86_64
+          path: llvm-interop/llvm-interop-jni/build/prebuilt-native
+      - name: Run backend native tests once
+        shell: bash
+        run: |
+          chmod +x ./gradlew
+          export LD_LIBRARY_PATH="/usr/lib/llvm-14/lib:${LD_LIBRARY_PATH:-}"
+          export CANGJIE_LLVM_JNI_INTEGRATION=true
+          export CANGJIE_LLVM_JNI_LIBRARY_PATH="$GITHUB_WORKSPACE/llvm-interop/llvm-interop-jni/build/prebuilt-native/libcangjie_llvm_jni.so"
+          test -s "$CANGJIE_LLVM_JNI_LIBRARY_PATH"
+          ./gradlew ciBackendNativeTest --continue --no-daemon --stacktrace -PciTestProfile=ordinary
+      - name: Upload backend native test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tests-backend-native-${{ github.run_attempt }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            **/build/test-results/**/*.xml
+            **/build/reports/tests/**
+            !intellij-ide/**
+
+  sdk_compatibility:
+    needs: [prepare_sdk_matrix, sdk_test_inventory]
+    runs-on: ubuntu-22.04
+    timeout-minutes: ${{ matrix.timeout_minutes }}
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix: ${{ fromJSON(needs.prepare_sdk_matrix.outputs.matrix_json) }}
+    steps:
+      - name: No SDK currently provides this suite's required components
+        if: matrix.execute == false
+        run: echo "${{ matrix.skip_reason }}"
+      - uses: actions/checkout@v4
+        if: matrix.execute == true
+      - uses: actions/setup-java@v4
+        if: matrix.execute == true
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+        if: matrix.execute == true
+      - name: Install Cangjie SDK runtime dependencies
+        if: matrix.execute == true
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libncurses5 libllvm14
+      - name: Set up the exact manifest SDK
+        if: matrix.execute == true
+        uses: ./.github/actions/setup-cangjie-sdk
+        with:
+          version: ${{ matrix.sdk_version }}
+          cjc-version: ${{ matrix.cjc_version }}
+          package: ${{ matrix.sdk_package }}
+          archive-type: ${{ matrix.archive_type }}
+          url: ${{ matrix.archive_url }}
+          sha256: ${{ matrix.sha256 }}
+          components: ${{ matrix.components }}
+          required-components: ${{ matrix.required_components }}
+          cache-enabled: ${{ inputs.sdkCacheEnabled }}
+      - name: Run only ${{ matrix.suite_id }} against SDK ${{ matrix.sdk_version }}
+        if: matrix.execute == true
+        shell: bash
+        run: |
+          source "$CANGJIE_HOME/envsetup.sh"
+          chmod +x ./gradlew
+          ./gradlew "${{ matrix.gradle_task }}" --continue --no-daemon --stacktrace \
+            -PciTestProfile=sdkCompatibility \
+            -PsdkSuiteId="${{ matrix.suite_id }}" \
+            -PsdkProjects="${{ matrix.gradle_projects }}" \
+            -Pcangjie.sdk.version="${{ matrix.sdk_version }}"
+      - name: Upload SDK compatibility reports
+        if: always() && matrix.execute == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            **/build/test-results/**/*.xml
+            **/build/reports/tests/**
+            !intellij-ide/**
+
+  pinned_sdk:
+    needs: [prepare_pinned_matrix, sdk_test_inventory]
+    runs-on: ubuntu-22.04
+    timeout-minutes: ${{ matrix.timeout_minutes }}
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: ${{ fromJSON(needs.prepare_pinned_matrix.outputs.matrix_json) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Cangjie SDK runtime dependencies
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libncurses5 libllvm14
+      - name: Set up the exact pinned SDK
+        uses: ./.github/actions/setup-cangjie-sdk
+        with:
+          version: ${{ matrix.sdk_version }}
+          cjc-version: ${{ matrix.cjc_version }}
+          package: ${{ matrix.sdk_package }}
+          archive-type: ${{ matrix.archive_type }}
+          url: ${{ matrix.archive_url }}
+          sha256: ${{ matrix.sha256 }}
+          components: ${{ matrix.components }}
+          required-components: ${{ matrix.required_components }}
+          cache-enabled: ${{ inputs.sdkCacheEnabled }}
+      - name: Run pinned SDK regressions for ${{ matrix.sdk_version }}
+        shell: bash
+        run: |
+          source "$CANGJIE_HOME/envsetup.sh"
+          chmod +x ./gradlew
+          ./gradlew "${{ matrix.gradle_task }}" --continue --no-daemon --stacktrace \
+            -PciTestProfile=pinnedSdk \
+            -PpinnedSdkVersion="${{ matrix.sdk_version }}" \
+            -PsdkProjects="${{ matrix.gradle_projects }}" \
+            -Pcangjie.sdk.version="${{ matrix.sdk_version }}"
+      - name: Upload pinned SDK regression reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            **/build/test-results/**/*.xml
+            **/build/reports/tests/**
+            !intellij-ide/**
+
+  sdk_required:
+    needs: [prepare_sdk_required_matrix, sdk_test_inventory]
+    runs-on: ubuntu-22.04
+    timeout-minutes: ${{ matrix.timeout_minutes || 45 }}
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: ${{ fromJSON(needs.prepare_sdk_required_matrix.outputs.matrix_json) }}
+    steps:
+      - name: No one-time SDK tests are registered
+        if: matrix.execute == false
+        run: echo "No SDK-required single-version test suite is currently registered."
+      - uses: actions/checkout@v4
+        if: matrix.execute == true
+      - uses: actions/setup-java@v4
+        if: matrix.execute == true
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+        if: matrix.execute == true
+      - name: Install Cangjie SDK runtime dependencies
+        if: matrix.execute == true
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libncurses5 libllvm14
+      - name: Set up the exact manifest SDK
+        if: matrix.execute == true
+        uses: ./.github/actions/setup-cangjie-sdk
+        with:
+          version: ${{ matrix.sdk_version }}
+          cjc-version: ${{ matrix.cjc_version }}
+          package: ${{ matrix.sdk_package }}
+          archive-type: ${{ matrix.archive_type }}
+          url: ${{ matrix.archive_url }}
+          sha256: ${{ matrix.sha256 }}
+          components: ${{ matrix.components }}
+          required-components: ${{ matrix.required_components }}
+          cache-enabled: ${{ inputs.sdkCacheEnabled }}
+      - name: Run SDK-required suite ${{ matrix.suite_id }} once on SDK ${{ matrix.sdk_version }}
+        if: matrix.execute == true
+        shell: bash
+        run: |
+          source "$CANGJIE_HOME/envsetup.sh"
+          chmod +x ./gradlew
+          ./gradlew "${{ matrix.gradle_task }}" --continue --no-daemon --stacktrace \
+            -PciTestProfile=sdkRequired \
+            -PsdkSuiteId="${{ matrix.suite_id }}" \
+            -PsdkProjects="${{ matrix.gradle_projects }}" \
+            -Pcangjie.sdk.version="${{ matrix.sdk_version }}"
+      - name: Upload SDK-required test reports
+        if: always() && matrix.execute == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}-${{ github.run_attempt }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            **/build/test-results/**/*.xml
+            **/build/reports/tests/**
+            !intellij-ide/**
+
+  complete:
+    needs: [build_llvm_jni, prepare_sdk_matrix, prepare_pinned_matrix, prepare_sdk_required_matrix, sdk_test_inventory, domain_tests, backend_native, sdk_compatibility, pinned_sdk, sdk_required]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    outputs:
+      base_version: ${{ steps.version.outputs.base_version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read repository version
+        id: version
+        shell: bash
+        run: echo "base_version=$(sed -n 's/^cangjieVersion=//p' gradle.properties | head -n1)" >> "$GITHUB_OUTPUT"
