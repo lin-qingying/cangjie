@@ -23,8 +23,6 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-      - name: Ignore stale IDE Gradle project links
-        run: rm -f .idea/gradle.xml
       - name: Prepare the actual Gradle projects
         shell: bash
         run: |
