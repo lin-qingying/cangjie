@@ -15,7 +15,6 @@ import org.cangnova.cangjie.cfir.references.*
 import org.cangnova.cangjie.cfir.references.impl.CfirResolvedAppliedCallableReference
 import org.cangnova.cangjie.cfir.ScopeSession
 import org.cangnova.cangjie.cfir.resolve.fullyExpandedType
-import org.cangnova.cangjie.cfir.resolve.match.CfirTypePatternMatchingKind
 import org.cangnova.cangjie.cfir.resolve.match.resolveTypePatternMatchingKind
 import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
