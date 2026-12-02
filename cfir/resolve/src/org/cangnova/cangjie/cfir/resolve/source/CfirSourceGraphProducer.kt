@@ -15,6 +15,8 @@ import org.cangnova.cangjie.cfir.references.*
 import org.cangnova.cangjie.cfir.references.impl.CfirResolvedAppliedCallableReference
 import org.cangnova.cangjie.cfir.ScopeSession
 import org.cangnova.cangjie.cfir.resolve.fullyExpandedType
+import org.cangnova.cangjie.cfir.resolve.match.CfirTypePatternMatchingKind
+import org.cangnova.cangjie.cfir.resolve.match.resolveTypePatternMatchingKind
 import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.resolve.substitution.substitutorByMap
@@ -642,25 +644,13 @@ object CfirSourceGraphProducer {
 
         fun typePattern(sourceType: ConeCangJieType, targetType: ConeCangJieType, inner: CfirSourcePattern, owner: CfirDeclaration): CfirSourcePattern {
             val session = owner.moduleData.session
-            val before = AbstractTypeChecker.isSubtypeOf(session.typeContext, sourceType, targetType) == true
-            return CfirSourcePattern(CfirSourcePatternKind.TYPE, listOf(targetType), emptyList(), listOf(inner),
-                needRuntimeTypeCheck = !before && needsRuntimeTypeCheck(sourceType, targetType, session), matchBeforeRuntime = before)
-        }
-
-        private fun needsRuntimeTypeCheck(source: ConeCangJieType, target: ConeCangJieType, session: CfirSession): Boolean {
-            fun final(type: ConeCangJieType): Boolean = when (type) {
-                is ConePrimitiveType, is ConeStructType, is ConeEnumType, is ConePointerType, is ConeCStringType, is ConeVArrayType -> true
-                is ConeClassLikeType -> (type.toSymbol(session)?.cfir as? CfirClass)?.status?.let { !it.isAbstract && !it.isOpen } == true ||
-                    type.classId == StdlibClassIds.RawArray
-                else -> false
+            val matching = resolveTypePatternMatchingKind(sourceType, targetType, session)
+            check(matching != CfirTypePatternMatchingKind.UNKNOWN) {
+                "SOURCE type operation requires completed selector and target types"
             }
-            val sourceDeclaration = source.toSymbol(session)?.cfir
-            val targetDeclaration = target.toSymbol(session)?.cfir
-            if (final(source) && final(target) && (sourceDeclaration != null || targetDeclaration != null)) return sourceDeclaration === targetDeclaration
-            return source is ConeClassLikeType && target is ConeClassLikeType ||
-                source.contains { it is ConeTypeParameterType } || target.contains { it is ConeTypeParameterType } ||
-                AbstractTypeChecker.isSubtypeOf(session.typeContext, source, target) == true ||
-                AbstractTypeChecker.isSubtypeOf(session.typeContext, target, source) == true
+            return CfirSourcePattern(CfirSourcePatternKind.TYPE, listOf(targetType), emptyList(), listOf(inner),
+                needRuntimeTypeCheck = matching == CfirTypePatternMatchingKind.RUNTIME,
+                matchBeforeRuntime = matching == CfirTypePatternMatchingKind.ALWAYS)
         }
 
         fun enumConstructor(type: ConeCangJieType, name: String, owner: CfirDeclaration): CfirEnumConstructor {

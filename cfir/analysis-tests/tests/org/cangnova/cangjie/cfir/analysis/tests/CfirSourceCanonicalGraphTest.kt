@@ -64,6 +64,7 @@ import org.cangnova.cangjie.cfir.types.ConeClassLikeType
 import org.cangnova.cangjie.cfir.types.ConeErrorType
 import org.cangnova.cangjie.cfir.types.ConeEnumType
 import org.cangnova.cangjie.cfir.types.ConeFunctionType
+import org.cangnova.cangjie.cfir.types.ConePrimitiveType
 import org.cangnova.cangjie.cfir.types.StdlibClassIds
 import org.cangnova.cangjie.cfir.types.coneType
 import org.cangnova.cangjie.cfir.types.isBoolean
@@ -101,11 +102,12 @@ class CfirSourceCanonicalGraphTest : AbstractCfirSourceCanonicalGraphTest(CfirPa
 class CfirSourceCanonicalGraphLightTreeTest : AbstractCfirSourceCanonicalGraphTest(CfirParser.LightTree)
 
 /**
- * 语义仅来自官方 v113 Git 对象 14276740ffec1262b81b6b5236b1d840af270b37：
+ * 既有 SOURCE fixture 的语义来自官方 v113 Git 对象 14276740ffec1262b81b6b5236b1d840af270b37：
  * src/Sema/Desugar/AfterTypeCheck/{Package,ForInExpr,IsExpr,AsExpr,TryExpr,Create}.cpp，
  * src/Sema/Desugar/DesugarBeforeTypeCheck.cpp 和 src/Modules/ASTSerialization/ExprWriter.cpp。
  * 具体见 build/source-expression-codec-audit-v113/source-canonical-codec-native-continuation-20261117.md
- * 及原 source-expression-export/FIXTURE.md；四份输入的 SDK 1.1.3 编译均成功。
+ * 及原 source-expression-export/FIXTURE.md；原四份输入的 SDK 1.1.3 编译均成功。
+ * 后续 fixture 如 `nothingTypeOperations.cj` 的额外语义来源与证据边界见同目录 FIXTURE.md。
  *
  * 框架对应 Kotlin 3c7a5041f238102285764d370665f56f587f9dc4 的
  * compiler/jvm.tests/testFixtures/.../runners/AbstractFirDiagnosticTest.kt 与
@@ -138,6 +140,9 @@ abstract class AbstractCfirSourceCanonicalGraphTest(parser: CfirParser) : Abstra
     fun operatorsConversions() = runCase(CanonicalFixture.OPERATORS_CONVERSIONS)
 
     @Test
+    fun nothingTypeOperations() = runCase(CanonicalFixture.NOTHING_TYPE_OPERATIONS)
+
+    @Test
     fun exceptionsResources() = runCase(CanonicalFixture.EXCEPTIONS_RESOURCES)
 
     private fun runCase(case: CanonicalFixture) {
@@ -153,6 +158,7 @@ private enum class CanonicalFixture(val fileName: String, val owner: String, val
     DECLARATIONS_CALLS("declarationsCalls", "DeclarationsCalls", "bf8f88e2398ba1f562f848ab0814f68cef90c7803b96c3b1bc6394d145ad9002"),
     CONTROL_FLOW("controlFlow", "ControlFlow", "1d83b1b49f11f98adcb5c5a9e025dc1993ae396436633983624b5960c811930d"),
     OPERATORS_CONVERSIONS("operatorsConversions", "OperatorsConversions", "5b237eb7082ec4d061f9cff7c341dfc8c39ee0af81018db489f0d5be0d2acb98"),
+    NOTHING_TYPE_OPERATIONS("nothingTypeOperations", "NothingTypeOperations", "a915fa1a4169ebc438b84538c233a84307236dfa7fea75be180e75e36fb6dd8f"),
     EXCEPTIONS_RESOURCES("exceptionsResources", "ExceptionsResources", "4a017a550e5cd25d828c2750872bf2c1053746bd5e064a0252f7de4cc49d4858"),
 }
 
@@ -261,6 +267,7 @@ private class CanonicalGraphAssertions(private val file: CfirFile, private val g
             CanonicalFixture.DECLARATIONS_CALLS -> declarationsCalls(owner)
             CanonicalFixture.CONTROL_FLOW -> controlFlow(owner)
             CanonicalFixture.OPERATORS_CONVERSIONS -> operatorsConversions(owner)
+            CanonicalFixture.NOTHING_TYPE_OPERATIONS -> nothingTypeOperations(owner)
             CanonicalFixture.EXCEPTIONS_RESOURCES -> exceptionsResources(owner)
         }
     }
@@ -511,6 +518,43 @@ private class CanonicalGraphAssertions(private val file: CfirFile, private val g
         assertNull(withoutSelector.selector)
         assertEquals(2, withoutSelector.cases.size)
         withoutSelector.cases.forEach { payload<SourcePayload.MatchCaseOther>(it) }
+    }
+
+    /** Native IsNeedRuntimeCheck returns false for every type-pattern targeting Nothing. */
+    private fun nothingTypeOperations(owner: CfirInterface) {
+        for (name in listOf("checkIsNothing", "checkAsNothing")) {
+            val function = method(owner, name)
+            val matchId = returned(body(function), function).value
+            val match = payload<SourcePayload.Match>(matchId)
+            assertEquals(2, match.cases.size)
+            val success = payload<SourcePayload.MatchCase>(match.cases.first())
+            val failure = payload<SourcePayload.MatchCase>(match.cases.last())
+            val typePattern = success.patterns.single()
+            assertEquals(CfirSourcePatternKind.TYPE, typePattern.kind)
+            assertEquals(ConePrimitiveType.NOTHING, typePattern.types.single())
+            assertFalse(typePattern.matchBeforeRuntime)
+            assertFalse(typePattern.needRuntimeTypeCheck)
+
+            if (name == "checkIsNothing") {
+                assertTrue(graph.expression(matchId).type.isBoolean)
+                assertEquals("true", payload<SourcePayload.Literal>(onlyExpression(success.body)).text)
+                assertEquals("false", payload<SourcePayload.Literal>(onlyExpression(failure.body)).text)
+                assertEquals(ConePrimitiveType.NOTHING, typePattern.patterns.single().types.single())
+            } else {
+                val resultType = graph.expression(matchId).type as ConeEnumType
+                assertEquals("Option", resultType.lookupTag.classId.shortClassName.asString())
+                assertEquals(ConePrimitiveType.NOTHING, resultType.typeArguments.single().type)
+                val bound = binding(typePattern.patterns.single())
+                generated(bound, function)
+                assertEquals(ConePrimitiveType.NOTHING, bound.returnTypeRef.coneType)
+                some(onlyExpression(success.body), bound, resultType)
+                val noneId = onlyExpression(failure.body)
+                val none = payload<SourcePayload.Reference>(noneId)
+                val noneTarget = assertInstanceOf(CfirSourceReferenceTarget.Declaration::class.java, none.target).declaration
+                assertSame(coreConstructor("None"), noneTarget)
+                assertEquals(listOf(ConePrimitiveType.NOTHING), none.instantiatedTypes)
+            }
+        }
     }
 
     /** v113 TryExpr.cpp:63–81、112–224、266–306；普通 Try 最后可空槽见 ExprWriter.cpp:444–474。 */

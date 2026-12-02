@@ -1,6 +1,10 @@
 # SOURCE expression export：v1.1.3 正文 fixture
 
-本目录是 CangjieTestSemanticsWriter 交给主线程的独立原生源码输入和图约束。四个 `.cj` 文件分别构成一个包，均为合法正例，期望无错误、无警告。接口成员有正文时具有原生 DEFAULT 语义，因此这些正文实际满足 SOURCE 导出选择条件。没有伪造 `SOURCE` 注解、测试指令或私有 encoding。主线程负责接入 harness；本次没有运行本仓解析器、测试或 Gradle，也没有据其输出制定期望。
+本目录原有四个 `.cj` 文件分别构成一个包，均为合法正例，期望无错误、无警告。接口成员有正文时具有原生 DEFAULT 语义，因此这些正文实际满足 SOURCE 导出选择条件。没有伪造 `SOURCE` 注解、测试指令或私有 encoding。主线程负责接入 harness；本次没有运行本仓解析器、测试或 Gradle，也没有据其输出制定期望。
+
+## 后续独立 regression fixture
+
+`nothingTypeOperations.cj` 是后续新增的窄回归输入，不属于上面四个已由固定 v1.1.3 SDK 编译并解码的 golden 输入，也不扩写它们的 SDK 证据。它使用 open class selector 覆盖 `is Nothing` 和 `as Nothing`。期望的 `needRuntimeTypeCheck=false` 由本地官方源码 checkout `/workspace/cangjie_compiler` 的 `TypeCheckUtil.cpp::IsNeedRuntimeCheck` 明确规定；该 checkout HEAD `41b22350b8eb5b0c8244704f906b7b8d3096eb9c` 不是被冻结的 v1.1.3 commit，因此不把此检查冒称为固定 revision 复核。本文仓库侧的 PSI/LightTree 断言验证 SOURCE Match、`Option<Nothing>`、Some/None 和 TypePattern flags。该新输入的本地通过证据记在 `docs/cjmp-post-pr17-progress-20261202.md`，不声称由 v1.1.3 SDK 单独编译。
 
 ## 官方证据身份与核验边界
 
