@@ -1,0 +1,3 @@
+[submodule "external/cangjie_compiler"]
+	path = external/cangjie_compiler
+	url = https://gitcode.com/Cangjie/cangjie_compiler
