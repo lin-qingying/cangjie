@@ -2,8 +2,8 @@ package org.cangnova.cangjie.cfir.declarations
 
 import org.cangnova.cangjie.cfir.CfirDeclarationDataKey
 import org.cangnova.cangjie.cfir.types.CfirImplicitTypeRef
-import org.cangnova.cangjie.cfir.types.ConeFunctionType
 import org.cangnova.cangjie.cfir.types.CfirTypeRefOrigin
+import org.cangnova.cangjie.cfir.types.ConeFunctionType
 
 /**
  * Lambda 形参是否省略了源码类型标注。
@@ -11,7 +11,7 @@ import org.cangnova.cangjie.cfir.types.CfirTypeRefOrigin
  * 该信息属于 raw CFIR 的语法事实，不能在补全后通过当前类型反推；
  * lambda 参数推断失败时，checker 需要按源码中第一个省略参数定位诊断。
  */
-private object LambdaParameterTypeOmittedKey : CfirDeclarationDataKey() {
+internal object LambdaParameterTypeOmittedKey : CfirDeclarationDataKey() {
     override val rawCopyPolicy get() = org.cangnova.cangjie.cfir.CfirRawDeclarationDataPolicies.boolean
 }
 
@@ -28,8 +28,10 @@ var CfirValueParameter.isLambdaParameterTypeOmitted: Boolean? by
 /** 源码raw事实优先；合成参数以创建owner发布的语义ref协议表达没有原始Type节点。 */
 fun CfirValueParameter.hasOmittedLambdaParameterType(): Boolean =
     isLambdaParameterTypeOmitted
-        ?: (returnTypeRef is CfirImplicitTypeRef ||
-                returnTypeRef.typeUseOrigin == CfirTypeRefOrigin.SEMANTIC)
+        ?: (
+            returnTypeRef is CfirImplicitTypeRef ||
+                returnTypeRef.typeUseOrigin == CfirTypeRefOrigin.SEMANTIC
+        )
 
 /**
  * Lambda 头部诊断使用的目标函数类型。
@@ -39,7 +41,11 @@ fun CfirValueParameter.hasOmittedLambdaParameterType(): Boolean =
  * 显式参数类型和返回体类型错误。
  */
 private object LambdaParameterShapeExpectedFunctionTypeKey : CfirDeclarationDataKey() {
-    override val rawCopyPolicy get() = org.cangnova.cangjie.cfir.CfirRawDeclarationDataPolicies.forbidden<org.cangnova.cangjie.cfir.types.ConeFunctionType>("failed lambda argument candidate shape")
+    override val rawCopyPolicy get() =
+        org.cangnova.cangjie.cfir.CfirRawDeclarationDataPolicies
+            .forbidden<org.cangnova.cangjie.cfir.types.ConeFunctionType>(
+                "failed lambda argument candidate shape",
+            )
 }
 
 /**
@@ -58,7 +64,10 @@ var CfirAnonymousFunction.lambdaParameterShapeExpectedFunctionType: ConeFunction
  * checker 只消费这一语义状态，不从具体诊断名称或错误文本反推调用是否已经终止。
  */
 private object LambdaInsideFailedArgumentMappingKey : CfirDeclarationDataKey() {
-    override val rawCopyPolicy get() = org.cangnova.cangjie.cfir.CfirRawDeclarationDataPolicies.forbidden<Boolean>("failed lambda argument mapping")
+    override val rawCopyPolicy get() =
+        org.cangnova.cangjie.cfir.CfirRawDeclarationDataPolicies.forbidden<Boolean>(
+            "failed lambda argument mapping",
+        )
 }
 
 /**
@@ -81,7 +90,10 @@ var CfirAnonymousFunction.isInsideFailedArgumentMapping: Boolean? by
  * `null` 表示该 lambda 未走过合成外层调用路径（如调用实参 lambda），checker 回退到实时判定。
  */
 private object LambdaParameterInferenceFailedAtDefinitionKey : CfirDeclarationDataKey() {
-    override val rawCopyPolicy get() = org.cangnova.cangjie.cfir.CfirRawDeclarationDataPolicies.forbidden<Boolean>("completed lambda inference result")
+    override val rawCopyPolicy get() =
+        org.cangnova.cangjie.cfir.CfirRawDeclarationDataPolicies.forbidden<Boolean>(
+            "completed lambda inference result",
+        )
 }
 
 /**

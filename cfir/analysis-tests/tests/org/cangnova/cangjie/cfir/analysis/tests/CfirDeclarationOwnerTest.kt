@@ -37,6 +37,7 @@ import org.cangnova.cangjie.cfir.declarations.defaultAssignmentSyntaxFacts
 import org.cangnova.cangjie.cfir.declarations.defaultParameterHelperInfo
 import org.cangnova.cangjie.cfir.declarations.defaultValueMetadata
 import org.cangnova.cangjie.cfir.declarations.exportFacts
+import org.cangnova.cangjie.cfir.declarations.isLambdaParameterTypeOmitted
 import org.cangnova.cangjie.cfir.declarations.resolvePhase
 import org.cangnova.cangjie.cfir.diagnostics.CjRegisteredDiagnosticFactoriesStorage
 import org.cangnova.cangjie.cfir.diagnostics.impl.DiagnosticsCollectorImpl
@@ -763,9 +764,13 @@ class CfirDeclarationOwnerTest : AbstractCfirAnalysisTestCase() {
             assertNotSame(originalLambda, copiedLambda)
             assertNotSame(originalLambda.symbol, copiedLambda.symbol)
             assertNotSame(originalLambda.valueParameters.single().symbol, copiedLambda.valueParameters.single().symbol)
+            assertEquals(false, originalLambda.valueParameters.single().isLambdaParameterTypeOmitted)
+            assertEquals(false, copiedLambda.valueParameters.single().isLambdaParameterTypeOmitted)
             assertNotSame(originalLocal, copiedLocal)
             assertNotSame(originalLocal.symbol, copiedLocal.symbol)
             assertNotSame(originalLocal.valueParameters.single().symbol, copiedLocal.valueParameters.single().symbol)
+            assertNull(originalLocal.valueParameters.single().isLambdaParameterTypeOmitted)
+            assertNull(copiedLocal.valueParameters.single().isLambdaParameterTypeOmitted)
             assertNotSame(originalPatternOwner, copiedPatternOwner)
             assertNotSame(originalPatternBinding, copiedPatternBinding)
             assertNotSame(originalPatternBinding.symbol, copiedPatternBinding.symbol)

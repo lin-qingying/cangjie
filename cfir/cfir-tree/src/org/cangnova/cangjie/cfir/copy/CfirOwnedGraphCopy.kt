@@ -1,3 +1,5 @@
+@file:Suppress("ktlint:standard:no-wildcard-imports")
+
 package org.cangnova.cangjie.cfir.copy
 
 import org.cangnova.cangjie.cfir.*
@@ -10,21 +12,33 @@ import org.cangnova.cangjie.cfir.references.*
 import org.cangnova.cangjie.cfir.references.impl.CfirNamedReferenceWithCandidateBaseImpl
 import org.cangnova.cangjie.cfir.symbols.*
 import org.cangnova.cangjie.cfir.types.*
-import org.cangnova.cangjie.cfir.visitors.CfirVisitor
 import org.cangnova.cangjie.cfir.types.impl.ResolvedImplicitTypeRef
+import org.cangnova.cangjie.cfir.visitors.CfirVisitor
+import org.cangnova.cangjie.name.Name
 import java.util.Collections
 import java.util.IdentityHashMap
-import org.cangnova.cangjie.name.Name
 
 /** 类型系统显式提供 Cone 类型替换；Simple/VArray 槽要求替换结果仍属于对应类型。 */
 fun interface CfirTypeRefRemapper {
-    fun remapType(type: ConeCangJieType, context: CfirOwnedGraphCopyContext): ConeCangJieType
+    fun remapType(
+        type: ConeCangJieType,
+        context: CfirOwnedGraphCopyContext,
+    ): ConeCangJieType
 }
 
 /** 扩展属性的所有权协议。两阶段分别声明拥有边和复制值，不能默认浅拷贝未知属性。 */
 interface CfirOwnedAttributeRemapper {
-    fun collectOwnedChildren(key: String, value: Any, visit: (CfirElement) -> Unit)
-    fun copyAttribute(key: String, value: Any, context: CfirOwnedGraphCopyContext): Any
+    fun collectOwnedChildren(
+        key: String,
+        value: Any,
+        visit: (CfirElement) -> Unit,
+    )
+
+    fun copyAttribute(
+        key: String,
+        value: Any,
+        context: CfirOwnedGraphCopyContext,
+    ): Any
 }
 
 /** 一次复制域的节点、符号及控制目标映射；借用边只重定位，不扩大拥有域。 */
@@ -48,36 +62,47 @@ class CfirOwnedGraphCopyContext internal constructor(
     private val visitor = CfirDeepCopyOwnedGraphVisitor(this)
     private val renamed = Collections.newSetFromMap(IdentityHashMap<CfirElement, Boolean>())
     private val constants = CfirOwnedConstantGraphCopy(this)
+
     /** 每个真实 Package 数据源只捕获一次；收集、壳构造、回填及分析就绪判断读取同一代。 */
     private val contentSnapshots = IdentityHashMap<CfirContentSource.Published, CfirPublishedContentSnapshot>()
 
     private fun snapshot(source: CfirContentSource.Published): CfirPublishedContentSnapshot =
         contentSnapshots.getOrPut(source) { source.snapshot() }
 
-    internal fun body(owner: CfirFunctionBodyOwner): CfirBlock? = when (val source = owner.contentSource) {
-        CfirContentSource.Owned -> when (owner) {
-            is CfirFunction -> owner.body
-            is CfirEnumConstructor -> owner.body
-            else -> error("A body owner must retain its actual function or enum-constructor kind")
+    internal fun body(owner: CfirFunctionBodyOwner): CfirBlock? =
+        when (val source = owner.contentSource) {
+            CfirContentSource.Owned -> {
+                when (owner) {
+                    is CfirFunction -> owner.body
+                    is CfirEnumConstructor -> owner.body
+                    else -> error("A body owner must retain its actual function or enum-constructor kind")
+                }
+            }
+
+            is CfirContentSource.Published -> {
+                snapshot(source).body(owner)
+            }
         }
-        is CfirContentSource.Published -> snapshot(source).body(owner)
-    }
 
-    internal fun initializer(owner: CfirVariable): CfirExpression? = when (val source = owner.contentSource) {
-        // Main 的整值 binding initializer 是借用视图；仅复制 binding 的物理拥有槽。
-        CfirContentSource.Owned -> if (owner is CfirPatternBindingVariable) owner.ownedInitializer else owner.initializer
-        is CfirContentSource.Published -> snapshot(source).initializer(owner)
-    }
+    internal fun initializer(owner: CfirVariable): CfirExpression? =
+        when (val source = owner.contentSource) {
+            // Main 的整值 binding initializer 是借用视图；仅复制 binding 的物理拥有槽。
+            CfirContentSource.Owned -> if (owner is CfirPatternBindingVariable) owner.ownedInitializer else owner.initializer
 
-    internal fun defaultValue(owner: CfirValueParameter): CfirExpression? = when (val source = owner.contentSource) {
-        CfirContentSource.Owned -> owner.defaultValue
-        is CfirContentSource.Published -> snapshot(source).defaultValue(owner)
-    }
+            is CfirContentSource.Published -> snapshot(source).initializer(owner)
+        }
 
-    internal fun annotations(owner: CfirDeclaration): List<CfirAnnotation> = when (val source = owner.contentSource) {
-        CfirContentSource.Owned -> owner.annotations
-        is CfirContentSource.Published -> snapshot(source).annotations(owner).values
-    }
+    internal fun defaultValue(owner: CfirValueParameter): CfirExpression? =
+        when (val source = owner.contentSource) {
+            CfirContentSource.Owned -> owner.defaultValue
+            is CfirContentSource.Published -> snapshot(source).defaultValue(owner)
+        }
+
+    internal fun annotations(owner: CfirDeclaration): List<CfirAnnotation> =
+        when (val source = owner.contentSource) {
+            CfirContentSource.Owned -> owner.annotations
+            is CfirContentSource.Published -> snapshot(source).annotations(owner).values
+        }
 
     init {
         symbolRebindings.forEach { (old, new) ->
@@ -95,41 +120,52 @@ class CfirOwnedGraphCopyContext internal constructor(
     }
 
     internal fun copyGraphs(roots: List<CfirElement>): CfirOwnedGraphCopyResult {
-        val collector = object : CfirVisitor<Unit, Unit>() {
-            override fun visitElement(element: CfirElement, data: Unit) {
-                check(element !is CfirLazyBlock && element !is CfirLazyExpression) {
-                    "Owned copy requires materialized RAW or resolved nodes"
+        val collector =
+            object : CfirVisitor<Unit, Unit>() {
+                override fun visitElement(
+                    element: CfirElement,
+                    data: Unit,
+                ) {
+                    check(element !is CfirLazyBlock && element !is CfirLazyExpression) {
+                        "Owned copy requires materialized RAW or resolved nodes"
+                    }
+                    check(element !is CfirNamedReferenceWithCandidateBase || element is CfirNamedReferenceWithCandidateBaseImpl) {
+                        "Candidate products must complete in resolve before owned graph copying"
+                    }
+                    if (element is CfirControlFlowGraphReference) return
+                    if (!owned.add(element)) return
+                    if (element is CfirDeclaration) {
+                        val supplied = symbols[element.symbol]
+                        if (supplied == null) {
+                            symbols[element.symbol] = freshCfirOwnedSymbol(element.symbol)
+                        } else {
+                            check(!supplied.isBound) { "An owned declaration requires an unbound fresh target symbol" }
+                        }
+                        collectAttributes(element.attributes) { it.accept(this, Unit) }
+                    }
+                    if (element is ResolvedImplicitTypeRef) element.typeRef.accept(this, Unit)
+                    if (element is CfirBuiltInDeclaration || element is CfirPrimitiveTypeDeclaration) {
+                        val declaration = element as CfirClassLikeDeclaration
+                        annotations(declaration).forEach { it.accept(this, Unit) }
+                        declaration.typeParameters.forEach { it.accept(this, Unit) }
+                        declaration.status.accept(this, Unit)
+                        declaration.declarations.forEach { it.accept(this, Unit) }
+                        declaration.superTypeRefs.forEach { it.accept(this, Unit) }
+                    } else {
+                        visitor.collectChildren(element, this)
+                    }
                 }
-                check(element !is CfirNamedReferenceWithCandidateBase || element is CfirNamedReferenceWithCandidateBaseImpl) {
-                    "Candidate products must complete in resolve before owned graph copying"
-                }
-                if (element is CfirControlFlowGraphReference) return
-                if (!owned.add(element)) return
-                if (element is CfirDeclaration) {
-                    val supplied = symbols[element.symbol]
-                    if (supplied == null) symbols[element.symbol] = freshCfirOwnedSymbol(element.symbol)
-                    else check(!supplied.isBound) { "An owned declaration requires an unbound fresh target symbol" }
-                    collectAttributes(element.attributes) { it.accept(this, Unit) }
-                }
-                if (element is ResolvedImplicitTypeRef) element.typeRef.accept(this, Unit)
-                if (element is CfirBuiltInDeclaration || element is CfirPrimitiveTypeDeclaration) {
-                    val declaration = element as CfirClassLikeDeclaration
-                    annotations(declaration).forEach { it.accept(this, Unit) }
-                    declaration.typeParameters.forEach { it.accept(this, Unit) }
-                    declaration.status.accept(this, Unit)
-                    declaration.declarations.forEach { it.accept(this, Unit) }
-                    declaration.superTypeRefs.forEach { it.accept(this, Unit) }
-                } else visitor.collectChildren(element, this)
             }
-        }
         roots.forEach { it.accept(collector, Unit) }
         check(owned.containsAll(nameRebindings.keys)) { "Name rebinding must refer to owned nodes" }
         val originalSymbols = Collections.newSetFromMap(IdentityHashMap<CfirBasedSymbol<*>, Boolean>())
         owned.filterIsInstance<CfirDeclaration>().forEach { originalSymbols.add(it.symbol) }
         val declaredDestinations = Collections.newSetFromMap(IdentityHashMap<CfirBasedSymbol<*>, Boolean>())
-        originalSymbols.forEach { require(declaredDestinations.add(symbols.getValue(it))) {
-            "Distinct owned declarations cannot share a fresh symbol"
-        } }
+        originalSymbols.forEach {
+            require(declaredDestinations.add(symbols.getValue(it))) {
+                "Distinct owned declarations cannot share a fresh symbol"
+            }
+        }
         check(symbols.values.none { it in originalSymbols }) { "A rebinding destination cannot reuse an owned input symbol" }
         targets.forEach { (old, new) ->
             if (old.isBound && old.labeledElement in owned) {
@@ -147,12 +183,20 @@ class CfirOwnedGraphCopyContext internal constructor(
                     "An external target destination cannot reuse an owned input or its old owner"
                 }
                 when {
-                    old is CfirFunctionTarget && new is CfirFunctionTarget -> check(
-                        new.labeledElement::class == old.labeledElement::class &&
-                            new.labeledElement.symbol === remapSymbol(old.labeledElement.symbol),
-                    ) { "External F target differs from its declared owner or symbol rebinding" }
-                    old is CfirLoopTarget && new is CfirLoopTarget -> requireSameIterationKind(old.labeledElement, new.labeledElement)
-                    else -> error("Target has no concrete owner rebinding contract")
+                    old is CfirFunctionTarget && new is CfirFunctionTarget -> {
+                        check(
+                            new.labeledElement::class == old.labeledElement::class &&
+                                new.labeledElement.symbol === remapSymbol(old.labeledElement.symbol),
+                        ) { "External F target differs from its declared owner or symbol rebinding" }
+                    }
+
+                    old is CfirLoopTarget && new is CfirLoopTarget -> {
+                        requireSameIterationKind(old.labeledElement, new.labeledElement)
+                    }
+
+                    else -> {
+                        error("Target has no concrete owner rebinding contract")
+                    }
                 }
             }
         }
@@ -177,7 +221,9 @@ class CfirOwnedGraphCopyContext internal constructor(
             check(target.labeledElement.symbol === symbol)
         }
         pendingTargets.forEach { (old, new) ->
-            check(new.isBound && new.labeledElement === copyOwned(old.labeledElement)) { "Internal control target escaped the copied domain" }
+            check(
+                new.isBound && new.labeledElement === copyOwned(old.labeledElement),
+            ) { "Internal control target escaped the copied domain" }
         }
         pendingAttributes.forEach { old ->
             val new = checkNotNull(attributeCopies[old])
@@ -199,6 +245,7 @@ class CfirOwnedGraphCopyContext internal constructor(
                         copiedDeclaration.ownedGraphAnnotationsUnselected = true
                         copiedDeclaration.annotationInfo = null
                     }
+
                     is CfirPublishedAnnotations.Complete -> {
                         copiedDeclaration.annotationInfo = selected.annotationInfo?.frozenCopy()
                         copiedDeclaration.interopInfo = selected.interopInfo?.frozenCopy()
@@ -206,20 +253,50 @@ class CfirOwnedGraphCopyContext internal constructor(
                 }
             }
             when (val copied = copyOwned(original)) {
-                is CfirCallableDeclaration -> copied.replaceDeprecationsProvider(if (copied.ownedGraphAnnotationsUnselected == true ||
-                    selectedSource === CfirContentSource.Owned && original is CfirCallableDeclaration && original.deprecationsProvider === UnresolvedDeprecationProvider)
-                    UnresolvedDeprecationProvider else buildDeprecationsProvider(copied.annotations))
-                is CfirClassLikeDeclaration -> copied.replaceDeprecationsProvider(if (copied.ownedGraphAnnotationsUnselected == true ||
-                    selectedSource === CfirContentSource.Owned && original is CfirClassLikeDeclaration && original.deprecationsProvider === UnresolvedDeprecationProvider)
-                    UnresolvedDeprecationProvider else buildDeprecationsProvider(copied.annotations))
-                else -> Unit
+                is CfirCallableDeclaration -> {
+                    copied.replaceDeprecationsProvider(
+                        if (copied.ownedGraphAnnotationsUnselected == true ||
+                            (
+                                selectedSource === CfirContentSource.Owned &&
+                                    original is CfirCallableDeclaration &&
+                                    original.deprecationsProvider === UnresolvedDeprecationProvider
+                            )
+                        ) {
+                            UnresolvedDeprecationProvider
+                        } else {
+                            buildDeprecationsProvider(copied.annotations)
+                        },
+                    )
+                }
+
+                is CfirClassLikeDeclaration -> {
+                    copied.replaceDeprecationsProvider(
+                        if (copied.ownedGraphAnnotationsUnselected == true ||
+                            (
+                                selectedSource === CfirContentSource.Owned &&
+                                    original is CfirClassLikeDeclaration &&
+                                    original.deprecationsProvider === UnresolvedDeprecationProvider
+                            )
+                        ) {
+                            UnresolvedDeprecationProvider
+                        } else {
+                            buildDeprecationsProvider(copied.annotations)
+                        },
+                    )
+                }
+
+                else -> {
+                    Unit
+                }
             }
         }
         owned.filterIsInstance<CfirFunctionBodyOwner>().forEach {
             check(copyOwned(it).contentSource === CfirContentSource.Owned) { "An owned F copy cannot retain its Library content source" }
         }
         owned.filterIsInstance<CfirVariable>().forEach {
-            check(copyOwned(it).contentSource === CfirContentSource.Owned) { "An owned variable copy cannot retain its Library content source" }
+            check(
+                copyOwned(it).contentSource === CfirContentSource.Owned,
+            ) { "An owned variable copy cannot retain its Library content source" }
         }
         check(renamed.containsAll(nameRebindings.keys)) { "Name rebinding has no concrete name slot" }
         owned.filterIsInstance<CfirDeclaration>().forEach { original ->
@@ -232,40 +309,56 @@ class CfirOwnedGraphCopyContext internal constructor(
             check(copyOwned(original).controlFlowGraphReference == null) { "CFG is a separately rebuilt analysis product" }
         }
         val analysisOwners = owned.filterIsInstance<CfirControlFlowGraphOwner>().map { copyOwned(it) }
-        val resolvedCandidates = owned.filterIsInstance<CfirControlFlowGraphOwner>().filter {
-            it.controlFlowGraphReference != null || (it is CfirDeclaration && it.resolvePhase >= CfirResolvePhase.BODY_RESOLVE)
-        }
-        owned.filterIsInstance<CfirDeclaration>().forEach { original -> copyOwned(original).ownedGraphAnalysisReadiness = null }
-        val resolvedAnalysisOwners = resolvedCandidates.filter { original ->
-            original.controlFlowGraphReference != null || when (original) {
-                is CfirFunctionBodyOwner -> body(original) != null
-                is CfirValueParameter -> defaultValue(original) != null
-                is CfirVariable -> initializer(original) != null
-                else -> false
+        val resolvedCandidates =
+            owned.filterIsInstance<CfirControlFlowGraphOwner>().filter {
+                it.controlFlowGraphReference != null || (it is CfirDeclaration && it.resolvePhase >= CfirResolvePhase.BODY_RESOLVE)
             }
-        }.map { copyOwned(it) }
+        owned.filterIsInstance<CfirDeclaration>().forEach { original -> copyOwned(original).ownedGraphAnalysisReadiness = null }
+        val resolvedAnalysisOwners =
+            resolvedCandidates
+                .filter { original ->
+                    original.controlFlowGraphReference != null ||
+                        when (original) {
+                            is CfirFunctionBodyOwner -> body(original) != null
+                            is CfirValueParameter -> defaultValue(original) != null
+                            is CfirVariable -> initializer(original) != null
+                            else -> false
+                        }
+                }.map { copyOwned(it) }
         resolvedCandidates.filter { copyOwned(it) !in resolvedAnalysisOwners }.filterIsInstance<CfirDeclaration>().forEach {
             copyOwned(it).ownedGraphAnalysisState = CfirOwnedGraphAnalysisState.NO_BODY_ANALYSIS
         }
-        val resolvedDeclarations = resolvedAnalysisOwners.filterIsInstance<CfirDeclaration>() +
-            owned.filterIsInstance<CfirCodeFragment>().filter { it.resolvePhase >= CfirResolvePhase.BODY_RESOLVE }.map { copyOwned(it) }
+        val resolvedDeclarations =
+            resolvedAnalysisOwners.filterIsInstance<CfirDeclaration>() +
+                owned.filterIsInstance<CfirCodeFragment>().filter { it.resolvePhase >= CfirResolvePhase.BODY_RESOLVE }.map { copyOwned(it) }
         resolvedDeclarations.forEach {
             it.ownedGraphAnalysisState = CfirOwnedGraphAnalysisState.PENDING
         }
         return CfirOwnedGraphCopyResult(result, this, analysisOwners, resolvedAnalysisOwners, resolvedDeclarations)
     }
 
-    private fun collectAttributes(attributes: CfirDeclarationAttributes, visit: (CfirElement) -> Unit) {
+    private fun collectAttributes(
+        attributes: CfirDeclarationAttributes,
+        visit: (CfirElement) -> Unit,
+    ) {
         attributes.forEachOwnedCopyEntry { key, value ->
             when (key) {
-                ParameterDefaultValueMetadataKey::class.qualifiedName -> (value as CfirParameterDefaultValueMetadata).function?.let(visit)
-                EvaluatedValue::class.qualifiedName -> when (value) {
-                    is CfirEvaluatorResult.Evaluated -> visit(value.result)
-                    CfirEvaluatorResult.NotEvaluated -> Unit
-                    else -> attributeRemapper.collectOwnedChildren(key, value, visit)
+                ParameterDefaultValueMetadataKey::class.qualifiedName -> {
+                    (value as CfirParameterDefaultValueMetadata).function?.let(visit)
                 }
-                TypeConstraintDiagnosticDataKey::class.qualifiedName ->
+
+                EvaluatedValue::class.qualifiedName -> {
+                    when (value) {
+                        is CfirEvaluatorResult.Evaluated -> visit(value.result)
+                        CfirEvaluatorResult.NotEvaluated -> Unit
+                        else -> attributeRemapper.collectOwnedChildren(key, value, visit)
+                    }
+                }
+
+                TypeConstraintDiagnosticDataKey::class.qualifiedName -> {
                     (value as CfirTypeConstraintDiagnosticData).typeConstraints.forEach { it.boundTypeRefs.forEach(visit) }
+                }
+
                 CorrespondingFieldKey::class.qualifiedName, CorrespondingValueParameterKey::class.qualifiedName,
                 DefaultParameterHelperInfoKey::class.qualifiedName, FunctionBodyDiagnosticDataKey::class.qualifiedName,
                 CfirInteropInfoKey::class.qualifiedName,
@@ -273,6 +366,7 @@ class CfirOwnedGraphCopyContext internal constructor(
                 CfirOwnedDeclarationAnnotationInfoKey::class.qualifiedName,
                 CfirSerializedAnnotationHeaderRegisteredKey::class.qualifiedName,
                 OwnedGraphAnnotationsUnselectedKey::class.qualifiedName,
+                LambdaParameterTypeOmittedKey::class.qualifiedName,
                 GenericNodePresentKey::class.qualifiedName, CjmpSourceNominalDefaultKey::class.qualifiedName,
                 ImplicitDefaultUpperBoundKey::class.qualifiedName,
                 OriginalDoNotExportKey::class.qualifiedName,
@@ -280,49 +374,117 @@ class CfirOwnedGraphCopyContext internal constructor(
                 CfirClassInitializationInfoKey::class.qualifiedName,
                 DefaultAssignmentSyntaxFactsKey::class.qualifiedName,
                 OwnedGraphAnalysisStateKey::class.qualifiedName,
-                OwnedGraphAnalysisReadinessKey::class.qualifiedName -> Unit
-                else -> attributeRemapper.collectOwnedChildren(key, value, visit)
+                OwnedGraphAnalysisReadinessKey::class.qualifiedName,
+                -> {
+                    Unit
+                }
+
+                else -> {
+                    attributeRemapper.collectOwnedChildren(key, value, visit)
+                }
             }
         }
     }
 
-    private fun copyAttributeValue(key: String, value: Any): Any = when (key) {
-        ParameterDefaultValueMetadataKey::class.qualifiedName -> (value as CfirParameterDefaultValueMetadata).let {
-            it.copy(function = it.function?.let { function -> copyOwned(function) })
+    private fun copyAttributeValue(
+        key: String,
+        value: Any,
+    ): Any =
+        when (key) {
+            ParameterDefaultValueMetadataKey::class.qualifiedName -> {
+                (value as CfirParameterDefaultValueMetadata).let {
+                    it.copy(function = it.function?.let { function -> copyOwned(function) })
+                }
+            }
+
+            EvaluatedValue::class.qualifiedName -> {
+                when (value) {
+                    is CfirEvaluatorResult.Evaluated -> CfirEvaluatorResult.Evaluated(copyOwned(value.result))
+                    CfirEvaluatorResult.NotEvaluated -> value
+                    else -> attributeRemapper.copyAttribute(key, value, this)
+                }
+            }
+
+            CorrespondingFieldKey::class.qualifiedName, CorrespondingValueParameterKey::class.qualifiedName -> {
+                remapDeclaration(value as CfirDeclaration)
+            }
+
+            OwnedGraphAnalysisStateKey::class.qualifiedName -> {
+                value as CfirOwnedGraphAnalysisState
+            }
+
+            OwnedGraphAnalysisReadinessKey::class.qualifiedName -> {
+                value as CfirOwnedGraphAnalysisReadiness
+            }
+
+            DefaultParameterHelperInfoKey::class.qualifiedName -> {
+                (value as CfirDefaultParameterHelperInfo).let {
+                    it.copy(owner = remapElement(it.owner))
+                }
+            }
+
+            FunctionBodyDiagnosticDataKey::class.qualifiedName -> {
+                (value as CfirFunctionBodyDiagnosticData).let {
+                    it.copy(valueParameterLists = it.valueParameterLists.map { entry -> entry.copy() })
+                }
+            }
+
+            CfirInteropInfoKey::class.qualifiedName -> {
+                (value as CfirInteropInfo).frozenCopy()
+            }
+
+            CfirDeclarationAnnotationInfoKey::class.qualifiedName,
+            CfirOwnedDeclarationAnnotationInfoKey::class.qualifiedName,
+            -> {
+                (value as CfirDeclarationAnnotationInfo).frozenCopy()
+            }
+
+            // 真实 null 没有 value 条目，但登记资格与未选择标记仍必须跨每次复制保留。
+            CfirSerializedAnnotationHeaderRegisteredKey::class.qualifiedName,
+            OwnedGraphAnnotationsUnselectedKey::class.qualifiedName,
+            -> {
+                value as Boolean
+            }
+
+            // SOURCE retains whether the raw lambda parameter explicitly declared its type.
+            LambdaParameterTypeOmittedKey::class.qualifiedName -> {
+                value as Boolean
+            }
+
+            TypeConstraintDiagnosticDataKey::class.qualifiedName -> {
+                (value as CfirTypeConstraintDiagnosticData).let {
+                    it.copy(
+                        typeConstraints =
+                            it.typeConstraints.map { entry ->
+                                entry.copy(boundTypeRefs = entry.boundTypeRefs.map { ref -> copyOwned(ref) })
+                            },
+                    )
+                }
+            }
+
+            GenericNodePresentKey::class.qualifiedName, CjmpSourceNominalDefaultKey::class.qualifiedName,
+            ImplicitDefaultUpperBoundKey::class.qualifiedName,
+            OriginalDoNotExportKey::class.qualifiedName,
+            -> {
+                value as Boolean
+            }
+
+            MemberParameterKey::class.qualifiedName -> {
+                value as Boolean
+            }
+
+            CfirDeclarationExportFactsKey::class.qualifiedName -> {
+                (value as CfirDeclarationExportFacts).copy()
+            }
+
+            DefaultAssignmentSyntaxFactsKey::class.qualifiedName -> {
+                (value as CfirDefaultAssignmentSyntaxFacts).copy()
+            }
+
+            else -> {
+                attributeRemapper.copyAttribute(key, value, this)
+            }
         }
-        EvaluatedValue::class.qualifiedName -> when (value) {
-            is CfirEvaluatorResult.Evaluated -> CfirEvaluatorResult.Evaluated(copyOwned(value.result))
-            CfirEvaluatorResult.NotEvaluated -> value
-            else -> attributeRemapper.copyAttribute(key, value, this)
-        }
-        CorrespondingFieldKey::class.qualifiedName, CorrespondingValueParameterKey::class.qualifiedName -> remapDeclaration(value as CfirDeclaration)
-        OwnedGraphAnalysisStateKey::class.qualifiedName -> value as CfirOwnedGraphAnalysisState
-        OwnedGraphAnalysisReadinessKey::class.qualifiedName -> value as CfirOwnedGraphAnalysisReadiness
-        DefaultParameterHelperInfoKey::class.qualifiedName -> (value as CfirDefaultParameterHelperInfo).let {
-            it.copy(owner = remapElement(it.owner))
-        }
-        FunctionBodyDiagnosticDataKey::class.qualifiedName -> (value as CfirFunctionBodyDiagnosticData).let {
-            it.copy(valueParameterLists = it.valueParameterLists.map { entry -> entry.copy() })
-        }
-        CfirInteropInfoKey::class.qualifiedName -> (value as CfirInteropInfo).frozenCopy()
-        CfirDeclarationAnnotationInfoKey::class.qualifiedName,
-        CfirOwnedDeclarationAnnotationInfoKey::class.qualifiedName -> (value as CfirDeclarationAnnotationInfo).frozenCopy()
-        // 真实 null 没有 value 条目，但登记资格与未选择标记仍必须跨每次复制保留。
-        CfirSerializedAnnotationHeaderRegisteredKey::class.qualifiedName,
-        OwnedGraphAnnotationsUnselectedKey::class.qualifiedName -> value as Boolean
-        TypeConstraintDiagnosticDataKey::class.qualifiedName -> (value as CfirTypeConstraintDiagnosticData).let {
-            it.copy(typeConstraints = it.typeConstraints.map { entry ->
-                entry.copy(boundTypeRefs = entry.boundTypeRefs.map { ref -> copyOwned(ref) })
-            })
-        }
-        GenericNodePresentKey::class.qualifiedName, CjmpSourceNominalDefaultKey::class.qualifiedName,
-        ImplicitDefaultUpperBoundKey::class.qualifiedName,
-        OriginalDoNotExportKey::class.qualifiedName -> value as Boolean
-        MemberParameterKey::class.qualifiedName -> value as Boolean
-        CfirDeclarationExportFactsKey::class.qualifiedName -> (value as CfirDeclarationExportFacts).copy()
-        DefaultAssignmentSyntaxFactsKey::class.qualifiedName -> (value as CfirDefaultAssignmentSyntaxFacts).copy()
-        else -> attributeRemapper.copyAttribute(key, value, this)
-    }
 
     internal fun copyAttributes(old: CfirDeclarationAttributes): CfirDeclarationAttributes =
         attributeCopies.getOrPut(old) {
@@ -332,8 +494,7 @@ class CfirOwnedGraphCopyContext internal constructor(
 
     /** 已登记的域内符号必须用 fresh 身份；明确域外符号保持 identity。 */
     @Suppress("UNCHECKED_CAST")
-    fun <S : CfirBasedSymbol<*>> remapSymbol(symbol: S): S =
-        (symbols[symbol] ?: symbol) as S
+    fun <S : CfirBasedSymbol<*>> remapSymbol(symbol: S): S = (symbols[symbol] ?: symbol) as S
 
     /** 声明引用不取得所有权，例如 resolved argument mapping 中的形参。 */
     @Suppress("UNCHECKED_CAST")
@@ -358,8 +519,10 @@ class CfirOwnedGraphCopyContext internal constructor(
         check(element in owned)
         check(allocating.add(element)) { "Immutable wrapper allocation cycle" }
         val result = element.accept(visitor, false)
-        check(result !== element || element === CfirEmptyArgumentList ||
-            element === CfirEmptyAnnotationArgumentMapping || element === CfirStubReference) {
+        check(
+            result !== element || element === CfirEmptyArgumentList ||
+                element === CfirEmptyAnnotationArgumentMapping || element === CfirStubReference,
+        ) {
             "Mutable owned node identity was shared"
         }
         check(result::class == element::class) { "Owned copy changed the concrete node kind" }
@@ -370,13 +533,15 @@ class CfirOwnedGraphCopyContext internal constructor(
 
     /** 非拥有节点回边（包括域外默认值）仅在本域内重定位。 */
     @Suppress("UNCHECKED_CAST")
-    fun <E : CfirElement> remapElement(element: E): E =
-        if (element in owned) copyOwned(element) else element
+    fun <E : CfirElement> remapElement(element: E): E = if (element in owned) copyOwned(element) else element
 
     internal fun type(type: ConeCangJieType): ConeCangJieType = typeRemapper.remapType(type, this)
 
     /** 名称替换按节点身份预先声明；immutable 名称在壳分配时写入，不破坏共享引用。 */
-    internal fun name(element: CfirElement, original: Name): Name {
+    internal fun name(
+        element: CfirElement,
+        original: Name,
+    ): Name {
         val replacement = nameRebindings[element] ?: return original
         renamed.add(element)
         return replacement
@@ -395,29 +560,34 @@ class CfirOwnedGraphCopyContext internal constructor(
     internal fun copyConstant(value: CfirConstantValue): CfirConstantValue = constants.copy(value)
 
     /** 借用回边只重绑本次已经认领的节点；域外节点保留身份，不由引用者认领。 */
-    internal fun <E : CfirElement> copyReferenceElement(value: E): E =
-        if (value in owned) copyOwned(value) else value
+    internal fun <E : CfirElement> copyReferenceElement(value: E): E = if (value in owned) copyOwned(value) else value
 
     @Suppress("UNCHECKED_CAST")
     internal fun <E : CfirTargetElement> target(old: CfirTarget<E>): CfirTarget<E> {
         targets[old]?.let { return it as CfirTarget<E> }
         if (old.isBound && old.labeledElement !in owned) {
-            if (old is CfirFunctionTarget) check(remapSymbol(old.labeledElement.symbol) === old.labeledElement.symbol) {
-                "A rebound external function owner requires an explicit Return target rebinding"
+            if (old is CfirFunctionTarget) {
+                check(remapSymbol(old.labeledElement.symbol) === old.labeledElement.symbol) {
+                    "A rebound external function owner requires an explicit Return target rebinding"
+                }
             }
             return old
         }
-        val new: CfirTarget<*> = when (old) {
-            is CfirFunctionTarget -> CfirFunctionTarget(old.labelName, old.isLambda)
-            is CfirLoopTarget -> CfirLoopTarget(old.labelName)
-            else -> error("Unknown CFIR target kind")
-        }
+        val new: CfirTarget<*> =
+            when (old) {
+                is CfirFunctionTarget -> CfirFunctionTarget(old.labelName, old.isLambda)
+                is CfirLoopTarget -> CfirLoopTarget(old.labelName)
+                else -> error("Unknown CFIR target kind")
+            }
         targets[old] = new
         if (old.isBound) pendingTargets.add(old to new)
         return new as CfirTarget<E>
     }
 
-    private fun bindTarget(old: CfirTarget<*>, new: CfirTarget<*>) {
+    private fun bindTarget(
+        old: CfirTarget<*>,
+        new: CfirTarget<*>,
+    ) {
         when {
             old is CfirFunctionTarget && new is CfirFunctionTarget -> {
                 check(old.isLambda == new.isLambda)
@@ -425,17 +595,24 @@ class CfirOwnedGraphCopyContext internal constructor(
                 check(owner::class == old.labeledElement::class) { "F copy changed its concrete declaration" }
                 new.bind(owner)
             }
+
             old is CfirLoopTarget && new is CfirLoopTarget -> {
                 val owner = copyOwned(old.labeledElement)
                 requireSameIterationKind(old.labeledElement, owner)
                 new.bind(owner)
             }
-            else -> error("Target kind changed during owned copy")
+
+            else -> {
+                error("Target kind changed during owned copy")
+            }
         }
     }
 
     /** 真正的循环种类由原 concrete 和语义阶段保存，统一 target 不创建第二套 kind 协议。 */
-    private fun requireSameIterationKind(original: CfirIterationOwner, destination: CfirIterationOwner) {
+    private fun requireSameIterationKind(
+        original: CfirIterationOwner,
+        destination: CfirIterationOwner,
+    ) {
         check(original::class == destination::class) { "An iteration target must retain its actual owner kind" }
         when (original) {
             is CfirLoopExpression -> check((destination as CfirLoopExpression).isDoWhile == original.isDoWhile)
@@ -457,7 +634,9 @@ class CfirOwnedGraphCopyResult internal constructor(
     val resolvedDeclarationsRequiringAnalysisRebuild: List<CfirDeclaration>,
 ) {
     fun <E : CfirElement> getCopied(original: E): E = context.copyOwned(original)
+
     fun <S : CfirBasedSymbol<*>> getCopiedSymbol(original: S): S = context.remapSymbol(original)
+
     /** 外部 metadata owner 用此表登记派生槽；枚举不扩大复制域。 */
     fun forEachCopied(action: (CfirElement, CfirElement) -> Unit): Unit = context.forEachCopied(action)
 
@@ -480,9 +659,14 @@ fun deepCopyOwnedGraphs(
     symbolRebindings: Map<CfirBasedSymbol<*>, CfirBasedSymbol<*>> = emptyMap(),
     targetRebindings: Map<CfirTarget<*>, CfirTarget<*>> = emptyMap(),
     nameRebindings: Map<CfirElement, Name> = emptyMap(),
-): CfirOwnedGraphCopyResult = CfirOwnedGraphCopyContext(
-    typeRemapper, attributeRemapper, symbolRebindings, targetRebindings, IdentityHashMap(nameRebindings),
-).copyGraphs(roots.toList())
+): CfirOwnedGraphCopyResult =
+    CfirOwnedGraphCopyContext(
+        typeRemapper,
+        attributeRemapper,
+        symbolRebindings,
+        targetRebindings,
+        IdentityHashMap(nameRebindings),
+    ).copyGraphs(roots.toList())
 
 /** 单根入口调用 grouped，RAW 和已解析 CFIR 具有同一所有权合同。 */
 fun CfirElement.deepCopyOwnedGraph(
@@ -491,9 +675,15 @@ fun CfirElement.deepCopyOwnedGraph(
     symbolRebindings: Map<CfirBasedSymbol<*>, CfirBasedSymbol<*>> = emptyMap(),
     targetRebindings: Map<CfirTarget<*>, CfirTarget<*>> = emptyMap(),
     nameRebindings: Map<CfirElement, Name> = emptyMap(),
-): CfirElement = deepCopyOwnedGraphs(
-    listOf(this), typeRemapper, attributeRemapper, symbolRebindings, targetRebindings, nameRebindings,
-).getCopied(this)
+): CfirElement =
+    deepCopyOwnedGraphs(
+        listOf(this),
+        typeRemapper,
+        attributeRemapper,
+        symbolRebindings,
+        targetRebindings,
+        nameRebindings,
+    ).getCopied(this)
 
 /** 保留根静态类型；复制器逐节点保持实际 concrete kind。 */
 inline fun <reified T : CfirElement> T.deepCopyOwnedGraphAs(
