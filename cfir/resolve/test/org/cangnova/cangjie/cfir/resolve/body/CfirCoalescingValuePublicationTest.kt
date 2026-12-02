@@ -38,6 +38,7 @@ import org.cangnova.cangjie.cfir.expressions.builder.buildNamedAccessExpression
 import org.cangnova.cangjie.cfir.expressions.builder.buildTupleLiteral
 import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
 import org.cangnova.cangjie.cfir.resolve.calls.candidate.CfirErrorReferenceWithCandidate
+import org.cangnova.cangjie.cfir.resolve.calls.candidate.CfirNamedReferenceWithCandidate
 import org.cangnova.cangjie.cfir.references.builder.buildNamedReference
 import org.cangnova.cangjie.cfir.references.builder.buildResolvedNamedReference
 import org.cangnova.cangjie.cfir.resolve.ResolutionMode
@@ -231,11 +232,12 @@ class CfirCoalescingValuePublicationTest {
     fun freshPclaLeftProbeLeavesFallbackCallForItsOwnerGraph() {
         val fixture = analyzeFreshPclaLeft(PclaRight.CALL_WITH_INPUT_TYPE_VARIABLE)
         val right = assertInstanceOf(CfirFunctionCall::class.java, fixture.right)
-        assertInstanceOf(
-            CfirResolvedNamedReference::class.java,
-            right.calleeReference,
-            "Fallback call diagnostic: ${(right.calleeReference as? CfirErrorReferenceWithCandidate)?.diagnostic}",
-        )
+        val calleeReference = assertInstanceOf(CfirNamedReferenceWithCandidate::class.java, right.calleeReference)
+        assertFalse(calleeReference.isError)
+        assertTrue(calleeReference.candidate.isSuccessful)
+        assertTrue(calleeReference.candidate.usedOuterCs)
+        assertTrue(fixture.pcla.ownsMutableSourceCall(calleeReference.candidate, right))
+        assertSame(fixture.fallbackSymbol, calleeReference.candidateSymbol)
 
         val callEnter = fixture.graph.nodes.filterIsInstance<FunctionCallEnterNode>().single { it.fir === right }
         val callExit = fixture.graph.nodes.filterIsInstance<FunctionCallExitNode>().single { it.fir === right }
@@ -456,7 +458,16 @@ class CfirCoalescingValuePublicationTest {
             }
             file
         }
-        return FreshPclaFixture(option, leftTypeVariable, rightTypeVariable, right, expression, pcla, checkNotNull(graph))
+        return FreshPclaFixture(
+            option,
+            leftTypeVariable,
+            rightTypeVariable,
+            right,
+            expression,
+            pcla,
+            fallbackSymbol,
+            checkNotNull(graph),
+        )
     }
 
     private fun analyze(
@@ -667,6 +678,7 @@ private data class FreshPclaFixture(
     val right: CfirExpression,
     val expression: CfirBinaryOp,
     val pcla: CfirPCLAInferenceSession,
+    val fallbackSymbol: CfirNamedFunctionSymbol?,
     val graph: ControlFlowGraph,
 )
 
