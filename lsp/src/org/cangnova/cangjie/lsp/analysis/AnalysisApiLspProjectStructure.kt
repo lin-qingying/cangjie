@@ -337,11 +337,11 @@ class AnalysisApiLspProjectStructureState(
      * 只允许使用显式注册的快照模块或根据真实磁盘路径回溯到工作区源码模块，
      * 不允许退化为“随便取一个模块”的兜底行为。
      */
-    internal fun getModule(element: PsiElement): CaModule {
+    internal fun getModule(element: PsiElement, useSiteModule: CaModule? = null): CaModule {
         val containingFile = element.containingFile as? CjFile
             ?: error("LSP Analysis API 只能为带有仓颉源码文件的元素恢复 use-site 模块：${element.javaClass.simpleName}")
 
-        return getModuleForFile(containingFile)
+        return getModuleForFile(containingFile, useSiteModule)
             ?: error("LSP Analysis API 未能为 `${containingFile.name}` 恢复所属模块，项目结构与快照状态不一致。")
     }
 
@@ -368,8 +368,8 @@ class AnalysisApiLspProjectStructureState(
      */
     internal fun isRegisteredFile(file: CjFile): Boolean = modulesByPsiFile.containsKey(file)
 
-    /** 按当前登记事实和实际 binary/source scope 恢复模块。 */
-    internal fun getModuleForFile(file: CjFile): CaModule? {
+    /** 已登记快照的 owner 优先；未登记磁盘源码必须由实际 contentScope 证明归属。 */
+    internal fun getModuleForFile(file: CjFile, useSiteModule: CaModule? = null): CaModule? {
         modulesByPsiFile[file]?.let { return it }
 
         val virtualFile = file.virtualFile ?: return null
@@ -378,9 +378,8 @@ class AnalysisApiLspProjectStructureState(
             check(owners.size <= 1) { "Multiple LSP binary owners for ${virtualFile.path}" }
             return owners.singleOrNull()?.also { modulesByPsiFile[file] = it }
         }
-        val workspaceModule = findWorkspaceModuleForPath(Path.of(virtualFile.path).normalize()) ?: return null
-        modulesByPsiFile.putIfAbsent(file, workspaceModule)
-        return workspaceModule
+        val targetPath = runCatching { Path.of(virtualFile.path).normalize() }.getOrNull() ?: return null
+        return findWorkspaceModuleForFile(virtualFile, targetPath, useSiteModule)
     }
 
     /**
@@ -664,6 +663,45 @@ class AnalysisApiLspProjectStructureState(
             .sortedByDescending { entry -> entry.sourceRootPaths.maxOfOrNull { root -> root.toString().length } ?: 0 }
             .firstOrNull { entry -> entry.sourceRootPaths.any { root -> isUnder(root, targetPath) } }
             ?.module
+    }
+
+    /**
+     * 根据实际 contentScope 恢复未登记物理源码文件的 owner。
+     * 按仓颉 standalone 的 `CaStandaloneProjectStructure.findModuleFor` 根深度规则缩小 LSP 重叠源码根候选，
+     * 再要求文件确实属于候选的 contentScope；use-site 只能在最具体的真实 owner 之间消歧。
+     * 根深度是 LSP 源码根映射策略；Kotlin standalone 直接按 contentScope 命中顺序选模块。
+     */
+    private fun findWorkspaceModuleForFile(
+        virtualFile: VirtualFile,
+        targetPath: Path,
+        useSiteModule: CaModule?,
+    ): CaLspSourceModule? {
+        val matchingRoots = workspaceModulesByName.values.mapNotNull { entry ->
+            if (!entry.module.contentScope.contains(virtualFile)) return@mapNotNull null
+            val rootDepth = entry.sourceRootPaths
+                .filter { root -> isUnder(root, targetPath) }
+                .maxOfOrNull { root -> root.toString().length }
+                ?: return@mapNotNull null
+            entry to rootDepth
+        }
+        val candidates = if (matchingRoots.isNotEmpty()) {
+            val deepestRoot = matchingRoots.maxOf { (_, rootDepth) -> rootDepth }
+            matchingRoots.filter { (_, rootDepth) -> rootDepth == deepestRoot }
+                .map { (entry, _) -> entry.module }
+        } else {
+            workspaceModulesByName.values
+                .map(WorkspaceModuleEntry::module)
+                .filter { module -> module.contentScope.contains(virtualFile) }
+        }.distinct()
+
+        if (candidates.isEmpty()) return null
+        if (candidates.size == 1) return candidates.single()
+        candidates.firstOrNull { candidate -> candidate === useSiteModule }?.let { return it }
+
+        error(
+            "LSP 源码文件 `${virtualFile.path}` 同时属于多个同等具体的 contentScope；" +
+                "use-site 模块必须是实际 owner 之一：" + candidates.joinToString { it.moduleDescription },
+        )
     }
 
     /**
@@ -1036,7 +1074,7 @@ internal class AnalysisApiLspProjectStructureProvider(
             return LLCfirBuiltinsSessionFactory.getInstance(project).getBuiltinsModule(platform)
         }
         computeSpecialModule(file)?.let { return it }
-        return state.getModule(element)
+        return state.getModule(element, useSiteModule)
     }
 
     /** 已登记的 overlay/source/library 文件保持实际模块；只有真正的临时文件走共享 dangling 协议。 */
