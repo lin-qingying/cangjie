@@ -1,5 +1,14 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## 2026-12-02 PR #17 合并后接续入口
+
+- PR #17 已合并，merge SHA 为 51d08b6d30c4471b50daac1a56aac79049bad6b9；GitHub 远端最近 main 提交仍为该 SHA。后续分支为 codex/cjmp-post-pr17-followup-20261202，Draft PR：https://github.com/lin-qingying/cangjie/pull/20，基于该主线提交创建。
+- 原始 70 项、P0–P10 和 SOURCE S0–S7 已逐项整理到 [PR #17 后续进度核对](cjmp-post-pr17-progress-20261202.md)。历史实现分数不作当前完成证据；53 项待当前门禁复验，17 项标为前端未完成/验收未闭。后端继续跳过，LSP 仍由用户本地处理。
+- 本轮从 GitHub 日志确认旧 PR #17 main-tests 的多个 job 在成功下载/解压 flatc 后，Gradle 仍因 configuredFlatcPath 指向的 flatbuffers-gen/build/flatc/flatc 不存在而失败；此为 CI 文件准备/任务输入故障线索，新 PR 会以 51d08b6d 为 base 再核实。不要将红色状态直接视为源码失败。
+- 本地原检出为干净的 work 分支且没有 origin/main 本地引用；随后选中的 Cloud executor 报告 deleted/offline。本轮无法在本机切分支、编辑源码或运行新测试；所有旧测试结果均按其实际 SHA/工具链引用，没有冒充为本轮重跑。新工作已在远端 Draft PR 分支留档。
+- 新环境可用后从上述 Draft PR 分支继续：先检查当前 generator/CJO/FullId/providers/Core definition 源码，再依依赖顺序完成 S2、S1、S3–S6，最后做 S7 与 P0/P10 前端全矩阵；测试保存当前 SHA、JDK/Gradle/SDK、日志/XML和逐 key 差异。70 项和阶段验收未全部闭合前，不宣称原方案完成。
+
+
 ## 当前测试 SHA `01935b415a2872035ea2048eee67ce0c9d5b48ef` 的本机 Linux 验证
 
 用户指出无需等待 GitHub Actions 后，以下验证直接在本机 Linux 用 Gradle 执行。Actions 仅作为推送后的远端门禁记录，不是本机测试的前置条件。实际工具链为 Temurin JDK `21.0.13.1+2-LTS`、Gradle `9.4.0`、仓颉 SDK `1.1.0 cjnative`。SHA `575ccf40` 到本 SHA 的源码差异仅是两个 CFIR 测试文件，没有生产代码变更；新 Position 用例只改测试临时 CJO 副本。
