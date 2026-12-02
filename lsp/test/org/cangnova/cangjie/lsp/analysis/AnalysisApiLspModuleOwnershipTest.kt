@@ -47,14 +47,18 @@ class AnalysisApiLspModuleOwnershipTest : AbstractLspIntegrationTest() {
         val previousLibrary = System.getProperty("cangjie.library")
         try {
             ServiceLoadedLspTestEnvironment.create().use { environment ->
-                val workspace = LspWorkspaceState().apply {
-                    initialize(InitializeParams().apply {
-                        workspaceFolders = listOf(
-                            WorkspaceFolder(dependencyRoot.toUri().toString(), "dependency"),
-                            WorkspaceFolder(consumerRoot.toUri().toString(), "consumer"),
+                val workspace =
+                    LspWorkspaceState().apply {
+                        initialize(
+                            InitializeParams().apply {
+                                workspaceFolders =
+                                    listOf(
+                                        WorkspaceFolder(dependencyRoot.toUri().toString(), "dependency"),
+                                        WorkspaceFolder(consumerRoot.toUri().toString(), "consumer"),
+                                    )
+                            },
                         )
-                    })
-                }
+                    }
                 val state = AnalysisApiLspProjectStructureState(environment.project)
                 state.configure(workspace)
                 val dependencyModule = state.allSourceLikeModules.filterIsInstance<CaSourceModule>().single { it.name == "dependency" }
@@ -64,15 +68,22 @@ class AnalysisApiLspModuleOwnershipTest : AbstractLspIntegrationTest() {
                 assertSame(dependencyModule, state.getModule(dependencyFile))
                 assertSame(consumerModule, state.getModule(consumerFile))
 
-                val document = LspTextDocument(
-                    dependencyPath.toUri().toString(), "cangjie", 2,
-                    "package owner_dependency\npublic func updated(): Int64 { 3 }",
-                )
-                val overlay = CjPsiFactory(environment.project, markGenerated = false)
-                    .createFile("dependency.cj", document.analysisText)
+                val document =
+                    LspTextDocument(
+                        dependencyPath.toUri().toString(),
+                        "cangjie",
+                        2,
+                        "package owner_dependency\npublic func updated(): Int64 { 3 }",
+                    )
+                val overlay =
+                    CjPsiFactory(environment.project, markGenerated = false)
+                        .createFile("dependency.cj", document.analysisText)
                 state.upsertOpenDocumentSnapshot(document, overlay)
                 state.configure(workspace)
-                val currentDependencyModule = state.allSourceLikeModules.filterIsInstance<CaSourceModule>().single { it.name == "dependency" }
+                val currentDependencyModule =
+                    state.allSourceLikeModules.filterIsInstance<CaSourceModule>().single {
+                        it.name == "dependency"
+                    }
                 val currentConsumerModule = state.allSourceLikeModules.filterIsInstance<CaSourceModule>().single { it.name == "consumer" }
                 assertSame(currentDependencyModule, state.getModule(overlay.declarations.single()))
                 assertEquals("consumer", currentConsumerModule.name)
@@ -100,14 +111,18 @@ class AnalysisApiLspModuleOwnershipTest : AbstractLspIntegrationTest() {
         )
 
         ServiceLoadedLspTestEnvironment.create().use { environment ->
-            val workspace = LspWorkspaceState().apply {
-                initialize(InitializeParams().apply {
-                    workspaceFolders = listOf(
-                        WorkspaceFolder(dependencyRoot.toUri().toString(), "dependency"),
-                        WorkspaceFolder(consumerRoot.toUri().toString(), "consumer"),
+            val workspace =
+                LspWorkspaceState().apply {
+                    initialize(
+                        InitializeParams().apply {
+                            workspaceFolders =
+                                listOf(
+                                    WorkspaceFolder(dependencyRoot.toUri().toString(), "dependency"),
+                                    WorkspaceFolder(consumerRoot.toUri().toString(), "consumer"),
+                                )
+                        },
                     )
-                })
-            }
+                }
             val state = AnalysisApiLspProjectStructureState.getInstance(environment.project)
             state.configure(workspace)
             val dependencyModule = state.allSourceLikeModules.filterIsInstance<CaSourceModule>().single { it.name == "dependency" }
@@ -120,18 +135,21 @@ class AnalysisApiLspModuleOwnershipTest : AbstractLspIntegrationTest() {
                 "package owner_consumer\npublic func late(): Int64 { 3 }",
                 StandardCharsets.UTF_8,
             )
-            val virtualFile = checkNotNull(
-                VirtualFileManager.getInstance().refreshAndFindFileByNioPath(lateFilePath),
-            ) { "Late workspace source must be present in VFS: $lateFilePath" }
-            val physicalFile = checkNotNull(
-                PsiManager.getInstance(environment.project).findFile(virtualFile) as? CjFile,
-            ) { "Late workspace source must parse as CjFile" }
+            val virtualFile =
+                checkNotNull(
+                    VirtualFileManager.getInstance().refreshAndFindFileByNioPath(lateFilePath),
+                ) { "Late workspace source must be present in VFS: $lateFilePath" }
+            val physicalFile =
+                checkNotNull(
+                    PsiManager.getInstance(environment.project).findFile(virtualFile) as? CjFile,
+                ) { "Late workspace source must parse as CjFile" }
 
             val restriction = GlobalSearchScope.notScope(GlobalSearchScope.fileScope(physicalFile))
-            val refiner = object : CaContentScopeRefiner {
-                override fun getRestrictionScopes(module: CaModule): List<GlobalSearchScope> =
-                    if (module === consumerModule) listOf(restriction) else emptyList()
-            }
+            val refiner =
+                object : CaContentScopeRefiner {
+                    override fun getRestrictionScopes(module: CaModule): List<GlobalSearchScope> =
+                        if (module === consumerModule) listOf(restriction) else emptyList()
+                }
             val extensionDisposable = Disposer.newDisposable("lsp-content-scope-refiner-test")
             try {
                 environment.project.extensionArea
@@ -141,7 +159,10 @@ class AnalysisApiLspModuleOwnershipTest : AbstractLspIntegrationTest() {
                 assertTrue(physicalFile.isPhysical)
                 assertFalse(state.isRegisteredFile(physicalFile), "The late physical file was not part of configure-time registration")
                 assertTrue(consumerModule.baseContentScope.contains(virtualFile))
-                assertFalse(consumerModule.contentScope.contains(virtualFile), "The refiner removes the file from the nested consumer scope")
+                assertFalse(
+                    consumerModule.contentScope.contains(virtualFile),
+                    "The refiner removes the file from the nested consumer scope",
+                )
                 assertTrue(dependencyModule.contentScope.contains(virtualFile))
                 val contentScopeOwners = state.allSourceLikeModules.filter { it.contentScope.contains(virtualFile) }
                 assertEquals(listOf(dependencyModule), contentScopeOwners, "Only the surviving dependency content scope owns the file")
@@ -158,7 +179,10 @@ class AnalysisApiLspModuleOwnershipTest : AbstractLspIntegrationTest() {
         }
     }
 
-    private fun restoreProperty(name: String, value: String?) {
+    private fun restoreProperty(
+        name: String,
+        value: String?,
+    ) {
         if (value == null) System.clearProperty(name) else System.setProperty(name, value)
     }
 }

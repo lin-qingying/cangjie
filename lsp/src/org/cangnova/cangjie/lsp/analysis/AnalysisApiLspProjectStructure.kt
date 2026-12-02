@@ -2,8 +2,8 @@
 
 package org.cangnova.cangjie.lsp.analysis
 
-import com.intellij.openapi.components.service
 import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.components.service
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.StandardFileSystems
 import com.intellij.openapi.vfs.VirtualFile
@@ -22,24 +22,24 @@ import org.cangnova.cangjie.analysis.api.platform.modification.CaModificationTra
 import org.cangnova.cangjie.analysis.api.platform.modification.CaSessionInvalidationService
 import org.cangnova.cangjie.analysis.api.platform.modification.KotlinModuleStateModificationEvent
 import org.cangnova.cangjie.analysis.api.platform.modification.KotlinModuleStateModificationKind
-import org.cangnova.cangjie.analysis.api.platform.projectStructure.CangJieModuleDependentsProviderBase
-import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirSessionInvalidationService
 import org.cangnova.cangjie.analysis.api.platform.permissions.CaAnalysisPermissionChecker
 import org.cangnova.cangjie.analysis.api.platform.projectStructure.CaModuleBase
 import org.cangnova.cangjie.analysis.api.platform.projectStructure.CaModuleProvider
 import org.cangnova.cangjie.analysis.api.platform.projectStructure.CaProjectStructureSnapshot
+import org.cangnova.cangjie.analysis.api.platform.projectStructure.CangJieModuleDependentsProviderBase
 import org.cangnova.cangjie.analysis.api.platform.projectStructure.CangJieProjectStructureProviderBase
+import org.cangnova.cangjie.analysis.api.platform.restrictedAnalysis.CaRestrictedAnalysisService
+import org.cangnova.cangjie.analysis.api.projectStructure.CaDanglingFileModule
+import org.cangnova.cangjie.analysis.api.projectStructure.CaDanglingFileResolutionMode
+import org.cangnova.cangjie.analysis.api.projectStructure.CaLibraryModule
+import org.cangnova.cangjie.analysis.api.projectStructure.CaModule
 import org.cangnova.cangjie.analysis.api.projectStructure.CaNotUnderContentRootModule
+import org.cangnova.cangjie.analysis.api.projectStructure.CaSourceModule
+import org.cangnova.cangjie.analysis.api.session.CaSessionProvider
 import org.cangnova.cangjie.analysis.decompiled.psi.BuiltinsVirtualFileProvider
 import org.cangnova.cangjie.analysis.low.level.api.cfir.LLCfirInternals
 import org.cangnova.cangjie.analysis.low.level.api.cfir.projectStructure.LLCfirBuiltinsSessionFactory
-import org.cangnova.cangjie.analysis.api.platform.restrictedAnalysis.CaRestrictedAnalysisService
-import org.cangnova.cangjie.analysis.api.session.CaSessionProvider
-import org.cangnova.cangjie.analysis.api.projectStructure.CaDanglingFileModule
-import org.cangnova.cangjie.analysis.api.projectStructure.CaModule
-import org.cangnova.cangjie.analysis.api.projectStructure.CaLibraryModule
-import org.cangnova.cangjie.analysis.api.projectStructure.CaSourceModule
-import org.cangnova.cangjie.analysis.api.projectStructure.CaDanglingFileResolutionMode
+import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirSessionInvalidationService
 import org.cangnova.cangjie.lsp.state.LspTextDocument
 import org.cangnova.cangjie.lsp.state.LspWorkspaceModuleDefinition
 import org.cangnova.cangjie.lsp.state.LspWorkspaceState
@@ -78,12 +78,10 @@ class AnalysisApiLspProjectStructureState(
          * 当前打开文档的协议层快照。
          */
         val document: LspTextDocument,
-
         /**
          * 当前文档版本构造出的仓颉 PSI 文件。
          */
         val psiFile: CjFile,
-
         /**
          * 文档 URI 解析后的规范化本地路径。
          */
@@ -98,12 +96,10 @@ class AnalysisApiLspProjectStructureState(
          * 当前打开文档的协议层快照。
          */
         val document: LspTextDocument,
-
         /**
          * 承载该打开文档的 dangling file module。
          */
         val module: CaLspDanglingFileModule,
-
         /**
          * dangling module 中的 PSI 文件。
          */
@@ -118,27 +114,22 @@ class AnalysisApiLspProjectStructureState(
          * 客户端声明或推导出的模块定义。
          */
         val definition: LspWorkspaceModuleDefinition,
-
         /**
          * Analysis API 可见的 LSP 源码模块。
          */
         val module: CaLspSourceModule,
-
         /**
          * 该模块包含的仓颉 PSI 源文件。
          */
         val sourceFiles: List<CjFile>,
-
         /**
          * 与 [sourceFiles] 顺序对应的文档 URI。
          */
         val sourceDocumentUris: List<String>,
-
         /**
          * 该模块的规范化源码根路径。
          */
         val sourceRootPaths: List<Path>,
-
         /**
          * 该模块中由打开文档 overlay 覆盖的 URI 集合。
          */
@@ -153,17 +144,14 @@ class AnalysisApiLspProjectStructureState(
          * 源文件的规范化本地路径。
          */
         val path: Path,
-
         /**
          * 源文件对应的仓颉 PSI 文件。
          */
         val psiFile: CjFile,
-
         /**
          * 磁盘源文件的 IntelliJ virtual file。
          */
         val contentVirtualFile: VirtualFile?,
-
         /**
          * 源文件对应的 LSP 文档 URI。
          */
@@ -222,20 +210,22 @@ class AnalysisApiLspProjectStructureState(
      * 当前项目结构中所有 LSP 管理的模块。
      */
     val allModules: List<CaModule>
-        get() = buildList {
-            addAll(workspaceModulesByName.values.map(WorkspaceModuleEntry::module))
-            addAll(libraryModulesByRoot.values)
-            addAll(danglingSnapshotsByUri.values.map(DanglingSnapshotEntry::module))
-        }
+        get() =
+            buildList {
+                addAll(workspaceModulesByName.values.map(WorkspaceModuleEntry::module))
+                addAll(libraryModulesByRoot.values)
+                addAll(danglingSnapshotsByUri.values.map(DanglingSnapshotEntry::module))
+            }
 
     /**
      * 当前项目结构中所有可作为源码根输入的 PSI 文件系统项。
      */
     val allSourceFiles: List<PsiFileSystemItem>
-        get() = buildList {
-            workspaceModulesByName.values.flatMapTo(this) { it.sourceFiles }
-            danglingSnapshotsByUri.values.mapTo(this) { it.psiFile }
-        }.distinct()
+        get() =
+            buildList {
+                workspaceModulesByName.values.flatMapTo(this) { it.sourceFiles }
+                danglingSnapshotsByUri.values.mapTo(this) { it.psiFile }
+            }.distinct()
 
     /**
      * 当前项目结构中可解析的模块集合。
@@ -253,12 +243,13 @@ class AnalysisApiLspProjectStructureState(
      * 暴露给 Analysis API 的项目结构快照。
      */
     val snapshot: CaProjectStructureSnapshot
-        get() = CaProjectStructureSnapshot(
-            allModules = allModules,
-            allResolvableModules = allResolvableModules,
-            allSourceLikeModules = allSourceLikeModules,
-            allSourceFiles = allSourceFiles,
-        )
+        get() =
+            CaProjectStructureSnapshot(
+                allModules = allModules,
+                allResolvableModules = allResolvableModules,
+                allSourceLikeModules = allSourceLikeModules,
+                allSourceFiles = allSourceFiles,
+            )
 
     /**
      * 当前全局修改计数。
@@ -275,20 +266,23 @@ class AnalysisApiLspProjectStructureState(
     internal fun configure(workspaceState: LspWorkspaceState) {
         // 模块图替换、计数更新与 LL/API 退役共用写动作，读者不能观察中间映射。
         ApplicationManager.getApplication().runWriteAction {
-            val previousModules = buildSet {
-                addAll(workspaceModulesByName.values.map(WorkspaceModuleEntry::module))
-                addAll(libraryModulesByRoot.values)
-                addAll(danglingSnapshotsByUri.values.map(DanglingSnapshotEntry::module))
-            }
-            val newEntries = buildWorkspaceModuleEntries(
-                definitions = workspaceState.projectConfiguration().workspaceModules,
-                openSnapshots = openSnapshotsByUri.values.toList(),
-            )
+            val previousModules =
+                buildSet {
+                    addAll(workspaceModulesByName.values.map(WorkspaceModuleEntry::module))
+                    addAll(libraryModulesByRoot.values)
+                    addAll(danglingSnapshotsByUri.values.map(DanglingSnapshotEntry::module))
+                }
+            val newEntries =
+                buildWorkspaceModuleEntries(
+                    definitions = workspaceState.projectConfiguration().workspaceModules,
+                    openSnapshots = openSnapshotsByUri.values.toList(),
+                )
             val configuration = workspaceState.projectConfiguration()
-            val libraryEntries = buildLibraryModules(
-                newEntries,
-                configuration.librarySearchPaths,
-            )
+            val libraryEntries =
+                buildLibraryModules(
+                    newEntries,
+                    configuration.librarySearchPaths,
+                )
             val workspaceDocumentUris = newEntries.flatMapTo(linkedSetOf()) { it.documentUris }
 
             libraryModulesByRoot.clear()
@@ -311,22 +305,25 @@ class AnalysisApiLspProjectStructureState(
                     workspaceModuleByDocumentUri[documentUri] = entry.module
                 }
             }
-            val danglingEntries = buildDanglingSnapshotEntries(
-                openSnapshots = openSnapshotsByUri.values
-                    .filterNot { snapshot -> snapshot.document.uri in workspaceDocumentUris }
-                    .sortedBy { snapshot -> snapshot.document.uri },
-            )
+            val danglingEntries =
+                buildDanglingSnapshotEntries(
+                    openSnapshots =
+                        openSnapshotsByUri.values
+                            .filterNot { snapshot -> snapshot.document.uri in workspaceDocumentUris }
+                            .sortedBy { snapshot -> snapshot.document.uri },
+                )
             danglingEntries.forEach { entry ->
                 danglingSnapshotsByUri[entry.document.uri] = entry
                 modulesByPsiFile[entry.psiFile] = entry.module
                 documentUriByPsiFile[entry.psiFile] = entry.document.uri
             }
 
-            val currentModules = buildSet {
-                addAll(workspaceModulesByName.values.map(WorkspaceModuleEntry::module))
-                addAll(libraryModulesByRoot.values)
-                addAll(danglingEntries.map(DanglingSnapshotEntry::module))
-            }
+            val currentModules =
+                buildSet {
+                    addAll(workspaceModulesByName.values.map(WorkspaceModuleEntry::module))
+                    addAll(libraryModulesByRoot.values)
+                    addAll(danglingEntries.map(DanglingSnapshotEntry::module))
+                }
             invalidate(previousModules + currentModules)
         }
     }
@@ -337,9 +334,13 @@ class AnalysisApiLspProjectStructureState(
      * 只允许使用显式注册的快照模块或根据真实磁盘路径回溯到工作区源码模块，
      * 不允许退化为“随便取一个模块”的兜底行为。
      */
-    internal fun getModule(element: PsiElement, useSiteModule: CaModule? = null): CaModule {
-        val containingFile = element.containingFile as? CjFile
-            ?: error("LSP Analysis API 只能为带有仓颉源码文件的元素恢复 use-site 模块：${element.javaClass.simpleName}")
+    internal fun getModule(
+        element: PsiElement,
+        useSiteModule: CaModule? = null,
+    ): CaModule {
+        val containingFile =
+            element.containingFile as? CjFile
+                ?: error("LSP Analysis API 只能为带有仓颉源码文件的元素恢复 use-site 模块：${element.javaClass.simpleName}")
 
         return getModuleForFile(containingFile, useSiteModule)
             ?: error("LSP Analysis API 未能为 `${containingFile.name}` 恢复所属模块，项目结构与快照状态不一致。")
@@ -348,16 +349,13 @@ class AnalysisApiLspProjectStructureState(
     /**
      * 返回指定模块的修改计数。
      */
-    internal fun getModuleModificationCount(module: CaModule): Long {
-        return moduleModificationCounts[module]?.get() ?: modificationCount
-    }
+    internal fun getModuleModificationCount(module: CaModule): Long = moduleModificationCounts[module]?.get() ?: modificationCount
 
     /**
      * 根据稳定模块名查找当前项目结构中的模块。
      */
-    internal fun getModuleByStableName(stableModuleName: String): CaModule? {
-        return allModules.firstOrNull { it.stableModuleName == stableModuleName }
-    }
+    internal fun getModuleByStableName(stableModuleName: String): CaModule? =
+        allModules.firstOrNull { it.stableModuleName == stableModuleName }
 
     /**
      * 统一恢复 PSI 文件所属模块。
@@ -369,7 +367,10 @@ class AnalysisApiLspProjectStructureState(
     internal fun isRegisteredFile(file: CjFile): Boolean = modulesByPsiFile.containsKey(file)
 
     /** 已登记快照的 owner 优先；未登记磁盘源码必须由实际 contentScope 证明归属。 */
-    internal fun getModuleForFile(file: CjFile, useSiteModule: CaModule? = null): CaModule? {
+    internal fun getModuleForFile(
+        file: CjFile,
+        useSiteModule: CaModule? = null,
+    ): CaModule? {
         modulesByPsiFile[file]?.let { return it }
 
         val virtualFile = file.virtualFile ?: return null
@@ -389,7 +390,11 @@ class AnalysisApiLspProjectStructureState(
      */
     internal fun documentUriOf(psiFile: CjFile): String? {
         documentUriByPsiFile[psiFile]?.let { return it }
-        return psiFile.virtualFile?.path?.let(Path::of)?.toUri()?.toString()
+        return psiFile.virtualFile
+            ?.path
+            ?.let(Path::of)
+            ?.toUri()
+            ?.toString()
     }
 
     /**
@@ -403,14 +408,15 @@ class AnalysisApiLspProjectStructureState(
         document: LspTextDocument,
         psiFile: CjFile,
     ) {
-        val previousEntry = openSnapshotsByUri.put(
-            document.uri,
-            OpenDocumentSnapshotEntry(
-                document = document,
-                psiFile = psiFile,
-                normalizedPath = document.uri.uriToPathOrNull()?.normalize(),
-            ),
-        )
+        val previousEntry =
+            openSnapshotsByUri.put(
+                document.uri,
+                OpenDocumentSnapshotEntry(
+                    document = document,
+                    psiFile = psiFile,
+                    normalizedPath = document.uri.uriToPathOrNull()?.normalize(),
+                ),
+            )
         previousEntry?.psiFile?.let(documentUriByPsiFile::remove)
         documentUriByPsiFile[psiFile] = document.uri
     }
@@ -487,36 +493,41 @@ class AnalysisApiLspProjectStructureState(
             snapshot.normalizedPath?.let { path -> openSnapshotsByPath[path] = snapshot }
         }
 
-        val entries = definitions.map { definition ->
-            val sourceRootPaths = definition.sourceRootUris
-                .mapNotNull(String::uriToPathOrNull)
-                .map(Path::normalize)
-                .distinct()
-            val sourceFileEntries = sourceRootPaths
-                .asSequence()
-                .flatMap { root -> collectWorkspaceSourceFiles(root, openSnapshotsByPath).asSequence() }
-                .distinctBy(WorkspaceSourceFileEntry::path)
-                .sortedBy { entry -> entry.path.toString() }
-                .toList()
-            val sourceFiles = sourceFileEntries.map(WorkspaceSourceFileEntry::psiFile)
+        val entries =
+            definitions.map { definition ->
+                val sourceRootPaths =
+                    definition.sourceRootUris
+                        .mapNotNull(String::uriToPathOrNull)
+                        .map(Path::normalize)
+                        .distinct()
+                val sourceFileEntries =
+                    sourceRootPaths
+                        .asSequence()
+                        .flatMap { root -> collectWorkspaceSourceFiles(root, openSnapshotsByPath).asSequence() }
+                        .distinctBy(WorkspaceSourceFileEntry::path)
+                        .sortedBy { entry -> entry.path.toString() }
+                        .toList()
+                val sourceFiles = sourceFileEntries.map(WorkspaceSourceFileEntry::psiFile)
 
-            val module = CaLspSourceModule(
-                project = project,
-                name = definition.name,
-                psiRoots = sourceFiles,
-                sourceRootPaths = sourceRootPaths,
-            )
-            WorkspaceModuleEntry(
-                definition = definition,
-                module = module,
-                sourceFiles = sourceFiles,
-                sourceDocumentUris = sourceFileEntries.map { fileEntry ->
-                    fileEntry.documentUri ?: fileEntry.path.toUri().toString()
-                },
-                sourceRootPaths = sourceRootPaths,
-                documentUris = sourceFileEntries.mapNotNull(WorkspaceSourceFileEntry::documentUri).toSet(),
-            )
-        }
+                val module =
+                    CaLspSourceModule(
+                        project = project,
+                        name = definition.name,
+                        psiRoots = sourceFiles,
+                        sourceRootPaths = sourceRootPaths,
+                    )
+                WorkspaceModuleEntry(
+                    definition = definition,
+                    module = module,
+                    sourceFiles = sourceFiles,
+                    sourceDocumentUris =
+                        sourceFileEntries.map { fileEntry ->
+                            fileEntry.documentUri ?: fileEntry.path.toUri().toString()
+                        },
+                    sourceRootPaths = sourceRootPaths,
+                    documentUris = sourceFileEntries.mapNotNull(WorkspaceSourceFileEntry::documentUri).toSet(),
+                )
+            }
 
         // 建立模块依赖边：`requires` 声明的是其它工作区模块（源码依赖各自成模块）。
         // 没有依赖边时，`import <包名>` 只能按二进制搜索路径解析，纯源码依赖必然 UNRESOLVED。
@@ -543,21 +554,24 @@ class AnalysisApiLspProjectStructureState(
     ): Map<Path, CaLspLibraryModule> {
         val moduleSpecificRoots = sourceEntries.flatMap { it.definition.packageSearchPaths }.toSet()
         val sharedRoots = configuredRoots.filterNot { it in moduleSpecificRoots }
-        val rootsBySource = sourceEntries.associateWith { entry ->
-            (sharedRoots + entry.definition.packageSearchPaths).map { raw ->
-                val path = Path.of(raw).toAbsolutePath().normalize()
-                check(Files.isDirectory(path)) { "Configured LSP CJO root is not a directory: $path" }
-                path.toRealPath()
-            }.distinct()
-        }
+        val rootsBySource =
+            sourceEntries.associateWith { entry ->
+                (sharedRoots + entry.definition.packageSearchPaths)
+                    .map { raw ->
+                        val path = Path.of(raw).toAbsolutePath().normalize()
+                        check(Files.isDirectory(path)) { "Configured LSP CJO root is not a directory: $path" }
+                        path.toRealPath()
+                    }.distinct()
+            }
         val roots = rootsBySource.values.flatten().distinct()
-        val libraries = roots.associateWith { root ->
-            val consumers = rootsBySource.filterValues { root in it }.keys
-            val platform = consumers.map { it.module.targetPlatform }.distinct().single()
-            val virtualRoot = checkNotNull(findLocalVirtualFile(root)) { "CJO root has no VFS view: $root" }
-            val psiRoot = checkNotNull(psiManager.findDirectory(virtualRoot)) { "CJO root has no PSI view: $root" }
-            CaLspLibraryModule(project, root, listOf(psiRoot), platform)
-        }
+        val libraries =
+            roots.associateWith { root ->
+                val consumers = rootsBySource.filterValues { root in it }.keys
+                val platform = consumers.map { it.module.targetPlatform }.distinct().single()
+                val virtualRoot = checkNotNull(findLocalVirtualFile(root)) { "CJO root has no VFS view: $root" }
+                val psiRoot = checkNotNull(psiManager.findDirectory(virtualRoot)) { "CJO root has no PSI view: $root" }
+                CaLspLibraryModule(project, root, listOf(psiRoot), platform)
+            }
         for ((sourceEntry, dependencies) in rootsBySource) {
             sourceEntry.module.directRegularDependencies.addAll(dependencies.map(libraries::getValue))
         }
@@ -567,21 +581,21 @@ class AnalysisApiLspProjectStructureState(
     /**
      * 为工作区外的打开文档构建 dangling module 条目。
      */
-    private fun buildDanglingSnapshotEntries(
-        openSnapshots: List<OpenDocumentSnapshotEntry>,
-    ): List<DanglingSnapshotEntry> {
+    private fun buildDanglingSnapshotEntries(openSnapshots: List<OpenDocumentSnapshotEntry>): List<DanglingSnapshotEntry> {
         return openSnapshots.mapNotNull { snapshot ->
-            val contextModule = snapshot.normalizedPath?.let(::findWorkspaceModuleForPath)
-                ?: return@mapNotNull null
+            val contextModule =
+                snapshot.normalizedPath?.let(::findWorkspaceModuleForPath)
+                    ?: return@mapNotNull null
             DanglingSnapshotEntry(
                 document = snapshot.document,
-                module = CaLspDanglingFileModule(
-                    project = project,
-                    documentUri = snapshot.document.uri,
-                    psiFile = snapshot.psiFile,
-                    contextModule = contextModule,
-                    contentVirtualFile = findLocalVirtualFile(snapshot.normalizedPath),
-                ),
+                module =
+                    CaLspDanglingFileModule(
+                        project = project,
+                        documentUri = snapshot.document.uri,
+                        psiFile = snapshot.psiFile,
+                        contextModule = contextModule,
+                        contentVirtualFile = findLocalVirtualFile(snapshot.normalizedPath),
+                    ),
                 psiFile = snapshot.psiFile,
             )
         }
@@ -615,10 +629,11 @@ class AnalysisApiLspProjectStructureState(
             }
 
             val virtualFile = findLocalVirtualFile(normalizedPath)
-            val psiFile = when {
-                virtualFile != null -> (psiManager.findFile(virtualFile) as? CjFile) ?: createDiskPsiFile(normalizedPath)
-                else -> createDiskPsiFile(normalizedPath)
-            } ?: return@mapNotNull null
+            val psiFile =
+                when {
+                    virtualFile != null -> (psiManager.findFile(virtualFile) as? CjFile) ?: createDiskPsiFile(normalizedPath)
+                    else -> createDiskPsiFile(normalizedPath)
+                } ?: return@mapNotNull null
             WorkspaceSourceFileEntry(
                 path = normalizedPath,
                 psiFile = psiFile,
@@ -658,12 +673,11 @@ class AnalysisApiLspProjectStructureState(
     /**
      * 根据本地路径查找最精确的工作区源码模块。
      */
-    private fun findWorkspaceModuleForPath(targetPath: Path): CaLspSourceModule? {
-        return workspaceModulesByName.values
+    private fun findWorkspaceModuleForPath(targetPath: Path): CaLspSourceModule? =
+        workspaceModulesByName.values
             .sortedByDescending { entry -> entry.sourceRootPaths.maxOfOrNull { root -> root.toString().length } ?: 0 }
             .firstOrNull { entry -> entry.sourceRootPaths.any { root -> isUnder(root, targetPath) } }
             ?.module
-    }
 
     /**
      * 根据实际 contentScope 恢复未登记物理源码文件的 owner。
@@ -676,23 +690,27 @@ class AnalysisApiLspProjectStructureState(
         targetPath: Path,
         useSiteModule: CaModule?,
     ): CaLspSourceModule? {
-        val matchingRoots = workspaceModulesByName.values.mapNotNull { entry ->
-            if (!entry.module.contentScope.contains(virtualFile)) return@mapNotNull null
-            val rootDepth = entry.sourceRootPaths
-                .filter { root -> isUnder(root, targetPath) }
-                .maxOfOrNull { root -> root.toString().length }
-                ?: return@mapNotNull null
-            entry to rootDepth
-        }
-        val candidates = if (matchingRoots.isNotEmpty()) {
-            val deepestRoot = matchingRoots.maxOf { (_, rootDepth) -> rootDepth }
-            matchingRoots.filter { (_, rootDepth) -> rootDepth == deepestRoot }
-                .map { (entry, _) -> entry.module }
-        } else {
-            workspaceModulesByName.values
-                .map(WorkspaceModuleEntry::module)
-                .filter { module -> module.contentScope.contains(virtualFile) }
-        }.distinct()
+        val matchingRoots =
+            workspaceModulesByName.values.mapNotNull { entry ->
+                if (!entry.module.contentScope.contains(virtualFile)) return@mapNotNull null
+                val rootDepth =
+                    entry.sourceRootPaths
+                        .filter { root -> isUnder(root, targetPath) }
+                        .maxOfOrNull { root -> root.toString().length }
+                        ?: return@mapNotNull null
+                entry to rootDepth
+            }
+        val candidates =
+            if (matchingRoots.isNotEmpty()) {
+                val deepestRoot = matchingRoots.maxOf { (_, rootDepth) -> rootDepth }
+                matchingRoots
+                    .filter { (_, rootDepth) -> rootDepth == deepestRoot }
+                    .map { (entry, _) -> entry.module }
+            } else {
+                workspaceModulesByName.values
+                    .map(WorkspaceModuleEntry::module)
+                    .filter { module -> module.contentScope.contains(virtualFile) }
+            }.distinct()
 
         if (candidates.isEmpty()) return null
         if (candidates.size == 1) return candidates.single()
@@ -753,7 +771,6 @@ internal data class LspOpenDocumentAnalysisSnapshot(
      * 当前打开文档的协议层快照。
      */
     val document: LspTextDocument,
-
     /**
      * 当前文档版本对应的 PSI 文件。
      */
@@ -771,18 +788,17 @@ internal class CaLspSourceModule(
      * 源码模块所属 project。
      */
     override val project: Project,
-
     /**
      * LSP 工作区模块名称。
      */
     override val name: String,
     psiRoots: List<PsiFileSystemItem>,
-
     /**
      * 该源码模块的规范化源码根路径。
      */
     private val sourceRootPaths: List<Path>,
-) : CaModuleBase(), CaSourceModule {
+) : CaModuleBase(),
+    CaSourceModule {
     /**
      * 源码模块使用的语言版本设置。
      */
@@ -856,27 +872,24 @@ internal class CaLspDanglingFileModule(
      * dangling module 所属 project。
      */
     override val project: Project,
-
     /**
      * 打开文档的 LSP URI。
      */
     val documentUri: String,
-
     /**
      * 当前打开文档版本对应的 PSI 文件。
      */
     private val psiFile: CjFile,
-
     /**
      * 该 dangling file 依附的工作区上下文模块。
      */
     override val contextModule: CaModule,
-
     /**
      * 对应磁盘文件的 virtual file，若存在则参与内容 scope。
      */
     private val contentVirtualFile: VirtualFile?,
-) : CaModuleBase(), CaDanglingFileModule {
+) : CaModuleBase(),
+    CaDanglingFileModule {
     /**
      * 持有打开文档 PSI 的智能指针列表。
      */
@@ -950,12 +963,14 @@ internal class CaLspDanglingFileModule(
      * dangling file 的内容搜索范围。
      */
     override val baseContentScope: GlobalSearchScope
-        get() = GlobalSearchScope.filesWithoutLibrariesScope(
-            project,
-            files.map { it.viewProvider.virtualFile } + listOfNotNull(contentVirtualFile).filterNot { candidate ->
-                files.any { file -> file.viewProvider.virtualFile == candidate }
-            },
-        )
+        get() =
+            GlobalSearchScope.filesWithoutLibrariesScope(
+                project,
+                files.map { it.viewProvider.virtualFile } +
+                    listOfNotNull(contentVirtualFile).filterNot { candidate ->
+                        files.any { file -> file.viewProvider.virtualFile == candidate }
+                    },
+            )
 
     /**
      * Analysis API 使用的稳定模块名。
@@ -992,18 +1007,25 @@ internal class CaLspLibraryModule(
     private val binaryRoot: Path,
     override val binaryRoots: List<PsiFileSystemItem>,
     override val targetPlatform: TargetPlatform,
-) : CaModuleBase(), CaLibraryModule {
+) : CaModuleBase(),
+    CaLibraryModule {
     override val libraryName: String = "lsp-binary:${binaryRoot.toUri()}"
     override val directRegularDependencies: List<CaModule> = emptyList()
     override val directDependsOnDependencies: List<CaModule> = emptyList()
     override val directFriendDependencies: List<CaModule> = emptyList()
-    override val baseContentScope: GlobalSearchScope = object : GlobalSearchScope(project) {
-        override fun contains(file: VirtualFile): Boolean =
-            Path.of(file.path).toAbsolutePath().normalize().startsWith(binaryRoot)
+    override val baseContentScope: GlobalSearchScope =
+        object : GlobalSearchScope(project) {
+            override fun contains(file: VirtualFile): Boolean =
+                Path
+                    .of(file.path)
+                    .toAbsolutePath()
+                    .normalize()
+                    .startsWith(binaryRoot)
 
-        override fun isSearchInModuleContent(aModule: com.intellij.openapi.module.Module): Boolean = false
-        override fun isSearchInLibraries(): Boolean = true
-    }
+            override fun isSearchInModuleContent(aModule: com.intellij.openapi.module.Module): Boolean = false
+
+            override fun isSearchInLibraries(): Boolean = true
+        }
 }
 
 /**
@@ -1061,15 +1083,23 @@ internal class AnalysisApiLspProjectStructureProvider(
      * 为 PSI 元素恢复 Analysis API 模块。
      */
     @OptIn(LLCfirInternals::class)
-    override fun getModule(element: PsiElement, useSiteModule: CaModule?): CaModule {
-        val file = element.containingFile
-            ?: error("LSP Analysis API requires a PSI file with an explicit module or context.")
+    override fun getModule(
+        element: PsiElement,
+        useSiteModule: CaModule?,
+    ): CaModule {
+        val file =
+            element.containingFile
+                ?: error("LSP Analysis API requires a PSI file with an explicit module or context.")
         val virtualFile = file.virtualFile
         if (file is CjFile && file.isCompiled && virtualFile != null &&
             BuiltinsVirtualFileProvider.getInstance().isInBuiltinRoot(virtualFile, project)
         ) {
-            val platforms = if (useSiteModule != null) listOf(useSiteModule.targetPlatform)
-                else state.allSourceLikeModules.map { it.targetPlatform }.distinct()
+            val platforms =
+                if (useSiteModule != null) {
+                    listOf(useSiteModule.targetPlatform)
+                } else {
+                    state.allSourceLikeModules.map { it.targetPlatform }.distinct()
+                }
             val platform = platforms.single()
             return LLCfirBuiltinsSessionFactory.getInstance(project).getBuiltinsModule(platform)
         }
@@ -1078,8 +1108,7 @@ internal class AnalysisApiLspProjectStructureProvider(
     }
 
     /** 已登记的 overlay/source/library 文件保持实际模块；只有真正的临时文件走共享 dangling 协议。 */
-    override fun isDangling(file: CjFile): Boolean =
-        !file.isCompiled && !state.isRegisteredFile(file) && super.isDangling(file)
+    override fun isDangling(file: CjFile): Boolean = !file.isCompiled && !state.isRegisteredFile(file) && super.isDangling(file)
 
     /** LSP 未声明 context 的临时文件不能制造默认 owner。 */
     override fun getNotUnderContentRootModule(project: Project): CaNotUnderContentRootModule =
@@ -1088,9 +1117,8 @@ internal class AnalysisApiLspProjectStructureProvider(
     /**
      * 查找 dependsOn 指向指定模块的实现模块。
      */
-    override fun getImplementingModules(module: CaModule): List<CaModule> {
-        return state.allModules.filter { module in it.directDependsOnDependencies }
-    }
+    override fun getImplementingModules(module: CaModule): List<CaModule> =
+        state.allModules.filter { module in it.directDependsOnDependencies }
 
     /**
      * 全局语言版本设置。
@@ -1141,13 +1169,13 @@ internal class AnalysisApiLspModuleProvider(
     /**
      * 根据稳定模块名查找模块。
      */
-    override fun getModuleByStableName(stableModuleName: String): CaModule? {
-        return state.getModuleByStableName(stableModuleName)
-    }
+    override fun getModuleByStableName(stableModuleName: String): CaModule? = state.getModuleByStableName(stableModuleName)
 }
 
 /** Kotlin module-dependents 平台职责：关系只来自当前登记的实际模块依赖对象。 */
-internal class AnalysisApiLspModuleDependentsProvider(private val project: Project) : CangJieModuleDependentsProviderBase() {
+internal class AnalysisApiLspModuleDependentsProvider(
+    private val project: Project,
+) : CangJieModuleDependentsProviderBase() {
     private val state: AnalysisApiLspProjectStructureState
         get() = AnalysisApiLspProjectStructureState.getInstance(project)
 
@@ -1182,9 +1210,7 @@ internal class AnalysisApiLspModificationTracker(
     /**
      * 指定模块的修改计数。
      */
-    override fun getModuleModificationCount(module: CaModule): Long {
-        return state.getModuleModificationCount(module)
-    }
+    override fun getModuleModificationCount(module: CaModule): Long = state.getModuleModificationCount(module)
 }
 
 /**
@@ -1277,16 +1303,15 @@ internal class AnalysisApiLspPermissionChecker : CaAnalysisPermissionChecker {
     /**
      * 判断当前动作中是否允许分析。
      */
-    override fun isAnalysisAllowed(): Boolean {
-        return permissionRegistry.explicitAnalysisRestriction == null
-    }
+    override fun isAnalysisAllowed(): Boolean = permissionRegistry.explicitAnalysisRestriction == null
 
     /**
      * 返回分析被拒绝时的说明。
      */
     override fun getRejectionReason(): String {
-        val restriction = permissionRegistry.explicitAnalysisRestriction
-            ?: error("Cannot get a rejection reason when analysis is allowed.")
+        val restriction =
+            permissionRegistry.explicitAnalysisRestriction
+                ?: error("Cannot get a rejection reason when analysis is allowed.")
         return "Resolve is explicitly forbidden in the current action: ${restriction.description}."
     }
 }
