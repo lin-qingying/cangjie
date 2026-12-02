@@ -6,6 +6,7 @@ import org.cangnova.cangjie.cfir.builder.buildQualifierPart
 import org.cangnova.cangjie.cfir.declarations.*
 import org.cangnova.cangjie.cfir.declarations.builder.*
 import org.cangnova.cangjie.cfir.declarations.impl.CfirDeclarationStatusImpl
+import org.cangnova.cangjie.cfir.declarations.utils.evaluatedInitializer
 import org.cangnova.cangjie.cfir.expressions.*
 import org.cangnova.cangjie.cfir.expressions.builder.*
 import org.cangnova.cangjie.cfir.patterns.builder.*
@@ -722,6 +723,7 @@ class CfirOwnedGraphCopyTest {
         val copied = result.getCopied(function)
         assertNotSame(function.symbol, copied.symbol)
         assertSame(copied, result.getCopied(returnExpression).target.labeledElement)
+        assertFalse(result.getCopied(returnExpression).target.isLambda)
         assertSame(result.getCopied(loop), result.getCopied(jump).target.labeledElement)
         assertNotSame(target, result.getCopied(returnExpression).target)
         assertNotSame(loopTarget, result.getCopied(jump).target)
@@ -795,11 +797,63 @@ class CfirOwnedGraphCopyTest {
         val wrapper = buildAnonymousFunctionExpression { anonymousFunction = lambda; isTrailingLambda = false }
         val result = deepCopyOwnedGraphs(listOf(wrapper, parameter), typeRemapper, attributes)
         assertSame(result.getCopied(lambda), result.getCopied(wrapper).anonymousFunction)
-        assertSame(result.getCopied(lambda), result.getCopied(returned).target.labeledElement)
+        val copiedTarget = result.getCopied(returned).target
+        assertNotSame(target, copiedTarget)
+        assertSame(lambda, target.labeledElement)
+        assertSame(result.getCopied(lambda), copiedTarget.labeledElement)
+        assertTrue(copiedTarget.isLambda)
         assertNotSame(lambda.symbol, result.getCopiedSymbol(lambda.symbol))
         val reference = (result.getCopied(returned).result as CfirNamedAccessExpression).calleeReference
         assertSame(result.getCopied(parameter).symbol,
             (reference as org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference).resolvedSymbol)
+    }
+
+    /** Evaluated.result is an owned attribute edge and reuses a clone when another owned edge reaches it. */
+    @Test
+    fun evaluatedInitializerResultIsAnOwnedCopyChild() {
+        val originalType = ConePrimitiveType(PrimitiveTypeKind.INT32)
+        val remappedType = ConePrimitiveType(PrimitiveTypeKind.INT64)
+        val initializer = literal().also { it.replaceConeTypeOrNull(originalType) }
+        val evaluatedResult = literal().also { it.replaceConeTypeOrNull(originalType) }
+        val aliasedResult = literal().also { it.replaceConeTypeOrNull(originalType) }
+        assertNotSame(initializer, evaluatedResult)
+        val field = savedField("evaluated", originalType, initializer).apply {
+            evaluatedInitializer = CfirEvaluatorResult.Evaluated(evaluatedResult)
+        }
+        val aliasedField = savedField("evaluated-alias", originalType, aliasedResult).apply {
+            evaluatedInitializer = CfirEvaluatorResult.Evaluated(aliasedResult)
+        }
+
+        val result = deepCopyOwnedGraphs(
+            listOf(field, aliasedField),
+            CfirTypeRefRemapper { type, _ -> if (type === originalType) remappedType else type },
+            attributes,
+        )
+
+        val copiedField = result.getCopied(field)
+        val copiedAliasedField = result.getCopied(aliasedField)
+        val evaluatedCopy = copiedField.evaluatedInitializer
+        assertTrue(evaluatedCopy is CfirEvaluatorResult.Evaluated)
+        val copiedEvaluatedResult = (evaluatedCopy as CfirEvaluatorResult.Evaluated).result
+        assertNotSame(initializer, copiedField.initializer)
+        assertSame(result.getCopied(initializer), copiedField.initializer)
+        assertNotSame(evaluatedResult, copiedEvaluatedResult)
+        assertSame(result.getCopied(evaluatedResult), copiedEvaluatedResult)
+        assertNotSame(copiedField.initializer, copiedEvaluatedResult)
+        assertSame(remappedType, (copiedField.initializer as CfirExpression).coneTypeOrNull)
+        assertSame(remappedType, (copiedEvaluatedResult as CfirExpression).coneTypeOrNull)
+        assertSame(initializer, field.initializer)
+        assertSame(evaluatedResult, (field.evaluatedInitializer as CfirEvaluatorResult.Evaluated).result)
+        assertSame(originalType, initializer.coneTypeOrNull)
+        assertSame(originalType, evaluatedResult.coneTypeOrNull)
+        val copiedAliasedResult =
+            (copiedAliasedField.evaluatedInitializer as CfirEvaluatorResult.Evaluated).result
+        assertNotSame(aliasedResult, copiedAliasedResult)
+        assertSame(result.getCopied(aliasedResult), copiedAliasedResult)
+        assertSame(copiedAliasedField.initializer, copiedAliasedResult)
+        assertSame(aliasedResult, aliasedField.initializer)
+        assertSame(aliasedResult, (aliasedField.evaluatedInitializer as CfirEvaluatorResult.Evaluated).result)
+        assertSame(originalType, aliasedResult.coneTypeOrNull)
     }
 
     @Test
