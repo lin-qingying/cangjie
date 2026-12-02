@@ -30,7 +30,8 @@ import org.cangnova.cangjie.cfir.expressions.builder.buildLiteralExpression
 import org.cangnova.cangjie.cfir.resolve.dfa.CfirControlFlowGraphReferenceImpl
 import org.cangnova.cangjie.cfir.resolve.dfa.CfirResolvedGraphOwnerContext
 import org.cangnova.cangjie.cfir.resolve.dfa.cfg.DataFlowAnalysisState
-import org.cangnova.cangjie.cfir.resolve.providers.CfirEmptySymbolProvider
+import org.cangnova.cangjie.cfir.resolve.providers.CfirProvider
+import org.cangnova.cangjie.cfir.resolve.providers.CfirProviderImpl
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
 import org.cangnova.cangjie.cfir.resolve.services.CfirImportBindingStore
 import org.cangnova.cangjie.cfir.resolve.transformers.ReturnTypeCalculatorForFullBodyResolve
@@ -79,7 +80,9 @@ class CfirResolvedGraphAnalysisRebuilderTest : SessionHolder {
         session.register(TypeComponents::class, TypeComponents(session))
         session.register(CfirBuiltinTypes::class, CfirBuiltinTypes())
         session.register(CfirImportBindingStore::class, importBindings)
-        session.register(CfirSymbolProvider::class, CfirEmptySymbolProvider(session))
+        val provider = CfirProviderImpl(session)
+        session.register(CfirProvider::class, provider)
+        session.register(CfirSymbolProvider::class, provider.symbolProvider)
     }
 
     @Test
