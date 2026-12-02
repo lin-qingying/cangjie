@@ -5,6 +5,7 @@ import org.cangnova.cangjie.cfir.declarations.CfirVariable
 import org.cangnova.cangjie.cfir.expressions.*
 import org.cangnova.cangjie.cfir.patterns.simpleVariableBindingOrNull
 import org.cangnova.cangjie.cfir.resolve.CfirMissingRangeEndpoint
+import org.cangnova.cangjie.cfir.resolve.constants.CfirIntConstantEvalUtils
 import org.cangnova.cangjie.cfir.source.*
 import org.cangnova.cangjie.cfir.types.*
 import java.math.BigInteger
@@ -132,11 +133,6 @@ internal class CfirSourceForInCanonicalizer(private val context: CfirSourceGraph
         return CfirSourceExpressionPayload.Block(listOf(CfirSourceSlot.Declaration(iterator), CfirSourceSlot.Expression(whileId)), false)
     }
 
-    private fun integerConstant(expression: CfirExpression): BigInteger? = when (expression) {
-        is CfirLiteralExpression -> if (expression.kind == CfirLiteralKind.INT) when (val value = expression.value) {
-            is BigInteger -> value; is Long -> BigInteger.valueOf(value); is Int -> BigInteger.valueOf(value.toLong())
-            else -> null
-        } else null
-        else -> null
-    }
+    private fun integerConstant(expression: CfirExpression): BigInteger? =
+        CfirIntConstantEvalUtils.parseSignedIntExpression(expression)?.value
 }

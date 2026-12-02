@@ -145,6 +145,9 @@ abstract class AbstractCfirSourceCanonicalGraphTest(parser: CfirParser) : Abstra
     fun openRangeSlices() = runCase(CanonicalFixture.OPEN_RANGE_SLICES)
 
     @Test
+    fun descendingRangeForIn() = runCase(CanonicalFixture.DESCENDING_RANGE_FOR_IN)
+
+    @Test
     fun operatorsConversions() = runCase(CanonicalFixture.OPERATORS_CONVERSIONS)
 
     @Test
@@ -167,6 +170,11 @@ private enum class CanonicalFixture(val fileName: String, val owner: String, val
     CONTROL_FLOW("controlFlow", "ControlFlow", "1d83b1b49f11f98adcb5c5a9e025dc1993ae396436633983624b5960c811930d"),
     INCLUSIVE_FOR_IN("inclusiveForIn", "InclusiveForIn", "0489d31ded8679034c2a230afccd30382e0c0ef8958db3bdcc14bef0846bf594"),
     OPEN_RANGE_SLICES("openRangeSlices", "OpenRangeSlices", "49b74ce736c3e363fd59d486e99790613dcb836b6a46378ef7a98cc5f42f0720"),
+    DESCENDING_RANGE_FOR_IN(
+        "descendingRangeForIn",
+        "DescendingRangeForIn",
+        "059f62b0391bb48febfba6f19b969ebaf9548a6ba92aeacc59574a00fcf0668d",
+    ),
     OPERATORS_CONVERSIONS("operatorsConversions", "OperatorsConversions", "5b237eb7082ec4d061f9cff7c341dfc8c39ee0af81018db489f0d5be0d2acb98"),
     NOTHING_TYPE_OPERATIONS(
         "nothingTypeOperations",
@@ -282,6 +290,7 @@ private class CanonicalGraphAssertions(private val file: CfirFile, private val g
             CanonicalFixture.CONTROL_FLOW -> controlFlow(owner)
             CanonicalFixture.INCLUSIVE_FOR_IN -> inclusiveForIn(owner)
             CanonicalFixture.OPEN_RANGE_SLICES -> openRangeSlices(owner)
+            CanonicalFixture.DESCENDING_RANGE_FOR_IN -> descendingRangeForIn(owner)
             CanonicalFixture.OPERATORS_CONVERSIONS -> operatorsConversions(owner)
             CanonicalFixture.NOTHING_TYPE_OPERATIONS -> nothingTypeOperations(owner)
             CanonicalFixture.EXCEPTIONS_RESOURCES -> exceptionsResources(owner)
@@ -447,6 +456,49 @@ private class CanonicalGraphAssertions(private val file: CfirFile, private val g
         assertEquals("1", payload<SourcePayload.Literal>(onlyExpression(branches.thenBranch)).text)
         assertEquals("2", payload<SourcePayload.Literal>(onlyExpression(checkNotNull(branches.elseBranch))).text)
         assertTrue(owned(chosen.value).none { graph.expression(it).payload is SourcePayload.Return }, "普通 if Block 不套函数尾规则")
+    }
+
+    /** A signed negative unit step follows native RANGE iter/stop/update lowering. */
+    private fun descendingRangeForIn(owner: CfirInterface) {
+        val function = method(owner, "sumDescending")
+        val original = normalElements(function).filterIsInstance<CfirForInExpression>().single()
+        val loopId = graph.expressionOf(original)
+        val loop = payload<SourcePayload.ForIn>(loopId)
+        assertEquals(CfirSourceForInKind.RANGE, loop.kind)
+        assertSame(graph.expressionOf(original.body), loop.body)
+        val range = block(loop.iterable)
+        assertEquals(4, range.statements.size)
+
+        val index = (range.statements[0] as CfirSourceSlot.Declaration).declaration as CfirVariable
+        val stop = (range.statements[1] as CfirSourceSlot.Declaration).declaration as CfirVariable
+        generated(index, function)
+        generated(stop, function)
+        assertTrue(index.isVar)
+        assertFalse(stop.isVar)
+        assertTrue(index.returnTypeRef.coneType.isInt64)
+        assertEquals(index.returnTypeRef.coneType, stop.returnTypeRef.coneType)
+        assertEquals(index.returnTypeRef.coneType, graph.expression(initializer(index)).type)
+        assertEquals(stop.returnTypeRef.coneType, graph.expression(initializer(stop)).type)
+        assertEquals("3", payload<SourcePayload.Literal>(initializer(index)).text)
+        assertEquals("0", payload<SourcePayload.Literal>(initializer(stop)).text)
+
+        val updateId = expressionSlot(range.statements[2])
+        val update = payload<SourcePayload.Assignment>(updateId)
+        assertEquals(CfirSourceOperator.ADD_ASSIGN, update.operator)
+        assertTrue(update.isCompound)
+        reference(update.left, index)
+        assertEquals(index.returnTypeRef.coneType, graph.expression(update.right).type)
+        val negativeStep = payload<SourcePayload.Literal>(update.right)
+        assertEquals(CfirLiteralKind.INT, negativeStep.kind)
+        assertEquals("-1", negativeStep.text)
+        assertTrue(graph.expression(updateId).type.isUnit)
+
+        val conditionId = expressionSlot(range.statements[3])
+        val condition = payload<SourcePayload.Binary>(conditionId)
+        assertEquals(CfirSourceOperator.GREATER, condition.operator)
+        assertTrue(graph.expression(conditionId).type.isBoolean)
+        reference(condition.left, index)
+        reference(condition.right, stop)
     }
 
     /** Native ForInExpr::IsClosedRangeOne preserves a closed integer unit-step loop as DIRECT. */

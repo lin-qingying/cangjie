@@ -1099,6 +1099,12 @@ class CfirAnalysisDiagnostics2TestGenerated : AbstractCfirLightTreeDiagnosticsTe
                 runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/defaultFacts.cj")
             }
 
+            @TestMetadata("descendingRangeForIn.cj")
+            @Test
+            fun testDescendingRangeForIn() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/descendingRangeForIn.cj")
+            }
+
             @TestMetadata("exceptionsResources.cj")
             @Test
             fun testExceptionsResources() {
