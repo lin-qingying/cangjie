@@ -55,7 +55,7 @@
 | F8 | 配对存储没有区分读接口和写接口（低） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
 | G1 | 生产 LL 会话拿不到 CJMP 模式和 dependsOn 关系 | 1/3 | 未完成（前端余额或完整验收未闭） | 从真实 source module/production LL 入口验 mode、dependsOn 与 TYPES 配置。 |
 | G2 | 门关闭时不推进阶段，BODY_RESOLVE 的前置阶段随 session 变化（中） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
-| G3 | "按文件真实归属找模块"只修了测试 provider（中） | 1/2 | 未完成（前端余额或完整验收未闭） | 从真实 source module/production LL 入口验 mode、dependsOn 与 TYPES 配置。 |
+| G3 | "按文件真实归属找模块"只修了测试 provider（中） | 1/2 | 未完成（LSP运行验证未完成） | LSP 未登记源码回退已按真实 contentScope 筛选 owner，use-site 仅参与实际候选消歧；KotlinParityGatekeeper 静态 ACCEPT。后端排除任务图 dry-run 通过；真实测试在 :compiler:frontend:compileKotlin 缺少被排除模块符号而未启动。保留 OPEN，见 [G3 验证记录](../validation/cjmp-resume-20261202/lsp-targeted-a615939c1/README.md)。 |
 | G4 | LL extend provider 合并漏掉了常规源码依赖（中） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
 | G5 | LL 的 TYPES 阶段容器配置是手抄的副本（中） | 1/2 | 未完成（前端余额或完整验收未闭） | 从真实 source module/production LL 入口验 mode、dependsOn 与 TYPES 配置。 |
 | G6 | 多 common 模块的 first-fit 固化了 v1.1.3 不支持的语义（中） | 1/1 | 待核实（历史实现记录要求当前门禁复验） | 核对原计划红测/consumer/版本条件；在当前 SHA 重跑并与 main/R41/R42 testcase-key 对照。 |
@@ -148,6 +148,14 @@ P1–P10 的条目归属与余额来自原前端子集台账；P0/P10 的前端�
 - 运行：[main-tests #287 / run 46819762940](https://github.com/lin-qingying/cangjie/actions/runs/46819762940)。PR head 为 `62d8826bcb35a20544603756d48f533919c916bc`，基线仍为 `51d08b6d30c4471b50daac1a56aac79049bad6b9`；frontend-support job 日志显示实际测试 merge SHA `56957c8f80244822e27d88950de193be8543a0c1`。GitHub Actions Temurin JDK 为 `21.0.13+2`。
 - `prepare_flatc` job [143250291410](https://github.com/lin-qingying/cangjie/actions/runs/46819762940/job/143250291410) 成功，frontend-support 的 “Extract and verify flatc binary” 也成功；frontend-support [job 143250619356](https://github.com/lin-qingying/cangjie/actions/runs/46819762940/job/143250619356) 随后再次在 `:flatbuffers-gen:locateFlatc` 报配置文件 `flatbuffers-gen/build/flatc/flatc` 不存在。其 [JUnit 工件 15575771309](https://github.com/lin-qingying/cangjie/actions/runs/46819762940/artifacts/15575771309) 与 [flatc producer 工件 15575880632](https://github.com/lin-qingying/cangjie/actions/runs/46819762940/artifacts/15575880632) 已上传。这个重现确认是最新 Draft head 上的 CI 文件/任务输入故障；对应 XML 尚未审阅。
 - 截至 2026-12-02 05:55 UTC，frontend-analysis [job 143250619355](https://github.com/lin-qingying/cangjie/actions/runs/46819762940/job/143250619355) 与 frontend-syntax [job 143250619380](https://github.com/lin-qingying/cangjie/actions/runs/46819762940/job/143250619380) 的 Gradle 步骤仍在运行，尚无最终结论；不能据此关闭任何 item。backend 与 middleware/macro-lsp job 按范围未审查。该 run 是文档 head `62d8826bcb35a20544603756d48f533919c916bc` 的 CI 记录。
+
+## 2026-12-02 现行补录：PR #20 LSP 与 flatc CI
+
+- PR #20 远端 LSP 实现提交 9bec6e87befc711d154a256633b3526719fb448d，flatc CI 修复提交 1f796ac9cf9bc157f02b0498e341e6fca0efebf5；branch base 仍为 main 51d08b6d30c4471b50daac1a56aac79049bad6b9。
+- CI 基础设施根因是 Gradle 将由 prepare-flatc 下载/解压的同一路径同时建模为 locateFlatc 的 @InputFile 和 @OutputFile。现改为相同绝对规范化路径时仅跟踪 task output；不同路径保留 configured input。
+- 本地定向 Gradle task 在测试 SHA 801f5a70aa21eead1155ad3bf7d3bfc1400bc64b 上验证同路径强制运行和不同路径强制运行均成功，同路径重复任务为 UP-TO-DATE；JDK Temurin 21.0.13.1+2-LTS、Gradle 9.4.0、flatc 25.2.10、Cangjie SDK 未配置。原始命令输出和退出码见 [flatc 验证日志](../validation/cjmp-resume-20261202/flatc-ci-fix-local/README.md)。
+- LSP 定向测试实际未进入 JUnit，G3 仍 OPEN；受测 SHA、工具链、阻塞原因和日志见 [LSP 验证日志](../validation/cjmp-resume-20261202/lsp-targeted-a615939c1/README.md)。
+- 旧 #20 的“LSP 排除”范围由本次用户指令覆盖；#21 是误建的重复 PR，在确认 #20 接收新提交后关闭。后端仍跳过，70 项、P0–P10、SOURCE S0–S7 未全部完成。PR #20 继续 Draft。
 
 ## 剩余工作、阻塞与下一步
 

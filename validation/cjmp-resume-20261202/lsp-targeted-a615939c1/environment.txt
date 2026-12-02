@@ -1,0 +1,5 @@
+Gradle: 9.4.0
+JDK: Eclipse Temurin 21.0.13.1+2-LTS (JAVA_HOME=/home/agent/.jdks/temurin-21.0.13.1+2)
+Cangjie SDK: not configured (CANGJIE_HOME unset; cjc unavailable); not required by the ownership test itself.
+Host: Linux amd64
+Backend tasks: CHIR, CFIR-to-CHIR, JVM codegen, LLVM excluded from the test invocation.

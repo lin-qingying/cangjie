@@ -1,5 +1,17 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## 2026-12-02 现行接续状态（以 PR #20 为主线）
+
+PR #20（分支 codex/cjmp-post-pr17-followup-20261202）是 PR #17 合并后的既有 Draft 后续；本轮继续在其上实施，base 为 main SHA 51d08b6d30c4471b50daac1a56aac79049bad6b9。范围包含 LSP，跳过后端。此前误建的 PR #21 是重复项；确认本轮提交已进入 PR #20 后，将关闭 #21。以下记录覆盖本文件中较早的“LSP 由用户本地处理”说明，历史证据继续保留。
+
+- PR #20 提交：LSP 代码提交 9bec6e87befc711d154a256633b3526719fb448d；flatc CI 修复提交 1f796ac9cf9bc157f02b0498e341e6fca0efebf5；本次文档和日志随后作为独立提交加入。
+- LSP / G3：LSP 未登记物理文件的回退现在从候选模块的真实 contentScope 选 owner，按根深度确定候选；use-site 仅在真实 tie 中消歧，fallback 结果不缓存。KotlinParityGatekeeper 静态复审 ACCEPT。受测本地 SHA a615939c1f7e630885c4d724710cf27530c3415d，tree 487193f423334ac536980cd1445c18db57541696。排除 CHIR、CFIR-to-CHIR 与 JVM-codegen 后，LSP 定向 Gradle 命令在 :compiler:frontend:compileKotlin 因这些被排除模块提供的类型缺失而停止；:lsp:test 和 JUnit 均未启动，G3 保持 OPEN。命令、退出码、环境和原始日志见 [验证记录](../validation/cjmp-resume-20261202/lsp-targeted-a615939c1/README.md)。
+- CI 基础设施修复：历史 GitHub 日志确认 prepare-flatc 和 artifact 解压/可执行验证均成功；随后 Gradle 却把同一 flatbuffers-gen/build/flatc/flatc 同时作为 configuredFlatcPath @InputFile 与 flatcPath @OutputFile，在 task action 之前输入校验失败。修复只在两个归一化绝对路径相同时省略重复的 configured input；不同外部路径仍作为输入校验和复制。KotlinParityGatekeeper 对此变更静态复审 ACCEPT。
+- flatc 定向任务验证：本地 SHA 801f5a70aa21eead1155ad3bf7d3bfc1400bc64b、tree 75cb59f86ae4c5281fb4330f132b29b7fa64634c。相同路径 --rerun 退出码 0，输出 Reusing cached flatc；再执行为 UP-TO-DATE；不同配置输入路径 --rerun 退出码 0，输出 Using configured flatc。详细日志、退出码和非主证据的首次 JRE 失败尝试均保存在 [flatc 验证记录](../validation/cjmp-resume-20261202/flatc-ci-fix-local/README.md)。
+- 工具链：本机 Linux amd64；flatc 任务验证使用 Eclipse Temurin JDK 21.0.13.1+2-LTS 与 Gradle 9.4.0，flatc 25.2.10。仓库默认 Java toolchain 是 JDK 17；本轮没有声称 JDK 17 结果。Cangjie SDK 未配置，以上两项定向任务不需要它。首次使用系统 Java runtime 的尝试因缺 javac 停在构建配置阶段；之后使用完整缓存 JDK 重跑并通过，两个结果分别留档。
+- Kotlin 对位：本轮再次检查没有找到 /workspace/kotlin；LSP 映射使用 Kotlin 固定快照 3c7a5041f238102285764d370665f56f587f9dc4 与官方 Cangjie compiler 14276740ffec1262b81b6b5236b1d840af270b37 的源码证据。
+- 下一步：PR #20 更新后 GitHub Actions 端到端复验尚未开始；运行后按用户约定只把 runner、workflow、权限、环境、触发和产物系统故障作为 CI 问题处理。CI 中的源码测试断言失败仍按测试结果记录。G3、原 70 项、P0–P10 与 SOURCE S0–S7 余额保持开放；PR 保持 Draft，不合并。
+
 ## 2026-12-02 PR #17 合并后接续入口
 
 - PR #17 已合并，merge SHA 为 51d08b6d30c4471b50daac1a56aac79049bad6b9；GitHub 远端最近 main 提交仍为该 SHA。后续分支为 codex/cjmp-post-pr17-followup-20261202，Draft PR：https://github.com/lin-qingying/cangjie/pull/20，基于该主线提交创建。
