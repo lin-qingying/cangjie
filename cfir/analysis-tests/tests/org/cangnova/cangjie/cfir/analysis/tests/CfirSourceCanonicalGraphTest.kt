@@ -33,6 +33,7 @@ import org.cangnova.cangjie.cfir.declarations.CfirVariable
 import org.cangnova.cangjie.cfir.declarations.resolvePhase
 import org.cangnova.cangjie.cfir.expressions.CfirAnonymousFunctionExpression
 import org.cangnova.cangjie.cfir.expressions.CfirBreakExpression
+import org.cangnova.cangjie.cfir.expressions.CfirErrorExpression
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirForInExpression
 import org.cangnova.cangjie.cfir.expressions.CfirJump
@@ -976,7 +977,7 @@ private class NormalSourceSnapshot(private val file: CfirFile) {
                 assertEquals(children.size, actual.size)
                 children.zip(actual).forEach { (before, after) -> assertSame(before, after, "normal owned 子边不得被 canonical 改写") }
             }
-            if (element is CfirExpression) {
+            if (element is CfirExpression && !element.isMissingRangeEndpointPlaceholder()) {
                 val type = element.coneTypeOrNull
                 add { assertSame(type, element.coneTypeOrNull, "normal type 对象保持身份") }
             }
@@ -1045,6 +1046,13 @@ private class NormalSourceSnapshot(private val file: CfirFile) {
         elements.zip(actual).forEach { (before, after) -> assertSame(before, after) }
         checks.forEach { it() }
     }
+}
+
+/** Raw omitted-range placeholders synthesize a fresh error type on each getter read. */
+private fun CfirExpression.isMissingRangeEndpointPlaceholder(): Boolean {
+    val errorExpression = this as? CfirErrorExpression ?: return false
+    return errorExpression.diagnostic.reason == "Missing range start" ||
+        errorExpression.diagnostic.reason == "Missing range end"
 }
 
 private fun directChildren(element: CfirElement): List<CfirElement> = buildList {
