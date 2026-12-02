@@ -409,7 +409,11 @@ object CfirSourceGraphProducer {
                     expression(expression.initializer, owner), alternatives(expression.pattern, owner))
                 is CfirTryExpression -> CfirSourceTryCanonicalizer(this).produce(expression, owner)
                 is CfirThrowExpression -> CfirSourceExpressionPayload.Throw(expression(expression.exception, owner))
-                is CfirPerformExpression -> perform(expression, owner)
+
+                is CfirPerformExpression -> {
+                    perform(expression, owner)
+                }
+
                 is CfirSpawnExpression -> CfirSourceSpawnCanonicalizer(this).produce(expression, owner)
                 is CfirSmartCastExpression -> {
                     val original = expression(expression.originalExpression, owner)
@@ -457,37 +461,54 @@ object CfirSourceGraphProducer {
          * Native DesugarPerform stores `HandlerFrame.perf<Command, Result>(command)` in desugarExpr;
          * ASTWriter::GetRealExpr serializes that resolved call instead of the PerformExpr wrapper.
          */
-        private fun perform(expression: CfirPerformExpression, owner: CfirDeclaration): CfirSourceExpressionPayload.Call {
+        private fun perform(
+            expression: CfirPerformExpression,
+            owner: CfirDeclaration,
+        ): CfirSourceExpressionPayload.Call {
             val session = owner.moduleData.session
             val commandType = typeOf(expression.expression)
             val resultType = typeOf(expression)
-            val frameSymbol = checkNotNull(session.symbolProvider.getClassLikeSymbolByClassId(
-                ClassId(FqName("stdx.effect"), Name.identifier("HandlerFrame")),
-            )) { "SOURCE perform requires stdx.effect.HandlerFrame" }
+            val frameSymbol = checkNotNull(
+                session.symbolProvider.getClassLikeSymbolByClassId(
+                    ClassId(FqName("stdx.effect"), Name.identifier("HandlerFrame")),
+                ),
+            ) { "SOURCE perform requires stdx.effect.HandlerFrame" }
             val frame = frameSymbol.cfir
             val frameType = frameSymbol.constructType()
             val perf = member(frameType, Name.identifier("perf"), 1, owner, emptyList())
-            val receiver = generated(owner, frameType, CfirSourceExpressionPayload.Reference(
-                frame.name,
-                CfirSourceReferenceTarget.Declaration(frame),
-                emptyList(),
-                CfirReferenceParentType.Absent,
-            ))
-            val signature = ConeFunctionType(listOf(commandType), resultType)
-            val callee = generated(owner, signature, CfirSourceExpressionPayload.Member(
-                receiver,
+            val receiver = generated(
+                owner,
+                frameType,
                 CfirSourceExpressionPayload.Reference(
-                    perf.name,
-                    CfirSourceReferenceTarget.Declaration(perf),
-                    listOf(commandType, resultType),
+                    frame.name,
+                    CfirSourceReferenceTarget.Declaration(frame),
+                    emptyList(),
                     CfirReferenceParentType.Absent,
                 ),
-            ))
-            val argument = generated(owner, commandType, CfirSourceExpressionPayload.Argument(
-                expression(expression.expression, owner),
-                isDefaultValue = false,
-                withInout = false,
-            ))
+            )
+            val signature = ConeFunctionType(listOf(commandType), resultType)
+            val callee = generated(
+                owner,
+                signature,
+                CfirSourceExpressionPayload.Member(
+                    receiver,
+                    CfirSourceExpressionPayload.Reference(
+                        perf.name,
+                        CfirSourceReferenceTarget.Declaration(perf),
+                        listOf(commandType, resultType),
+                        CfirReferenceParentType.Absent,
+                    ),
+                ),
+            )
+            val argument = generated(
+                owner,
+                commandType,
+                CfirSourceExpressionPayload.Argument(
+                    expression(expression.expression, owner),
+                    isDefaultValue = false,
+                    withInout = false,
+                ),
+            )
             return CfirSourceExpressionPayload.Call(callee, listOf(argument), CfirSourceCallKind.DECLARED, hasSideEffect = false)
         }
 

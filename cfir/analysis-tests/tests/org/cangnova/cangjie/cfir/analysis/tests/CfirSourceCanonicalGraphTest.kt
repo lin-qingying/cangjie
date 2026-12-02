@@ -740,7 +740,13 @@ private class CanonicalGraphAssertions(private val file: CfirFile, private val g
         assertEquals("HandlerFrame", (handlerFrame as CfirClassLikeDeclaration).name.asString())
         val targetFunction = target(call.base) as CfirFunction
         assertEquals("perf", targetFunction.symbol.name.asString())
-        assertEquals("stdx.effect.HandlerFrame", targetFunction.containingClassLookupTag()?.classId?.asSingleFqName()?.asString())
+        assertEquals(
+            "stdx.effect.HandlerFrame",
+            targetFunction.containingClassLookupTag()
+                ?.classId
+                ?.asSingleFqName()
+                ?.asString(),
+        )
 
         val signature = graph.expression(call.base).type as ConeFunctionType
         assertEquals(listOf(graph.expression(argument(call.arguments.single())).type), signature.parameterTypes)
