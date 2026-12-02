@@ -59,6 +59,7 @@ import org.cangnova.cangjie.cfir.resolve.services.CfirImportBindingStore
 import org.cangnova.cangjie.cfir.resolve.inference.CfirPCLAInferenceSession
 import org.cangnova.cangjie.cfir.resolve.inference.ConstraintSystemTestHarness
 import org.cangnova.cangjie.cfir.resolve.inference.inferenceComponents
+import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessibilityChecker
 import org.cangnova.cangjie.cfir.resolve.providers.CfirCompositeSymbolProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirNullSymbolNamesProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolNamesProvider
@@ -304,6 +305,7 @@ class CfirCoalescingValuePublicationTest {
     private fun analyzeFreshPclaLeft(rightKind: PclaRight): FreshPclaFixture {
         val session = CallResolutionTestFixtures.newTestSession().also {
             it.register(CfirBuiltinTypes::class, CfirBuiltinTypes())
+            it.register(CfirAccessibilityChecker::class, CfirAccessibilityChecker(it))
             it.register(CfirExceptionHandler::class, CfirCliExceptionHandler)
         }
         val option = optionEnum(session, StdlibClassIds.Option)
