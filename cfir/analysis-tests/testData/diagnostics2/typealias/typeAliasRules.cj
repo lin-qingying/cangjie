@@ -1,3 +1,6 @@
+// TEST_SDK_SUITE: macro-lsp
+// TEST_TAGS: sdkRequired
+// TEST_SDK_COMPONENTS: cjc stdlib macro-server macro-runtime
 // RUN_PIPELINE_TILL: FRONTEND
 // type alias 规则语义夹具：别名环（`TYPEALIAS_CYCLE`）、别名未使用的类型形参
 // （`TYPEALIAS_UNUSED_TYPE_PARAMETERS`，官方是 **warning**）、别名暴露低访问级别类型

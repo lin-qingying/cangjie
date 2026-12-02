@@ -1,3 +1,6 @@
+// TEST_SDK_SUITE: macro-lsp
+// TEST_TAGS: sdkRequired
+// TEST_SDK_COMPONENTS: cjc stdlib macro-server macro-runtime
 // RUN_PIPELINE_TILL: FRONTEND
 // DUMP_MACRO_EXPANDED_CFIR
 // Function type parameters are alpha-equivalent by declaration position; renaming T to U does not create an overload.

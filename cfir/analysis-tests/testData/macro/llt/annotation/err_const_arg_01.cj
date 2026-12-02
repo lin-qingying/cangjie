@@ -1,3 +1,6 @@
+// TEST_SDK_SUITE: macro-lsp
+// TEST_TAGS: sdkRequired
+// TEST_SDK_COMPONENTS: cjc stdlib macro-server macro-runtime
 const func myTarget(x: Int64) {
     match(x) {
         case 0 => x

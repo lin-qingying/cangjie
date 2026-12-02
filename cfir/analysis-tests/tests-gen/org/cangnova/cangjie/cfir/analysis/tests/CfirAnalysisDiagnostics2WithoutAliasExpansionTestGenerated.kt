@@ -56,6 +56,12 @@ class CfirAnalysisDiagnostics2WithoutAliasExpansionTestGenerated : AbstractCfirL
             runTest("cfir/analysis-tests/testData/diagnostics2/call/arityMismatch.cj")
         }
 
+        @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+        @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+        @org.junit.jupiter.api.Tag("sdkRequired")
+        @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
         @TestMetadata("genericCallArgumentMappingRules.cj")
         @Test
         fun testGenericCallArgumentMappingRules() {
@@ -540,7 +546,9 @@ class CfirAnalysisDiagnostics2WithoutAliasExpansionTestGenerated : AbstractCfirL
             @TestMetadata("cjmpCommonWithDefaultEnumNoSpecificImplementation.cj")
             @Test
             fun testCjmpCommonWithDefaultEnumNoSpecificImplementation() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/e2e/cjmpCommonWithDefaultEnumNoSpecificImplementation.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/e2e/cjmpCommonWithDefaultEnumNoSpecificImplementation.cj",
+                )
             }
 
             @TestMetadata("cjmpDefaultBothSides.cj")
@@ -666,7 +674,9 @@ class CfirAnalysisDiagnostics2WithoutAliasExpansionTestGenerated : AbstractCfirL
             @TestMetadata("cjmpGenericCounterpartInheritedDefaultInstantiation.cj")
             @Test
             fun testCjmpGenericCounterpartInheritedDefaultInstantiation() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/e2e/cjmpGenericCounterpartInheritedDefaultInstantiation.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/e2e/cjmpGenericCounterpartInheritedDefaultInstantiation.cj",
+                )
             }
 
             @TestMetadata("cjmpGenericOuterConstraintMapping.cj")
@@ -900,7 +910,9 @@ class CfirAnalysisDiagnostics2WithoutAliasExpansionTestGenerated : AbstractCfirL
             @TestMetadata("cjmpSpecificInitConflictsWithUnmarkedCommonPrimary.cj")
             @Test
             fun testCjmpSpecificInitConflictsWithUnmarkedCommonPrimary() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/e2e/cjmpSpecificInitConflictsWithUnmarkedCommonPrimary.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/e2e/cjmpSpecificInitConflictsWithUnmarkedCommonPrimary.cj",
+                )
             }
 
             @TestMetadata("cjmpSpecificInitWithUnmarkedCommonPrimary.cj")
@@ -1712,6 +1724,12 @@ class CfirAnalysisDiagnostics2WithoutAliasExpansionTestGenerated : AbstractCfirL
             runTest("cfir/analysis-tests/testData/diagnostics2/general/toStringInterfaceParentTypeInFileExtend.cj")
         }
 
+        @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+        @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+        @org.junit.jupiter.api.Tag("sdkRequired")
+        @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
         @TestMetadata("typeAliasInSignature.cj")
         @Test
         fun testTypeAliasInSignature() {
@@ -1930,6 +1948,12 @@ class CfirAnalysisDiagnostics2WithoutAliasExpansionTestGenerated : AbstractCfirL
             runTest("cfir/analysis-tests/testData/diagnostics2/inheritance/illegalSuperInStructAndEnum.cj")
         }
 
+        @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+        @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+        @org.junit.jupiter.api.Tag("sdkRequired")
+        @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
         @TestMetadata("inheritanceGraphRules.cj")
         @Test
         fun testInheritanceGraphRules() {
@@ -2110,12 +2134,24 @@ class CfirAnalysisDiagnostics2WithoutAliasExpansionTestGenerated : AbstractCfirL
             assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/diagnostics2/interop")
         }
 
+        @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+        @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+        @org.junit.jupiter.api.Tag("sdkRequired")
+        @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
         @TestMetadata("cfuncSignatureRules.cj")
         @Test
         fun testCfuncSignatureRules() {
             runTest("cfir/analysis-tests/testData/diagnostics2/interop/cfuncSignatureRules.cj")
         }
 
+        @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+        @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+        @org.junit.jupiter.api.Tag("sdkRequired")
+        @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
         @TestMetadata("foreignFunctionCFuncLegalityPlaceholder.cj")
         @Test
         fun testForeignFunctionCFuncLegalityPlaceholder() {
@@ -2134,18 +2170,36 @@ class CfirAnalysisDiagnostics2WithoutAliasExpansionTestGenerated : AbstractCfirL
             runTest("cfir/analysis-tests/testData/diagnostics2/interop/foreignFunctionParameterTypePlaceholder.cj")
         }
 
+        @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+        @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+        @org.junit.jupiter.api.Tag("sdkRequired")
+        @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
         @TestMetadata("foreignFunctionReturnType.cj")
         @Test
         fun testForeignFunctionReturnType() {
             runTest("cfir/analysis-tests/testData/diagnostics2/interop/foreignFunctionReturnType.cj")
         }
 
+        @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+        @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+        @org.junit.jupiter.api.Tag("sdkRequired")
+        @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
         @TestMetadata("foreignFunctionTypeAliasExpansion.cj")
         @Test
         fun testForeignFunctionTypeAliasExpansion() {
             runTest("cfir/analysis-tests/testData/diagnostics2/interop/foreignFunctionTypeAliasExpansion.cj")
         }
 
+        @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+        @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+        @org.junit.jupiter.api.Tag("sdkRequired")
+        @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
         @TestMetadata("tupleFieldCTypeRules.cj")
         @Test
         fun testTupleFieldCTypeRules() {
@@ -2466,6 +2520,12 @@ class CfirAnalysisDiagnostics2WithoutAliasExpansionTestGenerated : AbstractCfirL
             assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/diagnostics2/operator")
         }
 
+        @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+        @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+        @org.junit.jupiter.api.Tag("sdkRequired")
+        @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
         @TestMetadata("coalescingRules.cj")
         @Test
         fun testCoalescingRules() {
@@ -2710,6 +2770,12 @@ class CfirAnalysisDiagnostics2WithoutAliasExpansionTestGenerated : AbstractCfirL
             assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/diagnostics2/redeclaration")
         }
 
+        @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+        @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+        @org.junit.jupiter.api.Tag("sdkRequired")
+        @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
         @TestMetadata("simple.cj")
         @Test
         fun testSimple() {
@@ -2970,6 +3036,12 @@ class CfirAnalysisDiagnostics2WithoutAliasExpansionTestGenerated : AbstractCfirL
             runTest("cfir/analysis-tests/testData/diagnostics2/type-mismatch/returnTypeMismatch.cj")
         }
 
+        @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+        @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+        @org.junit.jupiter.api.Tag("sdkRequired")
+        @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
         @TestMetadata("typeReferenceRules.cj")
         @Test
         fun testTypeReferenceRules() {
@@ -2992,18 +3064,36 @@ class CfirAnalysisDiagnostics2WithoutAliasExpansionTestGenerated : AbstractCfirL
             assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/diagnostics2/typealias")
         }
 
+        @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+        @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+        @org.junit.jupiter.api.Tag("sdkRequired")
+        @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
         @TestMetadata("a.cj")
         @Test
         fun testA() {
             runTest("cfir/analysis-tests/testData/diagnostics2/typealias/a.cj")
         }
 
+        @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+        @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+        @org.junit.jupiter.api.Tag("sdkRequired")
+        @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
         @TestMetadata("crossPackageImportedAliasInFunctionSignature.cj")
         @Test
         fun testCrossPackageImportedAliasInFunctionSignature() {
             runTest("cfir/analysis-tests/testData/diagnostics2/typealias/crossPackageImportedAliasInFunctionSignature.cj")
         }
 
+        @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+        @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+        @org.junit.jupiter.api.Tag("sdkRequired")
+        @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
         @TestMetadata("typeAliasRules.cj")
         @Test
         fun testTypeAliasRules() {
@@ -3082,18 +3172,36 @@ class CfirAnalysisDiagnostics2WithoutAliasExpansionTestGenerated : AbstractCfirL
             assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/diagnostics2/varray")
         }
 
+        @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+        @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+        @org.junit.jupiter.api.Tag("sdkRequired")
+        @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
         @TestMetadata("varrayArrayLiteralSizeMismatch.cj")
         @Test
         fun testVarrayArrayLiteralSizeMismatch() {
             runTest("cfir/analysis-tests/testData/diagnostics2/varray/varrayArrayLiteralSizeMismatch.cj")
         }
 
+        @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+        @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+        @org.junit.jupiter.api.Tag("sdkRequired")
+        @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
         @TestMetadata("varrayConstructorRules.cj")
         @Test
         fun testVarrayConstructorRules() {
             runTest("cfir/analysis-tests/testData/diagnostics2/varray/varrayConstructorRules.cj")
         }
 
+        @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+        @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+        @org.junit.jupiter.api.Tag("sdkRequired")
+        @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
         @TestMetadata("varraySizeMismatch.cj")
         @Test
         fun testVarraySizeMismatch() {
@@ -3159,4 +3267,3 @@ class CfirAnalysisDiagnostics2WithoutAliasExpansionTestGenerated : AbstractCfirL
         }
     }
 }
-

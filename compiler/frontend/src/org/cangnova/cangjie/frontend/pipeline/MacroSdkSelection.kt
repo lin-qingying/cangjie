@@ -135,10 +135,11 @@ internal fun MacroSdkSelection.Selected.processEnvironment(
     parentEnvironment: Map<String, String> = System.getenv(),
 ): Map<String, String> {
     val pathKey = parentEnvironment.keys.firstOrNull { it.equals("PATH", ignoreCase = isWindows()) } ?: "PATH"
+    val sdkHost = sdkLibHost()
     val path = listOf(
         home.resolve("bin").toString(),
         home.resolve("tools/bin").toString(),
-        home.resolve("runtime/lib/${defaultCangjieLibHost()}").toString(),
+        home.resolve("runtime/lib/$sdkHost").toString(),
         home.resolve("third_party/llvm/bin").toString(),
         parentEnvironment[pathKey].orEmpty(),
     ).filter(String::isNotBlank).joinToString(File.pathSeparator)
@@ -148,12 +149,31 @@ internal fun MacroSdkSelection.Selected.processEnvironment(
 /** Register the selected SDK in the same dependency scope that owns and reads its CJO files. */
 internal fun CompilerConfiguration.addHostSdkStdlibRoot() {
     val sdk = MacroSdkSelector.select(macroSdkHome) as? MacroSdkSelection.Selected ?: return
-    val root = sdk.home.resolve("modules/${defaultCangjieLibHost()}")
+    val root = sdk.home.resolve("modules/${sdk.sdkLibHost()}")
     if (Files.isRegularFile(root.resolve("std/std.core.cjo")) &&
         classpathRoots.none { File(it.path).absoluteFile.normalize().toPath() == root }
     ) {
         addClasspathRoot(root.toString())
     }
+}
+
+/**
+ * SDK archives can name the host directory differently across SDK versions. Prefer
+ * the platform's conventional name when that layout is present, then discover the
+ * matching modules/runtime pair from the selected SDK itself.
+ */
+private fun MacroSdkSelection.Selected.sdkLibHost(): String {
+    val modulesRoot = home.resolve("modules")
+    val runtimeRoot = home.resolve("runtime/lib")
+    val hosts = modulesRoot.toFile().listFiles().orEmpty()
+        .asSequence()
+        .filter(File::isDirectory)
+        .filter { File(it, "std/std.core.cjo").isFile }
+        .map(File::getName)
+        .toList()
+    val conventionalHost = defaultCangjieLibHost()
+    if (conventionalHost in hosts) return conventionalHost
+    return hosts.firstOrNull { Files.isDirectory(runtimeRoot.resolve(it)) } ?: conventionalHost
 }
 
 private fun macroToolName(name: String): String = if (isWindows()) "$name.exe" else name

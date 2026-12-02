@@ -1,3 +1,6 @@
+// TEST_SDK_SUITE: macro-lsp
+// TEST_TAGS: sdkRequired
+// TEST_SDK_COMPONENTS: cjc stdlib macro-server macro-runtime
 // RUN_PIPELINE_TILL: FRONTEND
 // 泛型调用实参映射规则语义夹具：官方 `sema_parameters_and_arguments_mismatch` / `sema_ambiguous_arg_type`
 // 两个 kind 的**可映射歧义**形态（多份类型映射存活 / 全部映射被实参检查淘汰），覆盖构造器调用、静态方法、

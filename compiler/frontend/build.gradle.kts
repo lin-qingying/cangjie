@@ -8,6 +8,7 @@ dependencies {
     api(project(":compiler:phaser"))
     implementation(project(":compiler:config"))
     implementation(project(":cfir:entrypoint"))
+    implementation(project(":util"))
     implementation(project(":macro:macro-common"))
     implementation(project(":macro:macro-process"))
     implementation(project(":chir:cfir2chir"))
@@ -17,6 +18,7 @@ dependencies {
     testImplementation(intellijCore())
     testImplementation(project(":cfir:cfir-serialization"))
     testImplementation(project(":macro:macro-stub"))
+    testImplementation(project(":tests:test-infrastructure"))
     testImplementation(libs.flatbuffers.java)
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
@@ -31,7 +33,7 @@ generatedSourcesTask(
             "CommonToolArguments",
             "CommonCompilerArguments",
         )
-    }
+    },
 )
 
 tasks.matching { it.name == "kotlinSourcesJar" || it.name == "sourcesJar" }.configureEach {

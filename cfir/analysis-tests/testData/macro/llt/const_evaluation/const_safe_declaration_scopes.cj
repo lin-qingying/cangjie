@@ -1,3 +1,6 @@
+// TEST_SDK_SUITE: macro-lsp
+// TEST_TAGS: sdkRequired
+// TEST_SDK_COMPONENTS: cjc stdlib macro-server macro-runtime
 // ConstEvaluationChecker.cpp:179–190 对 ConstSafe 声明跳过整个常量检查子树。
 // 普通名称/类型检查仍执行；模块身份取自官方 Parser.cpp 的 package 前缀。
 package std.cfir_annotation_scopes

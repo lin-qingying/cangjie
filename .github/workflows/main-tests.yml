@@ -3,11 +3,17 @@ name: main-tests
 on:
   workflow_dispatch:
     inputs:
-      sdk_version:
-        description: Exact discovered SDK version to validate; empty runs the complete SDK matrix.
+      sdkProfile:
+        description: SDK coverage profile for manual full-matrix validation.
+        type: choice
+        options: [pr, nightly, release]
+        default: pr
+        required: true
+      sdkCacheEnabled:
+        description: Use verified SDK archive caches (disable to troubleshoot cache issues).
+        type: boolean
+        default: true
         required: false
-        default: ""
-        type: string
   pull_request:
     paths-ignore:
       - "intellij-ide/**"
@@ -25,300 +31,74 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  discover_sdks:
+  commit-check:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
-    outputs:
-      matrix_json: ${{ steps.select.outputs.matrix_json }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Discover Cangjie SDK versions
-        id: discover
-        uses: ./.github/actions/discover-cangjie-sdk-versions
-      - name: Select the requested SDK matrix
-        id: select
-        shell: bash
+        with:
+          fetch-depth: 0
+      - name: Validate commit subjects
         env:
-          SDK_VERSION: ${{ inputs.sdk_version }}
-          MATRIX_JSON: ${{ steps.discover.outputs.matrix_json }}
-        run: |
-          python3 - <<'PY'
-          import json
-          import os
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 .github/scripts/check_commits.py --pr --base "$BASE_SHA" --head "$HEAD_SHA"
 
-          matrix = json.loads(os.environ["MATRIX_JSON"])
-          requested = os.environ["SDK_VERSION"]
-          if requested:
-              selected = [entry for entry in matrix["include"] if entry["sdk_version"] == requested]
-              if len(selected) != 1:
-                  raise RuntimeError(f"Expected one discovered SDK for {requested!r}, found {len(selected)}")
-              matrix = {"include": selected}
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write("matrix_json=" + json.dumps(matrix, separators=(",", ":")) + "\n")
-          PY
-
-  prepare_flatc:
-    runs-on: ubuntu-22.04
+  tests:
+    uses: ./.github/workflows/ci-test-strategy.yml
+    with:
+      sdkProfile: ${{ github.event_name == 'workflow_dispatch' && inputs.sdkProfile || 'pr' }}
+      sdkCacheEnabled: ${{ github.event_name != 'workflow_dispatch' || inputs.sdkCacheEnabled }}
     permissions:
       contents: read
+
+  build-lsp-artifact:
+    if: github.event_name == 'pull_request'
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-
-      - name: Ensure Gradle wrapper is executable
-        shell: bash
-        run: chmod +x ./gradlew
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
+      - uses: gradle/actions/setup-gradle@v4
       - name: Prepare verified flatc
         uses: ./.github/actions/prepare-flatc
-
-      - name: Package verified flatc directory
-        run: tar -C flatbuffers-gen/build -czf flatbuffers-gen/build/flatc-release.tar.gz flatc
-
-      - name: Upload flatc for SDK matrix jobs
-        uses: actions/upload-artifact@v4
-        with:
-          name: flatc-release-binary
-          path: flatbuffers-gen/build/flatc-release.tar.gz
-          if-no-files-found: error
-          retention-days: 1
-
-  build_llvm_jni:
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Ensure Gradle wrapper is executable
-        shell: bash
-        run: chmod +x ./gradlew
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Install LLVM development files
-        shell: bash
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends llvm-14-dev
-          mkdir -p /tmp/llvm-jni/lib
-          ln -s /usr/lib/llvm-14/include /tmp/llvm-jni/include
-          ln -s /usr/lib/llvm-14/bin /tmp/llvm-jni/bin
-          ln -s /usr/lib/llvm-14/lib/libLLVM-14.so /tmp/llvm-jni/lib/libLLVM-14.so
-
-      - name: Build LLVM JNI native library
-        shell: bash
+      - name: Build LSP preview distribution
+        id: version
         env:
-          LLVM_DIR: /tmp/llvm-jni
+          BASE_VERSION: ${{ needs.tests.outputs.base_version }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          RUN_NUMBER: ${{ github.run_number }}
+        shell: bash
         run: |
-          llvm_config="$LLVM_DIR/bin/llvm-config"
-          llvm_lib_dir="$("$llvm_config" --libdir)"
-          llvm_include_dir="$("$llvm_config" --includedir)"
-          llvm_link_flags="$("$llvm_config" --link-shared --ldflags --libs all --system-libs all | tr '\n' ' ')"
-          read -r -a llvm_link_args <<< "$llvm_link_flags"
-          ./gradlew :llvm-interop:llvm-interop-jni:aggregateNativeArtifacts --no-daemon
-
-          if command -v clang++ >/dev/null 2>&1; then
-            native_compiler=clang++
-          else
-            native_compiler=g++
-          fi
-          "$native_compiler" -std=c++17 -fPIC -shared \
-            -I"$JAVA_HOME/include" \
-            -I"$JAVA_HOME/include/linux" \
-            -I"$llvm_include_dir" \
-            -I"$LLVM_DIR/include" \
-            llvm-interop/llvm-interop-jni/native/*.cpp \
-            -Wl,--no-as-needed \
-            "${llvm_link_args[@]}" \
-            -o llvm-interop/llvm-interop-jni/build/native/libcangjie_llvm_jni.so
-          cp llvm-interop/llvm-interop-jni/build/native/libcangjie_llvm_jni.so \
-            llvm-interop/llvm-interop-jni/build/native/linux-x86_64/libcangjie_llvm_jni.so
-          test -s llvm-interop/llvm-interop-jni/build/native/libcangjie_llvm_jni.so
-          test -s llvm-interop/llvm-interop-jni/build/native/linux-x86_64/libcangjie_llvm_jni.so
-          LD_LIBRARY_PATH="$llvm_lib_dir" \
-            ldd -r llvm-interop/llvm-interop-jni/build/native/libcangjie_llvm_jni.so \
-            | tee /tmp/cangjie-llvm-jni-dependencies.txt
-          if grep -Eq 'not found|undefined symbol' /tmp/cangjie-llvm-jni-dependencies.txt; then
-            echo "LLVM JNI shared library has unresolved runtime dependencies."
-            exit 1
-          fi
-
-      - name: Upload LLVM JNI native library
+          version="${BASE_VERSION}-pr.${PR_NUMBER}.${RUN_NUMBER}"
+          chmod +x ./gradlew
+          ./gradlew :lsp:distZip --no-daemon --stacktrace \
+            -PcangjieVersion="$version" \
+            -Pcangjie.flatc.path="$GITHUB_WORKSPACE/flatbuffers-gen/build/flatc/flatc"
+          echo "lsp_version=$version" >> "$GITHUB_OUTPUT"
+      - name: Upload LSP distribution
         uses: actions/upload-artifact@v4
         with:
-          name: llvm-jni-linux-x86_64
-          path: llvm-interop/llvm-interop-jni/build/native/
+          name: cangjie-lsp-${{ steps.version.outputs.lsp_version }}
+          path: lsp/build/distributions/*.zip
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 90
 
-  test:
-    needs: [discover_sdks, build_llvm_jni, prepare_flatc]
-    runs-on: ubuntu-22.04
+  publish-preview:
+    if: >-
+      needs.tests.result == 'success' &&
+      needs.commit-check.result == 'success' &&
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    needs: [tests, commit-check]
+    uses: ./.github/workflows/publish-preview.yml
+    with:
+      version: ${{ needs.tests.outputs.base_version }}-pr.${{ github.event.pull_request.number }}.${{ github.run_number }}
     permissions:
       contents: read
-    # 单 SDK 手动全量在原 120 分钟窗口内仍有测试进度，给予完整终态所需的时限。
-    timeout-minutes: ${{ inputs.sdk_version != '' && 360 || 120 }}
-    strategy:
-      fail-fast: false
-      max-parallel: 4
-      matrix: ${{ fromJSON(needs.discover_sdks.outputs.matrix_json) }}
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Download verified flatc binary
-        uses: actions/download-artifact@v4
-        with:
-          name: flatc-release-binary
-          path: flatbuffers-gen/build
-
-      - name: Extract and verify flatc binary
-        shell: bash
-        run: |
-          tar -xzf flatbuffers-gen/build/flatc-release.tar.gz -C flatbuffers-gen/build
-          test -x flatbuffers-gen/build/flatc/flatc
-          flatc_version="$(flatbuffers-gen/build/flatc/flatc --version)"
-          test "$flatc_version" = "flatc version 25.2.10"
-
-      - name: Ensure Gradle wrapper is executable
-        shell: bash
-        run: chmod +x ./gradlew
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Install legacy Cangjie SDK runtime library
-        shell: bash
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends libncurses5 libllvm14 llvm-14-dev
-
-      - name: Set up Node.js for emitted Wasm execution
-        uses: actions/setup-node@v4
-        with:
-          node-version: "24.19.0"
-
-      - name: Set up Cangjie SDK
-        uses: ./.github/actions/setup-cangjie-sdk
-        with:
-          version: ${{ matrix.sdk_version }}
-          package: ${{ matrix.sdk_package }}
-
-      - name: Download LLVM JNI native library
-        uses: actions/download-artifact@v4
-        with:
-          name: llvm-jni-linux-x86_64
-          path: llvm-interop/llvm-interop-jni/build/prebuilt-native
-
-      - name: Run selected SDK integration regressions
-        if: inputs.sdk_version != ''
-        continue-on-error: true
-        shell: bash
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          source "$CANGJIE_HOME/envsetup.sh"
-          export LD_LIBRARY_PATH="/usr/lib/llvm-14/lib:${LD_LIBRARY_PATH:-}"
-          export CANGJIE_LLVM_JNI_INTEGRATION=true
-          export CANGJIE_LLVM_JNI_LIBRARY_PATH="$GITHUB_WORKSPACE/llvm-interop/llvm-interop-jni/build/prebuilt-native/libcangjie_llvm_jni.so"
-          export CANGJIE_STDLIB_MODULE="$CANGJIE_HOME/modules/linux_x86_64_cjnative"
-          python3 validation/pr17-resume/run-linux.py ci-targeted \
-            -Pcangjie.flatc.path="$GITHUB_WORKSPACE/flatbuffers-gen/build/flatc/flatc" \
-            -Pcangjie.wasm.node="$(command -v node)" \
-            :cfir:cfir-serialization:test \
-            --tests '*CfirDataFlowPositionLifecycleTest' \
-            --tests '*CfirDataFlowLifecycleTest' \
-            --tests '*CfirNativeForExecutionControlFlowTest' \
-            --tests '*CjoFullId*Test' \
-            --tests '*CjoDefinitionSnapshotTest' \
-            --tests '*CjoSourceContentRequestTest' \
-            --tests '*CjoExportSourceSnapshotsTest' \
-            --tests '*CfirInitializationDependencySerializationTest' \
-            :cfir:resolve:test \
-            --tests '*CfirLogicalOperatorValuePublicationTest' \
-            :cfir:analysis-tests:test \
-            --tests '*CfirSourceExpressionExport*Test' \
-            --tests '*CfirCjmpStoredMemberInstantiationCjo*Test' \
-            --tests '*CfirSourceFrozenTypes*Test' \
-            --tests '*CfirSourceCanonicalGraph*Test' \
-            --tests '*CfirAnalysisLLT*TestGenerated*.testNestedDefaultParameter2' \
-            --tests '*CfirAnalysisLLT*TestGenerated*.testNestedDefaultParameter21' \
-            :cfir:providers:test \
-            --tests '*CfirExportAnalysisInputSnapshotTest' \
-            --tests '*CfirExportSourcePayloadTest' \
-            :code-insight:highlighting:test \
-            --tests '*CangJieHighlighting*Test' \
-            :psi:test \
-            --tests '*CangJieLexicalDiagnosticTest' \
-            --tests '*CjLexicalSourceIdentityTest' \
-            --tests '*CangJieLineTerminatorTest' \
-            --tests '*CangJieUnicodeIdentifierTest' \
-            :compiler:frontend:test \
-            --tests '*CjmpTwoPhaseCompilationTest' \
-            --tests '*CfirReceiverSourceLifecycleTest' \
-            --tests '*CfirDeclarationInheritanceSourceLifecycleTest' \
-            :compiler:wasm:wasm-codegen:test
-
-      - name: Run main repository tests
-        shell: bash
-        env:
-          REQUESTED_SDK_VERSION: ${{ inputs.sdk_version }}
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          source "$CANGJIE_HOME/envsetup.sh"
-          export LD_LIBRARY_PATH="/usr/lib/llvm-14/lib:${LD_LIBRARY_PATH:-}"
-          export CANGJIE_LLVM_JNI_INTEGRATION=true
-          export CANGJIE_LLVM_JNI_LIBRARY_PATH="$GITHUB_WORKSPACE/llvm-interop/llvm-interop-jni/build/prebuilt-native/libcangjie_llvm_jni.so"
-          test -s "$CANGJIE_LLVM_JNI_LIBRARY_PATH"
-          git rev-parse HEAD
-          java -version
-          cjc -v
-          ./gradlew -q :compiler:frontend:javaToolchains --no-daemon
-          # 单 SDK 接续窗口按实际 SHA 和输入 fingerprint 归档完整 task graph。
-          if [[ -n "$REQUESTED_SDK_VERSION" ]]; then
-            export CANGJIE_STDLIB_MODULE="$CANGJIE_HOME/modules/linux_x86_64_cjnative"
-            # 显式工具路径纳入 runner 指纹；Wasm Core/WASI 用例实际执行。
-            python3 validation/pr17-resume/run-linux.py ci-full test \
-              -Pcangjie.flatc.path="$GITHUB_WORKSPACE/flatbuffers-gen/build/flatc/flatc" \
-              -Pcangjie.wasm.node="$(command -v node)"
-          else
-            ./gradlew \
-              test \
-              -Pcangjie.flatc.path="$GITHUB_WORKSPACE/flatbuffers-gen/build/flatc/flatc" \
-              -Pcangjie.wasm.node="$(command -v node)" \
-              --continue \
-              --no-daemon \
-              --stacktrace
-          fi
-
-      - name: Upload test results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: main-test-results-${{ matrix.sdk_version }}
-          if-no-files-found: warn
-          retention-days: 14
-          path: |
-            build/pr17-resume/**
-            **/build/test-results/**/*.xml
-            **/build/reports/tests/**
-            !intellij-ide/**
+      packages: write

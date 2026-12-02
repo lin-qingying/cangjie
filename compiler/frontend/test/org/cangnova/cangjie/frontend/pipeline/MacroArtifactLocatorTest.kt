@@ -134,6 +134,29 @@ class MacroArtifactLocatorTest {
     }
 
     /**
+     * 验证 SDK host 目录名从实际 archive 布局发现，不假设固定目录名。
+     */
+    @Test
+    fun locatesStdMacroArtifactsFromSdkProvidedHostLayout() {
+        val sdkHome = Files.createDirectories(tempDir.resolve("sdk-host-layout"))
+        val sdkHost = "sdk_host_variant"
+        val modulesDir = Files.createDirectories(sdkHome.resolve("modules/$sdkHost/std"))
+        val runtimeDir = Files.createDirectories(sdkHome.resolve("runtime/lib/$sdkHost"))
+        val cjo = writeFile(modulesDir.resolve("std.core.cjo"))
+        val dylib = writeFile(runtimeDir.resolve("libcangjie-std-core.${dynamicLibraryExtension()}"))
+
+        val artifact =
+            MacroArtifactLocator(sdkHome = sdkHome.toString()).locate(
+                packageDemands = setOf(FqName("std.core")),
+                searchRoots = emptyList(),
+            ).single()
+
+        assertEquals(cjo.toString(), artifact.cjoPath)
+        assertEquals(dylib.toString(), artifact.dynamicLibPath)
+        assertEquals(MacroArtifactPackage.Origin.SDK_STDLIB, artifact.origin)
+    }
+
+    /**
      * 验证本次环境明确选择的真实 SDK 中标准宏 artifact 可被定位并解析。
      */
     @Test

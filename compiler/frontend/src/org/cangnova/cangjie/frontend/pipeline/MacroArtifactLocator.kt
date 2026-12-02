@@ -17,7 +17,7 @@ class MacroArtifactLocator(
     /**
      * SDK 中按宿主平台区分的库目录名。
      */
-    private val host: String = defaultCangjieLibHost(),
+    private val host: String = "",
 ) {
     /**
      * 为一组宏包需求定位可用 artifact。
@@ -75,17 +75,31 @@ class MacroArtifactLocator(
     private fun locateFromSdk(packageFqName: FqName): MacroArtifactPackage? {
         if (toLibCangjieBaseName(packageFqName) == null) return null
         val home = sdkHome?.takeUnless(String::isBlank) ?: return null
-        val modulesRoot = File(home, "modules/$host")
-        val runtimeRoot = File(home, "runtime/lib/$host")
-        val cjoPath = findCjo(packageFqName, listOf(modulesRoot)) ?: return null
-        val dynamicLibPath = findStdDynamicLibrary(packageFqName, runtimeRoot) ?: return null
-        return MacroArtifactPackage(
-            packageFqName = packageFqName,
-            kind = MacroArtifactPackage.Kind.MACRO,
-            cjoPath = cjoPath.path,
-            dynamicLibPath = dynamicLibPath.path,
-            origin = MacroArtifactPackage.Origin.SDK_STDLIB,
-        )
+        val modulesRoot = File(home, "modules")
+        val runtimeRoot = File(home, "runtime/lib")
+        val hosts =
+            if (host.isNotBlank()) {
+                listOf(host)
+            } else {
+                modulesRoot.listFiles()
+                    ?.filter(File::isDirectory)
+                    ?.map(File::getName)
+                    ?.sorted()
+                    .orEmpty()
+            }
+
+        for (sdkHost in hosts) {
+            val cjoPath = findCjo(packageFqName, listOf(File(modulesRoot, sdkHost))) ?: continue
+            val dynamicLibPath = findStdDynamicLibrary(packageFqName, File(runtimeRoot, sdkHost)) ?: continue
+            return MacroArtifactPackage(
+                packageFqName = packageFqName,
+                kind = MacroArtifactPackage.Kind.MACRO,
+                cjoPath = cjoPath.path,
+                dynamicLibPath = dynamicLibPath.path,
+                origin = MacroArtifactPackage.Origin.SDK_STDLIB,
+            )
+        }
+        return null
     }
 
     /**

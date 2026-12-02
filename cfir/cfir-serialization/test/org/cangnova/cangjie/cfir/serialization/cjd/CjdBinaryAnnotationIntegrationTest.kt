@@ -237,6 +237,14 @@ class CjdBinaryAnnotationIntegrationTest : CjParsingTestCase("", "cj.d", CangJie
     }
 
     /** 只读真实 SDK，走生产 provider 的默认 sidecar 定位与系统注解识别。 */
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjd-sidecar")
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjd-sidecar",
+        components = ["cjc", "stdlib", "cjd-sidecars"],
+        sdkCompatibility = true,
+    )
     @Test fun testConfiguredSdkRoundingModeAvailability() {
         val directory = System.getenv("CANGJIE_CJD_SDK_DIR")
         org.junit.jupiter.api.Assumptions.assumeTrue(!directory.isNullOrBlank(),
@@ -271,6 +279,14 @@ class CjdBinaryAnnotationIntegrationTest : CjParsingTestCase("", "cj.d", CangJie
     }
 
     /** 只读真实 CJO 参数元数据，固化 Byte 别名对应的未知类型边界。 */
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjd-sidecar")
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjd-sidecar",
+        components = ["cjc", "stdlib", "cjd-sidecars"],
+        sdkCompatibility = true,
+    )
     @Test fun testConfiguredSdkConsoleByteAliasBoundary() {
         val directory = System.getenv("CANGJIE_CJD_SDK_DIR")
         org.junit.jupiter.api.Assumptions.assumeTrue(!directory.isNullOrBlank(),
@@ -339,6 +355,14 @@ class CjdBinaryAnnotationIntegrationTest : CjParsingTestCase("", "cj.d", CangJie
     }
 
     /** 全量只读匹配统计；源码缺项单独报告，不把二进制内部声明无 sidecar 当作覆盖失败。 */
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjd-sidecar")
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjd-sidecar",
+        components = ["cjc", "stdlib", "cjd-sidecars"],
+        sdkCompatibility = true,
+    )
     @Test fun testConfiguredSdkMatchCoverage() {
         val directory = System.getenv("CANGJIE_CJD_SDK_DIR")
         org.junit.jupiter.api.Assumptions.assumeTrue(!directory.isNullOrBlank(),

@@ -21,21 +21,15 @@ import org.gradle.kotlin.dsl.named
 fun Project.publishCangjieJarsForIde(
     projects: List<String>,
     libraryDependencies: List<String> = emptyList(),
-    apiDependencies: List<String> = emptyList(),       // ← 新增参数
+    apiDependencies: List<String> = emptyList(), // ← 新增参数
 ) {
     pluginManager.apply("java-library")
 
+    val publishingProject = this
     tasks.named<Jar>("jar") {
         projects.forEach { dependsOn("$it:jar") }
         duplicatesStrategy = DuplicatesStrategy.EXCLUDE
         exclude("META-INF/maven/**")
-        from({
-            projects.map { projectPath ->
-                project.zipTree(
-                    project(projectPath).tasks.named<Jar>("jar").get().archiveFile.get().asFile
-                )
-            }
-        })
     }
 
     val javaExtension = extensions.getByType<JavaPluginExtension>()
@@ -44,18 +38,41 @@ fun Project.publishCangjieJarsForIde(
 
     tasks.named<Jar>("sourcesJar") {
         duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-        for (projectPath in projects) {
-            val projectTasks = project(projectPath).tasks
-            if (projectTasks.names.any { it == "compileKotlin" }) {
-                dependsOn(projectTasks.named("compileKotlin").map { it.dependsOn })
+    }
+
+    gradle.projectsEvaluated {
+        val projectJarTrees =
+            projects.map { projectPath ->
+                val archiveFile =
+                    publishingProject
+                        .project(projectPath)
+                        .tasks
+                        .named<Jar>("jar")
+                        .flatMap { it.archiveFile }
+                publishingProject.zipTree(archiveFile)
             }
-        }
-        from({
+        tasks.named<Jar>("jar").configure { from(projectJarTrees) }
+
+        val sourceProjects =
             projects
-                .map(::project)
+                .map(publishingProject::project)
                 .filter { it.plugins.hasPlugin("java-base") }
-                .map { it.extensions.getByType<JavaPluginExtension>().sourceSets.getByName("main").allSource }
-        })
+        val sourceSets =
+            sourceProjects.map {
+                it.extensions
+                    .getByType<JavaPluginExtension>()
+                    .sourceSets
+                    .getByName("main")
+                    .allSource
+            }
+        tasks.named<Jar>("sourcesJar").configure {
+            sourceProjects.forEach { sourceProject ->
+                sourceProject.tasks.findByName("compileKotlin")?.let { compileTask ->
+                    dependsOn(compileTask.dependsOn)
+                }
+            }
+            from(sourceSets)
+        }
     }
 
     // 将 apiDependencies 加入 api configuration：

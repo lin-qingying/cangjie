@@ -74,6 +74,7 @@ dependencies {
     testImplementation(project(":compiler:config"))
     // Phase 2 容器探针与后续宏展开用例复用 fake 环境 / 引擎。
     testImplementation(testFixtures(project(":analysis:macro-expansion")))
+    testImplementation(testFixtures(project(":tests:test-infrastructure")))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
     // 请求级接缝用例需要真实 SDK 才能读到指标：InMemoryMetricReader 断言采样确实进了后端。
@@ -104,13 +105,14 @@ dependencies {
 
 application {
     mainClass.set("org.cangnova.cangjie.lsp.CangjieLspServerLauncherKt")
-    applicationDefaultJvmArgs = listOf(
-        "-Xmx2g",
-        "-XX:+UseG1GC",
-        "-Dfile.encoding=UTF-8",
-        "-Dsun.stdout.encoding=UTF-8",
-        "-Dsun.stderr.encoding=UTF-8"
-    )
+    applicationDefaultJvmArgs =
+        listOf(
+            "-Xmx2g",
+            "-XX:+UseG1GC",
+            "-Dfile.encoding=UTF-8",
+            "-Dsun.stdout.encoding=UTF-8",
+            "-Dsun.stderr.encoding=UTF-8",
+        )
 }
 
 tasks.named<Test>("test") {
@@ -122,7 +124,8 @@ tasks.named<Test>("test") {
      */
     val runtimeClasspath = sourceSets["test"].runtimeClasspath
     val classpathFile = layout.buildDirectory.file("lsp-test-classpath.txt")
-    inputs.files(runtimeClasspath)
+    inputs
+        .files(runtimeClasspath)
         .withPropertyName("lspTestRuntimeClasspath")
         .withNormalizer(ClasspathNormalizer::class.java)
     outputs.file(classpathFile)

@@ -1,3 +1,6 @@
+// TEST_SDK_SUITE: macro-lsp
+// TEST_TAGS: sdkRequired
+// TEST_SDK_COMPONENTS: cjc stdlib macro-server macro-runtime
 // RUN_PIPELINE_TILL: FRONTEND
 @CallingConv[CDECL]
 foreign func cdeclOk(value: <!INVALID_CFUNC_PARAMETER_TYPE!>CType<!>): <!INVALID_CFUNC_RETURN_TYPE!>CType<!>

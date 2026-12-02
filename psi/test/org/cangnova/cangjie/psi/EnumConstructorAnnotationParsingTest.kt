@@ -37,12 +37,13 @@ import kotlin.test.assertTrue
  * 语法依据官方 896235c9 的 ParseDecl.cpp:1167–1245、1446–1499，
  * 以及 ParseMacro.cpp:614–617 的 ENUM_CONSTRUCTOR 作用域传播。
  */
-class EnumConstructorAnnotationParsingTest : CjParsingTestCase(
-    dataPath = "",
-    fileExt = "cj",
-    fileType = CangJieFileType.INSTANCE,
-    CangJieParserDefinition(),
-) {
+class EnumConstructorAnnotationParsingTest :
+    CjParsingTestCase(
+        dataPath = "",
+        fileExt = "cj",
+        fileType = CangJieFileType.INSTANCE,
+        CangJieParserDefinition(),
+    ) {
     @BeforeEach
     fun setUpFixture() {
         setUp()
@@ -107,27 +108,28 @@ class EnumConstructorAnnotationParsingTest : CjParsingTestCase(
     /** 普通注解的宏包装不得把带参枚举项改写为主构造器。 */
     @Test
     fun customAnnotationChainsKeepEnumConstructorsAndMembers() {
-        val file = parse(
-            "enumAnnotationChains",
-            """
-            enum E {
-                @CaseTag[1]
-                @CaseVersion[]
-                caseA
-                | @CaseTag[2]
-                @CaseVersion[]
-                caseB(Int64)
-                | @!CaseTag[3]
-                caseC(Int64, Bool)
+        val file =
+            parse(
+                "enumAnnotationChains",
+                """
+                enum E {
+                    @CaseTag[1]
+                    @CaseVersion[]
+                    caseA
+                    | @CaseTag[2]
+                    @CaseVersion[]
+                    caseB(Int64)
+                    | @!CaseTag[3]
+                    caseC(Int64, Bool)
 
-                @MemberTag[]
-                public func number(): Int64 { 1 }
+                    @MemberTag[]
+                    public func number(): Int64 { 1 }
 
-                @MemberTag[]
-                public prop value: Int64 { get() { 2 } }
-            }
-            """.trimIndent(),
-        )
+                    @MemberTag[]
+                    public prop value: Int64 { get() { 2 } }
+                }
+                """.trimIndent(),
+            )
         val enum = file.declarations.filterIsInstance<CjEnum>().single()
         val constructors = enum.constructor
         assertEquals(listOf("caseA", "caseB", "caseC"), constructors.map { it.name })
@@ -159,23 +161,28 @@ class EnumConstructorAnnotationParsingTest : CjParsingTestCase(
     /** 顶层类宏中的成员宏必须继续包裹成员，不能把外层 class 当作输入。 */
     @Test
     fun nestedClassMemberMacroKeepsItsDeclarationInput() {
-        val file = parse(
-            "nestedClassMemberMacro",
-            """
-            @ContextOuter
-            class ContextMacroProbe {
-                @ContextInner
-                var firstCount: Int64 = 40
-            }
-            """.trimIndent(),
-        )
+        val file =
+            parse(
+                "nestedClassMemberMacro",
+                """
+                @ContextOuter
+                class ContextMacroProbe {
+                    @ContextInner
+                    var firstCount: Int64 = 40
+                }
+                """.trimIndent(),
+            )
 
         val outer = file.children.filterIsInstance<CjMacroExpression>().single()
         val clazz = outer.unwrappedDeclaration as CjClass
-        val memberMacro = clazz.body!!.children.filterIsInstance<CjMacroExpression>().single()
+        val memberMacro =
+            clazz.body!!
+                .children
+                .filterIsInstance<CjMacroExpression>()
+                .single()
         val member = checkNotNull(memberMacro.unwrappedDeclaration)
 
-        assertTrue(member is CjPatternVariable, "实际节点：${member.javaClass.name}，文本：${member.text}")
+        assertTrue(member is CjFieldVariable, "实际节点：${member.javaClass.name}，文本：${member.text}")
         assertEquals("var firstCount: Int64 = 40", member.text)
     }
 
@@ -183,18 +190,19 @@ class EnumConstructorAnnotationParsingTest : CjParsingTestCase(
     @Test
     fun optionalLeadingBarKeepsTheAnnotatedPayloadOnTheFirstConstructor() {
         for (leadingBar in listOf("", "|")) {
-            val file = parse(
-                "enumAnnotationLeadingBar${leadingBar.length}",
-                """
-                enum E {
-                    $leadingBar @CaseTag[1]
-                    @CaseVersion[]
-                    first(Int64)
-                    | @CaseTag[2]
-                    empty
-                }
-                """.trimIndent(),
-            )
+            val file =
+                parse(
+                    "enumAnnotationLeadingBar${leadingBar.length}",
+                    """
+                    enum E {
+                        $leadingBar @CaseTag[1]
+                        @CaseVersion[]
+                        first(Int64)
+                        | @CaseTag[2]
+                        empty
+                    }
+                    """.trimIndent(),
+                )
             val enum = file.declarations.filterIsInstance<CjEnum>().single()
             val constructors = enum.constructor
             assertEquals(listOf("first", "empty"), constructors.map { it.name })
@@ -214,16 +222,17 @@ class EnumConstructorAnnotationParsingTest : CjParsingTestCase(
     /** @! 使用真实注解节点，不经过普通 @ 的宏包装链。 */
     @Test
     fun forcedCustomAnnotationStaysAttachedToTheEnumConstructor() {
-        val file = parse(
-            "forcedEnumAnnotation",
-            """
-            enum E {
-                @!CaseTag[1]
-                first(Int64)
-                | empty
-            }
-            """.trimIndent(),
-        )
+        val file =
+            parse(
+                "forcedEnumAnnotation",
+                """
+                enum E {
+                    @!CaseTag[1]
+                    first(Int64)
+                    | empty
+                }
+                """.trimIndent(),
+            )
         val enum = file.declarations.filterIsInstance<CjEnum>().single()
         val constructors = enum.constructor
         assertEquals(listOf("first", "empty"), constructors.map { it.name })
@@ -238,20 +247,21 @@ class EnumConstructorAnnotationParsingTest : CjParsingTestCase(
     /** 枚举 body → 宏 → 枚举项的 stub 层次和输入类别必须经过真实序列化保留。 */
     @Test
     fun enumConstructorOwnershipSurvivesStubGenerationAndSerialization() {
-        val file = parse(
-            "enumAnnotationStubs",
-            """
-            package annotationstubs
+        val file =
+            parse(
+                "enumAnnotationStubs",
+                """
+                package annotationstubs
 
-            enum E {
-                @Outer[1]
-                @Inner[2]
-                first(Int64)
-                | @Outer[3]
-                empty
-            }
-            """.trimIndent(),
-        )
+                enum E {
+                    @Outer[1]
+                    @Inner[2]
+                    first(Int64)
+                    | @Outer[3]
+                    empty
+                }
+                """.trimIndent(),
+            )
         val original = CjFileStubBuilder().buildStubTree(file) as CangJieFileStub
         assertEnumStubOwnership(original)
         assertEnumStubOwnership(roundTripStub(original) as CangJieFileStub)
@@ -260,13 +270,14 @@ class EnumConstructorAnnotationParsingTest : CjParsingTestCase(
     /** 官方 ParseMacro.cpp:439–456 的括号输入为 token，不能穿透其中的声明宏。 */
     @Test
     fun parenthesizedMacroInputDoesNotExposeAQuotedDeclaration() {
-        val file = parse(
-            "quotedMacroDeclaration",
-            """
-            @Outer(@Inner class Quoted {})
-            func following(): Unit {}
-            """.trimIndent(),
-        )
+        val file =
+            parse(
+                "quotedMacroDeclaration",
+                """
+                @Outer(@Inner class Quoted {})
+                func following(): Unit {}
+                """.trimIndent(),
+            )
         val outer = file.children.filterIsInstance<CjMacroExpression>().single()
         assertFalse(outer.hasDeclarationInput)
         assertNull(outer.unwrappedDeclaration)
@@ -391,13 +402,20 @@ class EnumConstructorAnnotationParsingTest : CjParsingTestCase(
         }
 
         override fun valueOf(idx: Int): String? = if (idx == 0) null else strings[idx - 1]
+
         override fun markCorrupted(): Unit = error("Unexpected persistent storage operation")
+
         override fun close(): Unit = error("Unexpected persistent storage operation")
+
         override fun isDirty(): Boolean = error("Unexpected persistent storage operation")
+
         override fun force(): Unit = error("Unexpected persistent storage operation")
     }
 
-    private fun parse(name: String, source: String): CjFile {
+    private fun parse(
+        name: String,
+        source: String,
+    ): CjFile {
         val file = createPsiFile(name, source) as CjFile
         val errors = PsiTreeUtil.findChildrenOfType(file, PsiErrorElement::class.java)
         assertTrue(errors.isEmpty(), errors.joinToString { it.errorDescription })

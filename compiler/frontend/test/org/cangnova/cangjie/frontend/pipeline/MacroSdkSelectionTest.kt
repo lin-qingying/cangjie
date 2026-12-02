@@ -1,6 +1,7 @@
 package org.cangnova.cangjie.frontend.pipeline
 
 import org.cangnova.cangjie.config.CompilerConfiguration
+import org.cangnova.cangjie.config.classpathRoots
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -137,6 +138,31 @@ class MacroSdkSelectionTest {
             child.getValue(pathKey).split(File.pathSeparatorChar),
         )
         assertEquals("obsolete-sdk", parent["CANGJIE_HOME"])
+    }
+
+    @Test
+    fun sdkHostLayoutIsDiscoveredFromSelectedSdk() {
+        val root = sdkDirectory("host-layout")
+        val sdkHost = "sdk_host_variant"
+        val stdlibRoot = Files.createDirectories(root.resolve("modules/$sdkHost/std"))
+        Files.write(stdlibRoot.resolve("std.core.cjo"), byteArrayOf(1))
+        Files.createDirectories(root.resolve("runtime/lib/$sdkHost"))
+        val selected = MacroSdkSelection.Selected(root, MacroSdkOrigin.COMPILER_CONFIGURATION)
+        val pathKey = if (System.getProperty("os.name").contains("Windows", ignoreCase = true)) "Path" else "PATH"
+
+        val expectedRuntimePath = root.resolve("runtime/lib/$sdkHost")
+        val runtimePath = selected.processEnvironment(mapOf(pathKey to "parent-bin"))
+            .getValue(pathKey)
+            .split(File.pathSeparatorChar)
+            .map(Path::of)
+            .single { it.normalize() == expectedRuntimePath }
+        assertEquals(expectedRuntimePath, runtimePath.normalize())
+
+        val configuration = CompilerConfiguration()
+        configuration.macroSdkHome = root.toString()
+        configuration.addHostSdkStdlibRoot()
+        val expectedModulesRoot = root.resolve("modules/$sdkHost")
+        assertTrue(classpathRoots(configuration).any { Path.of(it.path).normalize() == expectedModulesRoot })
     }
 
     @Test

@@ -1066,3 +1066,5 @@ tasks.register("install") {
     description = "Install all public frontend and analysis Maven artifacts to Maven Local."
     dependsOn("installPublicArtifacts")
 }
+
+apply(from = rootProject.file("ci/gradle/ci-test-orchestration.gradle.kts"))

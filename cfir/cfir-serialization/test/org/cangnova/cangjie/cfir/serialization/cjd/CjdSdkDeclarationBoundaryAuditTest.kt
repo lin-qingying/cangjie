@@ -43,6 +43,14 @@ class CjdSdkDeclarationBoundaryAuditTest :
     @BeforeEach fun setupFixture() { setUp() }
     @AfterEach fun teardownFixture() { tearDown() }
 
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjd-sidecar")
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjd-sidecar",
+        components = ["cjc", "stdlib", "cjd-sidecars"],
+        sdkCompatibility = true,
+    )
     @Test fun testConfiguredSdkDeclarationBoundaryAudit() {
         val directory = System.getenv("CANGJIE_CJD_SDK_DIR")
         assumeTrue(!directory.isNullOrBlank(), "Set CANGJIE_CJD_SDK_DIR to enable real SDK validation")

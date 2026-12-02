@@ -15,36 +15,37 @@ description = "供非受控宿主进程嵌入使用的仓颉前端公开工件�
 /**
  * 编译器前端完整一方模块列表（与 :prepare:frontend 保持一致）。
  */
-val frontendProjectPaths = listOf(
-    // 编译器核心
-    ":compiler:frontend",
-    ":compiler:phaser",
-    ":compiler:config",
-    // CFIR 全系列
-    ":cfir:entrypoint",
-    ":cfir:cfir-common",
-    ":cfir:cfir-tree",
-    ":cfir:cfir-cones",
-    ":cfir:providers",
-    ":cfir:resolve",
-    ":cfir:semantics",
-    ":cfir:checkers",
-    ":cfir:diagnostic-renderers",
-    ":cfir:cfir-serialization",
-    ":cfir:raw-cfir:raw-cfir-common",
-    ":cfir:raw-cfir:psi2cfir",
-    ":cfir:raw-cfir:light-tree2cfir",
-    // 基础设施
-    ":common",
-    ":common:diagnostics",
-    ":util",
-    ":psi",
-    ":resolution.common",
-    // 宏
-    ":macro:macro-common",
-    // FlatBuffers 生成
-    ":flatbuffers-gen",
-)
+val frontendProjectPaths =
+    listOf(
+        // 编译器核心
+        ":compiler:frontend",
+        ":compiler:phaser",
+        ":compiler:config",
+        // CFIR 全系列
+        ":cfir:entrypoint",
+        ":cfir:cfir-common",
+        ":cfir:cfir-tree",
+        ":cfir:cfir-cones",
+        ":cfir:providers",
+        ":cfir:resolve",
+        ":cfir:semantics",
+        ":cfir:checkers",
+        ":cfir:diagnostic-renderers",
+        ":cfir:cfir-serialization",
+        ":cfir:raw-cfir:raw-cfir-common",
+        ":cfir:raw-cfir:psi2cfir",
+        ":cfir:raw-cfir:light-tree2cfir",
+        // 基础设施
+        ":common",
+        ":common:diagnostics",
+        ":util",
+        ":psi",
+        ":resolution.common",
+        // 宏
+        ":macro:macro-common",
+        // FlatBuffers 生成
+        ":flatbuffers-gen",
+    )
 
 dependencies {
     // Shadow 插件通过 implementation 配置自动拉取传递依赖并打包
@@ -78,17 +79,28 @@ tasks.named<ShadowJar>("shadowJar") {
 tasks.named<Jar>("sourcesJar") {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     isZip64 = true
-    for (projectPath in frontendProjectPaths) {
-        val projectTasks = project(projectPath).tasks
-        if (projectTasks.names.any { it == "compileKotlin" }) {
-            dependsOn(projectTasks.named("compileKotlin").map { it.dependsOn })
-        }
-    }
-    from({
+}
+
+gradle.projectsEvaluated {
+    val sourceProjects =
         frontendProjectPaths
             .map(::project)
             .filter { it.plugins.hasPlugin("java-base") }
             .distinctBy { it.path }
-            .map { it.extensions.getByType<JavaPluginExtension>().sourceSets.getByName("main").allSource }
-    })
+    val sourceSets =
+        sourceProjects.map {
+            it.extensions
+                .getByType<JavaPluginExtension>()
+                .sourceSets
+                .getByName("main")
+                .allSource
+        }
+    tasks.named<Jar>("sourcesJar").configure {
+        sourceProjects.forEach { sourceProject ->
+            sourceProject.tasks.findByName("compileKotlin")?.let { compileTask ->
+                dependsOn(compileTask.dependsOn)
+            }
+        }
+        from(sourceSets)
+    }
 }

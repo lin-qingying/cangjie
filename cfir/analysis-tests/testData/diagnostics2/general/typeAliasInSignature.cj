@@ -1,3 +1,6 @@
+// TEST_SDK_SUITE: macro-lsp
+// TEST_TAGS: sdkRequired
+// TEST_SDK_COMPONENTS: cjc stdlib macro-server macro-runtime
 package test
 
 // 源码 type 别名（仓颉语法是 `type`，不是 `typealias`）作为函数签名类型：
