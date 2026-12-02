@@ -25,7 +25,10 @@ public func outer<A>(ambient: A): A {
 // 泛型改名遍历必须进入默认 lambda 及其局部函数，而外部值仍绑定到本 helper 的前序参数。
 public func nested<T, U>(first: T, second: U,
     result!: (T) -> U = { candidate: T =>
-        func choose(x: T): U { return second }
+        func choose(x: T): U {
+            let nestedValue: U = second
+            return nestedValue
+        }
         choose(candidate)
     }): (T) -> U {
     result

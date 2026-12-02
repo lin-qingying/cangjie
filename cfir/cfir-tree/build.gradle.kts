@@ -16,7 +16,6 @@ dependencies {
 
     testImplementation(libs.junit.jupiter)
 
-    testImplementation(testFixtures(project(":tests:test-infrastructure")))
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 sourceSets {

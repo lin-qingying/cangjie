@@ -611,12 +611,22 @@ class CfirDeclarationOwnerTest : AbstractCfirAnalysisTestCase() {
         val copiedLambda = ((helper.body!!.statements.single() as CfirReturnExpression).result as CfirAnonymousFunctionExpression).anonymousFunction
         val originalLocal = originalLambda.body!!.statements.filterIsInstance<CfirNamedFunction>().single()
         val copiedLocal = copiedLambda.body!!.statements.filterIsInstance<CfirNamedFunction>().single()
+        val originalPatternOwner = originalLocal.body!!.statements.filterIsInstance<CfirPatternVariable>().single()
+        val copiedPatternOwner = copiedLocal.body!!.statements.filterIsInstance<CfirPatternVariable>().single()
+        val originalPatternBinding = originalPatternOwner.pattern.bindingVariables().single()
+        val copiedPatternBinding = copiedPatternOwner.pattern.bindingVariables().single()
         assertNotSame(originalLambda, copiedLambda)
         assertNotSame(originalLambda.symbol, copiedLambda.symbol)
         assertNotSame(originalLambda.valueParameters.single().symbol, copiedLambda.valueParameters.single().symbol)
         assertNotSame(originalLocal, copiedLocal)
         assertNotSame(originalLocal.symbol, copiedLocal.symbol)
         assertNotSame(originalLocal.valueParameters.single().symbol, copiedLocal.valueParameters.single().symbol)
+        assertNotSame(originalPatternOwner, copiedPatternOwner)
+        assertNotSame(originalPatternBinding, copiedPatternBinding)
+        assertNotSame(originalPatternBinding.symbol, copiedPatternBinding.symbol)
+        assertSame(originalPatternOwner, originalPatternBinding.patternTreeOwner)
+        assertSame(copiedPatternOwner, copiedPatternBinding.patternTreeOwner)
+        assertNotSame(originalPatternOwner.initializer, copiedPatternOwner.initializer)
         resolve()
         assertResolvedS1Helper(session, file, owner, helper)
         val (t, u) = helper.typeParameters
@@ -632,12 +642,14 @@ class CfirDeclarationOwnerTest : AbstractCfirAnalysisTestCase() {
         assertS1TypeParameter(originalLocal.valueParameters.single().returnTypeRef.coneType, owner.typeParameters[0].symbol)
         assertS1TypeParameter(originalLocal.returnTypeRef.coneType, owner.typeParameters[1].symbol)
         assertTrue(copiedLocal.typeParameters.isEmpty())
-        val copiedReturn = copiedLocal.body!!.statements.single() as CfirReturnExpression
-        val originalReturn = originalLocal.body!!.statements.single() as CfirReturnExpression
+        val copiedReturn = copiedLocal.body!!.statements.filterIsInstance<CfirReturnExpression>().single()
+        val originalReturn = originalLocal.body!!.statements.filterIsInstance<CfirReturnExpression>().single()
         assertSame(copiedLocal, copiedReturn.target.labeledElement)
         assertSame(originalLocal, originalReturn.target.labeledElement)
-        assertS1Bindings(copiedReturn.result, mapOf("second" to helper.valueParameters[1].symbol))
-        assertS1Bindings(originalReturn.result, mapOf("second" to owner.valueParameters[1].symbol))
+        assertS1Bindings(copiedPatternOwner.initializer!!, mapOf("second" to helper.valueParameters[1].symbol))
+        assertS1Bindings(originalPatternOwner.initializer!!, mapOf("second" to owner.valueParameters[1].symbol))
+        assertS1Bindings(copiedReturn.result, mapOf("nestedValue" to copiedPatternBinding.symbol))
+        assertS1Bindings(originalReturn.result, mapOf("nestedValue" to originalPatternBinding.symbol))
         val copiedCall = s1Elements(copiedLambda.body!!).filterIsInstance<CfirFunctionCall>().single()
         val originalCall = s1Elements(originalLambda.body!!).filterIsInstance<CfirFunctionCall>().single()
         assertSame(copiedLocal.symbol, (copiedCall.calleeReference as CfirResolvedNamedReference).resolvedSymbol)
@@ -651,6 +663,7 @@ class CfirDeclarationOwnerTest : AbstractCfirAnalysisTestCase() {
             assertNotSame(original.controlFlowGraphReference, copied.controlFlowGraphReference)
         }
         val localGraph = (copiedLocal.controlFlowGraphReference as CfirControlFlowGraphReferenceImpl).controlFlowGraph
+        assertTrue(localGraph.nodes.any { it.fir === copiedPatternOwner })
         assertTrue(localGraph.nodes.any { it.fir === copiedReturn })
         assertTrue(localGraph.nodes.any { it.fir === copiedReturn.result })
         val lambdaGraph = (copiedLambda.controlFlowGraphReference as CfirControlFlowGraphReferenceImpl).controlFlowGraph
