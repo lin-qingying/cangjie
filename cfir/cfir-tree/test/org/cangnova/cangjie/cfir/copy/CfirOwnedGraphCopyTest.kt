@@ -722,8 +722,9 @@ class CfirOwnedGraphCopyTest {
         val result = deepCopyOwnedGraphs(listOf(function), typeRemapper, attributes)
         val copied = result.getCopied(function)
         assertNotSame(function.symbol, copied.symbol)
+        assertSame(function, target.labeledElement)
         assertSame(copied, result.getCopied(returnExpression).target.labeledElement)
-        assertFalse(result.getCopied(returnExpression).target.isLambda)
+        assertFalse((result.getCopied(returnExpression).target as CfirFunctionTarget).isLambda)
         assertSame(result.getCopied(loop), result.getCopied(jump).target.labeledElement)
         assertNotSame(target, result.getCopied(returnExpression).target)
         assertNotSame(loopTarget, result.getCopied(jump).target)
@@ -797,7 +798,7 @@ class CfirOwnedGraphCopyTest {
         val wrapper = buildAnonymousFunctionExpression { anonymousFunction = lambda; isTrailingLambda = false }
         val result = deepCopyOwnedGraphs(listOf(wrapper, parameter), typeRemapper, attributes)
         assertSame(result.getCopied(lambda), result.getCopied(wrapper).anonymousFunction)
-        val copiedTarget = result.getCopied(returned).target
+        val copiedTarget = result.getCopied(returned).target as CfirFunctionTarget
         assertNotSame(target, copiedTarget)
         assertSame(lambda, target.labeledElement)
         assertSame(result.getCopied(lambda), copiedTarget.labeledElement)
