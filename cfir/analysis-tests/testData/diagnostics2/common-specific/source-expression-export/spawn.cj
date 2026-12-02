@@ -1,6 +1,6 @@
 package ohos.base
 
-class SpawnThreadContext <: ThreadContext {
+class MainThreadContext <: ThreadContext {
     public func end(): Unit {}
     public func hasEnded(): Bool {
         false
@@ -19,7 +19,7 @@ interface SpawnGraph {
                 return local
             }
             println(plain.get())
-            return spawn (SpawnThreadContext()) {
+            return spawn (MainThreadContext()) {
                 println(seed)
                 println("scheduled")
             }

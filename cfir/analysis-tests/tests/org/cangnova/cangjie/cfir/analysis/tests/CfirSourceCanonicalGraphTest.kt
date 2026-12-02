@@ -193,7 +193,7 @@ private enum class CanonicalFixture(val fileName: String, val owner: String, val
     ),
     EXCEPTIONS_RESOURCES("exceptionsResources", "ExceptionsResources", "4a017a550e5cd25d828c2750872bf2c1053746bd5e064a0252f7de4cc49d4858"),
     PERFORM("perf", "EffectPerform", "241ba8dcf416b3db53d040f83d7829cfbf2ec71ddd34c5a6a292bbc11e280011"),
-    SPAWN("spawn", "SpawnGraph", "3e840aee454e43f8f03e968b95b67c1834fa0bdc802e4be08dcdea7335243d68"),
+    SPAWN("spawn", "SpawnGraph", "cb3fdedea75fd9d0ff0278c53409533b38a02785cc6e528479938c791e298430"),
 }
 
 /** 生产调用位于 normal BODY 之后；没有 CJO 输出配置、writer 或产品注入。 */
@@ -326,7 +326,9 @@ private class CanonicalGraphAssertions(private val file: CfirFile, private val g
             "spawn task's explicit return belongs to its Future",
         )
         val enclosingLambdaExpression =
-            normalElements(function).filterIsInstance<CfirAnonymousFunctionExpression>().single()
+            normalElements(function)
+                .filterIsInstance<CfirAnonymousFunctionExpression>()
+                .single()
         val enclosingLambda =
             payload<SourcePayload.Lambda>(graph.expressionOf(enclosingLambdaExpression)).function
         val enclosingFunction = assertInstanceOf(CfirFunction::class.java, enclosingLambda.owner)

@@ -208,7 +208,7 @@ object CfirSourceGraphProducer {
         ): CfirAnonymousFunction {
             val futureType =
                 typeOf(spawn).fullyExpandedType(owner.moduleData.session) as? ConeClassLikeType
-                ?: error("SOURCE spawn requires its completed Future task type")
+                    ?: error("SOURCE spawn requires its completed Future task type")
             check(futureType.lookupTag.classId == StdlibClassIds.Future) {
                 "SOURCE spawn requires its completed std.core.Future type"
             }
@@ -233,7 +233,7 @@ object CfirSourceGraphProducer {
                     isLambda = true
                     typeRef = taskType.toCfirResolvedTypeRef(source)
                     this.symbol = symbol
-            }
+                }
             symbol.bind(function)
             indexSpawnTaskReturnTargets(spawn.body, function)
             return function
@@ -450,6 +450,7 @@ object CfirSourceGraphProducer {
                         returnTarget(expression),
                     )
                 }
+
                 is CfirBreakExpression -> CfirSourceExpressionPayload.Jump(true,
                     loopIdentity(expression.target.let { check(it.isBound); it.labeledElement }, owner))
                 is CfirContinueExpression -> CfirSourceExpressionPayload.Jump(false,
