@@ -56,15 +56,19 @@ import org.cangnova.cangjie.cfir.resolve.dfa.cfg.CoalescingRightOperandEnterNode
 import org.cangnova.cangjie.cfir.resolve.dfa.cfg.CoalescingSomePath
 import org.cangnova.cangjie.cfir.resolve.dfa.cfg.ControlFlowGraph
 import org.cangnova.cangjie.cfir.resolve.dfa.cfg.DataFlowAnalysisState
+import org.cangnova.cangjie.cfir.resolve.CfirDefaultImportsProvider
+import org.cangnova.cangjie.cfir.resolve.CfirDiagnosticCollector
 import org.cangnova.cangjie.cfir.resolve.services.CfirImportBindingStore
 import org.cangnova.cangjie.cfir.resolve.inference.CfirPCLAInferenceSession
 import org.cangnova.cangjie.cfir.resolve.inference.ConstraintSystemTestHarness
 import org.cangnova.cangjie.cfir.resolve.inference.inferenceComponents
+import org.cangnova.cangjie.cfir.resolve.transformers.CfirImportResolveTransformer
 import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessibilityChecker
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolNamesProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
+import org.cangnova.cangjie.cfir.scopes.CfirDefaultImportsProviderHolder
 import org.cangnova.cangjie.cfir.session.CfirBuiltinTypes
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.types.ConeInvalidType
@@ -432,12 +436,17 @@ class CfirCoalescingValuePublicationTest {
             packageDirective = buildPackageDirective { packageFqName = FqName.ROOT; isMacroPackage = false }
             declarations += owner
         }
-        session.register(CfirImportBindingStore::class, CfirImportBindingStore().also { it.record(file, emptyList()) })
+        session.register(CfirImportBindingStore::class, CfirImportBindingStore())
+        session.register(
+            CfirDefaultImportsProviderHolder::class,
+            CfirDefaultImportsProviderHolder.of(CfirDefaultImportsProvider),
+        )
+        CfirImportResolveTransformer(session, CfirDiagnosticCollector()).transformFile(file, null)
 
         val analyzer = resolver.components.dataFlowAnalyzer
-        val graph = resolver.context.withFile(file) {
-            analyzer.enterFile(file, buildGraph = true)
-            val functionGraph = resolver.context.withContainer(owner) {
+        var graph: ControlFlowGraph? = null
+        resolver.declarationsTransformer.withFile(file) {
+            graph = resolver.context.withContainer(owner) {
                 analyzer.enterFunction(owner)
                 analyzer.enterValueParameter(leftParameter)
                 analyzer.exitValueParameter(leftParameter)
@@ -445,10 +454,9 @@ class CfirCoalescingValuePublicationTest {
                 assertInstanceOf(CfirControlFlowGraphReferenceImpl::class.java, analyzer.exitFunction(owner))
                     .controlFlowGraph
             }
-            assertNotNull(analyzer.exitFile())
-            functionGraph
+            file
         }
-        return FreshPclaFixture(option, leftTypeVariable, rightTypeVariable, right, expression, pcla, graph)
+        return FreshPclaFixture(option, leftTypeVariable, rightTypeVariable, right, expression, pcla, checkNotNull(graph))
     }
 
     private fun analyze(
@@ -631,15 +639,15 @@ class CfirCoalescingValuePublicationTest {
         val expression: CfirBinaryOp,
     )
 
-    private data class OptionFixture(val declaration: CfirEnum, val some: CfirEnumConstructor) {
-        val symbol: CfirEnumSymbol get() = declaration.symbol
-    }
-
 private enum class PclaRight {
     CALL_WITH_INPUT_TYPE_VARIABLE,
     INVALID_TYPED_CALL,
     IDEAL_INTEGER_LITERAL,
     IDEAL_INTEGER_TUPLE,
+}
+
+private data class OptionFixture(val declaration: CfirEnum, val some: CfirEnumConstructor) {
+    val symbol: CfirEnumSymbol get() = declaration.symbol
 }
 
 private data class FreshPclaFixture(
