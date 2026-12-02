@@ -73,16 +73,9 @@ tasks.named<Jar>("jar") {
 tasks.named<Jar>("sourcesJar") {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     isZip64 = true
-    for (projectPath in frontendProjectPaths) {
-        val projectTasks = project(projectPath).tasks
-        if (projectTasks.names.any { it == "compileKotlin" }) {
-            dependsOn(
-                projectTasks.named("compileKotlin").map { compileTask ->
-                    compileTask.taskDependencies.getDependencies(compileTask)
-                },
-            )
-        }
-    }
+    dependsOn(":psi:generateLexers")
+    dependsOn(":flatbuffers-gen:generateKotlinFlatBuffers")
+    dependsOn(":flatbuffers-gen:generateJavaFlatBuffersObjectApi")
     from({
         frontendProjectPaths
             .map(::project)
