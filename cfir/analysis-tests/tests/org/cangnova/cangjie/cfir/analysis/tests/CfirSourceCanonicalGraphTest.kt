@@ -38,6 +38,7 @@ import org.cangnova.cangjie.cfir.expressions.CfirForInExpression
 import org.cangnova.cangjie.cfir.expressions.CfirJump
 import org.cangnova.cangjie.cfir.expressions.CfirLiteralKind
 import org.cangnova.cangjie.cfir.expressions.CfirLoopJump
+import org.cangnova.cangjie.cfir.expressions.CfirRangeExpression
 import org.cangnova.cangjie.cfir.expressions.CfirReturnExpression
 import org.cangnova.cangjie.cfir.expressions.CfirTryExpression
 import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
@@ -137,6 +138,9 @@ abstract class AbstractCfirSourceCanonicalGraphTest(parser: CfirParser) : Abstra
     fun controlFlow() = runCase(CanonicalFixture.CONTROL_FLOW)
 
     @Test
+    fun inclusiveForIn() = runCase(CanonicalFixture.INCLUSIVE_FOR_IN)
+
+    @Test
     fun operatorsConversions() = runCase(CanonicalFixture.OPERATORS_CONVERSIONS)
 
     @Test
@@ -149,7 +153,7 @@ abstract class AbstractCfirSourceCanonicalGraphTest(parser: CfirParser) : Abstra
         fixture = case
         val path = Path.of("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/${case.fileName}.cj")
         val digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(path)))
-        assertEquals(case.sha256, digest, "必须使用 FIXTURE.md 中官方成功编译的原输入")
+        assertEquals(case.sha256, digest, "输入必须与 FIXTURE.md 中固定的 SHA 一致")
         runTest(path.toString())
     }
 }
@@ -157,6 +161,7 @@ abstract class AbstractCfirSourceCanonicalGraphTest(parser: CfirParser) : Abstra
 private enum class CanonicalFixture(val fileName: String, val owner: String, val sha256: String) {
     DECLARATIONS_CALLS("declarationsCalls", "DeclarationsCalls", "bf8f88e2398ba1f562f848ab0814f68cef90c7803b96c3b1bc6394d145ad9002"),
     CONTROL_FLOW("controlFlow", "ControlFlow", "1d83b1b49f11f98adcb5c5a9e025dc1993ae396436633983624b5960c811930d"),
+    INCLUSIVE_FOR_IN("inclusiveForIn", "InclusiveForIn", "0489d31ded8679034c2a230afccd30382e0c0ef8958db3bdcc14bef0846bf594"),
     OPERATORS_CONVERSIONS("operatorsConversions", "OperatorsConversions", "5b237eb7082ec4d061f9cff7c341dfc8c39ee0af81018db489f0d5be0d2acb98"),
     NOTHING_TYPE_OPERATIONS(
         "nothingTypeOperations",
@@ -270,6 +275,7 @@ private class CanonicalGraphAssertions(private val file: CfirFile, private val g
         when (fixture) {
             CanonicalFixture.DECLARATIONS_CALLS -> declarationsCalls(owner)
             CanonicalFixture.CONTROL_FLOW -> controlFlow(owner)
+            CanonicalFixture.INCLUSIVE_FOR_IN -> inclusiveForIn(owner)
             CanonicalFixture.OPERATORS_CONVERSIONS -> operatorsConversions(owner)
             CanonicalFixture.NOTHING_TYPE_OPERATIONS -> nothingTypeOperations(owner)
             CanonicalFixture.EXCEPTIONS_RESOURCES -> exceptionsResources(owner)
@@ -435,6 +441,43 @@ private class CanonicalGraphAssertions(private val file: CfirFile, private val g
         assertEquals("1", payload<SourcePayload.Literal>(onlyExpression(branches.thenBranch)).text)
         assertEquals("2", payload<SourcePayload.Literal>(onlyExpression(checkNotNull(branches.elseBranch))).text)
         assertTrue(owned(chosen.value).none { graph.expression(it).payload is SourcePayload.Return }, "普通 if Block 不套函数尾规则")
+    }
+
+    /** Native ForInExpr::IsClosedRangeOne preserves a closed integer unit-step loop as DIRECT. */
+    private fun inclusiveForIn(owner: CfirInterface) {
+        val function = method(owner, "sumInclusive")
+        val original = normalElements(function).filterIsInstance<CfirForInExpression>().single()
+        val originalRange = original.iterable as CfirRangeExpression
+        assertTrue(originalRange.isInclusive)
+        assertNull(originalRange.step, "省略 step 表示原生 unit step")
+
+        val loopId = graph.expressionOf(original)
+        val sourceLoop = payload<SourcePayload.ForIn>(loopId)
+        assertEquals(CfirSourceForInKind.DIRECT, sourceLoop.kind)
+        assertNull(sourceLoop.guard)
+        assertSame(graph.expressionOf(originalRange), sourceLoop.iterable)
+        assertSame(graph.expressionOf(original.body), sourceLoop.body)
+
+        val rangeCall = payload<SourcePayload.Call>(sourceLoop.iterable)
+        assertEquals(CfirSourceCallKind.OBJECT_CREATION, rangeCall.kind)
+        assertFalse(rangeCall.hasSideEffect)
+        assertEquals(6, rangeCall.arguments.size)
+        val values = rangeCall.arguments.map(::argument)
+        assertEquals(listOf("1", "3", "1"), values.take(3).map { payload<SourcePayload.Literal>(it).text })
+        assertTrue(values.take(3).all { graph.expression(it).type.isInt64 })
+        assertEquals(listOf("true", "true", "true"), values.drop(3).map { payload<SourcePayload.Literal>(it).text })
+        assertTrue(values.drop(3).all { graph.expression(it).type.isBoolean })
+
+        val index = variable(function, "index")
+        assertSame(index, binding(sourceLoop.pattern))
+        val generatedNames =
+            graph.generatedDeclarations.keys
+                .filterIsInstance<CfirVariable>()
+                .map { it.symbol.name.asString() }
+        assertFalse(
+            generatedNames.any { it.startsWith("\$iter-") || it.startsWith("\$stop-") },
+            "DIRECT closed range does not synthesize range-loop index or stop declarations",
+        )
     }
 
     /** v113 IsExpr.cpp:28–54、AsExpr.cpp:19–97、Create.cpp:16–23；固定 inspect flags=false/true。 */

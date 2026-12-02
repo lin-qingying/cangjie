@@ -1105,6 +1105,12 @@ class CfirAnalysisDiagnostics2WithoutAliasExpansionTestGenerated : AbstractCfirL
                 runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/exceptionsResources.cj")
             }
 
+            @TestMetadata("inclusiveForIn.cj")
+            @Test
+            fun testInclusiveForIn() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/inclusiveForIn.cj")
+            }
+
             @TestMetadata("nothingTypeOperations.cj")
             @Test
             fun testNothingTypeOperations() {

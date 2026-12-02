@@ -6,6 +6,8 @@
 
 `nothingTypeOperations.cj` 是后续新增的窄回归输入，不属于上面四个已由固定 v1.1.3 SDK 编译并解码的 golden 输入，也不扩写它们的 SDK 证据。它使用 open class selector 覆盖 `is Nothing` 和 `as Nothing`。期望的 `needRuntimeTypeCheck=false` 由本地官方源码 checkout `/workspace/cangjie_compiler` 的 `TypeCheckUtil.cpp::IsNeedRuntimeCheck` 明确规定；该 checkout HEAD `41b22350b8eb5b0c8244704f906b7b8d3096eb9c` 不是被冻结的 v1.1.3 commit，因此不把此检查冒称为固定 revision 复核。本文仓库侧的 PSI/LightTree 断言验证 SOURCE Match、`Option<Nothing>`、Some/None 和 TypePattern flags。该新输入的本地通过证据记在 `docs/cjmp-post-pr17-progress-20261202.md`，不声称由 v1.1.3 SDK 单独编译。
 
+`inclusiveForIn.cj` 是另一份独立的当前源码回归输入，不属于四个 frozen v1.1.3 golden。它专门固定 `for (index in 1..=3)` 的 closed integer unit-step 路径：本地官方 checkout `/workspace/cangjie_compiler` 的 `src/Sema/Desugar/AfterTypeCheck/ForInExpr.cpp::IsClosedRangeOne` 与 `ReArrangeForInExpr`（位于 `CANGJIE_CODEGEN_CJNATIVE_BACKEND` 路径）对该形态直接返回，不走 `ReArrangeForInRangeExpr`/desugar lowering；SOURCE `ForIn` 因而应保持 `DIRECT`，iterable 是原生 inclusive Range call，不能制造 iter/stop 变量或 while 图。Range call 的 `start/end/step/hasStart/hasStop/isClosed` 六个实参顺序由同一 checkout 的 `src/Sema/Desugar/AfterTypeCheck/RangeExpr.cpp::CreateRangeExprArgs` 确认。该官方 checkout 的 HEAD 为 `41b22350b8eb5b0c8244704f906b7b8d3096eb9c`，不是 frozen v1.1.3 commit。仓库断言使用 PSI 与 LightTree 验证实际 normal BODY 产品和 SOURCE graph；本地 harness language version 1.1.3 不代表该 fixture 经官方 SDK 独立编译。
+
 ## 官方证据身份与核验边界
 
 核验日期：2026-11-14。已先读取 `kotlin-cangjie-frontend-parity/SKILL.md`。本角色只准备语言语义 fixture；没有宣称生产实现通过 KotlinParityGatekeeper。只读查看 Kotlin `compiler/testData/writeFlags/jvm8/defaults/all-compatibility/defaultImplementations.kt` 的接口正文 fixture 形态，不移植其 JVM DefaultImpls、默认实参或字节码语义。
