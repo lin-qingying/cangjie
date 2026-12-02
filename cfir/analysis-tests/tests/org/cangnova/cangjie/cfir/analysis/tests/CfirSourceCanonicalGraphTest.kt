@@ -20,6 +20,7 @@ import org.cangnova.cangjie.test.services.compilerConfigurationProvider
 import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.containingClassLookupTag
 import org.cangnova.cangjie.cfir.analysis.tests.runners.AbstractCfirDiagnosticTestBase
+import org.cangnova.cangjie.cfir.declarations.CfirAnonymousFunction
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
@@ -43,6 +44,7 @@ import org.cangnova.cangjie.cfir.expressions.CfirLiteralKind
 import org.cangnova.cangjie.cfir.expressions.CfirLoopJump
 import org.cangnova.cangjie.cfir.expressions.CfirRangeExpression
 import org.cangnova.cangjie.cfir.expressions.CfirReturnExpression
+import org.cangnova.cangjie.cfir.expressions.CfirSpawnExpression
 import org.cangnova.cangjie.cfir.expressions.CfirTryExpression
 import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
 import org.cangnova.cangjie.cfir.resolve.dfa.CfirControlFlowGraphReferenceImpl
@@ -111,7 +113,7 @@ class CfirSourceCanonicalGraphLightTreeTest : AbstractCfirSourceCanonicalGraphTe
  * src/Sema/Desugar/DesugarBeforeTypeCheck.cpp 和 src/Modules/ASTSerialization/ExprWriter.cpp。
  * 具体见 build/source-expression-codec-audit-v113/source-canonical-codec-native-continuation-20261117.md
  * 及原 source-expression-export/FIXTURE.md；原四份输入的 SDK 1.1.3 编译均成功。
- * 后续 fixture 如 `nothingTypeOperations.cj` 的额外语义来源与证据边界见同目录 FIXTURE.md。
+ * 后续回归 fixture 的额外语义来源与证据边界见同目录 FIXTURE.md。
  *
  * 框架对应 Kotlin 3c7a5041f238102285764d370665f56f587f9dc4 的
  * compiler/jvm.tests/testFixtures/.../runners/AbstractFirDiagnosticTest.kt 与
@@ -161,6 +163,9 @@ abstract class AbstractCfirSourceCanonicalGraphTest(parser: CfirParser) : Abstra
     @Test
     fun performUsesNativeCanonicalCall() = runCase(CanonicalFixture.PERFORM)
 
+    @Test
+    fun spawnUsesNativeFutureTask() = runCase(CanonicalFixture.SPAWN)
+
     private fun runCase(case: CanonicalFixture) {
         fixture = case
         val path = Path.of("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/${case.fileName}.cj")
@@ -188,6 +193,7 @@ private enum class CanonicalFixture(val fileName: String, val owner: String, val
     ),
     EXCEPTIONS_RESOURCES("exceptionsResources", "ExceptionsResources", "4a017a550e5cd25d828c2750872bf2c1053746bd5e064a0252f7de4cc49d4858"),
     PERFORM("perf", "EffectPerform", "241ba8dcf416b3db53d040f83d7829cfbf2ec71ddd34c5a6a292bbc11e280011"),
+    SPAWN("spawn", "SpawnGraph", "c5b34e35cec09ee23c0d5504dda9a8b956cba65e5b1cb149d54f051b3f4f8a04"),
 }
 
 /** 生产调用位于 normal BODY 之后；没有 CJO 输出配置、writer 或产品注入。 */
@@ -301,7 +307,75 @@ private class CanonicalGraphAssertions(private val file: CfirFile, private val g
             CanonicalFixture.NOTHING_TYPE_OPERATIONS -> nothingTypeOperations(owner)
             CanonicalFixture.EXCEPTIONS_RESOURCES -> exceptionsResources(owner)
             CanonicalFixture.PERFORM -> perform(owner)
+            CanonicalFixture.SPAWN -> spawn(owner)
         }
+    }
+
+    /** Native SpawnExpr.cpp moves one task lambda into Future and stores only Future + optional scheduler. */
+    private fun spawn(owner: CfirInterface) {
+        val function = method(owner, "submit")
+        val originalSpawns = normalElements(function).filterIsInstance<CfirSpawnExpression>()
+        assertEquals(2, originalSpawns.size)
+        assertTrue(originalSpawns.first().body.statements.size > 1, "task body remains a multi-statement block")
+        assertEquals(1, normalElements(originalSpawns.first().body).filterIsInstance<CfirReturnExpression>().size,
+            "spawn task's explicit return belongs to its Future")
+        assertEquals(0, graph.functionBodies.getValue(function).captureKind,
+            "task-local mutable variables do not become captures of the enclosing function")
+
+        for (sourceSpawn in originalSpawns) {
+            val spawnId = graph.expressionOf(sourceSpawn)
+            val spawn = payload<SourcePayload.Spawn>(spawnId)
+            val future = assertInstanceOf(CfirVariable::class.java, spawn.future)
+            generated(future, function)
+            val initializerId = initializer(future)
+            val futureCall = payload<SourcePayload.Call>(initializerId)
+            assertEquals(CfirSourceCallKind.OBJECT_CREATION, futureCall.kind)
+            assertAppliedCall(initializerId)
+            val taskLambdaId = argument(futureCall.arguments.single())
+            val lambda = payload<SourcePayload.Lambda>(taskLambdaId)
+            assertEquals(
+                graph.expression(futureCall.arguments.single()).type,
+                graph.expression(taskLambdaId).type,
+                "Future's applied task parameter and its Lambda share the completed function type",
+            )
+            val task = assertInstanceOf(CfirAnonymousFunction::class.java, lambda.function.owner)
+            generated(task, function)
+            assertEquals(0, lambda.function.captureKind, "task-local mutable variables remain task-owned")
+            assertSame(graph.expressionOf(sourceSpawn.body), lambda.function.body)
+            assertEquals(sourceSpawn.body.statements.size, block(checkNotNull(lambda.function.body)).statements.size)
+            assertEquals(1, graph.expressions.values.count {
+                (it.payload as? SourcePayload.Lambda)?.function?.owner === task
+            }, "Future owns exactly one task lambda record")
+            assertEquals(1, futureCall.arguments.size, "Future receives the moved task once")
+            owned(checkNotNull(lambda.function.body))
+                .filter { graph.expression(it).payload is SourcePayload.Return }
+                .forEach { returnId ->
+                    assertSame(task, payload<SourcePayload.Return>(returnId).function,
+                        "every task return targets the generated task callable")
+                }
+            normalElements(sourceSpawn.body).filterIsInstance<CfirReturnExpression>().forEach { sourceReturn ->
+                val canonicalReturn = payload<SourcePayload.Return>(graph.expressionOf(sourceReturn))
+                assertSame(task, canonicalReturn.function, "SOURCE rebinds the spawn task return without mutating raw CFIR")
+                assertSame(graph.expressionOf(sourceReturn.result), canonicalReturn.value)
+            }
+
+            val taskBodyReferences = owned(checkNotNull(lambda.function.body))
+                .filter { graph.expression(it).payload is SourcePayload.Reference }
+                .filter { target(it) === function.valueParameters.single() }
+            assertTrue(taskBodyReferences.isNotEmpty(), "task block is canonicalized under its synthetic callable owner")
+
+            if (sourceSpawn.threadContextArgument == null) {
+                assertNull(spawn.argument)
+            } else {
+                val schedulerCall = payload<SourcePayload.Call>(checkNotNull(spawn.argument))
+                assertEquals(CfirSourceCallKind.DECLARED, schedulerCall.kind)
+                val schedulerMember = payload<SourcePayload.Member>(schedulerCall.base)
+                assertEquals("getSchedulerHandle", schedulerMember.reference.name.asString())
+                assertSame(graph.expressionOf(sourceSpawn.threadContextArgument!!), schedulerMember.receiver)
+            }
+        }
+        assertEquals(1, originalSpawns.count { it.threadContextArgument == null })
+        assertEquals(1, originalSpawns.count { it.threadContextArgument != null })
     }
 
     /** v113 Package.cpp:25–60、75–134；ExprWriter.cpp:113–122、510–548。 */

@@ -1154,6 +1154,12 @@ class CfirAnalysisDiagnostics2WithoutAliasExpansionTestGenerated : AbstractCfirL
             fun testReferenceInstantiation() {
                 runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/referenceInstantiation.cj")
             }
+
+            @TestMetadata("spawn.cj")
+            @Test
+            fun testSpawn() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/spawn.cj")
+            }
         }
 
         @TestMetadata("source-frozen-types")

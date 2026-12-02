@@ -5,6 +5,7 @@ import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.CfirStringLiteralValueNormalizer
 import org.cangnova.cangjie.cfir.declarations.*
 import org.cangnova.cangjie.cfir.declarations.utils.evaluatedInitializer
+import org.cangnova.cangjie.cfir.declarations.builder.buildAnonymousFunction
 import org.cangnova.cangjie.cfir.declarations.builder.buildFieldVariable
 import org.cangnova.cangjie.cfir.declarations.builder.buildResolvedDeclarationStatus
 import org.cangnova.cangjie.cfir.expressions.*
@@ -68,6 +69,8 @@ object CfirSourceGraphProducer {
         private val initializerOwners = Collections.newSetFromMap(IdentityHashMap<CfirVariable, Boolean>())
         private val defaultOwners = Collections.newSetFromMap(IdentityHashMap<CfirValueParameter, Boolean>())
         private val captureKinds = IdentityHashMap<CfirFunction, Int>()
+        private val spawnTaskFunctions = IdentityHashMap<CfirSpawnExpression, CfirAnonymousFunction>()
+        private val spawnReturnTargets = IdentityHashMap<CfirReturnExpression, CfirCallableDeclaration>()
         private val functions = ArrayList<CfirFunction>()
         private val owners = IdentityHashMap<CfirDeclaration, CfirDeclaration?>()
         private val loops = IdentityHashMap<org.cangnova.cangjie.cfir.CfirIterationOwner, CfirSourceExpressionIdentity>()
@@ -127,14 +130,18 @@ object CfirSourceGraphProducer {
         }
 
         /** 词法 owner 由拥有边登记；引用目标不通过此入口冒充新的定义。 */
-        private fun indexDeclaration(declaration: CfirDeclaration, owner: CfirDeclaration?, file: CfirFile) {
+        private fun indexDeclaration(declaration: CfirDeclaration, owner: CfirDeclaration?, file: CfirFile, generated: Boolean = false) {
             if (declaration.cjoDeclarationOrigin != null || !visitedDeclarations.add(declaration)) return
             owners[declaration] = owner
             val owningDeclaration = if (declaration is CfirNamedFunction && declaration.defaultParameterHelperInfo != null) {
                 val helper = checkNotNull(declaration.defaultParameterHelperInfo)
                 helper.owner.valueParameters[helper.parameterIndex]
             } else owner
-            builder.declarationOwner(declaration, owningDeclaration)
+            if (generated) {
+                builder.generatedDeclaration(declaration, CfirSourceDeclarationContext(owner ?: declaration, file))
+            } else {
+                builder.declarationOwner(declaration, owningDeclaration)
+            }
             declarationContexts[declaration] = CfirSourceDeclarationContext(owner ?: declaration, file)
             if (declaration is CfirClassLikeDeclaration) {
                 if (declaration is CfirClass && declaration.symbol.classId != StdlibClassIds.Object &&
@@ -157,6 +164,12 @@ object CfirSourceGraphProducer {
                         return
                     }
                     when (element) {
+                        is CfirSpawnExpression -> {
+                            val taskFunction = createSpawnTaskFunction(element, declaration)
+                            spawnTaskFunctions[element] = taskFunction
+                            indexDeclaration(taskFunction, declaration, file, generated = true)
+                            element.threadContextArgument?.accept(this)
+                        }
                         is CfirArgumentList -> element.arguments.forEach { it.accept(this) }
                         is CfirValueParameter -> {
                             element.defaultValue?.accept(this)
@@ -181,6 +194,64 @@ object CfirSourceGraphProducer {
         }
 
         fun context(declaration: CfirDeclaration): CfirSourceDeclarationContext = declarationContexts.getValue(declaration)
+
+        fun spawnTaskFunction(spawn: CfirSpawnExpression): CfirAnonymousFunction = spawnTaskFunctions.getValue(spawn)
+
+        private fun createSpawnTaskFunction(spawn: CfirSpawnExpression, owner: CfirDeclaration): CfirAnonymousFunction {
+            val futureType = typeOf(spawn).fullyExpandedType(owner.moduleData.session) as? ConeClassLikeType
+                ?: error("SOURCE spawn requires its completed Future task type")
+            check(futureType.lookupTag.classId == StdlibClassIds.Future) {
+                "SOURCE spawn requires its completed std.core.Future type"
+            }
+            val returnType = checkNotNull(futureType.typeArguments.singleOrNull()?.type) {
+                "SOURCE spawn requires one completed Future result type"
+            }
+            val source = spawn.body.source
+            val taskType = ConeFunctionType(emptyList(), returnType, isClosureType = true)
+            val symbol = CfirAnonymousFunctionSymbol()
+            val function = buildAnonymousFunction {
+                this.source = spawn.source
+                moduleData = owner.moduleData
+                resolvePhase = CfirResolvePhase.BODY_RESOLVE
+                origin = CfirDeclarationOrigin.Synthetic.CanonicalSource
+                attributes = CfirDeclarationAttributes.EMPTY
+                isLocal = true
+                returnTypeRef = returnType.toCfirResolvedTypeRef(source)
+                body = spawn.body
+                hasExplicitParameterList = true
+                isLambda = true
+                typeRef = taskType.toCfirResolvedTypeRef(source)
+                this.symbol = symbol
+            }
+            symbol.bind(function)
+            indexSpawnTaskReturnTargets(spawn.body, function)
+            return function
+        }
+
+        private fun indexSpawnTaskReturnTargets(body: CfirBlock, task: CfirAnonymousFunction) {
+            val seen = Collections.newSetFromMap(IdentityHashMap<CfirElement, Boolean>())
+            body.accept(object : CfirVisitorVoid() {
+                override fun visitElement(element: CfirElement) {
+                    if (element is CfirControlFlowGraphReference || !seen.add(element)) return
+                    if (element is CfirFunction && element !== task) return
+                    when (element) {
+                        is CfirSpawnExpression -> element.threadContextArgument?.accept(this)
+                        else -> {
+                            if (element is CfirReturnExpression) spawnReturnTargets[element] = task
+                            element.acceptSourceChildren(this)
+                        }
+                    }
+                }
+            })
+        }
+
+        private fun returnTarget(expression: CfirReturnExpression): CfirCallableDeclaration =
+            spawnReturnTargets[expression] ?: expression.target.let {
+                check(it.isBound)
+                val function = it.labeledElement
+                check(function is CfirCallableDeclaration) { "SOURCE Return requires its actual callable F owner" }
+                function
+            }
 
         /** initializer/参数不会建立新的函数语境；沿真实声明拥有索引取得词法容器。 */
         private fun declarationContextOf(owner: CfirDeclaration?): CfirDeclaration? {
@@ -354,13 +425,7 @@ object CfirSourceGraphProducer {
                     CfirSourceExpressionPayload.Reference(Name.identifier("this"), target, emptyList(),
                         CfirReferenceParentType.Absent, role = CfirSourceReferenceRole.THIS)
                 }
-                is CfirReturnExpression -> CfirSourceExpressionPayload.Return(expression(expression.result, owner),
-                    expression.target.let {
-                        check(it.isBound)
-                        val function = it.labeledElement
-                        check(function is CfirCallableDeclaration) { "SOURCE Return requires its actual callable F owner" }
-                        function
-                    })
+                is CfirReturnExpression -> CfirSourceExpressionPayload.Return(expression(expression.result, owner), returnTarget(expression))
                 is CfirBreakExpression -> CfirSourceExpressionPayload.Jump(true,
                     loopIdentity(expression.target.let { check(it.isBound); it.labeledElement }, owner))
                 is CfirContinueExpression -> CfirSourceExpressionPayload.Jump(false,
@@ -942,8 +1007,11 @@ object CfirSourceGraphProducer {
                             if (target is CfirVariable && target.isVar && nearestFunction(target) !== function && nearestFunction(target) != null) captures += target
                             if (element is CfirFunctionCall && target is CfirFunction) called += target
                         }
-                        if (element is CfirArgumentList) element.arguments.forEach { it.accept(this) }
-                        else element.acceptChildren(this)
+                        when (element) {
+                            is CfirSpawnExpression -> element.threadContextArgument?.accept(this)
+                            is CfirArgumentList -> element.arguments.forEach { it.accept(this) }
+                            else -> element.acceptChildren(this)
+                        }
                     }
                 })
                 direct[function] = captures
