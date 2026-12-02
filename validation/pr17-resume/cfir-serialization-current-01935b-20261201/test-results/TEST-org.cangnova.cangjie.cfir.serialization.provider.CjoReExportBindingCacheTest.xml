@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.provider.CjoReExportBindingCacheTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-01T23:50:37.645Z" hostname="fe66f76f080c" time="0.07">
+  <properties/>
+  <testcase name="signatureCallableAndPromotedEnumLeftThenRightKeepEachOriginalOwner()" classname="org.cangnova.cangjie.cfir.serialization.provider.CjoReExportBindingCacheTest" time="0.019"/>
+  <testcase name="fullCallableAndPromotedEnumLeftThenRightKeepEachOriginalOwner()" classname="org.cangnova.cangjie.cfir.serialization.provider.CjoReExportBindingCacheTest" time="0.017"/>
+  <testcase name="signatureCallableAndPromotedEnumRightThenLeftKeepEachOriginalOwner()" classname="org.cangnova.cangjie.cfir.serialization.provider.CjoReExportBindingCacheTest" time="0.016"/>
+  <testcase name="fullCallableAndPromotedEnumRightThenLeftKeepEachOriginalOwner()" classname="org.cangnova.cangjie.cfir.serialization.provider.CjoReExportBindingCacheTest" time="0.016"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

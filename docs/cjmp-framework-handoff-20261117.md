@@ -1,5 +1,22 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## 当前测试 SHA `01935b415a2872035ea2048eee67ce0c9d5b48ef` 的本机 Linux 验证
+
+用户指出无需等待 GitHub Actions 后，以下验证直接在本机 Linux 用 Gradle 执行。Actions 仅作为推送后的远端门禁记录，不是本机测试的前置条件。实际工具链为 Temurin JDK `21.0.13.1+2-LTS`、Gradle `9.4.0`、仓颉 SDK `1.1.0 cjnative`。SHA `575ccf40` 到本 SHA 的源码差异仅是两个 CFIR 测试文件，没有生产代码变更；新 Position 用例只改测试临时 CJO 副本。
+
+| 当前 SHA 本机任务 | 结果 | 证据 |
+| --- | --- | --- |
+| `:cfir:cfir-serialization:test` | 584 项：578 通过、6 个 assumption skip、0 失败/错误。R41 原 `metadata.imports.isEmpty()` 断言通过。`CfirDataFlowPositionLifecycleTest` 全类 17/17；原七项异常 flow 的 classname+method key 逐项命中并通过 7/7。 | [CFIR、Core Position 与 flow 报告](../validation/pr17-resume/cfir-serialization-current-01935b-20261201/README.md) |
+| PSI/LightTree SOURCE → CJO → 正式 consumer 定向组 | 31/31：PSI 7、LightTree 7、unexported-signature 2、完整 StoredMember CJO consumer 类 15。 | [SOURCE/consumer 报告](../validation/pr17-resume/source-cjo-current-01935b-20261201/README.md) |
+| R42-c providers `CfirExportAnalysisInputSnapshotTest` | 65/65，0 失败/跳过。 | [providers 报告](../validation/pr17-resume/providers-current-01935b-20261201/README.md) |
+| 过滤后的完整 `:compiler:frontend:test` | 395 项：394 通过、1 个平台 assumption skip、0 失败/错误；`BUILD SUCCESSFUL in 18m`。过滤 `EmitJvmExecutionTest` 和 `ChirJvmCodegenPipelinePhaseTest`，命令排除 CHIR 与 JVM-codegen 任务路径，日志没有后端任务记录。 | [完整前端报告](../validation/pr17-resume/frontend-full-filtered-01935b-20261201/README.md) |
+
+本 SHA 的新增覆盖检验 Object/Any 的 declaration begin/end/identifier 实际输出 FILE 映射，以及 generic constraint begin/end、enum ellipsis 的独立 slot 和精确来源授权；正文、原 Core fixture、真实断言和一致性检查保持。CFIR 6 个 skip 是 5 个需 `CANGJIE_CJD_SDK_DIR` 的可选 `.cj.d` 检查，以及一个 Linux 上不可用 Windows SDK 路径的用例。前端单个 skip 是 `MacroPackageCompilationOrchestrationTest.externalCjcOrchestratorUsesCompactCacheForLongWindowsProjectPath()` 的平台假设。
+
+完整前端任务有两次未产生终态的中断尝试，原始日志和未计数说明已归档；上表只采用后来返回 exit 0、具有完整 25 份 XML 的运行。没有运行 Wasm、LLVM、native、backend 或 LSP 工作。
+
+R41 Core 原断言与当前 Definition/Position 测试现在通过；这不关闭所有 Position-slot/source-conflict 条件、main/R41/R42 完整 testcase-key 对照、原 70 项/P0–P10 或 SOURCE S0–S7。后续入口仍见[原 70 项/P0–P10 计划](cjmp-framework-review-and-fix-plan-20260928.md)、[SOURCE 交付清单](cjmp-source-chain-delivery-20261116.md)和[Core 设计门](../validation/pr17-resume/core-definition-design-gate-20261201.md)。PR #17 继续保持 Draft，不合入。
+
 ## 最终测试 SHA `575ccf40` 的本机 R41/位置、SOURCE 消费和前端回归
 
 本机验证直接运行 Gradle，无需等待 GitHub Actions。最终测试代码提交为 `575ccf40ef14688fe293571f1d38aaaae5d5d9fe`；其父提交 `d5eb3ea7` 加入独立 Position-use 用例，`575ccf40` 加入实际输出 FILE 池的 producer 用例。本轮只改两个 CFIR 序列化测试文件，没有改生产代码。Linux 工具链为 Temurin JDK `21.0.13.1+2-LTS`、Gradle `9.4.0` 和仓颉 SDK `1.1.0 cjnative`。完整命令流、日志、JUnit XML、工具链和逐 key ledger 见[CFIR/SOURCE 证据](../validation/pr17-resume/core-position-authorization-final-20261201/README.md)及[最终前端回归证据](../validation/pr17-resume/frontend-full-filtered-575ccf40/README.md)。

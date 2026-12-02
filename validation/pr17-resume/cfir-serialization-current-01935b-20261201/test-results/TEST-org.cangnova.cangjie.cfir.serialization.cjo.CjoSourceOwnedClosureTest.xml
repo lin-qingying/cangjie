@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceOwnedClosureTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-01T23:50:04.102Z" hostname="fe66f76f080c" time="0.164">
+  <properties/>
+  <testcase name="mapAndJumpCannotMaterializeAnUnownedExpressionAndFailureKeepsHeaders(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceOwnedClosureTest" time="0.031"/>
+  <testcase name="independentGlobalAndMemberLambdaInitializersBelongToThePackageClosure(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceOwnedClosureTest" time="0.035"/>
+  <testcase name="sourceTypeReferencesCannotPublishAnOrphanGenericOwner(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceOwnedClosureTest" time="0.003"/>
+  <testcase name="declarationFirstQueriesUseTheSameLocalAndAnonymousFunctionRegistry(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceOwnedClosureTest" time="0.016"/>
+  <testcase name="bodylessAnonymousFunctionsKeepSeparateHeadersAndOwningContexts(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceOwnedClosureTest" time="0.003"/>
+  <testcase name="lateCurrentReferencesCannotClaimAnotherFunctionOrLambdaParameter(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceOwnedClosureTest" time="0.007"/>
+  <testcase name="propertyAccessorsAndPatternBindingsShareTheirRealCanonicalSymbols(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceOwnedClosureTest" time="0.016"/>
+  <testcase name="returnInsideAnIfInitializerKeepsItsFunctionDomainAndVariableContext(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceOwnedClosureTest" time="0.004"/>
+  <testcase name="sameNamedGenericLocalFunctionsKeepSeparateCanonicalHeadersAndReturns(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceOwnedClosureTest" time="0.007"/>
+  <testcase name="owningHeaderQueriesDoNotReadAnUnownedBodyReferenceTarget(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceOwnedClosureTest" time="0.007"/>
+  <testcase name="namedDefaultHelperReturningLambdaKeepsThreeFunctionAndParameterIdentities(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceOwnedClosureTest" time="0.008"/>
+  <testcase name="localFunctionDefaultsInsideALambdaKeepTheirOwnHelperAndParameterDomain(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceOwnedClosureTest" time="0.006"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

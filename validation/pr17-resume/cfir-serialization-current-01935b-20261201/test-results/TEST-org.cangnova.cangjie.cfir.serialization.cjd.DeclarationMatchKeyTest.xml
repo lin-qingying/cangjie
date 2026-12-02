@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.cjd.DeclarationMatchKeyTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-01T23:49:22.893Z" hostname="fe66f76f080c" time="0.003">
+  <properties/>
+  <testcase name="testConstraintUpperBoundsAndDirectionalSuffix()" classname="org.cangnova.cangjie.cfir.serialization.cjd.DeclarationMatchKeyTest" time="0.0"/>
+  <testcase name="testOpaqueDoesNotBreakHashEquality()" classname="org.cangnova.cangjie.cfir.serialization.cjd.DeclarationMatchKeyTest" time="0.0"/>
+  <testcase name="testKindsAndGenericPresenceAreDistinct()" classname="org.cangnova.cangjie.cfir.serialization.cjd.DeclarationMatchKeyTest" time="0.0"/>
+  <testcase name="testKnownTypeShapesAndParameterNames()" classname="org.cangnova.cangjie.cfir.serialization.cjd.DeclarationMatchKeyTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

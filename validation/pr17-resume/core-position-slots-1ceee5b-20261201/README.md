@@ -1,0 +1,3 @@
+# Selected Core declaration Position producer run
+
+On SHA `1ceee5bda648572cbb1d91a09530ee35e0e0f8f3`, the corrected focused run and the full `:cfir:cfir-serialization:test` run both returned exit status 0. The module log reports `BUILD SUCCESSFUL in 1m 49s`. These runs added coverage that maps selected Object/Any declaration begin/end/identifier positions into the output FILE pool. JUnit XML from this intermediate run was not copied; the final, complete suite on SHA `01935b415a2872035ea2048eee67ce0c9d5b48ef`, including the producer case, is archived under [current CFIR evidence](../cfir-serialization-current-01935b-20261201/README.md).
