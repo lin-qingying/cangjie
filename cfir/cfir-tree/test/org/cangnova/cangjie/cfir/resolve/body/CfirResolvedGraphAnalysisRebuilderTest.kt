@@ -22,6 +22,7 @@ import org.cangnova.cangjie.cfir.declarations.builder.buildPackageDirective
 import org.cangnova.cangjie.cfir.declarations.impl.CfirDeclarationStatusImpl
 import org.cangnova.cangjie.cfir.declarations.ownedGraphAnalysisState
 import org.cangnova.cangjie.cfir.declarations.requireOwnedGraphAnalysisReady
+import org.cangnova.cangjie.cfir.declarations.resolvePhase
 import org.cangnova.cangjie.cfir.expressions.CfirLiteralExpression
 import org.cangnova.cangjie.cfir.expressions.CfirLiteralKind
 import org.cangnova.cangjie.cfir.expressions.builder.buildBlock
@@ -156,7 +157,7 @@ class CfirResolvedGraphAnalysisRebuilderTest : SessionHolder {
         assertSame(inputGraph, (function.controlFlowGraphReference as CfirControlFlowGraphReferenceImpl).controlFlowGraph)
         copy.requireAnalysisReady()
         fresh.requireOwnedGraphAnalysisReady()
-        assertSame(rebuiltGraph, completed.graphOf(fresh).controlFlowGraph)
+        assertSame(fresh.controlFlowGraphReference, completed.graphOf(fresh))
     }
 
     private fun analyze(
