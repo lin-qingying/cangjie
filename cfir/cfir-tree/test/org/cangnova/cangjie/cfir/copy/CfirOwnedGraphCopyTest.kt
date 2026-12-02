@@ -818,6 +818,147 @@ class CfirOwnedGraphCopyTest {
     }
 
     @Test
+    fun tuplePatternCopyRebindsMultipleBindingsAndTheirReferences() {
+        val elementType = ConePrimitiveType(PrimitiveTypeKind.INT64)
+        val unitType = ConePrimitiveType(PrimitiveTypeKind.UNIT)
+        val iterableType = ConeClassLikeType(ClassId.topLevel(FqName("TuplePatternIterable")).toLookupTag())
+
+        fun bindingType(label: String): CfirTypeRef {
+            return buildResolvedTypeRef {
+                source = source(label)
+                typeUseOrigin = CfirTypeRefOrigin.SOURCE
+                coneType = elementType
+            }
+        }
+
+        fun binding(name: String, type: CfirTypeRef): CfirPatternBindingVariable {
+            return buildPatternBindingVariable {
+                source = source("$name-binding")
+                moduleData = module
+                resolvePhase = CfirResolvePhase.RAW_CFIR
+                origin = CfirDeclarationOrigin.Source
+                attributes = CfirDeclarationAttributes.EMPTY
+                isLocal = true
+                status = CfirDeclarationStatusImpl()
+                symbol = CfirPatternBindingSymbol(CallableId(Name.identifier(name)))
+                this.name = Name.identifier(name)
+                isVar = false
+                isTypeImplicit = false
+                returnTypeRef = type
+            }
+        }
+
+        val firstType = bindingType("first-binding-type")
+        val secondType = bindingType("second-binding-type")
+        val firstBinding = binding("first", firstType)
+        val secondBinding = binding("second", secondType)
+        val firstPattern = buildBindingPattern {
+            source = source("first-binding-pattern")
+            semanticTypeRef = firstType
+            name = firstBinding.name
+            bindingVariable = firstBinding
+        }
+        val secondPattern = buildBindingPattern {
+            source = source("second-binding-pattern")
+            semanticTypeRef = secondType
+            name = secondBinding.name
+            bindingVariable = secondBinding
+        }
+        val tuplePattern = buildTuplePattern {
+            source = source("tuple-pattern")
+            elements += listOf(firstPattern, secondPattern)
+        }
+        val firstAccess = buildNamedAccessExpression {
+            source = source("first-binding-reference")
+            coneTypeOrNull = elementType
+            calleeReference = buildResolvedNamedReference {
+                name = firstBinding.name
+                resolvedSymbol = firstBinding.symbol
+            }
+        }
+        val secondAccess = buildNamedAccessExpression {
+            source = source("second-binding-reference")
+            coneTypeOrNull = elementType
+            calleeReference = buildResolvedNamedReference {
+                name = secondBinding.name
+                resolvedSymbol = secondBinding.symbol
+            }
+        }
+        val body = buildBlock {
+            source = source("tuple-pattern-body")
+            coneTypeOrNull = unitType
+            statements += listOf(firstAccess, secondAccess)
+        }
+        val iterableCall = buildCallExpression {
+            source = source("tuple-pattern-iterable")
+            coneTypeOrNull = iterableType
+            base = buildNamedAccessExpression {
+                coneTypeOrNull = ConeFunctionType(emptyList(), iterableType)
+                calleeReference = buildResolvedNamedReference {
+                    name = Name.identifier("tupleItems")
+                    resolvedSymbol = CfirNamedFunctionSymbol(CallableId(name))
+                }
+            }
+            callKind = CfirSourceCallKind.DECLARED
+            hasSideEffect = false
+        }
+        val loop = buildForInExpression {
+            source = source("tuple-pattern-for-in")
+            coneTypeOrNull = unitType
+            iterable = iterableCall
+            pattern = tuplePattern
+            this.body = body
+            iterationKind = CfirSourceForInKind.DIRECT
+        }
+
+        assertSame(loop, firstBinding.patternTreeOwner)
+        assertSame(loop, secondBinding.patternTreeOwner)
+        val result = deepCopyOwnedGraphs(listOf(loop), typeRemapper, attributes)
+        val copiedLoop = result.getCopied(loop)
+        val copiedTuplePattern = result.getCopied(tuplePattern)
+        val copiedFirstPattern = result.getCopied(firstPattern)
+        val copiedSecondPattern = result.getCopied(secondPattern)
+        val copiedFirstBinding = result.getCopied(firstBinding)
+        val copiedSecondBinding = result.getCopied(secondBinding)
+        val copiedFirstAccess = result.getCopied(firstAccess)
+        val copiedSecondAccess = result.getCopied(secondAccess)
+        fun resolvedSymbol(access: CfirNamedAccessExpression) =
+            (access.calleeReference as org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference).resolvedSymbol
+
+        assertNotSame(loop, copiedLoop)
+        assertNotSame(tuplePattern, copiedTuplePattern)
+        assertSame(copiedTuplePattern, copiedLoop.pattern)
+        assertSame(result.getCopied(body), copiedLoop.body)
+        assertSame(copiedFirstAccess, copiedLoop.body.statements[0])
+        assertSame(copiedSecondAccess, copiedLoop.body.statements[1])
+        assertNotSame(tuplePattern.elements, copiedTuplePattern.elements)
+        assertEquals(2, copiedTuplePattern.elements.size)
+        assertSame(copiedFirstPattern, copiedTuplePattern.elements[0])
+        assertSame(copiedSecondPattern, copiedTuplePattern.elements[1])
+        assertNotSame(firstPattern, copiedFirstPattern)
+        assertNotSame(secondPattern, copiedSecondPattern)
+        assertNotSame(firstBinding, copiedFirstBinding)
+        assertNotSame(secondBinding, copiedSecondBinding)
+        assertSame(copiedFirstBinding, copiedFirstPattern.bindingVariable)
+        assertSame(copiedSecondBinding, copiedSecondPattern.bindingVariable)
+        assertSame(copiedLoop, copiedFirstBinding.patternTreeOwner)
+        assertSame(copiedLoop, copiedSecondBinding.patternTreeOwner)
+        assertSame(copiedFirstBinding, copiedFirstBinding.symbol.cfir)
+        assertSame(copiedSecondBinding, copiedSecondBinding.symbol.cfir)
+        assertSame(copiedFirstBinding.symbol, resolvedSymbol(copiedFirstAccess))
+        assertSame(copiedSecondBinding.symbol, resolvedSymbol(copiedSecondAccess))
+        assertNotSame(firstBinding.symbol, copiedFirstBinding.symbol)
+        assertNotSame(secondBinding.symbol, copiedSecondBinding.symbol)
+        assertSame(tuplePattern, loop.pattern)
+        assertSame(firstBinding, firstPattern.bindingVariable)
+        assertSame(secondBinding, secondPattern.bindingVariable)
+        assertSame(loop, firstBinding.patternTreeOwner)
+        assertSame(loop, secondBinding.patternTreeOwner)
+        assertSame(firstBinding.symbol, resolvedSymbol(firstAccess))
+        assertSame(secondBinding.symbol, resolvedSymbol(secondAccess))
+    }
+
+    @Test
     fun helperOwnedByAttributeIsCopiedIncludingCycleBackToParameter() {
         val owner = CfirNamedFunctionSymbol(CallableId(Name.identifier("owner")))
         val parameter = valueParameter(owner)
