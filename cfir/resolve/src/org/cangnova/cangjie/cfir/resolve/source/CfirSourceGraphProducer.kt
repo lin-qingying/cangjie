@@ -34,6 +34,7 @@ import org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid
 import org.cangnova.cangjie.descriptors.Modality
 import org.cangnova.cangjie.descriptors.Visibilities
 import org.cangnova.cangjie.name.CallableId
+import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.name.OperatorNameConventions
 import org.cangnova.cangjie.source.text
@@ -407,7 +408,7 @@ object CfirSourceGraphProducer {
                     expression(expression.initializer, owner), alternatives(expression.pattern, owner))
                 is CfirTryExpression -> CfirSourceTryCanonicalizer(this).produce(expression, owner)
                 is CfirThrowExpression -> CfirSourceExpressionPayload.Throw(expression(expression.exception, owner))
-                is CfirPerformExpression -> CfirSourceExpressionPayload.Perform(expression(expression.expression, owner))
+                is CfirPerformExpression -> perform(expression, owner)
                 is CfirSpawnExpression -> CfirSourceSpawnCanonicalizer(this).produce(expression, owner)
                 is CfirSmartCastExpression -> {
                     val original = expression(expression.originalExpression, owner)
@@ -449,6 +450,44 @@ object CfirSourceGraphProducer {
             } else right
             return CfirSourceExpressionPayload.Assignment(expression(assignment.lValue, owner), expression(value, owner),
                 operation?.let(::compoundOperator) ?: CfirSourceOperator.ASSIGN, operation != null)
+        }
+
+        /**
+         * Native DesugarPerform stores `HandlerFrame.perf<Command, Result>(command)` in desugarExpr;
+         * ASTWriter::GetRealExpr serializes that resolved call instead of the PerformExpr wrapper.
+         */
+        private fun perform(expression: CfirPerformExpression, owner: CfirDeclaration): CfirSourceExpressionPayload.Call {
+            val session = owner.moduleData.session
+            val commandType = typeOf(expression.expression)
+            val resultType = typeOf(expression)
+            val frameSymbol = checkNotNull(session.symbolProvider.getClassLikeSymbolByClassId(
+                ClassId(FqName("stdx.effect"), Name.identifier("HandlerFrame")),
+            )) { "SOURCE perform requires stdx.effect.HandlerFrame" }
+            val frame = frameSymbol.cfir
+            val frameType = frameSymbol.constructType()
+            val perf = member(frameType, Name.identifier("perf"), 1, owner, emptyList())
+            val receiver = generated(owner, frameType, CfirSourceExpressionPayload.Reference(
+                frame.name,
+                CfirSourceReferenceTarget.Declaration(frame),
+                emptyList(),
+                CfirReferenceParentType.Absent,
+            ))
+            val signature = ConeFunctionType(listOf(commandType), resultType)
+            val callee = generated(owner, signature, CfirSourceExpressionPayload.Member(
+                receiver,
+                CfirSourceExpressionPayload.Reference(
+                    perf.name,
+                    CfirSourceReferenceTarget.Declaration(perf),
+                    listOf(commandType, resultType),
+                    CfirReferenceParentType.Absent,
+                ),
+            ))
+            val argument = generated(owner, commandType, CfirSourceExpressionPayload.Argument(
+                expression(expression.expression, owner),
+                isNamed = false,
+                isInout = false,
+            ))
+            return CfirSourceExpressionPayload.Call(callee, listOf(argument), CfirSourceCallKind.DECLARED, hasSideEffect = false)
         }
 
         private fun access(access: CfirQualifiedAccessExpression, owner: CfirDeclaration): CfirSourceExpressionPayload {

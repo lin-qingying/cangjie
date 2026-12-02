@@ -18,6 +18,7 @@ import org.cangnova.cangjie.frontend.pipeline.ConfigurationPipelineArtifact
 import org.cangnova.cangjie.messages.MessageCollector
 import org.cangnova.cangjie.test.services.compilerConfigurationProvider
 import org.cangnova.cangjie.cfir.CfirElement
+import org.cangnova.cangjie.cfir.containingClassLookupTag
 import org.cangnova.cangjie.cfir.analysis.tests.runners.AbstractCfirDiagnosticTestBase
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClass
@@ -156,6 +157,9 @@ abstract class AbstractCfirSourceCanonicalGraphTest(parser: CfirParser) : Abstra
     @Test
     fun exceptionsResources() = runCase(CanonicalFixture.EXCEPTIONS_RESOURCES)
 
+    @Test
+    fun performUsesNativeCanonicalCall() = runCase(CanonicalFixture.PERFORM)
+
     private fun runCase(case: CanonicalFixture) {
         fixture = case
         val path = Path.of("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/${case.fileName}.cj")
@@ -182,6 +186,7 @@ private enum class CanonicalFixture(val fileName: String, val owner: String, val
         "a915fa1a4169ebc438b84538c233a84307236dfa7fea75be180e75e36fb6dd8f",
     ),
     EXCEPTIONS_RESOURCES("exceptionsResources", "ExceptionsResources", "4a017a550e5cd25d828c2750872bf2c1053746bd5e064a0252f7de4cc49d4858"),
+    PERFORM("perform", "EffectPerform", "241ba8dcf416b3db53d040f83d7829cfbf2ec71ddd34c5a6a292bbc11e280011"),
 }
 
 /** 生产调用位于 normal BODY 之后；没有 CJO 输出配置、writer 或产品注入。 */
@@ -294,6 +299,7 @@ private class CanonicalGraphAssertions(private val file: CfirFile, private val g
             CanonicalFixture.OPERATORS_CONVERSIONS -> operatorsConversions(owner)
             CanonicalFixture.NOTHING_TYPE_OPERATIONS -> nothingTypeOperations(owner)
             CanonicalFixture.EXCEPTIONS_RESOURCES -> exceptionsResources(owner)
+            CanonicalFixture.PERFORM -> perform(owner)
         }
     }
 
@@ -713,6 +719,32 @@ private class CanonicalGraphAssertions(private val file: CfirFile, private val g
                 assertEquals(listOf(ConePrimitiveType.NOTHING), none.instantiatedTypes)
             }
         }
+    }
+
+    /** Native DesugarPerform + ExprWriter::GetRealExpr serialize HandlerFrame.perf, not PerformExpr. */
+    private fun perform(owner: CfirInterface) {
+        val function = method(owner, "run")
+        val sourceReturn = returned(body(function), function)
+        val call = payload<SourcePayload.Call>(sourceReturn.value)
+        assertEquals(CfirSourceCallKind.DECLARED, call.kind)
+        assertFalse(call.hasSideEffect)
+        assertEquals(1, call.arguments.size)
+
+        val callee = payload<SourcePayload.Member>(call.base)
+        assertEquals("perf", callee.reference.name.asString())
+        assertEquals(2, callee.reference.instantiatedTypes.size)
+        assertEquals(graph.expression(argument(call.arguments.single())).type, callee.reference.instantiatedTypes[0])
+        assertEquals(graph.expression(sourceReturn.value).type, callee.reference.instantiatedTypes[1])
+        val handlerFrame = target(callee.receiver)
+        assertEquals("HandlerFrame", handlerFrame.name.asString())
+        val targetFunction = target(call.base) as CfirFunction
+        assertEquals("perf", targetFunction.name.asString())
+        assertEquals("stdx.effect.HandlerFrame", targetFunction.containingClassLookupTag()?.classId?.asSingleFqName()?.asString())
+
+        val signature = graph.expression(call.base).type as ConeFunctionType
+        assertEquals(listOf(graph.expression(argument(call.arguments.single())).type), signature.parameterTypes)
+        assertEquals(graph.expression(sourceReturn.value).type, signature.returnType)
+        reference(argument(call.arguments.single()), function.valueParameters.single())
     }
 
     /** v113 TryExpr.cpp:63–81、112–224、266–306；普通 Try 最后可空槽见 ExprWriter.cpp:444–474。 */
