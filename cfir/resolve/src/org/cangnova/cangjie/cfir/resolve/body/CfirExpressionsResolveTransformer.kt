@@ -6726,8 +6726,12 @@ open class CfirExpressionsResolveTransformer(
         val endpointResolutionMode = elementType?.let(::withExpectedType)
             ?: ResolutionMode.ContextIndependent
         rangeExpression.transformAnnotations(transformer, data)
-        rangeExpression.transformStart(transformer, endpointResolutionMode)
-        rangeExpression.transformEnd(transformer, endpointResolutionMode)
+        if (!CfirMissingRangeEndpoint.isStart(rangeExpression.start)) {
+            rangeExpression.transformStart(transformer, endpointResolutionMode)
+        }
+        if (!CfirMissingRangeEndpoint.isEnd(rangeExpression.end)) {
+            rangeExpression.transformEnd(transformer, endpointResolutionMode)
+        }
         rangeExpression.transformStep(transformer, withExpectedType(ConePrimitiveType.INT64))
         val resolvedElementType = elementType ?: inferRangeElementType(rangeExpression)
         // 官方 ChkRangeExpr/SynRangeExpr：端点用推断出的元素类型检查失败（端点为错误表达式）时，

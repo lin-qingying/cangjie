@@ -141,6 +141,9 @@ abstract class AbstractCfirSourceCanonicalGraphTest(parser: CfirParser) : Abstra
     fun inclusiveForIn() = runCase(CanonicalFixture.INCLUSIVE_FOR_IN)
 
     @Test
+    fun openRangeSlices() = runCase(CanonicalFixture.OPEN_RANGE_SLICES)
+
+    @Test
     fun operatorsConversions() = runCase(CanonicalFixture.OPERATORS_CONVERSIONS)
 
     @Test
@@ -162,6 +165,7 @@ private enum class CanonicalFixture(val fileName: String, val owner: String, val
     DECLARATIONS_CALLS("declarationsCalls", "DeclarationsCalls", "bf8f88e2398ba1f562f848ab0814f68cef90c7803b96c3b1bc6394d145ad9002"),
     CONTROL_FLOW("controlFlow", "ControlFlow", "1d83b1b49f11f98adcb5c5a9e025dc1993ae396436633983624b5960c811930d"),
     INCLUSIVE_FOR_IN("inclusiveForIn", "InclusiveForIn", "0489d31ded8679034c2a230afccd30382e0c0ef8958db3bdcc14bef0846bf594"),
+    OPEN_RANGE_SLICES("openRangeSlices", "OpenRangeSlices", "49b74ce736c3e363fd59d486e99790613dcb836b6a46378ef7a98cc5f42f0720"),
     OPERATORS_CONVERSIONS("operatorsConversions", "OperatorsConversions", "5b237eb7082ec4d061f9cff7c341dfc8c39ee0af81018db489f0d5be0d2acb98"),
     NOTHING_TYPE_OPERATIONS(
         "nothingTypeOperations",
@@ -276,6 +280,7 @@ private class CanonicalGraphAssertions(private val file: CfirFile, private val g
             CanonicalFixture.DECLARATIONS_CALLS -> declarationsCalls(owner)
             CanonicalFixture.CONTROL_FLOW -> controlFlow(owner)
             CanonicalFixture.INCLUSIVE_FOR_IN -> inclusiveForIn(owner)
+            CanonicalFixture.OPEN_RANGE_SLICES -> openRangeSlices(owner)
             CanonicalFixture.OPERATORS_CONVERSIONS -> operatorsConversions(owner)
             CanonicalFixture.NOTHING_TYPE_OPERATIONS -> nothingTypeOperations(owner)
             CanonicalFixture.EXCEPTIONS_RESOURCES -> exceptionsResources(owner)
@@ -477,6 +482,37 @@ private class CanonicalGraphAssertions(private val file: CfirFile, private val g
         assertFalse(
             generatedNames.any { it.startsWith("\$iter-") || it.startsWith("\$stop-") },
             "DIRECT closed range does not synthesize range-loop index or stop declarations",
+        )
+    }
+
+    /** RangeExpr::CreateRangeExprArgs uses typed defaults and presence flags for omitted slice endpoints. */
+    private fun openRangeSlices(owner: CfirInterface) {
+        fun assertRange(
+            methodName: String,
+            expectedValues: List<String>,
+            expectedPresence: List<String>,
+        ) {
+            val function = method(owner, methodName)
+            val range = normalElements(function).filterIsInstance<CfirRangeExpression>().single()
+            val rangeCall = payload<SourcePayload.Call>(graph.expressionOf(range))
+            assertEquals(CfirSourceCallKind.OBJECT_CREATION, rangeCall.kind)
+            assertEquals(6, rangeCall.arguments.size)
+            val values = rangeCall.arguments.map(::argument)
+            assertEquals(expectedValues, values.take(3).map { payload<SourcePayload.Literal>(it).text })
+            assertTrue(values.take(3).all { graph.expression(it).type.isInt64 })
+            assertEquals(expectedPresence, values.drop(3).map { payload<SourcePayload.Literal>(it).text })
+            assertTrue(values.drop(3).all { graph.expression(it).type.isBoolean })
+        }
+
+        assertRange(
+            methodName = "fromStart",
+            expectedValues = listOf("2", "9223372036854775807", "1"),
+            expectedPresence = listOf("true", "false", "false"),
+        )
+        assertRange(
+            methodName = "toEnd",
+            expectedValues = listOf("0", "4", "1"),
+            expectedPresence = listOf("false", "true", "false"),
         )
     }
 

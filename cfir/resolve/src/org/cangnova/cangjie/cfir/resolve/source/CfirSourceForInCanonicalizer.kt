@@ -4,6 +4,7 @@ import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirVariable
 import org.cangnova.cangjie.cfir.expressions.*
 import org.cangnova.cangjie.cfir.patterns.simpleVariableBindingOrNull
+import org.cangnova.cangjie.cfir.resolve.CfirMissingRangeEndpoint
 import org.cangnova.cangjie.cfir.source.*
 import org.cangnova.cangjie.cfir.types.*
 import java.math.BigInteger
@@ -57,9 +58,43 @@ internal class CfirSourceForInCanonicalizer(private val context: CfirSourceGraph
     }
 
     fun range(range: CfirRangeExpression, owner: CfirDeclaration): CfirSourceExpressionPayload.Call {
-        val values = listOf(context.expression(range.start, owner), context.expression(range.end, owner),
-            range.step?.let { context.expression(it, owner) } ?: context.literal(owner, ConePrimitiveType.INT64, CfirLiteralKind.INT, "1"),
-            context.boolean(owner, true), context.boolean(owner, true), context.boolean(owner, range.isInclusive))
+        val rangeType =
+            context.typeOf(range) as? ConeClassifierType ?: error("SOURCE range requires its resolved classifier type")
+        check(rangeType.lookupTag.classId == StdlibClassIds.Range) {
+            "SOURCE range requires its resolved std.core.Range type"
+        }
+        val elementType =
+            rangeType.typeArguments.singleOrNull()?.type ?: error("SOURCE range requires its resolved element type")
+        val hasStart = !CfirMissingRangeEndpoint.isStart(range.start)
+        val hasStop = !CfirMissingRangeEndpoint.isEnd(range.end)
+        val start =
+            if (hasStart) {
+                context.expression(range.start, owner)
+            } else {
+                context.literal(owner, elementType, CfirLiteralKind.INT, "0")
+            }
+        val stop =
+            if (hasStop) {
+                context.expression(range.end, owner)
+            } else {
+                context.literal(owner, elementType, CfirLiteralKind.INT, "9223372036854775807")
+            }
+        val step =
+            range.step?.let { context.expression(it, owner) } ?: context.literal(
+                owner,
+                ConePrimitiveType.INT64,
+                CfirLiteralKind.INT,
+                "1",
+            )
+        val values =
+            listOf(
+                start,
+                stop,
+                step,
+                context.boolean(owner, hasStart),
+                context.boolean(owner, hasStop),
+                context.boolean(owner, range.isInclusive),
+            )
         return context.constructorCall(context.typeOf(range), values, owner)
     }
 
