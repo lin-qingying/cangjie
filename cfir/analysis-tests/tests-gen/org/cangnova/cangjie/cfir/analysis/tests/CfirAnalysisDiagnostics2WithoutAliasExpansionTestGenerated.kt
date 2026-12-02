@@ -1117,6 +1117,12 @@ class CfirAnalysisDiagnostics2WithoutAliasExpansionTestGenerated : AbstractCfirL
                 runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/nothingTypeOperations.cj")
             }
 
+            @TestMetadata("openRangeSlices.cj")
+            @Test
+            fun testOpenRangeSlices() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/openRangeSlices.cj")
+            }
+
             @TestMetadata("operatorsConversions.cj")
             @Test
             fun testOperatorsConversions() {
