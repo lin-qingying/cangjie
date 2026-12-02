@@ -1098,3 +1098,11 @@ PR #20 是唯一后续 PR，分支 `codex/cjmp-post-pr17-followup-20261202`，ba
 ### 剩余工作
 
 S3 仍 OPEN：只完成 `is/as Nothing` 一个子项，30 节点 native canonical 图、Return/Nothing 全矩阵、compound/ForIn、patterns、array/pointer/spawn/effect、SOURCE14 与正式 consumer 未完整验收。原 70 项统计不变：0/70 按完整当前 item-key 门关闭、17 项明确未完成、53 项待当前 SHA/item-key 复验；S1–S7、P0–P10 和总体目标 OPEN。LSP 按用户最新指令暂停，后端实施跳过。后续先继续 S3 中有官方依据的 canonical 图缺口，再接 SOURCE 正式 consumer 与 S2 readiness/owned graph 余额。
+
+## 2026-12-02 后续指针：SOURCE S3 inclusive `..=` ForIn
+
+PR #20 仍为唯一后续 PR，分支 `codex/cjmp-post-pr17-followup-20261202`，base `origin/main@51d08b6d30c4471b50daac1a56aac79049bad6b9`，保持 Open/Draft；代码测试提交 `87b76f14f59aaa34aab63a4a40a62cffb52f98e6` 已推送。
+
+- `inclusiveForIn.cj` 将 CANGJIE_CODEGEN_CJNATIVE_BACKEND 的 closed integer unit-step `..=` direct 分支固定为 SOURCE 回归。PSI/LightTree canonical 两项与 generated diagnostics2 PSI/LightTree 两项通过；alias-only runner 因 fixture 无 alias 跳过。实际 JUnit 为 4 passed、1 skipped、0 failed/errors；Gradle 子进程退出 0，`BUILD SUCCESSFUL in 1m 38s`。
+- 证据在 [`s3-inclusive-forin-87b76f14`](../validation/cjmp-resume-20261202/s3-inclusive-forin-87b76f14/README.md)：含受测 SHA、Linux x86_64、Temurin full JDK `21.0.13+9-LTS`/`javac 21.0.13`、Gradle `9.4.0`、无 SDK、确切命令、完整日志、五份 JUnit XML、checksums，以及外层终端返回 1 而 Gradle 子进程记录 0 的未解释状态。测试任务显式排除 generator、CHIR 与 JVM-codegen compile/resources/classes；保存日志中没有这些 task action。S3 和 70 项状态没有因此关闭。
+- 这轮发现并正在复审下一处 S3 候选：open array slice 的 Range 节点以 `CfirErrorExpression` 暂存缺失端点，而 official `CreateRangeExprArgs` 要求 typed default 与 presence flags。实现和 fixture 仍为未提交工作；尚未计作已完成或已验证。复审完成后，按 PSI/LightTree 正常前端路径实测，再把结果与受测 SHA 写入进度表。
