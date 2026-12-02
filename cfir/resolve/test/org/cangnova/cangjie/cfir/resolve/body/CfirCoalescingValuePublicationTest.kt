@@ -61,8 +61,6 @@ import org.cangnova.cangjie.cfir.resolve.inference.CfirPCLAInferenceSession
 import org.cangnova.cangjie.cfir.resolve.inference.ConstraintSystemTestHarness
 import org.cangnova.cangjie.cfir.resolve.inference.inferenceComponents
 import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessibilityChecker
-import org.cangnova.cangjie.cfir.resolve.providers.CfirCompositeSymbolProvider
-import org.cangnova.cangjie.cfir.resolve.providers.CfirNullSymbolNamesProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolNamesProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
@@ -339,13 +337,9 @@ class CfirCoalescingValuePublicationTest {
             )
         }
         if (fallbackSymbol != null) {
-            val existingProvider = session.symbolProvider
             session.register(
                 CfirSymbolProvider::class,
-                CfirCompositeSymbolProvider(
-                    session,
-                    listOf(existingProvider, FallbackFunctionSymbolProvider(session, fallbackSymbol)),
-                ),
+                FallbackFunctionSymbolProvider(session, option, fallbackSymbol),
             )
         }
 
@@ -670,11 +664,31 @@ private data class FreshPclaFixture(
 
 private class FallbackFunctionSymbolProvider(
     session: CfirSession,
+    private val option: OptionFixture,
     private val fallback: CfirNamedFunctionSymbol,
 ) : CfirSymbolProvider(session) {
-    override val symbolNamesProvider: CfirSymbolNamesProvider = CfirNullSymbolNamesProvider
+    private val optionPackage: FqName = option.symbol.classId.packageFqName
 
-    override fun getClassLikeSymbolByClassId(classId: ClassId): CfirClassLikeSymbol<*>? = null
+    override val symbolNamesProvider: CfirSymbolNamesProvider = object : CfirSymbolNamesProvider() {
+        override fun getPackageNames(): Set<String> = setOf(FqName.ROOT.asString(), optionPackage.asString())
+
+        override val hasSpecificClassifierPackageNamesComputation: Boolean = true
+
+        override fun getPackageNamesWithTopLevelClassifiers(): Set<String> = setOf(optionPackage.asString())
+
+        override fun getTopLevelClassifierNamesInPackage(packageFqName: FqName): Set<Name> =
+            if (packageFqName == optionPackage) setOf(option.declaration.name) else emptySet()
+
+        override val hasSpecificCallablePackageNamesComputation: Boolean = true
+
+        override fun getPackageNamesWithTopLevelCallables(): Set<String> = setOf(FqName.ROOT.asString())
+
+        override fun getTopLevelCallableNamesInPackage(packageFqName: FqName): Set<Name> =
+            if (packageFqName.isRoot) setOf(fallback.name) else emptySet()
+    }
+
+    override fun getClassLikeSymbolByClassId(classId: ClassId): CfirClassLikeSymbol<*>? =
+        option.symbol.takeIf { it.classId == classId }
 
     override fun getTopLevelCallableSymbolsTo(
         destination: MutableList<CfirCallableSymbol<*>>,
@@ -698,7 +712,7 @@ private class FallbackFunctionSymbolProvider(
         name: Name,
     ) = Unit
 
-    override fun hasPackage(fqName: FqName): Boolean = fqName.isRoot
+    override fun hasPackage(fqName: FqName): Boolean = fqName.isRoot || fqName == optionPackage
 }
 
 private object CoalescingIdentityMapper : SnapshotCfirMapper {
