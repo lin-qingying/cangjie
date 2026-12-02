@@ -12,15 +12,18 @@ class SpawnThreadContext <: ThreadContext {
 
 interface SpawnGraph {
     func submit(seed: Int64): Future<Unit> {
-        let plain = spawn {
-            var local = seed
-            local = local + 1
-            return local
+        let launch: () -> Future<Unit> = { =>
+            let plain = spawn {
+                var local = seed
+                local = local + 1
+                return local
+            }
+            println(plain.get())
+            return spawn (SpawnThreadContext()) {
+                println(seed)
+                println("scheduled")
+            }
         }
-        println(plain.get())
-        return spawn (SpawnThreadContext()) {
-            println(seed)
-            println("scheduled")
-        }
+        return launch()
     }
 }

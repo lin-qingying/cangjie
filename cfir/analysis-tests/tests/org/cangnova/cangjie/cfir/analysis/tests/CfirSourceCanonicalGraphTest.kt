@@ -193,7 +193,7 @@ private enum class CanonicalFixture(val fileName: String, val owner: String, val
     ),
     EXCEPTIONS_RESOURCES("exceptionsResources", "ExceptionsResources", "4a017a550e5cd25d828c2750872bf2c1053746bd5e064a0252f7de4cc49d4858"),
     PERFORM("perf", "EffectPerform", "241ba8dcf416b3db53d040f83d7829cfbf2ec71ddd34c5a6a292bbc11e280011"),
-    SPAWN("spawn", "SpawnGraph", "c5b34e35cec09ee23c0d5504dda9a8b956cba65e5b1cb149d54f051b3f4f8a04"),
+    SPAWN("spawn", "SpawnGraph", "3e840aee454e43f8f03e968b95b67c1834fa0bdc802e4be08dcdea7335243d68"),
 }
 
 /** 生产调用位于 normal BODY 之后；没有 CJO 输出配置、writer 或产品注入。 */
@@ -316,17 +316,31 @@ private class CanonicalGraphAssertions(private val file: CfirFile, private val g
         val function = method(owner, "submit")
         val originalSpawns = normalElements(function).filterIsInstance<CfirSpawnExpression>()
         assertEquals(2, originalSpawns.size)
-        assertTrue(originalSpawns.first().body.statements.size > 1, "task body remains a multi-statement block")
-        assertEquals(1, normalElements(originalSpawns.first().body).filterIsInstance<CfirReturnExpression>().size,
-            "spawn task's explicit return belongs to its Future")
-        assertEquals(0, graph.functionBodies.getValue(function).captureKind,
-            "task-local mutable variables do not become captures of the enclosing function")
+        assertTrue(
+            originalSpawns.first().body.statements.size > 1,
+            "task body remains a multi-statement block",
+        )
+        assertEquals(
+            1,
+            normalElements(originalSpawns.first().body).filterIsInstance<CfirReturnExpression>().size,
+            "spawn task's explicit return belongs to its Future",
+        )
+        val enclosingLambdaExpression =
+            normalElements(function).filterIsInstance<CfirAnonymousFunctionExpression>().single()
+        val enclosingLambda =
+            payload<SourcePayload.Lambda>(graph.expressionOf(enclosingLambdaExpression)).function
+        val enclosingFunction = assertInstanceOf(CfirFunction::class.java, enclosingLambda.owner)
+        assertEquals(
+            0,
+            enclosingLambda.captureKind,
+            "task-local mutable variables do not become captures of the enclosing function",
+        )
 
         for (sourceSpawn in originalSpawns) {
             val spawnId = graph.expressionOf(sourceSpawn)
             val spawn = payload<SourcePayload.Spawn>(spawnId)
             val future = assertInstanceOf(CfirVariable::class.java, spawn.future)
-            generated(future, function)
+            generated(future, enclosingFunction)
             val initializerId = initializer(future)
             val futureCall = payload<SourcePayload.Call>(initializerId)
             assertEquals(CfirSourceCallKind.OBJECT_CREATION, futureCall.kind)
@@ -339,19 +353,26 @@ private class CanonicalGraphAssertions(private val file: CfirFile, private val g
                 "Future's applied task parameter and its Lambda share the completed function type",
             )
             val task = assertInstanceOf(CfirAnonymousFunction::class.java, lambda.function.owner)
-            generated(task, function)
+            generated(task, enclosingFunction)
             assertEquals(0, lambda.function.captureKind, "task-local mutable variables remain task-owned")
             assertSame(graph.expressionOf(sourceSpawn.body), lambda.function.body)
             assertEquals(sourceSpawn.body.statements.size, block(checkNotNull(lambda.function.body)).statements.size)
-            assertEquals(1, graph.expressions.values.count {
-                (it.payload as? SourcePayload.Lambda)?.function?.owner === task
-            }, "Future owns exactly one task lambda record")
+            assertEquals(
+                1,
+                graph.expressions.values.count {
+                    (it.payload as? SourcePayload.Lambda)?.function?.owner === task
+                },
+                "Future owns exactly one task lambda record",
+            )
             assertEquals(1, futureCall.arguments.size, "Future receives the moved task once")
             owned(checkNotNull(lambda.function.body))
                 .filter { graph.expression(it).payload is SourcePayload.Return }
                 .forEach { returnId ->
-                    assertSame(task, payload<SourcePayload.Return>(returnId).function,
-                        "every task return targets the generated task callable")
+                    assertSame(
+                        task,
+                        payload<SourcePayload.Return>(returnId).function,
+                        "every task return targets the generated task callable",
+                    )
                 }
             normalElements(sourceSpawn.body).filterIsInstance<CfirReturnExpression>().forEach { sourceReturn ->
                 val canonicalReturn = payload<SourcePayload.Return>(graph.expressionOf(sourceReturn))
@@ -359,9 +380,10 @@ private class CanonicalGraphAssertions(private val file: CfirFile, private val g
                 assertSame(graph.expressionOf(sourceReturn.result), canonicalReturn.value)
             }
 
-            val taskBodyReferences = owned(checkNotNull(lambda.function.body))
-                .filter { graph.expression(it).payload is SourcePayload.Reference }
-                .filter { target(it) === function.valueParameters.single() }
+            val taskBodyReferences =
+                owned(checkNotNull(lambda.function.body))
+                    .filter { graph.expression(it).payload is SourcePayload.Reference }
+                    .filter { target(it) === function.valueParameters.single() }
             assertTrue(taskBodyReferences.isNotEmpty(), "task block is canonicalized under its synthetic callable owner")
 
             if (sourceSpawn.threadContextArgument == null) {
@@ -377,7 +399,6 @@ private class CanonicalGraphAssertions(private val file: CfirFile, private val g
         assertEquals(1, originalSpawns.count { it.threadContextArgument == null })
         assertEquals(1, originalSpawns.count { it.threadContextArgument != null })
     }
-
     /** v113 Package.cpp:25–60、75–134；ExprWriter.cpp:113–122、510–548。 */
     private fun declarationsCalls(owner: CfirInterface) {
         val evaluate = method(owner, "evaluate")

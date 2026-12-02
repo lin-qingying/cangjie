@@ -130,7 +130,12 @@ object CfirSourceGraphProducer {
         }
 
         /** 词法 owner 由拥有边登记；引用目标不通过此入口冒充新的定义。 */
-        private fun indexDeclaration(declaration: CfirDeclaration, owner: CfirDeclaration?, file: CfirFile, generated: Boolean = false) {
+        private fun indexDeclaration(
+            declaration: CfirDeclaration,
+            owner: CfirDeclaration?,
+            file: CfirFile,
+            generated: Boolean = false,
+        ) {
             if (declaration.cjoDeclarationOrigin != null || !visitedDeclarations.add(declaration)) return
             owners[declaration] = owner
             val owningDeclaration = if (declaration is CfirNamedFunction && declaration.defaultParameterHelperInfo != null) {
@@ -197,52 +202,66 @@ object CfirSourceGraphProducer {
 
         fun spawnTaskFunction(spawn: CfirSpawnExpression): CfirAnonymousFunction = spawnTaskFunctions.getValue(spawn)
 
-        private fun createSpawnTaskFunction(spawn: CfirSpawnExpression, owner: CfirDeclaration): CfirAnonymousFunction {
-            val futureType = typeOf(spawn).fullyExpandedType(owner.moduleData.session) as? ConeClassLikeType
+        private fun createSpawnTaskFunction(
+            spawn: CfirSpawnExpression,
+            owner: CfirDeclaration,
+        ): CfirAnonymousFunction {
+            val futureType =
+                typeOf(spawn).fullyExpandedType(owner.moduleData.session) as? ConeClassLikeType
                 ?: error("SOURCE spawn requires its completed Future task type")
             check(futureType.lookupTag.classId == StdlibClassIds.Future) {
                 "SOURCE spawn requires its completed std.core.Future type"
             }
-            val returnType = checkNotNull(futureType.typeArguments.singleOrNull()?.type) {
-                "SOURCE spawn requires one completed Future result type"
-            }
+            val returnType =
+                checkNotNull(futureType.typeArguments.singleOrNull()?.type) {
+                    "SOURCE spawn requires one completed Future result type"
+                }
             val source = spawn.body.source
             val taskType = ConeFunctionType(emptyList(), returnType, isClosureType = true)
             val symbol = CfirAnonymousFunctionSymbol()
-            val function = buildAnonymousFunction {
-                this.source = spawn.source
-                moduleData = owner.moduleData
-                resolvePhase = CfirResolvePhase.BODY_RESOLVE
-                origin = CfirDeclarationOrigin.Synthetic.CanonicalSource
-                attributes = CfirDeclarationAttributes.EMPTY
-                isLocal = true
-                returnTypeRef = returnType.toCfirResolvedTypeRef(source)
-                body = spawn.body
-                hasExplicitParameterList = true
-                isLambda = true
-                typeRef = taskType.toCfirResolvedTypeRef(source)
-                this.symbol = symbol
+            val function =
+                buildAnonymousFunction {
+                    this.source = spawn.source
+                    moduleData = owner.moduleData
+                    resolvePhase = CfirResolvePhase.BODY_RESOLVE
+                    origin = CfirDeclarationOrigin.Synthetic.CanonicalSource
+                    attributes = CfirDeclarationAttributes.EMPTY
+                    isLocal = true
+                    returnTypeRef = returnType.toCfirResolvedTypeRef(source)
+                    body = spawn.body
+                    hasExplicitParameterList = true
+                    isLambda = true
+                    typeRef = taskType.toCfirResolvedTypeRef(source)
+                    this.symbol = symbol
             }
             symbol.bind(function)
             indexSpawnTaskReturnTargets(spawn.body, function)
             return function
         }
 
-        private fun indexSpawnTaskReturnTargets(body: CfirBlock, task: CfirAnonymousFunction) {
+        private fun indexSpawnTaskReturnTargets(
+            body: CfirBlock,
+            task: CfirAnonymousFunction,
+        ) {
             val seen = Collections.newSetFromMap(IdentityHashMap<CfirElement, Boolean>())
-            body.accept(object : CfirVisitorVoid() {
-                override fun visitElement(element: CfirElement) {
-                    if (element is CfirControlFlowGraphReference || !seen.add(element)) return
-                    if (element is CfirFunction && element !== task) return
-                    when (element) {
-                        is CfirSpawnExpression -> element.threadContextArgument?.accept(this)
-                        else -> {
-                            if (element is CfirReturnExpression) spawnReturnTargets[element] = task
-                            element.acceptSourceChildren(this)
+            body.accept(
+                object : CfirVisitorVoid() {
+                    override fun visitElement(element: CfirElement) {
+                        if (element is CfirControlFlowGraphReference || !seen.add(element)) return
+                        if (element is CfirFunction && element !== task) return
+                        when (element) {
+                            is CfirSpawnExpression -> {
+                                element.threadContextArgument?.accept(this)
+                            }
+
+                            else -> {
+                                if (element is CfirReturnExpression) spawnReturnTargets[element] = task
+                                element.acceptSourceChildren(this)
+                            }
                         }
                     }
-                }
-            })
+                },
+            )
         }
 
         private fun returnTarget(expression: CfirReturnExpression): CfirCallableDeclaration =
@@ -425,7 +444,12 @@ object CfirSourceGraphProducer {
                     CfirSourceExpressionPayload.Reference(Name.identifier("this"), target, emptyList(),
                         CfirReferenceParentType.Absent, role = CfirSourceReferenceRole.THIS)
                 }
-                is CfirReturnExpression -> CfirSourceExpressionPayload.Return(expression(expression.result, owner), returnTarget(expression))
+                is CfirReturnExpression -> {
+                    CfirSourceExpressionPayload.Return(
+                        expression(expression.result, owner),
+                        returnTarget(expression),
+                    )
+                }
                 is CfirBreakExpression -> CfirSourceExpressionPayload.Jump(true,
                     loopIdentity(expression.target.let { check(it.isBound); it.labeledElement }, owner))
                 is CfirContinueExpression -> CfirSourceExpressionPayload.Jump(false,
