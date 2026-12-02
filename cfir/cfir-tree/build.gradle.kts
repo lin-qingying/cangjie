@@ -15,6 +15,7 @@ dependencies {
     compileOnly(intellijCore())
 
     testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(intellijCore())
 
     testRuntimeOnly(libs.junit.platform.launcher)
 }
