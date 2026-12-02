@@ -1354,6 +1354,8 @@ val standardLibraryExportIds: Map<String, ClassId> = mapOf("_CNat3AnyE" to Stdli
 - **框架级替代**：standalone 和 LSP 按 Kotlin standalone 的写法，按 content scope 找所属模块；use-site 只用于在多个候选模块之间消歧。
 - **状态**：测试侧未提交，生产侧为已提交的旧代码。代码分叉确定，影响面待验证。来源：LL 组 #4。
 
+**2026-12-02 续记（LSP）**：已将 LSP 对未注册物理源码文件的回退查找改为先筛选实际 `contentScope` 所有者，再按声明根深度选候选；use-site 仅能在这些真实候选间消歧。覆盖用例构造嵌套根、consumer scope refiner 排除及晚到物理文件，并验证错误 use-site 不会夺走唯一 owner。KotlinParityGatekeeper 静态复审 ACCEPT；这只是源码审查证据。按“跳过后端”要求排除 CHIR、CFIR-to-CHIR 和 JVM-codegen 后，任务图 dry-run 通过且未含后端任务，但实际命令在 `:compiler:frontend:compileKotlin` 因这些被排除模块提供的类型缺失而停止，LSP 测试未运行。故 G3 仍为 1/2、未关闭；测试日志、SHA 与 JDK/SDK 记录见 [验证证据](../validation/cjmp-resume-20261202/lsp-targeted-a615939c1/README.md)。
+
 #### G4　LL extend provider 合并漏掉了常规源码依赖（中）
 
 - **位置**：`LLCfirAbstractSessionFactory.kt:743-766`；`cfir/cfir-serialization/src/org/cangnova/cangjie/cfir/serialization/provider/CfirExtendProviderComposer.kt:62-73`。对照 eager：`cfir/entrypoint/src/org/cangnova/cangjie/cfir/entrypoint/session/CfirAbstractSessionFactory.kt:330-338`。

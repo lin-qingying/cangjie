@@ -1,5 +1,20 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## 2026-12-02 从 PR #17 合并点继续：G3/LSP 文件归属
+
+从用户确认已合并的 PR #17 后续继续；本分支基于 `origin/main` `51d08b6d30c4471b50daac1a56aac79049bad6b9`，实现提交本地 SHA 为 `a615939c1f7e630885c4d724710cf27530c3415d`，tree 为 `487193f423334ac536980cd1445c18db57541696`。HTTPS git push 连续收到 HTTP 503；经授权 GitHub API 将完全相同的 source tree 发布为远端提交 `99040e29c9f8f01a282bdace83a88108c92b4a5a`，Draft PR [#21](https://github.com/lin-qingying/cangjie/pull/21) 已建立。后续证据与交接提交继续加入该 PR；PR #17 已合并，不再是当前 Draft。
+
+| 项目 | 当前记录 |
+| --- | --- |
+| 原 70 项 / G3 | 继续 G3 的 LSP 部分：未注册的物理源码文件按实际 content scope 归属模块；use-site 只在真实候选间消歧。实现已提交，独立 Kotlin parity gatekeeper 静态复审 ACCEPT；G3 保持 1/2，未因静态复审计为完成。 |
+| 定向测试 | `:lsp:test --tests 'org.cangnova.cangjie.lsp.analysis.AnalysisApiLspModuleOwnershipTest'` 在明确排除 CHIR、CFIR-to-CHIR 与 JVM-codegen 任务后，未能到达测试任务：`:compiler:frontend:compileKotlin` 引用被排除模块的类型而编译失败；LSP 测试和 JUnit 均未启动。G3 验收保持 OPEN。 |
+| 可复核证据 | [最终 SHA 的 LSP 验证记录](../validation/cjmp-resume-20261202/lsp-targeted-a615939c1/README.md)，含命令、任务图、实际 Gradle 日志、退出状态与环境。任务图 dry-run 成功且没有后端任务；实际运行失败退出码 1。 |
+| 工具链 | Linux amd64；Eclipse Temurin JDK `21.0.13.1+2-LTS`；Gradle `9.4.0`；Cangjie SDK 未配置、该测试不需要 SDK。没有用 JDK 17 测试。 |
+| Kotlin 对位 / 云源码 | 语义对位读取 Kotlin `3c7a5041f238102285764d370665f56f587f9dc4` 与官方 Cangjie compiler `14276740ffec1262b81b6b5236b1d840af270b37`。本次所选云 workspace 中 `/workspace/kotlin` 不存在，因此没有声称读过该目录；映射基于上述固定 GitHub 源码快照。 |
+| 范围与待办 | 未执行 CHIR、CFIR-to-CHIR、JVM-codegen 或 LLVM 任务；SOURCE S0–S7、P0–P10 和原 70 项其余余额保持原状态。本地及 GitHub CI 的运行/故障以实据更新；CI 中测试断言失败不会被归类为 CI 基础设施问题。 |
+
+代码已发布到基于 `origin/main` 的后续 Draft PR #21；本地验证资料与交接更新正在随后的 Conventional Commit 中补入该 PR。没有执行合并。提交标题已用仓库 `.github/scripts/check_commits.py` 校验。由于 LSP 测试未执行，不能把实现标为经过运行验证或关闭 G3。
+
 ## 当前测试 SHA `01935b415a2872035ea2048eee67ce0c9d5b48ef` 的本机 Linux 验证
 
 用户指出无需等待 GitHub Actions 后，以下验证直接在本机 Linux 用 Gradle 执行。Actions 仅作为推送后的远端门禁记录，不是本机测试的前置条件。实际工具链为 Temurin JDK `21.0.13.1+2-LTS`、Gradle `9.4.0`、仓颉 SDK `1.1.0 cjnative`。SHA `575ccf40` 到本 SHA 的源码差异仅是两个 CFIR 测试文件，没有生产代码变更；新 Position 用例只改测试临时 CJO 副本。
