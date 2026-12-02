@@ -45,6 +45,7 @@ import org.cangnova.cangjie.cfir.types.ConePrimitiveType
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.types.TypeComponents
 import org.cangnova.cangjie.cfir.types.builder.buildResolvedTypeRef
+import org.cangnova.cangjie.descriptors.Modality
 import org.cangnova.cangjie.descriptors.Visibilities
 import org.cangnova.cangjie.name.CallableId
 import org.cangnova.cangjie.name.FqName
@@ -97,7 +98,7 @@ class CfirResolvedGraphAnalysisRebuilderTest : SessionHolder {
             isMut = false
             symbol = CfirNamedFunctionSymbol(CallableId(FqName("ownedanalysis"), Name.identifier("simpleOwner")))
             name = symbol.name
-            status = CfirDeclarationStatusImpl(Visibilities.Public)
+            status = CfirDeclarationStatusImpl().resolved(Visibilities.Public, Modality.FINAL)
             returnTypeRef = buildResolvedTypeRef { coneType = ConePrimitiveType.UNIT }
             body = buildBlock {
                 source = source("simple-body")
