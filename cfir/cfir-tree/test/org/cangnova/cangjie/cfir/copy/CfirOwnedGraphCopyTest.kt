@@ -738,21 +738,22 @@ class CfirOwnedGraphCopyTest {
     fun patternBindingCopiesOwnedInitializerAndRebuildsWholeValueView() {
         val valueType = ConePrimitiveType(PrimitiveTypeKind.INT32)
         val ownedInitializer = literal().also { it.replaceConeTypeOrNull(valueType) }
-        val standaloneBinding = buildPatternBindingVariable {
-            source = source("owned-initializer-binding")
-            moduleData = module
-            resolvePhase = CfirResolvePhase.RAW_CFIR
-            origin = CfirDeclarationOrigin.Source
-            attributes = CfirDeclarationAttributes.EMPTY
-            isLocal = true
-            status = CfirDeclarationStatusImpl()
-            symbol = CfirPatternBindingSymbol(CallableId(Name.identifier("owned")))
-            name = Name.identifier("owned")
-            isVar = false
-            isTypeImplicit = false
-            returnTypeRef = buildImplicitTypeRef()
-            this.ownedInitializer = ownedInitializer
-        }
+        val standaloneBinding =
+            buildPatternBindingVariable {
+                source = source("owned-initializer-binding")
+                moduleData = module
+                resolvePhase = CfirResolvePhase.RAW_CFIR
+                origin = CfirDeclarationOrigin.Source
+                attributes = CfirDeclarationAttributes.EMPTY
+                isLocal = true
+                status = CfirDeclarationStatusImpl()
+                symbol = CfirPatternBindingSymbol(CallableId(Name.identifier("owned")))
+                name = Name.identifier("owned")
+                isVar = false
+                isTypeImplicit = false
+                returnTypeRef = buildImplicitTypeRef()
+                this.ownedInitializer = ownedInitializer
+            }
 
         assertSame(ownedInitializer, standaloneBinding.initializer)
         val standaloneCopy = deepCopyOwnedGraphs(listOf(standaloneBinding), typeRemapper, attributes)
@@ -763,38 +764,41 @@ class CfirOwnedGraphCopyTest {
         assertSame(ownedInitializer, standaloneBinding.ownedInitializer)
 
         val wholeValueInitializer = literal().also { it.replaceConeTypeOrNull(valueType) }
-        val wholeValueBinding = buildPatternBindingVariable {
-            source = source("whole-value-binding")
-            moduleData = module
-            resolvePhase = CfirResolvePhase.RAW_CFIR
-            origin = CfirDeclarationOrigin.Source
-            attributes = CfirDeclarationAttributes.EMPTY
-            isLocal = true
-            status = CfirDeclarationStatusImpl()
-            symbol = CfirPatternBindingSymbol(CallableId(Name.identifier("whole")))
-            name = Name.identifier("whole")
-            isVar = false
-            isTypeImplicit = false
-            returnTypeRef = buildImplicitTypeRef()
-        }
-        val pattern = buildBindingPattern {
-            name = wholeValueBinding.name
-            bindingVariable = wholeValueBinding
-        }
-        val wholeValueOwner = buildPatternVariable {
-            source = source("whole-value-owner")
-            moduleData = module
-            resolvePhase = CfirResolvePhase.RAW_CFIR
-            origin = CfirDeclarationOrigin.Source
-            attributes = CfirDeclarationAttributes.EMPTY
-            isLocal = true
-            status = CfirDeclarationStatusImpl()
-            symbol = CfirPatternVariableSymbol(CallableId(Name.identifier("whole-owner")))
-            isVar = false
-            returnTypeRef = buildImplicitTypeRef()
-            initializer = wholeValueInitializer
-            this.pattern = pattern
-        }
+        val wholeValueBinding =
+            buildPatternBindingVariable {
+                source = source("whole-value-binding")
+                moduleData = module
+                resolvePhase = CfirResolvePhase.RAW_CFIR
+                origin = CfirDeclarationOrigin.Source
+                attributes = CfirDeclarationAttributes.EMPTY
+                isLocal = true
+                status = CfirDeclarationStatusImpl()
+                symbol = CfirPatternBindingSymbol(CallableId(Name.identifier("whole")))
+                name = Name.identifier("whole")
+                isVar = false
+                isTypeImplicit = false
+                returnTypeRef = buildImplicitTypeRef()
+            }
+        val pattern =
+            buildBindingPattern {
+                name = wholeValueBinding.name
+                bindingVariable = wholeValueBinding
+            }
+        val wholeValueOwner =
+            buildPatternVariable {
+                source = source("whole-value-owner")
+                moduleData = module
+                resolvePhase = CfirResolvePhase.RAW_CFIR
+                origin = CfirDeclarationOrigin.Source
+                attributes = CfirDeclarationAttributes.EMPTY
+                isLocal = true
+                status = CfirDeclarationStatusImpl()
+                symbol = CfirPatternVariableSymbol(CallableId(Name.identifier("whole-owner")))
+                isVar = false
+                returnTypeRef = buildImplicitTypeRef()
+                initializer = wholeValueInitializer
+                this.pattern = pattern
+            }
 
         assertSame(wholeValueOwner, wholeValueBinding.patternTreeOwner)
         assertSame(wholeValueInitializer, wholeValueBinding.initializer)
