@@ -22,6 +22,7 @@ import org.cangnova.cangjie.cfir.containingClassLookupTag
 import org.cangnova.cangjie.cfir.analysis.tests.runners.AbstractCfirDiagnosticTestBase
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClass
+import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirEnum
 import org.cangnova.cangjie.cfir.declarations.CfirEnumConstructor
@@ -736,9 +737,9 @@ private class CanonicalGraphAssertions(private val file: CfirFile, private val g
         assertEquals(graph.expression(argument(call.arguments.single())).type, callee.reference.instantiatedTypes[0])
         assertEquals(graph.expression(sourceReturn.value).type, callee.reference.instantiatedTypes[1])
         val handlerFrame = target(callee.receiver)
-        assertEquals("HandlerFrame", handlerFrame.name.asString())
+        assertEquals("HandlerFrame", (handlerFrame as CfirClassLikeDeclaration).name.asString())
         val targetFunction = target(call.base) as CfirFunction
-        assertEquals("perf", targetFunction.name.asString())
+        assertEquals("perf", targetFunction.symbol.name.asString())
         assertEquals("stdx.effect.HandlerFrame", targetFunction.containingClassLookupTag()?.classId?.asSingleFqName()?.asString())
 
         val signature = graph.expression(call.base).type as ConeFunctionType
