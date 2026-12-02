@@ -364,6 +364,15 @@ class CfirDataFlowPositionLifecycleTest : SessionHolder {
         fixture.driver.assertOwnedRebuildAbortedAtSemanticTransferGate()
     }
 
+    @Test
+    fun simpleResolvedFunctionRebuildPublishesFreshOwnedAnalysisReadiness() {
+        val owner = function(functionSymbol("simpleOwnedRebuild"), block(unitLiteral()))
+        val driver = Driver(owner)
+        val inputGraph = driver.run { owner.body!!.statements.forEach(::emit) }
+
+        driver.assertOwnedRebuildCompletesFromResolvedBody(inputGraph)
+    }
+
     /** 完成的普通调用提交真实返回值；其异常 continuation 保留调用前写入但不带成功结果。 */
     @Test
     fun completedScalarCallKeepsSuccessfulResultOutOfExceptionalContinuation() {
@@ -1241,6 +1250,46 @@ class CfirDataFlowPositionLifecycleTest : SessionHolder {
             assertNull(fresh.controlFlowGraphReference)
             assertSame(originalGraph, function.controlFlowGraphReference)
             assertFailsWith<IllegalStateException> { copy.requireAnalysisReady() }
+        }
+
+        fun assertOwnedRebuildCompletesFromResolvedBody(inputGraph: ControlFlowGraph) {
+            val originalGraphReference = function.controlFlowGraphReference
+            assertSame(inputGraph, assertIs<CfirControlFlowGraphReferenceImpl>(originalGraphReference).controlFlowGraph)
+            assertTrue(inputGraph.nodes.all { it.dataFlowAnalysisState == DataFlowAnalysisState.SEMANTICS_READY })
+            assertFalse(inputGraph.hasPendingSemanticTransfers)
+            val originalPhase = function.resolvePhase
+            val originalSource = function.source
+            val originalReturnType = assertIs<CfirResolvedTypeRef>(function.returnTypeRef).coneType
+            val attributes = object : CfirOwnedAttributeRemapper {
+                override fun collectOwnedChildren(key: String, value: Any, visit: (CfirElement) -> Unit) {
+                    error("Wrapper fixture has no extension attribute: $key")
+                }
+                override fun copyAttribute(key: String, value: Any, context: CfirOwnedGraphCopyContext): Any =
+                    error("Wrapper fixture has no extension attribute: $key")
+            }
+            val copy = deepCopyOwnedGraphs(listOf(function), CfirTypeRefRemapper { type, _ -> type }, attributes)
+            val fresh = copy.getCopied(function)
+            assertNotSame(function, fresh)
+            assertSame(originalSource, fresh.source)
+            assertEquals(originalPhase, fresh.resolvePhase)
+            assertSame(originalReturnType, assertIs<CfirResolvedTypeRef>(fresh.returnTypeRef).coneType)
+            assertNull(fresh.controlFlowGraphReference)
+            assertTrue(fresh in copy.resolvedDeclarationsRequiringAnalysisRebuild)
+            assertEquals(CfirOwnedGraphAnalysisState.PENDING, fresh.ownedGraphAnalysisState)
+
+            val completed = CfirResolvedGraphAnalysisRebuilder.rebuild(copy, CfirResolvedGraphOwnerContext(sourceFiles))
+
+            assertEquals(CfirOwnedGraphAnalysisState.COMPLETE, fresh.ownedGraphAnalysisState)
+            val freshGraphReference = assertIs<CfirControlFlowGraphReferenceImpl>(fresh.controlFlowGraphReference)
+            val rebuiltGraph = freshGraphReference.controlFlowGraph
+            assertNotSame(originalGraphReference, fresh.controlFlowGraphReference)
+            assertNotSame(inputGraph, rebuiltGraph)
+            assertSame(fresh, rebuiltGraph.declaration)
+            assertSame(originalGraphReference, function.controlFlowGraphReference)
+            assertSame(inputGraph, assertIs<CfirControlFlowGraphReferenceImpl>(function.controlFlowGraphReference).controlFlowGraph)
+            copy.requireAnalysisReady()
+            fresh.requireOwnedGraphAnalysisReady()
+            assertSame(rebuiltGraph, completed.graphOf(fresh).controlFlowGraph)
         }
 
         private fun emitCallArgument(argument: CfirExpression, deferred: MutableList<CfirAnonymousFunction>) {
