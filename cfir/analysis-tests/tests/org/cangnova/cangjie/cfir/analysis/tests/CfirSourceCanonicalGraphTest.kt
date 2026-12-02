@@ -187,7 +187,7 @@ private enum class CanonicalFixture(val fileName: String, val owner: String, val
         "a915fa1a4169ebc438b84538c233a84307236dfa7fea75be180e75e36fb6dd8f",
     ),
     EXCEPTIONS_RESOURCES("exceptionsResources", "ExceptionsResources", "4a017a550e5cd25d828c2750872bf2c1053746bd5e064a0252f7de4cc49d4858"),
-    PERFORM("perform", "EffectPerform", "241ba8dcf416b3db53d040f83d7829cfbf2ec71ddd34c5a6a292bbc11e280011"),
+    PERFORM("perf", "EffectPerform", "241ba8dcf416b3db53d040f83d7829cfbf2ec71ddd34c5a6a292bbc11e280011"),
 }
 
 /** 生产调用位于 normal BODY 之后；没有 CJO 输出配置、writer 或产品注入。 */
@@ -740,12 +740,11 @@ private class CanonicalGraphAssertions(private val file: CfirFile, private val g
         assertEquals("HandlerFrame", (handlerFrame as CfirClassLikeDeclaration).name.asString())
         val targetFunction = target(call.base) as CfirFunction
         assertEquals("perf", targetFunction.symbol.name.asString())
+        val ownerClassId = targetFunction.containingClassLookupTag()?.classId
+        val ownerClassFqName = ownerClassId?.asSingleFqName()?.asString()
         assertEquals(
             "stdx.effect.HandlerFrame",
-            targetFunction.containingClassLookupTag()
-                ?.classId
-                ?.asSingleFqName()
-                ?.asString(),
+            ownerClassFqName,
         )
 
         val signature = graph.expression(call.base).type as ConeFunctionType

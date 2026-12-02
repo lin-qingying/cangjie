@@ -1135,6 +1135,12 @@ class CfirAnalysisDiagnostics2WithoutAliasExpansionTestGenerated : AbstractCfirL
                 runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/operatorsConversions.cj")
             }
 
+            @TestMetadata("perf.cj")
+            @Test
+            fun testPerf() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/perf.cj")
+            }
+
             @TestMetadata("referenceDerivedInstantiation.cj")
             @Test
             fun testReferenceDerivedInstantiation() {
