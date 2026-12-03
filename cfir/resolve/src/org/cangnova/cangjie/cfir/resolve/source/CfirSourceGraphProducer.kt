@@ -444,6 +444,7 @@ object CfirSourceGraphProducer {
                     CfirSourceExpressionPayload.Reference(Name.identifier("this"), target, emptyList(),
                         CfirReferenceParentType.Absent, role = CfirSourceReferenceRole.THIS)
                 }
+
                 is CfirReturnExpression -> {
                     CfirSourceExpressionPayload.Return(
                         expression(expression.result, owner),
