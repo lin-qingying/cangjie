@@ -1161,6 +1161,12 @@ class CfirAnalysisDiagnostics2WithoutAliasExpansionTestGenerated : AbstractCfirL
                 runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/spawn.cj")
             }
 
+            @TestMetadata("spawnScheduled.cj")
+            @Test
+            fun testSpawnScheduled() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/spawnScheduled.cj")
+            }
+
             @TestMetadata("stringForIn.cj")
             @Test
             fun testStringForIn() {
@@ -1291,6 +1297,62 @@ class CfirAnalysisDiagnostics2WithoutAliasExpansionTestGenerated : AbstractCfirL
                 runTest(
                     "cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/unmatchedNominalStringCollision.cj",
                 )
+            }
+        }
+    }
+
+    @TestMetadata("concurrency")
+    @TestDataPath("${'$'}PROJECT_ROOT")
+    @Nested
+    inner class Concurrency : AbstractCfirLightTreeDiagnosticsWithoutAliasExpansionTest() {
+        @Test
+        fun testAllFilesPresent() {
+            assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/diagnostics2/concurrency")
+        }
+
+        @TestMetadata("spawnScheduler")
+        @TestDataPath("${'$'}PROJECT_ROOT")
+        @Nested
+        inner class SpawnScheduler : AbstractCfirLightTreeDiagnosticsWithoutAliasExpansionTest() {
+            @Test
+            fun testAllFilesPresent() {
+                assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/diagnostics2/concurrency/spawnScheduler")
+            }
+
+            @TestMetadata("getSchedulerHandleOverload.cj")
+            @Test
+            fun testGetSchedulerHandleOverload() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/concurrency/spawnScheduler/getSchedulerHandleOverload.cj")
+            }
+
+            @TestMetadata("getSchedulerHandleWrongReturnType.cj")
+            @Test
+            fun testGetSchedulerHandleWrongReturnType() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/concurrency/spawnScheduler/getSchedulerHandleWrongReturnType.cj")
+            }
+
+            @TestMetadata("missingSchedulerHandle.cj")
+            @Test
+            fun testMissingSchedulerHandle() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/concurrency/spawnScheduler/missingSchedulerHandle.cj")
+            }
+
+            @TestMetadata("nonThreadContextScheduler.cj")
+            @Test
+            fun testNonThreadContextScheduler() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/concurrency/spawnScheduler/nonThreadContextScheduler.cj")
+            }
+
+            @TestMetadata("nothingScheduler.cj")
+            @Test
+            fun testNothingScheduler() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/concurrency/spawnScheduler/nothingScheduler.cj")
+            }
+
+            @TestMetadata("schedulerHandleNonFunction.cj")
+            @Test
+            fun testSchedulerHandleNonFunction() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/concurrency/spawnScheduler/schedulerHandleNonFunction.cj")
             }
         }
     }

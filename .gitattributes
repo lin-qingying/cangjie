@@ -1,0 +1,2 @@
+# SOURCE 回归以固定输入字节验收，Windows checkout 必须保留 UTF-8/LF。
+cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/*.cj text eol=lf

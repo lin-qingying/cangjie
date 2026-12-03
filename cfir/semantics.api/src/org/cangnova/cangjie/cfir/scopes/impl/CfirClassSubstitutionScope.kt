@@ -71,8 +71,15 @@ class CfirClassSubstitutionScope(
      * 可选的替换 owner 类型；父类型替换时与 dispatch receiver 区分。
      */
     private val substitutionOwnerType: ConeCangJieType? = null,
-) : CfirTypeScope(), CfirFunctionInheritanceScope, CfirFunctionInstantiationScope, CfirPropertyInheritanceScope, CfirCallableLookupProvenanceScope,
-    CfirPotentialDirectExtendCallableScope, CfirMemberLookupCompletenessScope, CfirCjmpMemberSubstitutorProvider {
+) : CfirTypeScope(),
+    CfirFunctionInheritanceScope,
+    CfirFunctionInstantiationScope,
+    CfirPropertyInheritanceScope,
+    CfirCallableLookupProvenanceScope,
+    CfirCompilerFieldLookupScope,
+    CfirPotentialDirectExtendCallableScope,
+    CfirMemberLookupCompletenessScope,
+    CfirCjmpMemberSubstitutorProvider {
     /** substitution 只改变成员签名，lookup completeness 来源保持不变。 */
     override val memberLookupBlockers: List<CfirMemberLookupBlocker>
         get() = (useSiteMemberScope as? CfirMemberLookupCompletenessScope)
@@ -327,6 +334,26 @@ class CfirClassSubstitutionScope(
         processor: (CfirCallableSymbol<*>) -> Unit,
     ) {
         useSiteMemberScope.processOwnNonTypeBindingsByName(name, processor)
+    }
+
+    /** 编译器字段查找在同一替换层保留实际 owner 与声明来源，不重新构造父图。 */
+    override fun processCompilerFieldsByName(
+        name: Name,
+        useSiteFile: CfirFile,
+        processor: (CfirCompilerFieldLookupCandidate) -> Unit,
+    ) {
+        val lookup =
+            useSiteMemberScope as? CfirCompilerFieldLookupScope
+                ?: error("Compiler field substitution requires the prepared lookup scope")
+        lookup.processCompilerFieldsByName(name, useSiteFile) { candidate ->
+            val callable = candidate.symbol as? CfirCallableSymbol<*>
+            processor(
+                candidate.copy(
+                    symbol = if (callable == null) candidate.symbol else substituteCallableSymbol(callable),
+                    ownerType = candidate.ownerType?.let(substitutor::substituteOrSelf),
+                ),
+            )
+        }
     }
 
     /** 替换 callable 后保留底层 effective member graph 的来源身份。 */

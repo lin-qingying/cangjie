@@ -38,7 +38,7 @@ internal class CfirSourceSpawnCanonicalizer(
         context.builder.initializer(future, initializer)
         val scheduler =
             spawn.threadContextArgument?.let {
-                context.memberCall(context.expression(it, owner), context.typeOf(it), "getSchedulerHandle", emptyList(), owner)
+                context.spawnSchedulerCall(context.expression(it, owner), context.typeOf(it), owner)
             }
         return CfirSourceExpressionPayload.Spawn(scheduler, future)
     }

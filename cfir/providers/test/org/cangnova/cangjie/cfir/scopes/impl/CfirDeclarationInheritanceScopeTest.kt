@@ -31,6 +31,8 @@ import org.cangnova.cangjie.cfir.resolve.services.CfirExtendIndexStore
 import org.cangnova.cangjie.cfir.resolve.services.CfirExtendRuleQueryServiceImpl
 import org.cangnova.cangjie.cfir.resolve.services.CfirTypeAwareSupertypeProviderImpl
 import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
+import org.cangnova.cangjie.cfir.scopes.CfirCompilerFieldLookupCandidate
+import org.cangnova.cangjie.cfir.scopes.CfirCompilerFieldLookupScope
 import org.cangnova.cangjie.cfir.scopes.CfirDeclarationInheritanceInput
 import org.cangnova.cangjie.cfir.scopes.CfirDeclarationInheritanceScope
 import org.cangnova.cangjie.cfir.scopes.CfirFunctionInstantiationScope
@@ -75,6 +77,277 @@ import org.junit.jupiter.api.Test
  * Fixture 只登记完整声明、Source 父图、文件与 extend 索引，所有匹配和归并均由生产服务执行。
  */
 class CfirDeclarationInheritanceScopeTest {
+    /** LookUpImpl.cpp 的 FieldLookup 递归父类，不在字段发现阶段过滤 private。 */
+    @Test
+    fun compilerFieldLookupKeepsInheritedPrivateHandleAcrossParentGraph() {
+        val fixture = Fixture()
+        val parent = fixture.projectionOwner("FieldParent", null, false)
+        val handle = fixture.ownerIdentityFunction(parent, "handle", ConePrimitiveType.INT64)
+        handle.replaceStatus(fixture.status(visibility = Visibilities.Private))
+        (parent.declarations as MutableList<CfirDeclaration>).add(handle)
+        val middle = fixture.fieldLookupChild("FieldMiddle", parent)
+        val child = fixture.fieldLookupChild("FieldChild", middle)
+        fixture.install()
+        val original = OriginalFunction(handle)
+        val storage = ScopeSession()
+        val scope = fixture.compilerFieldScope(child, storage)
+        val lookup: CfirCompilerFieldLookupScope = scope
+        val file = fixture.sourceFile(child)
+
+        repeat(2) {
+            val candidates = mutableListOf<CfirCompilerFieldLookupCandidate>()
+            lookup.processCompilerFieldsByName(handle.name, file, candidates::add)
+            val candidate = candidates.single()
+            assertSame(handle.symbol, (candidate.symbol as CfirNamedFunctionSymbol).unwrapSubstitutionOverrides())
+            assertEquals(fixture.type(parent), candidate.ownerType)
+            assertNull(candidate.provenance.sourceExtend)
+            original.assertUnchanged()
+        }
+        assertSame(scope, fixture.compilerFieldScope(child, storage))
+    }
+
+    /** AddMemberIfValidForLookup 让先收集的子类同签名函数遮蔽父类 private 函数。 */
+    @Test
+    fun compilerFieldLookupChildFunctionShadowsSameSignaturePrivateParent() {
+        val fixture = Fixture()
+        val parent = fixture.projectionOwner("ShadowParent", null, false)
+        val inherited = fixture.ownerIdentityFunction(parent, "handle", ConePrimitiveType.INT64)
+        inherited.replaceStatus(fixture.status(visibility = Visibilities.Private))
+        (parent.declarations as MutableList<CfirDeclaration>).add(inherited)
+        val child = fixture.fieldLookupChild("ShadowChild", parent)
+        val own = fixture.ownerIdentityFunction(child, "handle", ConePrimitiveType.INT64)
+        (child.declarations as MutableList<CfirDeclaration>).add(own)
+        fixture.install()
+        val originals = listOf(inherited, own).map(::OriginalFunction)
+        val storage = ScopeSession()
+        // 先证明父候选确实存在，避免以漏收父成员造成的单候选结果冒充遮蔽。
+        val parentCandidates = mutableListOf<CfirCompilerFieldLookupCandidate>()
+        fixture.compilerFieldScope(parent, storage).processCompilerFieldsByName(
+            inherited.name,
+            fixture.sourceFile(parent),
+            parentCandidates::add,
+        )
+        assertSame(inherited.symbol, (parentCandidates.single().symbol as CfirNamedFunctionSymbol).unwrapSubstitutionOverrides())
+
+        val candidates = mutableListOf<CfirCompilerFieldLookupCandidate>()
+        val lookup: CfirCompilerFieldLookupScope = fixture.compilerFieldScope(child, storage)
+        lookup.processCompilerFieldsByName(own.name, fixture.sourceFile(child), candidates::add)
+        val candidate = candidates.single()
+        assertSame(own.symbol, (candidate.symbol as CfirNamedFunctionSymbol).unwrapSubstitutionOverrides())
+        assertEquals(fixture.type(child), candidate.ownerType)
+        originals.forEach { it.assertUnchanged() }
+    }
+
+    /** 参数不同不构成官方函数遮蔽；同名父类 private overload 仍须进入候选集。 */
+    @Test
+    fun compilerFieldLookupKeepsDifferentParameterPrivateParentOverload() {
+        val fixture = Fixture()
+        val parent = fixture.projectionOwner("OverloadParent", null, false)
+        val inherited = fixture.ownerIdentityFunction(parent, "handle", ConePrimitiveType.INT64)
+        inherited.replaceStatus(fixture.status(visibility = Visibilities.Private))
+        (parent.declarations as MutableList<CfirDeclaration>).add(inherited)
+        val child = fixture.fieldLookupChild("OverloadChild", parent)
+        val own = fixture.ownerIdentityFunction(child, "handle", ConePrimitiveType.BOOLEAN)
+        (child.declarations as MutableList<CfirDeclaration>).add(own)
+        fixture.install()
+        val originals = listOf(inherited, own).map(::OriginalFunction)
+        val candidates = mutableListOf<CfirCompilerFieldLookupCandidate>()
+        val lookup: CfirCompilerFieldLookupScope = fixture.compilerFieldScope(child, ScopeSession())
+
+        lookup.processCompilerFieldsByName(own.name, fixture.sourceFile(child), candidates::add)
+        assertEquals(2, candidates.size)
+        val byDeclaration =
+            candidates.associateBy { (it.symbol as CfirNamedFunctionSymbol).unwrapSubstitutionOverrides() }
+        assertEquals(setOf(own.symbol, inherited.symbol), byDeclaration.keys)
+        for ((function, owner, parameterType) in listOf(
+            Triple(own, child, ConePrimitiveType.BOOLEAN),
+            Triple(inherited, parent, ConePrimitiveType.INT64),
+        )) {
+            val candidate = byDeclaration.getValue(function.symbol)
+            val found = (candidate.symbol as CfirNamedFunctionSymbol).cfir
+            assertEquals(
+                parameterType,
+                found.valueParameters
+                    .single()
+                    .returnTypeRef
+                    .coneTypeOrNull,
+            )
+            assertEquals(fixture.type(owner), candidate.ownerType)
+        }
+        originals.forEach { it.assertUnchanged() }
+    }
+
+    /** PropHasNoUsableAccessor 只排除无可用 getter 的具体属性，不排除 private 父属性。 */
+    @Test
+    fun compilerFieldLookupKeepsPrivateParentPropertyWithGetter() {
+        val fixture = Fixture()
+        val parent = fixture.projectionOwner("PropertyParent", null, false)
+        val property = fixture.property("handle", ConePrimitiveType.BOOLEAN, parent, isMut = false)
+        property.replaceStatus(fixture.status(visibility = Visibilities.Private))
+        property.getter!!.replaceStatus(fixture.status(visibility = Visibilities.Private))
+        (parent.declarations as MutableList<CfirDeclaration>).add(property)
+        val child = fixture.fieldLookupChild("PropertyChild", parent)
+        fixture.install()
+        val original = OriginalProperty(property)
+        val lookup: CfirCompilerFieldLookupScope = fixture.compilerFieldScope(child, ScopeSession())
+
+        repeat(2) {
+            val candidates = mutableListOf<CfirCompilerFieldLookupCandidate>()
+            lookup.processCompilerFieldsByName(property.name, fixture.sourceFile(child), candidates::add)
+            val candidate = candidates.single()
+            val found = (candidate.symbol as CfirPropertySymbol).cfir
+            assertSame(property.symbol, (candidate.symbol as CfirPropertySymbol).unwrapSubstitutionOverrides())
+            assertEquals(fixture.type(parent), candidate.ownerType)
+            assertEquals(ConePrimitiveType.BOOLEAN, found.returnTypeRef.coneTypeOrNull)
+            assertNotNull(found.getter)
+            assertNull(candidate.provenance.sourceExtend)
+            original.assertUnchanged()
+        }
+    }
+
+    /** FieldLookupExtend 按当前查询文件检查导入权限，不能把过滤结果缓存到共享 scope。 */
+    @Test
+    fun compilerFieldLookupFiltersDirectExtendForEachUseSiteFile() {
+        val fixture = Fixture()
+        // private 目标的直接扩展在声明包内可发现，在其他包不形成导出面。
+        fixture.box.replaceStatus(fixture.status(visibility = Visibilities.Private))
+        val own = fixture.ownerIdentityFunction(fixture.box, "handle", ConePrimitiveType.INT64)
+        (fixture.box.declarations as MutableList<CfirDeclaration>).add(own)
+        val extended = fixture.identityFunction("handle", ConePrimitiveType.BOOLEAN, receiver = fixture.intBox)
+        extended.replaceStatus(fixture.status(visibility = Visibilities.Private))
+        val extend = fixture.extend(fixture.intBox, listOf(extended))
+        fixture.install(extend)
+        val originals = listOf(own, extended).map(::OriginalFunction)
+        val storage = ScopeSession()
+        val scope = fixture.compilerFieldScope(fixture.box, storage, fixture.intBox)
+        val lookup: CfirCompilerFieldLookupScope = scope
+        val localFile = fixture.sourceFile(fixture.box)
+        val foreignFile = fixture.emptyFile("consumer.cj", FqName("field.consumer"))
+
+        for (file in listOf(foreignFile, localFile, foreignFile, localFile)) {
+            val candidates = mutableListOf<CfirCompilerFieldLookupCandidate>()
+            lookup.processCompilerFieldsByName(own.name, file, candidates::add)
+            val expected = if (file === localFile) setOf(own.symbol, extended.symbol) else setOf(own.symbol)
+            assertEquals(expected.size, candidates.size)
+            assertEquals(expected, candidates.map { (it.symbol as CfirNamedFunctionSymbol).unwrapSubstitutionOverrides() }.toSet())
+            val direct = candidates.filter { it.provenance.sourceExtend != null }
+            if (file === localFile) {
+                val candidate = direct.single()
+                assertSame(extend, candidate.provenance.sourceExtend)
+                assertSame(extended.symbol, (candidate.symbol as CfirNamedFunctionSymbol).unwrapSubstitutionOverrides())
+                assertEquals(fixture.intBox, candidate.ownerType)
+            } else {
+                assertTrue(direct.isEmpty())
+            }
+            originals.forEach { it.assertUnchanged() }
+        }
+        assertSame(scope, fixture.compilerFieldScope(fixture.box, storage, fixture.intBox))
+    }
+
+    /** FieldLookupExtend 先收集直接实现，再归并同一 extend 引入的接口抽象成员。 */
+    @Test
+    fun compilerFieldLookupSelectsDirectExtendImplementationOfIntroducedAbstractHandle() {
+        val fixture = Fixture()
+        val contract = fixture.projectionOwner("ExtendedHandleContract", null, true) as CfirInterface
+        val requirement =
+            fixture.abstractFunction(
+                "handle",
+                ConePrimitiveType.INT64,
+                contract.symbol,
+                receiver = fixture.type(contract),
+            )
+        (contract.declarations as MutableList<CfirDeclaration>).add(requirement)
+        val implementation = fixture.identityFunction("handle", ConePrimitiveType.INT64, receiver = fixture.intBox)
+        val extend = fixture.extend(fixture.intBox, listOf(implementation), interfaces = listOf(fixture.type(contract)))
+        fixture.install(extend)
+        val original = OriginalFunction(implementation)
+        val storage = ScopeSession()
+        val requirements = mutableListOf<CfirCompilerFieldLookupCandidate>()
+        fixture.compilerFieldScope(contract, storage).processCompilerFieldsByName(
+            requirement.name,
+            fixture.sourceFile(contract),
+            requirements::add,
+        )
+        assertSame(requirement.symbol, (requirements.single().symbol as CfirNamedFunctionSymbol).unwrapSubstitutionOverrides())
+        assertTrue(requirement.status.isAbstract)
+        assertNull(requirement.body)
+        val scope = fixture.compilerFieldScope(fixture.box, storage, fixture.intBox)
+        val lookup: CfirCompilerFieldLookupScope = scope
+        val introduced =
+            scope.parentScopeInputs.single {
+                it.first.type == fixture.type(contract) && it.first.origin is CfirInstantiatedSupertypeOrigin.Extend
+            }
+        assertSame(extend, (introduced.first.origin as CfirInstantiatedSupertypeOrigin.Extend).sourceExtend)
+
+        repeat(2) {
+            val candidates = mutableListOf<CfirCompilerFieldLookupCandidate>()
+            lookup.processCompilerFieldsByName(implementation.name, fixture.sourceFile(fixture.box), candidates::add)
+            val candidate = candidates.single()
+            val selected = candidate.symbol as CfirNamedFunctionSymbol
+            assertSame(implementation.symbol, selected.unwrapSubstitutionOverrides())
+            assertFalse(selected.cfir.status.isAbstract)
+            assertSame(extend, candidate.provenance.sourceExtend)
+            assertEquals(fixture.intBox, candidate.ownerType)
+            original.assertUnchanged()
+        }
+    }
+
+    /** ResolveOverrideOrShadow 按接口具体程度选择 default，Source 父图顺序不能代替覆写关系。 */
+    @Test
+    fun compilerFieldLookupSourceGraphSelectsMoreSpecificInterfaceDefaultOverFirstParent() {
+        val fixture = Fixture()
+        val parent = fixture.projectionOwner("DefaultHandleParent", null, true) as CfirInterface
+        val parentDefault = fixture.ownerIdentityFunction(parent, "handle", ConePrimitiveType.INT64)
+        (parent.declarations as MutableList<CfirDeclaration>).add(parentDefault)
+        val child = fixture.projectionOwner("DefaultHandleChild", null, true) as CfirInterface
+        (child.superTypeRefs as MutableList<CfirTypeRef>).apply {
+            clear()
+            add(fixture.ref(fixture.type(parent)))
+        }
+        val childDefault = fixture.ownerIdentityFunction(child, "handle", ConePrimitiveType.INT64)
+        childDefault.replaceStatus(fixture.status(isDefault = true, isOpen = true, isOverride = true))
+        (child.declarations as MutableList<CfirDeclaration>).add(childDefault)
+        (fixture.box.superTypeRefs as MutableList<CfirTypeRef>).addAll(
+            listOf(fixture.ref(fixture.type(parent)), fixture.ref(fixture.type(child))),
+        )
+        fixture.install()
+        val originals = listOf(parentDefault, childDefault).map(::OriginalFunction)
+        val storage = ScopeSession()
+        val parentCandidates = mutableListOf<CfirCompilerFieldLookupCandidate>()
+        fixture.compilerFieldScope(parent, storage).processCompilerFieldsByName(
+            parentDefault.name,
+            fixture.sourceFile(parent),
+            parentCandidates::add,
+        )
+        assertSame(parentDefault.symbol, (parentCandidates.single().symbol as CfirNamedFunctionSymbol).unwrapSubstitutionOverrides())
+        val scope = fixture.compilerFieldScope(fixture.box, storage, fixture.intBox)
+        val interfaces =
+            scope.parentScopeInputs.filter {
+                it.first.type.classId in setOf(parent.symbol.classId, child.symbol.classId)
+            }
+        assertEquals(listOf(fixture.type(parent), fixture.type(child)), interfaces.map { it.first.type })
+        assertTrue(
+            interfaces.all {
+                (it.first.origin as CfirInstantiatedSupertypeOrigin.Declared).sourceTypeRef.typeUseOrigin ==
+                    CfirTypeRefOrigin.SOURCE
+            },
+        )
+        val lookup: CfirCompilerFieldLookupScope = scope
+
+        repeat(2) {
+            val candidates = mutableListOf<CfirCompilerFieldLookupCandidate>()
+            lookup.processCompilerFieldsByName(childDefault.name, fixture.sourceFile(fixture.box), candidates::add)
+            val candidate = candidates.single()
+            val selected = candidate.symbol as CfirNamedFunctionSymbol
+            assertSame(childDefault.symbol, selected.unwrapSubstitutionOverrides())
+            assertEquals(fixture.type(child), candidate.ownerType)
+            assertTrue(selected.cfir.status.isDefault)
+            assertFalse(selected.cfir.status.isAbstract)
+            assertNull(candidate.provenance.sourceExtend)
+            originals.forEach { it.assertUnchanged() }
+        }
+    }
+
     @Test
     fun invisiblePeerKeepsMappedParameterAndReturnWithoutCallingItsFunction() {
         val fixture = Fixture()
@@ -1098,9 +1371,44 @@ class CfirDeclarationInheritanceScopeTest {
         }
 
         /** 合法无调用属性：Box<U> getter 返回 this，Bool getter 返回 false；mut setter 可为空。 */
-        fun property(name: String, result: ConeCangJieType, owner: CfirExtendSymbol, isMut: Boolean): CfirProperty {
-            val propertySymbol = CfirPropertySymbol(CallableId(packageName, Name.identifier(name)))
-            val receiver = assertInstanceOf(ConeSimpleCangJieType::class.java, owner.cfir.extendedTypeRef.coneTypeOrNull)
+        fun property(
+            name: String,
+            result: ConeCangJieType,
+            owner: CfirExtendSymbol,
+            isMut: Boolean,
+        ): CfirProperty =
+            property(
+                name,
+                result,
+                owner,
+                assertInstanceOf(ConeSimpleCangJieType::class.java, owner.cfir.extendedTypeRef.coneTypeOrNull),
+                isMut,
+            )
+
+        /** 名义 owner 和 extend owner 共用完整 accessor 构造，保留各自真实声明身份。 */
+        fun property(
+            name: String,
+            result: ConeCangJieType,
+            owner: CfirClassLikeDeclaration,
+            isMut: Boolean,
+        ): CfirProperty = property(name, result, owner.symbol, type(owner), isMut)
+
+        private fun property(
+            name: String,
+            result: ConeCangJieType,
+            owner: CfirThisOwnerSymbol<*>,
+            receiver: ConeSimpleCangJieType,
+            isMut: Boolean,
+        ): CfirProperty {
+            val propertySymbol =
+                CfirPropertySymbol(
+                    if (owner is CfirClassLikeSymbol<*>) {
+                        CallableId(owner.classId, Name.identifier(name))
+                    } else {
+                        CallableId(packageName, Name.identifier(name))
+                    },
+                )
+
             fun accessor(isGetter: Boolean): CfirPropertyAccessor {
                 val accessorSymbol = CfirPropertyAccessorSymbol()
                 return buildPropertyAccessor {
@@ -1176,36 +1484,102 @@ class CfirDeclarationInheritanceScopeTest {
             statements += expressions
         }
 
-        fun status(isMut: Boolean = false, isDefault: Boolean = false, isAbstract: Boolean = false,
-            isOpen: Boolean = false, visibility: Visibility = Visibilities.Public, commonRole: Boolean = false,
-            specificRole: Boolean = false, commonDefault: Boolean = false): CfirResolvedDeclarationStatus = buildResolvedDeclarationStatus {
-            this.visibility = visibility
-            modality = if (isAbstract) Modality.ABSTRACT else if (isOpen) Modality.OPEN else Modality.FINAL
-            visibilityExplicitness = CfirModifierExplicitness.EXPLICIT
-            modalityExplicitness = CfirModifierExplicitness.IMPLICIT
-            bodyPresence = CfirBodyPresence.UNKNOWN
-            isDeclarationFile = false
-            isFromCommonPart = commonRole
-            isVisibilityExplicit = true
-            isModalityExplicit = false
-            isAbstractExplicit = false
-            isStatic = false
-            isOverride = false
-            isRedef = false
-            isConst = false
-            this.isMut = isMut
-            this.isDefault = isDefault
-            this.isAbstract = isAbstract
-            this.isOpen = isOpen
-            isSealed = false
-            isOperator = false
-            isUnsafe = false
-            isForeign = false
-            isC = false
-            isCommon = commonRole
-            isSpecific = specificRole
-            isCommonWithDefault = commonDefault
-        }
+        fun status(
+            isMut: Boolean = false,
+            isDefault: Boolean = false,
+            isAbstract: Boolean = false,
+            isOpen: Boolean = false,
+            visibility: Visibility = Visibilities.Public,
+            commonRole: Boolean = false,
+            specificRole: Boolean = false,
+            commonDefault: Boolean = false,
+            isOverride: Boolean = false,
+        ): CfirResolvedDeclarationStatus =
+            buildResolvedDeclarationStatus {
+                this.visibility = visibility
+                modality =
+                    when {
+                        isAbstract -> Modality.ABSTRACT
+                        isOpen -> Modality.OPEN
+                        else -> Modality.FINAL
+                    }
+                visibilityExplicitness = CfirModifierExplicitness.EXPLICIT
+                modalityExplicitness = CfirModifierExplicitness.IMPLICIT
+                bodyPresence = CfirBodyPresence.UNKNOWN
+                isDeclarationFile = false
+                isFromCommonPart = commonRole
+                isVisibilityExplicit = true
+                isModalityExplicit = false
+                isAbstractExplicit = false
+                isStatic = false
+                this.isOverride = isOverride
+                isRedef = false
+                isConst = false
+                this.isMut = isMut
+                this.isDefault = isDefault
+                this.isAbstract = isAbstract
+                this.isOpen = isOpen
+                isSealed = false
+                isOperator = false
+                isUnsafe = false
+                isForeign = false
+                isC = false
+                isCommon = commonRole
+                isSpecific = specificRole
+                isCommonWithDefault = commonDefault
+            }
+
+        /** 只装配显式 Source 父引用；完成图和父 scope 均交给既有 provider 流水线。 */
+        fun fieldLookupChild(
+            name: String,
+            parent: CfirClassLikeDeclaration,
+        ): CfirClass =
+            (projectionOwner(name, null, false) as CfirClass).also { child ->
+                (child.superTypeRefs as MutableList<CfirTypeRef>).apply {
+                    clear()
+                    add(ref(type(parent)))
+                }
+            }
+
+        fun compilerFieldScope(
+            owner: CfirClassLikeDeclaration,
+            storage: ScopeSession,
+            receiver: ConeCangJieType = type(owner),
+        ): CfirClassUseSiteMemberScope =
+            scopes.getUseSiteMemberScope(
+                owner.symbol,
+                session,
+                storage,
+                ownerType = receiver,
+                dispatchReceiverType = receiver,
+                scopeKind = CfirClassMemberScopeKind.USE_SITE,
+                memberRequiredPhase = null,
+                scopeOwner = CfirMemberScopeOwner.CompilerFieldLookup,
+                memberScopeView = CfirCjmpMemberScopeView.RAW,
+            )
+
+        fun sourceFile(owner: CfirClassLikeDeclaration): CfirFile =
+            session.cfirProvider.getCfirClassifierContainerFile(owner.symbol.classId)
+
+        /** 查询文件是完整 Source 文件输入；无 import 的跨包文件不伪造扩展可访问性。 */
+        fun emptyFile(
+            name: String,
+            packageName: FqName,
+        ): CfirFile =
+            buildFile {
+                source = ModelSource("file:$name")
+                moduleData = module
+                resolvePhase = CfirResolvePhase.BODY_RESOLVE
+                origin = CfirDeclarationOrigin.Source
+                attributes = CfirDeclarationAttributes()
+                symbol = CfirFileSymbol()
+                this.name = name
+                packageDirective =
+                    buildPackageDirective {
+                        packageFqName = packageName
+                        isMacroPackage = false
+                    }
+            }
 
         fun install(vararg extends: CfirExtend) {
             val file = buildFile {

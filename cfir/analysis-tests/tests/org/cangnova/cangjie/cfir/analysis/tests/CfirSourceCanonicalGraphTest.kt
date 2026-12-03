@@ -24,6 +24,7 @@ import org.cangnova.cangjie.cfir.declarations.CfirAnonymousFunction
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirEnum
 import org.cangnova.cangjie.cfir.declarations.CfirEnumConstructor
@@ -73,6 +74,7 @@ import org.cangnova.cangjie.cfir.types.ConeClassLikeType
 import org.cangnova.cangjie.cfir.types.ConeErrorType
 import org.cangnova.cangjie.cfir.types.ConeEnumType
 import org.cangnova.cangjie.cfir.types.ConeFunctionType
+import org.cangnova.cangjie.cfir.types.ConePointerType
 import org.cangnova.cangjie.cfir.types.ConePrimitiveType
 import org.cangnova.cangjie.cfir.types.ConeStructType
 import org.cangnova.cangjie.cfir.types.StdlibClassIds
@@ -177,6 +179,9 @@ abstract class AbstractCfirSourceCanonicalGraphTest(parser: CfirParser) : Abstra
     @Test
     fun spawnUsesNativeFutureTask() = runCase(CanonicalFixture.SPAWN)
 
+    @Test
+    fun spawnUsesNativeSchedulerArgument() = runCase(CanonicalFixture.SCHEDULED_SPAWN)
+
     private fun runCase(case: CanonicalFixture) {
         fixture = case
         val path = Path.of("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/${case.fileName}.cj")
@@ -206,6 +211,7 @@ private enum class CanonicalFixture(val fileName: String, val owner: String, val
     EXCEPTIONS_RESOURCES("exceptionsResources", "ExceptionsResources", "4a017a550e5cd25d828c2750872bf2c1053746bd5e064a0252f7de4cc49d4858"),
     PERFORM("perf", "EffectPerform", "241ba8dcf416b3db53d040f83d7829cfbf2ec71ddd34c5a6a292bbc11e280011"),
     SPAWN("spawn", "SpawnGraph", "bcd5a6326624b2e56e5b0998eecd8f9b9d0a9c66938f3445cd5ae18538d38d1a"),
+    SCHEDULED_SPAWN("spawnScheduled", "ScheduledSpawnGraph", "5ab593bd2d938703074c81b757432349beae8fcfad3a5d6cd846e78100cc4c0d"),
 }
 
 /** 生产调用位于 normal BODY 之后；没有 CJO 输出配置、writer 或产品注入。 */
@@ -353,7 +359,113 @@ private class CanonicalGraphAssertions(
             CanonicalFixture.EXCEPTIONS_RESOURCES -> exceptionsResources(owner)
             CanonicalFixture.PERFORM -> perform(owner)
             CanonicalFixture.SPAWN -> spawn(owner)
+            CanonicalFixture.SCHEDULED_SPAWN -> spawnWithScheduler(owner)
         }
+    }
+
+    /** 官方 SpawnExpr.cpp：白名单上下文降为零参句柄调用，原 task 只进入真实 Future 构造一次。 */
+    private fun spawnWithScheduler(owner: CfirInterface) {
+        val function = method(owner, "submit")
+        val originalSpawn = normalElements(function).filterIsInstance<CfirSpawnExpression>().single()
+        val originalArgument = checkNotNull(originalSpawn.threadContextArgument)
+        val spawnId = graph.expressionOf(originalSpawn)
+        val spawn = payload<SourcePayload.Spawn>(spawnId)
+        val schedulerId = checkNotNull(spawn.argument)
+        val schedulerCall = payload<SourcePayload.Call>(schedulerId)
+        assertEquals(CfirSourceCallKind.DECLARED, schedulerCall.kind)
+        assertTrue(schedulerCall.arguments.isEmpty(), "getSchedulerHandle 是零参调用")
+        assertAppliedCall(schedulerId)
+        val pointerType = assertInstanceOf(ConePointerType::class.java, graph.expression(schedulerId).type)
+        assertEquals(ConePrimitiveType.UNIT, pointerType.pointeeType)
+
+        val contextClass = file.declarations.filterIsInstance<CfirClass>().single { it.name.asString() == "MainThreadContext" }
+        assertEquals(
+            "ohos.base.MainThreadContext",
+            contextClass.symbol.classId
+                .asSingleFqName()
+                .asString(),
+        )
+        val schedulerDeclaration =
+            contextClass.declarations
+                .filterIsInstance<CfirNamedFunction>()
+                .single { it.name.asString() == "getSchedulerHandle" }
+        assertTrue(schedulerDeclaration.valueParameters.isEmpty())
+        assertEquals(schedulerDeclaration.returnTypeRef.coneType, pointerType)
+        val schedulerMember = payload<SourcePayload.Member>(schedulerCall.base)
+        assertEquals("getSchedulerHandle", schedulerMember.reference.name.asString())
+        assertSame(
+            schedulerDeclaration,
+            assertInstanceOf(CfirSourceReferenceTarget.Declaration::class.java, schedulerMember.reference.target).declaration,
+            "句柄调用绑定上下文类的真实成员声明",
+        )
+        assertTrue(schedulerDeclaration.symbol.isBound)
+        assertSame(schedulerDeclaration, schedulerDeclaration.symbol.cfir)
+        assertSame(graph.expressionOf(originalArgument), schedulerMember.receiver, "Member 保留原 scheduler receiver 身份")
+        val receiverCall = payload<SourcePayload.Call>(schedulerMember.receiver)
+        assertEquals(CfirSourceCallKind.OBJECT_CREATION, receiverCall.kind)
+        assertTrue(receiverCall.arguments.isEmpty())
+        assertAppliedCall(schedulerMember.receiver)
+        assertSame(contextClass.declarations.filterIsInstance<CfirConstructor>().single(), target(receiverCall.base))
+
+        val futureType = assertInstanceOf(ConeClassLikeType::class.java, graph.expression(spawnId).type)
+        assertEquals(StdlibClassIds.Future, futureType.lookupTag.classId)
+        assertEquals(ConePrimitiveType.UNIT, futureType.typeArguments.single().type)
+        assertEquals(function.returnTypeRef.coneType, futureType)
+        val future = assertInstanceOf(CfirVariable::class.java, spawn.future)
+        generated(future, function)
+        assertEquals(futureType, future.returnTypeRef.coneType)
+        val futureInitializerId = initializer(future)
+        val futureCall = payload<SourcePayload.Call>(futureInitializerId)
+        assertEquals(CfirSourceCallKind.OBJECT_CREATION, futureCall.kind)
+        assertAppliedCall(futureInitializerId)
+        val futureClass = checkNotNull(session.symbolProvider.getClassLikeSymbolByClassId(StdlibClassIds.Future)).cfir as CfirClass
+        val futureConstructor = futureClass.declarations.filterIsInstance<CfirConstructor>().single()
+        assertSame(futureConstructor, target(futureCall.base), "Future 调用必须绑定 std.core 的真实构造声明")
+        assertTrue(futureConstructor.symbol.isBound)
+        assertSame(futureConstructor, futureConstructor.symbol.cfir)
+        assertEquals(listOf(ConePrimitiveType.UNIT), payload<SourcePayload.Reference>(futureCall.base).instantiatedTypes)
+
+        val taskArgumentId = futureCall.arguments.single()
+        val taskLambdaId = argument(taskArgumentId)
+        val lambda = payload<SourcePayload.Lambda>(taskLambdaId)
+        val task = assertInstanceOf(CfirAnonymousFunction::class.java, lambda.function.owner)
+        generated(task, function)
+        assertSame(function, graph.functionContexts.getValue(task).outerFunction, "task 的词法外层是原 submit 函数")
+        assertSame(function, export.nativeOuterOf(task))
+        assertTrue(task.valueParameters.isEmpty())
+        assertTrue(lambda.function.parameters.isEmpty())
+        assertSame(originalSpawn.body, task.body, "task callable 借用原始 body，不替换 normal CFIR")
+        val taskBodyId = checkNotNull(lambda.function.body)
+        assertSame(graph.expressionOf(originalSpawn.body), taskBodyId)
+        assertSame(body(task), taskBodyId)
+        assertSame(task, graph.expression(taskBodyId).context, "原 task body 在独立 callable 的词法语境中发布")
+        assertEquals(originalSpawn.body.statements.size, block(taskBodyId).statements.size)
+        val taskType = assertInstanceOf(ConeFunctionType::class.java, graph.expression(taskLambdaId).type)
+        assertEquals(taskType, graph.expression(taskArgumentId).type, "FuncArg 保留 Lambda 的实际类型")
+        assertTrue(taskType.parameterTypes.isEmpty())
+        assertEquals(ConePrimitiveType.UNIT, taskType.returnType)
+        assertTrue(taskType.isClosureType)
+        val formalTaskType =
+            assertInstanceOf(
+                ConeFunctionType::class.java,
+                (graph.expression(futureCall.base).type as ConeFunctionType)
+                    .parameterTypes
+                    .single(),
+            )
+        assertFalse(formalTaskType.isClosureType)
+        assertEquals(formalTaskType.parameterTypes, taskType.parameterTypes)
+        assertEquals(formalTaskType.returnType, taskType.returnType)
+        assertEquals(formalTaskType.isCFunc, taskType.isCFunc)
+        assertEquals(formalTaskType.hasVariableLenArg, taskType.hasVariableLenArg)
+        assertEquals(
+            1,
+            graph.expressions.values.count { (it.payload as? SourcePayload.Lambda)?.function?.owner === task },
+            "Future 只拥有一次 task Lambda",
+        )
+        val seed = function.valueParameters.single()
+        val seedReference = owned(taskBodyId).single { graph.expression(it).payload is SourcePayload.Reference && target(it) === seed }
+        reference(seedReference, seed)
+        assertSame(task, graph.expression(seedReference).context, "原 seed 引用保留声明身份与 task 词法 owner")
     }
 
     /** Native SpawnExpr.cpp moves its task lambda into Future; this fixture covers the no-scheduler form. */

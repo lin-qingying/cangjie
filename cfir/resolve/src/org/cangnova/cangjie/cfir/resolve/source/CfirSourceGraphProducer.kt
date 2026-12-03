@@ -11,6 +11,7 @@ import org.cangnova.cangjie.cfir.declarations.builder.buildResolvedDeclarationSt
 import org.cangnova.cangjie.cfir.expressions.*
 import org.cangnova.cangjie.cfir.hasImplicitOrInferredReturnType
 import org.cangnova.cangjie.cfir.toCfirResolvedTypeRef
+import org.cangnova.cangjie.cfir.unwrapSubstitutionOverrides
 import org.cangnova.cangjie.cfir.patterns.*
 import org.cangnova.cangjie.cfir.references.*
 import org.cangnova.cangjie.cfir.references.impl.CfirResolvedAppliedCallableReference
@@ -18,6 +19,7 @@ import org.cangnova.cangjie.cfir.ScopeSession
 import org.cangnova.cangjie.cfir.resolve.fullyExpandedType
 import org.cangnova.cangjie.cfir.resolve.match.resolveTypePatternMatchingKind
 import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
+import org.cangnova.cangjie.cfir.resolve.providers.resolveSpawnSchedulerHandle
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.resolve.substitution.substitutorByMap
 import org.cangnova.cangjie.cfir.resolve.toSymbol
@@ -26,6 +28,7 @@ import org.cangnova.cangjie.cfir.scopes.impl.CfirClassSubstitutionScope
 import org.cangnova.cangjie.cfir.scopes.impl.CfirClassMemberScopeKind
 import org.cangnova.cangjie.cfir.session.CfirCjmpFamilySnapshot
 import org.cangnova.cangjie.cfir.session.CfirSession
+import org.cangnova.cangjie.cfir.session.builtinTypes
 import org.cangnova.cangjie.cfir.session.cangjieScopeProvider
 import org.cangnova.cangjie.cfir.session.languageVersionSettings
 import org.cangnova.cangjie.cfir.source.*
@@ -845,6 +848,41 @@ object CfirSourceGraphProducer {
             return generated(owner, type, CfirSourceExpressionPayload.Call(enumReference(type, name, owner), arguments, CfirSourceCallKind.DECLARED, false))
         }
 
+        /** scheduler 使用与 checker 相同的完整成员查找，保留私有句柄的真实声明绑定。 */
+        fun spawnSchedulerCall(
+            receiver: CfirSourceExpressionIdentity,
+            receiverType: ConeCangJieType,
+            owner: CfirDeclaration,
+        ): CfirSourceExpressionIdentity {
+            val session = owner.moduleData.session
+            val type =
+                receiverType.fullyExpandedType(session) as? ConeClassLikeType
+                    ?: error("SOURCE scheduler requires its completed class-like type")
+            val function =
+                checkNotNull(
+                    type.resolveSpawnSchedulerHandle(session, scopeSessions.getOrPut(session) { ScopeSession() }, context(owner).file),
+                ) { "SOURCE scheduler requires its checked unique handle function" }
+            val returnType = typeOf(function.returnTypeRef)
+            val reference =
+                CfirSourceExpressionPayload.Reference(
+                    function.name,
+                    CfirSourceReferenceTarget.Declaration(function),
+                    emptyList(),
+                    CfirReferenceParentType.Absent,
+                )
+            val base =
+                generated(
+                    owner,
+                    ConeFunctionType(emptyList(), returnType),
+                    CfirSourceExpressionPayload.Member(receiver, reference),
+                )
+            return generated(
+                owner,
+                ConePointerType(session.builtinTypes.unitType),
+                CfirSourceExpressionPayload.Call(base, emptyList(), CfirSourceCallKind.DECLARED, false),
+            )
+        }
+
         fun memberCall(receiver: CfirSourceExpressionIdentity, receiverType: ConeCangJieType, name: String,
             arguments: List<CfirSourceExpressionIdentity>, owner: CfirDeclaration): CfirSourceExpressionIdentity {
             val function = member(receiverType, Name.identifier(name), arguments.size, owner, arguments.map { builder.record(it).type })
@@ -986,7 +1024,8 @@ object CfirSourceGraphProducer {
                     signature,
                     CfirSourceExpressionPayload.Reference(
                         Name.identifier("<init>"),
-                        CfirSourceReferenceTarget.Declaration(constructor),
+                        // SOURCE FullId 指向原始声明；实例化签名由此 Reference 的类型独立保存。
+                        CfirSourceReferenceTarget.Declaration(constructor.unwrapSubstitutionOverrides()),
                         typeArguments,
                         CfirReferenceParentType.Absent,
                     ),
