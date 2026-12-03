@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphLightTreeTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-03T02:26:38.171Z" hostname="1c53b405dfdc" time="11.544">
+  <properties/>
+  <testcase name="stringForInUsesNativeCanonicalShape()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphLightTreeTest" time="11.411"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[WARN: Attempt to load key 'psi.track.invalidation' for not yet loaded registry
+]]></system-err>
+</testsuite>

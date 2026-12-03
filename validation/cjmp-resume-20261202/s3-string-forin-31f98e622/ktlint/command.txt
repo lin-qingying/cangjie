@@ -1,0 +1,1 @@
+python3 .github/scripts/check_ktlint_diff.py --base 51d08b6d30c4471b50daac1a56aac79049bad6b9 --head WORKTREE --files-file validation/cjmp-resume-20261202/s3-string-forin-31f98e622/ktlint/files.bin --ktlint /tmp/cangjie-ktlint-1.8.0 --report validation/cjmp-resume-20261202/s3-string-forin-31f98e622/ktlint/report.txt

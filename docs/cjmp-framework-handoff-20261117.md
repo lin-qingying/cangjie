@@ -1120,7 +1120,7 @@ PR #20 是唯一后续 PR，分支 `codex/cjmp-post-pr17-followup-20261202`，ba
 - **工具链/证据**：Linux x86_64、Temurin full JDK `21.0.13+9-LTS`、`javac 21.0.13`、Gradle `9.4.0`；`cjc` 未配置，未运行 SDK compile，本轮不代表 JDK 17。命令、完整 Gradle 日志、两份 JUnit XML、fixture hash、任务扫描、KtLint 1.8.0 结果及 SHA 清单见 [验证目录](../validation/cjmp-resume-20261202/s3-descending-range-step-29221c8c3/README.md)；测试 runner 生成日志见 [预提交记录](../validation/cjmp-resume-20261202/s3-descending-range-step-precommit/generate-test-runners.log)。
 - **剩余边界**：该结果只覆盖 signed descending unit-step `ForIn`。S3 仍 OPEN，尚缺 30 节点 native canonical 图、完整 Return/Nothing 与 compound/ForIn/pattern/array/pointer/spawn/effect 矩阵、SOURCE14、CJO 与正式 consumer；S1–S7、P0–P10 和原 70 项也没有因此关闭。原计数仍是 0/70 按完整当前 item-key 门关闭、17 项明确未完成、53 项待当前 SHA/item-key 复验。2026-12-02 21:26 UTC 的 CI API 快照中，ktlint run `46973173839`、commit-message-check job `143793639362` 与 `prepare_flatc` job `143793639974` 成功；Qodana `46973173828`、CodeQL `46973173981`、main-tests `46973174823` 仍运行。未读取后端测试日志。
 
-## 2026-12-02 当前指针：SOURCE S3 `Perform` canonical call
+## 2026-12-02 记录：SOURCE S3 `Perform` canonical call
 
 PR #20 仍是唯一后续 PR，分支 `codex/cjmp-post-pr17-followup-20261202`，基于 `origin/main@51d08b6d30c4471b50daac1a56aac79049bad6b9`；代码 head `c3fce48ab7e3a58e700c1f2aadf3c9dc01011f96` 已推送，PR 状态仍 Open/Draft、未合并。没有新建 PR。
 
@@ -1129,3 +1129,13 @@ PR #20 仍是唯一后续 PR，分支 `codex/cjmp-post-pr17-followup-20261202`�
 - **证据边界**：`perf.cj` 自带 test-only `stdx.effect` declarations，是 structural test；没有官方 SDK/cjc，不能宣称 SDK symbol integration。Linux x86_64；Gradle 9.4.0 测试 daemon 使用 Eclipse Temurin full JDK `21.0.13.1+2-LTS` / javac `21.0.13.1`；Gradle launcher 是 Debian OpenJDK `21.0.12.1`。不是 JDK 17 运行。Gradle 输出中 15 个 CHIR/JVM-codegen/backend task 状态全为 `UP-TO-DATE`、`NO-SOURCE` 或 `SKIPPED`，后端 task action 为 0，未选择后端测试。完整命令、两份 JUnit XML、日志、环境、任务扫描、KtLint 报告与 SHA-256 在[验证目录](../validation/cjmp-resume-20261202/s3-perform-source-call-c3fce48ab/README.md)。
 - **CI 快照**：2026-12-02 22:45:18 UTC，PR #20 的 commit-message-check (`46987665746`) 与 KtLint (`46987665938`) 成功；CodeQL (`46987665779`)、Qodana (`46987665780`) 和 main-tests (`46987665814`) 仍运行。main-tests job 日志未检查；CodeQL 结果待后续确认。本次 CI 快照与 run ID 保存在验证目录。
 - **整体进度**：70 项仍为 0/70 按完整当前 item-key 门关闭、17 项明确未完成、53 项待复验；S3、S1–S7、P0–P10 均 OPEN。LSP 暂停、后端跳过。下一项继续从 SOURCE S3 未覆盖的 canonical-node / 正式 consumer 清单选具体缺口实现；不以本切片宣称整体目标完成。PR #20 保持 Draft，合并仍等用户确认。
+
+## 2026-12-03 当前指针：SOURCE S3 direct String `ForIn`
+
+PR #20 是唯一后续 PR，仍为 Open/Draft、未合并；分支 `codex/cjmp-post-pr17-followup-20261202`，基线 `origin/main@51d08b6d30c4471b50daac1a56aac79049bad6b9`，当前代码 head `31f98e6223c9de24bfce71457d7e6002e51c758c`。没有创建其他 PR。
+
+- **本轮修复**：`String` 是 `ConeStructType`，不能用 `ConeClassLikeType` 判断；SOURCE canonicalizer 与 String getter/subscript helper 已改用 classifier `classId`。下标目标按 CFIR 内部 `OperatorNameConventions.GET` 选择，SOURCE member 字段使用 native 合成访问中的字面 `[]`，并绑定真实 String operator 声明。
+- **复审与测试**：Cangjie semantics、source reviewer、test reviewer 均 ACCEPT。最终 SHA 上 PSI 与 LightTree 的 `stringForInUsesNativeCanonicalShape` 各 1/1 通过，总计 2 passed、0 failed/errors/skipped；Gradle exit 0，`BUILD SUCCESSFUL in 2m 14s`。完整命令、日志、XML、工具版本和逐次失败记录见[证据目录](../validation/cjmp-resume-20261202/s3-string-forin-31f98e622/README.md)。changed-line KtLint 1.8.0 对 43 个 Kotlin 文件通过。
+- **环境和范围**：Linux x86_64，Temurin full JDK `21.0.13.1+2-LTS`/`javac 21.0.13.1`，Gradle `9.4.0`；环境没有 JDK 17 或 `cjc`/Cangjie SDK。本次没有执行 SDK compile。CHIR 与 JVM-codegen 依赖 compile tasks 为 `UP-TO-DATE`/`NO-SOURCE`，未运行后端测试。通用 `[]` 候选解析、alias-disabled String、guard/jump 和正式 SOURCE→CJO consumer 仍未覆盖。
+- **CI API 快照**（2026-12-03 02:32:57 UTC）：KtLint run `47019372021`、commit-message-check `47019371927` 与 CodeQL `47019371793` 成功；Qodana `47019371787` 仍进行中；main-tests `47019372028` queued。没有检查 main-tests 内部结果，不将 pending 记为通过；当时没有需要修复的 CI 基础设施故障。
+- **总体与下一步**：原 70 项仍是 0/70 按完整当前 item-key 关闭、17 项明确未完成、53 项待当前证据；S3 仍 OPEN。LSP 暂停，后端工作跳过。下一项从 S3 未覆盖的 canonical node 或正式 SOURCE consumer 选择一个可核验缺口，再回到 S2 readiness/owned graph。所有后续提交继续推送 PR #20 并保持 Draft，等待用户确认后再合并。

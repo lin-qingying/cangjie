@@ -1,0 +1,1 @@
+bash ./gradlew :cfir:analysis-tests:test --tests org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphTest.stringForInUsesNativeCanonicalShape --tests org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphLightTreeTest.stringForInUsesNativeCanonicalShape --console=plain
