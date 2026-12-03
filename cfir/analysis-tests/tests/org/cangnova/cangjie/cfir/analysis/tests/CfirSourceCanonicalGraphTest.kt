@@ -206,69 +206,85 @@ private class SourceCanonicalGraphHandler(testServices: TestServices, private va
     override val directiveContainers: List<DirectivesContainer> = emptyList()
     private var checkedModules = 0
 
-    override fun processModule(module: TestModule, info: CfirOutputArtifact) {
+    override fun processModule(
+        module: TestModule,
+        info: CfirOutputArtifact,
+    ) {
         assertEquals(0, checkedModules)
         val part = info.partsForDependsOnModules.single { it.module === module }
         val input = part.firFilesByTestFile.keys.single { !it.isAdditional }
         assertTrue(testServices.globalMetadataInfoHandler.getExistingMetaInfosForFile(input).isEmpty(), "官方正例没有错误或警告")
-        assertEquals(Files.readString(input.originalFile.toPath(), Charsets.UTF_8), testServices.sourceFileProvider.getContentOfSourceFile(input))
+        assertEquals(
+            Files.readString(input.originalFile.toPath(), Charsets.UTF_8),
+            testServices.sourceFileProvider.getContentOfSourceFile(input),
+        )
         // 与正式SOURCE→CJO验收共用公开frontend工厂；测试phase-checking resolver在handler
         // 结束后禁止新的scope请求，不能伪造currentPhase或放宽它的解析锁/阶段合同。
         val disposable = Disposer.newDisposable("source-canonical-capture")
         try {
-        val moduleConfiguration = testServices.compilerConfigurationProvider.getCompilerConfiguration(module)
-        val diagnostics = DiagnosticsCollectorImpl()
-        val configuration = CompilerConfiguration().apply {
-            moduleName = module.name
-            languageVersionSettings = moduleConfiguration.languageVersionSettings
-            useLightTree = parser == CfirParser.LightTree
-            cjmpMode = module.directives[CJMP_MODE].single()
-            diagnosticsCollector = diagnostics
-            messageCollector = MessageCollector.NONE
-            moduleConfiguration.classpathRoots.forEach { addClasspathRoot(it.path) }
-            addCangJieSourceRoot(input.originalFile.toPath().toAbsolutePath().normalize().toString())
-        }
-        val artifact = checkNotNull(CfirFrontendPipelinePhase.executePhase(ConfigurationPipelineArtifact(configuration, disposable)))
-        assertTrue(diagnostics.diagnostics.isEmpty(), diagnostics.diagnostics.joinToString("\n") { "${it.factoryName}: ${it.renderMessage()}" })
-        val output = artifact.frontendOutput.outputs.single()
-        assertNotSame(part.session, output.session)
-        val file = output.fir.single()
-        val functions = normalElements(file).filterIsInstance<CfirFunction>().filter { it.body != null }
-        assertTrue(functions.isNotEmpty())
-        functions.forEach { function ->
-            assertEquals(CfirResolvePhase.BODY_RESOLVE, function.resolvePhase, "producer 只能消费 normal BODY 完成的声明")
-            val cfg = function.controlFlowGraphReference as CfirControlFlowGraphReferenceImpl
-            assertSame(function, cfg.controlFlowGraph.declaration)
-        }
-        val unchanged = NormalSourceSnapshot(file)
-        val graph = CfirSourceGraphProducer.produce(listOf(file))
-        unchanged.assertUnchanged()
-        val export = CfirExportAnalysis.analyze(listOf(file), canonicalSources = listOf(graph))
-        assertTrue(export.hasCanonicalSource)
-        assertSame(graph, export.canonicalSourceGraphs().single())
-        graph.generatedDeclarations.forEach { (declaration, context) ->
-            assertTrue(export.isSourceDeclaration(declaration), "SOURCE生成声明必须进入同代来源域")
-            assertSame(context.owner, export.ownerOf(declaration))
-            assertSame(context.file, export.sourceFileOf(declaration))
-            val exportedType = checkNotNull(export.declarationTypeOf(declaration))
-            if (declaration is CfirFunction) {
-                val signature = assertInstanceOf(ConeFunctionType::class.java, exportedType)
-                assertEquals(declaration.valueParameters.map { it.returnTypeRef.coneType }, signature.parameterTypes)
-                assertEquals(declaration.returnTypeRef.coneType, signature.returnType)
-                assertEquals(declaration.interopInfo?.resolvedAbi?.isCFunction == true, signature.isCFunc)
-                assertEquals(declaration.hasVariableLenArg, signature.hasVariableLenArg)
-            } else {
-                assertEquals((declaration as CfirCallableDeclaration).returnTypeRef.coneType, exportedType)
+            val moduleConfiguration = testServices.compilerConfigurationProvider.getCompilerConfiguration(module)
+            val diagnostics = DiagnosticsCollectorImpl()
+            val configuration =
+                CompilerConfiguration().apply {
+                    moduleName = module.name
+                    languageVersionSettings = moduleConfiguration.languageVersionSettings
+                    useLightTree = parser == CfirParser.LightTree
+                    cjmpMode = module.directives[CJMP_MODE].single()
+                    diagnosticsCollector = diagnostics
+                    messageCollector = MessageCollector.NONE
+                    moduleConfiguration.classpathRoots.forEach { addClasspathRoot(it.path) }
+                    addCangJieSourceRoot(
+                        input.originalFile
+                            .toPath()
+                            .toAbsolutePath()
+                            .normalize()
+                            .toString(),
+                    )
+                }
+            val artifact = checkNotNull(CfirFrontendPipelinePhase.executePhase(ConfigurationPipelineArtifact(configuration, disposable)))
+            assertTrue(
+                diagnostics.diagnostics.isEmpty(),
+                diagnostics.diagnostics.joinToString("\n") { "${it.factoryName}: ${it.renderMessage()}" },
+            )
+            val output = artifact.frontendOutput.outputs.single()
+            assertNotSame(part.session, output.session)
+            val file = output.fir.single()
+            val functions = normalElements(file).filterIsInstance<CfirFunction>().filter { it.body != null }
+            assertTrue(functions.isNotEmpty())
+            functions.forEach { function ->
+                assertEquals(CfirResolvePhase.BODY_RESOLVE, function.resolvePhase, "producer 只能消费 normal BODY 完成的声明")
+                val cfg = function.controlFlowGraphReference as CfirControlFlowGraphReferenceImpl
+                assertSame(function, cfg.controlFlowGraph.declaration)
             }
-            if (declaration is CfirVariable) {
-                assertNull(export.nativeOuterOf(declaration), "SOURCE局部变量没有native outerDecl")
+            val unchanged = NormalSourceSnapshot(file)
+            val graph = CfirSourceGraphProducer.produce(listOf(file))
+            unchanged.assertUnchanged()
+            val export = CfirExportAnalysis.analyze(listOf(file), canonicalSources = listOf(graph))
+            assertTrue(export.hasCanonicalSource)
+            assertSame(graph, export.canonicalSourceGraphs().single())
+            graph.generatedDeclarations.forEach { (declaration, context) ->
+                assertTrue(export.isSourceDeclaration(declaration), "SOURCE生成声明必须进入同代来源域")
+                assertSame(context.owner, export.ownerOf(declaration))
+                assertSame(context.file, export.sourceFileOf(declaration))
+                val exportedType = checkNotNull(export.declarationTypeOf(declaration))
+                if (declaration is CfirFunction) {
+                    val signature = assertInstanceOf(ConeFunctionType::class.java, exportedType)
+                    assertEquals(declaration.valueParameters.map { it.returnTypeRef.coneType }, signature.parameterTypes)
+                    assertEquals(declaration.returnTypeRef.coneType, signature.returnType)
+                    assertEquals(declaration.interopInfo?.resolvedAbi?.isCFunction == true, signature.isCFunc)
+                    assertEquals(declaration.hasVariableLenArg, signature.hasVariableLenArg)
+                } else {
+                    assertEquals((declaration as CfirCallableDeclaration).returnTypeRef.coneType, exportedType)
+                }
+                if (declaration is CfirVariable) {
+                    assertNull(export.nativeOuterOf(declaration), "SOURCE局部变量没有native outerDecl")
+                }
             }
-        }
-        graph.expressions.values.forEach { record -> export.typeElement(record.type, record.context) }
-        export.validateSourceUnchanged()
-        CanonicalGraphAssertions(file, graph, output.session, export).assertFixture(fixture)
-        unchanged.assertUnchanged()
-        checkedModules++
+            graph.expressions.values.forEach { record -> export.typeElement(record.type, record.context) }
+            export.validateSourceUnchanged()
+            CanonicalGraphAssertions(file, graph, output.session, export).assertFixture(fixture)
+            unchanged.assertUnchanged()
+            checkedModules++
         } finally {
             Disposer.dispose(disposable)
         }
@@ -375,10 +391,11 @@ private class CanonicalGraphAssertions(
             val taskArgumentId = futureCall.arguments.single()
             val taskLambdaId = argument(taskArgumentId)
             val lambda = payload<SourcePayload.Lambda>(taskLambdaId)
-            val formalTaskType = assertInstanceOf(
-                ConeFunctionType::class.java,
-                (graph.expression(futureCall.base).type as ConeFunctionType).parameterTypes.single(),
-            )
+            val formalTaskType =
+                assertInstanceOf(
+                    ConeFunctionType::class.java,
+                    (graph.expression(futureCall.base).type as ConeFunctionType).parameterTypes.single(),
+                )
             val argumentTaskType = assertInstanceOf(ConeFunctionType::class.java, graph.expression(taskArgumentId).type)
             val lambdaType = assertInstanceOf(ConeFunctionType::class.java, graph.expression(taskLambdaId).type)
             assertEquals(lambdaType, argumentTaskType, "FuncArg preserves the task Lambda's actual expression type")

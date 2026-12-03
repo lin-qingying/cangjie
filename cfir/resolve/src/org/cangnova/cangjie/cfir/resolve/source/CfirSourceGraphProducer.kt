@@ -901,12 +901,23 @@ object CfirSourceGraphProducer {
             val parameters = constructor.valueParameters.map { typeOf(it.returnTypeRef) }
             val signature = ConeFunctionType(parameters, type)
             val typeArguments = (type as? ConeLookupTagBasedType)?.typeArguments?.map { it.type }.orEmpty()
-            val base = generated(owner, signature, CfirSourceExpressionPayload.Reference(Name.identifier("<init>"), CfirSourceReferenceTarget.Declaration(constructor), typeArguments, CfirReferenceParentType.Absent))
+            val base =
+                generated(
+                    owner,
+                    signature,
+                    CfirSourceExpressionPayload.Reference(
+                        Name.identifier("<init>"),
+                        CfirSourceReferenceTarget.Declaration(constructor),
+                        typeArguments,
+                        CfirReferenceParentType.Absent,
+                    ),
+                )
             val argumentTypes = actualArgumentTypes ?: values.map { builder.record(it).type }
             check(argumentTypes.size == values.size) { "SOURCE constructor argument types must match its values" }
-            val arguments = values.zip(argumentTypes).map { (value, argumentType) ->
-                generated(owner, argumentType, CfirSourceExpressionPayload.Argument(value, false, false))
-            }
+            val arguments =
+                values.zip(argumentTypes).map { (value, argumentType) ->
+                    generated(owner, argumentType, CfirSourceExpressionPayload.Argument(value, false, false))
+                }
             return CfirSourceExpressionPayload.Call(base, arguments, CfirSourceCallKind.OBJECT_CREATION, false)
         }
 

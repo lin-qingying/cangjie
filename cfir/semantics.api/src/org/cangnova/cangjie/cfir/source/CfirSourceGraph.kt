@@ -330,6 +330,7 @@ sealed interface CfirSourceExpressionPayload {
         val body: CfirSourceExpressionIdentity,
     ) : CfirSourceExpressionPayload
     data class MatchCaseOther(val condition: CfirSourceExpressionIdentity, val body: CfirSourceExpressionIdentity) : CfirSourceExpressionPayload
+
     /** 默认占位没有 value；显式实参包装节点保留 value 表达式的实际类型与独立身份。 */
     data class Argument(
         val value: CfirSourceExpressionIdentity?,
