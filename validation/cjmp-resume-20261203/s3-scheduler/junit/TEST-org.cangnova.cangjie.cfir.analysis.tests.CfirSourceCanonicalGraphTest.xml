@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-03T05:11:55.212Z" hostname="LIN" time="18.831">
+  <properties/>
+  <testcase name="spawnUsesNativeFutureTask()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphTest" time="8.485"/>
+  <testcase name="spawnUsesNativeSchedulerArgument()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphTest" time="6.03"/>
+  <testcase name="inclusiveForIn()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphTest" time="4.316"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[WARN: Attempt to load key 'psi.sleep.in.validity.check' for not yet loaded registry
+WARN: Attempt to load key 'psi.incremental.reparse.depth.limit' for not yet loaded registry
+WARN: Attempt to load key 'ide.hide.excluded.files' for not yet loaded registry
+WARN: Attempt to load key 'ast.loading.filter' for not yet loaded registry
+]]></system-err>
+</testsuite>

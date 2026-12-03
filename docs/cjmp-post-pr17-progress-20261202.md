@@ -4,7 +4,7 @@
 
 - 本记录以远端 main 的合并提交 51d08b6d30c4471b50daac1a56aac79049bad6b9 为基线；本次通过 `git ls-remote` 确认它仍是最新 `origin/main`。PR #17 已合并。
 - 原计划范围为原 70 项及 P0–P10 的前端部分，**总体包含 LSP，跳过后端工作**。按用户最新指令，当前先暂停 LSP、优先推进前端/SOURCE；这只是实施顺序调整，不从总目标删除 LSP。H6 混合项只保留前端加载、CLI、模式和版本门；被用户排除的后端余额继续保留在原分母，不计为完成。
-- 当前工作在分支 `codex/cjmp-post-pr17-followup-20261202`，PR #20 保持 Draft/Open，最新代码 head 为 `31f98e6223c9de24bfce71457d7e6002e51c758c`。PR #21 状态为 Closed、未合并；GitHub 不提供删除 PR 的操作。当前环境已可构建、编辑和运行测试。最近一次 LSP 受测源码 SHA 是 `800343b7cf2ccc6c2dcd9144fb7956eb9a9fc652`。
+- PR 分支为 `codex/cjmp-post-pr17-followup-20261202`，保持 Draft/Open。2026-12-03 本地接手工作在 `codex/pr20-source-dec03`，scheduler 受测实现提交为 `e88f2338b9648ffcd0a6a2bc14f13e49631efc33`，基线为远端 `106c353c9c95f9d3324b1c6c53885ed1af09ec03`。PR #21 已 Closed、未合并。最近一次 LSP 受测源码 SHA 是 `800343b7cf2ccc6c2dcd9144fb7956eb9a9fc652`。
 - 原 70 项的当前证据账：**0/70 已按当前 item-key 与完整验收门确认关闭；17 项仍明确未完成；53 项仍待当前 main/R41/R42 与原 testcase-key 复验**。历史模块通过数不替代逐项证据；本轮 S2/S3 局部切片测试不改变这三个计数。
 - 机器台账本身的观测时间为 2026-11-17。该台账把每项状态标为“历史实现闭环、需要当前门禁复验”或“前端余额/完整验收未闭”，不是本轮完成证明。未找到对应当前 item-key 证据的条目继续标为“待核实”。
 
@@ -294,3 +294,10 @@ P1–P10 的条目归属与余额来自原前端子集台账；P0/P10 的前端�
 - changed-line KtLint 1.8.0 检查 43 个改动 Kotlin 文件，0 个改动行违规；GitHub KtLint run `47019372021` 与 commit-message-check `47019371927` 成功。2026-12-03 02:32:57 UTC API 快照里 CodeQL `47019371793` success，Qodana `47019371787` in progress，main-tests `47019372028` queued；没有检查 main-tests 内部失败细节。没有发现需要修复的 CI 基础设施故障。
 - 环境为 Linux x86_64、Temurin full JDK `21.0.13.1+2-LTS` / `javac 21.0.13.1`、Gradle `9.4.0`；JDK 17 与 `cjc`/仓颉 SDK 未安装。Transitive CHIR 与 JVM-codegen compile tasks 均 `UP-TO-DATE` 或 `NO-SOURCE`，没有运行后端测试。测试生成器重写的四个无关 generated runners 差异已按 SHA `3d0a2a08180f432f6166710624e2734591098f4d01a602a5af4385255f9fe481` 保存，确认与先前生成副作用完全相同后才恢复这些已知文件。
 - 边界：当前 fixture 覆盖直接 `String`、简单变量绑定；未证明所有可见 `[]` 重载的通用候选解析，也未覆盖关闭 alias expansion 时的 `String` alias、guard/jump 或 SOURCE→CJO→正式 consumer。本地无 SDK，未做官方 SDK 编译。S3 继续 OPEN；70 项统计保持 0/70 完整关闭、17 明确未完成、53 待按当前 main/item-key 复验。LSP 暂停、后端跳过。下一个实施指针仍是 S3 其他 canonical node / 正式 SOURCE consumer 缺口，再回到 S2 readiness/owned graph。
+
+## 2026-12-03 SOURCE S3 scheduler 大项接手
+
+- 已完成真实 ThreadContext 符号身份、编译器共享 FieldLookup、私有/继承/extend/非函数候选与唯一性、SOURCE scheduler 接线和共享构造声明身份修复；实现提交 `e88f2338b9648ffcd0a6a2bc14f13e49631efc33`。
+- 按大项统一编译测试：providers 19、SOURCE 双 parser 6、诊断矩阵实际执行 15，合计 40 passed、0 failures/errors；alias-only runner 6 skipped。最终 Gradle exit 0。固定 KtLint 1.8.0 对本批新增行检查通过；generated runner 由生成任务更新。
+- 证据与失败修复过程：[scheduler 验证](../validation/cjmp-resume-20261203/s3-scheduler/README.md)。Windows LF 字节合同、真实原始 constructor target 和独立实例化签名均保留；没有通过翻转原声明身份期望避开 SOURCE 缺陷。
+- 下一个大项：S3 increment/compound canonical graph；之后继续 S2 readiness/owned graph。完整 S3、SOURCE14/CJO consumer、原 70 项仍 OPEN，原总账保持 0/70 完整关闭、17 明确未完成、53 待逐 item-key 复验。LSP 暂停、后端跳过；PR #20 保持 Draft，不自动合并。
