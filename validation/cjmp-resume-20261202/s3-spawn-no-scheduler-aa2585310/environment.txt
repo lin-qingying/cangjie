@@ -1,0 +1,8 @@
+Linux 1c53b405dfdc 6.18.64 #1 SMP Fri Nov 20 00:21:14 UTC 2026 x86_64 GNU/Linux
+JDK home: /home/agent/.jdks/temurin-21.0.13.1+2
+openjdk version "21.0.13.1" 2026-11-17 LTS
+OpenJDK Runtime Environment Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS)
+OpenJDK 64-Bit Server VM Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS, mixed mode, sharing)
+javac 21.0.13.1
+Gradle wrapper: distributionUrl=https\://services.gradle.org/distributions/gradle-9.4.0-bin.zip
+cjc: not found; Cangjie SDK unavailable

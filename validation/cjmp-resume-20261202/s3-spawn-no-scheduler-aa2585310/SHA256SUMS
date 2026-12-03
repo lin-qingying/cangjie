@@ -1,0 +1,6 @@
+18d840eb52251c66e9106d5e6cb8ec97a9bb9e0185f8418d30c3593bd4d7e3ce  validation/cjmp-resume-20261202/s3-spawn-no-scheduler-aa2585310/command.txt
+4ce3728561f5a436ecf9a6a8415a26dfee996ad884f3d23e7cd0433e3820ea2e  validation/cjmp-resume-20261202/s3-spawn-no-scheduler-aa2585310/environment.txt
+4e30d48ad0aab26d020058f580a6914a8a64169580c0d979a7234eaec7efbdb8  validation/cjmp-resume-20261202/s3-spawn-no-scheduler-aa2585310/test.log
+4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865  validation/cjmp-resume-20261202/s3-spawn-no-scheduler-aa2585310/test.exit
+4a61091969e679d038f6687a482de12cb6ec39b5a60c09887749355a4afdb6d7  validation/cjmp-resume-20261202/s3-spawn-no-scheduler-aa2585310/fixture-sha256.txt
+3d0a2a08180f432f6166710624e2734591098f4d01a602a5af4385255f9fe481  validation/cjmp-resume-20261202/s3-spawn-no-scheduler-aa2585310/generated-regeneration/unrelated-generated-regeneration.patch
