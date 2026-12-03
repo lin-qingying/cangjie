@@ -910,7 +910,7 @@ object CfirSourceGraphProducer {
                 symbol.cfir.declarations
                     .filterIsInstance<CfirNamedFunction>()
                     .single {
-                        it.name == Name.identifier("[]") && it.valueParameters.singleOrNull()?.let { parameter ->
+                        it.name == OperatorNameConventions.GET && it.valueParameters.singleOrNull()?.let { parameter ->
                             typeOf(parameter.returnTypeRef) == ConePrimitiveType.INT64
                         } == true
                     }
@@ -918,7 +918,7 @@ object CfirSourceGraphProducer {
             val returnType = typeOf(function.returnTypeRef)
             val reference =
                 CfirSourceExpressionPayload.Reference(
-                    function.name,
+                    Name.identifier("[]"),
                     CfirSourceReferenceTarget.Declaration(function),
                     emptyList(),
                     CfirReferenceParentType.Absent,

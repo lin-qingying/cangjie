@@ -83,6 +83,7 @@ import org.cangnova.cangjie.cfir.types.isInt64
 import org.cangnova.cangjie.cfir.types.type
 import org.cangnova.cangjie.cfir.types.typeContext
 import org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid
+import org.cangnova.cangjie.name.OperatorNameConventions
 import org.cangnova.cangjie.type.AbstractTypeChecker
 import org.cangnova.cangjie.test.CfirParser
 import org.cangnova.cangjie.test.builders.TestConfigurationBuilder
@@ -710,6 +711,7 @@ private class CanonicalGraphAssertions(
         val subscriptMember = payload<SourcePayload.Member>(subscript.base)
         assertEquals("[]", subscriptMember.reference.name.asString())
         val subscriptFunction = assertInstanceOf(CfirNamedFunction::class.java, target(subscript.base))
+        assertEquals(OperatorNameConventions.GET, subscriptFunction.name)
         assertTrue(stringDeclaration.declarations.any { it === subscriptFunction }, "[] must target the native String member")
         reference(subscriptMember.receiver, value)
         assertEquals(1, subscript.arguments.size)
