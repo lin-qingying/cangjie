@@ -56,7 +56,7 @@ internal class CfirSourceForInCanonicalizer(private val context: CfirSourceGraph
             return CfirSourceExpressionPayload.ForIn(iterable, loop.patternGuard?.let { context.expression(it, owner) },
                 context.block(loop.body, owner), context.pattern(loop.pattern, owner), CfirSourceForInKind.RANGE)
         }
-        if ((iterableType as? ConeClassLikeType)?.classId == StdlibClassIds.String) return string(loop, owner, identity, iterableType)
+        if (iterableType.classId == StdlibClassIds.String) return string(loop, owner, identity, iterableType)
         return iterator(loop, owner)
     }
 

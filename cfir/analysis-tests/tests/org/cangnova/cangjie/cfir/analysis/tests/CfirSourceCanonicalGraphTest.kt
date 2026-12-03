@@ -74,7 +74,9 @@ import org.cangnova.cangjie.cfir.types.ConeErrorType
 import org.cangnova.cangjie.cfir.types.ConeEnumType
 import org.cangnova.cangjie.cfir.types.ConeFunctionType
 import org.cangnova.cangjie.cfir.types.ConePrimitiveType
+import org.cangnova.cangjie.cfir.types.ConeStructType
 import org.cangnova.cangjie.cfir.types.StdlibClassIds
+import org.cangnova.cangjie.cfir.types.classId
 import org.cangnova.cangjie.cfir.types.coneType
 import org.cangnova.cangjie.cfir.types.isBoolean
 import org.cangnova.cangjie.cfir.types.isInt64
@@ -682,7 +684,8 @@ private class CanonicalGraphAssertions(
         assertFalse(value.isVar)
         assertFalse(end.isVar)
         assertTrue(index.returnTypeRef.coneType.isInt64)
-        assertEquals(StdlibClassIds.String, (value.returnTypeRef.coneType as ConeClassLikeType).classId)
+        assertInstanceOf(ConeStructType::class.java, value.returnTypeRef.coneType)
+        assertEquals(StdlibClassIds.String, value.returnTypeRef.coneType.classId)
         assertTrue(end.returnTypeRef.coneType.isInt64)
         assertEquals("0", payload<SourcePayload.Literal>(initializer(index)).text)
         assertEquals(graph.expressionOf(original.iterable), initializer(value))

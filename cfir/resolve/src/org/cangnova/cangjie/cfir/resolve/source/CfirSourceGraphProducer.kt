@@ -863,7 +863,7 @@ object CfirSourceGraphProducer {
             stringType: ConeCangJieType,
             owner: CfirDeclaration,
         ): CfirSourceExpressionIdentity {
-            check((stringType as? ConeClassLikeType)?.classId == StdlibClassIds.String)
+            check(stringType.classId == StdlibClassIds.String)
             val session = owner.moduleData.session
             val symbol =
                 stringType.toSymbol(session) as? CfirClassLikeSymbol<*>
@@ -901,7 +901,7 @@ object CfirSourceGraphProducer {
             stringType: ConeCangJieType,
             owner: CfirDeclaration,
         ): CfirSourceExpressionIdentity {
-            check((stringType as? ConeClassLikeType)?.classId == StdlibClassIds.String)
+            check(stringType.classId == StdlibClassIds.String)
             val session = owner.moduleData.session
             val symbol =
                 stringType.toSymbol(session) as? CfirClassLikeSymbol<*>
