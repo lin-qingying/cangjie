@@ -39,6 +39,10 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          # Same-repository PRs are trusted to warm the Gradle dependency cache;
+          # fork PRs stay read-only so untrusted builds cannot write cache entries.
+          cache-read-only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
 
       - name: Prepare verified flatc
         uses: ./.github/actions/prepare-flatc
