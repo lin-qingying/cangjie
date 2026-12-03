@@ -246,7 +246,16 @@ private class SourceCanonicalGraphHandler(testServices: TestServices, private va
             assertTrue(export.isSourceDeclaration(declaration), "SOURCE生成声明必须进入同代来源域")
             assertSame(context.owner, export.ownerOf(declaration))
             assertSame(context.file, export.sourceFileOf(declaration))
-            assertEquals((declaration as CfirCallableDeclaration).returnTypeRef.coneType, export.declarationTypeOf(declaration))
+            val exportedType = checkNotNull(export.declarationTypeOf(declaration))
+            if (declaration is CfirFunction) {
+                val signature = assertInstanceOf(ConeFunctionType::class.java, exportedType)
+                assertEquals(declaration.valueParameters.map { it.returnTypeRef.coneType }, signature.parameterTypes)
+                assertEquals(declaration.returnTypeRef.coneType, signature.returnType)
+                assertEquals(declaration.interopInfo?.resolvedAbi?.isCFunction == true, signature.isCFunc)
+                assertEquals(declaration.hasVariableLenArg, signature.hasVariableLenArg)
+            } else {
+                assertEquals((declaration as CfirCallableDeclaration).returnTypeRef.coneType, exportedType)
+            }
             assertNull(export.nativeOuterOf(declaration), "SOURCE局部变量没有native outerDecl")
         }
         graph.expressions.values.forEach { record -> export.typeElement(record.type, record.context) }
