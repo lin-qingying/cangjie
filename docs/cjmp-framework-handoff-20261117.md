@@ -1,12 +1,13 @@
 # CJMP 实施交接记录（2026-11-17）
 
-## 2026-12-02 现行接续状态（以 PR #20 为主线）
+## 2026-12-03 现行接续状态（以 PR #20 为主线）
 
 PR #20（分支 codex/cjmp-post-pr17-followup-20261202）是 PR #17 合并后的唯一 Draft 后续；本轮继续在其上实施，base 为最新 `origin/main` SHA 51d08b6d30c4471b50daac1a56aac79049bad6b9。总体范围包含 LSP、跳过后端；按用户最新指令，当前先暂停 LSP，优先推进前端/SOURCE。PR #21 已 Closed、未合并；GitHub 不提供删除 PR 的操作。以下记录覆盖本文件中较早的“LSP 由用户本地处理”说明，历史证据继续保留。
 
 原 70 项的当前逐项证据统计为 **0 项完整关闭、17 项明确未完成、53 项待以当前 SHA 和原 testcase-key 复验**。新的 S2 coalescing/PCLA 通过只关闭一个窄测试切片，不增加原 70 项的完成数；P0–P10 与 SOURCE S0–S7 继续 OPEN。
 
-- 最新前端实施项是 SOURCE S3 `Perform` canonical call，代码 SHA `c3fce48ab7e3a58e700c1f2aadf3c9dc01011f96` 已推送到现有 PR #20。PSI 与 LightTree 定向用例 2/2 通过，changed-line KtLint 检查 37 个 Kotlin 文件且 0 个改动行违规；完整日志、JUnit、JDK/SDK、命令及工具链见[证据目录](../validation/cjmp-resume-20261202/s3-perform-source-call-c3fce48ab/README.md)。这是一个结构回归局部切片，不增加 70 项完整关闭数，S3 仍 OPEN。
+- 最新前端实施项是 SOURCE S3 Spawn 的 actual `FuncArg` type 与合成 task 词法 owner，代码 SHA `0743998a0a53cfc911b999320df8ccd63a0f8573`。修复了 Future 构造参数形式类型与实际值类型混淆，以及 task 被挂到局部初始化器而非词法函数的两个缺陷；PSI/LightTree 定向测试 2/2 通过，source semantics、test semantics、Kotlin API 三项独立审查均 ACCEPT。完整成功和失败日志、JUnit、命令、受测 SHA、JDK/Gradle/SDK 状态见[证据目录](../validation/cjmp-resume-20261202/s3-spawn-nearest-owner-0743998a0/README.md)。此为无显式 scheduler 的局部切片，S3 与原 70 项仍 OPEN；本节记录的实现提交尚待推送至 PR #20。
+- 前一项 SOURCE S3 `Perform` canonical call，代码 SHA `c3fce48ab7e3a58e700c1f2aadf3c9dc01011f96` 已推送到现有 PR #20。PSI 与 LightTree 定向用例 2/2 通过，changed-line KtLint 检查 37 个 Kotlin 文件且 0 个改动行违规；完整日志、JUnit、JDK/SDK、命令及工具链见[证据目录](../validation/cjmp-resume-20261202/s3-perform-source-call-c3fce48ab/README.md)。这是一个结构回归局部切片，不增加 70 项完整关闭数，S3 仍 OPEN。
 
 - PR #20 提交：LSP 代码提交 9bec6e87befc711d154a256633b3526719fb448d；flatc CI 修复提交 1f796ac9cf9bc157f02b0498e341e6fca0efebf5；S2 lambda syntax fact 修复 `898090eed682ffdebf07d1b20cd0fabf5cd02510`；修正 CFG 断言并通过定向测试的提交 `5750226d1293c43c72247eebbc7ee1d5ab29376c`；修正 LSP test `Disposer` 导入的提交 `800343b7cf2ccc6c2dcd9144fb7956eb9a9fc652`。PR #20 当前仍为 Draft/Open。
 - LSP / G3：LSP 未登记物理文件的回退现在从候选模块的真实 contentScope 选 owner，按根深度确定候选；use-site 仅在真实 tie 中消歧，fallback 结果不缓存。此前排除 CHIR、CFIR-to-CHIR 与 JVM-codegen 的尝试在 `:compiler:frontend:compileKotlin` 因缺少被排除模块类型停止，见 [历史验证记录](../validation/cjmp-resume-20261202/lsp-targeted-a615939c1/README.md)。随后在 SHA `800343b7cf2ccc6c2dcd9144fb7956eb9a9fc652` 运行 `:lsp:test --tests org.cangnova.cangjie.lsp.analysis.AnalysisApiLspModuleOwnershipTest`，JUnit 2/2、0 失败/跳过；首次 SHA `5750226d` 的测试编译误导入 `Disposer`，经静态复审 ACCEPT 后修正并提交。完整失败/成功日志、XML、退出码、SHA 与 task graph 见 [LSP targeted evidence](../validation/cjmp-resume-20261202/lsp-targeted-5750226d/)。任务图只选择 `:lsp:test` 为测试任务，但实际解析/打包了 LSP 所需 CHIR/JVM-codegen 生产依赖；没有运行后端测试。G3 总体仍 OPEN，因为完整 LL/Analysis API/standalone/LSP 生命周期门尚未覆盖。
