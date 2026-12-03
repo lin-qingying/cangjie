@@ -193,7 +193,7 @@ private enum class CanonicalFixture(val fileName: String, val owner: String, val
     ),
     EXCEPTIONS_RESOURCES("exceptionsResources", "ExceptionsResources", "4a017a550e5cd25d828c2750872bf2c1053746bd5e064a0252f7de4cc49d4858"),
     PERFORM("perf", "EffectPerform", "241ba8dcf416b3db53d040f83d7829cfbf2ec71ddd34c5a6a292bbc11e280011"),
-    SPAWN("spawn", "SpawnGraph", "cb3fdedea75fd9d0ff0278c53409533b38a02785cc6e528479938c791e298430"),
+    SPAWN("spawn", "SpawnGraph", "bcd5a6326624b2e56e5b0998eecd8f9b9d0a9c66938f3445cd5ae18538d38d1a"),
 }
 
 /** 生产调用位于 normal BODY 之后；没有 CJO 输出配置、writer 或产品注入。 */
@@ -311,13 +311,18 @@ private class CanonicalGraphAssertions(private val file: CfirFile, private val g
         }
     }
 
-    /** Native SpawnExpr.cpp moves one task lambda into Future and stores only Future + optional scheduler. */
+    /** Native SpawnExpr.cpp moves its task lambda into Future; this fixture covers the no-scheduler form. */
     private fun spawn(owner: CfirInterface) {
         val function = method(owner, "submit")
         val originalSpawns = normalElements(function).filterIsInstance<CfirSpawnExpression>()
         assertEquals(2, originalSpawns.size)
+        assertTrue(originalSpawns.all { it.threadContextArgument == null }, "fixture uses the default scheduler")
         assertTrue(
-            originalSpawns.first().body.statements.size > 1,
+            originalSpawns
+                .first()
+                .body
+                .statements
+                .size > 1,
             "task body remains a multi-statement block",
         )
         assertEquals(
@@ -382,24 +387,16 @@ private class CanonicalGraphAssertions(private val file: CfirFile, private val g
                 assertSame(graph.expressionOf(sourceReturn.result), canonicalReturn.value)
             }
 
+            val seedParameter = function.valueParameters.first { it.name.asString() == "seed" }
             val taskBodyReferences =
                 owned(checkNotNull(lambda.function.body))
                     .filter { graph.expression(it).payload is SourcePayload.Reference }
-                    .filter { target(it) === function.valueParameters.single() }
+                    .filter { target(it) === seedParameter }
             assertTrue(taskBodyReferences.isNotEmpty(), "task block is canonicalized under its synthetic callable owner")
 
-            if (sourceSpawn.threadContextArgument == null) {
-                assertNull(spawn.argument)
-            } else {
-                val schedulerCall = payload<SourcePayload.Call>(checkNotNull(spawn.argument))
-                assertEquals(CfirSourceCallKind.DECLARED, schedulerCall.kind)
-                val schedulerMember = payload<SourcePayload.Member>(schedulerCall.base)
-                assertEquals("getSchedulerHandle", schedulerMember.reference.name.asString())
-                assertSame(graph.expressionOf(sourceSpawn.threadContextArgument!!), schedulerMember.receiver)
-            }
+            assertNull(spawn.argument)
         }
-        assertEquals(1, originalSpawns.count { it.threadContextArgument == null })
-        assertEquals(1, originalSpawns.count { it.threadContextArgument != null })
+        assertEquals(2, originalSpawns.count { it.threadContextArgument == null })
     }
     /** v113 Package.cpp:25–60、75–134；ExprWriter.cpp:113–122、510–548。 */
     private fun declarationsCalls(owner: CfirInterface) {

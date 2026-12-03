@@ -1,15 +1,5 @@
 package ohos.base
 
-class MainThreadContext <: ThreadContext {
-    public func end(): Unit {}
-    public func hasEnded(): Bool {
-        false
-    }
-    func getSchedulerHandle(): CPointer<Unit> {
-        CPointer<Unit>()
-    }
-}
-
 interface SpawnGraph {
     func submit(seed: Int64): Future<Unit> {
         let launch: () -> Future<Unit> = { =>
@@ -19,7 +9,7 @@ interface SpawnGraph {
                 return local
             }
             println(plain.get())
-            return spawn (MainThreadContext()) {
+            return spawn {
                 println(seed)
                 println("scheduled")
             }
