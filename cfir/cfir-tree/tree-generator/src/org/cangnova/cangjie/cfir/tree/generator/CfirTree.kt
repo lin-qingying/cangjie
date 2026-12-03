@@ -1243,10 +1243,10 @@ val cfirScopeProviderType = type("scopes", "CfirScopeProvider")
         +field("argument", functionArgument, nullable = true, withTransform = true)
     }
 
-    /** 解糖后的 SpawnExpr：原 task 已被消除，拥有真实 future d，不能补空 body。 */
+    /** 解糖后的 SpawnExpr：scheduler 是原生 Expr，原 task 位于真实 future d，不补空 body 或 FuncArg。 */
     val resolvedSpawnExpression: Element by element(Expression, name = "ResolvedSpawnExpression") {
         parent(expression)
-        +field("argument", functionArgument, nullable = true, withTransform = true)
+        +field("argument", expression, nullable = true, withTransform = true)
         +field("future", fieldVariable, withTransform = true)
     }
 

@@ -8,7 +8,6 @@ import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.FqName
 
-
 /**
  * typed 父图真正读取的来源身份，与控制直接 extend 成员的 nullable 来源分开。
  *

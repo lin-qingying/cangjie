@@ -200,6 +200,7 @@ class BuilderConfigurator(model: Model) : AbstractBuilderConfigurator<Element, I
             field = "deprecationsProvider",
         ) {
             default("deprecationsProvider", "UnresolvedDeprecationProvider")
+            additionalImports(unresolvedDeprecationsProviderType)
         }
 
         // foreign C 的 `...` 是函数级签名事实；普通函数、lambda 和合成函数

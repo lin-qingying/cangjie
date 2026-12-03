@@ -5,23 +5,32 @@ import PackageFormat.Package
 import com.google.flatbuffers.Table
 import com.intellij.openapi.Disposable
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
+import org.cangnova.cangjie.cfir.CfirElement
+import org.cangnova.cangjie.cfir.common.moduleData
 import org.cangnova.cangjie.cfir.declarations.*
 import org.cangnova.cangjie.cfir.diagnostics.impl.DiagnosticsCollectorImpl
 import org.cangnova.cangjie.cfir.entrypoint.configuration.cjmpMode
+import org.cangnova.cangjie.cfir.entrypoint.configuration.configureCjmpCommonPartInputs
+import org.cangnova.cangjie.cfir.expressions.CfirFunctionCall
 import org.cangnova.cangjie.cfir.expressions.CfirLiteralKind
 import org.cangnova.cangjie.cfir.references.CfirReferenceParentType
+import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
+import org.cangnova.cangjie.cfir.resolve.dfa.CfirControlFlowGraphReferenceImpl
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoExportSourceSnapshots
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoLoadedPackage
+import org.cangnova.cangjie.cfir.session.CfirCjmpMode
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.source.*
 import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterType
 import org.cangnova.cangjie.cfir.types.*
+import org.cangnova.cangjie.cfir.unwrapSubstitutionOverrides
+import org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid
 import org.cangnova.cangjie.config.CompilerConfiguration
 import org.cangnova.cangjie.config.addCangJieSourceRoot
 import org.cangnova.cangjie.config.addClasspathRoot
-import org.cangnova.cangjie.config.classpathRoots
 import org.cangnova.cangjie.config.cjoOutputDirectory
+import org.cangnova.cangjie.config.classpathRoots
 import org.cangnova.cangjie.config.diagnosticsCollector
 import org.cangnova.cangjie.config.languageVersionSettings
 import org.cangnova.cangjie.config.messageCollector
@@ -32,12 +41,51 @@ import org.cangnova.cangjie.frontend.pipeline.ConfigurationPipelineArtifact
 import org.cangnova.cangjie.messages.CompilerMessageSeverity
 import org.cangnova.cangjie.messages.CompilerMessageSourceLocation
 import org.cangnova.cangjie.messages.MessageCollector
-import org.cangnova.cangjie.source.CjSourceLocation
 import org.cangnova.cangjie.name.OperatorNameConventions
+import org.cangnova.cangjie.source.CjSourceLocation
 import org.junit.jupiter.api.Assertions.*
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.IdentityHashMap
+
+/** consumer 源码及其独立语义期望；依赖边由正式配置构造，不手动装配库 provider。 */
+internal data class CjoSourceConsumerCase(
+    val source: String,
+    val packageName: String,
+    val calledMethodNames: List<String>,
+    val refinesCommonPackage: Boolean,
+    val unitBodyMethodNames: Set<String>,
+)
+
+/** 原 compound 输入中的 Unit 正文；v113 Package desugar 添加 return () 后保留原 Block.ty。 */
+internal val compoundUnitBodyMethodNames: Set<String> =
+    setOf(
+        "numericFieldReceiver",
+        "counterFieldReceiver",
+        "propertyAssignment",
+        "propertyReceiver",
+        "counterPropertyReceiver",
+        "propertyPostfix",
+        "arrayIndex",
+        "subscriptPostfix",
+    )
+
+/** 保存公开管线的原始消息，确保 SAVE_CJO 的失败原因随测试失败发布。 */
+internal class CjoSourceConsumptionMessages : MessageCollector {
+    val entries = mutableListOf<Pair<CompilerMessageSeverity, String>>()
+
+    override fun clear() = entries.clear()
+
+    override fun hasErrors(): Boolean = entries.any { it.first.isError }
+
+    override fun report(
+        severity: CompilerMessageSeverity,
+        message: String,
+        location: CompilerMessageSourceLocation?,
+    ) {
+        entries += severity to message
+    }
+}
 
 /**
  * fresh CJO 的正式 SOURCE 消费验收。临时 UTF-8 consumer 通过公开 frontend 装配正常 session。
@@ -55,30 +103,39 @@ internal object CjoSourceGraphConsumptionAssertions {
         cjo: Path,
         sourceOwner: CfirInterface,
         methodNames: List<String>,
+        consumerCase: CjoSourceConsumerCase,
     ) {
-        val packageName = sourceOwner.symbol.classId.packageFqName.asString()
-        val consumerPackage = "${packageName}_consumer"
+        val packageName =
+            sourceOwner.symbol.classId.packageFqName
+                .asString()
+        val consumerPackage = consumerCase.packageName
         val consumerSource = libraryRoot.resolve("sourceGraphConsumer.cj")
-        val ownerName = sourceOwner.name.asString()
-        Files.writeString(consumerSource,
-            "package $consumerPackage\n\nimport $packageName.*\n\nfunc consumeSourceGraphOwner(value: $ownerName): $ownerName { return value }\n",
-            Charsets.UTF_8)
+        Files.writeString(consumerSource, consumerCase.source, Charsets.UTF_8)
         val diagnostics = DiagnosticsCollectorImpl()
-        val messages = ConsumptionMessages()
-        val configuration = CompilerConfiguration().apply {
-            moduleName = consumerPackage
-            languageVersionSettings = producerConfiguration.languageVersionSettings
-            useLightTree = producerConfiguration.useLightTree
-            cjmpMode = producerConfiguration.cjmpMode
-            diagnosticsCollector = diagnostics
-            messageCollector = messages
-            producerConfiguration.classpathRoots.forEach { addClasspathRoot(it.path) }
-            addClasspathRoot(libraryRoot.toAbsolutePath().normalize().toString())
-            addCangJieSourceRoot(consumerSource.toAbsolutePath().normalize().toString())
-        }
+        val messages = CjoSourceConsumptionMessages()
+        val configuration =
+            CompilerConfiguration().apply {
+                moduleName = consumerPackage
+                languageVersionSettings = producerConfiguration.languageVersionSettings
+                useLightTree = producerConfiguration.useLightTree
+                cjmpMode = if (consumerCase.refinesCommonPackage) CfirCjmpMode.SPECIFIC else CfirCjmpMode.NONE
+                diagnosticsCollector = diagnostics
+                messageCollector = messages
+                producerConfiguration.classpathRoots.forEach { addClasspathRoot(it.path) }
+                if (consumerCase.refinesCommonPackage) {
+                    assertEquals(packageName, consumerPackage, "common-part 通过同包 refinement 依赖加载")
+                    configureCjmpCommonPartInputs(listOf(cjo.toAbsolutePath().normalize().toString()), emptyList())
+                } else {
+                    addClasspathRoot(libraryRoot.toAbsolutePath().normalize().toString())
+                }
+                addCangJieSourceRoot(consumerSource.toAbsolutePath().normalize().toString())
+            }
         assertNull(configuration.cjoOutputDirectory, "consumer 只读取 fresh CJO")
         val artifact = CfirFrontendPipelinePhase.executePhase(ConfigurationPipelineArtifact(configuration, disposable))
-        assertTrue(diagnostics.diagnostics.isEmpty(), diagnostics.diagnostics.joinToString("\n") { "${it.factoryName}: ${it.renderMessage()}" })
+        assertTrue(
+            diagnostics.diagnostics.isEmpty(),
+            diagnostics.diagnostics.joinToString("\n") { "${it.factoryName}: ${it.renderMessage()}" },
+        )
         assertTrue(messages.entries.none { it.first.isWarning || it.first.isError }, messages.entries.toString())
         val output = checkNotNull(artifact) { "实际使用 imported interface 的 consumer 必须完成正式 frontend" }.frontendOutput.outputs.single()
         val consumer = output.session
@@ -98,16 +155,58 @@ internal object CjoSourceGraphConsumptionAssertions {
         assertEquals(CfirDeclarationOrigin.Library, owner.origin)
         assertNotSame(sourceOwner.symbol, owner.symbol, "消费声明必须来自 fresh CJO 的正式 library session")
         assertSame(library, owner.moduleData.session)
+        val moduleData = owner.moduleData
+        if (consumerCase.refinesCommonPackage) {
+            assertTrue(consumer.moduleData.refinementDependencies.any { it === moduleData })
+            assertFalse(consumer.moduleData.dependencies.any { it === moduleData })
+        } else {
+            assertTrue(consumer.moduleData.dependencies.any { it === moduleData })
+            assertFalse(consumer.moduleData.refinementDependencies.any { it === moduleData })
+        }
+        assertEquals(sourceOwner.status.isCommon, owner.status.isCommon)
         val methods = owner.declarations.filterIsInstance<CfirNamedFunction>()
         assertEquals(methodNames, methods.map { it.name.asString() })
         assertTrue(methods.isNotEmpty(), "正式 SOURCE 消费必须实际请求选中函数")
+        val targets = mutableListOf<CfirNamedFunction>()
+        consumerFunction.accept(
+            object : CfirVisitorVoid() {
+                override fun visitElement(element: CfirElement) {
+                    element.acceptChildren(this)
+                }
+
+                override fun visitFunctionCall(functionCall: CfirFunctionCall) {
+                    val reference = functionCall.calleeReference as? CfirResolvedNamedReference
+                    val target = (reference?.resolvedSymbol?.cfir as? CfirNamedFunction)?.unwrapSubstitutionOverrides()
+                    if (target in methods) targets += target as CfirNamedFunction
+                    functionCall.acceptChildren(this)
+                }
+            },
+        )
+        assertEquals(consumerCase.calledMethodNames, targets.map { it.name.asString() }, "必须从 consumer 的真实调用解析到本次库的 default 方法")
+        targets.forEach { target ->
+            assertSame(moduleData, target.moduleData)
+            assertNotSame(sourceOwner.moduleData.session, target.moduleData.session)
+            if (consumerCase.refinesCommonPackage) {
+                assertNotNull(target.body, "specific 正式 frontend 必须已发布 imported default 正文，不能由验收代码补加载")
+            }
+        }
         val snapshot = checkNotNull(CjoExportSourceSnapshots.loadedPackage(library.symbolProvider, cjo))
         assertEquals(cjo.toAbsolutePath().normalize(), snapshot.sourcePath.toAbsolutePath().normalize())
         val headerParameters = methods.map { it.valueParameters.toList() }
         val headerParameterTypes = headerParameters.map { parameters -> parameters.map { it.returnTypeRef.coneType } }
         val headerReturnTypes = methods.map { it.returnTypeRef.coneType }
-        val provider = checkNotNull(methods.first().moduleData.session.importedSourceGraphProvider)
+        val provider =
+            checkNotNull(
+                methods
+                    .first()
+                    .moduleData.session.importedSourceGraphProvider,
+            )
+        val selected = checkNotNull(provider.sourceGraphOf(methods.first())) { "先通过真实函数请求选中正文" }
+        val selectedBody = selected.functionBodies.getValue(methods.first())
+        val selectedRecord = selected.expression(selectedBody)
         val graph = checkNotNull(provider.packageSourceGraphOf(methods.first())) { "显式整包 SOURCE 产品不能返回 null" }
+        assertSame(selectedBody, graph.functionBodies.getValue(methods.first()))
+        assertSame(selectedRecord, graph.expression(selectedBody), "单函数与整包请求必须复用 canonical 正文记录")
         for (method in methods) {
             assertTrue(method.status.isDefault)
             assertSame(library, method.moduleData.session)
@@ -117,11 +216,27 @@ internal object CjoSourceGraphConsumptionAssertions {
             assertTrue(graph.functionBodies.containsKey(method), "${method.name} 的 selectedBody 必须存在")
             val body = graph.functionBodies.getValue(method)
             assertTrue(graph.expression(body).payload is CfirSourceExpressionPayload.Block, "selected SOURCE 必须恢复 typed Block")
-            assertTrue(graph.expression(body).type.isNothing)
+            val bodyType = graph.expression(body).type
+            if (method.name.asString() in consumerCase.unitBodyMethodNames) {
+                assertTrue(bodyType.isUnit, "${method.name} 的原 Block.ty 必须保留 Unit")
+            } else {
+                assertTrue(bodyType.isNothing, "${method.name} 的原 Block.ty 必须保留 Nothing")
+            }
             assertSame(body, graph.functionBodies.getValue(method))
             assertSame(graph.expression(body), graph.expression(body), "重复查询保留完成记录身份")
         }
         Consumption(graph, snapshot, library).assertComplete()
+        for (method in methods) {
+            val body = checkNotNull(provider.sourceBodyOf(method))
+            assertSame(body, method.body)
+            assertSame(body, provider.sourceBodyOf(method), "正文发布必须幂等复用真实 owning 槽")
+            val completed = checkNotNull(provider.packageSourceGraphOf(method))
+            val identity = graph.functionBodies.getValue(method)
+            assertSame(identity, completed.functionBodies.getValue(method))
+            assertSame(graph.expression(identity), completed.expression(identity))
+            assertSame(identity, completed.expressionOf(body), "普通正文必须映射到同代 canonical SOURCE 身份")
+            assertFalse(method.controlFlowGraphReference is CfirControlFlowGraphReferenceImpl, "SOURCE 发布不授予 normal CFG 就绪")
+        }
         methods.forEachIndexed { ordinal, method ->
             assertSame(headerReturnTypes[ordinal], method.returnTypeRef.coneType, "SOURCE 不能替换已加载的签名类型")
             assertEquals(headerParameters[ordinal].size, method.valueParameters.size)
@@ -134,15 +249,6 @@ internal object CjoSourceGraphConsumptionAssertions {
         assertSame(owner, consumer.symbolProvider.getClassLikeSymbolByClassId(sourceOwner.symbol.classId)?.cfir)
         assertTrue(diagnostics.diagnostics.isEmpty(), "按需 SOURCE 消费不得新增诊断")
         assertTrue(messages.entries.none { it.first.isWarning || it.first.isError }, messages.entries.toString())
-    }
-
-    private class ConsumptionMessages : MessageCollector {
-        val entries = mutableListOf<Pair<CompilerMessageSeverity, String>>()
-        override fun clear() = entries.clear()
-        override fun hasErrors(): Boolean = entries.any { it.first.isError }
-        override fun report(severity: CompilerMessageSeverity, message: String, location: CompilerMessageSourceLocation?) {
-            entries += severity to message
-        }
     }
 
     /** 对应关系只用于断言：e/d/t 分别登记，绝不依据数字相同合并身份。 */

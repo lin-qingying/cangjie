@@ -7,7 +7,6 @@ import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.name.Name
 
-
 /** callable symbol 与其结构来源组成的不可分候选。 */
 data class CfirCallableWithLookupProvenance(
     val symbol: CfirCallableSymbol<*>,

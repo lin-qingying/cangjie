@@ -100,7 +100,6 @@ enum class CfirAccessKind {
     EXTEND,
 }
 
-
 /**
  * CFIR 唯一的语言级可见性 owner。
  *

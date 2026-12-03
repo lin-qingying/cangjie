@@ -1,26 +1,9 @@
 package org.cangnova.cangjie.cfir.analysis.tests
 
-
 import com.intellij.openapi.util.Disposer
-import org.cangnova.cangjie.cfir.diagnostics.impl.DiagnosticsCollectorImpl
-import org.cangnova.cangjie.cfir.entrypoint.configuration.cjmpMode
-import org.cangnova.cangjie.config.CompilerConfiguration
-import org.cangnova.cangjie.config.addCangJieSourceRoot
-import org.cangnova.cangjie.config.addClasspathRoot
-import org.cangnova.cangjie.config.classpathRoots
-import org.cangnova.cangjie.config.diagnosticsCollector
-import org.cangnova.cangjie.config.languageVersionSettings
-import org.cangnova.cangjie.config.messageCollector
-import org.cangnova.cangjie.config.moduleName
-import org.cangnova.cangjie.config.useLightTree
-import org.cangnova.cangjie.frontend.pipeline.CfirFrontendPipelinePhase
-import org.cangnova.cangjie.frontend.pipeline.ConfigurationPipelineArtifact
-import org.cangnova.cangjie.messages.MessageCollector
-import org.cangnova.cangjie.test.services.compilerConfigurationProvider
 import org.cangnova.cangjie.cfir.CfirElement
-import org.cangnova.cangjie.cfir.containingClassLookupTag
-import org.cangnova.cangjie.cfir.unwrapSubstitutionOverrides
 import org.cangnova.cangjie.cfir.analysis.tests.runners.AbstractCfirDiagnosticTestBase
+import org.cangnova.cangjie.cfir.containingClassLookupTag
 import org.cangnova.cangjie.cfir.declarations.CfirAnonymousFunction
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClass
@@ -39,6 +22,8 @@ import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.CfirVariable
 import org.cangnova.cangjie.cfir.declarations.interopInfo
 import org.cangnova.cangjie.cfir.declarations.resolvePhase
+import org.cangnova.cangjie.cfir.diagnostics.impl.DiagnosticsCollectorImpl
+import org.cangnova.cangjie.cfir.entrypoint.configuration.cjmpMode
 import org.cangnova.cangjie.cfir.expressions.CfirAnonymousFunctionExpression
 import org.cangnova.cangjie.cfir.expressions.CfirAssignment
 import org.cangnova.cangjie.cfir.expressions.CfirBreakExpression
@@ -51,8 +36,8 @@ import org.cangnova.cangjie.cfir.expressions.CfirJump
 import org.cangnova.cangjie.cfir.expressions.CfirLiteralKind
 import org.cangnova.cangjie.cfir.expressions.CfirLoopJump
 import org.cangnova.cangjie.cfir.expressions.CfirRangeExpression
-import org.cangnova.cangjie.cfir.expressions.CfirReturnExpression
 import org.cangnova.cangjie.cfir.expressions.CfirResolvedArgumentList
+import org.cangnova.cangjie.cfir.expressions.CfirReturnExpression
 import org.cangnova.cangjie.cfir.expressions.CfirSpawnExpression
 import org.cangnova.cangjie.cfir.expressions.CfirSubscriptExpression
 import org.cangnova.cangjie.cfir.expressions.CfirTryExpression
@@ -64,11 +49,11 @@ import org.cangnova.cangjie.cfir.resolve.providers.CfirDeclarationExportAnalysis
 import org.cangnova.cangjie.cfir.resolve.providers.CfirExportAnalysis
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.resolve.source.CfirSourceGraphProducer
+import org.cangnova.cangjie.cfir.serialization.CjoConstants
 import org.cangnova.cangjie.cfir.session.CfirCjmpMode
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.source.CfirSourceCallKind
 import org.cangnova.cangjie.cfir.source.CfirSourceExpressionIdentity
-import org.cangnova.cangjie.cfir.source.CfirSourceExpressionPayload as SourcePayload
 import org.cangnova.cangjie.cfir.source.CfirSourceForInKind
 import org.cangnova.cangjie.cfir.source.CfirSourceGraph
 import org.cangnova.cangjie.cfir.source.CfirSourceOperator
@@ -81,8 +66,8 @@ import org.cangnova.cangjie.cfir.source.patterns
 import org.cangnova.cangjie.cfir.types.BuiltinPrimitiveOperators
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.types.ConeClassLikeType
-import org.cangnova.cangjie.cfir.types.ConeErrorType
 import org.cangnova.cangjie.cfir.types.ConeEnumType
+import org.cangnova.cangjie.cfir.types.ConeErrorType
 import org.cangnova.cangjie.cfir.types.ConeFunctionType
 import org.cangnova.cangjie.cfir.types.ConePointerType
 import org.cangnova.cangjie.cfir.types.ConePrimitiveType
@@ -94,10 +79,22 @@ import org.cangnova.cangjie.cfir.types.isBoolean
 import org.cangnova.cangjie.cfir.types.isInt64
 import org.cangnova.cangjie.cfir.types.type
 import org.cangnova.cangjie.cfir.types.typeContext
+import org.cangnova.cangjie.cfir.unwrapSubstitutionOverrides
 import org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid
+import org.cangnova.cangjie.config.CompilerConfiguration
+import org.cangnova.cangjie.config.addCangJieSourceRoot
+import org.cangnova.cangjie.config.addClasspathRoot
+import org.cangnova.cangjie.config.cjoOutputDirectory
+import org.cangnova.cangjie.config.classpathRoots
+import org.cangnova.cangjie.config.diagnosticsCollector
+import org.cangnova.cangjie.config.languageVersionSettings
+import org.cangnova.cangjie.config.messageCollector
+import org.cangnova.cangjie.config.moduleName
+import org.cangnova.cangjie.config.useLightTree
+import org.cangnova.cangjie.frontend.pipeline.ConfigurationPipelineArtifact
+import org.cangnova.cangjie.frontend.pipeline.cfirFrontendPipeline
 import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.OperatorNameConventions
-import org.cangnova.cangjie.type.AbstractTypeChecker
 import org.cangnova.cangjie.test.CfirParser
 import org.cangnova.cangjie.test.builders.TestConfigurationBuilder
 import org.cangnova.cangjie.test.config.TestPhase
@@ -111,8 +108,10 @@ import org.cangnova.cangjie.test.frontend.CfirAnalysisHandler
 import org.cangnova.cangjie.test.frontend.CfirOutputArtifact
 import org.cangnova.cangjie.test.model.TestModule
 import org.cangnova.cangjie.test.services.TestServices
+import org.cangnova.cangjie.test.services.compilerConfigurationProvider
 import org.cangnova.cangjie.test.services.globalMetadataInfoHandler
 import org.cangnova.cangjie.test.services.sourceFileProvider
+import org.cangnova.cangjie.type.AbstractTypeChecker
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
@@ -121,6 +120,7 @@ import java.security.MessageDigest
 import java.util.Collections
 import java.util.HexFormat
 import java.util.IdentityHashMap
+import org.cangnova.cangjie.cfir.source.CfirSourceExpressionPayload as SourcePayload
 
 /** PSI：真实 normal BODY 后的独立 SOURCE 产品验收。 */
 class CfirSourceCanonicalGraphTest : AbstractCfirSourceCanonicalGraphTest(CfirParser.Psi)
@@ -233,9 +233,13 @@ private enum class CanonicalFixture(val fileName: String, val owner: String, val
     SCHEDULED_SPAWN("spawnScheduled", "ScheduledSpawnGraph", "5ab593bd2d938703074c81b757432349beae8fcfad3a5d6cd846e78100cc4c0d"),
 }
 
-/** 生产调用位于 normal BODY 之后；没有 CJO 输出配置、writer 或产品注入。 */
+/** normal BODY/canonical 验收后，继续由正式 SAVE_CJO 和新 consumer 完成同一输入的加载闭环。 */
 @OptIn(CompilerConfiguration.Internals::class)
-private class SourceCanonicalGraphHandler(testServices: TestServices, private val parser: CfirParser, private val fixture: CanonicalFixture) : CfirAnalysisHandler(testServices) {
+private class SourceCanonicalGraphHandler(
+    testServices: TestServices,
+    private val parser: CfirParser,
+    private val fixture: CanonicalFixture,
+) : CfirAnalysisHandler(testServices) {
     override val directiveContainers: List<DirectivesContainer> = emptyList()
     private var checkedModules = 0
 
@@ -254,9 +258,11 @@ private class SourceCanonicalGraphHandler(testServices: TestServices, private va
         // 与正式SOURCE→CJO验收共用公开frontend工厂；测试phase-checking resolver在handler
         // 结束后禁止新的scope请求，不能伪造currentPhase或放宽它的解析锁/阶段合同。
         val disposable = Disposer.newDisposable("source-canonical-capture")
+        val libraryRoot = Files.createTempDirectory("source-canonical-cjo-")
         try {
             val moduleConfiguration = testServices.compilerConfigurationProvider.getCompilerConfiguration(module)
             val diagnostics = DiagnosticsCollectorImpl()
+            val messages = CjoSourceConsumptionMessages()
             val configuration =
                 CompilerConfiguration().apply {
                     moduleName = module.name
@@ -264,7 +270,8 @@ private class SourceCanonicalGraphHandler(testServices: TestServices, private va
                     useLightTree = parser == CfirParser.LightTree
                     cjmpMode = module.directives[CJMP_MODE].single()
                     diagnosticsCollector = diagnostics
-                    messageCollector = MessageCollector.NONE
+                    messageCollector = messages
+                    cjoOutputDirectory = libraryRoot.toString()
                     moduleConfiguration.classpathRoots.forEach { addClasspathRoot(it.path) }
                     addCangJieSourceRoot(
                         input.originalFile
@@ -274,7 +281,9 @@ private class SourceCanonicalGraphHandler(testServices: TestServices, private va
                             .toString(),
                     )
                 }
-            val artifact = checkNotNull(CfirFrontendPipelinePhase.executePhase(ConfigurationPipelineArtifact(configuration, disposable)))
+            val produced = cfirFrontendPipeline().executePhase(ConfigurationPipelineArtifact(configuration, disposable))
+            assertTrue(messages.entries.none { it.first.isWarning || it.first.isError }, messages.entries.toString())
+            val artifact = checkNotNull(produced) { "正式 frontend/SAVE_CJO 必须完成：${messages.entries}" }
             assertTrue(
                 diagnostics.diagnostics.isEmpty(),
                 diagnostics.diagnostics.joinToString("\n") { "${it.factoryName}: ${it.renderMessage()}" },
@@ -317,9 +326,41 @@ private class SourceCanonicalGraphHandler(testServices: TestServices, private va
             export.validateSourceUnchanged()
             CanonicalGraphAssertions(file, graph, output.session, export).assertFixture(fixture)
             unchanged.assertUnchanged()
+            val packageName = file.packageDirective.packageFqName.asString()
+            val sourceOwner: CfirInterface =
+                file.declarations
+                    .filterIsInstance<CfirInterface>()
+                    .single { it.name.asString() == fixture.owner }
+            val methodNames = sourceOwner.declarations.filterIsInstance<CfirNamedFunction>().map { it.name.asString() }
+            val cjo = libraryRoot.resolve(CjoConstants.packageNameToPath(packageName))
+            assertTrue(Files.isRegularFile(cjo), "canonical fixture 必须由正式 writer 产出 CJO")
+            val cjoBytes = Files.readAllBytes(cjo)
+            // 原 Spawn 输入的接口是包内可见；普通 CJO consumer 必须在同包使用它，不改原 fixture。
+            val samePackageConsumer = fixture == CanonicalFixture.SPAWN || fixture == CanonicalFixture.SCHEDULED_SPAWN
+            val consumerPackage = if (samePackageConsumer) packageName else "${packageName}_consumer"
+            val importDirective = if (samePackageConsumer) "" else "import $packageName.*\n\n"
+            CjoSourceGraphConsumptionAssertions.assertConsumed(
+                configuration,
+                disposable,
+                libraryRoot,
+                cjo,
+                sourceOwner,
+                methodNames,
+                CjoSourceConsumerCase(
+                    "package $consumerPackage\n\n${importDirective}func consumeSourceGraphOwner(value: ${fixture.owner}): ${fixture.owner} { return value }\n",
+                    consumerPackage,
+                    emptyList(),
+                    refinesCommonPackage = false,
+                    unitBodyMethodNames =
+                        if (fixture == CanonicalFixture.COMPOUND_ASSIGNMENTS) compoundUnitBodyMethodNames else emptySet(),
+                ),
+            )
+            assertArrayEquals(cjoBytes, Files.readAllBytes(cjo), "consumer 不能改写 producer 的 CJO")
+            unchanged.assertUnchanged()
             checkedModules++
         } finally {
             Disposer.dispose(disposable)
+            libraryRoot.toFile().deleteRecursively()
         }
     }
 
@@ -916,7 +957,7 @@ private class CanonicalGraphAssertions(
         assertEquals(taskType, graph.expression(taskArgumentId).type, "FuncArg 保留 Lambda 的实际类型")
         assertTrue(taskType.parameterTypes.isEmpty())
         assertEquals(ConePrimitiveType.UNIT, taskType.returnType)
-        assertTrue(taskType.isClosureType)
+        assertFalse(taskType.isClosureType, "SOURCE AST task 不携带 CHIR closure 类型标志")
         val formalTaskType =
             assertInstanceOf(
                 ConeFunctionType::class.java,
@@ -993,7 +1034,7 @@ private class CanonicalGraphAssertions(
             val lambdaType = assertInstanceOf(ConeFunctionType::class.java, graph.expression(taskLambdaId).type)
             assertEquals(lambdaType, argumentTaskType, "FuncArg preserves the task Lambda's actual expression type")
             assertFalse(formalTaskType.isClosureType, "Future's constructor signature uses its formal function parameter type")
-            assertTrue(lambdaType.isClosureType, "the task expression retains its closure marker")
+            assertFalse(lambdaType.isClosureType, "SOURCE task Lambda 与 Future 实参共用普通 native AST 函数类型")
             assertEquals(formalTaskType.parameterTypes, lambdaType.parameterTypes)
             assertEquals(formalTaskType.returnType, lambdaType.returnType)
             assertEquals(formalTaskType.isCFunc, lambdaType.isCFunc)

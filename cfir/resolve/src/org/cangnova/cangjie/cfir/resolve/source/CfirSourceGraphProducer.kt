@@ -221,7 +221,16 @@ object CfirSourceGraphProducer {
                     "SOURCE spawn requires one completed Future result type"
                 }
             val source = spawn.body.source
-            val taskType = ConeFunctionType(emptyList(), returnType, isClosureType = true)
+            // 官方 SpawnExpr 以 GetFunctionTy({}, T) 建立已完成的普通 AST task 类型。
+            // isClosureTy 仅属于 CHIR；SOURCE 的捕获事实保留在 task function/body 中。
+            val taskType =
+                ConeFunctionType(
+                    emptyList(),
+                    returnType,
+                    isCFunc = false,
+                    isClosureType = false,
+                    hasVariableLenArg = false,
+                )
             val symbol = CfirAnonymousFunctionSymbol()
             val function =
                 buildAnonymousFunction {

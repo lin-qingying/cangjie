@@ -42,30 +42,71 @@ class CjParsingDiagnosticCollector(
     fun restoreReport(report: CjParsingDiagnosticReport) {
         check(!finished) { "A completed parser diagnostic root cannot accept new reports." }
         val diagnostic = report.diagnostic
-        val range = when {
-            diagnostic.source != null -> resolve(diagnostic.source, diagnostic.startOffset, diagnostic.endOffset, diagnostic.rangeKind)
-            diagnostic.origin == ParsingDiagnostic.Origin.ORIGINAL_FILE -> CjParsingDiagnosticRange(
-                sourceContext.snapshot, 1 to 1, 1 to 2,
-                org.cangnova.cangjie.parsing.CjParsingSourceRange(sourceContext.snapshot, 0, 0),
+        val range =
+            when {
+                diagnostic.source != null -> {
+                    resolve(diagnostic.source, diagnostic.startOffset, diagnostic.endOffset, diagnostic.rangeKind)
+                }
+
+                diagnostic.origin == ParsingDiagnostic.Origin.ORIGINAL_FILE -> {
+                    CjParsingDiagnosticRange(
+                        sourceContext.snapshot,
+                        1 to 1,
+                        1 to 2,
+                        org.cangnova.cangjie.parsing
+                            .CjParsingSourceRange(sourceContext.snapshot, 0, 0),
+                    )
+                }
+
+                else -> {
+                    resolve(
+                        sourceContext.snapshot,
+                        sourceContext.inputStart + diagnostic.startOffset,
+                        sourceContext.inputStart + diagnostic.endOffset,
+                        diagnostic.rangeKind,
+                    )
+                }
+            }
+        val hints =
+            diagnostic.hints.map { hint ->
+                val source = hint.source
+                val offset = if (source == null) sourceContext.inputStart else 0
+                CjCanonicalParsingDiagnosticHint(
+                    resolve(
+                        source ?: sourceContext.snapshot,
+                        offset + hint.startOffset,
+                        offset + hint.endOffset,
+                        hint.rangeKind,
+                    ),
+                    hint.label,
+                )
+            }
+        // Lazy 正文内部保留父 scope 的显式来源；完整输入发布时统一为本输入坐标。
+        // 只有同一个快照且范围属于本输入才归一化，外部来源和切片外位置仍保留独立身份。
+        val publishedHints =
+            diagnostic.hints.map { hint ->
+                if (hint.source === sourceContext.snapshot &&
+                    hint.startOffset >= sourceContext.inputStart && hint.endOffset <= sourceContext.inputEnd
+                ) {
+                    hint.copy(
+                        startOffset = hint.startOffset - sourceContext.inputStart,
+                        endOffset = hint.endOffset - sourceContext.inputStart,
+                        source = null,
+                    )
+                } else {
+                    hint
+                }
+            }
+        val normalized =
+            report.copy(
+                diagnostic =
+                    diagnostic.copy(
+                        hints = Collections.unmodifiableList(publishedHints),
+                        notes = Collections.unmodifiableList(diagnostic.notes.toList()),
+                        mainRange = range,
+                        nativeHints = Collections.unmodifiableList(hints),
+                    ),
             )
-            else -> resolve(sourceContext.snapshot, sourceContext.inputStart + diagnostic.startOffset,
-                sourceContext.inputStart + diagnostic.endOffset, diagnostic.rangeKind)
-        }
-        val hints = diagnostic.hints.map { hint ->
-            val source = hint.source
-            val offset = if (source == null) sourceContext.inputStart else 0
-            CjCanonicalParsingDiagnosticHint(
-                resolve(source ?: sourceContext.snapshot, offset + hint.startOffset,
-                    offset + hint.endOffset, hint.rangeKind),
-                hint.label,
-            )
-        }
-        val normalized = report.copy(diagnostic = diagnostic.copy(
-            hints = Collections.unmodifiableList(diagnostic.hints.toList()),
-            notes = Collections.unmodifiableList(diagnostic.notes.toList()),
-            mainRange = range,
-            nativeHints = Collections.unmodifiableList(hints),
-        ))
         check(captured.put(report.order, normalized) == null) { "A producer report can only be restored once per collection." }
     }
 

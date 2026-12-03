@@ -38,10 +38,10 @@ import org.cangnova.cangjie.CjmpFileRoleMode
 import org.cangnova.cangjie.CjmpFileRoleTransition
 import org.cangnova.cangjie.CjmpRoleEventKind
 import org.cangnova.cangjie.CjmpRoleModifiers
-import org.cangnova.cangjie.hasCjmpDefaultImplementation
 import org.cangnova.cangjie.annotations.BuiltInAnnotationDescriptor
 import org.cangnova.cangjie.annotations.BuiltInAnnotationKind
 import org.cangnova.cangjie.annotations.BuiltInAnnotationRegistry
+import org.cangnova.cangjie.hasCjmpDefaultImplementation
 import org.cangnova.cangjie.lexer.CjKeywordToken
 import org.cangnova.cangjie.lexer.CjTokens
 import org.cangnova.cangjie.lexer.CjTokens.*
@@ -50,31 +50,34 @@ import org.cangnova.cangjie.messages.CjParsingDiagnosticOrder
 import org.cangnova.cangjie.messages.ParsingDiagnostic
 import org.cangnova.cangjie.messages.ParsingDiagnosticHint
 import org.cangnova.cangjie.name.Name
-import org.cangnova.cangjie.psi.CjRelativeErrorHint
 import org.cangnova.cangjie.psi.CallingConvention
 import org.cangnova.cangjie.psi.CjBuiltInAnnotation
-import org.cangnova.cangjie.psi.CjPsiUtil
 import org.cangnova.cangjie.psi.CjNodeTypes.*
+import org.cangnova.cangjie.psi.CjPsiUtil
+import org.cangnova.cangjie.psi.CjRelativeErrorHint
 import org.cangnova.cangjie.psi.OverflowStrategy
 import org.cangnova.cangjie.psi.stubs.elements.CjStubElementTypes.ANNOTATION
 import org.cangnova.cangjie.psi.stubs.elements.CjStubElementTypes.ANNOTATIONS
 import org.cangnova.cangjie.psi.stubs.elements.CjStubElementTypes.CONSTRUCTOR_CALLEE
 
-
 /**
  * 表示 `CangJieParsing`，承载仓颉语法解析中的语法节点、索引桩或辅助模型。
  */
 class CangJieParsing private constructor(
-    builder: SemanticWhitespaceAwarePsiBuilder, isTopLevel: Boolean, isLazy: Boolean,
+    builder: SemanticWhitespaceAwarePsiBuilder,
+    isTopLevel: Boolean,
+    isLazy: Boolean,
     initialLanguageModuleName: String,
     initialSourceKind: CjSourceKind = CjSourceKind.SOURCE,
     private val cjmpContext: CjmpParsingContext = CjmpParsingContext.SyntaxOnly,
     private val initialSettings: CjParserSettings = CjParserSettings(),
 ) : AbstractCangJieParsing(
-    builder, isLazy
-) {
+        builder,
+        isLazy,
+    ) {
     /** 官方仅在类体函数直接返回类型的解析期间允许 `This`。 */
     private var thisTypeAllowed: Boolean = false
+
     /** 当前源码的语言模块；完整文件按源码 prefixPaths 更新，片段由解析入口确定来源。 */
     internal val languageModuleName: String
         get() = fileState.languageModuleName
@@ -233,7 +236,6 @@ class CangJieParsing private constructor(
             MODIFIER_KEYWORDS,
             TokenSet.create(INOUT_KEYWORD),
         )
-        private val PARAMETER_ACCESS_MODIFIERS = listOf(PUBLIC_KEYWORD, PRIVATE_KEYWORD, INTERNAL_KEYWORD, PROTECTED_KEYWORD)
 
         /**
          * 上下文关键字（本仓库软关键字修饰符）后随这些 token 时按标识符处理，不作修饰符。
@@ -1691,9 +1693,13 @@ class CangJieParsing private constructor(
         val hasModifiers = modifiers.hasParsedModifiers
         val isExtend = declarationType == EXTEND
         val scope = parseContext.statementScope
-        val hasRules = isExtend || CjmpModifierSyntaxRules.hasFileRoleCheckRules(
-            cjmpModifierDeclarationKind(declarationType), scope,
-        )
+        val hasRules =
+            isExtend ||
+                CjmpModifierSyntaxRules.hasFileRoleCheckRules(
+                    cjmpModifierDeclarationKind(declarationType),
+                    scope,
+                    cjmpContext,
+                )
         val checkApplies = hasRules && (!isExtend || cjmpExtendRoleCheckApplies(modifiers))
         val accepted = !hasRules || checkCjmpFileRole(modifiers, isExtend, anchor)
         // 已知作用域的缺表/空表返回空属性集；只有 UNKNOWN_SCOPE 直接保留输入属性。
@@ -1718,9 +1724,6 @@ class CangJieParsing private constructor(
 
     private fun cjmpPlatformModifierSyntaxAvailable(): Boolean =
         (cjmpContext as? CjmpParsingContext.Compilation)?.platformModifierSyntaxAvailable == true
-
-    private fun cjmpPrimaryConstructorRoleModifiersAvailable(): Boolean =
-        (cjmpContext as? CjmpParsingContext.Compilation)?.primaryConstructorRoleModifiersAvailable == true
 
     /** alpha.65 的 generic/default 语法规则只在实际 CJMP 编译调用中生效。 */
     private fun cjmpGenericDeclarationsAvailable(): Boolean =
@@ -1900,42 +1903,74 @@ class CangJieParsing private constructor(
         if (!declarationRulesEnabled) return
         val declaration = cjmpModifierDeclarationKind(declarationType)
         val scope = parseContext.statementScope
-        val rules = CjmpModifierSyntaxRules.scopeRules(declaration, scope) ?: return
+        val rules = CjmpModifierSyntaxRules.scopeRules(declaration, scope, cjmpContext) ?: return
         if (rules.isEmpty()) {
             sourceModifiers.firstOrNull()?.let { modifier ->
                 reportIllegalModifierInScope(modifier, detector, declarationType)
             }
             return
         }
-        val checked = CjmpModifierSyntaxRules.check(
-            declaration, scope,
-            if (cjmpContext == CjmpParsingContext.SyntaxOnly) sourceModifiers.filterNot { it.token == PLATFORM_KEYWORD } else sourceModifiers,
-            parseContext.ignoreScopeCheck,
-        )
+        val checked =
+            CjmpModifierSyntaxRules.check(
+                declaration,
+                scope,
+                cjmpContext,
+                if (cjmpContext ==
+                    CjmpParsingContext.SyntaxOnly
+                ) {
+                    sourceModifiers.filterNot { it.token == PLATFORM_KEYWORD }
+                } else {
+                    sourceModifiers
+                },
+                parseContext.ignoreScopeCheck,
+            )
         for (violation in checked.violations) {
             val modifier = violation.modifier
             if (violation is CjmpModifierSyntaxViolation.IllegalTarget) {
                 reportIllegalModifierInScope(modifier, detector, declarationType)
                 continue
             }
-            val message = when (violation) {
-                is CjmpModifierSyntaxViolation.IllegalTarget ->
-                    kotlin.error("Illegal modifier must be reported with its actual scope")
-                is CjmpModifierSyntaxViolation.Conflict -> CangJieParsingBundle.message(
-                    "parsing.error.modifier.conflict", modifier.token.value, violation.earlierModifier.token.value,
-                    nativeModifierDeclarationDescription(declarationType),
-                )
-            }
-            val hints = if (violation is CjmpModifierSyntaxViolation.Conflict) listOf(
-                sourceHint(violation.earlierModifier.sourceFact.origin, violation.earlierModifier.sourceFact.sourceRange,
-                    CangJieParsingBundle.message("parsing.error.hint.conflicted.modifier")),
-                modifierConflictTarget(detector, declarationType),
-            ) else emptyList()
+            val message =
+                when (violation) {
+                    is CjmpModifierSyntaxViolation.IllegalTarget -> {
+                        kotlin.error("Illegal modifier must be reported with its actual scope")
+                    }
+
+                    is CjmpModifierSyntaxViolation.Conflict -> {
+                        CangJieParsingBundle.message(
+                            "parsing.error.modifier.conflict",
+                            modifier.token.value,
+                            violation.earlierModifier.token.value,
+                            when (declarationType) {
+                                PRIMARY_CONSTRUCTOR -> "constructor"
+                                SECONDARY_CONSTRUCTOR -> "function declaration"
+                                else -> nativeModifierDeclarationDescription(declarationType)
+                            },
+                        )
+                    }
+                }
+            val hints =
+                if (violation is CjmpModifierSyntaxViolation.Conflict) {
+                    listOf(
+                        sourceHint(
+                            violation.earlierModifier.sourceFact.origin,
+                            violation.earlierModifier.sourceFact.sourceRange,
+                            CangJieParsingBundle.message("parsing.error.hint.conflicted.modifier"),
+                        ),
+                        modifierConflictTarget(detector, declarationType),
+                    )
+                } else {
+                    emptyList()
+                }
             errorOnSourceRange(modifier.sourceFact.origin, modifier.sourceFact.sourceRange, message, hints)
         }
         detector.setReturnedModifierKinds(checked.returnedKinds)
-        for (redundant in CjmpModifierSyntaxRules.redundantModifiers(declaration, scope, checked.validModifiers,
-            parseContext.ignoreScopeCheck)) {
+        for (redundant in CjmpModifierSyntaxRules.redundantModifiers(
+            declaration,
+            scope,
+            checked.validModifiers,
+            parseContext.ignoreScopeCheck,
+        )) {
             val modifier = redundant.modifier
             val kind = checkNotNull(modifier.token.cjModifierKindOrNull())
             val warning: org.cangnova.cangjie.messages.ParsingWarning.RedundantModifier
@@ -3630,8 +3665,9 @@ class CangJieParsing private constructor(
                 previousRootStart = builder.currentOffset
                 when (entry) {
                     is CjMacroFragmentContext.ParameterSlice -> {
-                        parseValueParameter(entry.grammar, sequence = parameterSequence)
+                        parseValueParameter(entry.grammar, parseContext, sequence = parameterSequence)
                     }
+
                     is CjMacroFragmentContext.Annotation -> {
                         if (!at(AT) && !at(ATEXCL)) {
                             error("Expected an annotation root in a macro annotation fragment")
@@ -4710,6 +4746,37 @@ class CangJieParsing private constructor(
     context(parseContext: ParsingContext)
     fun parseEnumConstructorRest(detector: ModifierDetector? = null): Boolean {
         val declarationAnchor = builder.currentOffset
+        val declarationEnd = builder.currentOffset + (builder.tokenText?.length ?: 0)
+        // 原生枚举构造项使用 DiagExpectNoModifier，不进入普通声明的目标规则。
+        detector
+            ?.sourceModifierOccurrences
+            ?.minWithOrNull(
+                compareBy(
+                    {
+                        it.sourceFact.sourceRange.source
+                            .nativePosition(it.sourceFact.sourceRange.startOffset)
+                            .first
+                    },
+                    {
+                        it.sourceFact.sourceRange.source
+                            .nativePosition(it.sourceFact.sourceRange.startOffset)
+                            .second
+                    },
+                ),
+            )?.let { modifier ->
+                errorOnSourceRange(
+                    modifier.sourceFact.origin,
+                    modifier.sourceFact.sourceRange,
+                    CangJieParsingBundle.message("parsing.error.expected.no.modifier.before", "enum constructor", modifier.token.value),
+                    listOf(
+                        ParsingDiagnosticHint(
+                            declarationAnchor,
+                            declarationEnd,
+                            CangJieParsingBundle.message("parsing.error.hint.before", "enum constructor"),
+                        ),
+                    ),
+                )
+            }
         if (!expect(IDENTIFIER, "Expecting enum constructor name")) {
             return false
         }
@@ -5537,31 +5604,52 @@ class CangJieParsing private constructor(
         declarationAnchor: Int,
         declarationName: String? = null,
     ) {
-        require(declarationType == PRIMARY_CONSTRUCTOR || declarationType == SECONDARY_CONSTRUCTOR ||
-            declarationType == FINALIZER)
-        val declarationKind = when (declarationType) {
-            PRIMARY_CONSTRUCTOR -> CjmpModifierDeclarationKind.PRIMARY_CONSTRUCTOR
-            SECONDARY_CONSTRUCTOR -> CjmpModifierDeclarationKind.SECONDARY_CONSTRUCTOR
-            FINALIZER -> CjmpModifierDeclarationKind.FINALIZER
-            else -> kotlin.error("Unexpected constructor declaration type: $declarationType")
-        }
+        require(
+            declarationType == PRIMARY_CONSTRUCTOR || declarationType == SECONDARY_CONSTRUCTOR ||
+                declarationType == FINALIZER,
+        )
+        val declarationKind =
+            when (declarationType) {
+                PRIMARY_CONSTRUCTOR -> CjmpModifierDeclarationKind.PRIMARY_CONSTRUCTOR
+                SECONDARY_CONSTRUCTOR -> CjmpModifierDeclarationKind.SECONDARY_CONSTRUCTOR
+                FINALIZER -> CjmpModifierDeclarationKind.FINALIZER
+                else -> kotlin.error("Unexpected constructor declaration type: $declarationType")
+            }
         val declarationNameEnd = lastSignificantTokenEndOffset().coerceAtLeast(declarationAnchor)
         detector?.predefinedCommonAttribute = declarationType == SECONDARY_CONSTRUCTOR && isCommon
 
         builder.disableJoiningComplexTokens()
 
         // 三种声明共享官方 FuncBody 签名顺序，自身泛型不能借用所属类型的参数。
-        val typeParameterListOccurred = parseCjmpTypeParameterList(
-            CONSTRUCTOR_HEADER_RECOVERY_SET,
-            detector,
-            cjmpParameterFacts,
-        )
+        val typeParameterListOccurred =
+            parseCjmpTypeParameterList(
+                CONSTRUCTOR_HEADER_RECOVERY_SET,
+                detector,
+                cjmpParameterFacts,
+            )
 
-        val parameters = parseFunctionParameterLists(
-            if (declarationType == PRIMARY_CONSTRUCTOR) checkNotNull(primaryParameterGrammar)
-            else CjParameterGrammar.REGULAR_TYPED,
-            cjmpParameterFacts,
-        )
+        val parameterContext =
+            if (declarationType == PRIMARY_CONSTRUCTOR) {
+                parseContext.copy(
+                    diagnosticScopeOwner =
+                        CjParsingScopeOwner(
+                            CjParsingScopeOwner.Kind.PRIMARY_CONSTRUCTOR,
+                            builder.macroParsingJournal.sourceOrigin(declarationAnchor, declarationNameEnd),
+                        ),
+                )
+            } else {
+                parseContext
+            }
+        val parameters =
+            parseFunctionParameterLists(
+                if (declarationType == PRIMARY_CONSTRUCTOR) {
+                    checkNotNull(primaryParameterGrammar)
+                } else {
+                    CjParameterGrammar.REGULAR_TYPED
+                },
+                cjmpParameterFacts,
+                parameterContext,
+            )
         val parameterLists = parameters.lists
 
         var returnTypeStart: PsiBuilder.Marker? = null
@@ -5859,7 +5947,7 @@ class CangJieParsing private constructor(
         }
 
         // 参数列表
-        val parameters = parseFunctionParameterLists(CjParameterGrammar.REGULAR_TYPED, cjmpParameterFacts)
+        val parameters = parseFunctionParameterLists(CjParameterGrammar.REGULAR_TYPED, cjmpParameterFacts, parseContext)
         val parameterLists = parameters.lists
 
         reportUnsupportedSpecificParameterDefaults(cjmpParameterFacts, parameterLists.size)
@@ -6365,9 +6453,8 @@ class CangJieParsing private constructor(
      * 尝试解析函数参数，类型是否必须由 typeRequired 决定
      */
     context(parseContext: ParsingContext)
-    fun tryParseValueParameter(typeRequired: Boolean): Boolean {
-        return parseValueParameter(CjParameterGrammar.REGULAR_TYPED, rollbackOnFailure = true, typeRequired = typeRequired)
-    }
+    fun tryParseValueParameter(typeRequired: Boolean): Boolean =
+        parseValueParameter(CjParameterGrammar.REGULAR_TYPED, parseContext, rollbackOnFailure = true, typeRequired = typeRequired)
 
     /**
      * 解析主构造函数的值参数列表
@@ -6436,7 +6523,7 @@ class CangJieParsing private constructor(
         grammar: CjParameterGrammar = CjParameterGrammar.REGULAR_TYPED,
         recoverySet: TokenSet = TokenSet.EMPTY,
     ) {
-        parseValueParameterListWithCjmpFacts(grammar, recoverySet, null)
+        parseValueParameterListWithCjmpFacts(grammar, recoverySet, null, parseContext)
     }
 
     /** 含 CJMP owner 的内部入口不改变普通函数类型、访问器和函数参数的公开语法 API。 */
@@ -6445,12 +6532,39 @@ class CangJieParsing private constructor(
         grammar: CjParameterGrammar,
         recoverySet: TokenSet,
         cjmpFacts: CjmpParameterRuleFacts?,
+        modifierContext: ParsingContext,
     ): ParameterSequenceState {
         val sequence = ParameterSequenceState()
+        // 参数文法决定真实 native scope，不能借用外层 class/struct body 的修饰符表。
+        val parameterContext =
+            if (modifierContext.statementScope == CjScopeKind.UNKNOWN_SCOPE) {
+                modifierContext
+            } else {
+                when (grammar) {
+                    CjParameterGrammar.CLASS_PRIMARY -> {
+                        modifierContext.copy(
+                            statementScope = CjScopeKind.PRIMARY_CONSTRUCTOR_BODY_FOR_CLASS,
+                        )
+                    }
+
+                    CjParameterGrammar.STRUCT_PRIMARY -> {
+                        modifierContext.copy(
+                            statementScope = CjScopeKind.PRIMARY_CONSTRUCTOR_BODY_FOR_STRUCT,
+                        )
+                    }
+
+                    CjParameterGrammar.REGULAR_TYPED, CjParameterGrammar.ACCESSOR_NAME_ONLY -> {
+                        modifierContext
+                    }
+                }
+            }
         parseParameterListCore(
-            parseParameter = { parseValueParameter(grammar, cjmpParameterFacts = cjmpFacts, sequence = sequence); null },
+            parseParameter = {
+                parseValueParameter(grammar, parameterContext, cjmpParameterFacts = cjmpFacts, sequence = sequence)
+                null
+            },
             checkMixedParameters = false,
-            recoverySet = recoverySet
+            recoverySet = recoverySet,
         )
         return sequence
     }
@@ -6470,6 +6584,7 @@ class CangJieParsing private constructor(
     private fun parseFunctionParameterLists(
         grammar: CjParameterGrammar,
         cjmpFacts: CjmpParameterRuleFacts?,
+        modifierContext: ParsingContext,
     ): FunctionParameterLists {
         if (!at(LPAR)) {
             val invalid = mark()
@@ -6483,7 +6598,7 @@ class CangJieParsing private constructor(
         val openings = mutableListOf<Int>()
         do {
             openings += builder.currentOffset
-            lists += parseValueParameterListWithCjmpFacts(grammar, VALUE_PARAMETERS_FOLLOW_SET, cjmpFacts)
+            lists += parseValueParameterListWithCjmpFacts(grammar, VALUE_PARAMETERS_FOLLOW_SET, cjmpFacts, modifierContext)
         } while (at(LPAR))
         return FunctionParameterLists(lists.toList(), openings.toList())
     }
@@ -6749,6 +6864,7 @@ class CangJieParsing private constructor(
     context(parseContext: ParsingContext)
     private fun parseValueParameter(
         grammar: CjParameterGrammar,
+        modifierContext: ParsingContext,
         rollbackOnFailure: Boolean = false,
         typeRequired: Boolean = true,
         cjmpParameterFacts: CjmpParameterRuleFacts? = null,
@@ -6853,53 +6969,97 @@ class CangJieParsing private constructor(
             if (parameterResult.isNamed && sequence.firstNamed == null) sequence.firstNamed = completedRange
             if (isMemberParameter && sequence.firstMember == null) sequence.firstMember = completedRange
         }
-        val parameterFileRoleAccepted = if (isMemberParameter) {
-            // 官方参数检查在修饰符列表为空时提前返回，不执行文件角色检查。
-            val detector = ModifierDetector()
-            modifiers.forEach {
-                detector(it.token)
-                detector.recordParsedModifier(CjmpModifierOccurrence(it.token, it.startOffset,
-                    it.startOffset + it.token.value.length,
-                    checkNotNull(builder.macroParsingJournal.modifierSourceAt(it.startOffset)),
-                ))
+        val memberModifierDetector =
+            if (isMemberParameter) {
+                ModifierDetector().also { detector ->
+                    modifiers.forEach {
+                        detector(it.token)
+                        detector.recordParsedModifier(
+                            CjmpModifierOccurrence(
+                                it.token,
+                                it.startOffset,
+                                it.startOffset + it.token.value.length,
+                                checkNotNull(builder.macroParsingJournal.modifierSourceAt(it.startOffset)),
+                            ),
+                        )
+                    }
+                }
+            } else {
+                null
             }
-            val anchor = checkNotNull(memberKeywordOffset)
-            val accepted = modifiers.isEmpty() || checkCjmpFileRole(detector, anchor = anchor)
-            builder.macroParsingJournal.registerDeclarationRoleCheck(
-                anchor,
-                if (modifiers.isEmpty()) CjmpDeclarationRoleCheck.NOT_CHECKED else cjmpDeclarationRoleCheck(accepted, hasModifiers = true),
-            )
-            builder.macroParsingJournal.registerDeclarationModifiers(anchor,
-                detector.freezeDeclarationModifiers(builder.macroParsingJournal.rootIdentity, cjmpContext,
-                    builder.macroParsingJournal.sourceTokenAt(anchor), CjmpModifierDeclarationKind.VARIABLE,
-                    parseContext.statementScope))
-            accepted
-        } else true
-        checkParameterModifiers(
-            modifiers,
-            isMemberParameter,
-            parameterResult.brokenDeclaration,
-            parameterFileRoleAccepted,
-            memberKeywordOffset,
-        )
-        // 有效类型取源码最后 token；缺失类型的 native InvalidType 以 lookahead 起点结束，会覆盖中间 trivia。
-        val parameterEndOffset = if (parameterResult.brokenDeclaration) {
-            builder.currentOffset
-        } else {
-            lastSignificantTokenEndOffset()
+        val parameterFileRoleAccepted =
+            with(modifierContext) {
+                if (isMemberParameter) {
+                    // CheckModifierInParamList 先报告 const，再按真实作用域执行 CheckDeclModifiers。
+                    modifiers.firstOrNull { it.token == CONST_KEYWORD }?.report(
+                        CangJieParsingBundle.message("parsing.error.parameter.const.on.let.var"),
+                    )
+                    val detector = checkNotNull(memberModifierDetector)
+                    val anchor = checkNotNull(memberKeywordOffset)
+                    val checkApplies = modifiers.isNotEmpty() && modifierContext.statementScope != CjScopeKind.UNKNOWN_SCOPE
+                    val accepted = !checkApplies || checkCjmpFileRole(detector, anchor = anchor)
+                    builder.macroParsingJournal.registerDeclarationRoleCheck(
+                        anchor,
+                        if (!checkApplies) {
+                            CjmpDeclarationRoleCheck.NOT_CHECKED
+                        } else {
+                            cjmpDeclarationRoleCheck(
+                                accepted,
+                                hasModifiers = true,
+                            )
+                        },
+                    )
+                    accepted
+                } else {
+                    true
+                }
+            }
+        val parameterRole =
+            with(modifierContext) {
+                checkParameterModifiers(
+                    modifiers,
+                    isMemberParameter,
+                    parameterResult.brokenDeclaration,
+                    parameterFileRoleAccepted,
+                    memberKeywordOffset,
+                )
+            }
+        with(modifierContext) {
+            if (isMemberParameter) {
+                val detector = checkNotNull(memberModifierDetector)
+                val anchor = checkNotNull(memberKeywordOffset)
+                detector.setReturnedModifierKinds(parameterRole)
+                // 与普通声明相同：目标和冲突检查完成后，才冻结实际返回的属性。
+                builder.macroParsingJournal.registerDeclarationModifiers(
+                    anchor,
+                    detector.freezeDeclarationModifiers(
+                        builder.macroParsingJournal.rootIdentity,
+                        cjmpContext,
+                        builder.macroParsingJournal.sourceTokenAt(anchor),
+                        CjmpModifierDeclarationKind.VARIABLE,
+                        modifierContext.statementScope,
+                    ),
+                )
+            }
         }
-        val parameterRole = modifiers.map { it.token }.toSet()
+        // 有效类型取源码最后 token；缺失类型的 native InvalidType 以 lookahead 起点结束，会覆盖中间 trivia。
+        val parameterEndOffset =
+            if (parameterResult.brokenDeclaration) {
+                builder.currentOffset
+            } else {
+                lastSignificantTokenEndOffset()
+            }
         if (isMemberParameter && parameterFileRoleAccepted &&
             parameterResult.declarationName != null &&
-            (COMMON_KEYWORD in parameterRole || SPECIFIC_KEYWORD in parameterRole || PLATFORM_KEYWORD in parameterRole)
+            (CjModifierKind.COMMON in parameterRole || CjModifierKind.SPECIFIC in parameterRole || CjModifierKind.PLATFORM in parameterRole)
         ) {
             cjmpParameterFacts?.parameters?.add(
                 CjmpParameterFacts(
                     startOffset = parameterStartOffset,
                     endOffset = parameterEndOffset,
                     name = parameterResult.declarationName,
-                    isCommon = COMMON_KEYWORD in parameterRole,
-                    isSpecific = SPECIFIC_KEYWORD in parameterRole || PLATFORM_KEYWORD in parameterRole,
+                    isCommon = CjModifierKind.COMMON in parameterRole,
+                    isSpecific = CjModifierKind.SPECIFIC in parameterRole || CjModifierKind.PLATFORM in parameterRole,
                 ),
             )
         }
@@ -6952,50 +7112,91 @@ class CangJieParsing private constructor(
     }
 
     /** 对位官方 CheckModifierInParamList；类型和默认值错误不等于 FuncParam 自身破损。 */
+    context(parseContext: ParsingContext)
     private fun checkParameterModifiers(
         modifiers: List<ParameterModifier>,
         isMember: Boolean,
         brokenDeclaration: Boolean,
         fileRoleAccepted: Boolean,
         memberKeywordOffset: Int?,
-    ) {
+    ): Set<CjModifierKind> {
         if (isMember) {
-            modifiers.firstOrNull { it.token == CONST_KEYWORD }?.report(
-                CangJieParsingBundle.message("parsing.error.parameter.const.on.let.var"),
-            )
-            if (!fileRoleAccepted) return
+            if (!fileRoleAccepted) return emptySet()
+            if (parseContext.statementScope == CjScopeKind.UNKNOWN_SCOPE) {
+                return modifiers.mapTo(linkedSetOf()) { checkNotNull(it.token.cjModifierKindOrNull()) }
+            }
             val keywordOffset = checkNotNull(memberKeywordOffset)
-            // 主构造成员的第二个提示指向实际 let/var；负 delta 保留此前 modifier 的位置。
-            // 官方两种 primary scope 复用 AGGREGATE_BODY_INSTANCE_INIT_MODIFIERS。
-            // 非法修饰符不加入已遍历的合法集合；重复 token 只使用第一次出现的位置。
-            val previous = mutableMapOf<CjKeywordToken, ParameterModifier>()
-            for (modifier in modifiers.distinctBy { it.token }) {
-                if (modifier.token == CONST_KEYWORD) continue
-                if (modifier.token !in PARAMETER_ACCESS_MODIFIERS) {
-                    modifier.report(CangJieParsingBundle.message("parsing.error.parameter.illegal.member.modifier", modifier.token.value))
+            val sourceModifiers =
+                modifiers.distinctBy { it.token }.map { modifier ->
+                    CjmpModifierOccurrence(
+                        modifier.token,
+                        modifier.startOffset,
+                        modifier.startOffset + modifier.token.value.length,
+                        checkNotNull(builder.macroParsingJournal.modifierSourceAt(modifier.startOffset)),
+                    )
+                }
+            val checked =
+                CjmpModifierSyntaxRules.check(
+                    CjmpModifierDeclarationKind.VARIABLE,
+                    parseContext.statementScope,
+                    cjmpContext,
+                    sourceModifiers,
+                    parseContext.ignoreScopeCheck,
+                )
+            for (violation in checked.violations) {
+                val modifier = modifiers.first { it.startOffset == violation.modifier.startOffset }
+                if (violation is CjmpModifierSyntaxViolation.IllegalTarget) {
+                    val owner = checkNotNull(parseContext.diagnosticScopeOwner)
+                    check(owner.kind == CjParsingScopeOwner.Kind.PRIMARY_CONSTRUCTOR)
+                    modifier.report(
+                        CangJieParsingBundle.message("parsing.error.parameter.illegal.member.modifier", modifier.token.value),
+                        listOf(
+                            ParsingDiagnosticHint(
+                                keywordOffset,
+                                keywordOffset + LET_KEYWORD.value.length,
+                                CangJieParsingBundle.message("parsing.error.hint.on", "variable declaration"),
+                            ),
+                            sourceHint(
+                                owner.origin,
+                                owner.origin.range,
+                                CangJieParsingBundle.message("parsing.error.hint.in", "primary constructor"),
+                            ),
+                        ),
+                    )
                     continue
                 }
-                for (conflicting in PARAMETER_ACCESS_MODIFIERS) {
-                    val earlier = previous[conflicting]
-                    if (earlier != null) {
-                        modifier.report(CangJieParsingBundle.message(
-                            "parsing.error.parameter.conflicting.member.modifiers", modifier.token.value, conflicting.value,
-                        ), listOf(
-                            ParsingDiagnosticHint(earlier.startOffset, earlier.startOffset + earlier.token.value.length,
-                                CangJieParsingBundle.message("parsing.error.hint.conflicted.modifier")),
-                            ParsingDiagnosticHint(keywordOffset, keywordOffset + VAR_KEYWORD.value.length,
-                                CangJieParsingBundle.message("parsing.error.hint.on", "variable declaration")),
-                        ))
-                    }
+                if (violation is CjmpModifierSyntaxViolation.Conflict) {
+                    val earlier = violation.earlierModifier
+                    modifier.report(
+                        CangJieParsingBundle.message(
+                            "parsing.error.parameter.conflicting.member.modifiers",
+                            modifier.token.value,
+                            earlier.token.value,
+                        ),
+                        listOf(
+                            ParsingDiagnosticHint(
+                                earlier.startOffset,
+                                earlier.startOffset + earlier.token.value.length,
+                                CangJieParsingBundle.message("parsing.error.hint.conflicted.modifier"),
+                            ),
+                            ParsingDiagnosticHint(
+                                keywordOffset,
+                                keywordOffset + VAR_KEYWORD.value.length,
+                                CangJieParsingBundle.message("parsing.error.hint.on", "variable declaration"),
+                            ),
+                        ),
+                    )
                 }
-                previous[modifier.token] = modifier
             }
+            return checked.returnedKinds
         } else if (!brokenDeclaration) {
-            val first = PARAMETER_MODIFIERS_IN_TOKEN_ORDER.firstNotNullOfOrNull { token ->
-                modifiers.firstOrNull { it.token == token }
-            }
+            val first =
+                PARAMETER_MODIFIERS_IN_TOKEN_ORDER.firstNotNullOfOrNull { token ->
+                    modifiers.firstOrNull { it.token == token }
+                }
             first?.report(CangJieParsingBundle.message("parsing.error.parameter.no.modifier", first.token.value))
         }
+        return emptySet()
     }
 
     /** 参数序列保存第一次出现的 named/member 参数，source 列表和展开切片使用同一规则。 */
