@@ -96,6 +96,15 @@ import org.cangnova.cangjie.type.AbstractTypeChecker
 open class CfirDeclarationsResolveTransformer(
     transformer: CfirAbstractBodyResolveTransformerDispatcher,
 ) : CfirPartialBodyResolveTransformer(transformer) {
+    /** 最终调用写回复用同一表达式 owner 发布属性 getter，不创建旁路解析会话。 */
+    internal fun completePropertyGetter(access: org.cangnova.cangjie.cfir.expressions.CfirNamedAccessExpression) {
+        transformer.expressionsTransformer.completePropertyGetter(access)
+    }
+
+    internal fun publishAssignmentCanonicalForm(assignment: org.cangnova.cangjie.cfir.expressions.CfirAssignment) {
+        transformer.expressionsTransformer.publishAssignmentCanonicalForm(assignment)
+    }
+
     /** 显式类型引用解析器，用于 body resolve 中补解析局部声明和恢复错误类型引用。 */
     private val specificTypeResolverTransformer = CfirSpecificTypeResolverTransformer(session)
     private val statusResolver = CfirStatusResolver(session, components.scopeSession)

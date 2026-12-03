@@ -36,12 +36,14 @@ import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
 import org.cangnova.cangjie.cfir.resolve.services.CfirImportBindingStore
 import org.cangnova.cangjie.cfir.resolve.transformers.ReturnTypeCalculatorForFullBodyResolve
 import org.cangnova.cangjie.cfir.resolve.transformers.body.resolve.BodyResolveContext
+import org.cangnova.cangjie.cfir.scopes.CfirScope
 import org.cangnova.cangjie.cfir.session.CfirBuiltinTypes
 import org.cangnova.cangjie.cfir.session.CfirLanguageSettingsComponent
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.symbols.CfirFileSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirNamedFunctionSymbol
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
+import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.types.ConePrimitiveType
 import org.cangnova.cangjie.cfir.types.TypeComponents
 import org.cangnova.cangjie.cfir.types.builder.buildResolvedTypeRef
@@ -143,7 +145,23 @@ class CfirResolvedGraphAnalysisRebuilderTest : SessionHolder {
         val originalPhase = function.resolvePhase
         val originalSource = function.source
         val originalReturnType = (function.returnTypeRef as CfirResolvedTypeRef).coneType
-        val copy = deepCopyOwnedGraphs(listOf(function), CfirTypeRefRemapper { type, _ -> type }, attributes)
+        val copy =
+            deepCopyOwnedGraphs(
+                listOf(function),
+                object : CfirTypeRefRemapper {
+                    override fun remapType(
+                        type: ConeCangJieType,
+                        context: CfirOwnedGraphCopyContext,
+                    ): ConeCangJieType = type
+
+                    // 当前 fixture 没有包含 scope 的 candidate；同 session 的域外 scope 显式借用。
+                    override fun remapScope(
+                        scope: CfirScope,
+                        context: CfirOwnedGraphCopyContext,
+                    ): CfirScope = scope
+                },
+                attributes,
+            )
         val fresh = copy.getCopied(function)
         assertNotSame(function, fresh)
         assertSame(originalSource, fresh.source)

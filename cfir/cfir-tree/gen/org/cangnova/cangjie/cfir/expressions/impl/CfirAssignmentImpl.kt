@@ -11,10 +11,7 @@ import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.MutableOrEmptyList
 import org.cangnova.cangjie.cfir.toMutableOrEmpty
-import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
-import org.cangnova.cangjie.cfir.expressions.CfirAssignment
-import org.cangnova.cangjie.cfir.expressions.CfirAssignmentTypeMismatchOutcome
-import org.cangnova.cangjie.cfir.expressions.CfirExpression
+import org.cangnova.cangjie.cfir.expressions.*
 import org.cangnova.cangjie.cfir.source.CfirSourceOperator
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.visitors.CfirTransformer
@@ -35,6 +32,7 @@ class CfirAssignmentImpl @CfirImplementationDetail constructor(
     override var operation: CfirSourceOperator,
     override var isCompound: Boolean,
     override var typeMismatchOutcome: CfirAssignmentTypeMismatchOutcome?,
+    override var resolvedSetterCall: CfirFunctionCall?,
 ) : CfirAssignment() {
 
     override fun <R, D> acceptChildren(visitor: CfirVisitor<R, D>, data: D) {
@@ -96,5 +94,9 @@ class CfirAssignmentImpl @CfirImplementationDetail constructor(
 
     override fun replaceTypeMismatchOutcome(newTypeMismatchOutcome: CfirAssignmentTypeMismatchOutcome?) {
         typeMismatchOutcome = newTypeMismatchOutcome
+    }
+
+    override fun replaceResolvedSetterCall(newResolvedSetterCall: CfirFunctionCall?) {
+        resolvedSetterCall = newResolvedSetterCall
     }
 }

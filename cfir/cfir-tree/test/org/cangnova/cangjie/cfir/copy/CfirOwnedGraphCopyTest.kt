@@ -9,7 +9,14 @@ import org.cangnova.cangjie.cfir.declarations.impl.CfirDeclarationStatusImpl
 import org.cangnova.cangjie.cfir.expressions.*
 import org.cangnova.cangjie.cfir.expressions.builder.*
 import org.cangnova.cangjie.cfir.patterns.builder.*
+import org.cangnova.cangjie.cfir.references.CfirReferenceParentType
 import org.cangnova.cangjie.cfir.references.builder.*
+import org.cangnova.cangjie.cfir.references.impl.CfirResolvedAppliedCallableReference
+import org.cangnova.cangjie.cfir.resolve.calls.candidate.CfirCallableCandidateDiscovery
+import org.cangnova.cangjie.cfir.resolve.providers.CfirAccessibilityResult
+import org.cangnova.cangjie.cfir.scopes.CfirCallableLookupProvenance
+import org.cangnova.cangjie.cfir.scopes.CfirScope
+import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.source.CfirSourceCallKind
 import org.cangnova.cangjie.cfir.source.CfirSourceForInKind
 import org.cangnova.cangjie.cfir.source.CfirSourceOperator
@@ -22,6 +29,7 @@ import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.platform.CangJiePlatforms
+import org.cangnova.cangjie.resolve.calls.tasks.ExplicitReceiverKind
 import org.cangnova.cangjie.source.CjBinarySourceElement
 import java.math.BigInteger
 import java.util.Collections
@@ -30,7 +38,19 @@ import org.junit.jupiter.api.Test
 
 /** 验证身份、同域类型根、前向绑定、控制回边与 metadata 所有权，不以重新解析替代复制。 */
 class CfirOwnedGraphCopyTest {
-    private val typeRemapper = CfirTypeRefRemapper { type, _ -> type }
+    private val typeRemapper =
+        object : CfirTypeRefRemapper {
+            override fun remapType(
+                type: ConeCangJieType,
+                context: CfirOwnedGraphCopyContext,
+            ): ConeCangJieType = type
+
+            // 当前 fixture 没有包含 scope 的 candidate；同 session 的域外 scope 显式借用。
+            override fun remapScope(
+                scope: CfirScope,
+                context: CfirOwnedGraphCopyContext,
+            ): CfirScope = scope
+        }
     private val attributes = object : CfirOwnedAttributeRemapper {
         override fun collectOwnedChildren(key: String, value: Any, visit: (CfirElement) -> Unit) {
             error("Test has no extension attribute: " + key)
@@ -82,7 +102,23 @@ class CfirOwnedGraphCopyTest {
             callKind = CfirSourceCallKind.FUNCTION_POINTER; hasSideEffect = false
         }
         // 先只从 Call roots 收集，防止下面显式子根掩盖拥有边遍历遗漏。
-        val callsOnly = deepCopyOwnedGraphs(listOf(first, second), CfirTypeRefRemapper { type, _ -> replacements.getValue(type) }, attributes)
+        val callsOnly =
+            deepCopyOwnedGraphs(
+                listOf(first, second),
+                object : CfirTypeRefRemapper {
+                    override fun remapType(
+                        type: ConeCangJieType,
+                        context: CfirOwnedGraphCopyContext,
+                    ): ConeCangJieType = replacements.getValue(type)
+
+                    // 当前 fixture 没有包含 scope 的 candidate；同 session 的域外 scope 显式借用。
+                    override fun remapScope(
+                        scope: CfirScope,
+                        context: CfirOwnedGraphCopyContext,
+                    ): CfirScope = scope
+                },
+                attributes,
+            )
         assertSame(callsOnly.getCopied(base), callsOnly.getCopied(first).base)
         assertSame(callsOnly.getCopied(first).base, callsOnly.getCopied(second).base)
         assertSame(callsOnly.getCopied(binary), callsOnly.getCopied(argument).value)
@@ -91,7 +127,23 @@ class CfirOwnedGraphCopyTest {
         assertSame(callsOnly.getCopied(value), callsOnly.getCopied(unary).operand)
         assertNull(callsOnly.getCopied(defaultArgument).value)
         val roots = listOf(argument, binary, second, value, first, base, first, defaultArgument, inoutArgument, unary)
-        val result = deepCopyOwnedGraphs(roots, CfirTypeRefRemapper { type, _ -> replacements.getValue(type) }, attributes)
+        val result =
+            deepCopyOwnedGraphs(
+                roots,
+                object : CfirTypeRefRemapper {
+                    override fun remapType(
+                        type: ConeCangJieType,
+                        context: CfirOwnedGraphCopyContext,
+                    ): ConeCangJieType = replacements.getValue(type)
+
+                    // 当前 fixture 没有包含 scope 的 candidate；同 session 的域外 scope 显式借用。
+                    override fun remapScope(
+                        scope: CfirScope,
+                        context: CfirOwnedGraphCopyContext,
+                    ): CfirScope = scope
+                },
+                attributes,
+            )
         assertEquals(roots.size, result.roots.size)
         roots.forEachIndexed { index, original ->
             assertSame(result.getCopied(original), result.roots[index])
@@ -1048,11 +1100,278 @@ class CfirOwnedGraphCopyTest {
         val type = buildResolvedTypeRef { coneType = input; delegatedTypeRef = delegated }
         val expression = buildLiteralExpression { kind = CfirLiteralKind.INT; value = "1"; coneTypeOrNull = input }
         val result = deepCopyOwnedGraphs(listOf(type, expression, delegated),
-            CfirTypeRefRemapper { actual, _ -> assertSame(input, actual); output }, attributes)
+            object : CfirTypeRefRemapper {
+                override fun remapType(
+                    actual: ConeCangJieType,
+                    context: CfirOwnedGraphCopyContext,
+                ): ConeCangJieType {
+                    assertSame(input, actual)
+                    return output
+                }
+
+                // 当前 fixture 没有包含 scope 的 candidate；同 session 的域外 scope 显式借用。
+                override fun remapScope(
+                    scope: CfirScope,
+                    context: CfirOwnedGraphCopyContext,
+                ): CfirScope = scope
+            },
+            attributes,
+        )
         assertSame(output, result.getCopied(type).coneType)
         assertSame(output, result.getCopied(expression).coneTypeOrNull)
         assertSame(result.getCopied(delegated), result.getCopied(type).delegatedTypeRef)
         assertNotSame(delegated, result.getCopied(delegated))
+    }
+
+    /** discovery 是借用边；reference 先列根时，scope 迁移仍必须看到全部新声明已绑定。 */
+    @OptIn(CfirImplementationDetail::class)
+    @Test
+    fun callableDiscoveryRebindsForwardPropertyReceiverAndExtendAfterDeclarationBinding() {
+        val receiverId = ClassId.topLevel(FqName("DiscoveryReceiver"))
+        val receiverType = ConeClassLikeType(receiverId.toLookupTag())
+        val copiedReceiverType = ConeClassLikeType(receiverId.toLookupTag())
+        val returnType = ConePrimitiveType(PrimitiveTypeKind.INT32)
+        val copiedReturnType = ConePrimitiveType(PrimitiveTypeKind.INT32)
+        val property = discoveryProperty("discoveredProperty", returnType)
+        property.replaceDispatchReceiverType(receiverType)
+        val extend =
+            buildExtend {
+                source = source("discovery-extend")
+                moduleData = module
+                resolvePhase = CfirResolvePhase.RAW_CFIR
+                origin = CfirDeclarationOrigin.Source
+                this.attributes = CfirDeclarationAttributes.EMPTY
+                symbol = CfirExtendSymbol()
+                status = CfirDeclarationStatusImpl()
+                extendedTypeRef = buildResolvedTypeRef { coneType = receiverType }
+                declarations += property
+            }
+        val thisReference =
+            buildThisReference {
+                source = source("discovery-this")
+                boundSymbol = extend.symbol
+                isImplicit = false
+            }
+        val receiver =
+            CfirThisReceiverExpression(
+                source("discovery-receiver"),
+                emptyList(),
+                receiverType,
+                thisReference,
+            )
+        val originScope = opaqueDiscoveryScope()
+        val targetScope = opaqueDiscoveryScope()
+        val provenance =
+            CfirCallableLookupProvenance.directExtendMember(extend).copy(
+                referenceContextType = receiverType,
+            )
+        val discovery =
+            CfirCallableCandidateDiscovery(
+                symbol = property.symbol,
+                dispatchReceiverExpression = receiver,
+                givenExtensionReceiverExpression = null,
+                explicitReceiverKind = ExplicitReceiverKind.DISPATCH_RECEIVER,
+                originScope = originScope,
+                accessibilityResult = CfirAccessibilityResult.Accessible,
+                lookupProvenance = provenance,
+                isFromCompanionObjectTypeScope = false,
+                isFromOriginalTypeInPresenceOfSmartCast = false,
+                deterministicReturnType = returnType,
+            )
+        val reference =
+            CfirResolvedAppliedCallableReference(
+                source = source("discovery-property-reference"),
+                name = property.name,
+                resolvedSymbol = property.symbol,
+                substitutedReturnType = returnType,
+                substitutedParameterTypes = emptyList(),
+                matchedParentType = CfirReferenceParentType.Instantiated(receiverType),
+                callSiteType = returnType,
+                callableDiscovery = discovery,
+            )
+        val scopeMappings = mutableListOf<Pair<CfirScope, CfirScope>>()
+        val replacements =
+            mapOf<ConeCangJieType, ConeCangJieType>(
+                receiverType to copiedReceiverType,
+                returnType to copiedReturnType,
+            )
+        val remapper =
+            object : CfirTypeRefRemapper {
+                override fun remapType(
+                    type: ConeCangJieType,
+                    context: CfirOwnedGraphCopyContext,
+                ): ConeCangJieType = replacements.getValue(type)
+
+                override fun remapScope(
+                    scope: CfirScope,
+                    context: CfirOwnedGraphCopyContext,
+                ): CfirScope {
+                    assertSame(originScope, scope)
+                    val propertySymbol = context.remapSymbol(property.symbol)
+                    val extendSymbol = context.remapSymbol(extend.symbol)
+                    assertNotSame(property.symbol, propertySymbol)
+                    assertNotSame(extend.symbol, extendSymbol)
+                    // 先检查 symbol，避免 remapDeclaration 的访问掩盖过早调用 scope 回调的问题。
+                    assertTrue(propertySymbol.isBound)
+                    assertTrue(extendSymbol.isBound)
+                    assertSame(context.copyOwned(property), propertySymbol.cfir)
+                    assertSame(context.copyOwned(extend), extendSymbol.cfir)
+                    assertSame(propertySymbol.cfir, extendSymbol.cfir.declarations.single())
+                    assertSame(extendSymbol, context.copyOwned(thisReference).boundSymbol)
+                    assertNull(context.copyOwned(reference).callableDiscovery)
+                    scopeMappings += scope to targetScope
+                    return targetScope
+                }
+            }
+        val roots = listOf(reference, property, extend, receiver, thisReference, reference)
+        val result = deepCopyOwnedGraphs(roots, remapper, attributes)
+        roots.forEachIndexed { index, original -> assertSame(result.getCopied(original), result.roots[index]) }
+        val copiedReference = result.getCopied(reference)
+        val copiedProperty = result.getCopied(property)
+        val copiedExtend = result.getCopied(extend)
+        val copiedReceiver = assertCopiedExpression(receiver, result, copiedReceiverType)
+        val copiedDiscovery = checkNotNull(copiedReference.callableDiscovery)
+        assertEquals(listOf(originScope to targetScope), scopeMappings)
+        assertNotSame(reference, copiedReference)
+        assertNotSame(discovery, copiedDiscovery)
+        assertSame(reference.source, copiedReference.source)
+        assertSame(copiedProperty.symbol, copiedReference.resolvedSymbol)
+        assertSame(copiedProperty.symbol, copiedDiscovery.symbol)
+        assertSame(copiedProperty, copiedDiscovery.symbol.cfir)
+        assertSame(copiedProperty, copiedExtend.declarations.single())
+        assertSame(result.getCopiedSymbol(extend.symbol), copiedExtend.symbol)
+        assertSame(copiedExtend, copiedExtend.symbol.cfir)
+        assertSame(result.getCopied(thisReference), copiedReceiver.calleeReference)
+        assertSame(copiedExtend.symbol, copiedReceiver.calleeReference.boundSymbol)
+        assertFalse(copiedReceiver.calleeReference.isImplicit)
+        assertSame(copiedReceiver, copiedDiscovery.dispatchReceiverExpression)
+        assertNull(copiedDiscovery.givenExtensionReceiverExpression)
+        assertSame(targetScope, copiedDiscovery.originScope)
+        assertSame(discovery.explicitReceiverKind, copiedDiscovery.explicitReceiverKind)
+        assertSame(discovery.accessibilityResult, copiedDiscovery.accessibilityResult)
+        assertEquals(discovery.isFromCompanionObjectTypeScope, copiedDiscovery.isFromCompanionObjectTypeScope)
+        assertEquals(
+            discovery.isFromOriginalTypeInPresenceOfSmartCast,
+            copiedDiscovery.isFromOriginalTypeInPresenceOfSmartCast,
+        )
+        assertSame(copiedReturnType, copiedDiscovery.deterministicReturnType)
+        assertSame(copiedReturnType, copiedReference.substitutedReturnType)
+        assertSame(copiedReturnType, copiedReference.callSiteType)
+        assertTrue(copiedReference.substitutedParameterTypes.isEmpty())
+        assertFalse(copiedReference.isFunctionValue)
+        assertSame(copiedReceiverType, (copiedReference.matchedParentType as CfirReferenceParentType.Instantiated).type)
+        assertSame(copiedReturnType, (copiedProperty.returnTypeRef as CfirResolvedTypeRef).coneType)
+        assertSame(copiedReceiverType, copiedProperty.dispatchReceiverType)
+        assertSame(copiedReceiverType, (copiedExtend.extendedTypeRef as CfirResolvedTypeRef).coneType)
+        assertNotSame(provenance, copiedDiscovery.lookupProvenance)
+        assertSame(copiedExtend, copiedDiscovery.lookupProvenance.sourceExtend)
+        assertSame(copiedReceiverType, copiedDiscovery.lookupProvenance.referenceContextType)
+        assertNull(copiedDiscovery.lookupProvenance.sourceSupertypeDescriptor)
+        assertNull(copiedDiscovery.lookupProvenance.requirementInterfaceType)
+        assertSame(discovery, reference.callableDiscovery)
+        assertSame(property.symbol, reference.resolvedSymbol)
+        assertSame(property, discovery.symbol.cfir)
+        assertSame(receiver, discovery.dispatchReceiverExpression)
+        assertSame(originScope, discovery.originScope)
+        assertSame(returnType, discovery.deterministicReturnType)
+        assertSame(returnType, reference.substitutedReturnType)
+        assertSame(returnType, reference.callSiteType)
+        assertSame(receiverType, (reference.matchedParentType as CfirReferenceParentType.Instantiated).type)
+        assertSame(provenance, discovery.lookupProvenance)
+        assertSame(extend, provenance.sourceExtend)
+        assertSame(receiverType, provenance.referenceContextType)
+        assertSame(extend, extend.symbol.cfir)
+        assertSame(property, extend.declarations.single())
+        assertSame(extend.symbol, thisReference.boundSymbol)
+        assertSame(thisReference, receiver.calleeReference)
+        assertSame(receiverType, receiver.coneTypeOrNull)
+        assertSame(receiverType, property.dispatchReceiverType)
+        assertSame(returnType, (property.returnTypeRef as CfirResolvedTypeRef).coneType)
+        assertSame(receiverType, (extend.extendedTypeRef as CfirResolvedTypeRef).coneType)
+    }
+
+    /** scope 迁移失败必须传播原异常，不向调用方返回尚未完成 discovery 回填的复制结果。 */
+    @OptIn(CfirImplementationDetail::class)
+    @Test
+    fun throwingDiscoveryScopeRemapperDoesNotPublishCopyOrMutateOriginal() {
+        val returnType = ConePrimitiveType(PrimitiveTypeKind.INT32)
+        val property = discoveryProperty("scopeFailureProperty", returnType)
+        val destinationSymbol = CfirPropertySymbol(property.symbol.callableId)
+        val originScope = opaqueDiscoveryScope()
+        val discovery =
+            CfirCallableCandidateDiscovery(
+                symbol = property.symbol,
+                dispatchReceiverExpression = null,
+                givenExtensionReceiverExpression = null,
+                explicitReceiverKind = ExplicitReceiverKind.NO_EXPLICIT_RECEIVER,
+                originScope = originScope,
+                accessibilityResult = null,
+                lookupProvenance = CfirCallableLookupProvenance.None,
+                isFromCompanionObjectTypeScope = false,
+                isFromOriginalTypeInPresenceOfSmartCast = false,
+                deterministicReturnType = returnType,
+            )
+        val reference =
+            CfirResolvedAppliedCallableReference(
+                source = source("scope-failure-reference"),
+                name = property.name,
+                resolvedSymbol = property.symbol,
+                substitutedReturnType = returnType,
+                substitutedParameterTypes = emptyList(),
+                matchedParentType = CfirReferenceParentType.Absent,
+                callSiteType = returnType,
+                callableDiscovery = discovery,
+            )
+        val failure = IllegalStateException("Discovery scope cannot be transferred")
+        var scopeRemappingCount = 0
+        var publishedCopy: CfirOwnedGraphCopyResult? = null
+        val remapper =
+            object : CfirTypeRefRemapper {
+                override fun remapType(
+                    type: ConeCangJieType,
+                    context: CfirOwnedGraphCopyContext,
+                ): ConeCangJieType = type
+
+                override fun remapScope(
+                    scope: CfirScope,
+                    context: CfirOwnedGraphCopyContext,
+                ): CfirScope {
+                    scopeRemappingCount++
+                    assertSame(originScope, scope)
+                    assertSame(destinationSymbol, context.remapSymbol(property.symbol))
+                    assertTrue(destinationSymbol.isBound)
+                    assertSame(context.copyOwned(property), destinationSymbol.cfir)
+                    assertNotSame(property, destinationSymbol.cfir)
+                    assertNull(context.copyOwned(reference).callableDiscovery)
+                    throw failure
+                }
+            }
+        assertFalse(destinationSymbol.isBound)
+        val thrown =
+            assertThrows(IllegalStateException::class.java) {
+                publishedCopy =
+                    deepCopyOwnedGraphs(
+                        listOf(reference, property),
+                        remapper,
+                        attributes,
+                        symbolRebindings = mapOf(property.symbol to destinationSymbol),
+                    )
+            }
+        assertSame(failure, thrown)
+        assertEquals(1, scopeRemappingCount)
+        assertNull(publishedCopy)
+        assertSame(discovery, reference.callableDiscovery)
+        assertSame(property.symbol, reference.resolvedSymbol)
+        assertSame(property.symbol, discovery.symbol)
+        assertSame(property, property.symbol.cfir)
+        assertSame(originScope, discovery.originScope)
+        assertSame(CfirCallableLookupProvenance.None, discovery.lookupProvenance)
+        assertNull(discovery.dispatchReceiverExpression)
+        assertNull(discovery.givenExtensionReceiverExpression)
+        assertSame(returnType, discovery.deterministicReturnType)
+        assertSame(returnType, reference.substitutedReturnType)
+        assertSame(returnType, reference.callSiteType)
+        assertSame(returnType, (property.returnTypeRef as CfirResolvedTypeRef).coneType)
     }
 
     @Test
@@ -1091,9 +1410,24 @@ class CfirOwnedGraphCopyTest {
         }
         val cast = CfirSmartCastExpression(source("cast"), emptyList(), oldType, access,
             buildResolvedTypeRef { coneType = oldType }, listOf(oldType), listOf(oldType), CfirSmartcastStability.STABLE_VALUE)
-        val remapper = CfirTypeRefRemapper { type, context ->
-            val input = type as ConeTypeParameterType
-            ConeTypeParameterTypeImpl(context.remapSymbol(input.lookupTag.typeParameterSymbol).toLookupTag(), input.attributes)
+        val remapper =
+            object : CfirTypeRefRemapper {
+                override fun remapType(
+                    type: ConeCangJieType,
+                    context: CfirOwnedGraphCopyContext,
+                ): ConeCangJieType {
+                    val input = type as ConeTypeParameterType
+                    return ConeTypeParameterTypeImpl(
+                        context.remapSymbol(input.lookupTag.typeParameterSymbol).toLookupTag(),
+                        input.attributes,
+                    )
+                }
+
+                // 当前 fixture 没有包含 scope 的 candidate；同 session 的域外 scope 显式借用。
+                override fun remapScope(
+                    scope: CfirScope,
+                    context: CfirOwnedGraphCopyContext,
+                ): CfirScope = scope
         }
         val result = deepCopyOwnedGraphs(listOf(cast, declaration, parameter), remapper, attributes, mapOf(oldT to freshT))
         val copied = result.getCopied(cast)
@@ -1190,7 +1524,22 @@ class CfirOwnedGraphCopyTest {
         assertNotSame(primitive, copied.elements[0])
         assertNotSame(value.elements, copied.elements)
         assertThrows(IllegalStateException::class.java) {
-            deepCopyOwnedGraphs(listOf(expression), CfirTypeRefRemapper { _, _ -> type }, attributes)
+            deepCopyOwnedGraphs(
+                listOf(expression),
+                object : CfirTypeRefRemapper {
+                    override fun remapType(
+                        original: ConeCangJieType,
+                        context: CfirOwnedGraphCopyContext,
+                    ): ConeCangJieType = type
+
+                    // 当前 fixture 没有包含 scope 的 candidate；同 session 的域外 scope 显式借用。
+                    override fun remapScope(
+                        scope: CfirScope,
+                        context: CfirOwnedGraphCopyContext,
+                    ): CfirScope = scope
+                },
+                attributes,
+            )
         }
     }
 
@@ -1331,11 +1680,52 @@ class CfirOwnedGraphCopyTest {
             kind = CfirLiteralKind.INT; value = "1"; coneTypeOrNull = ConePrimitiveType(PrimitiveTypeKind.INT64)
         }
         assertThrows(IllegalStateException::class.java) {
-            deepCopyOwnedGraphs(listOf(expression), CfirTypeRefRemapper { type, context ->
-                context.remapDeclaration(primary); type
+            deepCopyOwnedGraphs(
+                listOf(expression),
+                object : CfirTypeRefRemapper {
+                    override fun remapType(
+                        type: ConeCangJieType,
+                        context: CfirOwnedGraphCopyContext,
+                    ): ConeCangJieType {
+                        context.remapDeclaration(primary)
+                        return type
+                    }
+
+                    // 当前 fixture 没有包含 scope 的 candidate；同 session 的域外 scope 显式借用。
+                    override fun remapScope(
+                        scope: CfirScope,
+                        context: CfirOwnedGraphCopyContext,
+                    ): CfirScope = scope
             }, attributes, mapOf(primary.symbol to secondary.symbol))
         }
     }
+
+    /** discovery fixture 使用真实 property builder，与本文件其他声明共用 source、module 和 status。 */
+    private fun discoveryProperty(
+        name: String,
+        type: ConeCangJieType,
+    ): CfirProperty =
+        buildProperty {
+            source = source(name)
+            moduleData = module
+            resolvePhase = CfirResolvePhase.RAW_CFIR
+            origin = CfirDeclarationOrigin.Source
+            this.attributes = CfirDeclarationAttributes.EMPTY
+            isLocal = false
+            status = CfirDeclarationStatusImpl()
+            returnTypeRef = buildResolvedTypeRef { coneType = type }
+            symbol = CfirPropertySymbol(CallableId(Name.identifier(name)))
+            this.name = Name.identifier(name)
+        }
+
+    /** scope 仅提供不透明身份；迁移必须经过测试明确提供的 remapScope 回调。 */
+    private fun opaqueDiscoveryScope(): CfirScope =
+        object : CfirScope() {
+            override fun withReplacedSessionOrNull(
+                newSession: CfirSession,
+                newScopeSession: ScopeSession,
+            ): CfirScope? = error("Opaque discovery scope requires explicit remapScope")
+        }
 
     /** 只创建正式 FuncArg 角色；default 的真实缺失用 null 表达，不添加错误表达式占位。 */
     private fun savedArgument(

@@ -29,6 +29,7 @@ class CfirForInExpressionImpl @CfirImplementationDetail constructor(
     override var coneTypeOrNull: ConeCangJieType?,
     override var mappedExpression: CfirExpression?,
     override var overflowStrategy: CangjieOverflowStrategy?,
+    override var patternInputType: ConeCangJieType?,
     pattern: CfirPattern,
     override var iterable: CfirExpression,
     override var patternGuard: CfirExpression?,
@@ -124,6 +125,10 @@ class CfirForInExpressionImpl @CfirImplementationDetail constructor(
 
     override fun replaceOverflowStrategy(newOverflowStrategy: CangjieOverflowStrategy?) {
         overflowStrategy = newOverflowStrategy
+    }
+
+    override fun replacePatternInputType(newPatternInputType: ConeCangJieType?) {
+        patternInputType = newPatternInputType
     }
 
     override fun replacePattern(newPattern: CfirPattern) {

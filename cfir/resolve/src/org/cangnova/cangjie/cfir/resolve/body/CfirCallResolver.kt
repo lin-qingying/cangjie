@@ -49,6 +49,7 @@ import org.cangnova.cangjie.cfir.references.CfirNamedReference
 import org.cangnova.cangjie.cfir.references.CfirErrorNamedReference
 import org.cangnova.cangjie.cfir.references.CfirReference
 import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
+import org.cangnova.cangjie.cfir.references.impl.CfirResolvedAppliedCallableReference
 import org.cangnova.cangjie.cfir.references.builder.buildErrorNamedReference
 import org.cangnova.cangjie.cfir.references.builder.buildNamedReference
 import org.cangnova.cangjie.cfir.references.builder.buildResolvedNamedReference
@@ -794,6 +795,76 @@ class CfirCallResolver(
                 .thenBy { candidate -> candidate.maximumAcceptedArity() },
         ) ?: return null
         return setOf(selected)
+    }
+
+    /**
+     * 属性命名访问已经选定唯一声明；访问器复用该声明和接收者进入正式候选完成流水线。
+     * 不再次按 get/set 名字走 tower，也不把属性访问器当作用户可命名的独立成员。
+     */
+    fun resolvePropertyAccessorCallAndSelectCandidate(
+        functionCall: CfirFunctionCall,
+        propertyAccess: CfirQualifiedAccessExpression,
+        accessor: CfirPropertyAccessor,
+        resolutionMode: ResolutionMode,
+    ): CfirFunctionCall {
+        val candidate = (propertyAccess.calleeReference as? CfirNamedReferenceWithCandidate)?.candidate
+        val propertyReference = propertyAccess.calleeReference as? CfirResolvedAppliedCallableReference
+        val propertySymbol = (candidate?.symbol ?: checkNotNull(propertyReference).resolvedSymbol) as CfirPropertySymbol
+        check(accessor.propertySymbol === propertySymbol)
+        val reference = functionCall.calleeReference as CfirNamedReference
+        val callInfo = buildCallInfo(functionCall, reference.name, resolutionMode = resolutionMode)
+        val sourceDiscovery =
+            candidate?.let {
+                CfirCallableCandidateDiscovery(
+                    propertySymbol,
+                    it.dispatchReceiver?.expression,
+                    it.givenExtensionReceiver?.expression,
+                    it.explicitReceiverKind,
+                    it.originScope,
+                    it.discoveryAccessibilityResult,
+                    it.lookupProvenance,
+                    it.isFromCompanionObjectTypeScope,
+                    it.isFromOriginalTypeInPresenceOfSmartCast,
+                    null,
+                )
+            } ?: checkNotNull(checkNotNull(propertyReference).callableDiscovery)
+        val discovery =
+            sourceDiscovery.copy(
+                symbol = accessor.symbol,
+                dispatchReceiverExpression =
+                    if (candidate != null) {
+                        sourceDiscovery.dispatchReceiverExpression
+                    } else {
+                        propertyAccess.dispatchReceiver.takeIf { sourceDiscovery.dispatchReceiverExpression != null }
+                    },
+                givenExtensionReceiverExpression =
+                    if (candidate != null) {
+                        sourceDiscovery.givenExtensionReceiverExpression
+                    } else {
+                        propertyAccess.dispatchReceiver.takeIf { sourceDiscovery.givenExtensionReceiverExpression != null }
+                    },
+                deterministicReturnType = null,
+            )
+        val factory =
+            if (candidate != null) {
+                CandidateFactory.createForPropertyAccessor(transformer.resolutionContext, candidate, callInfo)
+            } else {
+                CandidateFactory(transformer.resolutionContext, callInfo)
+            }
+        val accessorCandidate = factory.createCandidateFromDiscovery(callInfo, discovery)
+        val applicability = components.resolutionStageRunner.processCandidate(accessorCandidate, transformer.resolutionContext)
+        functionCall.replaceCalleeReference(
+            createResolvedNamedReference(
+                reference,
+                reference.name,
+                callInfo,
+                listOf(accessorCandidate),
+                applicability,
+                explicitReceiver = functionCall.explicitReceiver,
+                createResolvedReferenceWithoutCandidateForLocalVariables = false,
+            ),
+        )
+        return functionCall
     }
 
     /** 判断候选失败是否完全由缺失或多余实参构成。 */
@@ -3216,7 +3287,7 @@ class CfirCallResolver(
         // 优化：对于没有类型参数的局部变量或属性，直接创建已解析引用而不保留候选
         val symbol = candidate.symbol
         val canDropCandidateForNamedValueAccess = when (symbol) {
-            is CfirPropertySymbol -> symbol.cfir.typeParameters.isEmpty()
+            is CfirPropertySymbol -> false
             is CfirVariableSymbol -> true
             else -> false
         }

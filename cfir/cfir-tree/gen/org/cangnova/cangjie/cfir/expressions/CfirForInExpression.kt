@@ -26,6 +26,7 @@ abstract class CfirForInExpression : CfirExpression(), CfirIterationOwner, CfirP
     abstract override val coneTypeOrNull: ConeCangJieType?
     abstract override val mappedExpression: CfirExpression?
     abstract override val overflowStrategy: CangjieOverflowStrategy?
+    abstract val patternInputType: ConeCangJieType?
     abstract val pattern: CfirPattern
     abstract val iterable: CfirExpression
     abstract val patternGuard: CfirExpression?
@@ -63,6 +64,8 @@ abstract class CfirForInExpression : CfirExpression(), CfirIterationOwner, CfirP
     abstract override fun replaceMappedExpression(newMappedExpression: CfirExpression?)
 
     abstract override fun replaceOverflowStrategy(newOverflowStrategy: CangjieOverflowStrategy?)
+
+    abstract fun replacePatternInputType(newPatternInputType: ConeCangJieType?)
 
     abstract fun replacePattern(newPattern: CfirPattern)
 

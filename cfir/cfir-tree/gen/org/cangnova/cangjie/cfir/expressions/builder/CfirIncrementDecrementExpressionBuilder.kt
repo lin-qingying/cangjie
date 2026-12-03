@@ -30,6 +30,7 @@ class CfirIncrementDecrementExpressionBuilder {
     lateinit var operationName: Name
     lateinit var expression: CfirExpression
     var operationSource: CjSourceElement? = null
+    var resolvedAssignment: CfirExpression? = null
 
     fun build(): CfirIncrementDecrementExpression {
         return CfirIncrementDecrementExpressionImpl(
@@ -42,6 +43,7 @@ class CfirIncrementDecrementExpressionBuilder {
             operationName,
             expression,
             operationSource,
+            resolvedAssignment,
         )
     }
 

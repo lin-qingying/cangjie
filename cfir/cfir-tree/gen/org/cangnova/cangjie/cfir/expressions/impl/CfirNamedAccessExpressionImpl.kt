@@ -11,9 +11,7 @@ import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.MutableOrEmptyList
 import org.cangnova.cangjie.cfir.toMutableOrEmpty
-import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
-import org.cangnova.cangjie.cfir.expressions.CfirExpression
-import org.cangnova.cangjie.cfir.expressions.CfirNamedAccessExpression
+import org.cangnova.cangjie.cfir.expressions.*
 import org.cangnova.cangjie.cfir.references.CfirReference
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
@@ -32,6 +30,8 @@ class CfirNamedAccessExpressionImpl @CfirImplementationDetail constructor(
     override var dispatchReceiver: CfirExpression?,
     override var typeArguments: MutableOrEmptyList<CfirTypeRef>,
     override var explicitReceiver: CfirExpression?,
+    override var resolvedGetterCall: CfirFunctionCall?,
+    override var resolvedMultipleWrite: CfirAssignment?,
 ) : CfirNamedAccessExpression() {
 
     override fun <R, D> acceptChildren(visitor: CfirVisitor<R, D>, data: D) {
@@ -114,5 +114,13 @@ class CfirNamedAccessExpressionImpl @CfirImplementationDetail constructor(
 
     override fun replaceExplicitReceiver(newExplicitReceiver: CfirExpression?) {
         explicitReceiver = newExplicitReceiver
+    }
+
+    override fun replaceResolvedGetterCall(newResolvedGetterCall: CfirFunctionCall?) {
+        resolvedGetterCall = newResolvedGetterCall
+    }
+
+    override fun replaceResolvedMultipleWrite(newResolvedMultipleWrite: CfirAssignment?) {
+        resolvedMultipleWrite = newResolvedMultipleWrite
     }
 }

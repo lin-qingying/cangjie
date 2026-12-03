@@ -182,17 +182,82 @@ internal abstract class CfirOwnedGraphCopyVisitor(protected val context: CfirOwn
     protected fun copyOperatorSignature(signature: BuiltinPrimitiveOperatorSignature): BuiltinPrimitiveOperatorSignature =
         signature.copy(parameterKinds = signature.parameterKinds.toList())
 
-    protected fun copyAppliedReference(original: CfirResolvedAppliedCallableReference): CfirResolvedAppliedCallableReference =
-        CfirResolvedAppliedCallableReference(
-            original.source, context.name(original, original.name), context.remapSymbol(original.resolvedSymbol),
-            original.substitutedReturnType?.let { context.type(it) },
-            original.substitutedParameterTypes.map { context.type(it) }, original.isFunctionValue,
-            when (val parent = original.matchedParentType) {
-                org.cangnova.cangjie.cfir.references.CfirReferenceParentType.Absent -> parent
-                org.cangnova.cangjie.cfir.references.CfirReferenceParentType.Invalid -> parent
-                is org.cangnova.cangjie.cfir.references.CfirReferenceParentType.Instantiated ->
-                    org.cangnova.cangjie.cfir.references.CfirReferenceParentType.Instantiated(context.type(parent.type))
-            },
-            original.callSiteType?.let { context.type(it) },
-        )
+    protected fun copyAppliedReference(original: CfirResolvedAppliedCallableReference): CfirResolvedAppliedCallableReference {
+        val reference =
+            CfirResolvedAppliedCallableReference(
+                original.source,
+                context.name(original, original.name),
+                context.remapSymbol(original.resolvedSymbol),
+                original.substitutedReturnType?.let { context.type(it) },
+                original.substitutedParameterTypes.map { context.type(it) },
+                original.isFunctionValue,
+                when (val parent = original.matchedParentType) {
+                    CfirReferenceParentType.Absent -> {
+                        parent
+                    }
+
+                    CfirReferenceParentType.Invalid -> {
+                        parent
+                    }
+
+                    is CfirReferenceParentType.Instantiated -> {
+                        CfirReferenceParentType.Instantiated(context.type(parent.type))
+                    }
+                },
+                original.callSiteType?.let { context.type(it) },
+            )
+        original.callableDiscovery?.let { discovery ->
+            context.deferDiscovery {
+                val provenance = discovery.lookupProvenance
+                val descriptor =
+                    provenance.sourceSupertypeDescriptor?.let { descriptor ->
+                        descriptor.copy(
+                            type = context.type(descriptor.type),
+                            provenanceType = context.type(descriptor.provenanceType),
+                            origin =
+                                when (val origin = descriptor.origin) {
+                                    is org.cangnova.cangjie.cfir.resolve.providers.CfirInstantiatedSupertypeOrigin.Declared -> {
+                                        origin.copy(sourceTypeRef = context.remapElement(origin.sourceTypeRef))
+                                    }
+
+                                    is org.cangnova.cangjie.cfir.resolve.providers.CfirInstantiatedSupertypeOrigin.Extend -> {
+                                        origin.copy(
+                                            sourceExtend = context.remapDeclaration(origin.sourceExtend),
+                                            sourceTypeRef = context.remapElement(origin.sourceTypeRef),
+                                            propagationPath = origin.propagationPath.map { context.remapElement(it) },
+                                        )
+                                    }
+                                },
+                        )
+                    }
+                reference.replaceCallableDiscovery(
+                    discovery.copy(
+                        symbol = context.remapSymbol(discovery.symbol),
+                        originScope = discovery.originScope?.let { context.scope(it) },
+                        dispatchReceiverExpression = discovery.dispatchReceiverExpression?.let { context.remapElement(it) },
+                        givenExtensionReceiverExpression = discovery.givenExtensionReceiverExpression?.let { context.remapElement(it) },
+                        accessibilityResult =
+                            when (val result = discovery.accessibilityResult) {
+                                is org.cangnova.cangjie.cfir.resolve.providers.CfirAccessibilityResult.Inaccessible -> {
+                                    result.copy(reportingOwner = context.remapSymbol(result.reportingOwner))
+                                }
+
+                                else -> {
+                                    result
+                                }
+                            },
+                        lookupProvenance =
+                            provenance.copy(
+                                sourceExtend = provenance.sourceExtend?.let { context.remapDeclaration(it) },
+                                sourceSupertypeDescriptor = descriptor,
+                                requirementInterfaceType = provenance.requirementInterfaceType?.let { context.type(it) },
+                                referenceContextType = provenance.referenceContextType?.let { context.type(it) },
+                            ),
+                        deterministicReturnType = discovery.deterministicReturnType?.let { context.type(it) },
+                    ),
+                )
+            }
+        }
+        return reference
+    }
 }

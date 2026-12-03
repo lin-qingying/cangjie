@@ -12,10 +12,7 @@ import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
-import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
-import org.cangnova.cangjie.cfir.expressions.CfirAssignment
-import org.cangnova.cangjie.cfir.expressions.CfirAssignmentTypeMismatchOutcome
-import org.cangnova.cangjie.cfir.expressions.CfirExpression
+import org.cangnova.cangjie.cfir.expressions.*
 import org.cangnova.cangjie.cfir.expressions.impl.CfirAssignmentImpl
 import org.cangnova.cangjie.cfir.source.CfirSourceOperator
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
@@ -35,6 +32,7 @@ class CfirAssignmentBuilder {
     var operation: CfirSourceOperator = CfirSourceOperator.ASSIGN
     var isCompound: Boolean = false
     var typeMismatchOutcome: CfirAssignmentTypeMismatchOutcome? = null
+    var resolvedSetterCall: CfirFunctionCall? = null
 
     @OptIn(CfirImplementationDetail::class)
     fun build(): CfirAssignment {
@@ -50,6 +48,7 @@ class CfirAssignmentBuilder {
             operation,
             isCompound,
             typeMismatchOutcome,
+            resolvedSetterCall,
         )
     }
 
@@ -80,5 +79,6 @@ inline fun buildAssignmentCopy(original: CfirAssignment, init: CfirAssignmentBui
     copyBuilder.operation = original.operation
     copyBuilder.isCompound = original.isCompound
     copyBuilder.typeMismatchOutcome = original.typeMismatchOutcome
+    copyBuilder.resolvedSetterCall = original.resolvedSetterCall
     return copyBuilder.apply(init).build()
 }

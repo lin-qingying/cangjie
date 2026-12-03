@@ -10,6 +10,9 @@ import org.cangnova.cangjie.cfir.expressions.*
 import org.cangnova.cangjie.cfir.expressions.impl.CfirEmptyAnnotationArgumentMapping
 import org.cangnova.cangjie.cfir.references.*
 import org.cangnova.cangjie.cfir.references.impl.CfirNamedReferenceWithCandidateBaseImpl
+import org.cangnova.cangjie.cfir.references.impl.CfirResolvedAppliedCallableReference
+import org.cangnova.cangjie.cfir.resolve.calls.candidate.CfirCallableCandidateDiscovery
+import org.cangnova.cangjie.cfir.scopes.CfirScope
 import org.cangnova.cangjie.cfir.symbols.*
 import org.cangnova.cangjie.cfir.types.*
 import org.cangnova.cangjie.cfir.types.impl.ResolvedImplicitTypeRef
@@ -19,11 +22,17 @@ import java.util.Collections
 import java.util.IdentityHashMap
 
 /** 类型系统显式提供 Cone 类型替换；Simple/VArray 槽要求替换结果仍属于对应类型。 */
-fun interface CfirTypeRefRemapper {
+interface CfirTypeRefRemapper {
     fun remapType(
         type: ConeCangJieType,
         context: CfirOwnedGraphCopyContext,
     ): ConeCangJieType
+
+    /** 调用者明确迁移或借用 scope；域内声明与跨 session 身份不能隐式沿用。 */
+    fun remapScope(
+        scope: CfirScope,
+        context: CfirOwnedGraphCopyContext,
+    ): CfirScope
 }
 
 /** 扩展属性的所有权协议。两阶段分别声明拥有边和复制值，不能默认浅拷贝未知属性。 */
@@ -58,6 +67,7 @@ class CfirOwnedGraphCopyContext internal constructor(
     private val pendingAttributes = mutableListOf<CfirDeclarationAttributes>()
     private val pendingTargets = mutableListOf<Pair<CfirTarget<*>, CfirTarget<*>>>()
     private val pendingReboundFunctions = mutableListOf<Triple<CfirFunctionTarget, CfirBasedSymbol<*>, CfirFunctionBodyOwner>>()
+    private val pendingDiscoveries = mutableListOf<() -> Unit>()
     private val allocating = Collections.newSetFromMap(IdentityHashMap<CfirElement, Boolean>())
     private val visitor = CfirDeepCopyOwnedGraphVisitor(this)
     private val renamed = Collections.newSetFromMap(IdentityHashMap<CfirElement, Boolean>())
@@ -305,6 +315,8 @@ class CfirOwnedGraphCopyContext internal constructor(
                 "Owned declaration and symbol binding diverged"
             }
         }
+        pendingDiscoveries.forEach { it() }
+        pendingDiscoveries.clear()
         owned.filterIsInstance<CfirControlFlowGraphOwner>().forEach { original ->
             check(copyOwned(original).controlFlowGraphReference == null) { "CFG is a separately rebuilt analysis product" }
         }
@@ -536,6 +548,13 @@ class CfirOwnedGraphCopyContext internal constructor(
     fun <E : CfirElement> remapElement(element: E): E = if (element in owned) copyOwned(element) else element
 
     internal fun type(type: ConeCangJieType): ConeCangJieType = typeRemapper.remapType(type, this)
+
+    internal fun scope(scope: CfirScope): CfirScope = typeRemapper.remapScope(scope, this)
+
+    /** discovery 待全部声明壳绑定后回填；前向符号/receiver 不在分配阶段解引用。 */
+    internal fun deferDiscovery(action: () -> Unit) {
+        pendingDiscoveries += action
+    }
 
     /** 名称替换按节点身份预先声明；immutable 名称在壳分配时写入，不破坏共享引用。 */
     internal fun name(

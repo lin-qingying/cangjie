@@ -19,6 +19,7 @@ import org.cangnova.cangjie.messages.MessageCollector
 import org.cangnova.cangjie.test.services.compilerConfigurationProvider
 import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.containingClassLookupTag
+import org.cangnova.cangjie.cfir.unwrapSubstitutionOverrides
 import org.cangnova.cangjie.cfir.analysis.tests.runners.AbstractCfirDiagnosticTestBase
 import org.cangnova.cangjie.cfir.declarations.CfirAnonymousFunction
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
@@ -32,23 +33,31 @@ import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirFunction
 import org.cangnova.cangjie.cfir.declarations.CfirInterface
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
+import org.cangnova.cangjie.cfir.declarations.CfirProperty
 import org.cangnova.cangjie.cfir.declarations.CfirPropertyAccessor
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.CfirVariable
 import org.cangnova.cangjie.cfir.declarations.interopInfo
 import org.cangnova.cangjie.cfir.declarations.resolvePhase
 import org.cangnova.cangjie.cfir.expressions.CfirAnonymousFunctionExpression
+import org.cangnova.cangjie.cfir.expressions.CfirAssignment
 import org.cangnova.cangjie.cfir.expressions.CfirBreakExpression
 import org.cangnova.cangjie.cfir.expressions.CfirErrorExpression
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirForInExpression
+import org.cangnova.cangjie.cfir.expressions.CfirFunctionCall
+import org.cangnova.cangjie.cfir.expressions.CfirIncrementDecrementExpression
 import org.cangnova.cangjie.cfir.expressions.CfirJump
 import org.cangnova.cangjie.cfir.expressions.CfirLiteralKind
 import org.cangnova.cangjie.cfir.expressions.CfirLoopJump
 import org.cangnova.cangjie.cfir.expressions.CfirRangeExpression
 import org.cangnova.cangjie.cfir.expressions.CfirReturnExpression
+import org.cangnova.cangjie.cfir.expressions.CfirResolvedArgumentList
 import org.cangnova.cangjie.cfir.expressions.CfirSpawnExpression
+import org.cangnova.cangjie.cfir.expressions.CfirSubscriptExpression
 import org.cangnova.cangjie.cfir.expressions.CfirTryExpression
+import org.cangnova.cangjie.cfir.references.CfirNamedReference
+import org.cangnova.cangjie.cfir.references.CfirResolvedBuiltinOperatorReference
 import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
 import org.cangnova.cangjie.cfir.resolve.dfa.CfirControlFlowGraphReferenceImpl
 import org.cangnova.cangjie.cfir.resolve.providers.CfirDeclarationExportAnalysis
@@ -69,6 +78,7 @@ import org.cangnova.cangjie.cfir.source.CfirSourceReferenceTarget
 import org.cangnova.cangjie.cfir.source.CfirSourceSlot
 import org.cangnova.cangjie.cfir.source.expressionChildren
 import org.cangnova.cangjie.cfir.source.patterns
+import org.cangnova.cangjie.cfir.types.BuiltinPrimitiveOperators
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.types.ConeClassLikeType
 import org.cangnova.cangjie.cfir.types.ConeErrorType
@@ -85,6 +95,7 @@ import org.cangnova.cangjie.cfir.types.isInt64
 import org.cangnova.cangjie.cfir.types.type
 import org.cangnova.cangjie.cfir.types.typeContext
 import org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid
+import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.OperatorNameConventions
 import org.cangnova.cangjie.type.AbstractTypeChecker
 import org.cangnova.cangjie.test.CfirParser
@@ -168,6 +179,9 @@ abstract class AbstractCfirSourceCanonicalGraphTest(parser: CfirParser) : Abstra
     fun operatorsConversions() = runCase(CanonicalFixture.OPERATORS_CONVERSIONS)
 
     @Test
+    fun compoundAssignments() = runCase(CanonicalFixture.COMPOUND_ASSIGNMENTS)
+
+    @Test
     fun nothingTypeOperations() = runCase(CanonicalFixture.NOTHING_TYPE_OPERATIONS)
 
     @Test
@@ -203,6 +217,11 @@ private enum class CanonicalFixture(val fileName: String, val owner: String, val
     ),
     STRING_FOR_IN("stringForIn", "StringForIn", "c62ce25ee784d582062e28ee46af502026d1282691ef45372d7066cb3bd961ec"),
     OPERATORS_CONVERSIONS("operatorsConversions", "OperatorsConversions", "5b237eb7082ec4d061f9cff7c341dfc8c39ee0af81018db489f0d5be0d2acb98"),
+    COMPOUND_ASSIGNMENTS(
+        "compoundAssignments",
+        "CompoundAssignments",
+        "cb945fc90a0eb7ada3bd3d6805fcc426097227ea124c120cb20bd57ba81f259c",
+    ),
     NOTHING_TYPE_OPERATIONS(
         "nothingTypeOperations",
         "NothingTypeOperations",
@@ -355,12 +374,465 @@ private class CanonicalGraphAssertions(
             CanonicalFixture.DESCENDING_RANGE_FOR_IN -> descendingRangeForIn(owner)
             CanonicalFixture.STRING_FOR_IN -> stringForIn(owner)
             CanonicalFixture.OPERATORS_CONVERSIONS -> operatorsConversions(owner)
+            CanonicalFixture.COMPOUND_ASSIGNMENTS -> assertCompound(owner)
             CanonicalFixture.NOTHING_TYPE_OPERATIONS -> nothingTypeOperations(owner)
             CanonicalFixture.EXCEPTIONS_RESOURCES -> exceptionsResources(owner)
             CanonicalFixture.PERFORM -> perform(owner)
             CanonicalFixture.SPAWN -> spawn(owner)
             CanonicalFixture.SCHEDULED_SPAWN -> spawnWithScheduler(owner)
         }
+    }
+
+    /** 官方 AssignExpr.cpp 与 AfterTypeCheck.cpp：完成后的运算、访问器和单次求值映射共同验收。 */
+    private fun assertCompound(owner: CfirInterface) {
+        val methods = owner.declarations.filterIsInstance<CfirNamedFunction>()
+        assertEquals(13, methods.size)
+        assertFalse(owner.status.isCommon)
+        assertFalse(owner.status.isCommonWithDefault)
+        assertTrue(methods.all { it.status.isDefault && !it.status.isCommon && !it.status.isCommonWithDefault })
+        val intOperations =
+            listOf(
+                CfirSourceOperator.ADD_ASSIGN to "2",
+                CfirSourceOperator.SUBTRACT_ASSIGN to "1",
+                CfirSourceOperator.MULTIPLY_ASSIGN to "3",
+                CfirSourceOperator.DIVIDE_ASSIGN to "2",
+                CfirSourceOperator.REMAINDER_ASSIGN to "5",
+            )
+        assertCompoundNumeric(method(owner, "numericInt"), ConePrimitiveType.INT64, intOperations, CfirLiteralKind.INT)
+        assertCompoundNumeric(
+            method(owner, "numericFloat"),
+            ConePrimitiveType.FLOAT64,
+            intOperations.take(4).map { (operation, text) -> operation to "$text.0" },
+            CfirLiteralKind.FLOAT,
+        )
+
+        val postfix = method(owner, "integerPostfix")
+        val postfixSlots = block(body(postfix)).statements
+        val local = variable(postfix, "value")
+        assertEquals(4, postfixSlots.size)
+        assertSame(local, (postfixSlots.first() as CfirSourceSlot.Declaration).declaration)
+        reference(initializer(local), postfix.valueParameters.single())
+        val increments = normalElements(postfix).filterIsInstance<CfirIncrementDecrementExpression>()
+        assertEquals(2, increments.size)
+        increments
+            .zip(listOf(CfirSourceOperator.ADD_ASSIGN, CfirSourceOperator.SUBTRACT_ASSIGN))
+            .forEachIndexed { index, (increment, operation) ->
+                val identity = expressionSlot(postfixSlots[index + 1])
+                val assignment = assertCompoundIncrement(increment, identity)
+                assertEquals(operation, assignment.operation)
+                assertCompoundBuiltin(assignment, operation, ConePrimitiveType.INT64)
+                nativeAssign(identity, local, operation, "1")
+            }
+        reference(returned(body(postfix), postfix).value, local)
+
+        val counter = file.declarations.filterIsInstance<CfirClassLikeDeclaration>().single { it.name.asString() == "Counter" }
+        val counterPlus = counter.declarations.filterIsInstance<CfirNamedFunction>().single { it.name == OperatorNameConventions.PLUS }
+        val string = checkNotNull(session.symbolProvider.getClassLikeSymbolByClassId(StdlibClassIds.String)).cfir
+        val stringPlus =
+            string.declarations.filterIsInstance<CfirNamedFunction>().single {
+                it.name == OperatorNameConventions.PLUS &&
+                    it.valueParameters.map { parameter -> parameter.returnTypeRef.coneType.classId } == listOf(StdlibClassIds.String)
+            }
+        for ((name, operator) in listOf("stringVariable" to stringPlus, "counterVariable" to counterPlus)) {
+            val function = method(owner, name)
+            val value = variable(function, "value")
+            val slots = block(body(function)).statements
+            assertEquals(3, slots.size)
+            assertSame(value, (slots.first() as CfirSourceSlot.Declaration).declaration)
+            assertTrue(value.isVar)
+            reference(initializer(value), function.valueParameters.first())
+            val normalAssignment = normalElements(function).filterIsInstance<CfirAssignment>().single()
+            val identity = expressionSlot(slots[1])
+            assertSame(graph.expressionOf(normalAssignment), identity)
+            val assignment = payload<SourcePayload.Assignment>(identity)
+            assertEquals(CfirSourceOperator.ASSIGN, normalAssignment.operation)
+            assertFalse(normalAssignment.isCompound)
+            assertEquals(CfirSourceOperator.ASSIGN, assignment.operator)
+            assertFalse(assignment.isCompound)
+            assertEquals(ConePrimitiveType.UNIT, graph.expression(identity).type)
+            reference(assignment.left, value)
+            val operatorReceiver = assertCompoundOperator(assignment.right, normalAssignment.rValue as CfirFunctionCall, operator)
+            reference(operatorReceiver, value)
+            assertCompoundBorrow(operatorReceiver, assignment.left)
+            reference(argument(payload<SourcePayload.Call>(assignment.right).arguments.single()), function.valueParameters[1])
+            reference(returned(body(function), function).value, value)
+        }
+
+        val receiver = file.declarations.filterIsInstance<CfirClass>().single { it.name.asString() == "CompoundReceiver" }
+        val receiverFunction = receiver.declarations.filterIsInstance<CfirNamedFunction>().single { it.name.asString() == "receiver" }
+        for ((name, fieldName) in listOf("numericFieldReceiver" to "number", "counterFieldReceiver" to "field")) {
+            val function = method(owner, name)
+            val identity = compoundUnitStatement(function)
+            val normalAssignment = normalElements(function).filterIsInstance<CfirAssignment>().single()
+            assertSame(graph.expressionOf(normalAssignment), identity)
+            val assignment = payload<SourcePayload.Assignment>(identity)
+            val field = receiver.declarations.filterIsInstance<CfirVariable>().single { it.symbol.name.asString() == fieldName }
+            val left = payload<SourcePayload.Member>(assignment.left)
+            assertSame(field, target(assignment.left))
+            assertEquals(field.returnTypeRef.coneType, graph.expression(assignment.left).type)
+            assertEquals(ConePrimitiveType.UNIT, graph.expression(identity).type)
+            assertAppliedCall(left.receiver)
+            assertSame(receiverFunction, target(payload<SourcePayload.Call>(left.receiver).base))
+            val receiverBase = payload<SourcePayload.Member>(payload<SourcePayload.Call>(left.receiver).base)
+            reference(receiverBase.receiver, function.valueParameters.first())
+            assertTrue(payload<SourcePayload.Call>(left.receiver).arguments.isEmpty())
+            if (fieldName == "number") {
+                assertCompoundBuiltin(normalAssignment, CfirSourceOperator.ADD_ASSIGN, ConePrimitiveType.INT64)
+                assertEquals(CfirSourceOperator.ADD_ASSIGN, assignment.operator)
+                assertTrue(assignment.isCompound)
+                reference(assignment.right, function.valueParameters[1])
+                assertNull(graph.expression(left.receiver).mapExpression, "内建字段 compound 直接拥有唯一 receiver")
+            } else {
+                assertEquals(CfirSourceOperator.ASSIGN, normalAssignment.operation)
+                assertFalse(normalAssignment.isCompound)
+                assertEquals(CfirSourceOperator.ASSIGN, assignment.operator)
+                assertFalse(assignment.isCompound)
+                val operatorReceiver = assertCompoundOperator(assignment.right, normalAssignment.rValue as CfirFunctionCall, counterPlus)
+                assertSame(field, target(operatorReceiver))
+                assertCompoundBorrow(operatorReceiver, assignment.left)
+                assertNotSame(left.receiver, payload<SourcePayload.Member>(operatorReceiver).receiver, "克隆字段引用保留独立 receiver 子图")
+                reference(argument(payload<SourcePayload.Call>(assignment.right).arguments.single()), function.valueParameters[1])
+            }
+        }
+
+        assertCompoundProperty(method(owner, "propertyAssignment"), receiver, "value", null, isCompound = false)
+        assertCompoundProperty(method(owner, "propertyReceiver"), receiver, "value", null)
+        assertCompoundProperty(method(owner, "counterPropertyReceiver"), receiver, "counter", counterPlus)
+        assertCompoundProperty(method(owner, "propertyPostfix"), receiver, "value", null)
+        assertCompoundSubscript(method(owner, "arrayIndex"), "CompoundArray", StdlibClassIds.Array)
+        assertCompoundSubscript(method(owner, "subscriptPostfix"), "CompoundSubscript", null)
+    }
+
+    private fun assertCompoundNumeric(
+        function: CfirNamedFunction,
+        type: ConePrimitiveType,
+        operations: List<Pair<CfirSourceOperator, String>>,
+        kind: CfirLiteralKind,
+    ) {
+        val slots = block(body(function)).statements
+        val value = variable(function, "value")
+        assertEquals(operations.size + 2, slots.size)
+        assertSame(value, (slots.first() as CfirSourceSlot.Declaration).declaration)
+        assertTrue(value.isVar)
+        assertEquals(type, value.returnTypeRef.coneType)
+        reference(initializer(value), function.valueParameters.single())
+        val assignments = normalElements(function).filterIsInstance<CfirAssignment>()
+        assertEquals(operations.size, assignments.size)
+        assignments.zip(operations).forEachIndexed { index, (normalAssignment, expected) ->
+            val (operation, text) = expected
+            val identity = expressionSlot(slots[index + 1])
+            assertSame(graph.expressionOf(normalAssignment), identity)
+            assertCompoundBuiltin(normalAssignment, operation, type)
+            val assignment = payload<SourcePayload.Assignment>(identity)
+            assertEquals(operation, assignment.operator)
+            assertTrue(assignment.isCompound)
+            assertEquals(ConePrimitiveType.UNIT, graph.expression(identity).type)
+            reference(assignment.left, value)
+            val literal = payload<SourcePayload.Literal>(assignment.right)
+            assertEquals(kind, literal.kind)
+            assertEquals(text, literal.text)
+            assertEquals(type, graph.expression(assignment.right).type)
+            assertSame(graph.expressionOf((normalAssignment.rValue as CfirFunctionCall).argumentList.arguments.single()), assignment.right)
+        }
+        reference(returned(body(function), function).value, value)
+    }
+
+    /** 语法的 augmentedOperation、正式内建签名与完成后的 compound op 必须一致。 */
+    private fun assertCompoundBuiltin(
+        assignment: CfirAssignment,
+        operation: CfirSourceOperator,
+        type: ConePrimitiveType,
+    ) {
+        val name =
+            when (operation) {
+                CfirSourceOperator.ADD_ASSIGN -> OperatorNameConventions.PLUS
+                CfirSourceOperator.SUBTRACT_ASSIGN -> OperatorNameConventions.MINUS
+                CfirSourceOperator.MULTIPLY_ASSIGN -> OperatorNameConventions.TIMES
+                CfirSourceOperator.DIVIDE_ASSIGN -> OperatorNameConventions.DIV
+                CfirSourceOperator.REMAINDER_ASSIGN -> OperatorNameConventions.REM
+                else -> error("fixture 未声明的数值 compound: $operation")
+            }
+        assertEquals(name, assignment.augmentedOperation)
+        assertEquals(operation, assignment.operation)
+        assertTrue(assignment.isCompound)
+        val call = assertInstanceOf(CfirFunctionCall::class.java, assignment.rValue)
+        val signature = checkNotNull(BuiltinPrimitiveOperators.resolve(name, type, listOf(type))).signature
+        assertEquals(type, call.coneTypeOrNull)
+        assertEquals(type, checkNotNull(call.explicitReceiver ?: call.dispatchReceiver).coneTypeOrNull)
+        assertEquals(listOf(type), call.argumentList.arguments.map { it.coneTypeOrNull })
+        assertEquals(name, (call.calleeReference as CfirNamedReference).name)
+        when (val reference = call.calleeReference) {
+            is CfirResolvedBuiltinOperatorReference -> {
+                assertEquals(signature, reference.signature)
+            }
+
+            is CfirResolvedNamedReference -> {
+                val declaration = assertInstanceOf(CfirNamedFunction::class.java, reference.resolvedSymbol.cfir)
+                assertTrue(declaration.status.isOperator)
+                assertEquals(name, declaration.name)
+                assertEquals(listOf(type), declaration.valueParameters.map { it.returnTypeRef.coneType })
+                assertEquals(type, declaration.returnTypeRef.coneType)
+                assertSame(declaration, declaration.symbol.cfir)
+            }
+
+            else -> {
+                fail<Unit>("compound 需要真实完成的内建运算绑定: $reference")
+            }
+        }
+    }
+
+    /** 官方 GetRealExpr 沿降糖链发布；postfix 与完成赋值共享最终身份，结果只能是 Unit。 */
+    private fun assertCompoundIncrement(
+        increment: CfirIncrementDecrementExpression,
+        identity: CfirSourceExpressionIdentity,
+    ): CfirAssignment {
+        assertFalse(increment.isPrefix)
+        assertEquals(ConePrimitiveType.UNIT, increment.coneTypeOrNull)
+        val assignment = assertInstanceOf(CfirAssignment::class.java, checkNotNull(increment.resolvedAssignment))
+        assertSame(graph.expressionOf(increment), identity)
+        assertSame(graph.expressionOf(assignment), identity)
+        assertEquals(ConePrimitiveType.UNIT, graph.expression(identity).type)
+        assertFalse(graph.expression(identity).payload is SourcePayload.Increment)
+        return assignment
+    }
+
+    private fun assertCompoundOperator(
+        identity: CfirSourceExpressionIdentity,
+        completed: CfirFunctionCall,
+        operator: CfirNamedFunction,
+    ): CfirSourceExpressionIdentity {
+        assertTrue(operator.status.isOperator)
+        assertEquals(OperatorNameConventions.PLUS, operator.name)
+        assertCompoundCall(identity, completed, operator)
+        val call = payload<SourcePayload.Call>(identity)
+        assertFalse(call.hasSideEffect, "二元 operator call 不继承写回 setter 的 SIDE_EFFECT 标志")
+        assertEquals(operator.returnTypeRef.coneType, graph.expression(identity).type)
+        assertEquals(1, call.arguments.size)
+        val receiver = payload<SourcePayload.Member>(call.base).receiver
+        assertEquals(graph.expression(identity).type, graph.expression(receiver).type)
+        assertEquals(graph.expression(identity).type, graph.expression(argument(call.arguments.single())).type)
+        return receiver
+    }
+
+    /** 普通赋值直接写入 delta；复合赋值先读取 getter，均使用同一属性的正式 setter 路径。 */
+    private fun assertCompoundProperty(
+        function: CfirNamedFunction,
+        holder: CfirClass,
+        propertyName: String,
+        operator: CfirNamedFunction?,
+        isCompound: Boolean = true,
+    ) {
+        val identity = compoundUnitStatement(function)
+        val increments = normalElements(function).filterIsInstance<CfirIncrementDecrementExpression>()
+        val assignment =
+            if (function.name.asString() == "propertyPostfix") {
+                assertCompoundIncrement(increments.single(), identity)
+            } else {
+                assertTrue(increments.isEmpty())
+                normalElements(function).filterIsInstance<CfirAssignment>().single().also {
+                    assertSame(graph.expressionOf(it), identity)
+                }
+            }
+        val property = holder.declarations.filterIsInstance<CfirProperty>().single { it.name.asString() == propertyName }
+        val setter = checkNotNull(property.setter)
+        val getter = checkNotNull(property.getter)
+        assertFalse(setter.isGetter)
+        assertTrue(getter.isGetter)
+        assertSame(property.symbol, setter.propertySymbol)
+        assertSame(property.symbol, getter.propertySymbol)
+        assertSame(setter, setter.symbol.cfir)
+        assertSame(getter, getter.symbol.cfir)
+        val completedSetter = checkNotNull(assignment.resolvedSetterCall)
+        assertEquals(isCompound, completedSetter.sourceCallHasSideEffect, "只有 compound 属性写回携带 native SIDE_EFFECT")
+        assertCompoundCall(identity, completedSetter, setter)
+        val setterCall = payload<SourcePayload.Call>(identity)
+        assertEquals(isCompound, setterCall.hasSideEffect)
+        assertEquals(ConePrimitiveType.UNIT, graph.expression(identity).type)
+        val setterReceiver = payload<SourcePayload.Member>(setterCall.base).receiver
+        val value = argument(setterCall.arguments.single())
+        assertEquals(property.returnTypeRef.coneType, graph.expression(value).type)
+        val receiverFunction = holder.declarations.filterIsInstance<CfirNamedFunction>().single { it.name.asString() == "receiver" }
+        assertAppliedCall(setterReceiver)
+        val setterReceiverCall = payload<SourcePayload.Call>(setterReceiver)
+        assertSame(receiverFunction, target(setterReceiverCall.base))
+        assertTrue(setterReceiverCall.arguments.isEmpty())
+        reference(payload<SourcePayload.Member>(setterReceiverCall.base).receiver, function.valueParameters.first())
+        if (!isCompound) {
+            assertNull(assignment.augmentedOperation)
+            assertEquals(CfirSourceOperator.ASSIGN, assignment.operation)
+            assertFalse(assignment.isCompound)
+            assertTrue(increments.isEmpty())
+            reference(value, function.valueParameters[1])
+            val calls = owned(identity).filter { graph.expression(it).payload is SourcePayload.Call }
+            assertEquals(2, calls.size, "普通属性写入只执行 receiver 和 setter")
+            assertEquals(1, calls.count { target(payload<SourcePayload.Call>(it).base) === receiverFunction })
+            assertEquals(1, calls.count { target(payload<SourcePayload.Call>(it).base) === setter })
+            assertFalse(calls.any { target(payload<SourcePayload.Call>(it).base) === getter }, "普通赋值不得执行 getter")
+            return
+        }
+        val getterIdentity =
+            if (operator == null) {
+                assertCompoundBuiltin(assignment, CfirSourceOperator.ADD_ASSIGN, ConePrimitiveType.INT64)
+                val binary = payload<SourcePayload.Binary>(value)
+                assertEquals(CfirSourceOperator.ADD, binary.operator)
+                assertEquals(ConePrimitiveType.INT64, graph.expression(binary.left).type)
+                assertEquals(ConePrimitiveType.INT64, graph.expression(binary.right).type)
+                if (increments.isEmpty()) {
+                    reference(binary.right, function.valueParameters[1])
+                } else {
+                    val literal = payload<SourcePayload.Literal>(binary.right)
+                    assertEquals(CfirLiteralKind.INT, literal.kind)
+                    assertEquals("1", literal.text)
+                }
+                binary.left
+            } else {
+                assertEquals(CfirSourceOperator.ASSIGN, assignment.operation)
+                assertFalse(assignment.isCompound)
+                val receiver = assertCompoundOperator(value, assignment.rValue as CfirFunctionCall, operator)
+                reference(argument(payload<SourcePayload.Call>(value).arguments.single()), function.valueParameters[1])
+                assertNull(graph.expression(receiver).mapExpression, "非数值属性的旧左值映射必须迁移到 getter receiver")
+                receiver
+            }
+        val getterCall = payload<SourcePayload.Call>(getterIdentity)
+        assertEquals(CfirSourceCallKind.DECLARED, getterCall.kind)
+        assertSame(getter, target(getterCall.base))
+        assertTrue(getterCall.arguments.isEmpty())
+        assertFalse(getterCall.hasSideEffect)
+        assertAppliedCall(getterIdentity)
+        assertEquals(property.returnTypeRef.coneType, graph.expression(getterIdentity).type)
+        val getterReceiver = payload<SourcePayload.Member>(getterCall.base).receiver
+        assertCompoundBorrow(getterReceiver, setterReceiver)
+        assertAppliedCall(getterReceiver)
+        val getterReceiverCall = payload<SourcePayload.Call>(getterReceiver)
+        assertSame(receiverFunction, target(getterReceiverCall.base))
+        assertTrue(getterReceiverCall.arguments.isEmpty())
+        reference(payload<SourcePayload.Member>(getterReceiverCall.base).receiver, function.valueParameters.first())
+    }
+
+    /** 官方下标降糖分别映射 receiver/index；相同结构或同一节点均不能代替克隆节点的 mapExpr。 */
+    private fun assertCompoundSubscript(
+        function: CfirNamedFunction,
+        holderName: String,
+        builtinClassId: ClassId?,
+    ) {
+        val identity = compoundUnitStatement(function)
+        val increments = normalElements(function).filterIsInstance<CfirIncrementDecrementExpression>()
+        val assignment =
+            if (function.name.asString() == "subscriptPostfix") {
+                assertCompoundIncrement(increments.single(), identity)
+            } else {
+                assertTrue(increments.isEmpty())
+                normalElements(function).filterIsInstance<CfirAssignment>().single().also {
+                    assertSame(graph.expressionOf(it), identity)
+                }
+            }
+        val subscript = assertInstanceOf(CfirSubscriptExpression::class.java, assignment.lValue)
+        val completedSetter = checkNotNull(subscript.resolvedSetCall)
+        val completedGetter = checkNotNull(subscript.resolvedGetCall)
+        val holder = file.declarations.filterIsInstance<CfirClass>().single { it.name.asString() == holderName }
+        val subscriptOwner =
+            if (builtinClassId == null) holder else checkNotNull(session.symbolProvider.getClassLikeSymbolByClassId(builtinClassId)).cfir
+        val getter =
+            subscriptOwner.declarations.filterIsInstance<CfirNamedFunction>().single {
+                it.name == OperatorNameConventions.GET &&
+                    it.valueParameters.map { parameter -> parameter.returnTypeRef.coneType } == listOf(ConePrimitiveType.INT64)
+            }
+        val setter =
+            subscriptOwner.declarations.filterIsInstance<CfirNamedFunction>().single {
+                it.name == OperatorNameConventions.SET && it.valueParameters.size == 2 &&
+                    it.valueParameters[0].returnTypeRef.coneType == ConePrimitiveType.INT64
+            }
+        assertTrue(getter.status.isOperator)
+        assertTrue(setter.status.isOperator)
+        assertNotSame(getter, setter)
+        assertCompoundCall(identity, completedSetter, setter)
+        assertTrue(completedSetter.sourceCallHasSideEffect)
+        val setterCall = payload<SourcePayload.Call>(identity)
+        assertTrue(setterCall.hasSideEffect)
+        assertEquals(ConePrimitiveType.UNIT, graph.expression(identity).type)
+        val setterReceiver = payload<SourcePayload.Member>(setterCall.base).receiver
+        val setterIndex = argument(setterCall.arguments.first())
+        val value = argument(setterCall.arguments[1])
+        val binary = payload<SourcePayload.Binary>(value)
+        assertEquals(CfirSourceOperator.ADD, binary.operator)
+        assertEquals(ConePrimitiveType.INT64, graph.expression(value).type)
+        assertEquals(ConePrimitiveType.INT64, graph.expression(binary.right).type)
+        if (increments.isEmpty()) {
+            reference(binary.right, function.valueParameters[1])
+        } else {
+            val literal = payload<SourcePayload.Literal>(binary.right)
+            assertEquals(CfirLiteralKind.INT, literal.kind)
+            assertEquals("1", literal.text)
+        }
+        assertCompoundCall(binary.left, completedGetter, getter)
+        assertEquals(ConePrimitiveType.INT64, graph.expression(binary.left).type)
+        val getterCall = payload<SourcePayload.Call>(binary.left)
+        assertFalse(getterCall.hasSideEffect)
+        val getterReceiver = payload<SourcePayload.Member>(getterCall.base).receiver
+        val getterIndex = argument(getterCall.arguments.single())
+        assertCompoundBorrow(getterReceiver, setterReceiver)
+        assertCompoundBorrow(getterIndex, setterIndex)
+        val receiverAndIndex =
+            listOf(
+                "receiver" to listOf(setterReceiver, getterReceiver),
+                "index" to listOf(setterIndex, getterIndex),
+            )
+        for ((name, identities) in receiverAndIndex) {
+            val declaration = holder.declarations.filterIsInstance<CfirNamedFunction>().single { it.name.asString() == name }
+            for (id in identities) {
+                assertAppliedCall(id)
+                val call = payload<SourcePayload.Call>(id)
+                assertSame(declaration, target(call.base))
+                assertTrue(call.arguments.isEmpty())
+                reference(payload<SourcePayload.Member>(call.base).receiver, function.valueParameters.first())
+            }
+        }
+    }
+
+    /** 官方 Package.cpp 为显式 Unit 正文保留写入语句，并追加 return ()。 */
+    private fun compoundUnitStatement(function: CfirNamedFunction): CfirSourceExpressionIdentity {
+        val statements = block(body(function)).statements
+        assertEquals(2, statements.size, "Unit 写入正文必须由原写入和规范 return () 组成")
+        val tail = returned(body(function), function)
+        val unit = payload<SourcePayload.Literal>(tail.value)
+        assertEquals(CfirLiteralKind.UNIT, unit.kind)
+        assertEquals("()", unit.text)
+        assertEquals(ConePrimitiveType.UNIT, graph.expression(tail.value).type)
+        return expressionSlot(statements.first())
+    }
+
+    /** 图中的 callee 和实参位置对应同一次正常解析完成的正式声明及参数绑定。 */
+    private fun assertCompoundCall(
+        identity: CfirSourceExpressionIdentity,
+        completed: CfirFunctionCall,
+        declaration: CfirFunction,
+    ) {
+        val call = payload<SourcePayload.Call>(identity)
+        val reference = assertInstanceOf(CfirResolvedNamedReference::class.java, completed.calleeReference)
+        assertTrue(reference.resolvedSymbol.isBound)
+        val appliedDeclaration = assertInstanceOf(CfirFunction::class.java, reference.resolvedSymbol.cfir)
+        assertSame(declaration, appliedDeclaration.unwrapSubstitutionOverrides(), "正常调用保留替换签名及原声明来源")
+        assertSame(declaration, target(call.base))
+        assertSame(declaration, declaration.symbol.cfir)
+        assertEquals(CfirSourceCallKind.DECLARED, call.kind)
+        assertEquals(completed.sourceCallHasSideEffect, call.hasSideEffect)
+        assertEquals(completed.coneTypeOrNull, graph.expression(identity).type)
+        val arguments = assertInstanceOf(CfirResolvedArgumentList::class.java, completed.argumentList)
+        assertEquals(appliedDeclaration.valueParameters.size, arguments.mapping.size)
+        arguments.mapping.values
+            .zip(appliedDeclaration.valueParameters)
+            .forEach { (actual, formal) -> assertSame(formal, actual) }
+        assertAppliedCall(identity)
+    }
+
+    private fun assertCompoundBorrow(
+        borrowed: CfirSourceExpressionIdentity,
+        evaluated: CfirSourceExpressionIdentity,
+    ) {
+        assertNotSame(evaluated, borrowed, "native 克隆节点保留独立身份")
+        assertSame(evaluated, graph.expression(evaluated).mapExpression, "写入侧 mapExpr 标识唯一求值节点")
+        assertSame(evaluated, graph.expression(borrowed).mapExpression, "读取侧克隆借用写入侧同一次求值")
+        assertEquals(graph.expression(evaluated).type, graph.expression(borrowed).type)
     }
 
     /** 官方 SpawnExpr.cpp：白名单上下文降为零参句柄调用，原 task 只进入真实 Future 构造一次。 */

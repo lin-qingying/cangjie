@@ -18,8 +18,10 @@ import org.cangnova.cangjie.cfir.expressions.builder.buildAnonymousFunctionExpre
 import org.cangnova.cangjie.cfir.expressions.builder.buildBlock
 import org.cangnova.cangjie.cfir.expressions.builder.buildLiteralExpression
 import org.cangnova.cangjie.cfir.expressions.builder.buildReturnExpression
+import org.cangnova.cangjie.cfir.scopes.CfirScope
 import org.cangnova.cangjie.cfir.symbols.CfirAnonymousFunctionSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirNamedFunctionSymbol
+import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.types.builder.buildImplicitTypeRef
 import org.cangnova.cangjie.name.CallableId
 import org.cangnova.cangjie.name.Name
@@ -58,7 +60,19 @@ class CfirFunctionTargetCopyTest {
             ): Any = error("Test has no extension attribute: $key")
         }
 
-    private val typeRemapper = CfirTypeRefRemapper { type, _ -> type }
+    private val typeRemapper =
+        object : CfirTypeRefRemapper {
+            override fun remapType(
+                type: ConeCangJieType,
+                context: CfirOwnedGraphCopyContext,
+            ): ConeCangJieType = type
+
+            // 当前 fixture 没有包含 scope 的 candidate；同 session 的域外 scope 显式借用。
+            override fun remapScope(
+                scope: CfirScope,
+                context: CfirOwnedGraphCopyContext,
+            ): CfirScope = scope
+        }
 
     @Test
     fun ordinaryFunctionTargetIsCopiedAndReboundWithoutLambdaRole() {

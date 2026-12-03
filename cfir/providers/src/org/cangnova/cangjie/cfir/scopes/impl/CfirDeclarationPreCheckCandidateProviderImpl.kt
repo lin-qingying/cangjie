@@ -102,11 +102,20 @@ class CfirDeclarationPreCheckCandidateProviderImpl(private val session: CfirSess
                 addAll(provider.getClassLikeSymbolsByClassId(ClassId(packageName, name)).map { it.cfir })
             }
         }
-        return (source + peers).distinctBy { it.symbol }.sortedWith(compareBy(
-            { it.cjmpSourcePosition()?.fileName },
-            { it.cjmpSourcePosition()?.line },
-            { it.cjmpSourcePosition()?.column },
-        ))
+        // provider 按 binding 名返回具体符号；包级 PreCheck 先回到其真实模式声明，
+        // 再统一展开一次。root 与 binding 的双重表示不能构成声明与自身的冲突。
+        val declarations =
+            (source + peers).map { declaration ->
+                val owner = (declaration as? CfirPatternBindingVariable)?.patternTreeOwner
+                if (owner is CfirPatternVariable) owner else declaration
+            }
+        return declarations.distinctBy { it.symbol }.sortedWith(
+            compareBy(
+                { it.cjmpSourcePosition()?.fileName },
+                { it.cjmpSourcePosition()?.line },
+                { it.cjmpSourcePosition()?.column },
+            ),
+        )
     }
 
     private fun candidateFor(

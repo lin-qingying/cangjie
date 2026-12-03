@@ -6,6 +6,8 @@ import org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyContext
 import org.cangnova.cangjie.cfir.copy.CfirTypeRefRemapper
 import org.cangnova.cangjie.cfir.copy.deepCopyOwnedGraphs
 import org.cangnova.cangjie.cfir.resolve.calls.candidate.CfirNamedReferenceWithCandidate
+import org.cangnova.cangjie.cfir.scopes.CfirScope
+import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.types.ConePrimitiveType
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -26,9 +28,20 @@ class CfirOwnedGraphCandidateGuardTest {
             assertThrows(IllegalStateException::class.java) {
                 deepCopyOwnedGraphs(
                     listOf(canary, candidateReference),
-                    CfirTypeRefRemapper { type, _ ->
-                        remapCount++
-                        type
+                    object : CfirTypeRefRemapper {
+                        override fun remapType(
+                            type: ConeCangJieType,
+                            context: CfirOwnedGraphCopyContext,
+                        ): ConeCangJieType {
+                            remapCount++
+                            return type
+                        }
+
+                        // 当前 fixture 的 candidate.originScope 为 null，且在复制前被拒绝；同 session 的域外 scope 显式借用。
+                        override fun remapScope(
+                            scope: CfirScope,
+                            context: CfirOwnedGraphCopyContext,
+                        ): CfirScope = scope
                     },
                     object : CfirOwnedAttributeRemapper {
                         override fun collectOwnedChildren(

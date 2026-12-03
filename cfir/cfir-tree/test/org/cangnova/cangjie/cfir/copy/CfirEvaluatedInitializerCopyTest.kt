@@ -14,6 +14,7 @@ import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirLiteralExpression
 import org.cangnova.cangjie.cfir.expressions.CfirLiteralKind
 import org.cangnova.cangjie.cfir.expressions.builder.buildLiteralExpression
+import org.cangnova.cangjie.cfir.scopes.CfirScope
 import org.cangnova.cangjie.cfir.symbols.CfirFieldVariableSymbol
 import org.cangnova.cangjie.cfir.types.CfirTypeRefOrigin
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
@@ -76,7 +77,18 @@ class CfirEvaluatedInitializerCopyTest {
         val result =
             deepCopyOwnedGraphs(
                 listOf(field, aliasedField),
-                CfirTypeRefRemapper { type, _ -> if (type === originalType) remappedType else type },
+                object : CfirTypeRefRemapper {
+                    override fun remapType(
+                        type: ConeCangJieType,
+                        context: CfirOwnedGraphCopyContext,
+                    ): ConeCangJieType = if (type === originalType) remappedType else type
+
+                    // 当前 fixture 没有包含 scope 的 candidate；同 session 的域外 scope 显式借用。
+                    override fun remapScope(
+                        scope: CfirScope,
+                        context: CfirOwnedGraphCopyContext,
+                    ): CfirScope = scope
+                },
                 attributes,
             )
 

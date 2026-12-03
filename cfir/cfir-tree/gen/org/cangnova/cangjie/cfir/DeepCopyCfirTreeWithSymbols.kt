@@ -2379,6 +2379,7 @@ class DeepCopyCfirTreeWithSymbols(
             operationName = context.name(source.operationName),
             expression = context.state.copyOwned(source.expression),
             operationSource = source.operationSource?.let { value -> context.source(value) },
+            resolvedAssignment = source.resolvedAssignment?.let { value -> context.state.copyOwned(value) },
         )
         context.state.remember(source, target)
         context.validateCopiedNode(source, target)
@@ -2395,6 +2396,7 @@ class DeepCopyCfirTreeWithSymbols(
         context.collectOwnedMetadata(CfirRawCopyMetadataKind.NAME, source.operationName, ::scanOwned)
         scanOwned(source.expression)
         source.operationSource?.let { context.collectOwnedMetadata(CfirRawCopyMetadataKind.SOURCE, it, ::scanOwned) }
+        source.resolvedAssignment?.let(::scanOwned)
     }
 
     private fun copyCfirErrorNamedReferenceImpl(source: CfirErrorNamedReferenceImpl): CfirErrorNamedReferenceImpl {
@@ -2655,6 +2657,8 @@ class DeepCopyCfirTreeWithSymbols(
             dispatchReceiver = source.dispatchReceiver?.let { value -> context.state.copyOwned(value) },
             typeArguments = source.typeArguments.mapTo(mutableListOf()) { value -> context.state.copyOwned(value) }.toMutableOrEmpty(),
             explicitReceiver = source.explicitReceiver?.let { value -> context.state.copyOwned(value) },
+            resolvedGetterCall = source.resolvedGetterCall?.let { value -> context.state.copyOwned(value) },
+            resolvedMultipleWrite = source.resolvedMultipleWrite?.let { value -> context.state.copyOwned(value) },
         )
         context.state.remember(source, target)
         context.validateCopiedNode(source, target)
@@ -2674,6 +2678,8 @@ class DeepCopyCfirTreeWithSymbols(
             scanOwned(value)
         }
         source.explicitReceiver?.let(::scanOwned)
+        source.resolvedGetterCall?.let(::scanOwned)
+        source.resolvedMultipleWrite?.let(::scanOwned)
     }
 
     private fun copyCfirQualifiedAccessExpressionImpl(source: CfirQualifiedAccessExpressionImpl): CfirQualifiedAccessExpressionImpl {
@@ -2848,6 +2854,7 @@ class DeepCopyCfirTreeWithSymbols(
             operation = source.operation,
             isCompound = source.isCompound,
             typeMismatchOutcome = source.typeMismatchOutcome?.let { value -> context.assignmentMismatch(value) },
+            resolvedSetterCall = source.resolvedSetterCall?.let { value -> context.state.copyOwned(value) },
         )
         context.state.remember(source, target)
         context.validateCopiedNode(source, target)
@@ -2865,6 +2872,7 @@ class DeepCopyCfirTreeWithSymbols(
         scanOwned(source.rValue)
         source.augmentedOperation?.let { context.collectOwnedMetadata(CfirRawCopyMetadataKind.NAME, it, ::scanOwned) }
         source.typeMismatchOutcome?.let { context.collectOwnedMetadata(CfirRawCopyMetadataKind.ASSIGNMENT_MISMATCH, it, ::scanOwned) }
+        source.resolvedSetterCall?.let(::scanOwned)
     }
 
     private fun copyCfirAugmentedAssignmentImpl(source: CfirAugmentedAssignmentImpl): CfirAugmentedAssignmentImpl {
@@ -3324,6 +3332,7 @@ class DeepCopyCfirTreeWithSymbols(
             coneTypeOrNull = source.coneTypeOrNull?.let { value -> context.type(value) },
             mappedExpression = source.mappedExpression?.let { value -> context.state.copyOwned(value) },
             overflowStrategy = source.overflowStrategy,
+            patternInputType = source.patternInputType?.let { value -> context.type(value) },
             pattern = context.state.copyOwned(source.pattern),
             iterable = context.state.copyOwned(source.iterable),
             patternGuard = source.patternGuard?.let { value -> context.state.copyOwned(value) },
@@ -3342,6 +3351,7 @@ class DeepCopyCfirTreeWithSymbols(
         }
         source.coneTypeOrNull?.let { context.collectOwnedMetadata(CfirRawCopyMetadataKind.CONE_TYPE, it, ::scanOwned) }
         source.mappedExpression?.let(::scanOwned)
+        source.patternInputType?.let { context.collectOwnedMetadata(CfirRawCopyMetadataKind.CONE_TYPE, it, ::scanOwned) }
         scanOwned(source.pattern)
         scanOwned(source.iterable)
         source.patternGuard?.let(::scanOwned)

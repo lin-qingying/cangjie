@@ -31,6 +31,7 @@ internal class CfirIncrementDecrementExpressionImpl(
     override val operationName: Name,
     override var expression: CfirExpression,
     override var operationSource: CjSourceElement?,
+    override var resolvedAssignment: CfirExpression?,
 ) : CfirIncrementDecrementExpression() {
 
     override fun <R, D> acceptChildren(visitor: CfirVisitor<R, D>, data: D) {
@@ -77,5 +78,9 @@ internal class CfirIncrementDecrementExpressionImpl(
 
     override fun replaceOperationSource(newOperationSource: CjSourceElement?) {
         operationSource = newOperationSource
+    }
+
+    override fun replaceResolvedAssignment(newResolvedAssignment: CfirExpression?) {
+        resolvedAssignment = newResolvedAssignment
     }
 }

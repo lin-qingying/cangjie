@@ -1081,6 +1081,12 @@ class CfirAnalysisDiagnostics2PsiTestGenerated : AbstractCfirPsiDiagnosticTest()
                 assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export")
             }
 
+            @TestMetadata("compoundAssignments.cj")
+            @Test
+            fun testCompoundAssignments() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/compoundAssignments.cj")
+            }
+
             @TestMetadata("controlFlow.cj")
             @Test
             fun testControlFlow() {

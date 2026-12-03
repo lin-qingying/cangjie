@@ -29,6 +29,7 @@ class CfirForInExpressionBuilder {
     var coneTypeOrNull: ConeCangJieType? = null
     var mappedExpression: CfirExpression? = null
     var overflowStrategy: CangjieOverflowStrategy? = null
+    var patternInputType: ConeCangJieType? = null
     lateinit var pattern: CfirPattern
     lateinit var iterable: CfirExpression
     var patternGuard: CfirExpression? = null
@@ -43,6 +44,7 @@ class CfirForInExpressionBuilder {
             coneTypeOrNull,
             mappedExpression,
             overflowStrategy,
+            patternInputType,
             pattern,
             iterable,
             patternGuard,
@@ -72,6 +74,7 @@ inline fun buildForInExpressionCopy(original: CfirForInExpression, init: CfirFor
     copyBuilder.coneTypeOrNull = original.coneTypeOrNull
     copyBuilder.mappedExpression = original.mappedExpression
     copyBuilder.overflowStrategy = original.overflowStrategy
+    copyBuilder.patternInputType = original.patternInputType
     copyBuilder.iterable = original.iterable
     copyBuilder.patternGuard = original.patternGuard
     copyBuilder.body = original.body

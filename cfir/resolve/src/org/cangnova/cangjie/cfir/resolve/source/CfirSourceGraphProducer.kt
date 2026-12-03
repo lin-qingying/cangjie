@@ -393,8 +393,15 @@ object CfirSourceGraphProducer {
             return id
         }
 
-        fun expression(expression: CfirExpression, owner: CfirDeclaration): CfirSourceExpressionIdentity {
+        fun expression(
+            expression: CfirExpression,
+            owner: CfirDeclaration,
+            mappedExpression: CfirExpression? = expression.mappedExpression,
+        ): CfirSourceExpressionIdentity {
             builder.existing(expression)?.let { return it }
+            if (expression is CfirNamedAccessExpression && expression.resolvedMultipleWrite != null) {
+                return expression(checkNotNull(expression.resolvedMultipleWrite), owner).also { builder.alias(expression, it) }
+            }
             if (expression is CfirBlock) return block(expression, owner)
             if (expression is CfirUnsafeExpression) {
                 val block = expression.body as? CfirBlock ?: error("SOURCE unsafe requires its real block")
@@ -405,6 +412,18 @@ object CfirSourceGraphProducer {
             }
             if (expression is CfirInoutArgumentExpression) {
                 return expression(expression.expression, owner).also { builder.alias(expression, it) }
+            }
+            if (expression is CfirIncrementDecrementExpression) {
+                val lowered = checkNotNull(expression.resolvedAssignment) { "SOURCE increment requires completed assignment lowering" }
+                return expression(lowered, owner).also { builder.alias(expression, it) }
+            }
+            if (expression is CfirNamedAccessExpression && expression.resolvedGetterCall != null) {
+                val getter = checkNotNull(expression.resolvedGetterCall)
+                return expression(
+                    getter,
+                    owner,
+                    if (mappedExpression === expression) getter else mappedExpression,
+                ).also { builder.alias(expression, it) }
             }
             val id = builder.reserve(expression)
             if (expression is CfirLoopExpression) bindLoop(expression, id)
@@ -522,7 +541,11 @@ object CfirSourceGraphProducer {
                     error("SOURCE production requires a valid completed expression: ${expression::class.simpleName}")
                 else -> error("CFIR expression has no native SOURCE production: ${expression::class.qualifiedName}")
             }
-            builder.fill(id, record(owner, type, CfirSourceSpan.capture(expression.source), payload))
+            val mapped =
+                mappedExpression?.let { mapped ->
+                    if (mapped === expression) id else expression(mapped, owner)
+                }
+            builder.fill(id, record(owner, type, CfirSourceSpan.capture(expression.source), payload).copy(mapExpression = mapped))
             return id
         }
 
@@ -538,18 +561,43 @@ object CfirSourceGraphProducer {
         }
 
         private fun assignment(assignment: CfirAssignment, owner: CfirDeclaration): CfirSourceExpressionPayload {
+            assignment.resolvedSetterCall?.let { return call(it, owner) }
             // 写下标的 canonical 根是正常完成的 set call；写目标不因此变为一次 get 求值。
             (assignment.lValue as? CfirSubscriptExpression)?.resolvedSetCall?.let { return call(it, owner) }
             val right = assignment.rValue
             val builtin = (right as? CfirFunctionCall)?.calleeReference as? CfirResolvedBuiltinOperatorReference
             val operation = assignment.augmentedOperation
-            val value = if (operation != null && builtin != null) {
-                check(builtin.signature.operation.nameInCfir == operation)
+            val value =
+                if (assignment.isCompound) {
+                    checkNotNull(operation)
+                    val operatorCall = right as CfirFunctionCall
+                    if (builtin != null) {
+                        check(builtin.signature.operation.nameInCfir == operation)
+                    } else {
+                        checkNotNull(
+                            BuiltinPrimitiveOperators.resolve(
+                                operation,
+                                typeOf(checkNotNull(operatorCall.explicitReceiver ?: operatorCall.dispatchReceiver)),
+                                operatorCall.argumentList.arguments.map(::typeOf),
+                            ),
+                        ) { "SOURCE compound assignment requires a completed native builtin signature" }
+                    }
                 check(right.argumentList.arguments.size == 1)
                 right.argumentList.arguments.single()
             } else right
-            return CfirSourceExpressionPayload.Assignment(expression(assignment.lValue, owner), expression(value, owner),
-                operation?.let(::compoundOperator) ?: CfirSourceOperator.ASSIGN, operation != null)
+            val left = assignment.lValue
+            val leftId =
+                if (left is CfirNamedAccessExpression && left.resolvedGetterCall != null) {
+                    generated(owner, typeOf(left), access(left, owner), CfirSourceSpan.capture(left.source))
+                } else {
+                    expression(left, owner)
+                }
+            return CfirSourceExpressionPayload.Assignment(
+                leftId,
+                expression(value, owner),
+                assignment.operation,
+                assignment.isCompound,
+            )
         }
 
         /**
@@ -669,7 +717,7 @@ object CfirSourceGraphProducer {
                 (call.argumentList as? CfirResolvedArgumentList)?.usesCangjieVariadicCall == true -> CfirSourceCallKind.VARIADIC
                 target is CfirVariable && signature.isCFunc -> CfirSourceCallKind.FUNCTION_POINTER
                 target is CfirVariable -> CfirSourceCallKind.STRUCT_CREATION
-                call.origin.isSuperConstructorDelegation -> CfirSourceCallKind.SUPER
+                call.origin.isSuperConstructorDelegation || call.origin == CfirFunctionCallOrigin.SuperMember -> CfirSourceCallKind.SUPER
                 target is CfirConstructor -> CfirSourceCallKind.OBJECT_CREATION
                 call.origin == CfirFunctionCallOrigin.CompilerCoreIntrinsic || call.origin == CfirFunctionCallOrigin.MockIntrinsic -> CfirSourceCallKind.INTRINSIC
                 else -> CfirSourceCallKind.DECLARED
@@ -704,7 +752,12 @@ object CfirSourceGraphProducer {
             check(resolved.resolvedSymbol.isBound)
             val parent = (resolved as? CfirResolvedAppliedCallableReference)?.matchedParentType ?: CfirReferenceParentType.Absent
             if (parent is CfirReferenceParentType.Instantiated) requireType(parent.type)
-            return CfirSourceExpressionPayload.Reference(resolved.name, CfirSourceReferenceTarget.Declaration(resolved.resolvedSymbol.cfir), instantiatedTypes,
+            val bound = resolved.resolvedSymbol.cfir
+            val declaration = if (bound is CfirCallableDeclaration) bound.unwrapSubstitutionOverrides() else bound
+            return CfirSourceExpressionPayload.Reference(
+                resolved.name,
+                CfirSourceReferenceTarget.Declaration(declaration),
+                instantiatedTypes,
                 parent)
         }
 

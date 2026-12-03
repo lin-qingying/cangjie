@@ -29,6 +29,7 @@ import org.cangnova.cangjie.cfir.resolve.dfa.createDfaSourceVisitor
 import org.cangnova.cangjie.cfir.resolve.dfa.cfg.*
 import org.cangnova.cangjie.cfir.resolve.transformers.ReturnTypeCalculatorForFullBodyResolve
 import org.cangnova.cangjie.cfir.resolve.transformers.body.resolve.BodyResolveContext
+import org.cangnova.cangjie.cfir.scopes.CfirScope
 import org.cangnova.cangjie.cfir.source.CfirSourceCallKind
 import org.cangnova.cangjie.cfir.source.CfirSourceForInKind
 import org.cangnova.cangjie.cfir.source.CfirSourceOperator
@@ -66,7 +67,19 @@ class CfirNativeForProjectionTest {
     private val optionType = ConeEnumType(ConeClassLikeLookupTagImpl(StdlibClassIds.Option), listOf(intType))
     private val cursorId = ClassId(FqName("nativefor"), Name.identifier("Cursor"))
     private val cursorType = ConeClassLikeType(ConeClassLikeLookupTagImpl(cursorId))
-    private val typeRemapper = CfirTypeRefRemapper { type, _ -> type }
+    private val typeRemapper =
+        object : CfirTypeRefRemapper {
+            override fun remapType(
+                type: ConeCangJieType,
+                context: CfirOwnedGraphCopyContext,
+            ): ConeCangJieType = type
+
+            // 当前 fixture 没有包含 scope 的 candidate；同 session 的域外 scope 显式借用。
+            override fun remapScope(
+                scope: CfirScope,
+                context: CfirOwnedGraphCopyContext,
+            ): CfirScope = scope
+        }
     private val attributes = object : CfirOwnedAttributeRemapper {
         override fun collectOwnedChildren(key: String, value: Any, visit: (CfirElement) -> Unit) {
             error("This fixture has no extension attribute: $key")
