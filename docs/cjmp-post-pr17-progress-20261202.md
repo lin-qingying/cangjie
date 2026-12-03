@@ -301,3 +301,10 @@ P1–P10 的条目归属与余额来自原前端子集台账；P0/P10 的前端�
 - 按大项统一编译测试：providers 19、SOURCE 双 parser 6、诊断矩阵实际执行 15，合计 40 passed、0 failures/errors；alias-only runner 6 skipped。最终 Gradle exit 0。固定 KtLint 1.8.0 对本批新增行检查通过；generated runner 由生成任务更新。
 - 证据与失败修复过程：[scheduler 验证](../validation/cjmp-resume-20261203/s3-scheduler/README.md)。Windows LF 字节合同、真实原始 constructor target 和独立实例化签名均保留；没有通过翻转原声明身份期望避开 SOURCE 缺陷。
 - 下一个大项：S3 increment/compound canonical graph；之后继续 S2 readiness/owned graph。完整 S3、SOURCE14/CJO consumer、原 70 项仍 OPEN，原总账保持 0/70 完整关闭、17 明确未完成、53 待逐 item-key 复验。LSP 暂停、后端跳过；PR #20 保持 Draft，不自动合并。
+
+## 2026-12-03 S3 赋值规范图与模式输入
+
+- 实现提交 `41a42a35df43cdb540785b4c17a05df1a0049753`：共享 assignment/accessor 完成生命周期、原声明与应用签名分离、clone/map 单次定位合同、Array/Collection 符号身份、模式 InvalidTy 诊断归属、ForIn 独立输入及 PreCheck root/binding 去重。
+- 按大项统一验证 175 个记录：148 passed、0 failures/errors、27 alias 条件 skips。包括 cones 1、tree 54、resolve 1、serialization 23、analysis 实际执行 69；本 fixture 13 个方法在两个 parser 中均验收通过。KtLint 1.8.0 对 41 个修改文件新增行 0 findings。
+- [完整证据](../validation/cjmp-resume-20261203/s3-compound/README.md) 保存原始日志/JUnit、失败轮次、环境和哈希。未执行官方 SDK 编译，未证明实际运行求值次数；没有修改原诊断期望或手工修生成类。
+- 当前活动项转到正式 SOURCE→SAVE_CJO→普通/common/depends-on 消费矩阵，之后回到 S2 readiness/owned graph。完整 S3、SOURCE14、原 70 项仍 OPEN；0/70 完整关闭、17 明确未完成、53 待逐 item-key 复验保持。LSP 暂停、后端跳过，PR #20 保持 Draft。

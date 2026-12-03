@@ -113,3 +113,40 @@ withoutFinally Decl#26.body=Expr#157，TryExpr#159.operands=`[160,162,0]`，最�
 本批没有独立构造 const/frozen 正文，也没有默认实参 helper 的独立 clone/rebind 或跨包消费运行测试。本批 SDK 未观察到 PrimitiveTypeExpr、IncOrDecExpr、ArrayExpr、PointerExpr、PerformExpr、SpawnExpr、LetPatternDestructor 的 SOURCE 正文节点；它们的 writer 支持应沿 Authority 给出的源码协议实现，不把上述语法的展开结果改成这些节点。MatchCase/MatchCaseOther 和 FuncArgInfo wrapper 已实际观察到。没有为 IfAvailable、Resume 或 autodiff 的 schema-only 项增加任何 encoding 或 fixture。
 
 后续复核可直接读取本目录源文件，无需生成临时源码。等价的实际编译参数为 `cjc <绝对源路径> --output-type=staticlib --output-dir <build下该例目录> -o <例名>.a --dump-ast --diagnostic-format=json`，先执行该固定 SDK 的 envsetup.ps1，工作目录设为同一输出目录。实际解码参数为 `flatc --json --strict-json --defaults-json -o <该例目录> <证据schema绝对路径> -- <CJO绝对路径>`。flatc 对官方 camelCase 字段产生的命名风格 warning 不来自源码编译诊断，不应修改官方 schema。
+
+## S3 compoundAssignments.cj：普通与复合赋值、单次求值 fixture
+
+`compoundAssignments.cj` 于 2026-12-03 按 authority 确认的普通 DEFAULT 目标及官方 grammar、lowering 准备为正例输入，SHA-256 为 `cb945fc90a0eb7ada3bd3d6805fcc426097227ea124c120cb20bd57ba81f259c`，文件为 UTF-8 无 BOM、LF、末尾换行。包名为 `source_compound_assignments`，唯一的 sameInterface owner 名为 `CompoundAssignments`，声明为 `public interface CompoundAssignments`，包含 13 个有完整正文的普通 `func`。原有 12 个方法均保留，新增 `propertyAssignment(state, delta)` 验收普通属性写入。harness 统一指定语言 1.1.3、NONE 模式与 FRONTEND 阶段，fixture 不重复声明这些指令。接口成员天然 public，不额外添加访问修饰符；有正文的非 abstract 成员提供原生 ordinary DEFAULT 实现。
+
+该 case 在 PSI/LightTree 共用断言类中验收 13 个 ordinary DEFAULT 方法；普通属性赋值与复合属性赋值共用正式 setter 目标、实参绑定和 Unit 结果，并单独要求普通写入没有 getter 调用。2026-12-03 实现提交 `41a42a35df43cdb540785b4c17a05df1a0049753` 的统一验证共 148 passed、0 failures/errors、27 条件 skips，包含本 fixture 双 parser 与原控制流/运算符回归；详见 `validation/cjmp-resume-20261203/s3-compound/README.md`。TestGenerated 由生成任务更新，没有手工修改。本 fixture 未由官方 cjc 编译，也没有正式 CJO/解码消费证明；不属于前文四个 frozen v1.1.3 编译 golden。
+
+官方 authority 为只读目录 `D:/code/intellij/cangjie/external/cangjie_compiler` 的 HEAD `ec40e0096a7ae5a9d010c41fea5d6c5d65fec9bc`，同时读取 `git show v1.1.3:<path>`，冻结 commit 为 `14276740ffec1262b81b6b5236b1d840af270b37`。文档 MCP 已读取 `manual_source_zh_cn_basic_operators`、`manual_source_zh_cn_operator_overloading`、`manual_source_zh_cn_prop`、`manual_source_zh_cn_interface`、`manual_source_zh_cn_define_struct`。文档规定 postfix `++/--` 只接受可赋值整数，表达式类型为 Unit；没有合法 prefix `++/--` 或用户自定义 `++` 重载。下标 setter 的真实签名是 `[](index: Int64, value!: Int64): Unit`，属性使用 `public mut prop`、`get()`、`set(value)`。本仓只读核对 `psi/src/org/cangnova/cangjie/parsing/CangJieParsing.kt::parseFunction/parsePropertyGet/parsePropertySet` 与 `CangJieExpressionParsing.kt::parsePrefixExpression/parsePostfixExpression` 的 grammar 接受形态，没有用本仓语义实现或测试结果制定期望。
+
+本段的 SOURCE 预期来自以下官方源码，均读取当前工作区与冻结 v1.1.3 对应路径：
+
+- `src/Parse/ParseDecl.cpp::SetDefaultFunc`：普通接口的非 abstract 成员正文产生原生 `DEFAULT`；本 fixture 使用 authority 确认的 ordinary DEFAULT 选择路径。`include/cangjie/AST/Utils.h::IsDefaultImplementation/CanBeSrcExported` 与 `src/Modules/ASTSerialization/ASTWriter.cpp::SaveFuncBody` 决定真实 SOURCE 选择，仍须满足 exportContent/exportFuncBody 和有效正文条件。
+- `src/Sema/TypeCheckExpr/AssignExpr.cpp::InferAssignExprCheckCaseOverloading` 与 `src/Sema/BuiltInOperatorUtil.cpp::IsBuiltinBinaryExpr`：内建数值运算恢复为原 compound AssignExpr；Int64 与 Float64 均属内建算术类型，`%` 仅支持整数。String 与用户 Counter 的 `+` 成功时保留重载 lowering。
+- `src/Sema/Desugar/DesugarInTypeCheck.cpp::DesugarOperatorOverloadExpr(AssignExpr&)`：重载 compound 产生普通 `ASSIGN`，新 AssignExpr 的 `isCompound=false`，右侧是真实二元 operator call；左值和 operator receiver 通过 `mapExpr` 对应同一左值。
+- `src/Sema/Desugar/DesugarBeforeTypeCheck.cpp::DesugarIncOrDecExpr`：postfix 展开为 `+= 1` 或 `-= 1`；`src/Sema/Desugar/AfterTypeCheck.cpp::GetFuncArgsForDesugaredPropDecl/TrySetMappedExprForProp` 生成 property getter 与运算实参，并把非数值属性的 mapped 关系迁移到 receiver。setter 路径在 v1.1.3 为 `DesugarSetForPropDecl`，当前版本拆分普通与 compound 写入；最终调用真实 setter，结果 Unit。普通 `property = delta` 直接把 delta 作为 setter 唯一实参，不调用 getter，不携带 compound 的 SIDE_EFFECT 标志。
+- `src/Sema/TypeCheckExpr/SubscriptExpr.cpp::ChkSubscriptExpr` 与 `src/Sema/Desugar/DesugarInTypeCheck.cpp::DesugarSubscriptOverloadExpr/CreateArgumentForCompoundAssignOverload`：Array 和自定义下标通过真实 `[]` getter/setter 调用处理；setter 实参中的 getter receiver/index 克隆通过 `mapExpr` 指回 setter 对应 receiver/index，不能重复求值。
+- `src/Modules/ASTSerialization/ExprWriter.cpp::GetRealExpr/SaveBasicNodeInfo/SaveExpression(AssignExpr)`：跟随 desugarExpr，写入真实 mapExpr ID、AssignInfo.isCompound/op 和左右 operand；不能把展开后的节点改回表面语法的 IncOrDecExpr 或 compound。FuncArgInfo wrapper、callee/实参绑定、类型和声明 target 应按原生协议保留。
+
+以下列出各方法的核心操作子图，外层局部声明与 return 仍须完整导出；表中 `get/set/+` 表示真实解析的声明 target，并非人为添加的 helper。没有固定 Expr/Decl ID，图身份和 mapped 关系须由同一次产品核验。
+
+| ordinary DEFAULT method | 源码操作与预期 SOURCE 结构 |
+| --- | --- |
+| `numericInt(seed)` | 一个可变 Int64 局部；`+= 2`、`-= 1`、`*= 3`、`/= 2`、`%= 5` 共五个 `AssignExpr(isCompound=true)`，分别保持对应 compound op，操作表达式均为 Unit；return 引用同一局部声明。 |
+| `numericFloat(seed)` | 一个可变 Float64 局部；`+= 2.0`、`-= 1.0`、`*= 3.0`、`/= 2.0` 共四个 `AssignExpr(isCompound=true)`，数值 operand 保持 Float64，操作表达式均为 Unit；不加入非法 Float64 `%=`。 |
+| `integerPostfix(seed)` | Int64 局部的 `value++/value--` 分别展开为 compound ADD_ASSIGN/SUB_ASSIGN，右 operand 为 Int64 `1`，结果为 Unit；return 读取局部值，不读取自增表达式的旧值或新值。 |
+| `stringVariable(seed, suffix)` | `value += suffix` 输出 `AssignExpr(op=ASSIGN,isCompound=false)`，右侧是 `String.+(suffix)` 的真实 operator call，返回 String；assignment 与 operator receiver 引用同一 `value` 声明。 |
+| `counterVariable(seed, delta)` | 与 String 同样输出普通 ASSIGN/false，右侧 call target 唯一绑定本文件的 `Counter.+(other: Counter): Counter`，delta 实参绑定 other；无 `plusAssign`、`++` 或虚构 operator。 |
+| `numericFieldReceiver(state, delta)` | `state.receiver().number += delta` 保持数值 compound AssignExpr，左 operand 是真实 number 字段 Member；receiver 调用只求值一次，delta 仍引用原参数。 |
+| `counterFieldReceiver(state, delta)` | `state.receiver().field += delta` 输出普通 ASSIGN/false 与 Counter operator call；右侧 operator receiver 对应原 field 左值的 mapped 图身份，field receiver 的副作用只发生一次。 |
+| `propertyAssignment(state, delta)` | `state.receiver().value = delta` 输出 `value.set(delta)`，绑定本文件该属性的真实 setter，唯一实参引用 delta 参数，结果 Unit，SIDE_EFFECT=false；拥有子图只包含一次 receiver 调用和一次 setter 调用，不包含 getter 调用。 |
+| `propertyReceiver(state, delta)` | `state.receiver().value += delta` 输出 `value.set(value.get() + delta)`，get/set 为 `CALL_DECLARED_FUNCTION`、同一属性的真实 accessor target；Int64 Binary ADD 结果作为唯一 setter 实参，setter 结果 Unit，getter receiver 映射到 setter receiver。 |
+| `counterPropertyReceiver(state, delta)` | `state.receiver().counter += delta` 输出 `counter.set(counter.get().+(delta))`；真实 Counter operator call 返回 Counter，setter 返回 Unit，operator lowering 的 mapped 关系迁移到 getter/setter receiver，共享一次 receiver 求值。 |
+| `propertyPostfix(state)` | `state.receiver().value++` 输出真实 `value.set(value.get() + 1)`；get 返回 Int64、右 operand 为 Int64 `1`、set 返回 Unit，getter/setter receiver 具有共同 mapped 身份，不保留原生 IncOrDec 节点。 |
+| `arrayIndex(state, delta)` | `state.receiver()[state.index()] += delta` 输出 Array 的 `[](index, value!: getter(index) + delta)`；Int64 getter、二元 ADD 和 Unit setter 均绑定真实声明/类型，getter receiver/index 分别映射到 setter 对应 receiver/index。 |
+| `subscriptPostfix(state)` | `state.receiver()[state.index()]++` 输出 `CompoundSubscript.[](index, value!: getter(index) + 1)`；getter target 是本文件单参 `[]`，setter target 是本文件二参 `[]`，setter 的 value 正式参数接收 Int64 ADD 结果，整体 Unit；receiver/index 分别保持 mapped 单次求值。 |
+
+`CompoundReceiver`、`CompoundArray`、`CompoundSubscript` 的 receiver/index 函数与 accessor 使用可观察计数，辅助正文使用普通赋值，避免混入额外 compound 案例。以新建对象调用相应方法一次时，字段方法的 receiverCalls 应增加 1；普通 `propertyAssignment` 的 receiverCalls/setterCalls 各增加 1、getterCalls 不变；复合属性方法的 receiverCalls/getterCalls/setterCalls 各应增加 1；Array 方法的 receiverCalls/indexCalls 各应增加 1；自定义下标方法的 receiverCalls/indexCalls/getterCalls/setterCalls 各应增加 1。这些是后续运行验证的语义要求，本次未执行。SOURCE 断言要保留 native 克隆节点及 mapExpr 对应身份，不能用两份结构相同的调用代替 mapped 关系，也不能强制所有普通 helper/构造函数正文一起 SOURCE 导出。
