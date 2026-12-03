@@ -858,6 +858,85 @@ object CfirSourceGraphProducer {
             return generated(owner, returnType, CfirSourceExpressionPayload.Call(base, wrapped, CfirSourceCallKind.DECLARED, false))
         }
 
+        fun stringSizeGetterCall(
+            receiver: CfirSourceExpressionIdentity,
+            stringType: ConeCangJieType,
+            owner: CfirDeclaration,
+        ): CfirSourceExpressionIdentity {
+            check((stringType as? ConeClassLikeType)?.classId == StdlibClassIds.String)
+            val session = owner.moduleData.session
+            val symbol =
+                stringType.toSymbol(session) as? CfirClassLikeSymbol<*>
+                    ?: error("SOURCE String has no actual class declaration")
+            val property =
+                symbol.cfir.declarations
+                    .filterIsInstance<CfirProperty>()
+                    .single { it.name.asString() == "size" }
+            val getter = property.getter ?: error("SOURCE String.size has no resolved getter")
+            check(getter.valueParameters.isEmpty()) { "SOURCE String.size getter must not take arguments" }
+            val returnType = typeOf(getter.returnTypeRef)
+            val reference =
+                CfirSourceExpressionPayload.Reference(
+                    Name.identifier("get"),
+                    CfirSourceReferenceTarget.Declaration(getter),
+                    emptyList(),
+                    CfirReferenceParentType.Absent,
+                )
+            val base =
+                generated(
+                    owner,
+                    ConeFunctionType(emptyList(), returnType),
+                    CfirSourceExpressionPayload.Member(receiver, reference),
+                )
+            return generated(
+                owner,
+                returnType,
+                CfirSourceExpressionPayload.Call(base, emptyList(), CfirSourceCallKind.DECLARED, false),
+            )
+        }
+
+        fun stringIndexCall(
+            receiver: CfirSourceExpressionIdentity,
+            index: CfirSourceExpressionIdentity,
+            stringType: ConeCangJieType,
+            owner: CfirDeclaration,
+        ): CfirSourceExpressionIdentity {
+            check((stringType as? ConeClassLikeType)?.classId == StdlibClassIds.String)
+            val session = owner.moduleData.session
+            val symbol =
+                stringType.toSymbol(session) as? CfirClassLikeSymbol<*>
+                    ?: error("SOURCE String has no actual class declaration")
+            val function =
+                symbol.cfir.declarations
+                    .filterIsInstance<CfirNamedFunction>()
+                    .single {
+                        it.name == Name.identifier("[]") && it.valueParameters.singleOrNull()?.let { parameter ->
+                            typeOf(parameter.returnTypeRef) == ConePrimitiveType.INT64
+                        } == true
+                    }
+            val parameterType = typeOf(function.valueParameters.single().returnTypeRef)
+            val returnType = typeOf(function.returnTypeRef)
+            val reference =
+                CfirSourceExpressionPayload.Reference(
+                    function.name,
+                    CfirSourceReferenceTarget.Declaration(function),
+                    emptyList(),
+                    CfirReferenceParentType.Absent,
+                )
+            val base =
+                generated(
+                    owner,
+                    ConeFunctionType(listOf(parameterType), returnType),
+                    CfirSourceExpressionPayload.Member(receiver, reference),
+                )
+            val argument = generated(owner, parameterType, CfirSourceExpressionPayload.Argument(index, false, false))
+            return generated(
+                owner,
+                returnType,
+                CfirSourceExpressionPayload.Call(base, listOf(argument), CfirSourceCallKind.DECLARED, false),
+            )
+        }
+
         fun member(type: ConeCangJieType, name: Name, parameterCount: Int, owner: CfirDeclaration,
             argumentTypes: List<ConeCangJieType>): CfirNamedFunction {
             val session = owner.moduleData.session

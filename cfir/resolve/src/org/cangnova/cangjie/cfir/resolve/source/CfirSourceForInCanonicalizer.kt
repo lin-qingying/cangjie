@@ -26,6 +26,7 @@ internal class CfirSourceForInCanonicalizer(private val context: CfirSourceGraph
                 loop.iterationKind,
             )
         }
+        val iterableType = context.typeOf(loop.iterable)
         val range = loop.iterable as? CfirRangeExpression
         val step = range?.step?.let(::integerConstant) ?: if (range?.step == null) BigInteger.ONE else null
         val integerRange = range != null && (context.typeOf(range.start) as? ConePrimitiveType)?.kind?.isInteger == true &&
@@ -55,7 +56,50 @@ internal class CfirSourceForInCanonicalizer(private val context: CfirSourceGraph
             return CfirSourceExpressionPayload.ForIn(iterable, loop.patternGuard?.let { context.expression(it, owner) },
                 context.block(loop.body, owner), context.pattern(loop.pattern, owner), CfirSourceForInKind.RANGE)
         }
+        if ((iterableType as? ConeClassLikeType)?.classId == StdlibClassIds.String) return string(loop, owner, identity, iterableType)
         return iterator(loop, owner)
+    }
+
+    private fun string(
+        loop: CfirForInExpression,
+        owner: CfirDeclaration,
+        identity: CfirSourceExpressionIdentity,
+        stringType: ConeCangJieType,
+    ): CfirSourceExpressionPayload.ForIn {
+        context.bindLoop(loop, identity)
+        val index = context.freshVariable("\$iter-compiler", ConePrimitiveType.INT64, true, owner, loop.pattern)
+        val value = context.freshVariable("\$tmp-compiler", stringType, false, owner, loop.iterable)
+        val end = context.freshVariable("\$end-compiler", ConePrimitiveType.INT64, false, owner, loop.iterable)
+        context.builder.initializer(index, context.literal(owner, ConePrimitiveType.INT64, CfirLiteralKind.INT, "0"))
+        context.builder.initializer(value, context.expression(loop.iterable, owner))
+
+        val size = context.stringSizeGetterCall(context.reference(value, owner), stringType, owner)
+        context.builder.initializer(end, size)
+
+        loop.pattern.simpleVariableBindingOrNull()?.let { binding ->
+            val indexReference = context.reference(index, owner)
+            context.builder.initializer(
+                binding,
+                context.stringIndexCall(context.reference(value, owner), indexReference, stringType, owner),
+            )
+        }
+
+        val iterable =
+            context.generatedBlock(
+                owner,
+                listOf(
+                    CfirSourceSlot.Declaration(index),
+                    CfirSourceSlot.Declaration(value),
+                    CfirSourceSlot.Declaration(end),
+                ),
+            )
+        return CfirSourceExpressionPayload.ForIn(
+            iterable,
+            loop.patternGuard?.let { context.expression(it, owner) },
+            context.block(loop.body, owner),
+            context.pattern(loop.pattern, owner),
+            CfirSourceForInKind.STRING,
+        )
     }
 
     fun range(range: CfirRangeExpression, owner: CfirDeclaration): CfirSourceExpressionPayload.Call {

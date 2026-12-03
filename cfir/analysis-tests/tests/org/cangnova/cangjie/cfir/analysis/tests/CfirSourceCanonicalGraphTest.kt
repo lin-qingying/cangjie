@@ -31,6 +31,7 @@ import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirFunction
 import org.cangnova.cangjie.cfir.declarations.CfirInterface
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
+import org.cangnova.cangjie.cfir.declarations.CfirPropertyAccessor
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.CfirVariable
 import org.cangnova.cangjie.cfir.declarations.interopInfo
@@ -156,6 +157,9 @@ abstract class AbstractCfirSourceCanonicalGraphTest(parser: CfirParser) : Abstra
     fun descendingRangeForIn() = runCase(CanonicalFixture.DESCENDING_RANGE_FOR_IN)
 
     @Test
+    fun stringForInUsesNativeCanonicalShape() = runCase(CanonicalFixture.STRING_FOR_IN)
+
+    @Test
     fun operatorsConversions() = runCase(CanonicalFixture.OPERATORS_CONVERSIONS)
 
     @Test
@@ -189,6 +193,7 @@ private enum class CanonicalFixture(val fileName: String, val owner: String, val
         "DescendingRangeForIn",
         "059f62b0391bb48febfba6f19b969ebaf9548a6ba92aeacc59574a00fcf0668d",
     ),
+    STRING_FOR_IN("stringForIn", "StringForIn", "c62ce25ee784d582062e28ee46af502026d1282691ef45372d7066cb3bd961ec"),
     OPERATORS_CONVERSIONS("operatorsConversions", "OperatorsConversions", "5b237eb7082ec4d061f9cff7c341dfc8c39ee0af81018db489f0d5be0d2acb98"),
     NOTHING_TYPE_OPERATIONS(
         "nothingTypeOperations",
@@ -339,6 +344,7 @@ private class CanonicalGraphAssertions(
             CanonicalFixture.INCLUSIVE_FOR_IN -> inclusiveForIn(owner)
             CanonicalFixture.OPEN_RANGE_SLICES -> openRangeSlices(owner)
             CanonicalFixture.DESCENDING_RANGE_FOR_IN -> descendingRangeForIn(owner)
+            CanonicalFixture.STRING_FOR_IN -> stringForIn(owner)
             CanonicalFixture.OPERATORS_CONVERSIONS -> operatorsConversions(owner)
             CanonicalFixture.NOTHING_TYPE_OPERATIONS -> nothingTypeOperations(owner)
             CanonicalFixture.EXCEPTIONS_RESOURCES -> exceptionsResources(owner)
@@ -651,6 +657,61 @@ private class CanonicalGraphAssertions(
         assertTrue(graph.expression(conditionId).type.isBoolean)
         reference(condition.left, index)
         reference(condition.right, stop)
+    }
+
+    /** The native String path retains its source loop and emits iter/tmp/end declarations plus [] binding. */
+    private fun stringForIn(owner: CfirInterface) {
+        val function = method(owner, "countBytes")
+        val original = normalElements(function).filterIsInstance<CfirForInExpression>().single()
+        val loopId = graph.expressionOf(original)
+        val loop = payload<SourcePayload.ForIn>(loopId)
+        assertEquals(CfirSourceForInKind.STRING, loop.kind)
+        assertNull(loop.guard)
+        assertSame(graph.expressionOf(original.body), loop.body)
+
+        val setup = block(loop.iterable)
+        assertFalse(setup.isUnsafe)
+        assertEquals(3, setup.statements.size, "native STRING order is iter, tmp, end")
+        val index = (setup.statements[0] as CfirSourceSlot.Declaration).declaration as CfirVariable
+        val value = (setup.statements[1] as CfirSourceSlot.Declaration).declaration as CfirVariable
+        val end = (setup.statements[2] as CfirSourceSlot.Declaration).declaration as CfirVariable
+        generated(index, function)
+        generated(value, function)
+        generated(end, function)
+        assertTrue(index.isVar)
+        assertFalse(value.isVar)
+        assertFalse(end.isVar)
+        assertTrue(index.returnTypeRef.coneType.isInt64)
+        assertEquals(StdlibClassIds.String, (value.returnTypeRef.coneType as ConeClassLikeType).classId)
+        assertTrue(end.returnTypeRef.coneType.isInt64)
+        assertEquals("0", payload<SourcePayload.Literal>(initializer(index)).text)
+        assertEquals(graph.expressionOf(original.iterable), initializer(value))
+
+        val stringDeclaration = checkNotNull(session.symbolProvider.getClassLikeSymbolByClassId(StdlibClassIds.String)).cfir
+        val sizeCall = payload<SourcePayload.Call>(initializer(end))
+        assertEquals(CfirSourceCallKind.DECLARED, sizeCall.kind)
+        assertTrue(sizeCall.arguments.isEmpty())
+        val sizeMember = payload<SourcePayload.Member>(sizeCall.base)
+        assertEquals("get", sizeMember.reference.name.asString())
+        val sizeGetter = assertInstanceOf(CfirPropertyAccessor::class.java, target(sizeCall.base))
+        assertTrue(sizeGetter.isGetter)
+        assertEquals("size", sizeGetter.propertySymbol.name.asString())
+        assertTrue(stringDeclaration.declarations.any { it === sizeGetter.propertySymbol.cfir })
+        reference(sizeMember.receiver, value)
+        assertTrue(graph.expression(initializer(end)).type.isInt64)
+
+        val element = binding(loop.pattern)
+        val elementInitializer = initializer(element)
+        val subscript = payload<SourcePayload.Call>(elementInitializer)
+        assertEquals(CfirSourceCallKind.DECLARED, subscript.kind)
+        val subscriptMember = payload<SourcePayload.Member>(subscript.base)
+        assertEquals("[]", subscriptMember.reference.name.asString())
+        val subscriptFunction = assertInstanceOf(CfirNamedFunction::class.java, target(subscript.base))
+        assertTrue(stringDeclaration.declarations.any { it === subscriptFunction }, "[] must target the native String member")
+        reference(subscriptMember.receiver, value)
+        assertEquals(1, subscript.arguments.size)
+        reference(argument(subscript.arguments.single()), index)
+        assertEquals(element.returnTypeRef.coneType, graph.expression(elementInitializer).type)
     }
 
     /** Native ForInExpr::IsClosedRangeOne preserves a closed integer unit-step loop as DIRECT. */

@@ -1160,6 +1160,12 @@ class CfirAnalysisDiagnostics2TestGenerated : AbstractCfirLightTreeDiagnosticsTe
             fun testSpawn() {
                 runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/spawn.cj")
             }
+
+            @TestMetadata("stringForIn.cj")
+            @Test
+            fun testStringForIn() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/stringForIn.cj")
+            }
         }
 
         @TestMetadata("source-frozen-types")
