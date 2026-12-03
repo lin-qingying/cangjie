@@ -170,9 +170,10 @@ object CfirSourceGraphProducer {
                     }
                     when (element) {
                         is CfirSpawnExpression -> {
-                            val taskFunction = createSpawnTaskFunction(element, declaration)
+                            val taskOwner = declaration as? CfirFunction ?: nearestFunction(declaration) ?: declaration
+                            val taskFunction = createSpawnTaskFunction(element, taskOwner)
                             spawnTaskFunctions[element] = taskFunction
-                            indexDeclaration(taskFunction, declaration, file, generated = true)
+                            indexDeclaration(taskFunction, taskOwner, file, generated = true)
                             element.threadContextArgument?.accept(this)
                         }
                         is CfirArgumentList -> element.arguments.forEach { it.accept(this) }
