@@ -78,7 +78,9 @@ import org.cangnova.cangjie.cfir.types.coneType
 import org.cangnova.cangjie.cfir.types.isBoolean
 import org.cangnova.cangjie.cfir.types.isInt64
 import org.cangnova.cangjie.cfir.types.type
+import org.cangnova.cangjie.cfir.types.typeContext
 import org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid
+import org.cangnova.cangjie.type.AbstractTypeChecker
 import org.cangnova.cangjie.test.CfirParser
 import org.cangnova.cangjie.test.builders.TestConfigurationBuilder
 import org.cangnova.cangjie.test.config.TestPhase
@@ -370,13 +372,22 @@ private class CanonicalGraphAssertions(
             val futureCall = payload<SourcePayload.Call>(initializerId)
             assertEquals(CfirSourceCallKind.OBJECT_CREATION, futureCall.kind)
             assertAppliedCall(initializerId)
-            val taskLambdaId = argument(futureCall.arguments.single())
+            val taskArgumentId = futureCall.arguments.single()
+            val taskLambdaId = argument(taskArgumentId)
             val lambda = payload<SourcePayload.Lambda>(taskLambdaId)
-            assertEquals(
-                graph.expression(futureCall.arguments.single()).type,
-                graph.expression(taskLambdaId).type,
-                "Future's applied task parameter and its Lambda share the completed function type",
+            val formalTaskType = assertInstanceOf(
+                ConeFunctionType::class.java,
+                (graph.expression(futureCall.base).type as ConeFunctionType).parameterTypes.single(),
             )
+            val argumentTaskType = assertInstanceOf(ConeFunctionType::class.java, graph.expression(taskArgumentId).type)
+            val lambdaType = assertInstanceOf(ConeFunctionType::class.java, graph.expression(taskLambdaId).type)
+            assertEquals(lambdaType, argumentTaskType, "FuncArg preserves the task Lambda's actual expression type")
+            assertFalse(formalTaskType.isClosureType, "Future's constructor signature uses its formal function parameter type")
+            assertTrue(lambdaType.isClosureType, "the task expression retains its closure marker")
+            assertEquals(formalTaskType.parameterTypes, lambdaType.parameterTypes)
+            assertEquals(formalTaskType.returnType, lambdaType.returnType)
+            assertEquals(formalTaskType.isCFunc, lambdaType.isCFunc)
+            assertEquals(formalTaskType.hasVariableLenArg, lambdaType.hasVariableLenArg)
             val task = assertInstanceOf(CfirAnonymousFunction::class.java, lambda.function.owner)
             generated(task, enclosingFunction)
             assertSame(
@@ -1056,7 +1067,7 @@ private class CanonicalGraphAssertions(
         reference(argument(call.arguments.single()), bound)
     }
 
-    /** 所有 Call 实参是独立 wrapper，类型来自应用后的 callee，而非未替换的原始参数声明。 */
+    /** Call 保留正式签名；每个独立 FuncArg wrapper 保留 value 表达式的实际类型。 */
     private fun assertAppliedCall(identity: CfirSourceExpressionIdentity) {
         val call = payload<SourcePayload.Call>(identity)
         val signature = graph.expression(call.base).type as ConeFunctionType
@@ -1064,13 +1075,19 @@ private class CanonicalGraphAssertions(
             "SOURCE call kind=${call.kind}, context=${graph.expression(identity).context.symbol}, " +
                 "span=${graph.expression(identity).span}, base=${graph.expression(call.base).payload}")
         assertEquals(signature.parameterTypes.size, call.arguments.size)
-        call.arguments.zip(signature.parameterTypes).forEach { (id, type) ->
-            assertEquals(type, graph.expression(id).type)
+        call.arguments.forEachIndexed { index, id ->
             val wrapper = payload<SourcePayload.Argument>(id)
             assertFalse(wrapper.isDefaultValue)
             assertFalse(wrapper.withInout)
             val value = checkNotNull(wrapper.value)
             assertNotSame(id, value, "FuncArg wrapper 保留独立身份")
+            val actualType = graph.expression(value).type
+            assertEquals(actualType, graph.expression(id).type, "FuncArg 保存 value 的实际类型")
+            assertTrue(
+                AbstractTypeChecker.isSubtypeOf(session.typeContext, actualType, signature.parameterTypes[index]) == true,
+                "实参实际类型必须兼容 applied formal parameter: actual=$actualType, " +
+                    "formal=${signature.parameterTypes[index]}, call=${graph.expression(identity).payload}",
+            )
         }
     }
 

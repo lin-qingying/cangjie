@@ -27,7 +27,12 @@ internal class CfirSourceSpawnCanonicalizer(
             context.generated(
                 owner,
                 futureType,
-                context.constructorCall(futureType, listOf(taskIdentity), owner),
+                context.constructorCall(
+                    futureType,
+                    listOf(taskIdentity),
+                    owner,
+                    actualArgumentTypes = listOf(context.typeOf(task.typeRef)),
+                ),
                 CfirSourceSpan.capture(spawn.body.source),
             )
         context.builder.initializer(future, initializer)

@@ -890,14 +890,21 @@ object CfirSourceGraphProducer {
             first is ConeClassLikeType && first.classId == StdlibClassIds.RawArray
         }
 
-        fun constructorCall(type: ConeCangJieType, values: List<CfirSourceExpressionIdentity>, owner: CfirDeclaration): CfirSourceExpressionPayload.Call {
+        fun constructorCall(
+            type: ConeCangJieType,
+            values: List<CfirSourceExpressionIdentity>,
+            owner: CfirDeclaration,
+            actualArgumentTypes: List<ConeCangJieType>? = null,
+        ): CfirSourceExpressionPayload.Call {
             val constructor = constructor(type, values.size, owner)
             val parameters = constructor.valueParameters.map { typeOf(it.returnTypeRef) }
             val signature = ConeFunctionType(parameters, type)
             val typeArguments = (type as? ConeLookupTagBasedType)?.typeArguments?.map { it.type }.orEmpty()
             val base = generated(owner, signature, CfirSourceExpressionPayload.Reference(Name.identifier("<init>"), CfirSourceReferenceTarget.Declaration(constructor), typeArguments, CfirReferenceParentType.Absent))
-            val arguments = values.zip(parameters).map { (value, parameterType) ->
-                generated(owner, parameterType, CfirSourceExpressionPayload.Argument(value, false, false))
+            val argumentTypes = actualArgumentTypes ?: values.map { builder.record(it).type }
+            check(argumentTypes.size == values.size) { "SOURCE constructor argument types must match its values" }
+            val arguments = values.zip(argumentTypes).map { (value, argumentType) ->
+                generated(owner, argumentType, CfirSourceExpressionPayload.Argument(value, false, false))
             }
             return CfirSourceExpressionPayload.Call(base, arguments, CfirSourceCallKind.OBJECT_CREATION, false)
         }
