@@ -1,0 +1,8 @@
+18d840eb52251c66e9106d5e6cb8ec97a9bb9e0185f8418d30c3593bd4d7e3ce  validation/cjmp-resume-20261202/s3-spawn-no-scheduler-bff2995c0/command.txt
+4ce3728561f5a436ecf9a6a8415a26dfee996ad884f3d23e7cd0433e3820ea2e  validation/cjmp-resume-20261202/s3-spawn-no-scheduler-bff2995c0/environment.txt
+0129fcc3f603654de62867f7a02130f2edd34d3ca5e7efbde0d8ae4bf1c717d4  validation/cjmp-resume-20261202/s3-spawn-no-scheduler-bff2995c0/test.log
+4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865  validation/cjmp-resume-20261202/s3-spawn-no-scheduler-bff2995c0/test.exit
+dff810486fa033e4b3f91ea8e89be9d36aa8c69b82f21144b1bd8228dd8e085e  validation/cjmp-resume-20261202/s3-spawn-no-scheduler-bff2995c0/TEST-org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphLightTreeTest.xml
+27ee340fe1aa2ded63f11b7465e18c451000f8c066590c298d4f9acb10bf3136  validation/cjmp-resume-20261202/s3-spawn-no-scheduler-bff2995c0/TEST-org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphTest.xml
+4a61091969e679d038f6687a482de12cb6ec39b5a60c09887749355a4afdb6d7  validation/cjmp-resume-20261202/s3-spawn-no-scheduler-bff2995c0/fixture-sha256.txt
+3d0a2a08180f432f6166710624e2734591098f4d01a602a5af4385255f9fe481  validation/cjmp-resume-20261202/s3-spawn-no-scheduler-bff2995c0/generated-regeneration/unrelated-generated-regeneration.patch

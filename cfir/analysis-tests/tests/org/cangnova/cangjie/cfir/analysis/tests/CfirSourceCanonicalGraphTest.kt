@@ -49,8 +49,9 @@ import org.cangnova.cangjie.cfir.expressions.CfirSpawnExpression
 import org.cangnova.cangjie.cfir.expressions.CfirTryExpression
 import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
 import org.cangnova.cangjie.cfir.resolve.dfa.CfirControlFlowGraphReferenceImpl
-import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
+import org.cangnova.cangjie.cfir.resolve.providers.CfirDeclarationExportAnalysis
 import org.cangnova.cangjie.cfir.resolve.providers.CfirExportAnalysis
+import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.resolve.source.CfirSourceGraphProducer
 import org.cangnova.cangjie.cfir.session.CfirCjmpMode
 import org.cangnova.cangjie.cfir.session.CfirSession
@@ -257,11 +258,13 @@ private class SourceCanonicalGraphHandler(testServices: TestServices, private va
             } else {
                 assertEquals((declaration as CfirCallableDeclaration).returnTypeRef.coneType, exportedType)
             }
-            assertNull(export.nativeOuterOf(declaration), "SOURCE局部变量没有native outerDecl")
+            if (declaration is CfirVariable) {
+                assertNull(export.nativeOuterOf(declaration), "SOURCE局部变量没有native outerDecl")
+            }
         }
         graph.expressions.values.forEach { record -> export.typeElement(record.type, record.context) }
         export.validateSourceUnchanged()
-        CanonicalGraphAssertions(file, graph, output.session).assertFixture(fixture)
+        CanonicalGraphAssertions(file, graph, output.session, export).assertFixture(fixture)
         unchanged.assertUnchanged()
         checkedModules++
         } finally {
@@ -275,7 +278,12 @@ private class SourceCanonicalGraphHandler(testServices: TestServices, private va
 }
 
 /** 只读 SOURCE 拥有闭包；回边单独验身份，不把 ref target 的普通方法正文当成导出选择。 */
-private class CanonicalGraphAssertions(private val file: CfirFile, private val graph: CfirSourceGraph, private val session: CfirSession) {
+private class CanonicalGraphAssertions(
+    private val file: CfirFile,
+    private val graph: CfirSourceGraph,
+    private val session: CfirSession,
+    private val export: CfirDeclarationExportAnalysis,
+) {
     private val normal = normalElements(file)
 
     fun assertFixture(fixture: CanonicalFixture) {
@@ -371,6 +379,11 @@ private class CanonicalGraphAssertions(private val file: CfirFile, private val g
             )
             val task = assertInstanceOf(CfirAnonymousFunction::class.java, lambda.function.owner)
             generated(task, enclosingFunction)
+            assertSame(
+                function,
+                export.nativeOuterOf(task),
+                "task lambda native outer skips its lexical lambda owner",
+            )
             assertEquals(0, lambda.function.captureKind, "task-local mutable variables remain task-owned")
             assertSame(graph.expressionOf(sourceSpawn.body), lambda.function.body)
             assertEquals(sourceSpawn.body.statements.size, block(checkNotNull(lambda.function.body)).statements.size)
