@@ -23,8 +23,26 @@ jobs:
   prepare_flatc:
     runs-on: ubuntu-22.04
     timeout-minutes: 30
+    outputs:
+      frontend_sdk_json: ${{ steps.frontend_sdk.outputs.sdk_json }}
     steps:
       - uses: actions/checkout@v4
+      - name: Select the manifest frontend bootstrap SDK
+        id: frontend_sdk
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const manifest = JSON.parse(fs.readFileSync('ci/sdk-supported-versions.json', 'utf8'));
+          const entries = manifest.supportedSdks.filter(entry => entry.version === '1.1.3');
+          if (entries.length !== 1) throw new Error('Frontend bootstrap SDK 1.1.3 must have exactly one manifest entry');
+          const sdk = entries[0];
+          if (sdk.platform !== 'linux-x64') throw new Error('Frontend bootstrap SDK must target linux-x64');
+          for (const component of ['cjc', 'stdlib', 'macro-server', 'macro-runtime']) {
+            if (!sdk.components.includes(component)) throw new Error(`Frontend bootstrap SDK lacks ${component}`);
+          }
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `sdk_json=${JSON.stringify(sdk)}\n`, 'utf8');
+          NODE
       - name: Ensure Gradle wrapper is executable
         run: chmod +x ./gradlew
       - uses: actions/setup-java@v4
@@ -230,8 +248,28 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
-      - name: Run ${{ matrix.id }} tests without SDK-dependent cases
+      - name: Install frontend SDK runtime dependencies
+        if: startsWith(matrix.id, 'frontend-') || matrix.id == 'middleware'
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libncurses5 libllvm14
+      - name: Set up the frontend bootstrap SDK
+        if: startsWith(matrix.id, 'frontend-') || matrix.id == 'middleware'
+        uses: ./.github/actions/setup-cangjie-sdk
+        with:
+          version: ${{ fromJSON(needs.prepare_flatc.outputs.frontend_sdk_json).version }}
+          cjc-version: ${{ fromJSON(needs.prepare_flatc.outputs.frontend_sdk_json).cjcVersion }}
+          package: ${{ fromJSON(needs.prepare_flatc.outputs.frontend_sdk_json).package }}
+          archive-type: ${{ fromJSON(needs.prepare_flatc.outputs.frontend_sdk_json).archiveType }}
+          url: ${{ fromJSON(needs.prepare_flatc.outputs.frontend_sdk_json).url }}
+          sha256: ${{ fromJSON(needs.prepare_flatc.outputs.frontend_sdk_json).sha256 }}
+          components: ${{ join(fromJSON(needs.prepare_flatc.outputs.frontend_sdk_json).components, ',') }}
+          required-components: cjc,stdlib,macro-server,macro-runtime
+          cache-enabled: ${{ inputs.sdkCacheEnabled }}
+      - name: Run ${{ matrix.id }} domain tests
+        shell: bash
         run: |
+          if [[ '${{ matrix.id }}' == frontend-* || '${{ matrix.id }}' == middleware ]]; then
+            source "$CANGJIE_HOME/envsetup.sh"
+          fi
           chmod +x ./gradlew
           ./gradlew "${{ matrix.task }}" --continue --no-daemon --stacktrace \
             -PciTestProfile=ordinary \
