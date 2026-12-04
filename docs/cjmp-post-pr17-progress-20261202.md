@@ -1,5 +1,11 @@
 # PR #17 合并后的 CJMP 进度核对（2026-12-02）
 
+## 2026-12-04 PSI 原始诊断与声明契约
+
+- `98820b2837ea53a7a28d5ab676b2a40bd32179d3` 保留 raw hints，规范 native 范围独立；修正官方文案保真、普通接口返回类型、宏成员/构造器发现和实体载体/发布范围比较。
+- common R1 96 passed、PSI R2 全模块 897 passed，0 failures/errors/skips；R1→R2 common 未变，不重复计执行数。KtLint 435 文件、0 findings。[原始证据](../validation/cjmp-resume-20261204/psi-native-contract/README.md)。
+- 新 CI 已确认基线 SDK 1.1.3 安装，原 Macro SDK/core 缺失组消失。下一项修 SOURCE initializer 的 IdealInt/tuple 类型完成，之后继续 CLI 与 completion 接入；70 项余额不变，PR 保持 Draft。
+
 ## 2026-12-04 S2 全局初始化器图与实际读取证明
 
 - `8ca241e52784c31cbab73428c2974e126bdeaad8` 完成非局部 VariableInitializer owner 图、图内真实 binding transfer、全局初始化证明与物理 ownedInitializer keeper。局部图引用为 null，保留实际宿主图；没有手改生成类。
