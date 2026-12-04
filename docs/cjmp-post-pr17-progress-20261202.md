@@ -1,5 +1,12 @@
 # PR #17 合并后的 CJMP 进度核对（2026-12-02）
 
+## 2026-12-04 literal 实际类型完成与 CLI 接入
+
+- `f07ab4fe7` 在完整 literal/tuple 消费时先确定实际类型再完成 DFA；待目标的 numeric/容器保留推断，BODY/图复用排除嵌套 Ideal，SOURCE strict 未放宽。
+- 显式 SDK 1.1.3 下 frontend 93 原始两阶段用例 +2 新类型/DFA lifecycle 共95/95；此前 resolve35、SOURCE/primitive35、LL25、AA40独立通过，1条件skip，窗口不重复合并。22 numeric 实际类型与窄 tuple 验证通过。
+- `2a5139bd50cd89ef2675dc95b536cbfa4a040778` CLI harness 复用真实 SAVE_CJO 管线、读取 invocation 配置；14/14通过，后端JNI两例未执行。KtLint439文件、0findings。[原始证据](../validation/cjmp-resume-20261204/literal-cli-consumption/README.md)。
+- 下一项 macro token completion guard 及前端 CI 实际矩阵；完整 class/forward DAG/70项余额不变，PR保持Draft。
+
 ## 2026-12-04 PSI 原始诊断与声明契约
 
 - `98820b2837ea53a7a28d5ab676b2a40bd32179d3` 保留 raw hints，规范 native 范围独立；修正官方文案保真、普通接口返回类型、宏成员/构造器发现和实体载体/发布范围比较。
