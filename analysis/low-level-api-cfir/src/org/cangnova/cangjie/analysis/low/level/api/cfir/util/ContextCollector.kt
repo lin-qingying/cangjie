@@ -12,19 +12,20 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.element.builder.getNonLo
 import org.cangnova.cangjie.analysis.low.level.api.cfir.element.builder.isAutonomousElement
 import org.cangnova.cangjie.analysis.low.level.api.cfir.file.structure.CfirElementsRecorder.Companion.anchorPsi
 import org.cangnova.cangjie.analysis.low.level.api.cfir.file.structure.LLPartialBodyElementMapper
-import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.llCfirSession
 import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.llCfirResolvableSession
+import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.llCfirSession
 import org.cangnova.cangjie.analysis.low.level.api.cfir.util.ContextCollector.Context
 import org.cangnova.cangjie.analysis.low.level.api.cfir.util.ContextCollector.ContextKind
 import org.cangnova.cangjie.analysis.low.level.api.cfir.util.ContextCollector.FilterResponse
 import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.SessionAndScopeSessionHolder
+import org.cangnova.cangjie.cfir.declarations.CfirAnonymousFunction
 import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirCodeFragment
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
+import org.cangnova.cangjie.cfir.declarations.CfirControlFlowGraphOwner
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
-import org.cangnova.cangjie.cfir.declarations.CfirAnonymousFunction
 import org.cangnova.cangjie.cfir.declarations.CfirEnum
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
@@ -37,7 +38,6 @@ import org.cangnova.cangjie.cfir.declarations.CfirMainFunction
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
 import org.cangnova.cangjie.cfir.declarations.CfirPatternBindingVariable
 import org.cangnova.cangjie.cfir.declarations.CfirPatternVariable
-import org.cangnova.cangjie.cfir.patterns.bindingVariables
 import org.cangnova.cangjie.cfir.declarations.CfirProperty
 import org.cangnova.cangjie.cfir.declarations.CfirPropertyAccessor
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
@@ -47,11 +47,26 @@ import org.cangnova.cangjie.cfir.declarations.CfirTypeParameter
 import org.cangnova.cangjie.cfir.declarations.CfirTypeParameterRefsOwner
 import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
 import org.cangnova.cangjie.cfir.declarations.CfirVariable
-import org.cangnova.cangjie.cfir.resolve.codeFragmentContext
+import org.cangnova.cangjie.cfir.declarations.ownedGraphAnalysisReadiness
+import org.cangnova.cangjie.cfir.declarations.requireOwnedGraphAnalysisReady
+import org.cangnova.cangjie.cfir.expressions.CfirExpression
+import org.cangnova.cangjie.cfir.expressions.CfirResolvable
+import org.cangnova.cangjie.cfir.expressions.CfirSmartcastStability
+import org.cangnova.cangjie.cfir.patterns.bindingVariables
 import org.cangnova.cangjie.cfir.realPsi
+import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
 import org.cangnova.cangjie.cfir.resolve.SessionHolderImpl
 import org.cangnova.cangjie.cfir.resolve.body.CfirDataFlowAnalyzerContext
 import org.cangnova.cangjie.cfir.resolve.body.CfirTowerDataContext
+import org.cangnova.cangjie.cfir.resolve.codeFragmentContext
+import org.cangnova.cangjie.cfir.resolve.dfa.CfirCompletedOwnedGraphAnalysis
+import org.cangnova.cangjie.cfir.resolve.dfa.ExpressionCompletion
+import org.cangnova.cangjie.cfir.resolve.dfa.Flow
+import org.cangnova.cangjie.cfir.resolve.dfa.RealVariable
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.CFGNode
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.ClassExitNode
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.ControlFlowGraph
+import org.cangnova.cangjie.cfir.resolve.dfa.controlFlowGraph
 import org.cangnova.cangjie.cfir.resolve.transformers.ReturnTypeCalculatorForFullBodyResolve
 import org.cangnova.cangjie.cfir.resolve.transformers.body.resolve.BodyResolveContext
 import org.cangnova.cangjie.cfir.scopes.impl.CfirLocalScope
@@ -63,20 +78,22 @@ import org.cangnova.cangjie.cfir.visitors.CfirDefaultVisitorVoid
 import org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid
 import org.cangnova.cangjie.psi.CjBlockCodeFragment
 import org.cangnova.cangjie.psi.CjDeclaration
-import org.cangnova.cangjie.source.CjPsiSourceElement
 import org.cangnova.cangjie.psi.CjElement
+import org.cangnova.cangjie.psi.CjExpression
+import org.cangnova.cangjie.psi.CjPsiUtil
 import org.cangnova.cangjie.psi.psiUtil.getParentOfType
 import org.cangnova.cangjie.psi.psiUtil.parentsWithSelf
+import org.cangnova.cangjie.source.CjPsiSourceElement
 import org.cangnova.cangjie.util.PrivateForInline
 import org.cangnova.cangjie.utils.exceptions.errorWithAttachment
 import org.cangnova.cangjie.utils.exceptions.withCfirEntry
+import java.util.IdentityHashMap
 
 /**
  * 收集 PSI 位置对应的 tower 上下文。
  *
- * Kotlin `ContextCollector` 还会拼接 CFG / smart-cast 状态。
- * 当前仓颉主干没有接入那套完整 DFA，因此这里只保留已经在主干中成立的
- * `CfirTowerDataContext` 收集逻辑，不再伪造不存在的 smart-cast 快照。
+ * 与 Kotlin 相同，位置节点及完成的 partial-body 图由本 collector 消费。
+ * 仓颉只发布真实值 binding 的稳定性，不把运行时类型谓词升级为隐式类型转换。
  */
 object ContextCollector {
     /**
@@ -98,6 +115,10 @@ object ContextCollector {
          * 指定 PSI 位置可见的 tower data context。
          */
         val towerDataContext: CfirTowerDataContext,
+        /** 当前实际 CFG 位置的值稳定性；没有已登记的完成 binding 时不存在该能力。 */
+        val expressionStability: CfirSmartcastStability?,
+        /** 表达式实际求值节点发布的完成值；调用入口的词法上下文不能替代调用出口。 */
+        val expressionCompletion: ExpressionCompletion?,
     )
 
     /**
@@ -129,6 +150,11 @@ object ContextCollector {
     ): Context? {
         val target = checkNotNull(file.llCfirResolvableSession).moduleComponents.cache.compilationElement(targetElement) ?: return null
         if (target !== targetElement) return process(resolutionFacade, file, target, preferBodyContext)
+        // raw CFIR 不拥有括号语法节点；和 element builder 使用同一实际源表达式。
+        if (targetElement is CjExpression) {
+            val sourceExpression = CjPsiUtil.safeDeparenthesize(targetElement)
+            if (sourceExpression !== targetElement) return process(resolutionFacade, file, sourceExpression, preferBodyContext)
+        }
         val designation = computeDesignation(file, targetElement)
         val shouldTriggerBodyAnalysis = !partiallyResolveTargetElementIfPossible(resolutionFacade, designation, targetElement)
         val acceptedElements = targetElement.parentsWithSelf.toSet()
@@ -602,7 +628,7 @@ private class ContextCollectorVisitor(
      * 访问字段变量。
      */
     override fun visitFieldVariable(fieldVariable: CfirFieldVariable) {
-        visitVariableLike(fieldVariable, fieldVariable.initializer)
+        visitVariableLike(fieldVariable) { fieldVariable.initializer }
         // 与 pattern binding 同理：字段变量要在 visitVariableLike 的清理之外入作用域。
         if (isActive) {
             context.storeVariable(fieldVariable, fieldVariable.moduleData.session)
@@ -610,7 +636,7 @@ private class ContextCollectorVisitor(
     }
 
     override fun visitResourceVariable(resourceVariable: org.cangnova.cangjie.cfir.declarations.CfirResourceVariable) {
-        visitVariableLike(resourceVariable, resourceVariable.initializer)
+        visitVariableLike(resourceVariable) { resourceVariable.initializer }
     }
 
     /**
@@ -622,11 +648,14 @@ private class ContextCollectorVisitor(
             process(patternVariable.returnTypeRef)
 
             onActive {
+                if (!patternVariable.isLocal) patternVariable.performBodyAnalysis()
                 context.withLocalVariableBodyCompat {
-                    dumpContext(patternVariable, ContextKind.BODY)
-                    process(patternVariable.initializer)
-                    // PatternVariable 只是模式声明容器，真正进入局部作用域的是 pattern 内的 binding variable。
-                    process(patternVariable.pattern)
+                    context.withContainer(patternVariable) {
+                        dumpContext(patternVariable, ContextKind.BODY)
+                        process(patternVariable.initializer)
+                        // PatternVariable 只是模式声明容器，真正进入局部作用域的是 pattern 内的 binding variable。
+                        process(patternVariable.pattern)
+                    }
                 }
             }
 
@@ -655,7 +684,7 @@ private class ContextCollectorVisitor(
      * 的 `y` 从作用域里消失。
      */
     override fun visitPatternBindingVariable(patternBindingVariable: CfirPatternBindingVariable) {
-        visitVariableLike(patternBindingVariable, patternBindingVariable.initializer)
+        visitVariableLike(patternBindingVariable) { patternBindingVariable.initializer }
         if (isActive) {
             context.storeVariable(patternBindingVariable, patternBindingVariable.moduleData.session)
         }
@@ -667,9 +696,10 @@ private class ContextCollectorVisitor(
      * 这里**不做**入作用域存储：调用方必须在自己的 `withTowerDataCleanup` 之外存储，
      * 否则清理会把存储回滚。作用域由 [visitPatternVariable] 与 [visitFieldVariable] 负责。
      */
+    @OptIn(PrivateForInline::class)
     private fun visitVariableLike(
         variable: CfirVariable,
-        initializer: CfirElement?,
+        initializer: () -> CfirElement?,
     ) = withProcessor(variable) {
         dumpContext(variable, ContextKind.SELF)
 
@@ -677,10 +707,14 @@ private class ContextCollectorVisitor(
         process(variable.returnTypeRef)
 
         onActive {
+            // 冷查询先完成实际 owner，再读取本代 initializer，不能提前捕获 LazyExpression。
+            if (!variable.isLocal) variable.performBodyAnalysis()
             context.withLocalVariableBodyCompat {
-                context.withVariableInitializer(variable) {
-                    dumpContext(variable, ContextKind.BODY)
-                    process(initializer)
+                context.withContainer(variable) {
+                    context.withVariableInitializer(variable) {
+                        dumpContext(variable, ContextKind.BODY)
+                        process(initializer())
+                    }
                 }
             }
         }
@@ -858,7 +892,7 @@ private class ContextCollectorVisitor(
 
         val response = filter(psi)
         if (response != FilterResponse.SKIP) {
-            result[key] = Context(context.towerDataContext.createSnapshot(keepMutable = true))
+            result[key] = computeContext(element, kind)
         }
 
         if (response == FilterResponse.STOP) {
@@ -866,6 +900,154 @@ private class ContextCollectorVisitor(
                 isActive = false
             }
         }
+    }
+
+    /** 对位 Kotlin computeContext，词法 tower 与当前语义位置属于同一次查询。 */
+    private fun computeContext(
+        element: CfirElement,
+        kind: ContextKind,
+    ): Context {
+        val expression = findExpression(element)
+        val node = getClosestControlFlowNode(element, kind)
+        val completion = expression?.let(::getExpressionCompletion)
+        val stability =
+            if (expression != null && node != null && node.flowInitialized) {
+                computeExpressionStability(expression, node.flow, completion)
+            } else {
+                null
+            }
+        return Context(context.towerDataContext.createSnapshot(keepMutable = true), stability, completion)
+    }
+
+    /** 稳定性只消费当前 flow 的真实 binding；运行时 upperTypes 不改变声明或 receiver 类型。 */
+    private fun computeExpressionStability(
+        expression: CfirExpression,
+        flow: Flow,
+        completion: ExpressionCompletion?,
+    ): CfirSmartcastStability? =
+        with(bodyHolder) {
+            val target = ((expression as? CfirResolvable)?.calleeReference as? CfirResolvedNamedReference)?.resolvedSymbol?.cfir
+            if (target is CfirProperty) {
+                // getter 的实际完成值是计算结果，不是可复用的存储 binding。
+                return if (completion != null) CfirSmartcastStability.UNSTABLE_VALUE else null
+            }
+            val variable = flow.getVariableIfKnown(expression) as? RealVariable ?: return null
+            if (flow.getValueBinding(variable) == null) return null
+            when (val declaration = variable.symbol.cfir) {
+                is CfirVariable -> if (declaration.isVar) CfirSmartcastStability.UNSTABLE_VALUE else CfirSmartcastStability.STABLE_VALUE
+                is CfirProperty -> CfirSmartcastStability.UNSTABLE_VALUE
+                else -> if (variable.isImplicit) CfirSmartcastStability.STABLE_VALUE else null
+            }
+        }
+
+    private fun findExpression(element: CfirElement): CfirExpression? {
+        if (element is CfirExpression) return element
+        val psi = element.anchorPsi ?: return null
+        return parents.asReversed().filterIsInstance<CfirExpression>().firstOrNull { it.anchorPsi === psi }
+    }
+
+    /** 按同一表达式身份查实际完成事件；保留 SELF/BODY 首节点的词法位置合同。 */
+    private fun getExpressionCompletion(expression: CfirExpression): ExpressionCompletion? {
+        for (container in context.containers.asReversed()) {
+            val data =
+                when (container) {
+                    is CfirVariable -> getVariableControlFlowGraph(container)
+                    is CfirControlFlowGraphOwner -> getControlFlowGraph(container)
+                    else -> null
+                } ?: continue
+            data.nodes
+                .firstNotNullOfOrNull { node ->
+                    if (node.fir === expression && node.flowInitialized) node.flow.getExpressionCompletionOrNull(expression) else null
+                }?.let { return it }
+            if (!data.graph.isSubGraph) return null
+        }
+        return null
+    }
+
+    private fun getClosestControlFlowNode(
+        element: CfirElement,
+        kind: ContextKind,
+    ): CFGNode<*>? {
+        getControlFlowNode(element, kind)?.let { return it }
+        for (parent in parents.asReversed()) getControlFlowNode(parent, kind)?.let { return it }
+        return null
+    }
+
+    private val nodesCache = IdentityHashMap<ControlFlowGraph, Map<CfirElement, CFGNode<*>>>()
+
+    private fun findNode(
+        element: CfirElement,
+        data: ControlFlowGraphData,
+    ): CFGNode<*>? =
+        when (data) {
+            is ControlFlowGraphData.Complete -> {
+                nodesCache.getOrPut(data.graph) {
+                    IdentityHashMap<CfirElement, CFGNode<*>>().apply {
+                        data.nodes.filterNot { it is ClassExitNode }.forEach { node -> if (!containsKey(node.fir)) put(node.fir, node) }
+                    }
+                }[element]
+            }
+
+            is ControlFlowGraphData.Incomplete -> {
+                data.nodes.firstOrNull { it !is ClassExitNode && it.fir === element }
+            }
+        }
+
+    private fun getControlFlowNode(
+        element: CfirElement,
+        kind: ContextKind,
+    ): CFGNode<*>? {
+        for (container in context.containers.asReversed()) {
+            val data =
+                when (container) {
+                    is CfirVariable -> getVariableControlFlowGraph(container)
+                    is CfirControlFlowGraphOwner -> getControlFlowGraph(container)
+                    else -> null
+                } ?: continue
+            val node = findNode(element, data)
+            if (node != null) {
+                return when (kind) {
+                    ContextKind.SELF -> node.previousNodes.singleOrNull()?.takeIf { it in data.nodes } ?: node
+                    ContextKind.BODY -> node
+                }
+            }
+            if (!data.graph.isSubGraph) return null
+        }
+        return null
+    }
+
+    private fun getControlFlowGraph(owner: CfirControlFlowGraphOwner): ControlFlowGraphData? {
+        if (owner is CfirDeclaration) owner.requireOwnedGraphAnalysisReady()
+        owner.controlFlowGraphReference?.controlFlowGraph?.let { return ControlFlowGraphData.Complete(it) }
+        val snapshot = (owner as? CfirDeclaration)?.partialBodyAnalysisState?.analysisStateSnapshot ?: return null
+        val graph = snapshot.dataFlowAnalyzerContext.graphBuilder.currentGraphOrNull ?: return null
+        return if (graph.declaration === owner) ControlFlowGraphData.Incomplete(graph, snapshot.controlFlowGraphNodes) else null
+    }
+
+    /** 不具有独立图字段的局部变量，其 owned 分析能力由实际宿主完成图承载。 */
+    private fun getVariableControlFlowGraph(variable: CfirVariable): ControlFlowGraphData? {
+        variable.requireOwnedGraphAnalysisReady()
+        (variable.ownedGraphAnalysisReadiness as? CfirCompletedOwnedGraphAnalysis)?.let { ready ->
+            return ControlFlowGraphData.Complete(checkNotNull(ready.graphOf(variable).controlFlowGraph))
+        }
+        return if (variable is CfirControlFlowGraphOwner) getControlFlowGraph(variable) else null
+    }
+
+    private sealed class ControlFlowGraphData(
+        val graph: ControlFlowGraph,
+    ) {
+        abstract val nodes: List<CFGNode<*>>
+
+        class Complete(
+            graph: ControlFlowGraph,
+        ) : ControlFlowGraphData(graph) {
+            override val nodes: List<CFGNode<*>> get() = graph.nodes
+        }
+
+        class Incomplete(
+            graph: ControlFlowGraph,
+            override val nodes: List<CFGNode<*>>,
+        ) : ControlFlowGraphData(graph)
     }
 
     /**

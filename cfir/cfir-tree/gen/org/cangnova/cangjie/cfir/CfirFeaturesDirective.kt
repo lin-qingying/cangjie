@@ -13,7 +13,9 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.featuresDirective]
  */
-abstract class CfirFeaturesDirective : CfirPureAbstractElement(), CfirAnnotationContainer {
+abstract class CfirFeaturesDirective :
+    CfirPureAbstractElement(),
+    CfirAnnotationContainer {
     abstract override val source: CjSourceElement?
     abstract override val annotations: List<CfirAnnotation>
     abstract val featureIds: List<String>

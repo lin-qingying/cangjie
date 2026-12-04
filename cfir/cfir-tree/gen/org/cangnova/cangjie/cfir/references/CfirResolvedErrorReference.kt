@@ -19,7 +19,10 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.resolvedErrorReference]
  */
-abstract class CfirResolvedErrorReference : CfirPureAbstractElement(), CfirResolvedNamedReference, CfirDiagnosticHolder {
+abstract class CfirResolvedErrorReference :
+    CfirPureAbstractElement(),
+    CfirResolvedNamedReference,
+    CfirDiagnosticHolder {
     abstract override val source: CjSourceElement?
     abstract override val name: Name
     abstract override val resolvedSymbol: CfirBasedSymbol<*>

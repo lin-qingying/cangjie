@@ -17,7 +17,9 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.resolvedBuiltinOperatorReference]
  */
-abstract class CfirResolvedBuiltinOperatorReference : CfirPureAbstractElement(), CfirNamedReference {
+abstract class CfirResolvedBuiltinOperatorReference :
+    CfirPureAbstractElement(),
+    CfirNamedReference {
     abstract override val source: CjSourceElement?
     abstract override val name: Name
     abstract val signature: BuiltinPrimitiveOperatorSignature

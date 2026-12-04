@@ -231,7 +231,7 @@ abstract class AbstractVisitorPrinter<Element : AbstractElement<Element, Field, 
                 }
                 print(")")
             }
-            printInheritanceClause(visitorSuperTypes)
+            printInheritanceClause(visitorSuperTypes, multilineConstructor = constructorParameters.isNotEmpty())
             print(visitorTypeParameters.multipleUpperBoundsList())
             printBlock {
                 printAdditionalMethods()

@@ -15,7 +15,9 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.elementWithResolveState]
  */
-abstract class CfirElementWithResolveState : CfirPureAbstractElement(), CfirElement {
+abstract class CfirElementWithResolveState :
+    CfirPureAbstractElement(),
+    CfirElement {
     abstract override val source: CjSourceElement?
     abstract val moduleData: CfirModuleData
     @kotlin.concurrent.Volatile

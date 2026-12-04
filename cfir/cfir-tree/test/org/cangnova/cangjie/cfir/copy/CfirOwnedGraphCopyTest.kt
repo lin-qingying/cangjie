@@ -29,6 +29,7 @@ import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.platform.CangJiePlatforms
+import org.cangnova.cangjie.resolve.calls.mpp.CjmpInitializationDependencies
 import org.cangnova.cangjie.resolve.calls.tasks.ExplicitReceiverKind
 import org.cangnova.cangjie.source.CjBinarySourceElement
 import java.math.BigInteger
@@ -1472,6 +1473,45 @@ class CfirOwnedGraphCopyTest {
         assertTrue(grouped.getCopied(parameter).isMemberParameter)
         assertTrue(grouped.getCopied(field).isMemberParameter)
         assertSame(field, parameter.correspondingField)
+    }
+
+    /** 初始化依赖保持收集状态和冻结边；重绑域内字段，域外字段不进入拥有闭包。 */
+    @Test
+    fun initializationDependenciesPreserveCollectedStateAndRebindOnlyOwnedSymbols() {
+        val type = ConePrimitiveType.INT64
+        val internalField = savedField("dependency", type, literal())
+        val externalField = savedField("externalDependency", type, literal())
+        val consumer = savedField("consumer", type, literal())
+        val empty = savedField("emptyDependencies", type, literal())
+        val uncollected = savedField("uncollectedDependencies", type, literal())
+        val suppliedEdges = mutableListOf<CfirBasedSymbol<*>>(internalField.symbol, externalField.symbol)
+        consumer.publishInitializationDependencies(suppliedEdges)
+        empty.publishInitializationDependencies(emptyList())
+        suppliedEdges.clear()
+
+        val copy = deepCopyOwnedGraphs(listOf(consumer, internalField, empty, uncollected), typeRemapper, attributes)
+        val freshConsumer = copy.getCopied(consumer)
+        val freshInternal = copy.getCopied(internalField)
+        val before = assertInstanceOf(CjmpInitializationDependencies.Collected::class.java, consumer.initializationDependencies)
+        val after = assertInstanceOf(CjmpInitializationDependencies.Collected::class.java, freshConsumer.initializationDependencies)
+        assertNotSame(before, after)
+        assertEquals(listOf(internalField.symbol, externalField.symbol), before.declarations)
+        assertEquals(listOf(freshInternal.symbol, externalField.symbol), after.declarations)
+        assertSame(freshInternal.symbol, copy.getCopiedSymbol(internalField.symbol))
+        assertSame(externalField.symbol, copy.getCopiedSymbol(externalField.symbol))
+        copy.forEachCopied { original, _ -> assertNotSame(externalField, original) }
+        assertTrue(
+            assertInstanceOf(
+                CjmpInitializationDependencies.Collected::class.java,
+                copy.getCopied(empty).initializationDependencies,
+            ).declarations.isEmpty(),
+        )
+        assertSame(CjmpInitializationDependencies.NotCollected, copy.getCopied(uncollected).initializationDependencies)
+        assertSame(CjmpInitializationDependencies.NotCollected, externalField.initializationDependencies)
+        assertThrows(UnsupportedOperationException::class.java) {
+            (after.declarations as MutableList<*>).clear()
+        }
+        assertEquals(listOf(internalField.symbol, externalField.symbol), before.declarations)
     }
 
     @Test

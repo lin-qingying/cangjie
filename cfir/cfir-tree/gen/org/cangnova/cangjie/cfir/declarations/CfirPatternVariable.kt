@@ -23,7 +23,10 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.patternVariable]
  */
-abstract class CfirPatternVariable : CfirVariable(), CfirTypeParametersOwner, CfirPatternTreeOwner {
+abstract class CfirPatternVariable :
+    CfirVariable(),
+    CfirTypeParametersOwner,
+    CfirPatternTreeOwner {
     abstract override val source: CjSourceElement?
     abstract override val moduleData: CfirModuleData
     abstract override val annotations: List<CfirAnnotation>

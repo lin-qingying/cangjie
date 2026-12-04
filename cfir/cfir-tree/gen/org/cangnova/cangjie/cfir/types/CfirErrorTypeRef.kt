@@ -16,7 +16,9 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.errorTypeRef]
  */
-abstract class CfirErrorTypeRef : CfirResolvedTypeRef(), CfirDiagnosticHolder {
+abstract class CfirErrorTypeRef :
+    CfirResolvedTypeRef(),
+    CfirDiagnosticHolder {
     abstract override val source: CjSourceElement?
     abstract override val annotations: List<CfirAnnotation>
     abstract override val customRenderer: Boolean

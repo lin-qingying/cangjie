@@ -18,7 +18,9 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.qualifiedAccessExpression]
  */
-abstract class CfirQualifiedAccessExpression : CfirExpression(), CfirResolvable {
+abstract class CfirQualifiedAccessExpression :
+    CfirExpression(),
+    CfirResolvable {
     abstract override val source: CjSourceElement?
     abstract override val annotations: List<CfirAnnotation>
     abstract override val coneTypeOrNull: ConeCangJieType?

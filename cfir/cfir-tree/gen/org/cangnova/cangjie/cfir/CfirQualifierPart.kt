@@ -15,7 +15,9 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.qualifierPart]
  */
-abstract class CfirQualifierPart : CfirPureAbstractElement(), CfirElement {
+abstract class CfirQualifierPart :
+    CfirPureAbstractElement(),
+    CfirElement {
     abstract override val source: CjSourceElement?
     abstract val name: Name
     abstract val typeUseOrigin: CfirTypeRefOrigin

@@ -22,7 +22,9 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.variable]
  */
-sealed class CfirVariable : CfirCallableDeclaration(), CfirStatement {
+sealed class CfirVariable :
+    CfirCallableDeclaration(),
+    CfirStatement {
     abstract override val source: CjSourceElement?
     abstract override val moduleData: CfirModuleData
     abstract override val annotations: List<CfirAnnotation>

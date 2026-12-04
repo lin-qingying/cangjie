@@ -1572,6 +1572,7 @@ class DeepCopyCfirTreeWithSymbols(
             name = context.name(source.name),
         )
         context.state.remember(source, target)
+        target.replaceControlFlowGraphReference(source.controlFlowGraphReference?.let { value -> context.state.copyOwned(value) })
         context.validateCopiedNode(source, target)
         return target
     }
@@ -1589,6 +1590,7 @@ class DeepCopyCfirTreeWithSymbols(
         scanOwned(source.status)
         context.collectOwnedMetadata(CfirRawCopyMetadataKind.CONTENT_SOURCE, source.contentSource, ::scanOwned)
         source.initializer?.let(::scanOwned)
+        source.controlFlowGraphReference?.let(::scanOwned)
         source.typeParameters.forEach { value ->
             scanOwned(value)
         }

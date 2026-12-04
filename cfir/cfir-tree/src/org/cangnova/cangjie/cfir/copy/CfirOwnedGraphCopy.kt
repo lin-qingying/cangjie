@@ -18,6 +18,8 @@ import org.cangnova.cangjie.cfir.types.*
 import org.cangnova.cangjie.cfir.types.impl.ResolvedImplicitTypeRef
 import org.cangnova.cangjie.cfir.visitors.CfirVisitor
 import org.cangnova.cangjie.name.Name
+import org.cangnova.cangjie.resolve.calls.mpp.CjmpInitializationDependencies
+import org.cangnova.cangjie.resolve.calls.mpp.mapDeclarations
 import java.util.Collections
 import java.util.IdentityHashMap
 
@@ -331,6 +333,7 @@ class CfirOwnedGraphCopyContext internal constructor(
                 .filter { original ->
                     original.controlFlowGraphReference != null ||
                         when (original) {
+                            is CfirFieldVariable -> !original.isLocal && initializer(original) != null
                             is CfirFunctionBodyOwner -> body(original) != null
                             is CfirValueParameter -> defaultValue(original) != null
                             is CfirVariable -> initializer(original) != null
@@ -341,8 +344,19 @@ class CfirOwnedGraphCopyContext internal constructor(
             copyOwned(it).ownedGraphAnalysisState = CfirOwnedGraphAnalysisState.NO_BODY_ANALYSIS
         }
         val resolvedDeclarations =
-            resolvedAnalysisOwners.filterIsInstance<CfirDeclaration>() +
-                owned.filterIsInstance<CfirCodeFragment>().filter { it.resolvePhase >= CfirResolvePhase.BODY_RESOLVE }.map { copyOwned(it) }
+            (
+                resolvedAnalysisOwners.filterIsInstance<CfirDeclaration>() +
+                    owned.filterIsInstance<CfirCodeFragment>().filter { it.resolvePhase >= CfirResolvePhase.BODY_RESOLVE }.map {
+                        copyOwned(
+                            it,
+                        )
+                    } +
+                    owned
+                        .filterIsInstance<CfirVariable>()
+                        .filter {
+                            it.resolvePhase >= CfirResolvePhase.BODY_RESOLVE && initializer(it) != null
+                        }.map { copyOwned(it) }
+            ).distinct()
         resolvedDeclarations.forEach {
             it.ownedGraphAnalysisState = CfirOwnedGraphAnalysisState.PENDING
         }
@@ -384,6 +398,7 @@ class CfirOwnedGraphCopyContext internal constructor(
                 OriginalDoNotExportKey::class.qualifiedName,
                 MemberParameterKey::class.qualifiedName, CfirDeclarationExportFactsKey::class.qualifiedName,
                 CfirClassInitializationInfoKey::class.qualifiedName,
+                InitializationDependenciesKey::class.qualifiedName,
                 DefaultAssignmentSyntaxFactsKey::class.qualifiedName,
                 OwnedGraphAnalysisStateKey::class.qualifiedName,
                 OwnedGraphAnalysisReadinessKey::class.qualifiedName,
@@ -419,6 +434,13 @@ class CfirOwnedGraphCopyContext internal constructor(
 
             CorrespondingFieldKey::class.qualifiedName, CorrespondingValueParameterKey::class.qualifiedName -> {
                 remapDeclaration(value as CfirDeclaration)
+            }
+
+            InitializationDependenciesKey::class.qualifiedName -> {
+                // 这是已收集的源码依赖，不是旧 CFG 完成产品；借用边只在本域内重绑。
+                @Suppress("UNCHECKED_CAST")
+                val dependencies = value as CjmpInitializationDependencies<CfirBasedSymbol<*>>
+                dependencies.mapDeclarations { remapSymbol(it) }
             }
 
             OwnedGraphAnalysisStateKey::class.qualifiedName -> {
@@ -649,7 +671,7 @@ class CfirOwnedGraphCopyResult internal constructor(
     val analysisOwners: List<CfirControlFlowGraphOwner>,
     /** 保留了解析事实的 owner 必须由 resolve 完整重建分析产品，不能再次请求 BODY 冒充完成。 */
     val resolvedOwnersRequiringAnalysisRebuild: List<CfirControlFlowGraphOwner>,
-    /** code fragment 的分析图由完成产品承载；它与 Kotlin 一样没有 CFG owner 字段。 */
+    /** 包括无 CFG owner 字段的变量 initializer/code fragment；其分析能力由同域完成产品承载。 */
     val resolvedDeclarationsRequiringAnalysisRebuild: List<CfirDeclaration>,
 ) {
     fun <E : CfirElement> getCopied(original: E): E = context.copyOwned(original)

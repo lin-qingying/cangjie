@@ -495,6 +495,7 @@ protected open fun transformFunctionContent(
         val seen = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<CfirElement, Boolean>())
         val completedFunctions = mutableListOf<CfirFunctionBodyOwner>()
         val completedClasses = mutableListOf<CfirClassLikeDeclaration>()
+        val completedVariables = mutableListOf<CfirVariable>()
         var completedClassDepth = 0
         root.accept(object : CfirVisitorVoid() {
             override fun visitElement(element: CfirElement) {
@@ -532,10 +533,18 @@ protected open fun transformFunctionContent(
                         element.ownedDefaultParameterHelper?.accept(this)
                     }
                     is CfirVariable -> {
+                        // 非局部模式叶子拥有独立 LL 目标事务，owner 的共享投影不授予其 BODY 阶段。
+                        if (element is CfirPatternBindingVariable && !element.isLocal && element !== root) return
                         if (!element.returnTypeRef.coneTypeOrNull.isCompleteBodyPhaseType() ||
                             !element.initializer?.coneTypeOrNull.isCompleteBodyPhaseType()
                         ) return
+                        // 同一根已完成后，初始化器 owner 和真实 binding 一起发布阶段。
+                        // 局部声明可能仍是 RAW/STATUS，不能用旧阶段值否认已经发生的 BODY 完成事件。
+                        completedVariables += element
                         element.initializer?.accept(this)
+                        if (element is CfirPatternVariable) {
+                            element.pattern.bindingVariables().forEach { it.accept(this) }
+                        }
                     }
                     is CfirProperty -> {
                         // accessor 是 property 的真实拥有子域，沿各自完成协议消费。
@@ -573,6 +582,7 @@ protected open fun transformFunctionContent(
             klass.replaceResolvePhase(CfirResolvePhase.BODY_RESOLVE)
             completedClassBodies.remove(klass)
         }
+        completedVariables.forEach { variable -> variable.replaceResolvePhase(CfirResolvePhase.BODY_RESOLVE) }
     }
 
     private fun ConeCangJieType?.isCompleteBodyPhaseType(): Boolean =
@@ -1085,10 +1095,9 @@ protected open fun transformFunctionContent(
                 try {
                     resolveFieldVariableInitializer(fieldVariable, explicitTypeRef, initializerMode, initializer)
                 } finally {
-                    // 仓颉 CfirFieldVariable 不是 CfirControlFlowGraphOwner：
-                    // 字段初始化器的 CFG 归属包含它的 class initializer / primary constructor，
-                    // 这里只负责通知 DFA 出栈，graph 由 DFA 合并到上层。
-                    dataFlowAnalyzer.exitFieldInitializer()
+                    // 保存实际字段图；class/file 子图收集及 LL 位置查询读取同一个完成产品。
+                    val graph = dataFlowAnalyzer.exitFieldInitializer()
+                    fieldVariable.replaceControlFlowGraphReference(graph?.let(::CfirControlFlowGraphReferenceImpl))
                 }
             }
         }

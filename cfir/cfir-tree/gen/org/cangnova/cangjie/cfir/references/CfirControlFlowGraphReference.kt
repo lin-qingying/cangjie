@@ -15,7 +15,9 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.controlFlowGraphReference]
  */
-abstract class CfirControlFlowGraphReference : CfirPureAbstractElement(), CfirReference {
+abstract class CfirControlFlowGraphReference :
+    CfirPureAbstractElement(),
+    CfirReference {
     abstract override val source: CjSourceElement?
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */

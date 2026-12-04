@@ -17,7 +17,9 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.loopExpression]
  */
-abstract class CfirLoopExpression : CfirExpression(), CfirIterationOwner {
+abstract class CfirLoopExpression :
+    CfirExpression(),
+    CfirIterationOwner {
     abstract override val source: CjSourceElement?
     abstract override val annotations: List<CfirAnnotation>
     abstract override val coneTypeOrNull: ConeCangJieType?

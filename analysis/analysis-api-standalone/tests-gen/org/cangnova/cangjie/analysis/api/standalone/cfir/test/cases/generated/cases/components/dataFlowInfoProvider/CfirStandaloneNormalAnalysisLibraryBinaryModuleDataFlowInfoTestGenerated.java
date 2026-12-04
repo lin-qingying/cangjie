@@ -53,6 +53,12 @@ public class CfirStandaloneNormalAnalysisLibraryBinaryModuleDataFlowInfoTestGene
   }
 
   @Test
+  @TestMetadata("coldFieldInitializer.cj")
+  public void testColdFieldInitializer() {
+    run("coldFieldInitializer.cj");
+  }
+
+  @Test
   @TestMetadata("constantExpression.cj")
   public void testConstantExpression() {
     run("constantExpression.cj");

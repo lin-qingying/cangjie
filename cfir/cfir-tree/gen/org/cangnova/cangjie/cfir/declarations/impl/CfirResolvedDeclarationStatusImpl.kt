@@ -46,7 +46,8 @@ internal class CfirResolvedDeclarationStatusImpl(
     override val isOpen: Boolean,
     override val isSealed: Boolean,
     override val modality: Modality,
-) : CfirPureAbstractElement(), CfirResolvedDeclarationStatus {
+) : CfirPureAbstractElement(),
+    CfirResolvedDeclarationStatus {
 
     override fun <R, D> acceptChildren(visitor: CfirVisitor<R, D>, data: D) {}
 

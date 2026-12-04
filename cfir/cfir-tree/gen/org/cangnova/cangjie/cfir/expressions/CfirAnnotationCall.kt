@@ -24,7 +24,10 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.annotationCall]
  */
-abstract class CfirAnnotationCall : CfirAnnotation(), CfirCall, CfirResolvable {
+abstract class CfirAnnotationCall :
+    CfirAnnotation(),
+    CfirCall,
+    CfirResolvable {
     abstract override val source: CjSourceElement?
     abstract override val annotations: List<CfirAnnotation>
     abstract override val coneTypeOrNull: ConeCangJieType?

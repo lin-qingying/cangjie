@@ -23,7 +23,9 @@ import org.cangnova.cangjie.source.CjSourceFileLinesMapping
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.file]
  */
-abstract class CfirFile : CfirDeclaration(), CfirControlFlowGraphOwner {
+abstract class CfirFile :
+    CfirDeclaration(),
+    CfirControlFlowGraphOwner {
     abstract override val source: CjSourceElement?
     abstract override val moduleData: CfirModuleData
     abstract override val contentSource: CfirContentSource

@@ -15,7 +15,9 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.errorReference]
  */
-abstract class CfirErrorReference : CfirPureAbstractElement(), CfirReference {
+abstract class CfirErrorReference :
+    CfirPureAbstractElement(),
+    CfirReference {
     abstract override val source: CjSourceElement?
     abstract val reason: String
 

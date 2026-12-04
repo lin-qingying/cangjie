@@ -28,9 +28,9 @@ import org.cangnova.cangjie.cfir.tree.generator.CfirTree.anonymousFunction
 import org.cangnova.cangjie.cfir.tree.generator.CfirTree.function
 import org.cangnova.cangjie.cfir.tree.generator.CfirTree.typeRef
 import org.cangnova.cangjie.cfir.tree.generator.context.AbstractCfirTreeBuilder
-import org.cangnova.cangjie.cfir.tree.generator.model.Field
 import org.cangnova.cangjie.cfir.tree.generator.model.Element
 import org.cangnova.cangjie.cfir.tree.generator.model.Element.Kind.*
+import org.cangnova.cangjie.cfir.tree.generator.model.Field
 import org.cangnova.cangjie.cfir.tree.generator.model.fieldSet
 import org.cangnova.cangjie.cfir.tree.generator.util.generatedType
 import org.cangnova.cangjie.cfir.tree.generator.util.type
@@ -946,11 +946,12 @@ val cfirScopeProviderType = type("scopes", "CfirScopeProvider")
     }
 
     /**
-     * 字段变量声明节点。
+     * 字段变量声明节点。非局部字段拥有实际 FieldInitializer CFG，与 Kotlin FirProperty 的图归属一致。
      */
     val fieldVariable: Element by element(Declaration, name = "FieldVariable") {
         parent(variable)
         parent(typeParametersOwner)
+        parent(controlFlowGraphOwner)
         customParentInVisitor = variable
         +FieldSets.typeParameters
         +declaredSymbol(fieldVariableSymbolType)

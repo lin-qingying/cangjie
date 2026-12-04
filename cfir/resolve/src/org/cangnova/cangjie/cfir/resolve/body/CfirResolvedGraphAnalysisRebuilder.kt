@@ -7,21 +7,22 @@ import org.cangnova.cangjie.cfir.declarations.*
 import org.cangnova.cangjie.cfir.expressions.*
 import org.cangnova.cangjie.cfir.patterns.CfirPattern
 import org.cangnova.cangjie.cfir.patterns.bindingVariables
+import org.cangnova.cangjie.cfir.patterns.simpleVariableBindingOrNull
 import org.cangnova.cangjie.cfir.patterns.visibleBindingVariables
 import org.cangnova.cangjie.cfir.references.CfirControlFlowGraphReference
+import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
 import org.cangnova.cangjie.cfir.resolve.dfa.*
+import org.cangnova.cangjie.cfir.resolve.dfa.CfirForInLoopExecution
 import org.cangnova.cangjie.cfir.resolve.dfa.cfg.ControlFlowGraph
-import org.cangnova.cangjie.cfir.resolve.providers.CfirExportAnalysis
 import org.cangnova.cangjie.cfir.resolve.providers.CfirDeclarationExportAnalysis
+import org.cangnova.cangjie.cfir.resolve.providers.CfirExportAnalysis
 import org.cangnova.cangjie.cfir.resolve.providers.CfirExportSourcePayload
 import org.cangnova.cangjie.cfir.resolve.providers.captureExportSourcePayload
 import org.cangnova.cangjie.cfir.resolve.transformers.ReturnTypeCalculatorForFullBodyResolve
 import org.cangnova.cangjie.cfir.resolve.transformers.body.resolve.BodyResolveContext
 import org.cangnova.cangjie.cfir.session.CfirSession
-import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
-import org.cangnova.cangjie.cfir.resolve.dfa.CfirForInLoopExecution
-import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
 import org.cangnova.cangjie.cfir.source.CfirSourceOperator
+import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid
@@ -96,7 +97,9 @@ object CfirResolvedGraphAnalysisRebuilder : CfirOwnedGraphAnalysisRebuilder {
                 }
                 check(visited.containsAll(requiredDeclarations)) { "A required declaration was not analyzed in its actual context" }
                 requiredDeclarations.forEach { declaration ->
-                    checkNotNull(graphs[declaration]) { "A required declaration has no completed CFG: ${declaration.symbol}" }
+                    check(graphs.containsKey(declaration) || graphByElement.containsKey(declaration)) {
+                        "A required declaration has no completed CFG position: ${declaration.symbol}"
+                    }
                 }
                 check(context.dataFlowAnalyzerContext.graphBuilder.currentGraphOrNull == null) {
                     "Resolved analysis left an unfinished graph"
@@ -107,8 +110,21 @@ object CfirResolvedGraphAnalysisRebuilder : CfirOwnedGraphAnalysisRebuilder {
                     if (previous != null) checkNotNull(graphs[owner]) { "An actual graph owner was not rebuilt" }
                 }
                 sourceInput.validateSourceUnchanged()
-                graphs.filterKeys { it in owned }.forEach { (_, reference) ->
-                    checkNotNull(reference.controlFlowGraph).requireSemanticReadiness(
+                // 非 CFG owner 的局部 initializer 使用其实际词法图；不能因它没有图字段而绕过完成门。
+                val referencesByGraph = IdentityHashMap<ControlFlowGraph, CfirControlFlowGraphReference>()
+                graphs.values.forEach { reference -> referencesByGraph[checkNotNull(reference.controlFlowGraph)] = reference }
+                val completedPositions = IdentityHashMap<CfirElement, CfirControlFlowGraphReference>()
+                graphByElement.forEach { (element, graph) ->
+                    if (element in owned) {
+                        completedPositions[element] = referencesByGraph.getOrPut(graph) { CfirControlFlowGraphReferenceImpl(graph) }
+                    }
+                }
+                graphs.filterKeys { it in owned }.forEach { (owner, reference) -> completedPositions[owner] = reference }
+                requiredDeclarations.forEach { declaration ->
+                    check(completedPositions.containsKey(declaration)) { "A required declaration has no completed owned position" }
+                }
+                completedPositions.values.map { checkNotNull(it.controlFlowGraph) }.distinct().forEach { graph ->
+                    graph.requireSemanticReadiness(
                         "Full owned analysis requires completed semantic transfer and DFA flow for every actual node",
                         "An actual semantic event has no completed transfer",
                     )
@@ -119,9 +135,23 @@ object CfirResolvedGraphAnalysisRebuilder : CfirOwnedGraphAnalysisRebuilder {
                 val completedGraphs = graphs.filterKeys { it in owned }
                 completedGraphs.forEach { (owner, reference) ->
                     check(checkNotNull(reference.controlFlowGraph).declaration === owner)
-                    if (owner is CfirControlFlowGraphOwner) check(reference !== originalGraphs[owner]) { "A rebuilt owner reused its old CFG" }
+                    if (owner is CfirControlFlowGraphOwner) {
+                        check(
+                            reference !== originalGraphs[owner],
+                        ) { "A rebuilt owner reused its old CFG" }
+                    }
                 }
-                val completed = Completed(copy.roots, copy.resolvedOwnersRequiringAnalysisRebuild, session, completedGraphs, graphByElement, states, phases, requiredDeclarations)
+                val completed =
+                    Completed(
+                        copy.roots,
+                        copy.resolvedOwnersRequiringAnalysisRebuild,
+                        session,
+                        completedGraphs,
+                        completedPositions,
+                        states,
+                        phases,
+                        requiredDeclarations,
+                    )
                 requiredDeclarations.forEach {
                     it.ownedGraphAnalysisReadiness = completed
                     it.ownedGraphAnalysisState = CfirOwnedGraphAnalysisState.COMPLETE
@@ -138,7 +168,8 @@ object CfirResolvedGraphAnalysisRebuilder : CfirOwnedGraphAnalysisRebuilder {
             ProgressManager.checkCanceled()
             val element = mapper.mapElement(original)
             visited += element
-            context.dataFlowAnalyzerContext.graphBuilder.currentGraphOrNull?.let { graphByElement[element] = it }
+            context.dataFlowAnalyzerContext.graphBuilder.currentGraphOrNull
+                ?.let { graphByElement[element] = it }
             when (element) {
                 is CfirFile -> {
                     analyzer.enterFile(element, buildGraph = true)
@@ -167,7 +198,10 @@ object CfirResolvedGraphAnalysisRebuilder : CfirOwnedGraphAnalysisRebuilder {
                     analyzer.exitValueParameter(element)?.let { graphs[element] = CfirControlFlowGraphReferenceImpl(it) }
                 }
                 is CfirPatternVariable -> {
-                    if (element.pattern !is org.cangnova.cangjie.cfir.patterns.CfirWildcardPattern) {
+                    // 声明中的普通名字只执行 RHS→binding 初始化；运行时模式仍有独立判别义务。
+                    if (element.pattern.simpleVariableBindingOrNull() == null &&
+                        element.pattern !is org.cangnova.cangjie.cfir.patterns.CfirWildcardPattern
+                    ) {
                         analyzer.requirePatternSemanticTransfer(element.pattern)
                     }
                     val bindings = element.pattern.visibleBindingVariables().map(mapper::mapElement)
@@ -617,7 +651,7 @@ object CfirResolvedGraphAnalysisRebuilder : CfirOwnedGraphAnalysisRebuilder {
         owners: List<CfirControlFlowGraphOwner>,
         private val session: CfirSession,
         graphs: Map<CfirElement, CfirControlFlowGraphReference>,
-        graphByElement: Map<CfirElement, ControlFlowGraph>,
+        completedPositions: Map<CfirElement, CfirControlFlowGraphReference>,
         states: Map<CfirElement, NodeState>,
         phases: Map<CfirDeclaration, CfirResolvePhase>,
         private val requiredDeclarations: List<CfirDeclaration>,
@@ -625,19 +659,27 @@ object CfirResolvedGraphAnalysisRebuilder : CfirOwnedGraphAnalysisRebuilder {
         override val roots: List<CfirElement> = Collections.unmodifiableList(roots.toList())
         override val requiredOwners: List<CfirControlFlowGraphOwner> = Collections.unmodifiableList(owners.toList())
         private val graphs = IdentityHashMap(graphs)
-        private val graphByElement = IdentityHashMap(graphByElement)
+        private val completedPositions = IdentityHashMap(completedPositions)
         private val states = IdentityHashMap(states)
         private val phases = IdentityHashMap(phases)
 
-        override fun requireReady(root: CfirElement, session: CfirSession) {
+        override fun requireReady(
+            root: CfirElement,
+            session: CfirSession,
+        ) {
             check(this.session === session && states.containsKey(root)) { "Completed analysis belongs to another root/session" }
             requiredDeclarations.forEach { declaration ->
                 check(declaration.ownedGraphAnalysisState == CfirOwnedGraphAnalysisState.COMPLETE)
             }
-            graphs.forEach { (owner, reference) -> if (owner is CfirControlFlowGraphOwner) check(owner.controlFlowGraphReference === reference) }
-            graphs.values.forEach { reference ->
+            graphs.forEach { (owner, reference) ->
+                if (owner is CfirControlFlowGraphOwner) {
+                    check(owner.controlFlowGraphReference === reference)
+                }
+            }
+            completedPositions.values.forEach { reference ->
                 checkNotNull(reference.controlFlowGraph).requireSemanticReadiness(
-                    "Owned analysis semantic capability is incomplete", "Owned semantic events are incomplete",
+                    "Owned analysis semantic capability is incomplete",
+                    "Owned semantic events are incomplete",
                 )
             }
             states.forEach { (element, state) -> state.validate(element) }
@@ -646,7 +688,7 @@ object CfirResolvedGraphAnalysisRebuilder : CfirOwnedGraphAnalysisRebuilder {
 
         override fun graphOf(root: CfirElement): CfirControlFlowGraphReference {
             requireReady(root, session)
-            return graphs[root] ?: CfirControlFlowGraphReferenceImpl(graphByElement.getValue(root))
+            return completedPositions.getValue(root)
         }
     }
 

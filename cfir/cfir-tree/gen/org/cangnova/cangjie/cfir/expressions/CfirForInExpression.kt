@@ -20,7 +20,10 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.forInExpression]
  */
-abstract class CfirForInExpression : CfirExpression(), CfirIterationOwner, CfirPatternTreeOwner {
+abstract class CfirForInExpression :
+    CfirExpression(),
+    CfirIterationOwner,
+    CfirPatternTreeOwner {
     abstract override val source: CjSourceElement?
     abstract override val annotations: List<CfirAnnotation>
     abstract override val coneTypeOrNull: ConeCangJieType?

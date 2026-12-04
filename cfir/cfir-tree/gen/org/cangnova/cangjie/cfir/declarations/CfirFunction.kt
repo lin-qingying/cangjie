@@ -24,7 +24,10 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.function]
  */
-sealed class CfirFunction : CfirCallableDeclaration(), CfirFunctionBodyOwner, CfirStatement {
+sealed class CfirFunction :
+    CfirCallableDeclaration(),
+    CfirFunctionBodyOwner,
+    CfirStatement {
     abstract override val source: CjSourceElement?
     abstract override val moduleData: CfirModuleData
     abstract override val contentSource: CfirContentSource

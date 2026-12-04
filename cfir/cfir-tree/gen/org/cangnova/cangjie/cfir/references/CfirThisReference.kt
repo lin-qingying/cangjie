@@ -17,7 +17,9 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.thisReference]
  */
-abstract class CfirThisReference : CfirPureAbstractElement(), CfirReference {
+abstract class CfirThisReference :
+    CfirPureAbstractElement(),
+    CfirReference {
     abstract override val source: CjSourceElement?
     abstract val boundSymbol: CfirThisOwnerSymbol<*>?
     abstract val isImplicit: Boolean

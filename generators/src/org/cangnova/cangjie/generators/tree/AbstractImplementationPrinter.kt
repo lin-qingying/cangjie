@@ -100,10 +100,11 @@ abstract class AbstractImplementationPrinter<Implementation, Element, Field>(
             val fieldPrinter = makeFieldPrinter(this)
 
             val additionalConstructorParameters = additionalConstructorParameters(implementation)
-            if (!isInterface &&
-                !isAbstract &&
-                (implementation.fieldsInConstructor.isNotEmpty() || additionalConstructorParameters.isNotEmpty())
-            ) {
+            val hasConstructor =
+                !isInterface &&
+                    !isAbstract &&
+                    (implementation.fieldsInConstructor.isNotEmpty() || additionalConstructorParameters.isNotEmpty())
+            if (hasConstructor) {
                 var printConstructor = false
                 if (implementation.isPublic && implementation.isConstructorPublic && implementation.putImplementationOptInInConstructor) {
                     print(" @", implementationOptInAnnotation.render())
@@ -139,7 +140,7 @@ abstract class AbstractImplementationPrinter<Implementation, Element, Field>(
 
             val parentRefs = listOfNotNull(getPureAbstractElementType(implementation).takeIf { implementation.needPureAbstractElement }) +
                     implementation.allParents.map { it.withSelfArgs() }
-            printInheritanceClause(parentRefs, parentConstructorArguments(implementation))
+            printInheritanceClause(parentRefs, parentConstructorArguments(implementation), multilineConstructor = hasConstructor)
             val printer = SmartPrinter(StringBuilder())
             withNewPrinter(printer) {
                 val bodyFieldPrinter = makeFieldPrinter(this)

@@ -17,7 +17,9 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.namedReferenceWithCandidateBase]
  */
-abstract class CfirNamedReferenceWithCandidateBase : CfirPureAbstractElement(), CfirNamedReference {
+abstract class CfirNamedReferenceWithCandidateBase :
+    CfirPureAbstractElement(),
+    CfirNamedReference {
     abstract override val source: CjSourceElement?
     abstract override val name: Name
     abstract val candidateSymbol: CfirBasedSymbol<*>

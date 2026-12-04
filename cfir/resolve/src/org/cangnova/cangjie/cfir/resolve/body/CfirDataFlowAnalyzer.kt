@@ -731,9 +731,9 @@ class CfirDataFlowAnalyzer(
      * 进入字段初始化器 CFG。
      */
     fun enterFieldInitializer(field: CfirFieldVariable) {
-        if (hasActiveGraph) {
-            graphBuilder.enterFieldInitializer(field).mergeIncomingFlow()
-        }
+        require(!field.isLocal) { "Local variable initializers belong to their actual function graph" }
+        // LL 先完成字段、后组装 file/class 图；非局部字段自身就是实际 CFG owner。
+        graphBuilder.enterFieldInitializer(field).mergeIncomingFlow()
     }
 
     /**

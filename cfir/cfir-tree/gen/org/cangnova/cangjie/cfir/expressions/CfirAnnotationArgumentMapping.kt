@@ -16,7 +16,9 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.annotationArgumentMapping]
  */
-abstract class CfirAnnotationArgumentMapping : CfirPureAbstractElement(), CfirElement {
+abstract class CfirAnnotationArgumentMapping :
+    CfirPureAbstractElement(),
+    CfirElement {
     abstract override val source: CjSourceElement?
     abstract val mapping: Map<Name, CfirExpression>
 
