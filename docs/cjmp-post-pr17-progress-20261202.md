@@ -1,5 +1,12 @@
 # PR #17 合并后的 CJMP 进度核对（2026-12-02）
 
+## 2026-12-04 S2 初始化器与位置消费
+
+- 实现提交 `c5692b23118f92bbf2e51b4c5c0514f3fed32c78`：变量 initializer 的 owned 分析义务、真实字段图、partial 节点前缀、字段冷查询、位置完成值、BODY 发布事务和初始化依赖符号重绑。
+- R5 tree/双 parser initializer/SOURCE canonical 实际 68 passed、0 failures/errors/skips；此前 R4 的 LL 29、AA 四模式 32、resolve 8 独立通过，不与 R5 重复合并计数。改动行 KtLint 427 文件、0 findings。
+- [原始证据](../validation/cjmp-resume-20261204/s2-owned-context/README.md) 保留失败窗口、JUnit、官方 cjc 1.1.3 静态编译与文件 SHA。生成类只通过生成任务更新，并修正共享 testData 输入依赖。
+- 下一项继续非局部 PatternVariable 独立 initializer CFG 和图内实际初始化 transfer；完整 S2/70 项余额不变，PR #20 保持 Draft，LSP 暂停、后端实施跳过。
+
 ## 结论与基线
 
 - 本记录以远端 main 的合并提交 51d08b6d30c4471b50daac1a56aac79049bad6b9 为基线；本次通过 `git ls-remote` 确认它仍是最新 `origin/main`。PR #17 已合并。
