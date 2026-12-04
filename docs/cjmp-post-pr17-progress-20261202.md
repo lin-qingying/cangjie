@@ -1,5 +1,12 @@
 # PR #17 合并后的 CJMP 进度核对（2026-12-02）
 
+## 2026-12-04 S2 全局初始化器图与实际读取证明
+
+- `8ca241e52784c31cbab73428c2974e126bdeaad8` 完成非局部 VariableInitializer owner 图、图内真实 binding transfer、全局初始化证明与物理 ownedInitializer keeper。局部图引用为 null，保留实际宿主图；没有手改生成类。
+- R3 五模块统一验证 181 passed、0 failures/errors/skips，改动行 KtLint 431 文件、0 findings。官方 cjc 1.1.3 静态编译及实际运行证明 seed 只输出一次。
+- `a8c9f5952` 为默认前端/middleware CI 提供清单基线 SDK，测试筛选/SDK 矩阵/后端配置未改；actionlint 与清单脚本校验通过，远端执行仍待证据。
+- [原始证据](../validation/cjmp-resume-20261204/s2-global-initializers/README.md)。下一项处理 9 个 PSI CI 差异；class 初始化链、forward DAG、70 项/完整 SOURCE 余额继续开放。PR #20 保持 Draft，LSP 暂停、后端实施跳过。
+
 ## 2026-12-04 S2 初始化器与位置消费
 
 - 实现提交 `c5692b23118f92bbf2e51b4c5c0514f3fed32c78`：变量 initializer 的 owned 分析义务、真实字段图、partial 节点前缀、字段冷查询、位置完成值、BODY 发布事务和初始化依赖符号重绑。
