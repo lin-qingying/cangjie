@@ -81,27 +81,12 @@ class CjParsingDiagnosticCollector(
                     hint.label,
                 )
             }
-        // Lazy 正文内部保留父 scope 的显式来源；完整输入发布时统一为本输入坐标。
-        // 只有同一个快照且范围属于本输入才归一化，外部来源和切片外位置仍保留独立身份。
-        val publishedHints =
-            diagnostic.hints.map { hint ->
-                if (hint.source === sourceContext.snapshot &&
-                    hint.startOffset >= sourceContext.inputStart && hint.endOffset <= sourceContext.inputEnd
-                ) {
-                    hint.copy(
-                        startOffset = hint.startOffset - sourceContext.inputStart,
-                        endOffset = hint.endOffset - sourceContext.inputStart,
-                        source = null,
-                    )
-                } else {
-                    hint
-                }
-            }
+        // producer 的原始来源/坐标必须保持原样；规范化视图仅由 mainRange/nativeHints 承载。
         val normalized =
             report.copy(
                 diagnostic =
                     diagnostic.copy(
-                        hints = Collections.unmodifiableList(publishedHints),
+                        hints = Collections.unmodifiableList(diagnostic.hints.toList()),
                         notes = Collections.unmodifiableList(diagnostic.notes.toList()),
                         mainRange = range,
                         nativeHints = Collections.unmodifiableList(hints),
