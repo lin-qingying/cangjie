@@ -1,5 +1,11 @@
 # PR #17 合并后的 CJMP 进度核对（2026-12-02）
 
+## 2026-12-04 宏 token 补全位置准入
+
+- `6683b2b08` 为全部九个 CompletionSection 增加显式位置契约，调度与直接执行在 Analysis/索引前共用准入；[]、() 和不完整 token 输入优先于 fragment/comment，真实无括号声明 AST 保持正常分类。
+- 串行/并行执行器入口与完成通知前均检查取消；无 Analysis 的回归覆盖全区段、BASIC/SMART 服务、分类期间取消和空区段/最后批次取消。完整 completion R2 为174/174，0 failures/errors/skips，5m16s；KtLint459文件、0findings。[原始证据](../validation/cjmp-resume-20261204/macro-token-completion/README.md)保留R1四个失败及R2相关JUnit，不合并重复窗口。
+- 生成目录内容diff为空，没有手改TestGenerated。下一项处理db2c CI在CjoSourceContentRequest.validateSourceAncestry.lexical处的Java heap space，核查普通header内容工作与metadata依赖闭包的持有路径；不以宏补全绿关闭SOURCE/70项。PR保持Draft，LSP暂停、后端实施跳过。
+
 ## 2026-12-04 literal 实际类型完成与 CLI 接入
 
 - `f07ab4fe7` 在完整 literal/tuple 消费时先确定实际类型再完成 DFA；待目标的 numeric/容器保留推断，BODY/图复用排除嵌套 Ideal，SOURCE strict 未放宽。
