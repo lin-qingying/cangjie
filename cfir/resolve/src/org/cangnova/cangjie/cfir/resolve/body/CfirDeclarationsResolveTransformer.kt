@@ -586,7 +586,11 @@ protected open fun transformFunctionContent(
     }
 
     private fun ConeCangJieType?.isCompleteBodyPhaseType(): Boolean =
-        this != null && !contains { it is ConeTypeVariableType || it is ConeStubType }
+        this != null &&
+            !contains {
+                it is ConeTypeVariableType || it is ConeStubType || it is ConeIdealLiteralType ||
+                    (it is ConePrimitiveType && it.kind.isIdeal)
+            }
 
     private fun CfirFunctionBodyOwner.hasCompletedBodyForPhasePublication(): Boolean =
         body?.coneTypeOrNull.isCompleteBodyPhaseType() &&

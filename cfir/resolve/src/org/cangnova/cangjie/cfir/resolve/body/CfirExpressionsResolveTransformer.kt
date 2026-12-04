@@ -578,30 +578,53 @@ open class CfirExpressionsResolveTransformer(
         literalExpression: CfirLiteralExpression,
         data: ResolutionMode,
     ): CfirExpression {
-        resolveLiteralType(literalExpression, data.expectedTypeOrNull)
+        resolveLiteralType(literalExpression, data)
         components.dataFlowAnalyzer.exitLiteralExpression(literalExpression)
         return literalExpression
     }
 
     /** 字面量定型与 CFG 求值分离；后续 operand completion 只更新类型，不重复创建求值节点。 */
-    private fun resolveLiteralType(literalExpression: CfirLiteralExpression, expectedType: ConeCangJieType?) {
+    private fun resolveLiteralType(
+        literalExpression: CfirLiteralExpression,
+        data: ResolutionMode,
+    ) {
         val synthesized = literalExpression.explicitNumericLiteralType() ?: synthesizeLiteralType(literalExpression.kind)
+        val expectedType = data.expectedTypeOrNull
         val semanticExpectedType = expectedType?.fullyExpandedType(session)
-        val boxedNumericType = semanticExpectedType?.let {
-            literalExpression.numericLiteralBoxTargetType(it, session)
-        }
-        val resolvedType = when {
-            boxedNumericType != null -> boxedNumericType
-            // 官方声明初始化/赋值消费点上的单字符 String 目标类型改写（Rune/UInt8）。
-            semanticExpectedType != null &&
-                    (context.variableBeingInitialized != null ||
+        val boxedNumericType =
+            semanticExpectedType?.let {
+                literalExpression.numericLiteralBoxTargetType(it, session)
+            }
+        val resolvedType =
+            when {
+                boxedNumericType != null -> {
+                    boxedNumericType
+                }
+
+                // 官方声明初始化/赋值消费点上的单字符 String 目标类型改写（Rune/UInt8）。
+                semanticExpectedType != null &&
+                    (
+                        context.variableBeingInitialized != null ||
                             context.fieldBeingInitialized != null ||
-                            context.isInsideAssignmentOrInitializerValue) ->
-                literalExpression.singleQuoteStringConversionTargetOrNull(semanticExpectedType, session)
-                    ?: IdealTypeResolver.resolveIfIdeal(synthesized, semanticExpectedType)
-            semanticExpectedType != null -> IdealTypeResolver.resolveIfIdeal(synthesized, semanticExpectedType)
-            else -> synthesized
-        }
+                            context.isInsideAssignmentOrInitializerValue
+                    ) -> {
+                    literalExpression.singleQuoteStringConversionTargetOrNull(semanticExpectedType, session)
+                        ?: IdealTypeResolver.resolveIfIdeal(synthesized, semanticExpectedType)
+                }
+
+                semanticExpectedType != null -> {
+                    IdealTypeResolver.resolveIfIdeal(synthesized, semanticExpectedType)
+                }
+
+                // 独立综合/完整消费须在本次求值事件前落成实际类型；待目标推断仍保留 Ideal。
+                data.forceFullCompletion -> {
+                    IdealTypeResolver.resolveIfIdeal(synthesized)
+                }
+
+                else -> {
+                    synthesized
+                }
+            }
         literalExpression.replaceConeTypeOrNull(resolvedType)
         recordAssignmentRhsLiteralMismatch(literalExpression, resolvedType)
     }
@@ -1724,7 +1747,7 @@ open class CfirExpressionsResolveTransformer(
              * 这里不能直接复用第一次综合得到的 Int64/Float64，否则裸字面量无法
              * 接受当前候选的窄 primitive target。
              */
-            resolveLiteralType(this, expectedType)
+            resolveLiteralType(this, withExpectedType(expectedType, isOperatorOperandInference = true))
         }
         if (this is CfirFunctionCall && resolveHomogeneousBuiltinOperatorAgainst(expectedType)) return true
         if (this is CfirFunctionCall && origin == CfirFunctionCallOrigin.Operator &&
@@ -4784,11 +4807,26 @@ open class CfirExpressionsResolveTransformer(
         expectedType: ConeCangJieType?,
         outerMode: ResolutionMode,
     ): ResolutionMode = when {
-        expectedType != null -> withExpectedType(expectedType)
-        this is CfirWrappedExpression -> expression.literalElementResolutionMode(null, outerMode)
-        !outerMode.forceFullCompletion && (this is CfirArrayLiteral || this is CfirTupleLiteral) ->
+        expectedType != null -> {
+            withExpectedType(expectedType)
+        }
+
+        this is CfirWrappedExpression -> {
+            expression.literalElementResolutionMode(null, outerMode)
+        }
+
+        !outerMode.forceFullCompletion && this is CfirLiteralExpression &&
+            kind in setOf(CfirLiteralKind.INT, CfirLiteralKind.FLOAT) && explicitNumericLiteralType() == null -> {
             ResolutionMode.ContextDependent
-        else -> ResolutionMode.ContextIndependent
+        }
+
+        !outerMode.forceFullCompletion && (this is CfirArrayLiteral || this is CfirTupleLiteral) -> {
+            ResolutionMode.ContextDependent
+        }
+
+        else -> {
+            ResolutionMode.ContextIndependent
+        }
     }
 
     /**

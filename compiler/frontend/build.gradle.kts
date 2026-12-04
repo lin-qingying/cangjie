@@ -39,3 +39,8 @@ generatedSourcesTask(
 tasks.matching { it.name == "kotlinSourcesJar" || it.name == "sourcesJar" }.configureEach {
     dependsOn("generateFrontendArguments")
 }
+
+tasks.withType<Test>().configureEach {
+    // 共享源码 fixture 按仓库根定位，不能依赖模块工作目录或 runner 的启动目录。
+    systemProperty("cangjie.test.project.root", rootProject.layout.projectDirectory.asFile.absolutePath)
+}
