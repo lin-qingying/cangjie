@@ -43,18 +43,26 @@ import org.cangnova.cangjie.ide.completion.impl.shared.context.CompletionPositio
  * 召回范围是「当前文件之外」的名字：本文件自己的顶层声明本就在文件/包作用域里，
  * 作用域区段必定给出，索引再列一次只会重复。
  */
-class CfirIndexCompletionSection : CfirCompletionSection(
-    id = ID,
-    executionPriority = PRIORITY,
-    isDelayed = IS_DELAYED,
-) {
+class CfirIndexCompletionSection :
+    CfirCompletionSection(
+        id = ID,
+        executionPriority = PRIORITY,
+        supportedPositionKinds =
+            setOf(
+                CompletionPositionKind.EXPRESSION,
+                CompletionPositionKind.TYPE,
+                CompletionPositionKind.FUNCTION_BODY,
+                CompletionPositionKind.CODE_FRAGMENT_EXPRESSION,
+                CompletionPositionKind.CODE_FRAGMENT_BLOCK,
+            ),
+        isDelayed = IS_DELAYED,
+    ) {
     /**
      * 计算索引召回候选。
      */
     override fun compute(request: CompletionRequest): List<CompletionSnapshot> {
         val position = request.completionPosition
         val kind = request.positionContext.kind
-        if (kind !in SUPPORTED_POSITIONS) return emptyList()
         val file = position.containingCjFile ?: return emptyList()
         // 重复触发时放宽匹配：用户再次请求补全，通常意味着上一轮前缀太窄。
         val repeated = request.invocationCount > 1
@@ -166,20 +174,6 @@ class CfirIndexCompletionSection : CfirCompletionSection(
          * 用户应当先看到作用域候选，索引候选随后补上；继续输入时它应当整段被跳过。
          */
         const val IS_DELAYED: Boolean = true
-
-        /**
-         * 使用索引的位置。
-         *
-         * 成员访问、import、命名实参与文档位置不走索引：前两者的候选来自接收者与导入上下文，
-         * 命名实参来自被调用方签名，文档标签来自语言；索引召回在这些位置只会给出无关名字。
-         */
-        private val SUPPORTED_POSITIONS = setOf(
-            CompletionPositionKind.EXPRESSION,
-            CompletionPositionKind.FUNCTION_BODY,
-            CompletionPositionKind.TYPE,
-            CompletionPositionKind.CODE_FRAGMENT_EXPRESSION,
-            CompletionPositionKind.CODE_FRAGMENT_BLOCK,
-        )
     }
 }
 

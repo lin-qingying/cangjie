@@ -8,11 +8,13 @@ import org.cangnova.cangjie.analysis.api.components.CaMacroExpansionReliability
 import org.cangnova.cangjie.analysis.api.standalone.cfir.test.configurators.CaCfirStandaloneAnalysisApiTestConfigurator
 import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExecutionTest
 import org.cangnova.cangjie.ide.completion.api.CompletionSnapshot
+import org.cangnova.cangjie.ide.completion.impl.cfir.CfirCompletionService
 import org.cangnova.cangjie.ide.completion.impl.shared.CompletionSection
 import org.cangnova.cangjie.ide.completion.impl.shared.context.CompletionPositionContexts
 import org.cangnova.cangjie.ide.completion.impl.shared.context.CompletionPositionKind
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjMacroAttr
+import org.cangnova.cangjie.psi.CjPsiFactory
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -36,30 +38,58 @@ class CfirMacroTokenPositionTest : AbstractAnalysisApiExecutionTest(
      */
     @Test
     fun macroTokenPositionYieldsNoSemanticCandidates(macroTokenPositionYieldsNoSemanticCandidates: CjFile) {
-        val position = macroTokenLeaf(macroTokenPositionYieldsNoSemanticCandidates)
-        // 两侧都是枚举，不存在 String/String 的 message-first 歧义，用位置参数即可。
-        assertEquals(
-            CompletionPositionKind.MACRO_TOKENS,
-            CompletionPositionContexts.classify(position).kind,
-            "夹具必须落在属性宏的 token 输入里",
+        val host = macroTokenPositionYieldsNoSemanticCandidates
+        val sections = CfirCompletionService.createSections()
+        assertEquals(9, sections.size, "必须覆盖生产默认注册的全部九个区段")
+        assertTrue(
+            sections.any { it.id == CfirDeclarationSuggestionCompletionSection.ID },
+            "全区段断言必须包含 declarationSuggestion",
         )
+        assertNoSemanticCandidates(host, macroTokenLeaf(host), sections, "原有方括号属性夹具")
 
-        // 宏 token 叶子不是 CjElement，分析位置给文件，位置分类走 positionElement
-        // （与文档注释位置同一处理方式）。
-        val request = TestCompletionRequest(
-            position = macroTokenPositionYieldsNoSemanticCandidates,
-            prefix = "",
-            positionElement = position,
-        )
+        // 官方 ParseMacroCallTokens 对 [] 和 () 都收集 token；缺少闭合分隔符仍处于输入区域。
+        // 显式提供普通 value/Foo 声明，防止空作用域让语义候选泄漏测试虚假通过。
+        val factory = CjPsiFactory.contextual(host)
+        for ((description, input) in TOKEN_INPUTS) {
+            val source = "$TOKEN_SCOPE\n$input"
+            val file = factory.createFile(source.replace(CARET, ""))
+            val position =
+                requireNotNull(file.findElementAt(source.indexOf(CARET))) {
+                    "$description 的 token 位置必须存在"
+                }
+            assertNoSemanticCandidates(file, position, sections, description)
+
+            // 同一个 token 输入放进块片段，不能先被 CODE_FRAGMENT_BLOCK 分支认走。
+            val fragmentSource = "let value = 1\n$input"
+            val fragment = factory.createBlockCodeFragment(fragmentSource.replace(CARET, ""), host)
+            val fragmentPosition =
+                requireNotNull(fragment.findElementAt(fragmentSource.indexOf(CARET))) {
+                    "块片段中 $description 的 token 位置必须存在"
+                }
+            assertNoSemanticCandidates(fragment, fragmentPosition, sections, "块片段：$description")
+        }
+    }
+
+    /**
+     * 原始 token 叶子负责位置分类，所在文件负责请求承载；逐一执行生产注册区段。
+     */
+    private fun assertNoSemanticCandidates(
+        file: CjFile,
+        position: PsiElement,
+        sections: List<CompletionSection>,
+        description: String,
+    ) {
+        val context = CompletionPositionContexts.classify(position)
+        assertEquals(CompletionPositionKind.MACRO_TOKENS, context.kind, description)
+        val request = TestCompletionRequest(position = file, prefix = "", positionElement = position)
         val offending = linkedMapOf<String, List<CompletionSnapshot>>()
-        for (section in SECTIONS) {
+        for (section in sections) {
             val candidates = section.collectCandidates(request)
             if (candidates.isNotEmpty()) offending[section.id] = candidates
         }
-
         assertTrue(
             offending.isEmpty(),
-            "token 位置不得产出任何语义候选，实际 ${offending.mapValues { (_, v) -> v.map { it.lookupString } }}",
+            "$description 不得产出语义候选，实际 ${offending.mapValues { (_, v) -> v.map { it.lookupString } }}",
         )
     }
 
@@ -127,20 +157,32 @@ class CfirMacroTokenPositionTest : AbstractAnalysisApiExecutionTest(
     }
 
     companion object {
+        private const val CARET = "<caret>"
+
         /**
-         * 生产管线里注册的全部区段。刻意手写这份清单而不是从服务里取：
-         * 服务入口需要进度指示器（测试线程上为 null），而这里要验证的正是
-         * 「**所有**区段在 token 位置上都不产出」——漏掉任何一个都让结论不成立。
+         * 合法 token 序列可以不构成表达式；未闭合案例只验证编辑中的位置边界。
          */
-        private val SECTIONS: List<CompletionSection> = listOf(
-            CfirKeywordCompletionSection(),
-            CfirCDocCompletionSection(),
-            CfirLocalScopeCompletionSection(),
-            CfirMemberCompletionSection(),
-            CfirEnumEntryCompletionSection(),
-            CfirTopLevelCompletionSection(),
-            CfirNamedArgumentCompletionSection(),
-            CfirIndexCompletionSection(),
-        )
+        private val TOKEN_INPUTS =
+            listOf(
+                "方括号属性" to "var generated = @Transform[<caret>value Foo](1)",
+                "形似表达式的方括号属性" to "var generated = @Transform[<caret>value](1)",
+                "圆括号输入" to "var generated = @Transform(<caret>value Foo)",
+                "形似表达式的圆括号输入" to "var generated = @Transform(<caret>value)",
+                "形似成员访问的圆括号输入" to "var generated = @Transform(value.<caret>member)",
+                "形似声明类型的圆括号输入" to "@Transform(func generated(): <caret>Foo { return value })",
+                "属性中不匹配的圆括号 token" to "var generated = @Transform[(<caret>value](1)",
+                "输入中不匹配的方括号 token" to "var generated = @Transform([<caret>value)",
+                "未闭合方括号属性" to "var generated = @Transform[<caret>value Foo",
+                "未闭合圆括号输入" to "var generated = @Transform(<caret>value Foo",
+                "未闭合外层圆括号输入" to "var generated = @Transform((<caret>value)",
+            )
+
+        private val TOKEN_SCOPE =
+            """
+            package completion.sections
+
+            class Foo {}
+            var value: Int64 = 1
+            """.trimIndent()
     }
 }

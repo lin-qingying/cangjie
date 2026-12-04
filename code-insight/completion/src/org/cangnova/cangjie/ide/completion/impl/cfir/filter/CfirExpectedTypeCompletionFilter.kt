@@ -14,8 +14,8 @@ import org.cangnova.cangjie.ide.completion.api.lookup.ExpectedTypeMatch
 import org.cangnova.cangjie.ide.completion.api.lookup.toWeight
 import org.cangnova.cangjie.ide.completion.api.lookup.withExpectedTypeMatch
 import org.cangnova.cangjie.ide.completion.impl.shared.CompletionSnapshotData
-import org.cangnova.cangjie.ide.completion.impl.shared.context.positionContext
 import org.cangnova.cangjie.ide.completion.impl.shared.context.CompletionPositionKind
+import org.cangnova.cangjie.ide.completion.impl.shared.context.positionContext
 
 /**
  * 基于 Analysis 期望类型的候选过滤器。
@@ -34,7 +34,7 @@ class CfirExpectedTypeCompletionFilter(
         request: CompletionRequest,
         snapshots: List<CompletionSnapshot>,
     ): List<CompletionSnapshot> {
-        if (request.kind == CompletionKind.BASIC) return snapshots
+        if (request.kind == CompletionKind.BASIC || snapshots.isEmpty()) return snapshots
         val expectedType = expectedTypeProvider.expectedTypeAt(request)
         // 期望类型未知：不加过滤、不改标记，集合与 BASIC 完全一致。
         if (!expectedType.isKnown) return snapshots
@@ -95,21 +95,25 @@ class CfirExpectedTypeProvider : CompletionExpectedTypeProvider {
         // 位置分类走请求级入口：文档注释与宏 token 不在仓颉 PSI 里，
         // 按分析位置分类只会得到 EXPRESSION，期望类型会走错分支。
         val context = request.positionContext
-        return analyze(file) {
-            when (context.kind) {
-                // 类型位置：候选必须是一个类型，不存在「表达式期望类型」。
-                CompletionPositionKind.TYPE ->
-                    CompletionExpectedType(CompletionExpectedTypeKind.TYPE)
-                // 这些位置没有「期望类型」概念：给一个期望类型只会让过滤变得毫无意义。
-                CompletionPositionKind.IMPORT,
-                CompletionPositionKind.PACKAGE,
-                CompletionPositionKind.DOCUMENTATION,
-                CompletionPositionKind.MACRO_TOKENS,
-                CompletionPositionKind.NAMED_ARGUMENT,
-                CompletionPositionKind.OPERATOR,
-                CompletionPositionKind.DECLARATION_NAME,
-                -> CompletionExpectedType.None
-                else -> {
+        return when (context.kind) {
+            // 类型槽位与非表达式槽位无需启动 Analysis 会话。
+            CompletionPositionKind.TYPE -> {
+                CompletionExpectedType(CompletionExpectedTypeKind.TYPE)
+            }
+
+            CompletionPositionKind.IMPORT,
+            CompletionPositionKind.PACKAGE,
+            CompletionPositionKind.DOCUMENTATION,
+            CompletionPositionKind.MACRO_TOKENS,
+            CompletionPositionKind.NAMED_ARGUMENT,
+            CompletionPositionKind.OPERATOR,
+            CompletionPositionKind.DECLARATION_NAME,
+            -> {
+                CompletionExpectedType.None
+            }
+
+            else -> {
+                analyze(file) {
                     val expected = position.expectedType ?: return@analyze CompletionExpectedType.None
                     CompletionExpectedType(
                         kind = CompletionExpectedTypeKind.EXPRESSION,

@@ -247,6 +247,11 @@ class ParallelCompletionRunnerTest : CjParsingTestCase(
         override val executionPriority: Int,
         private val seenSinks: MutableList<CompletionResultSink>,
     ) : CompletionSection {
+        override val supportedPositionKinds =
+            setOf(
+                org.cangnova.cangjie.ide.completion.impl.shared.context.CompletionPositionKind.EXPRESSION,
+            )
+
         override fun execute(request: CompletionRequest, sink: CompletionResultSink, indicator: ProgressIndicator) {
             seenSinks += sink
         }
@@ -262,6 +267,11 @@ class ParallelCompletionRunnerTest : CjParsingTestCase(
         private val emitted: List<String> = emptyList(),
         private val onExecute: (() -> Unit)? = null,
     ) : CompletionSection {
+        override val supportedPositionKinds =
+            setOf(
+                org.cangnova.cangjie.ide.completion.impl.shared.context.CompletionPositionKind.EXPRESSION,
+            )
+
         override fun execute(request: CompletionRequest, sink: CompletionResultSink, indicator: ProgressIndicator) {
             onExecute?.invoke()
             if (emitted.isEmpty()) return

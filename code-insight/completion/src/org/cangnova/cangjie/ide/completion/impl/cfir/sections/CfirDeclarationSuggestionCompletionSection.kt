@@ -9,6 +9,7 @@ import org.cangnova.cangjie.ide.completion.api.CompletionSnapshot
 import org.cangnova.cangjie.ide.completion.api.lookup.CompletionIdentityKind
 import org.cangnova.cangjie.ide.completion.api.lookup.CompletionOrigin
 import org.cangnova.cangjie.ide.completion.impl.cfir.CfirCompletionSection
+import org.cangnova.cangjie.ide.completion.impl.shared.context.CompletionPositionKind
 import org.cangnova.cangjie.ide.completion.impl.shared.completionSnapshot
 import org.cangnova.cangjie.psi.CjBlockExpression
 import org.cangnova.cangjie.psi.CjElement
@@ -24,10 +25,16 @@ import org.cangnova.cangjie.psi.CjTypeStatement
  * 这是明确的降级，不是静默失败。
  */
 @OptIn(CaExperimentalApi::class)
-class CfirDeclarationSuggestionCompletionSection : CfirCompletionSection(
-    id = ID,
-    executionPriority = PRIORITY,
-) {
+class CfirDeclarationSuggestionCompletionSection :
+    CfirCompletionSection(
+        id = ID,
+        executionPriority = PRIORITY,
+        supportedPositionKinds =
+            setOf(
+                CompletionPositionKind.EXPRESSION,
+                CompletionPositionKind.DECLARATION_NAME,
+            ),
+    ) {
     /**
      * 计算当前位置的声明生成建议。
      */
