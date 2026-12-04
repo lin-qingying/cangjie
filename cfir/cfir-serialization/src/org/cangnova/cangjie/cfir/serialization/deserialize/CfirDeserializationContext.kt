@@ -232,6 +232,7 @@ class CfirDeserializationContext(
         val sourceGraphPublications: Map<org.cangnova.cangjie.cfir.source.CfirSourceGraph, org.cangnova.cangjie.cfir.source.CfirSourceGraph> = emptyMap(),
         val definitionScopes: Map<Any, DefinitionScope> = emptyMap(),
         val positionFileBindings: Map<org.cangnova.cangjie.cfir.serialization.cjo.CjoSavedFileReference, org.cangnova.cangjie.cfir.serialization.cjo.CjoPositionFileBinding> = emptyMap(),
+        val metadataSnapshots: CjoSourceMetadataSnapshots = CjoSourceMetadataSnapshots(),
     )
     @Volatile
     private var publishedGraph = CompletedGraph(emptyMap(), emptyMap(), emptyMap(), null, null, emptyMap(), emptyMap(), emptyMap(),
@@ -241,17 +242,114 @@ class CfirDeserializationContext(
     private val completedGraph: CompletedGraph
         get() = if (materialization.lock.isHeldByCurrentThread) pendingGraph ?: publishedGraph else publishedGraph
     internal var bodyState = CfirBodyDeserializationState()
+    internal var sourceMetadataSnapshots = CjoSourceMetadataSnapshots()
+        private set
     private var sourceRegistry: CjoSourceOwnershipPlan? = null
-    /** 仅memo已发表metadata的验证请求；Context/Package生命周期固定，不缓存失败或工作域发现。 */
-    private val completedMetadataDemands = ConcurrentHashMap<CjoSourceContentRoot, CjoSourceContentSelection>()
+
+    /** 已验证请求只保留实际完成对象；不可按每个 root 长期保存整个传递依赖闭包。 */
+    private sealed interface CompletedMetadataBinding {
+        class Declaration(
+            val value: CfirDeclaration,
+        ) : CompletedMetadataBinding
+
+        class Type(
+            val value: ConeCangJieType,
+        ) : CompletedMetadataBinding
+    }
+
+    private val completedMetadataDemands = ConcurrentHashMap<CjoSourceContentRoot, CompletedMetadataBinding>()
+
+    /** 普通热查询只消费此前完整验证且已经发布的同一绑定；活动 SOURCE 域仍独立检查授权。 */
+    internal fun completedMetadataDeclaration(reference: UInt): CfirDeclaration? =
+        materialization.read {
+            if (currentSourceSelection != null) return@read null
+            val proof =
+                completedMetadataDemands[CjoSourceContentRoot.DeclarationHeader(reference)]
+                    as? CompletedMetadataBinding.Declaration ?: return@read null
+            check(declCache[reference.toInt() - 1] === proof.value) { "Completed metadata declaration identity changed" }
+            proof.value
+        }
+
+    /** 类型热查询保留此前验证得到的对象身份，不授予当前内容请求之外的类型权限。 */
+    internal fun completedMetadataType(reference: UInt): ConeCangJieType? =
+        materialization.read {
+            if (currentSourceSelection != null) return@read null
+            val proof =
+                completedMetadataDemands[CjoSourceContentRoot.TypeMetadata(reference)]
+                    as? CompletedMetadataBinding.Type ?: return@read null
+            check(typeCache[reference.toInt() - 1] === proof.value) { "Completed metadata type identity changed" }
+            proof.value
+        }
+
+    /** 已验证的普通请求只登记紧凑索引；全部包发布后才创建 proof，并参与同一失败回滚。 */
+    internal fun rememberCompletedMetadataDemand(
+        root: CjoSourceContentRoot,
+        selection: CjoSourceContentSelection,
+    ) {
+        check(root is CjoSourceContentRoot.DeclarationHeader || root is CjoSourceContentRoot.TypeMetadata)
+        check(selection.registeredHeaders.ownerPackage === pkg && selection.roots == listOf(root))
+        val declarationIndices =
+            selection.borrowedContexts.declarations.keys
+                .map { it.toInt() - 1 }
+                .toIntArray()
+        val typeIndices =
+            selection.types.keys
+                .map { it.toInt() - 1 }
+                .toIntArray()
+        var inserted: CompletedMetadataBinding? = null
+        materialization.onMetadataPublication(
+            owner = this,
+            root = root,
+            publish = {
+                check(declarationIndices.all { it in publishedGraph.declarations } && typeIndices.all { it in publishedGraph.types }) {
+                    "Metadata proof requires all actual declaration/type bindings to be published: $root"
+                }
+                val proof =
+                    when (root) {
+                        is CjoSourceContentRoot.DeclarationHeader -> {
+                            CompletedMetadataBinding.Declaration(
+                                publishedGraph.declarations.getValue(root.declaration.toInt() - 1),
+                            )
+                        }
+
+                        is CjoSourceContentRoot.TypeMetadata -> {
+                            CompletedMetadataBinding.Type(
+                                publishedGraph.types.getValue(root.reference.toInt() - 1),
+                            )
+                        }
+
+                        else -> {
+                            error("Only declaration/type metadata requests have completed binding proofs")
+                        }
+                    }
+                val previous = completedMetadataDemands.putIfAbsent(root, proof)
+                if (previous == null) inserted = proof
+                check(
+                    previous == null ||
+                        when (proof) {
+                            is CompletedMetadataBinding.Declaration -> {
+                                previous is CompletedMetadataBinding.Declaration &&
+                                    previous.value === proof.value
+                            }
+
+                            is CompletedMetadataBinding.Type -> {
+                                previous is CompletedMetadataBinding.Type && previous.value === proof.value
+                            }
+                        },
+                ) { "One metadata request cannot publish a different binding identity" }
+            },
+            rollback = {
+                inserted?.let { proof -> check(completedMetadataDemands.remove(root, proof)) }
+            },
+        )
+    }
+
     internal fun metadataDemand(root: CjoSourceContentRoot): CjoSourceContentSelection {
         check(root is CjoSourceContentRoot.DeclarationHeader || root is CjoSourceContentRoot.TypeMetadata)
-        if (!inMaterialization) completedMetadataDemands[root]?.let { return it }
         val selection = CjoSourceOwnershipPlan.request(sourceHeaderRegistry, listOf(root))
-        if (!inMaterialization && selection.borrowedContexts.declarations.keys.all { it.toInt() - 1 in declCache } &&
-            selection.types.keys.all { it.toInt() - 1 in typeCache }) completedMetadataDemands.putIfAbsent(root, selection)
         return selection
     }
+
     /** 同包metadata登记目录只在根完成代发表；未选正文不进入registry。 */
     internal val sourceHeaderRegistry: CjoSourceOwnershipPlan
         get() {
@@ -419,33 +517,45 @@ class CfirDeserializationContext(
     private val declarationCompletionsInProgress = java.util.Collections.newSetFromMap(
         java.util.IdentityHashMap<CfirDeclaration, Boolean>(),
     )
-    private class HeaderContentRequest(var includeInitializers: Boolean, var selection: CjoSourceContentSelection) { var started: Boolean = false }
+
+    /** 排队时只保存真实保存槽需求；闭包属于执行期，不属于长期工作项。 */
+    private class HeaderContentRequest(
+        var includeInitializers: Boolean,
+        roots: List<CjoSourceContentRoot>,
+    ) {
+        var roots: List<CjoSourceContentRoot> = roots.toList()
+        var started: Boolean = false
+    }
+
     private val headerContentRequests = java.util.IdentityHashMap<CfirDeclaration, HeaderContentRequest>()
 
     /** 同一header的显式normal需求合并到根工作项；只合并已请求策略，不修改旧完成声明。 */
-    internal fun enqueueHeaderContents(declaration: CfirDeclaration, includeInitializers: Boolean, roots: List<CjoSourceContentRoot>, complete: (Boolean) -> Unit) {
+    internal fun enqueueHeaderContents(
+        declaration: CfirDeclaration,
+        includeInitializers: Boolean,
+        roots: List<CjoSourceContentRoot>,
+        complete: (Boolean) -> Unit,
+    ) {
         headerContentRequests[declaration]?.let { request ->
             check(!request.started || !includeInitializers || request.includeInitializers) {
                 "A running header completion cannot acquire a new initializer demand"
             }
-            check(!request.started || roots.all { it in request.selection.roots }) {
+            check(!request.started || roots.all { it in request.roots }) {
                 "A running header completion cannot acquire new content roots"
             }
             request.includeInitializers = request.includeInitializers || includeInitializers
             if (!request.started) {
-                val combinedRoots = (request.selection.roots + roots).distinct()
-                if (combinedRoots != request.selection.roots) request.selection = CjoSourceOwnershipPlan.request(sourceHeaderRegistry,
-                    combinedRoots).also(::registerSourceSelection)
+                request.roots = (request.roots + roots).distinct()
             }
             return
         }
-        val selection = CjoSourceOwnershipPlan.request(sourceHeaderRegistry, roots).also(::registerSourceSelection)
-        val request = HeaderContentRequest(includeInitializers, selection)
+        val request = HeaderContentRequest(includeInitializers, roots)
         headerContentRequests[declaration] = request
         withSourceSelection(null) {
             enqueueDeclarationCompletion(declaration) {
                 request.started = true
-                withSourceSelection(request.selection) { complete(request.includeInitializers) }
+                val selection = CjoSourceOwnershipPlan.request(sourceHeaderRegistry, request.roots).also(::registerSourceSelection)
+                withSourceSelection(selection) { complete(request.includeInitializers) }
             }
         }
     }
@@ -552,11 +662,13 @@ class CfirDeserializationContext(
 
     /** 壳、引用与上界在同一事务完成后原子发布；失败/取消不留下本次部分缓存。 */
     internal fun <T> materialize(action: () -> T): T = materialization.read {
+        materialization.requireWorkPhase()
         check(readOnlyContentDepth.get() == 0) { "Imported content materialization is forbidden in a read-only input region" }
         val root = transactionDepth == 0
         val oldGenericTypes = if (root) genericTypes.toMap() else emptyMap()
         val oldGenericBounds = if (root) genericBounds.toMap() else emptyMap()
         if (root) {
+            sourceMetadataSnapshots = completedGraph.metadataSnapshots.fork()
             types = HashMap(completedGraph.types)
             declarations = HashMap(completedGraph.declarations)
             constraints = HashMap(completedGraph.constraints)
@@ -639,6 +751,7 @@ class CfirDeserializationContext(
                     java.util.Collections.unmodifiableMap(publications),
                     java.util.Collections.unmodifiableMap(java.util.IdentityHashMap(definitionScopes)),
                     java.util.Collections.unmodifiableMap(HashMap(positionFileBindings)),
+                    metadataSnapshots = sourceMetadataSnapshots,
                 )
                 if (pendingGraph == null) {
                     val previous = publishedGraph
@@ -646,10 +759,12 @@ class CfirDeserializationContext(
                         publish = {
                             publishedGraph = checkNotNull(pendingGraph)
                             pendingGraph = null
+                            sourceMetadataSnapshots = publishedGraph.metadataSnapshots
                         },
                         fail = {
                             publishedGraph = previous
                             pendingGraph = null
+                            sourceMetadataSnapshots = previous.metadataSnapshots
                             genericTypes.clear()
                             genericTypes.putAll(oldGenericTypes)
                             genericBounds.clear()
@@ -662,6 +777,7 @@ class CfirDeserializationContext(
             result
         } catch (failure: Throwable) {
             if (root) {
+                sourceMetadataSnapshots = completedGraph.metadataSnapshots
                 reservedTypeParameters.clear()
                 genericBoundsInProgress.clear()
                 genericTypes.clear()
@@ -824,7 +940,7 @@ class CfirDeserializationContext(
 
     internal fun trackColdLambdaParameter(index: Int, expression: Int) {
         materialization.onCompletion(publish = {}, fail = { failure ->
-            if ((failure as? CjoDeclarationDeserializationException)?.constantOwner == null) {
+            if (!materialization.isPublicationPhase && (failure as? CjoDeclarationDeserializationException)?.constantOwner == null) {
                 recordWireFailure(index, failure)
                 recordAnonymousFunctionFailure(expression, failure)
             }
@@ -832,12 +948,24 @@ class CfirDeserializationContext(
     }
 
     internal fun recordAnonymousFunction(expression: Int, function: org.cangnova.cangjie.cfir.declarations.CfirAnonymousFunction) {
+        var inserted: CjoAnonymousFunctionCacheEntry.Ready? = null
         materialization.onCompletion(
             publish = {
-                val previous = anonymousFunctionEntries.putIfAbsent(expression, CjoAnonymousFunctionCacheEntry.Ready(function))
+                val ready = CjoAnonymousFunctionCacheEntry.Ready(function)
+                val previous = anonymousFunctionEntries.putIfAbsent(expression, ready)
+                if (previous == null) inserted = ready
                 check(previous == null || previous is CjoAnonymousFunctionCacheEntry.Ready && previous.function === function)
             },
-            fail = { failure -> recordAnonymousFunctionFailure(expression, failure) },
+            fail = { failure ->
+                if (materialization.isPublicationPhase) {
+                    inserted?.let { ready ->
+                        check(anonymousFunctionEntries[expression] === ready)
+                        check(anonymousFunctionEntries.remove(expression, ready))
+                    }
+                } else {
+                    recordAnonymousFunctionFailure(expression, failure)
+                }
+            },
         )
     }
 
@@ -912,6 +1040,15 @@ class CfirDeserializationContext(
                 declarationEntries[index] = CjoDeclarationCacheEntry.Ready(record)
             },
             fail = { failure ->
+                if (materialization.isPublicationPhase) {
+                    val current = declarationEntries[index]
+                    if ((current is CjoDeclarationCacheEntry.Header && current.record === record) ||
+                        (current is CjoDeclarationCacheEntry.Ready && current.record === record)
+                    ) {
+                        declarationEntries.remove(index)
+                    }
+                    return@onCompletion
+                }
                 val rejection = failure as? CjoDeclarationDeserializationException
                 val constantOwner = rejection?.constantOwner
                 if (constantOwner == null || constantOwner === this && rejection.declarationIndex == index) {

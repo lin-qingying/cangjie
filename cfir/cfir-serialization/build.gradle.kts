@@ -17,6 +17,7 @@ dependencies {
     implementation(project(":common:diagnostics"))
     implementation(project(":util"))
     implementation(libs.flatbuffers.java)
+    implementation(libs.kotlinx.collections.immutable)
     api(project(":psi"))
     compileOnly(intellijCore())
 

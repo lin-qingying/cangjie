@@ -228,9 +228,9 @@ internal class CjoSourceBorrowedContexts(
     functions: Map<CjoSourceFunctionIdentity, CjoSourceOwnedFunction>,
     patterns: Map<Int, CjoSourceOwnedPattern>,
 ) {
-    val declarations = Collections.unmodifiableMap(LinkedHashMap(declarations))
-    val functions = Collections.unmodifiableMap(LinkedHashMap(functions))
-    val patterns = Collections.unmodifiableMap(LinkedHashMap(patterns))
+    val declarations = freezeSourceMetadataMap(declarations)
+    val functions = freezeSourceMetadataMap(functions)
+    val patterns = freezeSourceMetadataMap(patterns)
 }
 
 /** 一个请求的三个身份域分别冻结；borrowedBindings是明确待绑定需求，绝非owned e。 */
@@ -261,7 +261,7 @@ internal class CjoSourceContentSelection(
         roots.filterIsInstance<CjoSourceContentRoot.DeclarationPatternHeader>().map { it.declaration }))
     val declarationBindings = Collections.unmodifiableList(declarationBindings.toList())
     val typeBindings = Collections.unmodifiableList(typeBindings.toList())
-    val types = Collections.unmodifiableMap(LinkedHashMap(types))
+    val types = freezeSourceMetadataMap(types)
     val constantValues = Collections.unmodifiableMap(LinkedHashMap(constantValues))
     val constantFields = Collections.unmodifiableList(constantFields.toList())
     val selectedInitializers: Set<UInt> = Collections.unmodifiableSet(LinkedHashSet(
@@ -502,9 +502,23 @@ internal fun sourceContentSelection(
             it.slot.kind == CjoSourceExpressionSlotKind.FUNCTION_BODY } }.keys
     validateSourceAncestry(neededDeclarations, neededFunctions, neededPatterns, expressionContexts,
         content.expressions.keys + bindings.filter { !it.owned }.map { it.target })
-    return CjoSourceContentSelection(roots, content,
-        CjoSourceBorrowedContexts(neededDeclarations, neededFunctions, neededPatterns), bindings, bodies, declarationBindings,
-        typeBindings, types, constantValues, constantFields, registeredHeaders)
+    return CjoSourceContentSelection(
+        roots,
+        content,
+        CjoSourceBorrowedContexts(
+            registeredHeaders.metadataProjections.declarations(neededDeclarations),
+            registeredHeaders.metadataProjections.functions(neededFunctions),
+            registeredHeaders.metadataProjections.patterns(neededPatterns),
+        ),
+        bindings,
+        bodies,
+        declarationBindings,
+        typeBindings,
+        registeredHeaders.metadataProjections.types(types),
+        constantValues,
+        constantFields,
+        registeredHeaders,
+    )
 }
 
 /** 角色/occurrence先于typed固定点分类；仅有proof的borrow仍要求后续binder提供已完成record。 */

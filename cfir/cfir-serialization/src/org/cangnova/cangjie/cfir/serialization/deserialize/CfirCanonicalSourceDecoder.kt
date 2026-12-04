@@ -82,8 +82,14 @@ class CfirDeserializedSourceGraph internal constructor(
     references: Map<UInt, CfirSourceExpressionIdentity>,
     internal val selection: CjoSourceContentSelection,
 ) {
-    val functionHeaders: Map<CfirCallableDeclaration, CfirSourceImportedFunctionHeader> =
-        Collections.unmodifiableMap(IdentityHashMap(headers))
+    val functionHeaders: Map<CfirCallableDeclaration, CfirSourceImportedFunctionHeader> = graph.functionHeaders
+
+    init {
+        check(headers.size == functionHeaders.size && headers.all { (function, header) -> functionHeaders[function] === header }) {
+            "Completed SOURCE headers must be the graph's actual immutable metadata snapshot"
+        }
+    }
+
     internal val expressionReferences: Map<UInt, CfirSourceExpressionIdentity> = Collections.unmodifiableMap(HashMap(references))
 
     internal fun withGraph(value: CfirSourceGraph): CfirDeserializedSourceGraph =
@@ -101,8 +107,11 @@ class CfirDeserializedSourceGraph internal constructor(
  * 同一包 SOURCE30+3 的统一材料化事务。先 reserve 全部 e 身份，逐项填载荷；
  * d/t 由正式 context 的两阶段 binder 提供，Jump/map/Return 保持实际目标。
  */
-internal class CfirCanonicalSourceDecoder(private val context: CfirCanonicalSourceDecodingContext) {
-    private val builder = CfirSourceGraph.Builder(CfirSourceGraphProvenance.Published(context.publicationOwner))
+internal class CfirCanonicalSourceDecoder(
+    private val context: CfirCanonicalSourceDecodingContext,
+    metadataSnapshots: CfirSourceMetadataSnapshots = CfirSourceMetadataSnapshots.Copying,
+) {
+    private val builder = CfirSourceGraph.Builder(CfirSourceGraphProvenance.Published(context.publicationOwner), metadataSnapshots)
     private val expressions = HashMap<UInt, CfirSourceExpressionIdentity>()
     private val borrowedExpressions = HashMap<UInt, CfirSourceExpressionIdentity>()
     private val declarations = HashSet<UInt>()

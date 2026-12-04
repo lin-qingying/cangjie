@@ -163,9 +163,17 @@ class CfirDeserializedSymbolProvider(
             super.getClassLikeSymbolsByClassId(classId)
         }
 
-    override fun postComputeClassSymbol(classId: org.cangnova.cangjie.name.ClassId, publish: () -> Unit) {
-        dependencyCjoManager.deserializedSymbolLookups.materialization().publishWhenComplete(publish)
+    override fun postComputeSymbolCache(
+        publish: () -> Unit,
+        rollback: () -> Unit,
+    ) {
+        dependencyCjoManager.deserializedSymbolLookups.materialization().read {
+            dependencyCjoManager.deserializedSymbolLookups.materialization().publishWhenComplete(publish, rollback)
+        }
     }
+
+    override fun <T> withSymbolCacheTransaction(action: () -> T): T =
+        dependencyCjoManager.deserializedSymbolLookups.materialization().read(action)
 
     /** 返回由本 provider 加载指定包时产生的事实。 */
     override fun getCjmpLoadDiagnostics(packageFqName: FqName): List<CfirCjmpLoadDiagnostic> {

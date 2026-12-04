@@ -1,5 +1,13 @@
 # PR #17 合并后的 CJMP 进度核对（2026-12-02）
 
+## 2026-12-05 SOURCE 元数据持有与共同发布
+
+- 普通 header 的空 wire 注解复用共同 metadata 完成流程；内容请求执行时才创建 selection，热查询只保存实际完成对象证明。完整 D/T metadata barrier 在 proof 登记前完成，type-first 不选择正文、默认值或注解内容。
+- 包目录、请求投影与 CFIR 身份快照采用持久存储，保留每个 root 的精确键域、原顺序和旧图身份。共同 publication 失败撤销本轮 proof、Header/Ready、anonymous 与 provider 新增成功缓存，热缓存读取仍在同一 coordinator 锁内。
+- SOURCE 非 PSI 格式输入使用实际 parsing snapshot 文本并核验代际；receiver harness 使用平台 LF 输入域。架构扫描在进入 build 等原排除目录前剪枝，没有修改生成类或原 CJ fixture/native 期望。
+- 集中 R4 验证：serialization 595 项、0 failures/errors、5 conditional skips；completion 174/174；frontend 完整 403 项、402 passed、1 failure，receiver 28/28 与两阶段 93/93 通过，原 512 MB worker 堆没有 heap 异常。KtLint 477 个 PR Kotlin 文件改动行、0 findings，暂存 diff 检查通过，生成目录内容 diff 为空。[证据](../validation/cjmp-resume-20261204/source-metadata/README.md)保留各独立窗口与相关原始 JUnit。
+- 剩余 `EmitJvmExecutionTest.compiledProgramExecutesClassMethodAndWhileLoop` 在诊断收集器检查处失败，消息收集器为空；真实诊断尚待定位，不能仅凭测试名归因于后端。下一项先定位该编译诊断，再继续 class 初始化链、forward DAG 与正式 SOURCE 消费余额。SOURCE S0–S7、P0–P10 和原 70 项保持 OPEN；PR 保持 Draft，LSP 暂停、后端实施跳过。
+
 ## 2026-12-04 宏 token 补全位置准入
 
 - `6683b2b08` 为全部九个 CompletionSection 增加显式位置契约，调度与直接执行在 Analysis/索引前共用准入；[]、() 和不完整 token 输入优先于 fragment/comment，真实无括号声明 AST 保持正常分类。

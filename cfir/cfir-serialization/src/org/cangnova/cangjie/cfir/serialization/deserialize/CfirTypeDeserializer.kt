@@ -86,28 +86,48 @@ class CfirTypeDeserializer(
     }
 
     /** 普通零基查询先遵循原读取合同，再进入有效 metadata 的严格 SOURCE 域。 */
-    private fun deserializeOrdinaryType(typeIndex: Int): ConeCangJieType = context.materialization.read {
-        val typeCount = context.pkg.allTypesLength
-        if (typeCount == 0) return@read errorType("Cannot read type index $typeIndex")
-        if (typeIndex !in 0 until typeCount) throw IndexOutOfBoundsException("Invalid CJO type index $typeIndex")
-        val wire = context.pkg.allTypes(typeIndex) ?: return@read errorType("Cannot read type index $typeIndex")
-        if (wire.kind == TypeKind.Generic) {
-            val failure = ordinaryGenericTargetError(wire)
-            if (failure != null) return@read failure
-        }
+    private fun deserializeOrdinaryType(typeIndex: Int): ConeCangJieType =
+        context.materialization.read {
+            val typeCount = context.pkg.allTypesLength
+            if (typeCount == 0) return@read errorType("Cannot read type index $typeIndex")
+            if (typeIndex !in 0 until typeCount) throw IndexOutOfBoundsException("Invalid CJO type index $typeIndex")
+            val wire = context.pkg.allTypes(typeIndex) ?: return@read errorType("Cannot read type index $typeIndex")
+            if (wire.kind == TypeKind.Generic) {
+                val failure = ordinaryGenericTargetError(wire)
+                if (failure != null) return@read failure
+            }
 
-        val reference = (typeIndex + 1).toUInt()
-        val selection = context.metadataDemand(CjoSourceContentRoot.TypeMetadata(reference))
-        context.typeCache[typeIndex]?.let { value ->
-            check(reference in selection.types)
-            check(selection.borrowedContexts.declarations.keys.all { it.toInt() - 1 in context.declCache })
-            return@read value
+            val reference = (typeIndex + 1).toUInt()
+            val root = CjoSourceContentRoot.TypeMetadata(reference)
+            context.completedMetadataType(reference)?.let { return@read it }
+            val selection = context.metadataDemand(root)
+            // root 类型命中不代表完整需求已完成；只有全部真实 D/T 均已发表才是纯 metadata 读取。
+            context.typeCache[typeIndex]
+                ?.takeIf {
+                    selection.borrowedContexts.declarations.keys
+                        .all { it.toInt() - 1 in context.declCache } &&
+                        selection.types.keys.all { it.toInt() - 1 in context.typeCache }
+                }?.let { value ->
+                    check(reference in selection.types)
+                    check(
+                        selection.borrowedContexts.declarations.keys
+                            .all { it.toInt() - 1 in context.declCache },
+                    )
+                    context.rememberCompletedMetadataDemand(root, selection)
+                    return@read value
+                }
+            val result =
+                context.materialize {
+                    context.registerSourceSelection(selection)
+                    context.withSourceSelection(selection) {
+                        val value = deserializeType(typeIndex)
+                        CfirSourceGraphLoader(context).prepareMetadataHeaders(selection)
+                        value
+                    }
+                }
+            context.rememberCompletedMetadataDemand(root, selection)
+            result
         }
-        context.materialize {
-            context.registerSourceSelection(selection)
-            context.withSourceSelection(selection) { deserializeType(typeIndex) }
-        }
-    }
 
     /** 只核对 FullId 的真实 wire 声明种类。损坏的普通查询不能物化声明或保存错误类型。 */
     private fun ordinaryGenericTargetError(wire: SemaTy): ConeCangJieType? {
