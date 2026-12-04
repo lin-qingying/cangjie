@@ -761,13 +761,13 @@ class ControlFlowGraphBuilder private constructor(
     // ----------------------------------- Field initializer (let x = ... / var x = ...) -----------------------------------
 
     /** 进入字段初始化器 CFG 子图。 */
-    fun enterFieldInitializer(field: CfirFieldVariable): FieldInitializerEnterNode =
-        enterGraph(field, field.name.asString(), ControlFlowGraph.Kind.FieldInitializer) {
-            createFieldInitializerEnterNode(it) to createFieldInitializerExitNode(it)
+    fun enterVariableInitializer(variable: CfirVariable): VariableInitializerEnterNode =
+        enterGraph(variable, variable.symbol.name.asString(), ControlFlowGraph.Kind.VariableInitializer) {
+            createVariableInitializerEnterNode(it) to createVariableInitializerExitNode(it)
         }
 
     /** 退出字段初始化器 CFG 子图。 */
-    fun exitFieldInitializer(): Pair<FieldInitializerExitNode, ControlFlowGraph> = exitGraph()
+    fun exitVariableInitializer(): Pair<VariableInitializerExitNode, ControlFlowGraph> = exitGraph()
 
     /** 建立真正 PRIVATE 根，继承父流而不接入父图的运行时 CFA 顺序。 */
     fun enterResourceInitializer(resource: CfirResourceVariable) {

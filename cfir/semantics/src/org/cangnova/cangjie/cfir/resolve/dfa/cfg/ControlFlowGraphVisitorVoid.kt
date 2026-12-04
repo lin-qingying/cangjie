@@ -53,9 +53,9 @@ abstract class ControlFlowGraphVisitorVoid : ControlFlowGraphVisitor<Unit, Nothi
     open fun visitCodeFragmentExitNode(node: CodeFragmentExitNode) = visitNode(node)
 
     /** 访问字段初始化入口节点。 */
-    open fun visitFieldInitializerEnterNode(node: FieldInitializerEnterNode) = visitNode(node)
+    open fun visitVariableInitializerEnterNode(node: VariableInitializerEnterNode) = visitNode(node)
     /** 访问字段初始化出口节点。 */
-    open fun visitFieldInitializerExitNode(node: FieldInitializerExitNode) = visitNode(node)
+    open fun visitVariableInitializerExitNode(node: VariableInitializerExitNode) = visitNode(node)
     /** 访问资源 initializer 执行根入口。 */
     open fun visitResourceInitializerEnterNode(node: ResourceInitializerEnterNode) = visitNode(node)
     /** 访问资源 initializer 执行根出口。 */
@@ -285,9 +285,15 @@ abstract class ControlFlowGraphVisitorVoid : ControlFlowGraphVisitor<Unit, Nothi
     final override fun visitCodeFragmentExitNode(node: CodeFragmentExitNode, data: Nothing?) = visitCodeFragmentExitNode(node)
 
     /** 桥接字段初始化入口节点的双参数访问到无 data 访问。 */
-    final override fun visitFieldInitializerEnterNode(node: FieldInitializerEnterNode, data: Nothing?) = visitFieldInitializerEnterNode(node)
+    final override fun visitVariableInitializerEnterNode(
+        node: VariableInitializerEnterNode,
+        data: Nothing?,
+    ) = visitVariableInitializerEnterNode(node)
     /** 桥接字段初始化出口节点的双参数访问到无 data 访问。 */
-    final override fun visitFieldInitializerExitNode(node: FieldInitializerExitNode, data: Nothing?) = visitFieldInitializerExitNode(node)
+    final override fun visitVariableInitializerExitNode(
+        node: VariableInitializerExitNode,
+        data: Nothing?,
+    ) = visitVariableInitializerExitNode(node)
     final override fun visitResourceInitializerEnterNode(node: ResourceInitializerEnterNode, data: Nothing?) = visitResourceInitializerEnterNode(node)
     final override fun visitResourceInitializerExitNode(node: ResourceInitializerExitNode, data: Nothing?) = visitResourceInitializerExitNode(node)
 

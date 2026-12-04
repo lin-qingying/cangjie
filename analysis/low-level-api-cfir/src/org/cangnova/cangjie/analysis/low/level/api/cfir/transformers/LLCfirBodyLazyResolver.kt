@@ -1043,13 +1043,16 @@ internal object BodyStateKeepers {
     /** root 的 initializer、模式引用与真实绑定字段共同回滚，不能留下已完成的子节点阶段。 */
     val PATTERN_VARIABLE: StateKeeper<CfirPatternVariable, CfirDesignation> = stateKeeper { builder, variable, designation ->
         builder.add(VARIABLE, designation)
+        // initializer、投影与实际 owner 图共同恢复，失败不能保留另一代的 CFG。
+        builder.add(CfirPatternVariable::controlFlowGraphReference, CfirPatternVariable::replaceControlFlowGraphReference)
         builder.entity(variable.pattern, PatternStateKeepers.BODY, Unit)
         builder.entityList(variable.pattern.bindingVariables(), PATTERN_BINDING, designation)
     }
 
     private val PATTERN_BINDING: StateKeeper<CfirPatternBindingVariable, CfirDesignation> = stateKeeper { builder, _, _ ->
         builder.add(CfirVariable::returnTypeRef, CfirVariable::replaceReturnTypeRef)
-        builder.add(CfirVariable::initializer, CfirVariable::replaceInitializer)
+        // Main initializer 由 root 派生；binding 只能保存并恢复其物理拥有的投影槽。
+        builder.add(CfirPatternBindingVariable::ownedInitializer, CfirPatternBindingVariable::replaceOwnedInitializer)
         @OptIn(ResolveStateAccess::class)
         builder.add({ it.resolveState }, { binding, state -> binding.resolveState = state })
     }

@@ -8,7 +8,6 @@ import org.cangnova.cangjie.cfir.declarations.CfirAnonymousFunction
 import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirCodeFragment
 import org.cangnova.cangjie.cfir.declarations.CfirControlFlowGraphOwner
-import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirFunction
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
@@ -728,27 +727,25 @@ class CfirDataFlowAnalyzer(
     }
 
     /**
-     * 进入字段初始化器 CFG。
+     * 进入非局部变量初始化器 CFG；声明容器和真实 binding 均在此图内完成事件。
      */
-    fun enterFieldInitializer(field: CfirFieldVariable) {
-        require(!field.isLocal) { "Local variable initializers belong to their actual function graph" }
-        // LL 先完成字段、后组装 file/class 图；非局部字段自身就是实际 CFG owner。
-        graphBuilder.enterFieldInitializer(field).mergeIncomingFlow()
+    fun enterVariableInitializer(variable: CfirVariable) {
+        require(!variable.isLocal && variable is CfirControlFlowGraphOwner) {
+            "A nonlocal initializer requires its actual declaration graph owner"
+        }
+        graphBuilder.enterVariableInitializer(variable).mergeIncomingFlow()
     }
 
     /**
-     * 退出字段初始化器 CFG。
+     * 退出当前变量初始化器图，调用前必须完成其真实 binding 的初始化 transfer。
      */
-    fun exitFieldInitializer(): ControlFlowGraph? {
-        return graphBuilder.currentGraphOrNull
-            ?.takeIf { it.kind == ControlFlowGraph.Kind.FieldInitializer }
-            ?.let {
-                val (exit, graph) = graphBuilder.exitFieldInitializer()
-                exit.mergeIncomingFlow()
-                completeExceptionalGraphFlows(graph)
-                resetSmartCastPosition()
-                graph
-            }
+    fun exitVariableInitializer(): ControlFlowGraph {
+        check(graphBuilder.currentGraph.kind == ControlFlowGraph.Kind.VariableInitializer)
+        val (exit, graph) = graphBuilder.exitVariableInitializer()
+        exit.mergeIncomingFlow()
+        completeExceptionalGraphFlows(graph)
+        resetSmartCastPosition()
+        return graph
     }
 
     /**
@@ -1700,6 +1697,9 @@ class CfirDataFlowAnalyzer(
         val facts = declaration.exportFacts
         if (facts.isInitialized || facts.isImported || declaration.status.isForeign) {
             return ExternalReadInitialization.Declaration(declaration)
+        }
+        if (declaration is CfirVariable) {
+            ExternalReadInitialization.GlobalInitializer.from(declaration)?.let { return it }
         }
         if (receiver != null && variable.dispatchReceiver != null) {
             val completed = flow.getExpressionCompletionOrNull(receiver) ?: return null

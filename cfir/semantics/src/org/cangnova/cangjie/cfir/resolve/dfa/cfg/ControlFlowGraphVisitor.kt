@@ -54,9 +54,15 @@ abstract class ControlFlowGraphVisitor<out R, in D> {
     open fun visitCodeFragmentExitNode(node: CodeFragmentExitNode, data: D): R = visitNode(node, data)
 
     /** 访问字段初始化入口节点。 */
-    open fun visitFieldInitializerEnterNode(node: FieldInitializerEnterNode, data: D): R = visitNode(node, data)
+    open fun visitVariableInitializerEnterNode(
+        node: VariableInitializerEnterNode,
+        data: D,
+    ): R = visitNode(node, data)
     /** 访问字段初始化出口节点。 */
-    open fun visitFieldInitializerExitNode(node: FieldInitializerExitNode, data: D): R = visitNode(node, data)
+    open fun visitVariableInitializerExitNode(
+        node: VariableInitializerExitNode,
+        data: D,
+    ): R = visitNode(node, data)
     /** 访问资源 initializer 执行根入口。 */
     open fun visitResourceInitializerEnterNode(node: ResourceInitializerEnterNode, data: D): R = visitNode(node, data)
     /** 访问资源 initializer 执行根出口。 */

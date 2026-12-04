@@ -24,6 +24,7 @@ import org.cangnova.cangjie.cfir.declarations.asResolveState
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.patterns.CfirPattern
+import org.cangnova.cangjie.cfir.references.CfirControlFlowGraphReference
 import org.cangnova.cangjie.cfir.symbols.CfirPatternVariableSymbol
 import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
@@ -94,6 +95,7 @@ class CfirPatternVariableImpl @CfirImplementationDetail constructor(
             }
             field = value
         }
+    override var controlFlowGraphReference: CfirControlFlowGraphReference? = null
     override var pattern: CfirPattern = pattern
         private set(value) {
             if (org.cangnova.cangjie.cfir.patterns.isPatternTreeRootRestoreInProgress()) {
@@ -136,6 +138,7 @@ class CfirPatternVariableImpl @CfirImplementationDetail constructor(
         annotations.forEach { it.accept(visitor, data) }
         status.accept(visitor, data)
         initializer?.accept(visitor, data)
+        controlFlowGraphReference?.accept(visitor, data)
         typeParameters.forEach { it.accept(visitor, data) }
         returnTypeRef.accept(visitor, data)
         pattern.accept(visitor, data)
@@ -146,6 +149,7 @@ class CfirPatternVariableImpl @CfirImplementationDetail constructor(
         transformAnnotations(transformer, data)
         transformStatus(transformer, data)
         transformInitializer(transformer, data)
+        controlFlowGraphReference = controlFlowGraphReference?.transform(transformer, data)
         transformTypeParameters(transformer, data)
         transformReturnTypeRef(transformer, data)
         transformPattern(transformer, data)
@@ -211,6 +215,10 @@ class CfirPatternVariableImpl @CfirImplementationDetail constructor(
 
     override fun replaceInitializer(newInitializer: CfirExpression?) {
         initializer = newInitializer
+    }
+
+    override fun replaceControlFlowGraphReference(newControlFlowGraphReference: CfirControlFlowGraphReference?) {
+        controlFlowGraphReference = newControlFlowGraphReference
     }
 
     override fun replaceReturnTypeRef(newReturnTypeRef: CfirTypeRef) {

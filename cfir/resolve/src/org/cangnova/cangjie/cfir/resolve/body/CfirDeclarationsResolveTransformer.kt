@@ -1068,7 +1068,7 @@ protected open fun transformFunctionContent(
     ): CfirFieldVariable {
         // `CfirFieldVariable` 同时承载真实成员字段和函数体内的 `var`。
         // 后者是局部声明，必须和普通变量共享函数 CFG 的 declaration 生命周期，不能
-        // 建立独立 FieldInitializer 子图，否则后续 CFG 分析看不到它写入的流事实。
+        // 建立独立 VariableInitializer 子图，否则后续 CFG 分析看不到它写入的流事实。
         if (fieldVariable.isLocal) {
             return transformLocalFieldVariableContent(fieldVariable, data)
         }
@@ -1089,16 +1089,20 @@ protected open fun transformFunctionContent(
         }
 
         val initializer = fieldVariable.initializer
-        if (initializer != null) {
+        if (initializer != null && !fieldVariable.hasCompletedInitializerGraph()) {
             context.withFieldInitializer(fieldVariable) {
-                dataFlowAnalyzer.enterFieldInitializer(fieldVariable)
+                dataFlowAnalyzer.enterVariableInitializer(fieldVariable)
+                val graph: ControlFlowGraph
                 try {
+                    dataFlowAnalyzer.enterVariableDeclaration(fieldVariable)
                     resolveFieldVariableInitializer(fieldVariable, explicitTypeRef, initializerMode, initializer)
+                    fieldVariable.resolveImplicitReturnTypeFromInitializer()
+                    dataFlowAnalyzer.exitVariableDeclaration(fieldVariable)
                 } finally {
-                    // 保存实际字段图；class/file 子图收集及 LL 位置查询读取同一个完成产品。
-                    val graph = dataFlowAnalyzer.exitFieldInitializer()
-                    fieldVariable.replaceControlFlowGraphReference(graph?.let(::CfirControlFlowGraphReferenceImpl))
+                    graph = dataFlowAnalyzer.exitVariableInitializer()
                 }
+                // 只有成功解析的 initializer 发布图；失败恢复由所属 BODY keeper 负责。
+                fieldVariable.replaceControlFlowGraphReference(CfirControlFlowGraphReferenceImpl(graph))
             }
         }
 
@@ -1298,11 +1302,20 @@ protected open fun transformFunctionContent(
         }
 
         val bindingVariables = patternVariable.pattern.visibleBindingVariables()
+        if (!patternVariable.isLocal && patternVariable.hasCompletedInitializerGraph()) {
+            registerPatternBindings(patternVariable.pattern)
+            bumpPhase(patternVariable)
+            publishCompletedBodyRootPhases(patternVariable)
+            return patternVariable
+        }
+        val ownsInitializerGraph = !patternVariable.isLocal && patternVariable.initializer != null
+        if (ownsInitializerGraph) dataFlowAnalyzer.enterVariableInitializer(patternVariable)
+        val graph: ControlFlowGraph?
         // pattern variable 是语法容器，后续名称解析实际指向其中的 binding variable。
         // 因此 CFG 必须以这些 binding 为 declaration owner：initializer 在 enter/exit
-        // 之间求值，随后每个可见 binding 在同一函数 CFG 中获得自己的值事实。
-        bindingVariables.forEach(dataFlowAnalyzer::enterVariableDeclaration)
+        // 之间求值，随后每个可见 binding 在同一 initializer/函数 CFG 中取得值事实。
         try {
+            bindingVariables.forEach(dataFlowAnalyzer::enterVariableDeclaration)
             val initializer = patternVariable.initializer
             if (initializer != null) {
                 context.withPatternInitializer(patternVariable, bindingVariables) {
@@ -1329,14 +1342,32 @@ protected open fun transformFunctionContent(
             )
             registerPatternBindings(patternVariable.pattern)
         } finally {
-            bindingVariables.forEach(dataFlowAnalyzer::exitPatternBindingDeclaration)
+            try {
+                bindingVariables.forEach(dataFlowAnalyzer::exitPatternBindingDeclaration)
+            } finally {
+                graph = if (ownsInitializerGraph) dataFlowAnalyzer.exitVariableInitializer() else null
+            }
         }
+        if (graph != null) patternVariable.replaceControlFlowGraphReference(CfirControlFlowGraphReferenceImpl(graph))
 
         if (patternVariable.pattern.bindingVariables().all { it.returnTypeRef is CfirResolvedTypeRef }) {
             bumpPhase(patternVariable)
             publishCompletedBodyRootPhases(patternVariable)
         }
         return patternVariable
+    }
+
+    /** 已完成 initializer 的同一事件可复用；类型已知或旧 owner 图均不能替代该证明。 */
+    private fun <V> V.hasCompletedInitializerGraph(): Boolean
+        where V : CfirVariable, V : CfirControlFlowGraphOwner {
+        val expression = initializer ?: return false
+        if (!expression.coneTypeOrNull.isCompleteBodyPhaseType()) return false
+        val graph = controlFlowGraphReference?.controlFlowGraph ?: return false
+        if (graph.declaration !== this || graph.kind != ControlFlowGraph.Kind.VariableInitializer) return false
+        return graph.nodes.any { node ->
+            node.fir === expression && node.flowInitialized &&
+                node.flow.getExpressionCompletionOrNull(expression)?.let { it.type == expression.coneTypeOrNull } == true
+        }
     }
 
     /**

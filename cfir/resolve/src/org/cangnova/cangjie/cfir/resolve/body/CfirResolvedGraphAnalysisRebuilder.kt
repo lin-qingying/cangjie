@@ -198,6 +198,11 @@ object CfirResolvedGraphAnalysisRebuilder : CfirOwnedGraphAnalysisRebuilder {
                     analyzer.exitValueParameter(element)?.let { graphs[element] = CfirControlFlowGraphReferenceImpl(it) }
                 }
                 is CfirPatternVariable -> {
+                    val ownsInitializerGraph = !element.isLocal && element.initializer != null
+                    if (ownsInitializerGraph) {
+                        analyzer.enterVariableInitializer(element)
+                        graphByElement[element] = context.dataFlowAnalyzerContext.graphBuilder.currentGraph
+                    }
                     // 声明中的普通名字只执行 RHS→binding 初始化；运行时模式仍有独立判别义务。
                     if (element.pattern.simpleVariableBindingOrNull() == null &&
                         element.pattern !is org.cangnova.cangjie.cfir.patterns.CfirWildcardPattern
@@ -213,6 +218,9 @@ object CfirResolvedGraphAnalysisRebuilder : CfirOwnedGraphAnalysisRebuilder {
                     element.initializer?.let(::visit)
                     visitPatternValues(element.pattern)
                     bindings.forEach(analyzer::exitPatternBindingDeclaration)
+                    if (ownsInitializerGraph) {
+                        graphs[element] = CfirControlFlowGraphReferenceImpl(analyzer.exitVariableInitializer())
+                    }
                 }
                 is CfirVariable -> visitVariable(element)
                 is CfirProperty -> {
@@ -244,12 +252,17 @@ object CfirResolvedGraphAnalysisRebuilder : CfirOwnedGraphAnalysisRebuilder {
         }
 
         private fun visitVariable(variable: CfirVariable) {
+            val ownsInitializerGraph = variable is CfirFieldVariable && !variable.isLocal && variable.initializer != null
+            if (ownsInitializerGraph) {
+                analyzer.enterVariableInitializer(variable)
+                graphByElement[variable] = context.dataFlowAnalyzerContext.graphBuilder.currentGraph
+            }
             analyzer.enterVariableDeclaration(variable)
-            val fieldGraph = variable is CfirFieldVariable && !variable.isLocal
-            if (fieldGraph) analyzer.enterFieldInitializer(variable as CfirFieldVariable)
             variable.initializer?.let(::visit)
-            if (fieldGraph) analyzer.exitFieldInitializer()?.let { graphs[variable] = CfirControlFlowGraphReferenceImpl(it) }
             analyzer.exitVariableDeclaration(variable)
+            if (ownsInitializerGraph) {
+                graphs[variable] = CfirControlFlowGraphReferenceImpl(analyzer.exitVariableInitializer())
+            }
         }
 
         private fun visitPattern(pattern: CfirElement) {

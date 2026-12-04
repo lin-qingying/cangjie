@@ -59,6 +59,18 @@ public class CfirStandaloneNormalAnalysisCodeFragmentModuleDataFlowInfoTestGener
   }
 
   @Test
+  @TestMetadata("coldGlobalInitializer.cj")
+  public void testColdGlobalInitializer() {
+    run("coldGlobalInitializer.cj");
+  }
+
+  @Test
+  @TestMetadata("coldInferredGlobalInitializer.cj")
+  public void testColdInferredGlobalInitializer() {
+    run("coldInferredGlobalInitializer.cj");
+  }
+
+  @Test
   @TestMetadata("constantExpression.cj")
   public void testConstantExpression() {
     run("constantExpression.cj");

@@ -334,6 +334,7 @@ class CfirOwnedGraphCopyContext internal constructor(
                     original.controlFlowGraphReference != null ||
                         when (original) {
                             is CfirFieldVariable -> !original.isLocal && initializer(original) != null
+                            is CfirPatternVariable -> !original.isLocal && initializer(original) != null
                             is CfirFunctionBodyOwner -> body(original) != null
                             is CfirValueParameter -> defaultValue(original) != null
                             is CfirVariable -> initializer(original) != null

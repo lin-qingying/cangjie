@@ -37,8 +37,11 @@ import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
 import org.cangnova.cangjie.cfir.resolve.body.CfirResolvedGraphAnalysisRebuilder
 import org.cangnova.cangjie.cfir.resolve.dfa.CfirControlFlowGraphReferenceImpl
 import org.cangnova.cangjie.cfir.resolve.dfa.CfirResolvedGraphOwnerContext
+import org.cangnova.cangjie.cfir.resolve.dfa.ExternalReadInitialization
+import org.cangnova.cangjie.cfir.resolve.dfa.RealVariable
 import org.cangnova.cangjie.cfir.resolve.dfa.cfg.ControlFlowGraph
 import org.cangnova.cangjie.cfir.resolve.dfa.cfg.DataFlowAnalysisState
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.VariableDeclarationExitNode
 import org.cangnova.cangjie.cfir.scopes.CfirScope
 import org.cangnova.cangjie.cfir.session.CfirCjmpMode
 import org.cangnova.cangjie.cfir.session.CfirSession
@@ -242,14 +245,10 @@ private class OwnedInitializerAnalysisHandler(
             }
         val local = initializerCase == OwnedInitializerCase.LOCAL_PARAMETER || initializerCase == OwnedInitializerCase.LOCAL_FIELD
         assertEquals(local, original.isLocal)
-        val ownsGraph = original is CfirFieldVariable && !local
-        val originalGraphOwner =
-            when {
-                ownsGraph -> original
-                local -> function
-                initializerCase == OwnedInitializerCase.TOP_LEVEL_FIELD -> file
-                else -> owner
-            }
+        assertInstanceOf(CfirControlFlowGraphOwner::class.java, original)
+        val ownsGraph = !local
+        val originalGraphOwner = if (ownsGraph) original else function
+        if (local) assertNull((original as CfirControlFlowGraphOwner).controlFlowGraphReference)
         assertEquals(CfirResolvePhase.BODY_RESOLVE, original.resolvePhase)
         assertEquals(CfirResolvePhase.BODY_RESOLVE, function.resolvePhase)
         val originalInitializer = checkNotNull(original.initializer)
@@ -278,6 +277,7 @@ private class OwnedInitializerAnalysisHandler(
         val oldGraphs = initializerGraphs(file)
         val oldGraph = oldGraphs.single { graph -> graph.nodes.any { it.fir === originalInitializer } }
         assertSame(originalGraphOwner, oldGraph.declaration)
+        assertInitializerBinding(original, originalInitializer, oldGraph)
         // 普通 BODY 是复制输入；完整 DFA 能力由新拥有图的 rebuild 独立验收。
         val unchanged = InitializerAnalysisSnapshot(file, oldGraphs)
         val ownerContext = CfirResolvedGraphOwnerContext(listOf(file))
@@ -307,7 +307,7 @@ private class OwnedInitializerAnalysisHandler(
             assertNotSame(oldDependencies, newDependencies)
             assertTrue(newDependencies.declarations.isEmpty())
         }
-        assertEquals(if (ownsGraph) listOf(fresh) else emptyList(), copy.analysisOwners)
+        assertEquals(listOf(fresh), copy.analysisOwners)
         assertEquals(if (ownsGraph) listOf(fresh) else emptyList(), copy.resolvedOwnersRequiringAnalysisRebuild)
         copy.forEachCopied { before, after ->
             assertSame(before.source, after.source)
@@ -357,6 +357,8 @@ private class OwnedInitializerAnalysisHandler(
         val initializerReference = assertInstanceOf(CfirControlFlowGraphReferenceImpl::class.java, completed.graphOf(freshInitializer))
         assertSame(newGraph, initializerReference.controlFlowGraph)
         assertSemanticReadiness(newGraph)
+        assertInitializerBinding(fresh, freshInitializer, newGraph)
+        if (local) assertNull((fresh as CfirControlFlowGraphOwner).controlFlowGraphReference)
         assertTrue(newGraph.nodes.any { it.fir === freshInitializer })
         assertTrue(newGraph.nodes.none { it.fir === original || it.fir === originalInitializer })
         val oldNodes = initializerIdentitySet<Any>().apply { addAll(oldGraph.nodes) }
@@ -410,6 +412,37 @@ private fun assertSemanticReadiness(graph: ControlFlowGraph) {
         assertTrue(node.flowInitialized)
         assertTrue(node.hasCompletedRequiredAlternateFlows())
         assertEquals(DataFlowAnalysisState.SEMANTICS_READY, node.dataFlowAnalysisState)
+    }
+}
+
+/** normal/replay 均在实际 owner 图的声明出口初始化真实 binding，不能只生成 RHS 节点。 */
+private fun assertInitializerBinding(
+    variable: CfirVariable,
+    initializer: CfirExpression,
+    graph: ControlFlowGraph,
+) {
+    val binding = if (variable is CfirPatternVariable) checkNotNull(variable.pattern.simpleVariableBindingOrNull()) else variable
+    val exit = graph.nodes.filterIsInstance<VariableDeclarationExitNode>().single { it.fir === binding }
+    assertSame(graph, exit.owner)
+    if (!variable.isLocal) assertEquals(ControlFlowGraph.Kind.VariableInitializer, graph.kind)
+    // knownVariables 是值类型事实投影；真实 storage 必须按声明原型只读查询。
+    val prototype = RealVariable(binding.symbol, false, null, null, binding.returnTypeRef.coneType)
+    val storage = checkNotNull(exit.flow.getVariableIfKnown(prototype))
+    val initialized = checkNotNull(exit.flow.getValueBinding(storage))
+    val value = checkNotNull(exit.flow.getExpressionCompletionOrNull(initializer))
+    assertSame(storage, initialized.variable)
+    assertSame(value.value, initialized.value, "RHS 的一次完成值必须初始化该真实存储")
+    assertEquals(binding.returnTypeRef.coneType, storage.originalType)
+    assertEquals(value.type, initialized.type)
+    val globalProof = ExternalReadInitialization.GlobalInitializer.from(binding)
+    if (variable.isLocal || binding.symbol.callableId.classId != null) {
+        assertNull(globalProof, "局部/实例字段不能取得全局初始化证明")
+    } else {
+        assertNotNull(globalProof)
+        checkNotNull(globalProof).requireCurrent()
+    }
+    exit.previousNodes.filter { it.owner === graph }.forEach { previous ->
+        assertNull(previous.flow.getValueBinding(storage), "声明出口之前不能伪造初始化完成 binding")
     }
 }
 

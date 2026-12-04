@@ -505,12 +505,16 @@ internal class ControlFlowGraphCopier : ControlFlowGraphVisitor<CFGNode<*>, Unit
         WrappedExpressionNode(get(node.owner), node.fir, node.level)
 
     /** 复制字段初始化器入口节点。 */
-    override fun visitFieldInitializerEnterNode(node: FieldInitializerEnterNode, data: Unit): CFGNode<*> =
-        FieldInitializerEnterNode(get(node.owner), node.fir, node.level)
+    override fun visitVariableInitializerEnterNode(
+        node: VariableInitializerEnterNode,
+        data: Unit,
+    ): CFGNode<*> = VariableInitializerEnterNode(get(node.owner), node.fir, node.level)
 
     /** 复制字段初始化器出口节点。 */
-    override fun visitFieldInitializerExitNode(node: FieldInitializerExitNode, data: Unit): CFGNode<*> =
-        FieldInitializerExitNode(get(node.owner), node.fir, node.level)
+    override fun visitVariableInitializerExitNode(
+        node: VariableInitializerExitNode,
+        data: Unit,
+    ): CFGNode<*> = VariableInitializerExitNode(get(node.owner), node.fir, node.level)
     override fun visitResourceInitializerEnterNode(node: ResourceInitializerEnterNode, data: Unit): CFGNode<*> =
         ResourceInitializerEnterNode(get(node.owner), node.fir, node.level)
     override fun visitResourceInitializerExitNode(node: ResourceInitializerExitNode, data: Unit): CFGNode<*> =

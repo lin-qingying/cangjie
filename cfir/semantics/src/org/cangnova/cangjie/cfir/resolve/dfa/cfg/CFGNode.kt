@@ -1690,34 +1690,42 @@ class FakeExpressionEnterNode(owner: ControlFlowGraph, level: Int) : CFGNode<Cfi
 // 对齐仓颉 `let x: T = expr` / `var x: T = expr` 字段初始化子图。
 // 仓颉 `prop` 仅声明 getter/setter 无 initializer,故不建模 PropertyInitializer*Node。
 
-/** 字段初始化子图入口节点。 */
-class FieldInitializerEnterNode(
+/** 非局部变量初始化子图入口；字段与模式声明各自保留真实 owner。 */
+class VariableInitializerEnterNode(
     owner: ControlFlowGraph,
     /**
-     * 该字段初始化子图对应的字段变量声明。
+     * 该初始化子图对应的变量声明，模式存储由其中的真实 binding 承载。
      */
-    override val fir: org.cangnova.cangjie.cfir.declarations.CfirFieldVariable,
+    override val fir: org.cangnova.cangjie.cfir.declarations.CfirVariable,
     level: Int,
-) : CFGNode<org.cangnova.cangjie.cfir.declarations.CfirFieldVariable>(owner, level), GraphEnterNodeMarker {
+) : CFGNode<org.cangnova.cangjie.cfir.declarations.CfirVariable>(owner, level),
+    GraphEnterNodeMarker {
     /**
      * 将字段初始化入口节点分派给 CFG visitor。
      */
-    override fun <R, D> accept(visitor: ControlFlowGraphVisitor<R, D>, data: D): R = visitor.visitFieldInitializerEnterNode(this, data)
+    override fun <R, D> accept(
+        visitor: ControlFlowGraphVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitVariableInitializerEnterNode(this, data)
 }
 
-/** 字段初始化子图出口节点。 */
-class FieldInitializerExitNode(
+/** 非局部变量初始化子图出口；不把语法容器当作真实 binding。 */
+class VariableInitializerExitNode(
     owner: ControlFlowGraph,
     /**
-     * 该字段初始化子图对应的字段变量声明。
+     * 该初始化子图对应的变量声明。
      */
-    override val fir: org.cangnova.cangjie.cfir.declarations.CfirFieldVariable,
+    override val fir: org.cangnova.cangjie.cfir.declarations.CfirVariable,
     level: Int,
-) : CFGNode<org.cangnova.cangjie.cfir.declarations.CfirFieldVariable>(owner, level), GraphExitNodeMarker {
+) : CFGNode<org.cangnova.cangjie.cfir.declarations.CfirVariable>(owner, level),
+    GraphExitNodeMarker {
     /**
      * 将字段初始化出口节点分派给 CFG visitor。
      */
-    override fun <R, D> accept(visitor: ControlFlowGraphVisitor<R, D>, data: D): R = visitor.visitFieldInitializerExitNode(this, data)
+    override fun <R, D> accept(
+        visitor: ControlFlowGraphVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitVariableInitializerExitNode(this, data)
 }
 
 /** 资源 initializer 独立执行根入口；实际资源声明保持原身份。 */

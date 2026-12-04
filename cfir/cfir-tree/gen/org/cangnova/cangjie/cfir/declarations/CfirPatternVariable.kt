@@ -13,6 +13,7 @@ import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.patterns.CfirPattern
 import org.cangnova.cangjie.cfir.patterns.CfirPatternTreeOwner
+import org.cangnova.cangjie.cfir.references.CfirControlFlowGraphReference
 import org.cangnova.cangjie.cfir.symbols.CfirPatternVariableSymbol
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.ConeSimpleCangJieType
@@ -26,6 +27,7 @@ import org.cangnova.cangjie.source.CjSourceElement
 abstract class CfirPatternVariable :
     CfirVariable(),
     CfirTypeParametersOwner,
+    CfirControlFlowGraphOwner,
     CfirPatternTreeOwner {
     abstract override val source: CjSourceElement?
     abstract override val moduleData: CfirModuleData
@@ -40,6 +42,7 @@ abstract class CfirPatternVariable :
     abstract override val initializer: CfirExpression?
     abstract override val isVar: Boolean
     abstract override val isTypeImplicit: Boolean
+    abstract override val controlFlowGraphReference: CfirControlFlowGraphReference?
     abstract override val typeParameters: List<CfirTypeParameter>
     abstract override val symbol: CfirPatternVariableSymbol
     abstract override val returnTypeRef: CfirTypeRef
@@ -59,6 +62,7 @@ abstract class CfirPatternVariable :
         annotations.forEach { it.accept(visitor, data) }
         status.accept(visitor, data)
         initializer?.accept(visitor, data)
+        controlFlowGraphReference?.accept(visitor, data)
         typeParameters.forEach { it.accept(visitor, data) }
         returnTypeRef.accept(visitor, data)
         pattern.accept(visitor, data)
@@ -83,6 +87,8 @@ abstract class CfirPatternVariable :
     abstract override fun replaceStatus(newStatus: CfirDeclarationStatus)
 
     abstract override fun replaceInitializer(newInitializer: CfirExpression?)
+
+    abstract override fun replaceControlFlowGraphReference(newControlFlowGraphReference: CfirControlFlowGraphReference?)
 
     abstract override fun replaceReturnTypeRef(newReturnTypeRef: CfirTypeRef)
 

@@ -88,6 +88,11 @@ abstract class LogicSystem(private val context: ConeInferenceContext) {
                 }
                 require(storage.dispatchReceiver != null)
             }
+
+            is ExternalReadInitialization.GlobalInitializer -> {
+                require(initialization.declaration === declaration && storage.dispatchReceiver == null)
+                initialization.requireCurrent()
+            }
         }
         val addresses = equivalentMemberAddresses(flow, storage) + storage
         val observed = addresses.mapNotNull { flow.valueBindings[it]?.value }.distinct()

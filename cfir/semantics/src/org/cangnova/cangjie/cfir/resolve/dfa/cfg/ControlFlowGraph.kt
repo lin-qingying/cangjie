@@ -272,7 +272,7 @@ class ControlFlowGraph(
         /** 按 call-in-place 语义处理的匿名函数控制流图。 */
         AnonymousFunctionCalledInPlace,
         /** 字段初始化控制流图。 */
-        FieldInitializer,
+        VariableInitializer,
         /** retained 资源 initializer 的独立执行根，不是外层 try 的资源获取步骤。 */
         ResourceInitializer,
         /** 代码片段控制流图。 */

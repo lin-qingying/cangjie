@@ -946,7 +946,7 @@ val cfirScopeProviderType = type("scopes", "CfirScopeProvider")
     }
 
     /**
-     * 字段变量声明节点。非局部字段拥有实际 FieldInitializer CFG，与 Kotlin FirProperty 的图归属一致。
+     * 字段变量声明节点。非局部字段拥有实际 VariableInitializer CFG，与 Kotlin FirProperty 的图归属一致。
      */
     val fieldVariable: Element by element(Declaration, name = "FieldVariable") {
         parent(variable)
@@ -968,10 +968,11 @@ val cfirScopeProviderType = type("scopes", "CfirScopeProvider")
         +field("name", nameType)
     }
 
-    /** 模式变量声明容器节点。 */
+    /** 模式变量声明容器；非局部 initializer 拥有独立图，局部 initializer 使用宿主函数图。 */
     val patternVariable: Element by element(Declaration, name = "PatternVariable") {
         parent(variable)
         parent(typeParametersOwner)
+        parent(controlFlowGraphOwner)
         customParentInVisitor = variable
         parent(patternTreeOwnerType)
         patternTreeRootFieldName = "pattern"
