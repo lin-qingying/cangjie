@@ -1,5 +1,12 @@
 # PR #17 合并后的 CJMP 进度核对（2026-12-02）
 
+## 2026-12-05 前向初始化与包级 def-use 图
+
+- 新共享包图保持真实符号、独立根BFS、源码次序、同文件每def首G和跨文件首环；变量/赋值的纯lambda与参数/立即lambda按实际保存槽区分，内建/重载复合赋值沿正式运算事实处理。旧重复图与callable报告移出状态分析器，局部和实例确定赋值仍独立。
+- 独立UNDEFINED_VARIABLE与GLOBAL_VAR_USED_BEFORE_INITIALIZATION工厂保留U/G语义，U/I/G消息以官方cjc1.1.3原文核证。两类初始化器共用按Native返回结果组合的表达式扫描，二元/调用首错不变成同名诊断过滤。
+- 官方八组原输入的PSI/LightTree16/16、receiver28/28、checker4/4在R6集中窗口通过，0 failures/errors/skips，Gradle退出码0、5m29；parent36在R5独立通过。生成器统一输出工厂格式，再生成诊断声明，未手改生成类。KtLint497个PR Kotlin文件改动行0 findings。[原始JSON与各窗口JUnit](../validation/cjmp-resume-20261205/forward-initialization/README.md)。
+- 原70项、P0–P10和SOURCE S0–S7继续OPEN；下一项为LL/Analysis API中包级诊断的元素查询与重建消费。PR保持Draft，LSP暂停、后端实施跳过。
+
 ## 2026-12-05 CJO 共同事务内 metadata 准备
 
 - 活动SOURCE域先核验当前D权限，再读取实际已绑定身份；普通metadata根只在包工作真正排空后于同一WORK复用。header准备保留D/F/T、外部引用、参数/helper/accessor、词法context和FuncBody header生产，decoder请求映射独立构造。

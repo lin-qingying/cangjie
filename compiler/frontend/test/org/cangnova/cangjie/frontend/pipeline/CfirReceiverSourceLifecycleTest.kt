@@ -688,7 +688,7 @@ class CfirReceiverSourceLifecycleTest {
         val ERRORS = mapOf(
             "write_rhs_first" to listOf("parse_invalid_left_hand_expr" to "invalid left-hand expression of assignment '='"),
             "compound" to listOf("parse_invalid_left_hand_expr" to "invalid left-hand expression of assignment '+='"),
-            "write_rhs_read_invalid" to listOf("CFIR_USED_BEFORE_INITIALIZATION" to "Variable 'x' is used before initialization"),
+            "write_rhs_read_invalid" to listOf("CFIR_USED_BEFORE_INITIALIZATION" to "variable 'x' is used before initialization"),
             "nested_this_invalid" to listOf("CFIR_ILLEGAL_USAGE_OF_MEMBER" to "'value' is not allowed to be accessed before all member variables are initialized"),
             "finalizer_this_invalid" to listOf("CFIR_THIS_AS_EXPRESSION_IN_FUNC" to "'this' cannot be used as an expression in the finalizer"),
             "finalizer_function_invalid" to listOf(

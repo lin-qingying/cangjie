@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.frontend.pipeline.CfirForwardInitializationSourceLifecycleTest" tests="16" skipped="0" failures="0" errors="0" timestamp="2026-12-05T09:56:59.588Z" hostname="LIN" time="42.879">
+  <properties/>
+  <testcase name="01-same-file-direct, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirForwardInitializationSourceLifecycleTest" time="8.697"/>
+  <testcase name="01-same-file-direct, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirForwardInitializationSourceLifecycleTest" time="3.113"/>
+  <testcase name="02-function-reference, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirForwardInitializationSourceLifecycleTest" time="2.058"/>
+  <testcase name="02-function-reference, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirForwardInitializationSourceLifecycleTest" time="1.744"/>
+  <testcase name="03-cross-file-dag, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirForwardInitializationSourceLifecycleTest" time="2.715"/>
+  <testcase name="03-cross-file-dag, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirForwardInitializationSourceLifecycleTest" time="2.722"/>
+  <testcase name="04-pure-cross-cycle, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirForwardInitializationSourceLifecycleTest" time="2.612"/>
+  <testcase name="04-pure-cross-cycle, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirForwardInitializationSourceLifecycleTest" time="2.584"/>
+  <testcase name="05-order-edge-cycle, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirForwardInitializationSourceLifecycleTest" time="1.625"/>
+  <testcase name="05-order-edge-cycle, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirForwardInitializationSourceLifecycleTest" time="1.542"/>
+  <testcase name="06-same-file-suppresses-cycle, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirForwardInitializationSourceLifecycleTest" time="1.501"/>
+  <testcase name="06-same-file-suppresses-cycle, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirForwardInitializationSourceLifecycleTest" time="1.572"/>
+  <testcase name="07-immediate-lambda, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirForwardInitializationSourceLifecycleTest" time="2.75"/>
+  <testcase name="07-immediate-lambda, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirForwardInitializationSourceLifecycleTest" time="2.441"/>
+  <testcase name="08-stored-lambda-write-target, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirForwardInitializationSourceLifecycleTest" time="2.573"/>
+  <testcase name="08-stored-lambda-write-target, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirForwardInitializationSourceLifecycleTest" time="2.558"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[WARN: Attempt to load key 'ide.hide.excluded.files' for not yet loaded registry
+WARN: Attempt to load key 'psi.sleep.in.validity.check' for not yet loaded registry
+WARN: Attempt to load key 'ast.loading.filter' for not yet loaded registry
+WARN: Attempt to load key 'psi.track.invalidation' for not yet loaded registry
+WARN: Attempt to load key 'psi.incremental.reparse.depth.limit' for not yet loaded registry
+]]></system-err>
+</testsuite>

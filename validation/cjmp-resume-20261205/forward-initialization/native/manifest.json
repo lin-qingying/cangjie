@@ -1,0 +1,847 @@
+{
+  "fixedNativeObject": "14276740ffec1262b81b6b5236b1d840af270b37",
+  "referenceRepository": "D:/code/intellij/cangjie/external/cangjie_compiler",
+  "sdkRoot": "C:/Users/lin17/.cangjie/sdks/cangjie-sdk-windows-x64-1.1.3/cangjie",
+  "cjcVersion": "Cangjie Compiler: 1.1.3 (cjnative); Target: x86_64-w64-mingw32",
+  "cjcSha256": "DFEBED3139AFE00EE642F75322AB82D1D97651A5E9F10EBF4F6D86ABAC061257",
+  "sdkCommitIdentityVerified": false,
+  "environment": {
+    "CANGJIE_HOME": "C:/Users/lin17/.cangjie/sdks/cangjie-sdk-windows-x64-1.1.3/cangjie",
+    "pathPrepended": [
+      "CANGJIE_HOME/bin",
+      "CANGJIE_HOME/runtime/lib/windows_x86_64_llvm"
+    ]
+  },
+  "outputCapture": "PowerShell 7.6.9; native stdout+stderr -> Tee-Object -Encoding utf8; raw JSON not rewritten; success case emitted no output and has a zero-byte capture file created with apply_patch",
+  "cases": [
+    {
+      "case": "01-same-file-direct",
+      "exitCode": 1,
+      "command": [
+        "C:/Users/lin17/.cangjie/sdks/cangjie-sdk-windows-x64-1.1.3/cangjie/bin/cjc.exe",
+        "--output-type",
+        "staticlib",
+        "-p",
+        "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\01-same-file-direct",
+        "--output-dir",
+        "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\01-same-file-direct\\out",
+        "--diagnostic-format",
+        "json",
+        "--error-count-limit",
+        "all"
+      ],
+      "sources": [
+        {
+          "file": "a.cj",
+          "sha256": "BD42C8B8B0247F0BFA835BF84DD80DBF6999633E3218E56E43C6830ECE8B9E0F"
+        }
+      ],
+      "rawOutput": "diagnostics.json",
+      "rawOutputBytes": 6314,
+      "rawOutputSha256": "831FF7AD6BD691FC9149FC735B5E94A2A4C5E95DC6675A61950ACB17919F2559",
+      "nativeJsonEmitted": true,
+      "nativeCounts": {
+        "Errors": 4,
+        "PrintedErrors": 4,
+        "Warnings": 0,
+        "PrintedWarnings": 0
+      },
+      "diagnosticMultiset": [
+        {
+          "DiagKind": "sema_undefined_variable",
+          "Severity": "error",
+          "WarnGroup": "none",
+          "DiagCategory": "sema",
+          "Message": "variable 'second' is used before being defined",
+          "Location": {
+            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\01-same-file-direct\\a.cj",
+            "Line": 3,
+            "Column": 20
+          },
+          "MainHint": {
+            "Content": "",
+            "Range": {
+              "Begin": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\01-same-file-direct\\a.cj",
+                "Line": 3,
+                "Column": 20
+              },
+              "End": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\01-same-file-direct\\a.cj",
+                "Line": 3,
+                "Column": 26
+              }
+            }
+          },
+          "OtherHints": [],
+          "Notes": [],
+          "Helps": []
+        },
+        {
+          "DiagKind": "sema_used_before_initialization",
+          "Severity": "error",
+          "WarnGroup": "none",
+          "DiagCategory": "sema",
+          "Message": "variable 'second' is used before initialization",
+          "Location": {
+            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\01-same-file-direct\\a.cj",
+            "Line": 7,
+            "Column": 38
+          },
+          "MainHint": {
+            "Content": "",
+            "Range": {
+              "Begin": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\01-same-file-direct\\a.cj",
+                "Line": 7,
+                "Column": 38
+              },
+              "End": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\01-same-file-direct\\a.cj",
+                "Line": 7,
+                "Column": 39
+              }
+            }
+          },
+          "OtherHints": [],
+          "Notes": [],
+          "Helps": []
+        },
+        {
+          "DiagKind": "sema_global_var_used_before_initialization",
+          "Severity": "error",
+          "WarnGroup": "none",
+          "DiagCategory": "sema",
+          "Message": "global/static variable 'second' is used before initialization during initializing 'first'",
+          "Location": {
+            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\01-same-file-direct\\a.cj",
+            "Line": 3,
+            "Column": 20
+          },
+          "MainHint": {
+            "Content": "",
+            "Range": {
+              "Begin": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\01-same-file-direct\\a.cj",
+                "Line": 3,
+                "Column": 20
+              },
+              "End": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\01-same-file-direct\\a.cj",
+                "Line": 3,
+                "Column": 21
+              }
+            }
+          },
+          "OtherHints": [],
+          "Notes": [],
+          "Helps": []
+        },
+        {
+          "DiagKind": "sema_global_var_used_before_initialization",
+          "Severity": "error",
+          "WarnGroup": "none",
+          "DiagCategory": "sema",
+          "Message": "global/static variable 'second' is used before initialization during initializing 'first'",
+          "Location": {
+            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\01-same-file-direct\\a.cj",
+            "Line": 7,
+            "Column": 45
+          },
+          "MainHint": {
+            "Content": "",
+            "Range": {
+              "Begin": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\01-same-file-direct\\a.cj",
+                "Line": 7,
+                "Column": 45
+              },
+              "End": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\01-same-file-direct\\a.cj",
+                "Line": 7,
+                "Column": 46
+              }
+            }
+          },
+          "OtherHints": [],
+          "Notes": [],
+          "Helps": []
+        }
+      ],
+      "artifacts": []
+    },
+    {
+      "case": "02-function-reference",
+      "exitCode": 1,
+      "command": [
+        "C:/Users/lin17/.cangjie/sdks/cangjie-sdk-windows-x64-1.1.3/cangjie/bin/cjc.exe",
+        "--output-type",
+        "staticlib",
+        "-p",
+        "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\02-function-reference",
+        "--output-dir",
+        "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\02-function-reference\\out",
+        "--diagnostic-format",
+        "json",
+        "--error-count-limit",
+        "all"
+      ],
+      "sources": [
+        {
+          "file": "a.cj",
+          "sha256": "699FF4C66A04983E246EA273714265BC7E76291C3235A2FE748B655DA398AAB7"
+        }
+      ],
+      "rawOutput": "diagnostics.json",
+      "rawOutputBytes": 3315,
+      "rawOutputSha256": "9922330EA7C73F5AF93F2181BF643B925780503DFF0B81893DCAE5CA5ECBC80F",
+      "nativeJsonEmitted": true,
+      "nativeCounts": {
+        "Errors": 2,
+        "PrintedErrors": 2,
+        "Warnings": 0,
+        "PrintedWarnings": 0
+      },
+      "diagnosticMultiset": [
+        {
+          "DiagKind": "sema_global_var_used_before_initialization",
+          "Severity": "error",
+          "WarnGroup": "none",
+          "DiagCategory": "sema",
+          "Message": "global/static variable 'second' is used before initialization during initializing 'first'",
+          "Location": {
+            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\02-function-reference\\a.cj",
+            "Line": 6,
+            "Column": 12
+          },
+          "MainHint": {
+            "Content": "",
+            "Range": {
+              "Begin": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\02-function-reference\\a.cj",
+                "Line": 6,
+                "Column": 12
+              },
+              "End": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\02-function-reference\\a.cj",
+                "Line": 6,
+                "Column": 13
+              }
+            }
+          },
+          "OtherHints": [],
+          "Notes": [],
+          "Helps": []
+        },
+        {
+          "DiagKind": "sema_global_var_used_before_initialization",
+          "Severity": "error",
+          "WarnGroup": "none",
+          "DiagCategory": "sema",
+          "Message": "global/static variable 'fourth' is used before initialization during initializing 'storedFunction'",
+          "Location": {
+            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\02-function-reference\\a.cj",
+            "Line": 11,
+            "Column": 12
+          },
+          "MainHint": {
+            "Content": "",
+            "Range": {
+              "Begin": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\02-function-reference\\a.cj",
+                "Line": 11,
+                "Column": 12
+              },
+              "End": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\02-function-reference\\a.cj",
+                "Line": 11,
+                "Column": 13
+              }
+            }
+          },
+          "OtherHints": [],
+          "Notes": [],
+          "Helps": []
+        }
+      ],
+      "artifacts": []
+    },
+    {
+      "case": "03-cross-file-dag",
+      "exitCode": 0,
+      "command": [
+        "C:/Users/lin17/.cangjie/sdks/cangjie-sdk-windows-x64-1.1.3/cangjie/bin/cjc.exe",
+        "--output-type",
+        "staticlib",
+        "-p",
+        "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\03-cross-file-dag",
+        "--output-dir",
+        "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\03-cross-file-dag\\out",
+        "--diagnostic-format",
+        "json",
+        "--error-count-limit",
+        "all"
+      ],
+      "sources": [
+        {
+          "file": "a.cj",
+          "sha256": "BC6BCF791195BF8DD48553E8693331184FD62F689E86F81CB21121AFC3535C2F"
+        },
+        {
+          "file": "b.cj",
+          "sha256": "1ADF7FE7ED0CC51527F4911AA154225AC31C87A3DD5B45B6625C653A9DFAC897"
+        }
+      ],
+      "rawOutput": "diagnostics.json",
+      "rawOutputBytes": 0,
+      "rawOutputSha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "nativeJsonEmitted": false,
+      "nativeCounts": null,
+      "diagnosticMultiset": [],
+      "artifacts": [
+        "forward03.cjo",
+        "libforward03.a"
+      ]
+    },
+    {
+      "case": "04-pure-cross-cycle",
+      "exitCode": 1,
+      "command": [
+        "C:/Users/lin17/.cangjie/sdks/cangjie-sdk-windows-x64-1.1.3/cangjie/bin/cjc.exe",
+        "--output-type",
+        "staticlib",
+        "-p",
+        "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\04-pure-cross-cycle",
+        "--output-dir",
+        "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\04-pure-cross-cycle\\out",
+        "--diagnostic-format",
+        "json",
+        "--error-count-limit",
+        "all"
+      ],
+      "sources": [
+        {
+          "file": "a.cj",
+          "sha256": "2CE1EDD0A8A0103BCFC82AEBFACCEF0F0D74AD97087B19A6395257B017F046B7"
+        },
+        {
+          "file": "b.cj",
+          "sha256": "C356072746BA236212E54EE570921C4D0AB643FAFDCC886B2BAF6DA3592A141B"
+        }
+      ],
+      "rawOutput": "diagnostics.json",
+      "rawOutputBytes": 1667,
+      "rawOutputSha256": "7B355138F97B6387339AA52AC48FDE33F366B5B587FAE552994994F975F44D79",
+      "nativeJsonEmitted": true,
+      "nativeCounts": {
+        "Errors": 1,
+        "PrintedErrors": 1,
+        "Warnings": 0,
+        "PrintedWarnings": 0
+      },
+      "diagnosticMultiset": [
+        {
+          "DiagKind": "sema_used_before_initialization",
+          "Severity": "error",
+          "WarnGroup": "none",
+          "DiagCategory": "sema",
+          "Message": "variable 'left' is used before initialization",
+          "Location": {
+            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\04-pure-cross-cycle\\b.cj",
+            "Line": 4,
+            "Column": 38
+          },
+          "MainHint": {
+            "Content": "",
+            "Range": {
+              "Begin": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\04-pure-cross-cycle\\b.cj",
+                "Line": 4,
+                "Column": 38
+              },
+              "End": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\04-pure-cross-cycle\\b.cj",
+                "Line": 4,
+                "Column": 39
+              }
+            }
+          },
+          "OtherHints": [],
+          "Notes": [],
+          "Helps": []
+        }
+      ],
+      "artifacts": []
+    },
+    {
+      "case": "05-order-edge-cycle",
+      "exitCode": 1,
+      "command": [
+        "C:/Users/lin17/.cangjie/sdks/cangjie-sdk-windows-x64-1.1.3/cangjie/bin/cjc.exe",
+        "--output-type",
+        "staticlib",
+        "-p",
+        "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\05-order-edge-cycle",
+        "--output-dir",
+        "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\05-order-edge-cycle\\out",
+        "--diagnostic-format",
+        "json",
+        "--error-count-limit",
+        "all"
+      ],
+      "sources": [
+        {
+          "file": "a.cj",
+          "sha256": "D72773FE138545E5FD262949C0D3264420378B153AC01A117BF4B9F36D7E9100"
+        },
+        {
+          "file": "b.cj",
+          "sha256": "BCD4E69FCFD0B35B26373FC9D89FF4276577CE54F3B89D4CF66AB74F834D1EAE"
+        }
+      ],
+      "rawOutput": "diagnostics.json",
+      "rawOutputBytes": 731,
+      "rawOutputSha256": "77444BE13A33CBC23F04676B37FC26F33EA7F7B27DFCBEC924634863380BE221",
+      "nativeJsonEmitted": true,
+      "nativeCounts": {
+        "Errors": 1,
+        "PrintedErrors": 1,
+        "Warnings": 0,
+        "PrintedWarnings": 0
+      },
+      "diagnosticMultiset": [
+        {
+          "DiagKind": "chir_file_might_circular_dependency",
+          "Severity": "error",
+          "WarnGroup": "none",
+          "DiagCategory": "other",
+          "Message": "a.cj and b.cj might have file circular dependency",
+          "Location": {
+            "File": "",
+            "Line": -1,
+            "Column": -1
+          },
+          "MainHint": null,
+          "OtherHints": [],
+          "Notes": [],
+          "Helps": []
+        }
+      ],
+      "artifacts": [
+        "forward05.cjo"
+      ]
+    },
+    {
+      "case": "06-same-file-suppresses-cycle",
+      "exitCode": 1,
+      "command": [
+        "C:/Users/lin17/.cangjie/sdks/cangjie-sdk-windows-x64-1.1.3/cangjie/bin/cjc.exe",
+        "--output-type",
+        "staticlib",
+        "-p",
+        "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\06-same-file-suppresses-cycle",
+        "--output-dir",
+        "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\06-same-file-suppresses-cycle\\out",
+        "--diagnostic-format",
+        "json",
+        "--error-count-limit",
+        "all"
+      ],
+      "sources": [
+        {
+          "file": "a.cj",
+          "sha256": "9ABD6B3A04E3435EFFBB18F4B7B8F19CAADA6B064180EEE7F0DD18891BF76342"
+        },
+        {
+          "file": "b.cj",
+          "sha256": "F14289FBE3A30D3A2BAF2488CC745061A31AD85DB14E3D9BE40725A4574D1373"
+        }
+      ],
+      "rawOutput": "diagnostics.json",
+      "rawOutputBytes": 3289,
+      "rawOutputSha256": "5573F1EB645F4D9E33B34175FF3774CEACBA91BC5886053435BA1B83A5D54BDC",
+      "nativeJsonEmitted": true,
+      "nativeCounts": {
+        "Errors": 2,
+        "PrintedErrors": 2,
+        "Warnings": 0,
+        "PrintedWarnings": 0
+      },
+      "diagnosticMultiset": [
+        {
+          "DiagKind": "sema_undefined_variable",
+          "Severity": "error",
+          "WarnGroup": "none",
+          "DiagCategory": "sema",
+          "Message": "variable 'second' is used before being defined",
+          "Location": {
+            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\06-same-file-suppresses-cycle\\a.cj",
+            "Line": 3,
+            "Column": 20
+          },
+          "MainHint": {
+            "Content": "",
+            "Range": {
+              "Begin": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\06-same-file-suppresses-cycle\\a.cj",
+                "Line": 3,
+                "Column": 20
+              },
+              "End": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\06-same-file-suppresses-cycle\\a.cj",
+                "Line": 3,
+                "Column": 26
+              }
+            }
+          },
+          "OtherHints": [],
+          "Notes": [],
+          "Helps": []
+        },
+        {
+          "DiagKind": "sema_global_var_used_before_initialization",
+          "Severity": "error",
+          "WarnGroup": "none",
+          "DiagCategory": "sema",
+          "Message": "global/static variable 'second' is used before initialization during initializing 'first'",
+          "Location": {
+            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\06-same-file-suppresses-cycle\\a.cj",
+            "Line": 3,
+            "Column": 20
+          },
+          "MainHint": {
+            "Content": "",
+            "Range": {
+              "Begin": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\06-same-file-suppresses-cycle\\a.cj",
+                "Line": 3,
+                "Column": 20
+              },
+              "End": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\06-same-file-suppresses-cycle\\a.cj",
+                "Line": 3,
+                "Column": 21
+              }
+            }
+          },
+          "OtherHints": [],
+          "Notes": [],
+          "Helps": []
+        }
+      ],
+      "artifacts": []
+    },
+    {
+      "case": "07-immediate-lambda",
+      "exitCode": 1,
+      "command": [
+        "C:/Users/lin17/.cangjie/sdks/cangjie-sdk-windows-x64-1.1.3/cangjie/bin/cjc.exe",
+        "--output-type",
+        "staticlib",
+        "-p",
+        "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda",
+        "--output-dir",
+        "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\out",
+        "--diagnostic-format",
+        "json",
+        "--error-count-limit",
+        "all"
+      ],
+      "sources": [
+        {
+          "file": "a.cj",
+          "sha256": "10EE0C7C9971A2EBA681EABCD8E0B4DB54C9A96285123BE9453CCB9373DE0311"
+        }
+      ],
+      "rawOutput": "diagnostics.json",
+      "rawOutputBytes": 9402,
+      "rawOutputSha256": "A62A77BFBF67A147498992F604AAEB3407C6C772917BD9DBF851DF9EF2632080",
+      "nativeJsonEmitted": true,
+      "nativeCounts": {
+        "Errors": 6,
+        "PrintedErrors": 6,
+        "Warnings": 0,
+        "PrintedWarnings": 0
+      },
+      "diagnosticMultiset": [
+        {
+          "DiagKind": "sema_undefined_variable",
+          "Severity": "error",
+          "WarnGroup": "none",
+          "DiagCategory": "sema",
+          "Message": "variable 'later' is used before being defined",
+          "Location": {
+            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+            "Line": 3,
+            "Column": 30
+          },
+          "MainHint": {
+            "Content": "",
+            "Range": {
+              "Begin": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+                "Line": 3,
+                "Column": 30
+              },
+              "End": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+                "Line": 3,
+                "Column": 35
+              }
+            }
+          },
+          "OtherHints": [],
+          "Notes": [],
+          "Helps": []
+        },
+        {
+          "DiagKind": "sema_used_before_initialization",
+          "Severity": "error",
+          "WarnGroup": "none",
+          "DiagCategory": "sema",
+          "Message": "variable 'later' is used before initialization",
+          "Location": {
+            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+            "Line": 7,
+            "Column": 48
+          },
+          "MainHint": {
+            "Content": "",
+            "Range": {
+              "Begin": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+                "Line": 7,
+                "Column": 48
+              },
+              "End": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+                "Line": 7,
+                "Column": 49
+              }
+            }
+          },
+          "OtherHints": [],
+          "Notes": [],
+          "Helps": []
+        },
+        {
+          "DiagKind": "sema_undefined_variable",
+          "Severity": "error",
+          "WarnGroup": "none",
+          "DiagCategory": "sema",
+          "Message": "variable 'last' is used before being defined",
+          "Location": {
+            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+            "Line": 11,
+            "Column": 38
+          },
+          "MainHint": {
+            "Content": "",
+            "Range": {
+              "Begin": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+                "Line": 11,
+                "Column": 38
+              },
+              "End": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+                "Line": 11,
+                "Column": 42
+              }
+            }
+          },
+          "OtherHints": [],
+          "Notes": [],
+          "Helps": []
+        },
+        {
+          "DiagKind": "sema_global_var_used_before_initialization",
+          "Severity": "error",
+          "WarnGroup": "none",
+          "DiagCategory": "sema",
+          "Message": "global/static variable 'later' is used before initialization during initializing 'immediate'",
+          "Location": {
+            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+            "Line": 3,
+            "Column": 30
+          },
+          "MainHint": {
+            "Content": "",
+            "Range": {
+              "Begin": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+                "Line": 3,
+                "Column": 30
+              },
+              "End": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+                "Line": 3,
+                "Column": 31
+              }
+            }
+          },
+          "OtherHints": [],
+          "Notes": [],
+          "Helps": []
+        },
+        {
+          "DiagKind": "sema_global_var_used_before_initialization",
+          "Severity": "error",
+          "WarnGroup": "none",
+          "DiagCategory": "sema",
+          "Message": "global/static variable 'later' is used before initialization during initializing 'immediate'",
+          "Location": {
+            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+            "Line": 7,
+            "Column": 55
+          },
+          "MainHint": {
+            "Content": "",
+            "Range": {
+              "Begin": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+                "Line": 7,
+                "Column": 55
+              },
+              "End": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+                "Line": 7,
+                "Column": 56
+              }
+            }
+          },
+          "OtherHints": [],
+          "Notes": [],
+          "Helps": []
+        },
+        {
+          "DiagKind": "sema_global_var_used_before_initialization",
+          "Severity": "error",
+          "WarnGroup": "none",
+          "DiagCategory": "sema",
+          "Message": "global/static variable 'last' is used before initialization during initializing 'viaArgument'",
+          "Location": {
+            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+            "Line": 11,
+            "Column": 38
+          },
+          "MainHint": {
+            "Content": "",
+            "Range": {
+              "Begin": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+                "Line": 11,
+                "Column": 38
+              },
+              "End": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+                "Line": 11,
+                "Column": 39
+              }
+            }
+          },
+          "OtherHints": [],
+          "Notes": [],
+          "Helps": []
+        }
+      ],
+      "artifacts": []
+    },
+    {
+      "case": "08-stored-lambda-write-target",
+      "exitCode": 1,
+      "command": [
+        "C:/Users/lin17/.cangjie/sdks/cangjie-sdk-windows-x64-1.1.3/cangjie/bin/cjc.exe",
+        "--output-type",
+        "staticlib",
+        "-p",
+        "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\08-stored-lambda-write-target",
+        "--output-dir",
+        "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\08-stored-lambda-write-target\\out",
+        "--diagnostic-format",
+        "json",
+        "--error-count-limit",
+        "all"
+      ],
+      "sources": [
+        {
+          "file": "a.cj",
+          "sha256": "166F69B6A81BEFDFF0D1BC9D20D0F2ACE02FF1DE172BA9BC9521F5140841EA3C"
+        }
+      ],
+      "rawOutput": "diagnostics.json",
+      "rawOutputBytes": 3237,
+      "rawOutputSha256": "6E8ED07C073F58E6B5BA7C3C8075CA87BB913977EB8EEDBC7A5DB49A0F679C7C",
+      "nativeJsonEmitted": true,
+      "nativeCounts": {
+        "Errors": 2,
+        "PrintedErrors": 2,
+        "Warnings": 0,
+        "PrintedWarnings": 0
+      },
+      "diagnosticMultiset": [
+        {
+          "DiagKind": "sema_undefined_variable",
+          "Severity": "error",
+          "WarnGroup": "none",
+          "DiagCategory": "sema",
+          "Message": "variable 'later' is used before being defined",
+          "Location": {
+            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\08-stored-lambda-write-target\\a.cj",
+            "Line": 3,
+            "Column": 32
+          },
+          "MainHint": {
+            "Content": "",
+            "Range": {
+              "Begin": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\08-stored-lambda-write-target\\a.cj",
+                "Line": 3,
+                "Column": 32
+              },
+              "End": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\08-stored-lambda-write-target\\a.cj",
+                "Line": 3,
+                "Column": 37
+              }
+            }
+          },
+          "OtherHints": [],
+          "Notes": [],
+          "Helps": []
+        },
+        {
+          "DiagKind": "sema_used_before_initialization",
+          "Severity": "error",
+          "WarnGroup": "none",
+          "DiagCategory": "sema",
+          "Message": "variable 'later' is used before initialization",
+          "Location": {
+            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\08-stored-lambda-write-target\\a.cj",
+            "Line": 20,
+            "Column": 50
+          },
+          "MainHint": {
+            "Content": "",
+            "Range": {
+              "Begin": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\08-stored-lambda-write-target\\a.cj",
+                "Line": 20,
+                "Column": 50
+              },
+              "End": {
+                "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\08-stored-lambda-write-target\\a.cj",
+                "Line": 20,
+                "Column": 51
+              }
+            }
+          },
+          "OtherHints": [],
+          "Notes": [],
+          "Helps": []
+        }
+      ],
+      "artifacts": []
+    }
+  ]
+}

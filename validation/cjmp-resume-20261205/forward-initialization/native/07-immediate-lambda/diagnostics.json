@@ -1,0 +1,190 @@
+{
+    "Diags":[
+            {
+                "DiagKind": "sema_undefined_variable",
+                "Severity": "error",
+                "WarnGroup": "none",
+                "DiagCategory": "sema",
+                "Message": "variable 'later' is used before being defined",
+                "Location": {
+                    "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+                    "Line": 3,
+                    "Column": 30
+                },
+                "MainHint": {
+                    "Content": "",
+                    "Range": {
+                        "Begin": {
+                            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+                            "Line": 3,
+                            "Column": 30
+                        },
+                        "End": {
+                            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+                            "Line": 3,
+                            "Column": 35
+                        }
+                    }
+                },
+                "OtherHints": [],
+                "Notes": [],
+                "Helps": []
+            },
+            {
+                "DiagKind": "sema_used_before_initialization",
+                "Severity": "error",
+                "WarnGroup": "none",
+                "DiagCategory": "sema",
+                "Message": "variable 'later' is used before initialization",
+                "Location": {
+                    "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+                    "Line": 7,
+                    "Column": 48
+                },
+                "MainHint": {
+                    "Content": "",
+                    "Range": {
+                        "Begin": {
+                            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+                            "Line": 7,
+                            "Column": 48
+                        },
+                        "End": {
+                            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+                            "Line": 7,
+                            "Column": 49
+                        }
+                    }
+                },
+                "OtherHints": [],
+                "Notes": [],
+                "Helps": []
+            },
+            {
+                "DiagKind": "sema_undefined_variable",
+                "Severity": "error",
+                "WarnGroup": "none",
+                "DiagCategory": "sema",
+                "Message": "variable 'last' is used before being defined",
+                "Location": {
+                    "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+                    "Line": 11,
+                    "Column": 38
+                },
+                "MainHint": {
+                    "Content": "",
+                    "Range": {
+                        "Begin": {
+                            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+                            "Line": 11,
+                            "Column": 38
+                        },
+                        "End": {
+                            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+                            "Line": 11,
+                            "Column": 42
+                        }
+                    }
+                },
+                "OtherHints": [],
+                "Notes": [],
+                "Helps": []
+            },
+            {
+                "DiagKind": "sema_global_var_used_before_initialization",
+                "Severity": "error",
+                "WarnGroup": "none",
+                "DiagCategory": "sema",
+                "Message": "global/static variable 'later' is used before initialization during initializing 'immediate'",
+                "Location": {
+                    "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+                    "Line": 3,
+                    "Column": 30
+                },
+                "MainHint": {
+                    "Content": "",
+                    "Range": {
+                        "Begin": {
+                            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+                            "Line": 3,
+                            "Column": 30
+                        },
+                        "End": {
+                            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+                            "Line": 3,
+                            "Column": 31
+                        }
+                    }
+                },
+                "OtherHints": [],
+                "Notes": [],
+                "Helps": []
+            },
+            {
+                "DiagKind": "sema_global_var_used_before_initialization",
+                "Severity": "error",
+                "WarnGroup": "none",
+                "DiagCategory": "sema",
+                "Message": "global/static variable 'later' is used before initialization during initializing 'immediate'",
+                "Location": {
+                    "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+                    "Line": 7,
+                    "Column": 55
+                },
+                "MainHint": {
+                    "Content": "",
+                    "Range": {
+                        "Begin": {
+                            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+                            "Line": 7,
+                            "Column": 55
+                        },
+                        "End": {
+                            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+                            "Line": 7,
+                            "Column": 56
+                        }
+                    }
+                },
+                "OtherHints": [],
+                "Notes": [],
+                "Helps": []
+            },
+            {
+                "DiagKind": "sema_global_var_used_before_initialization",
+                "Severity": "error",
+                "WarnGroup": "none",
+                "DiagCategory": "sema",
+                "Message": "global/static variable 'last' is used before initialization during initializing 'viaArgument'",
+                "Location": {
+                    "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+                    "Line": 11,
+                    "Column": 38
+                },
+                "MainHint": {
+                    "Content": "",
+                    "Range": {
+                        "Begin": {
+                            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+                            "Line": 11,
+                            "Column": 38
+                        },
+                        "End": {
+                            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\07-immediate-lambda\\a.cj",
+                            "Line": 11,
+                            "Column": 39
+                        }
+                    }
+                },
+                "OtherHints": [],
+                "Notes": [],
+                "Helps": []
+            }
+    ],
+    "Num":{
+        "Errors": 6,
+        "PrintedErrors": 6,
+        "Warnings": 0,
+        "PrintedWarnings": 0
+    }
+}

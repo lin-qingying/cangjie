@@ -1,0 +1,26 @@
+{
+    "Diags":[
+            {
+                "DiagKind": "chir_file_might_circular_dependency",
+                "Severity": "error",
+                "WarnGroup": "none",
+                "DiagCategory": "other",
+                "Message": "a.cj and b.cj might have file circular dependency",
+                "Location": {
+                    "File": "",
+                    "Line": -1,
+                    "Column": -1
+                },
+                "MainHint": null,
+                "OtherHints": [],
+                "Notes": [],
+                "Helps": []
+            }
+    ],
+    "Num":{
+        "Errors": 1,
+        "PrintedErrors": 1,
+        "Warnings": 0,
+        "PrintedWarnings": 0
+    }
+}
