@@ -1,0 +1,1 @@
+python3 .github/scripts/check_ktlint_diff.py --base 51d08b6d30c4471b50daac1a56aac79049bad6b9 --head c3fce48ab7e3a58e700c1f2aadf3c9dc01011f96 --files-file validation/cjmp-resume-20261202/s3-perform-source-call-c3fce48ab/ktlint-files.bin --ktlint /tmp/cjmp-ktlint-1.8.0 --report validation/cjmp-resume-20261202/s3-perform-source-call-c3fce48ab/ktlint-report.txt

@@ -16,7 +16,9 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.nativeCatch]
  */
-abstract class CfirNativeCatch : CfirPureAbstractElement(), CfirElement {
+abstract class CfirNativeCatch :
+    CfirPureAbstractElement(),
+    CfirElement {
     abstract override val source: CjSourceElement?
     abstract val pattern: CfirPattern
     abstract val body: CfirBlock

@@ -250,15 +250,26 @@ private fun copyHelperGraphs(
         }
     }
     roots.forEach { it.accept(visitor) }
-    val remapper = CfirTypeRefRemapper { type, context ->
-        object : AbstractConeSubstitutor(session.typeContext) {
-            override fun substituteType(type: ConeCangJieType): ConeCangJieType? {
-                if (type !is ConeTypeParameterType) return null
-                val old = type.lookupTag.typeParameterSymbol
-                val fresh = context.remapSymbol(old)
-                return if (old === fresh) null else ConeTypeParameterTypeImpl(fresh.toLookupTag(), type.attributes)
-            }
-        }.substituteOrSelf(type)
+    val remapper =
+        object : CfirTypeRefRemapper {
+            override fun remapType(
+                type: ConeCangJieType,
+                context: CfirOwnedGraphCopyContext,
+            ): ConeCangJieType =
+                object : AbstractConeSubstitutor(session.typeContext) {
+                    override fun substituteType(type: ConeCangJieType): ConeCangJieType? {
+                        if (type !is ConeTypeParameterType) return null
+                        val old = type.lookupTag.typeParameterSymbol
+                        val fresh = context.remapSymbol(old)
+                        return if (old === fresh) null else ConeTypeParameterTypeImpl(fresh.toLookupTag(), type.attributes)
+                    }
+                }.substituteOrSelf(type)
+
+            // helper 复制只重绑局部声明；成员发现 scope 属于同一 session 的外部词法拥有者。
+            override fun remapScope(
+                scope: org.cangnova.cangjie.cfir.scopes.CfirScope,
+                context: CfirOwnedGraphCopyContext,
+            ): org.cangnova.cangjie.cfir.scopes.CfirScope = scope
     }
     val attributes = object : CfirOwnedAttributeRemapper {
         override fun collectOwnedChildren(key: String, value: Any, visit: (CfirElement) -> Unit): Unit =

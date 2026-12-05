@@ -1,0 +1,16 @@
+diff --git a/cfir/analysis-tests/tests/org/cangnova/cangjie/cfir/analysis/tests/CfirSourceCanonicalGraphTest.kt b/cfir/analysis-tests/tests/org/cangnova/cangjie/cfir/analysis/tests/CfirSourceCanonicalGraphTest.kt
+index a3bf2766f..d86fca482 100644
+--- a/cfir/analysis-tests/tests/org/cangnova/cangjie/cfir/analysis/tests/CfirSourceCanonicalGraphTest.kt
++++ b/cfir/analysis-tests/tests/org/cangnova/cangjie/cfir/analysis/tests/CfirSourceCanonicalGraphTest.kt
+@@ -663,6 +663,11 @@ private class CanonicalGraphAssertions(
+     private fun stringForIn(owner: CfirInterface) {
+         val function = method(owner, "countBytes")
+         val original = normalElements(function).filterIsInstance<CfirForInExpression>().single()
++        System.err.println(
++            "STRING_FOR_IN_DEBUG iterationKind=${original.iterationKind}, " +
++                "iterableClass=${original.iterable::class.qualifiedName}, " +
++                "iterableType=${original.iterable.coneTypeOrNull}",
++        )
+         val loopId = graph.expressionOf(original)
+         val loop = payload<SourcePayload.ForIn>(loopId)
+         assertEquals(CfirSourceForInKind.STRING, loop.kind)

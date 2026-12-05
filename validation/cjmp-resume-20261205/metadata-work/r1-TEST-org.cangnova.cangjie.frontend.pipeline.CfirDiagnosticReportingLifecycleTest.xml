@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" tests="24" skipped="0" failures="0" errors="0" timestamp="2026-12-05T03:43:34.709Z" hostname="LIN" time="71.229">
+  <properties/>
+  <testcase name="error action report, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="11.247"/>
+  <testcase name="error action report, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="5.299"/>
+  <testcase name="explicit reporting reset, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="3.007"/>
+  <testcase name="explicit reporting reset, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="2.427"/>
+  <testcase name="selective identity report, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="2.217"/>
+  <testcase name="selective identity report, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="2.326"/>
+  <testcase name="syntax publication, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="0.105"/>
+  <testcase name="syntax publication, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="0.04"/>
+  <testcase name="captured CRLF UTF8 input, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="2.544"/>
+  <testcase name="captured CRLF UTF8 input, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="2.474"/>
+  <testcase name="semantic warning, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="2.583"/>
+  <testcase name="semantic warning, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="2.431"/>
+  <testcase name="early full report, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="2.419"/>
+  <testcase name="early full report, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="2.697"/>
+  <testcase name="same configuration new source invocation, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="5.277"/>
+  <testcase name="same configuration new source invocation, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="4.955"/>
+  <testcase name="cross file inheritance note anchor, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="2.746"/>
+  <testcase name="cross file inheritance note anchor, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="2.527"/>
+  <testcase name="parser warning success, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="2.268"/>
+  <testcase name="parser warning success, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="2.103"/>
+  <testcase name="deleted physical input, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="2.377"/>
+  <testcase name="deleted physical input, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="2.343"/>
+  <testcase name="semantic errors, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="2.432"/>
+  <testcase name="semantic errors, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="2.238"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[WARN: Attempt to load key 'ide.hide.excluded.files' for not yet loaded registry
+WARN: Attempt to load key 'psi.sleep.in.validity.check' for not yet loaded registry
+WARN: Attempt to load key 'ast.loading.filter' for not yet loaded registry
+WARN: Attempt to load key 'psi.track.invalidation' for not yet loaded registry
+WARN: Attempt to load key 'psi.incremental.reparse.depth.limit' for not yet loaded registry
+]]></system-err>
+</testsuite>

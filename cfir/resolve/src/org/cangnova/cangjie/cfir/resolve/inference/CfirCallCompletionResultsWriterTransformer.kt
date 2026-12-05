@@ -1156,7 +1156,51 @@ class CfirCallCompletionResultsWriterTransformer(
             return replacement.transformSingle(this, data)
         }
         if (!prepareCandidateExpressionForCompletion(namedAccessExpression)) return namedAccessExpression
-        return transformQualifiedAccessExpression(namedAccessExpression, data)
+        val result = transformQualifiedAccessExpression(namedAccessExpression, data)
+        if (result is CfirNamedAccessExpression) {
+            result.resolvedGetterCall?.let { result.replaceResolvedGetterCall(it.transformSingle(this, data)) }
+        }
+        return result
+    }
+
+    /** 派生写回属于原赋值完成图，普通 child visitor 不会重复遍历这些语义产品。 */
+    override fun transformAssignment(
+        assignment: CfirAssignment,
+        data: ExpectedArgumentType?,
+    ): CfirExpression {
+        assignment.transformChildren(this, data)
+        assignment.resolvedSetterCall?.let { assignment.replaceResolvedSetterCall(it.transformSingle(this, data)) }
+        declarationsTransformer.publishAssignmentCanonicalForm(assignment)
+        return assignment
+    }
+
+    override fun transformIncrementDecrementExpression(
+        expression: CfirIncrementDecrementExpression,
+        data: ExpectedArgumentType?,
+    ): CfirStatement {
+        expression.transformChildren(this, data)
+        expression.resolvedAssignment?.let { expression.replaceResolvedAssignment(it.transformSingle(this, data)) }
+        return expression
+    }
+
+    override fun transformSubscriptExpression(
+        expression: CfirSubscriptExpression,
+        data: ExpectedArgumentType?,
+    ): CfirExpression {
+        expression.transformChildren(this, data)
+        expression.resolvedGetCall?.let { expression.replaceResolvedGetCall(it.transformSingle(this, data)) }
+        expression.resolvedSetCall?.let { expression.replaceResolvedSetCall(it.transformSingle(this, data)) }
+        return expression
+    }
+
+    /** ForIn 检查输入是独立完成类型槽，随本次 final substitutor 写回。 */
+    override fun transformForInExpression(
+        forInExpression: CfirForInExpression,
+        data: ExpectedArgumentType?,
+    ): CfirExpression {
+        forInExpression.transformChildren(this, data)
+        forInExpression.patternInputType?.let { forInExpression.replacePatternInputType(finallySubstituteOrSelf(it)) }
+        return forInExpression
     }
 
     /**

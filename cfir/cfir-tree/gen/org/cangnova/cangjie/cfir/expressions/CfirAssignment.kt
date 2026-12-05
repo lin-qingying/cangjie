@@ -30,6 +30,7 @@ abstract class CfirAssignment : CfirExpression() {
     abstract val operation: CfirSourceOperator
     abstract val isCompound: Boolean
     abstract val typeMismatchOutcome: CfirAssignmentTypeMismatchOutcome?
+    abstract val resolvedSetterCall: CfirFunctionCall?
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */
     @CfirImplementationDetail
@@ -37,6 +38,7 @@ abstract class CfirAssignment : CfirExpression() {
         annotations.forEach { it.accept(visitor, data) }
         lValue.accept(visitor, data)
         rValue.accept(visitor, data)
+        resolvedSetterCall?.accept(visitor, data)
     }
 
     override fun <R, D> accept(visitor: CfirVisitor<R, D>, data: D): R =
@@ -62,6 +64,8 @@ abstract class CfirAssignment : CfirExpression() {
     abstract fun replaceIsCompound(newIsCompound: Boolean)
 
     abstract fun replaceTypeMismatchOutcome(newTypeMismatchOutcome: CfirAssignmentTypeMismatchOutcome?)
+
+    abstract fun replaceResolvedSetterCall(newResolvedSetterCall: CfirFunctionCall?)
 
     abstract override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirAssignment
 

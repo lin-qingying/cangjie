@@ -1,0 +1,15 @@
+
+------------------------------------------------------------
+Gradle 9.4.0
+------------------------------------------------------------
+
+Build time:    2026-03-04 10:36:00 UTC
+Revision:      b631911858264c0b6e4d6603d677ff5218766cee
+
+Kotlin:        2.3.0
+Groovy:        4.0.29
+Ant:           Apache Ant(TM) version 1.10.15 compiled on August 25 2024
+Launcher JVM:  21.0.13 (Eclipse Adoptium 21.0.13+9-LTS)
+Daemon JVM:    /workspace/.cloud-setup/tools/jdk-21 (no Daemon JVM specified, using current Java home)
+OS:            Linux 6.18.64 amd64
+

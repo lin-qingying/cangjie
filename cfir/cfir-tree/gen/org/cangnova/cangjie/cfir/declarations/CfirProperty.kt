@@ -22,7 +22,10 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.property]
  */
-abstract class CfirProperty : CfirCallableDeclaration(), CfirControlFlowGraphOwner, CfirTypeParametersOwner {
+abstract class CfirProperty :
+    CfirCallableDeclaration(),
+    CfirControlFlowGraphOwner,
+    CfirTypeParametersOwner {
     abstract override val source: CjSourceElement?
     abstract override val moduleData: CfirModuleData
     abstract override val contentSource: CfirContentSource

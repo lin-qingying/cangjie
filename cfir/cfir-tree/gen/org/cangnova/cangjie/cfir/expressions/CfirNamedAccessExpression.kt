@@ -28,6 +28,8 @@ abstract class CfirNamedAccessExpression : CfirQualifiedAccessExpression() {
     abstract override val dispatchReceiver: CfirExpression?
     abstract override val typeArguments: List<CfirTypeRef>
     abstract override val explicitReceiver: CfirExpression?
+    abstract val resolvedGetterCall: CfirFunctionCall?
+    abstract val resolvedMultipleWrite: CfirAssignment?
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */
     @CfirImplementationDetail
@@ -37,6 +39,8 @@ abstract class CfirNamedAccessExpression : CfirQualifiedAccessExpression() {
         dispatchReceiver?.accept(visitor, data)
         typeArguments.forEach { it.accept(visitor, data) }
         explicitReceiver?.accept(visitor, data)
+        resolvedGetterCall?.accept(visitor, data)
+        resolvedMultipleWrite?.accept(visitor, data)
     }
 
     override fun <R, D> accept(visitor: CfirVisitor<R, D>, data: D): R =
@@ -64,6 +68,10 @@ abstract class CfirNamedAccessExpression : CfirQualifiedAccessExpression() {
     abstract override fun replaceTypeArguments(newTypeArguments: List<CfirTypeRef>)
 
     abstract override fun replaceExplicitReceiver(newExplicitReceiver: CfirExpression?)
+
+    abstract fun replaceResolvedGetterCall(newResolvedGetterCall: CfirFunctionCall?)
+
+    abstract fun replaceResolvedMultipleWrite(newResolvedMultipleWrite: CfirAssignment?)
 
     abstract override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirNamedAccessExpression
 

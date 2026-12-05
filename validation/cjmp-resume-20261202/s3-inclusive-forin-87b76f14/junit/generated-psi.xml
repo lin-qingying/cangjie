@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.analysis.tests.CfirAnalysisDiagnostics2PsiTestGenerated$CommonSpecific$SourceExpressionExport" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-02T19:41:04.830Z" hostname="1c53b405dfdc" time="9.044">
+  <properties/>
+  <testcase name="testInclusiveForIn()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirAnalysisDiagnostics2PsiTestGenerated$CommonSpecific$SourceExpressionExport" time="8.935"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[WARN: Attempt to load key 'psi.sleep.in.validity.check' for not yet loaded registry
+WARN: Attempt to load key 'psi.track.invalidation' for not yet loaded registry
+WARN: Attempt to load key 'psi.incremental.reparse.depth.limit' for not yet loaded registry
+]]></system-err>
+</testsuite>

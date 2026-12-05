@@ -1,7 +1,6 @@
 plugins {
     kotlin("jvm")
     id("generated-sources")
-
 }
 // CFIR Tree: IR 声明、表达式、类型引用、访问者
 dependencies {
@@ -14,15 +13,16 @@ dependencies {
 
     compileOnly(intellijCore())
 
+    // Resolve-owned analysis lifecycle integration coverage without the broad shared test infrastructure.
+    testImplementation(project(":cfir:resolve"))
     testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(intellijCore())
 
-    testImplementation(testFixtures(project(":tests:test-infrastructure")))
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 sourceSets {
     "main" { projectDefault() }
 }
-
 
 generatedSourcesTask(
     taskName = "generateTree",

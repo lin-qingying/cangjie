@@ -20,7 +20,8 @@ class CfirResolvedNamedReferenceImpl @CfirImplementationDetail constructor(
     override var source: CjSourceElement?,
     override val name: Name,
     override val resolvedSymbol: CfirBasedSymbol<*>,
-) : CfirPureAbstractElement(), CfirResolvedNamedReference {
+) : CfirPureAbstractElement(),
+    CfirResolvedNamedReference {
 
     override fun <R, D> acceptChildren(visitor: CfirVisitor<R, D>, data: D) {}
 

@@ -761,13 +761,13 @@ class ControlFlowGraphBuilder private constructor(
     // ----------------------------------- Field initializer (let x = ... / var x = ...) -----------------------------------
 
     /** 进入字段初始化器 CFG 子图。 */
-    fun enterFieldInitializer(field: CfirFieldVariable): FieldInitializerEnterNode =
-        enterGraph(field, field.name.asString(), ControlFlowGraph.Kind.FieldInitializer) {
-            createFieldInitializerEnterNode(it) to createFieldInitializerExitNode(it)
+    fun enterVariableInitializer(variable: CfirVariable): VariableInitializerEnterNode =
+        enterGraph(variable, variable.symbol.name.asString(), ControlFlowGraph.Kind.VariableInitializer) {
+            createVariableInitializerEnterNode(it) to createVariableInitializerExitNode(it)
         }
 
     /** 退出字段初始化器 CFG 子图。 */
-    fun exitFieldInitializer(): Pair<FieldInitializerExitNode, ControlFlowGraph> = exitGraph()
+    fun exitVariableInitializer(): Pair<VariableInitializerExitNode, ControlFlowGraph> = exitGraph()
 
     /** 建立真正 PRIVATE 根，继承父流而不接入父图的运行时 CFA 顺序。 */
     fun enterResourceInitializer(resource: CfirResourceVariable) {
@@ -1299,6 +1299,47 @@ class ControlFlowGraphBuilder private constructor(
             addEdge(leftNode, exitNode, propagateDeadness = true)
             addEdge(rightNode, exitNode, propagateDeadness = false)
         }
+        lastNodes.push(exitNode)
+        return exitNode
+    }
+
+    /** `??` 先计算左侧，再分别构建 Some 直达出口与 None 进入 RHS 的路径。 */
+    fun enterCoalescingExpression(expression: CfirExpression): CoalescingEnterNode =
+        createCoalescingEnterNode(expression).also { addNewSimpleNode(it) }
+
+    fun exitLeftCoalescingOperand(expression: CfirExpression): Pair<CoalescingLeftOperandExitNode, CoalescingRightOperandEnterNode> {
+        val leftExitNode = createCoalescingLeftOperandExitNode(expression)
+        val rightEnterNode = createCoalescingRightOperandEnterNode(expression)
+        addNewSimpleNode(leftExitNode)
+        lastNodes.push(leftExitNode)
+        addNewSimpleNode(rightEnterNode, label = CoalescingFallbackPath)
+        return leftExitNode to rightEnterNode
+    }
+
+    fun exitCoalescingExpression(
+        expression: CfirExpression,
+        leftOperand: CfirExpression,
+        rightOperand: CfirExpression,
+        someConstructor: org.cangnova.cangjie.cfir.symbols.CfirEnumConstructorSymbol?,
+        payloadType: ConeCangJieType?,
+        resultType: ConeCangJieType?,
+    ): CoalescingExitNode {
+        val rightNode = lastNodes.pop()
+        val leftNode = lastNodes.pop() as CoalescingLeftOperandExitNode
+        val exitNode =
+            createCoalescingExitNode(
+                expression,
+                leftNode,
+                rightNode,
+                leftOperand,
+                rightOperand,
+                someConstructor,
+                payloadType,
+                resultType,
+            )
+        addEdge(leftNode, exitNode, propagateDeadness = false, label = CoalescingSomePath)
+        addEdge(rightNode, exitNode, propagateDeadness = false)
+        exitNode.updateDeadStatus()
         lastNodes.push(exitNode)
         return exitNode
     }

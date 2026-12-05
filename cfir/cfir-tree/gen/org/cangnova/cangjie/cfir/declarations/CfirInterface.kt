@@ -22,7 +22,10 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.interfaceDeclaration]
  */
-abstract class CfirInterface : CfirClassLikeDeclaration(), CfirControlFlowGraphOwner, CfirTypeParametersOwner {
+abstract class CfirInterface :
+    CfirClassLikeDeclaration(),
+    CfirControlFlowGraphOwner,
+    CfirTypeParametersOwner {
     abstract override val source: CjSourceElement?
     abstract override val moduleData: CfirModuleData
     abstract override val contentSource: CfirContentSource

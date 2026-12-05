@@ -16,9 +16,13 @@ import kotlin.test.Test
  * 官方 v1.1.3 的五项 CJMP 声明语法约束必须由共享 parser 报告；alpha.20 的独立版本规则另行门控。
  * 消息与范围按官方规则独立指定；PSI 与 LightTree 分别和期望比较，不能互为正确性依据。
  */
-class CjmpDeclarationRulesParsingTest : CjParsingTestCase(
-    dataPath = "", fileExt = "cj", fileType = CangJieFileType.INSTANCE, CangJieParserDefinition(),
-) {
+class CjmpDeclarationRulesParsingTest :
+    CjParsingTestCase(
+        dataPath = "",
+        fileExt = "cj",
+        fileType = CangJieFileType.INSTANCE,
+        CangJieParserDefinition(),
+    ) {
     @BeforeEach
     fun setUpFixture() = setUp()
 
@@ -519,17 +523,63 @@ class CjmpDeclarationRulesParsingTest : CjParsingTestCase(
         val member = "common static init() {}"
         val text = "class Owner {\n$member\nstatic func ordinary(): Unit {}\n}"
         // v1.1.3 cjmp-static-init.cj：声明自身先报告 static-init，同范围的外层 mismatch 不进入 final。
-        assertBoth(text, COMMON, listOf(
-            range(text, member, "static init can not be 'common'"),
-        ))
+        assertBoth(
+            text,
+            COMMON,
+            listOf(
+                range(text, member, "static init can not be 'common'"),
+            ),
+        )
         val primary = "common static Owner() {}"
         val primaryText = "common class Owner { $primary }"
-        assertBoth(primaryText, COMMON, listOf(range(primaryText, primary, "static init can not be 'common'")))
+        // v1.1.3 primary 表不接受 COMMON/STATIC，但非法目标仍返回属性，随后独立报告 static-init。
+        assertBoth(
+            primaryText,
+            COMMON,
+            listOf(
+                illegalModifier(
+                    primaryText,
+                    "common",
+                    "Owner",
+                    "primary constructor",
+                    scopeHint = scopeHint(primaryText, "class", "class"),
+                    fromIndex = primaryText.indexOf('{') + 1,
+                ),
+                illegalModifier(
+                    primaryText,
+                    "static",
+                    "Owner",
+                    "primary constructor",
+                    scopeHint = scopeHint(primaryText, "class", "class"),
+                ),
+                range(primaryText, primary, "static init can not be 'common'"),
+            ),
+        )
         val staticPrimaryParameter = "common static C(specific let x: Int64) {}"
         val mixedText = "class C { $staticPrimaryParameter }"
-        assertBoth(mixedText, MIXED, listOf(
-            range(mixedText, staticPrimaryParameter, "static init can not be 'common'"),
-        ), rulesOnly = true)
+        assertBoth(
+            mixedText,
+            MIXED,
+            listOf(
+                illegalModifier(
+                    mixedText,
+                    "common",
+                    "C",
+                    "primary constructor",
+                    scopeHint = scopeHint(mixedText, "class", "class"),
+                ),
+                illegalModifier(
+                    mixedText,
+                    "static",
+                    "C",
+                    "primary constructor",
+                    scopeHint = scopeHint(mixedText, "class", "class"),
+                ),
+                range(mixedText, staticPrimaryParameter, "static init can not be 'common'"),
+                primaryParameterModifier(mixedText, "specific"),
+            ),
+            rulesOnly = true,
+        )
         for ((role, context) in listOf("common" to COMMON, "specific" to SPECIFIC)) {
             assertBoth("$role interface Owner { $role static func member(): Unit {} }", context, emptyList())
             assertBoth("class Owner { static init() {} }", context, emptyList())
@@ -542,42 +592,74 @@ class CjmpDeclarationRulesParsingTest : CjParsingTestCase(
         for ((role, context) in listOf("common" to COMMON, "specific" to SPECIFIC)) {
             val parameter = "$role let first: Int64"
             val text = "class C {\n    C($parameter) {}\n}"
-            assertBoth(text, context, listOf(
-                range(text, parameter, "parameter first is $role, but primary constructor is not $role"),
-            ), rulesOnly = true)
+            assertBoth(
+                text,
+                context,
+                listOf(
+                    primaryParameterModifier(text, role),
+                    range(text, parameter, "parameter first is $role, but primary constructor is not $role"),
+                ),
+                rulesOnly = true,
+            )
 
             val commented = "class C { C($parameter /* trailing trivia */) {} }"
-            assertBoth(commented, context, listOf(
-                range(commented, parameter, "parameter first is $role, but primary constructor is not $role"),
-            ), rulesOnly = true)
+            assertBoth(
+                commented,
+                context,
+                listOf(
+                    primaryParameterModifier(commented, role),
+                    range(commented, parameter, "parameter first is $role, but primary constructor is not $role"),
+                ),
+                rulesOnly = true,
+            )
         }
 
         val broken = "common let first"
         val brokenText = "class C { C($broken) {} }"
-        assertBoth(brokenText, COMMON, listOf(
-            range(brokenText, broken, "parameter first is common, but primary constructor is not common"),
-        ), rulesOnly = true)
+        assertBoth(
+            brokenText,
+            COMMON,
+            listOf(
+                primaryParameterModifier(brokenText, "common"),
+                range(brokenText, broken, "parameter first is common, but primary constructor is not common"),
+            ),
+            rulesOnly = true,
+        )
 
         val brokenWithComment = "$broken /* trailing trivia */"
         val brokenCommentText = "class C { C($brokenWithComment) {} }"
         val brokenStart = brokenCommentText.indexOf(brokenWithComment)
         val brokenEnd = brokenCommentText.indexOf(')', brokenStart)
-        assertBoth(brokenCommentText, COMMON, listOf(
-            ParsingDiagnostic(brokenStart, brokenEnd,
-                "parameter first is common, but primary constructor is not common"),
-        ), rulesOnly = true)
+        assertBoth(
+            brokenCommentText,
+            COMMON,
+            listOf(
+                primaryParameterModifier(brokenCommentText, "common"),
+                ParsingDiagnostic(
+                    brokenStart,
+                    brokenEnd,
+                    "parameter first is common, but primary constructor is not common",
+                ),
+            ),
+            rulesOnly = true,
+        )
     }
 
     @Test
     fun primaryConstructorParameterMatchingUsesItsIndependentVersionGate() {
         val parameter = "specific let first: Int64"
         val text = "class C { C($parameter) {} }"
-        val expected = range(text, parameter,
-            "parameter first is specific, but primary constructor is not specific")
-        assertBoth(text, SPECIFIC, listOf(expected), rulesOnly = true)
+        val expected =
+            range(
+                text,
+                parameter,
+                "parameter first is specific, but primary constructor is not specific",
+            )
+        val illegalParameterModifier = primaryParameterModifier(text, "specific")
+        assertBoth(text, SPECIFIC, listOf(illegalParameterModifier, expected), rulesOnly = true)
 
-        assertBoth(text, SPECIFIC.copy(parameterRoleMatching = false), emptyList(), rulesOnly = true)
-        assertBoth(text, MIXED, emptyList(), rulesOnly = true)
+        assertBoth(text, SPECIFIC.copy(parameterRoleMatching = false), listOf(illegalParameterModifier), rulesOnly = true)
+        assertBoth(text, MIXED, listOf(illegalParameterModifier), rulesOnly = true)
 
         val distinctOwners = "specific class C { common C(specific let first: Int64) {} }"
         val constructorParameter = "specific let first: Int64"
@@ -586,15 +668,25 @@ class CjmpDeclarationRulesParsingTest : CjParsingTestCase(
             distinctOwners,
             MIXED.copy(parameterRoleMatching = true),
             listOf(
-                range(distinctOwners, "common", "modifier 'common' is not allowed on this declaration"),
-                range(distinctOwners, constructorParameter,
-                    "parameter first is specific, but primary constructor is not specific"),
+                illegalModifier(
+                    distinctOwners,
+                    "common",
+                    "C",
+                    "primary constructor",
+                    scopeHint = scopeHint(distinctOwners, "class", "class"),
+                ),
+                range(
+                    distinctOwners,
+                    constructorParameter,
+                    "parameter first is specific, but primary constructor is not specific",
+                ),
+                primaryParameterModifier(distinctOwners, "specific"),
             ),
             rulesOnly = true,
         )
 
         val multipleLists = "class C { C(specific let first: Int64)() {} }"
-        assertBoth(multipleLists, SPECIFIC, emptyList(), rulesOnly = true)
+        assertBoth(multipleLists, SPECIFIC, listOf(primaryParameterModifier(multipleLists, "specific")), rulesOnly = true)
     }
 
     /** alpha.65 的 common/platform 泛型禁令归 parser；alpha.66 删除该拒绝并改为 @Frozen 语义诊断。 */
@@ -611,32 +703,45 @@ class CjmpDeclarationRulesParsingTest : CjParsingTestCase(
         assertBoth(functionText, PLATFORM, emptyList())
 
         val commonText = "common class Box<T> { Box() {} }"
-        assertBoth(commonText, oldVersion.copy(compileCommon = true, compileSpecific = false), listOf(
-            range(commonText, commonText, "generic declaration can not be 'common'"),
-        ))
+        assertBoth(
+            commonText,
+            oldVersion.copy(compileCommon = true, compileSpecific = false),
+            listOf(
+                range(commonText, commonText, "generic declaration can not be 'common'"),
+            ),
+        )
 
         val aliasText = "platform type Alias<T> = T"
-        assertBoth(aliasText, oldVersion, listOf(
-            range(aliasText, "platform", "modifier 'platform' is not allowed on this declaration"),
-            range(aliasText, aliasText, genericMessage),
-        ))
+        assertBoth(
+            aliasText,
+            oldVersion,
+            listOf(
+                illegalModifier(aliasText, "platform", "type", "type alias declaration"),
+                range(aliasText, aliasText, genericMessage),
+            ),
+        )
 
         val quotedText = "func quoted(): Unit { let q = quote(platform class Box<T> {}) }"
         assertBoth(quotedText, oldVersion, emptyList())
 
         val unavailableSpecificText = "specific class Box<T> {}"
-        assertBoth(unavailableSpecificText, oldVersion, listOf(
-            range(unavailableSpecificText, "specific", "modifier 'specific' is unavailable in this language version"),
-        ))
+        assertBoth(
+            unavailableSpecificText,
+            oldVersion,
+            listOf(
+                range(unavailableSpecificText, "specific", "modifier 'specific' is unavailable in this language version"),
+            ),
+        )
     }
 
     /** alpha.65 仅拒绝 platform 默认参数；common 默认仍可声明，alpha.66 后双方冲突交给匹配阶段。 */
     @Test
     fun platformParameterDefaultsFollowTheAlphaSixtySixParserBoundary() {
-        val oldVersion = PLATFORM.copy(
-            genericDeclarationsAvailable = false,
-            parameterDefaultValueRulesAvailable = false,
-        )
+        val oldVersion =
+            PLATFORM.copy(
+                genericDeclarationsAvailable = false,
+                parameterDefaultValueRulesAvailable = false,
+            )
         val message = "'platform' function parameter can not have default value"
         val function = "platform func value(x!: Int64 = 1): Int64 { x }"
         assertBoth(function, oldVersion, listOf(range(function, "x!: Int64 = 1", message)))
@@ -716,31 +821,114 @@ class CjmpDeclarationRulesParsingTest : CjParsingTestCase(
         for (outer in listOf("abstract class Owner", "interface Owner")) {
             val function = "abstract func missing(): Unit"
             val text = "$outer {\n$function // trailing comment\n}"
-            assertBoth(text, CjmpParsingContext.SyntaxOnly,
-                listOf(range(text, function, abstractMessage("function"))))
+            val scope = if (outer.startsWith("abstract class")) "class" else "interface"
+            // class 的第二条检查发生在 ParseDecl 已把 begin 扩至 abstract 前缀之后；interface 的目标检查先报。
+            assertBoth(
+                text,
+                CjmpParsingContext.SyntaxOnly,
+                listOf(
+                    range(text, function, abstractMessage("function")),
+                    illegalModifier(
+                        text,
+                        "abstract",
+                        "func",
+                        "function declaration",
+                        "$scope body",
+                        scopeHint(text, scope, scope),
+                        fromIndex = text.indexOf('{') + 1,
+                        targetStart = if (scope == "class") text.indexOf(function) else text.indexOf("func missing"),
+                    ),
+                ),
+            )
             val property = "abstract prop missing: Int64"
             val propertyText = "$outer {\n$property /* trailing comment */\n}"
-            assertBoth(propertyText, CjmpParsingContext.SyntaxOnly,
-                listOf(endPoint(propertyText, property, abstractMessage("property"))))
+            val propertyExpected =
+                listOf(endPoint(propertyText, property, abstractMessage("property"))) +
+                    if (scope == "interface") {
+                        listOf(
+                            illegalModifier(
+                                propertyText,
+                                "abstract",
+                                "prop",
+                                "property declaration",
+                                "interface body",
+                                scopeHint(propertyText, "interface", "interface"),
+                            ),
+                        )
+                    } else {
+                        emptyList()
+                    }
+            assertBoth(propertyText, CjmpParsingContext.SyntaxOnly, propertyExpected)
         }
     }
 
     /** 非 class/interface 的声明作用域不能从最近的祖先错误继承 abstract 规则。 */
     @Test
     fun explicitAbstractChecksOnlyClassAndInterfaceDirectMembers() {
-        for (text in listOf(
-            "abstract func topLevel(): Unit",
-            "struct Owner { abstract func member(): Unit }",
-            "enum Owner { A\nabstract func member(): Unit }",
-            "extend Int64 { abstract func member(): Unit }",
-            "class Owner { func host(): Unit { abstract func local(): Unit } }",
+        val topLevel = "abstract func topLevel(): Unit"
+        assertBoth(
+            topLevel,
+            CjmpParsingContext.SyntaxOnly,
+            listOf(illegalModifier(topLevel, "abstract", "func", "function declaration", "'top-level' scope")),
+            rulesOnly = true,
+        )
+        for ((text, scope) in listOf(
+            "struct Owner { abstract func member(): Unit }" to "struct",
+            "enum Owner { A\nabstract func member(): Unit }" to "enum",
+            "extend Int64 { abstract func member(): Unit }" to "extend",
         )) {
-            assertBoth(text, CjmpParsingContext.SyntaxOnly, emptyList(), rulesOnly = true)
+            // 非 class/interface 不执行 explicit-abstract 规则，但真实声明表仍拒绝 ABSTRACT。
+            assertBoth(
+                text,
+                CjmpParsingContext.SyntaxOnly,
+                listOf(
+                    illegalModifier(
+                        text,
+                        "abstract",
+                        "func",
+                        "function declaration",
+                        "$scope body",
+                        scopeHint(text, scope, scope),
+                    ),
+                ),
+                rulesOnly = true,
+            )
         }
+        val local = "class Owner { func host(): Unit { abstract func local(): Unit } }"
+        // 两入口必须保留同一本地 scope 来源契约；不放宽惰性正文 source 与 LT null 的 parity 差异。
+        assertBoth(
+            local,
+            CjmpParsingContext.SyntaxOnly,
+            listOf(
+                illegalModifier(
+                    local,
+                    "abstract",
+                    "func",
+                    "function declaration",
+                    "function body",
+                    scopeHint(local, "func", "function"),
+                ),
+            ),
+            rulesOnly = true,
+        )
         val member = "abstract func nested(): Unit"
         val text = "class Outer { interface Inner { $member } }"
-        assertBoth(text, CjmpParsingContext.SyntaxOnly,
-            listOf(range(text, member, abstractMessage("function"))), rulesOnly = true)
+        assertBoth(
+            text,
+            CjmpParsingContext.SyntaxOnly,
+            listOf(
+                range(text, member, abstractMessage("function")),
+                illegalModifier(
+                    text,
+                    "abstract",
+                    "func",
+                    "function declaration",
+                    "interface body",
+                    scopeHint(text, "interface", "interface"),
+                ),
+            ),
+            rulesOnly = true,
+        )
     }
 
     /** 外层 abstract+CJMP、成员自身 COMMON 以及真正的 Java mirror 语法身份分别豁免。 */
@@ -751,18 +939,60 @@ class CjmpDeclarationRulesParsingTest : CjParsingTestCase(
             val text = "$role abstract class Owner {\n${constructor}abstract func member(): Unit\nabstract prop value: Int64\n}"
             assertBoth(text, context, emptyList())
         }
-        assertBoth("common interface Owner { common abstract func member(): Unit\ncommon abstract prop value: Int64 }",
-            COMMON, emptyList())
+        val commonInterface = "common interface Owner { common abstract func member(): Unit\ncommon abstract prop value: Int64 }"
+        // COMMON 只豁免 explicit-abstract 限制；interface 的 FUNC/PROPERTY 修饰符表都不接受 ABSTRACT。
+        assertBoth(
+            commonInterface,
+            COMMON,
+            listOf(
+                illegalModifier(
+                    commonInterface,
+                    "abstract",
+                    "func",
+                    "function declaration",
+                    "interface body",
+                    scopeHint(commonInterface, "interface", "interface"),
+                ),
+                illegalModifier(
+                    commonInterface,
+                    "abstract",
+                    "prop",
+                    "property declaration",
+                    "interface body",
+                    scopeHint(commonInterface, "interface", "interface"),
+                    fromIndex = commonInterface.indexOf('\n') + 1,
+                ),
+            ),
+        )
         // 官方 JavaImpl 派生 JAVA_MIRROR_SUBTYPE；没有独立的 JavaMirrorSubtype 源码注解。
         for (annotation in listOf("@JavaMirror[\"java.lang.Object\"]", "@JavaImpl[\"java.lang.Object\"]")) {
-            assertBoth("$annotation\nabstract class Owner { abstract func member(): Unit\nabstract prop value: Int64 }",
-                CjmpParsingContext.SyntaxOnly, emptyList())
+            assertBoth(
+                "$annotation\nabstract class Owner { abstract func member(): Unit\nabstract prop value: Int64 }",
+                CjmpParsingContext.SyntaxOnly,
+                emptyList(),
+            )
         }
         for (annotation in listOf("@interop.JavaMirror[\"java.lang.Object\"]", "@!JavaMirror[\"java.lang.Object\"]")) {
             val member = "abstract func member(): Unit"
             val text = "$annotation\nabstract class Owner { $member }"
-            assertBoth(text, CjmpParsingContext.SyntaxOnly, listOf(range(text, member, abstractMessage("function"))),
-                rulesOnly = true)
+            assertBoth(
+                text,
+                CjmpParsingContext.SyntaxOnly,
+                listOf(
+                    range(text, member, abstractMessage("function")),
+                    illegalModifier(
+                        text,
+                        "abstract",
+                        "func",
+                        "function declaration",
+                        "class body",
+                        scopeHint(text, "class", "class"),
+                        fromIndex = text.indexOf('{') + 1,
+                        targetStart = text.indexOf(member),
+                    ),
+                ),
+                rulesOnly = true,
+            )
         }
     }
 
@@ -775,48 +1005,95 @@ class CjmpDeclarationRulesParsingTest : CjParsingTestCase(
         }
         val member = "abstract func missing(): Unit"
         val text = "abstract class Owner { $member }"
-        assertBoth(text, CjmpParsingContext.Compilation(false, false, true),
-            listOf(range(text, member, abstractMessage("function"))))
+        assertBoth(
+            text,
+            CjmpParsingContext.Compilation(false, false, true),
+            listOf(
+                range(text, member, abstractMessage("function")),
+                illegalModifier(
+                    text,
+                    "abstract",
+                    "func",
+                    "function declaration",
+                    "class body",
+                    scopeHint(text, "class", "class"),
+                    fromIndex = text.indexOf('{') + 1,
+                    targetStart = text.indexOf(member),
+                ),
+            ),
+        )
         assertBoth(text, CjmpParsingContext.Compilation(false, false, false), emptyList())
     }
 
     /** modifier 目标和冲突是共享 parser 的语法规则，PSI 与 LightTree 必须给出同一 token 范围。 */
     @Test
     fun cjmpModifierTargetsAreCheckedInTheirDeclarationScopes() {
-        val invalidTargets = listOf(
-            "common type Alias = Int64",
-            "common main(): Unit {}",
-            "class Owner { specific Owner() {} }",
-            "func host(): Unit { common let value: Int64 = 1 }",
+        val alias = "common type Alias = Int64"
+        assertBoth(
+            alias,
+            CjmpParsingContext.SyntaxOnly,
+            listOf(illegalModifier(alias, "common", "type", "type alias declaration")),
+            rulesOnly = true,
         )
-        for (text in invalidTargets) {
-            val modifier = if (text.contains("specific")) "specific" else "common"
-            assertBoth(
-                text,
-                CjmpParsingContext.SyntaxOnly,
-                listOf(range(text, modifier, "modifier '$modifier' is not allowed on this declaration")),
-                rulesOnly = true,
-            )
-        }
+        val main = "common main(): Unit {}"
+        assertBoth(
+            main,
+            CjmpParsingContext.SyntaxOnly,
+            listOf(illegalModifier(main, "common", "main", "main function")),
+            rulesOnly = true,
+        )
+        val primary = "class Owner { specific Owner() {} }"
+        assertBoth(
+            primary,
+            CjmpParsingContext.SyntaxOnly,
+            listOf(
+                illegalModifier(
+                    primary,
+                    "specific",
+                    "Owner",
+                    "primary constructor",
+                    scopeHint = scopeHint(primary, "class", "class"),
+                ),
+            ),
+            rulesOnly = true,
+        )
+        val local = "func host(): Unit { common let value: Int64 = 1 }"
+        assertBoth(
+            local,
+            CjmpParsingContext.SyntaxOnly,
+            listOf(
+                illegalModifier(
+                    local,
+                    "common",
+                    "let",
+                    "variable declaration",
+                    "function body",
+                    scopeHint(local, "func", "function"),
+                ),
+            ),
+            rulesOnly = true,
+        )
 
         assertBoth("common class Owner {}", CjmpParsingContext.SyntaxOnly, emptyList(), rulesOnly = true)
         assertBoth("specific func platform(): Unit {}", CjmpParsingContext.SyntaxOnly, emptyList(), rulesOnly = true)
-        val oldLanguage = CjmpParsingContext.Compilation(
-            compileCommon = false,
-            compileSpecific = false,
-            enabled = false,
-            modifierSyntaxAvailable = false,
-        )
+        val oldLanguage =
+            CjmpParsingContext.Compilation(
+                compileCommon = false,
+                compileSpecific = false,
+                enabled = false,
+                modifierSyntaxAvailable = false,
+            )
         val oldVersionDeclaration = "common class Owner {}"
         assertBoth(
             oldVersionDeclaration,
             oldLanguage,
-            listOf(range(
-                oldVersionDeclaration,
-                "common",
-                "modifier 'common' is unavailable in this language version",
-            )),
-            rulesOnly = true,
+            listOf(
+                range(
+                    oldVersionDeclaration,
+                    "common",
+                    "modifier 'common' is unavailable in this language version",
+                ),
+            ),
         )
         assertBoth(
             "class Owner { common private func member(): Unit {} }",
@@ -833,14 +1110,14 @@ class CjmpDeclarationRulesParsingTest : CjParsingTestCase(
         assertBoth(
             enumText,
             CjmpParsingContext.SyntaxOnly,
-            listOf(range(enumText, "common", "modifier 'common' is not allowed on this declaration")),
+            listOf(enumConstructorModifier(enumText)),
             rulesOnly = true,
         )
         val enumFileRoleText = "$enumText\nspecific class S {}"
         assertBoth(
             enumFileRoleText,
             CjmpParsingContext.Compilation(false, true, true),
-            listOf(range(enumFileRoleText, "common", "modifier 'common' is not allowed on this declaration")),
+            listOf(enumConstructorModifier(enumFileRoleText)),
         )
 
         val foreignModifier = "common"
@@ -955,6 +1232,7 @@ class CjmpDeclarationRulesParsingTest : CjParsingTestCase(
         assertConflict("foreign common func topCommonForeign(): Unit", "common", "foreign", "func", "function declaration")
         assertNoConflict("specific foreign func topSpecificForeign(): Unit")
         assertNoConflict("foreign specific func topForeignSpecific(): Unit")
+        // ParseVarDecl:278 以声明关键字判定 isConst；这些仍是 let 节点，冲突 hint 不能改锚变量名。
         assertConflict("const common let topConstCommon: Int64 = 0", "common", "const", "let", "variable declaration")
         assertConflict("common const let topCommonConst: Int64 = 0", "const", "common", "let", "variable declaration")
         assertConflict("const specific let topConstSpecific: Int64 = 0", "specific", "const", "let", "variable declaration")
@@ -973,22 +1251,42 @@ class CjmpDeclarationRulesParsingTest : CjParsingTestCase(
             modifierSyntaxOnly = true,
         )
 
-        val memberPrivateCases = listOf(
-            "class Owner { common private func f(): Unit {} }",
-            "interface Owner { specific private func f(): Unit }",
-            "struct Owner { common private func f(): Unit {} }",
-            "enum Owner { A\n specific private func f(): Unit {} }",
-            "specific extend Int64 { specific private func f(): Unit {} }",
-            "class Owner { common private var value: Int64 = 0 }",
-            "struct Owner { specific private var value: Int64 = 0 }",
-            "class Owner { common private prop value: Int64 { get() { 0 } } }",
-            "interface Owner { specific private prop value: Int64 { get() { 0 } } }",
-            "struct Owner { common private prop value: Int64 { get() { 0 } } }",
-            "enum Owner { A\n specific private prop value: Int64 { get() { 0 } } }",
-            "specific extend Int64 { specific private prop value: Int64 { get() { 0 } } }",
-            "class Owner { common private init() {} }",
-        )
+        val memberPrivateCases =
+            listOf(
+                "class Owner { common private func f(): Unit {} }",
+                "struct Owner { common private func f(): Unit {} }",
+                "enum Owner { A\n specific private func f(): Unit {} }",
+                "specific extend Int64 { specific private func f(): Unit {} }",
+                "class Owner { common private var value: Int64 = 0 }",
+                "struct Owner { specific private var value: Int64 = 0 }",
+                "class Owner { common private prop value: Int64 { get() { 0 } } }",
+                "struct Owner { common private prop value: Int64 { get() { 0 } } }",
+                "enum Owner { A\n specific private prop value: Int64 { get() { 0 } } }",
+                "specific extend Int64 { specific private prop value: Int64 { get() { 0 } } }",
+                "class Owner { common private init() {} }",
+            )
         memberPrivateCases.forEach(::assertNoConflict)
+        // interface 表没有 PRIVATE；不应把非法目标当作“无冲突且无错误”。
+        for ((text, keyword, kind) in listOf(
+            Triple("interface Owner { specific private func f(): Unit }", "func", "function declaration"),
+            Triple("interface Owner { specific private prop value: Int64 { get() { 0 } } }", "prop", "property declaration"),
+        )) {
+            assertBoth(
+                text,
+                CjmpParsingContext.SyntaxOnly,
+                listOf(
+                    illegalModifier(
+                        text,
+                        "private",
+                        keyword,
+                        kind,
+                        "interface body",
+                        scopeHint(text, "interface", "interface"),
+                    ),
+                ),
+                modifierSyntaxOnly = true,
+            )
+        }
 
         assertConflict("class Owner { const common func f(): Unit {} }", "common", "const", "func", "function declaration")
         assertConflict("interface Owner { specific const func f(): Unit }", "const", "specific", "func", "function declaration")
@@ -1022,26 +1320,31 @@ class CjmpDeclarationRulesParsingTest : CjParsingTestCase(
         assertBoth(
             "class Owner { specific Owner() {} }",
             CjmpParsingContext.SyntaxOnly,
-            listOf(range(
-                "class Owner { specific Owner() {} }",
-                "specific",
-                "modifier 'specific' is not allowed on this declaration",
-            )),
+            listOf(
+                illegalModifier(
+                    "class Owner { specific Owner() {} }",
+                    "specific",
+                    "Owner",
+                    "primary constructor",
+                    scopeHint = scopeHint("class Owner { specific Owner() {} }", "class", "class"),
+                ),
+            ),
             modifierSyntaxOnly = true,
         )
     }
 
     @Test
     fun primaryConstructorRolesFollowTheirOwnAlpha66VersionGate() {
-        val legacyPrimaryRole = CjmpParsingContext.Compilation(
-            compileCommon = true,
-            compileSpecific = true,
-            enabled = true,
-            mixedCommonSpecificDeclarations = true,
-            modifierSyntaxAvailable = false,
-            platformModifierSyntaxAvailable = true,
-            primaryConstructorRoleModifiersAvailable = true,
-        )
+        val legacyPrimaryRole =
+            CjmpParsingContext.Compilation(
+                compileCommon = true,
+                compileSpecific = true,
+                enabled = true,
+                mixedCommonSpecificDeclarations = true,
+                modifierSyntaxAvailable = false,
+                platformModifierSyntaxAvailable = true,
+                primaryConstructorRoleModifiersAvailable = true,
+            )
         val accepted = "common class Owner { common Owner() {} }"
         assertBoth(accepted, legacyPrimaryRole, emptyList(), modifierSyntaxOnly = true)
 
@@ -1061,7 +1364,15 @@ class CjmpDeclarationRulesParsingTest : CjParsingTestCase(
         assertBoth(
             rejected,
             afterAlpha66,
-            listOf(range(rejected, "platform", "modifier 'platform' is not allowed on this declaration")),
+            listOf(
+                illegalModifier(
+                    rejected,
+                    "platform",
+                    "Owner",
+                    "primary constructor",
+                    scopeHint = scopeHint(rejected, "class", "class"),
+                ),
+            ),
             modifierSyntaxOnly = true,
         )
     }
@@ -1189,20 +1500,89 @@ class CjmpDeclarationRulesParsingTest : CjParsingTestCase(
         val keywordStart = text.indexOf(declarationKeyword, fromIndex)
         require(conflictingStart >= 0 && earlierStart >= 0 && keywordStart >= 0)
         return ParsingDiagnostic(
-            conflictingStart, conflictingStart + conflicting.length,
-            CangJieParsingBundle.message("parsing.error.cjmp.conflicting.modifiers", conflicting, earlier),
-            hints = listOf(
-                ParsingDiagnosticHint(
-                    earlierStart, earlierStart + earlier.length,
-                    CangJieParsingBundle.message("parsing.error.hint.conflicted.modifier"),
+            conflictingStart,
+            conflictingStart + conflicting.length,
+            CangJieParsingBundle.message("parsing.error.modifier.conflict", conflicting, earlier, declarationKind),
+            hints =
+                listOf(
+                    ParsingDiagnosticHint(
+                        earlierStart,
+                        earlierStart + earlier.length,
+                        CangJieParsingBundle.message("parsing.error.hint.conflicted.modifier"),
+                    ),
+                    ParsingDiagnosticHint(
+                        keywordStart,
+                        keywordStart + declarationKeyword.length,
+                        CangJieParsingBundle.message("parsing.error.hint.on", declarationKind),
+                    ),
                 ),
-                ParsingDiagnosticHint(
-                    keywordStart, keywordStart + declarationKeyword.length,
-                    CangJieParsingBundle.message("parsing.error.hint.on", declarationKind),
-                ),
-            ),
         )
     }
+
+    /** v1.1.3 ParserDiag.cpp:502–554：声明与 scope hints 是有序的独立范围。 */
+    private fun illegalModifier(
+        text: String,
+        modifier: String,
+        declarationKeyword: String,
+        declarationKind: String,
+        scopeBody: String = "",
+        scopeHint: ParsingDiagnosticHint? = null,
+        fromIndex: Int = 0,
+        targetStart: Int? = null,
+    ): ParsingDiagnostic {
+        val modifierStart = text.indexOf(modifier, fromIndex)
+        val keywordStart = targetStart ?: text.indexOf(declarationKeyword, modifierStart + modifier.length)
+        require(modifierStart >= 0 && keywordStart >= 0)
+        return ParsingDiagnostic(
+            modifierStart,
+            modifierStart + modifier.length,
+            CangJieParsingBundle.message(
+                "parsing.error.modifier.in.scope",
+                modifier,
+                declarationKind,
+                if (scopeBody.isEmpty()) "" else " in $scopeBody",
+            ),
+            hints =
+                buildList {
+                    val target = declarationKind + if (scopeBody.isNotEmpty() && scopeHint == null) " in $scopeBody" else ""
+                    add(
+                        ParsingDiagnosticHint(
+                            keywordStart,
+                            keywordStart + declarationKeyword.length,
+                            CangJieParsingBundle.message("parsing.error.hint.on", target),
+                        ),
+                    )
+                    if (scopeHint != null) add(scopeHint)
+                },
+        )
+    }
+
+    private fun scopeHint(
+        text: String,
+        keyword: String,
+        scope: String,
+    ): ParsingDiagnosticHint {
+        val start = text.indexOf(keyword)
+        require(start >= 0)
+        return ParsingDiagnosticHint(start, start + keyword.length, CangJieParsingBundle.message("parsing.error.hint.in", scope))
+    }
+
+    /** ParseEnumConstructor:1230–1231 调用专用禁修饰符诊断，目标是枚举构造器名字，不是函数声明。 */
+    private fun enumConstructorModifier(text: String): ParsingDiagnostic =
+        range(
+            text,
+            "common",
+            CangJieParsingBundle.message("parsing.error.expected.no.modifier.before", "enum constructor", "common"),
+            hints =
+                listOf(
+                    hintTokenPrefix(
+                        text,
+                        "A",
+                        "A".length,
+                        CangJieParsingBundle.message("parsing.error.hint.before", "enum constructor"),
+                    ),
+                ),
+        )
 
     private fun range(
         text: String,
@@ -1237,69 +1617,123 @@ class CjmpDeclarationRulesParsingTest : CjParsingTestCase(
         return hintAt(text, tokenStart, width, label)
     }
 
-    private fun hintAt(text: String, startOffset: Int, width: Int, label: String?): ParsingDiagnosticHint {
+    private fun hintAt(
+        text: String,
+        startOffset: Int,
+        width: Int,
+        label: String?,
+    ): ParsingDiagnosticHint {
         require(startOffset in 0..text.length && width >= 0)
         return ParsingDiagnosticHint(startOffset, (startOffset + width).coerceAtMost(text.length), label)
     }
 
-    private fun endPoint(text: String, declaration: String, message: String): ParsingDiagnostic {
+    private fun endPoint(
+        text: String,
+        declaration: String,
+        message: String,
+    ): ParsingDiagnostic {
         val end = range(text, declaration, message).endOffset
         return ParsingDiagnostic(end, end, message)
+    }
+
+    /** 参数目标检查独立于 CJMP 参数角色比较：禁用后者仍保留 native 非法 modifier 与两条 owner hints。 */
+    private fun primaryParameterModifier(
+        text: String,
+        modifier: String,
+    ): ParsingDiagnostic {
+        val parameterList = text.indexOf('(')
+        val modifierStart = text.indexOf(modifier, parameterList)
+        val keywordStart = text.indexOf("let", modifierStart)
+        val constructorStart = text.lastIndexOf("C", parameterList)
+        require(parameterList >= 0 && modifierStart >= 0 && keywordStart >= 0 && constructorStart >= 0)
+        return ParsingDiagnostic(
+            modifierStart,
+            modifierStart + modifier.length,
+            CangJieParsingBundle.message("parsing.error.parameter.illegal.member.modifier", modifier),
+            hints =
+                listOf(
+                    ParsingDiagnosticHint(
+                        keywordStart,
+                        keywordStart + "let".length,
+                        CangJieParsingBundle.message("parsing.error.hint.on", "variable declaration"),
+                    ),
+                    ParsingDiagnosticHint(
+                        constructorStart,
+                        constructorStart + "C".length,
+                        CangJieParsingBundle.message("parsing.error.hint.in", "primary constructor"),
+                    ),
+                ),
+        )
     }
 
     private fun abstractMessage(kind: String): String =
         "only common/specific or Native FFI mirror abstract classes can have explicitly abstract $kind"
 
-    private fun isRuleDiagnostic(diagnostic: ParsingDiagnostic): Boolean = with(diagnostic.message) {
-        startsWith("the member ") && contains(" must have body in 'specific' ") ||
-            contains(" is common, but ") || contains(" is specific, but ") ||
-            startsWith("static init can not be '") || startsWith("at least one constructor is required in common ") ||
-            startsWith("only common/specific or Native FFI mirror abstract classes can have explicitly abstract ") ||
-            startsWith("modifier '") || startsWith("an extend declaration must have exactly one ")
-    }
+    private fun isRuleDiagnostic(diagnostic: ParsingDiagnostic): Boolean =
+        with(diagnostic.message) {
+            (startsWith("the member ") && contains(" must have body in 'specific' ")) ||
+                contains(" is common, but ") || contains(" is specific, but ") ||
+                startsWith("static init can not be '") || startsWith("at least one constructor is required in common ") ||
+                startsWith("only common/specific or Native FFI mirror abstract classes can have explicitly abstract ") ||
+                isModifierSyntaxDiagnostic(diagnostic)
+        }
 
-    private fun isModifierSyntaxDiagnostic(diagnostic: ParsingDiagnostic): Boolean = with(diagnostic.message) {
-        startsWith("modifier '") || startsWith("an extend declaration must have exactly one ")
-    }
+    /** 只接受官方结构化定义，旧 generic 文案不能作为兼容分支进入验收集合。 */
+    private fun isModifierSyntaxDiagnostic(diagnostic: ParsingDiagnostic): Boolean =
+        ILLEGAL_MODIFIER.matches(diagnostic.message) || MODIFIER_CONFLICT.matches(diagnostic.message) ||
+            NO_DECLARATION_MODIFIER.matches(diagnostic.message)
 
-    private fun isPropertyAccessorSyntaxDiagnostic(diagnostic: ParsingDiagnostic): Boolean = with(diagnostic.message) {
-        startsWith("expected 'get' or 'set' in prop body") ||
-            startsWith("duplicated modifier: '") ||
-            startsWith("duplicated 'get' in prop") ||
-            startsWith("duplicated 'set' in prop") ||
-            startsWith("unexpected annotation '") ||
-            startsWith("expected no modifier before getter function") ||
-            startsWith("expected no modifier before setter function")
-    }
+    private fun isPropertyAccessorSyntaxDiagnostic(diagnostic: ParsingDiagnostic): Boolean =
+        with(diagnostic.message) {
+            startsWith("expected 'get' or 'set' in prop body") ||
+                startsWith("duplicated modifier: '") ||
+                startsWith("duplicated 'get' in prop") ||
+                startsWith("duplicated 'set' in prop") ||
+                startsWith("unexpected annotation '") ||
+                startsWith("expected no modifier before getter function") ||
+                startsWith("expected no modifier before setter function")
+        }
 
     private fun sorted(diagnostics: List<ParsingDiagnostic>): List<ParsingDiagnostic> =
         diagnostics.sortedWith(compareBy({ it.startOffset }, { it.endOffset }, { it.message }))
 
     private companion object {
+        // parse_illegal_modifier_in_scope 的目标词表；专用 const-on-let 错误有独立定义，不混入目标/冲突矩阵。
+        val ILLEGAL_MODIFIER =
+            Regex(
+                "unexpected modifier '[^']+' on (class declaration|struct declaration|interface declaration|" +
+                    "enum declaration|type alias declaration|package declaration|function declaration|variable declaration|" +
+                    "property declaration|primary constructor|constructor|finalizer|main function|macro declaration)( in .+)?",
+            )
+        val MODIFIER_CONFLICT = Regex("'[^']+' and '[^']+' modifiers conflict on .+")
+        val NO_DECLARATION_MODIFIER = Regex("expected no modifier before (enum constructor|extend declaration), found '[^']+'")
         val COMMON = CjmpParsingContext.Compilation(true, false, true, parameterRoleMatching = true)
         val SPECIFIC = CjmpParsingContext.Compilation(false, true, true, parameterRoleMatching = true)
-        val PLATFORM = CjmpParsingContext.Compilation(
-            compileCommon = false,
-            compileSpecific = true,
-            enabled = true,
-            genericDeclarationsAvailable = true,
-            parameterDefaultValueRulesAvailable = true,
-            modifierSyntaxAvailable = false,
-            platformModifierSyntaxAvailable = true,
-            primaryConstructorRoleModifiersAvailable = true,
-        )
-        val MIXED = CjmpParsingContext.Compilation(
-            compileCommon = true,
-            compileSpecific = true,
-            enabled = true,
-            mixedCommonSpecificDeclarations = true,
-            commonMemberInSpecificOuter = true,
-        )
-        val MIXED_WITH_COMMON_NESTING_DISABLED = CjmpParsingContext.Compilation(
-            compileCommon = true,
-            compileSpecific = true,
-            enabled = true,
-            mixedCommonSpecificDeclarations = true,
-        )
+        val PLATFORM =
+            CjmpParsingContext.Compilation(
+                compileCommon = false,
+                compileSpecific = true,
+                enabled = true,
+                genericDeclarationsAvailable = true,
+                parameterDefaultValueRulesAvailable = true,
+                modifierSyntaxAvailable = false,
+                platformModifierSyntaxAvailable = true,
+                primaryConstructorRoleModifiersAvailable = true,
+            )
+        val MIXED =
+            CjmpParsingContext.Compilation(
+                compileCommon = true,
+                compileSpecific = true,
+                enabled = true,
+                mixedCommonSpecificDeclarations = true,
+                commonMemberInSpecificOuter = true,
+            )
+        val MIXED_WITH_COMMON_NESTING_DISABLED =
+            CjmpParsingContext.Compilation(
+                compileCommon = true,
+                compileSpecific = true,
+                enabled = true,
+                mixedCommonSpecificDeclarations = true,
+            )
     }
 }

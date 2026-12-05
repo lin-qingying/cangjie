@@ -44,6 +44,7 @@ import org.cangnova.cangjie.cfir.resolve.transformers.CfirStatusResolver
 import org.cangnova.cangjie.cfir.resolve.transformers.ReturnTypeCalculatorForFullBodyResolve
 import org.cangnova.cangjie.cfir.resolve.transformers.body.resolve.BodyResolveContext
 import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
+import org.cangnova.cangjie.cfir.scopes.CfirScope
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.session.directSupertypeProviderOrNull
 import org.cangnova.cangjie.cfir.source.CfirSourceCallKind
@@ -1221,7 +1222,23 @@ class CfirDataFlowPositionLifecycleTest : SessionHolder {
                 override fun copyAttribute(key: String, value: Any, context: CfirOwnedGraphCopyContext): Any =
                     error("Wrapper fixture has no extension attribute: $key")
             }
-            val copy = deepCopyOwnedGraphs(listOf(function), CfirTypeRefRemapper { type, _ -> type }, attributes)
+            val copy =
+                deepCopyOwnedGraphs(
+                    listOf(function),
+                    object : CfirTypeRefRemapper {
+                        override fun remapType(
+                            type: ConeCangJieType,
+                            context: CfirOwnedGraphCopyContext,
+                        ): ConeCangJieType = type
+
+                        // 当前 fixture 没有包含 scope 的 candidate；同 session 的域外 scope 显式借用。
+                        override fun remapScope(
+                            scope: CfirScope,
+                            context: CfirOwnedGraphCopyContext,
+                        ): CfirScope = scope
+                    },
+                    attributes,
+                )
             val fresh = copy.getCopied(function)
             assertNotSame(function, fresh)
             assertSame(function.source, fresh.source)

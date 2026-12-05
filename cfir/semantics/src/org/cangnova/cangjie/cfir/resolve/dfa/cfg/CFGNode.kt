@@ -66,6 +66,7 @@ import org.cangnova.cangjie.cfir.resolve.dfa.PersistentFlow
 import org.cangnova.cangjie.cfir.resolve.dfa.DfaSourceVisitor
 import org.cangnova.cangjie.cfir.resolve.dfa.controlFlowGraph
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
+import org.cangnova.cangjie.cfir.symbols.CfirEnumConstructorSymbol
 import org.cangnova.cangjie.cfir.types.coneTypeOrNull
 import org.cangnova.cangjie.cfir.visitors.CfirTransformer
 import org.cangnova.cangjie.cfir.visitors.CfirVisitor
@@ -280,6 +281,16 @@ sealed class CFGNode<out E : CfirElement>(val owner: ControlFlowGraph, val level
             is TupleLiteralElementExitNode -> visitor.visitElement(tuple)
             is TupleLiteralExitNode -> elementExitNodes.forEach(visitor::visitNode)
             is IfExitNode -> resultSources.forEach { (node, expression) -> visitor.visitNode(node); expression?.let(visitor::visitElement) }
+
+            is CoalescingExitNode -> {
+                visitor.visitNode(leftOperandNode)
+                visitor.visitNode(rightOperandNode)
+                visitor.visitElement(leftOperand)
+                visitor.visitElement(rightOperand)
+                someConstructor?.takeIf { it.isBound }?.let { visitor.visitElement(it.cfir) }
+                payloadType?.let(visitor::visitType)
+                resultType?.let(visitor::visitType)
+            }
             else -> Unit
         }
     }
@@ -1193,6 +1204,88 @@ class BooleanOperatorExitNode(owner: ControlFlowGraph, override val fir: CfirExp
     override fun <R, D> accept(visitor: ControlFlowGraphVisitor<R, D>, data: D): R = visitor.visitBooleanOperatorExitNode(this, data)
 }
 
+/** `??` 入口；它有独立 Option 分支协议，不属于布尔短路运算。 */
+class CoalescingEnterNode(
+    owner: ControlFlowGraph,
+    override val fir: CfirExpression,
+    level: Int,
+) : CFGNode<CfirExpression>(owner, level) {
+    override fun <R, D> accept(
+        visitor: ControlFlowGraphVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitCoalescingEnterNode(this, data)
+}
+
+/** 左侧 Option 完成后分出 Some 结果与 None fallback。 */
+class CoalescingLeftOperandExitNode(
+    owner: ControlFlowGraph,
+    override val fir: CfirExpression,
+    level: Int,
+) : CFGNode<CfirExpression>(owner, level) {
+    override fun <R, D> accept(
+        visitor: ControlFlowGraphVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitCoalescingLeftOperandExitNode(this, data)
+}
+
+/** 只有 None/fallback 路径进入右操作数。 */
+class CoalescingRightOperandEnterNode(
+    owner: ControlFlowGraph,
+    override val fir: CfirExpression,
+    level: Int,
+) : CFGNode<CfirExpression>(owner, level),
+    EnterNodeMarker {
+    override fun <R, D> accept(
+        visitor: ControlFlowGraphVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitCoalescingRightOperandEnterNode(this, data)
+}
+
+/**
+ * `??` 的真实值出口。Some 分支消费左侧 payload，fallback 分支消费 RHS；不能要求左右值同时存在。
+ */
+class CoalescingExitNode(
+    owner: ControlFlowGraph,
+    override val fir: CfirExpression,
+    leftOperandNode: CoalescingLeftOperandExitNode,
+    rightOperandNode: CFGNode<*>,
+    val leftOperand: CfirExpression,
+    val rightOperand: CfirExpression,
+    val someConstructor: CfirEnumConstructorSymbol?,
+    val payloadType: ConeCangJieType?,
+    val resultType: ConeCangJieType?,
+    level: Int,
+) : CFGNode<CfirExpression>(owner, level),
+    ExitNodeMarker {
+    var leftOperandNode: CoalescingLeftOperandExitNode = leftOperandNode
+        private set
+    var rightOperandNode: CFGNode<*> = rightOperandNode
+        private set
+
+    init {
+        require((someConstructor == null) == (payloadType == null))
+        require((someConstructor == null) == (resultType == null))
+    }
+
+    val hasResolvedProjection: Boolean get() = someConstructor != null
+
+    @CfgInternals
+    override fun copyData(
+        from: CFGNode<*>,
+        mapper: ControlFlowNodeMapper,
+    ) {
+        super.copyData(from, mapper)
+        from as CoalescingExitNode
+        leftOperandNode = mapper[from.leftOperandNode]
+        rightOperandNode = mapper[from.rightOperandNode]
+    }
+
+    override fun <R, D> accept(
+        visitor: ControlFlowGraphVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitCoalescingExitNode(this, data)
+}
+
 /** 类型操作表达式节点。 */
 class TypeOperatorCallNode(owner: ControlFlowGraph, override val fir: CfirTypeOperator, level: Int) : CFGNode<CfirTypeOperator>(owner, level) {
     /**
@@ -1597,34 +1690,42 @@ class FakeExpressionEnterNode(owner: ControlFlowGraph, level: Int) : CFGNode<Cfi
 // 对齐仓颉 `let x: T = expr` / `var x: T = expr` 字段初始化子图。
 // 仓颉 `prop` 仅声明 getter/setter 无 initializer,故不建模 PropertyInitializer*Node。
 
-/** 字段初始化子图入口节点。 */
-class FieldInitializerEnterNode(
+/** 非局部变量初始化子图入口；字段与模式声明各自保留真实 owner。 */
+class VariableInitializerEnterNode(
     owner: ControlFlowGraph,
     /**
-     * 该字段初始化子图对应的字段变量声明。
+     * 该初始化子图对应的变量声明，模式存储由其中的真实 binding 承载。
      */
-    override val fir: org.cangnova.cangjie.cfir.declarations.CfirFieldVariable,
+    override val fir: org.cangnova.cangjie.cfir.declarations.CfirVariable,
     level: Int,
-) : CFGNode<org.cangnova.cangjie.cfir.declarations.CfirFieldVariable>(owner, level), GraphEnterNodeMarker {
+) : CFGNode<org.cangnova.cangjie.cfir.declarations.CfirVariable>(owner, level),
+    GraphEnterNodeMarker {
     /**
      * 将字段初始化入口节点分派给 CFG visitor。
      */
-    override fun <R, D> accept(visitor: ControlFlowGraphVisitor<R, D>, data: D): R = visitor.visitFieldInitializerEnterNode(this, data)
+    override fun <R, D> accept(
+        visitor: ControlFlowGraphVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitVariableInitializerEnterNode(this, data)
 }
 
-/** 字段初始化子图出口节点。 */
-class FieldInitializerExitNode(
+/** 非局部变量初始化子图出口；不把语法容器当作真实 binding。 */
+class VariableInitializerExitNode(
     owner: ControlFlowGraph,
     /**
-     * 该字段初始化子图对应的字段变量声明。
+     * 该初始化子图对应的变量声明。
      */
-    override val fir: org.cangnova.cangjie.cfir.declarations.CfirFieldVariable,
+    override val fir: org.cangnova.cangjie.cfir.declarations.CfirVariable,
     level: Int,
-) : CFGNode<org.cangnova.cangjie.cfir.declarations.CfirFieldVariable>(owner, level), GraphExitNodeMarker {
+) : CFGNode<org.cangnova.cangjie.cfir.declarations.CfirVariable>(owner, level),
+    GraphExitNodeMarker {
     /**
      * 将字段初始化出口节点分派给 CFG visitor。
      */
-    override fun <R, D> accept(visitor: ControlFlowGraphVisitor<R, D>, data: D): R = visitor.visitFieldInitializerExitNode(this, data)
+    override fun <R, D> accept(
+        visitor: ControlFlowGraphVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitVariableInitializerExitNode(this, data)
 }
 
 /** 资源 initializer 独立执行根入口；实际资源声明保持原身份。 */

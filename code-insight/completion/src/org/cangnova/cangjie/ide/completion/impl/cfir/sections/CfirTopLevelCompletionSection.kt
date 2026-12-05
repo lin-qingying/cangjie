@@ -34,19 +34,30 @@ import org.cangnova.cangjie.ide.completion.impl.shared.context.CompletionPositio
  * 成员访问位置不使用本区段：那里的候选必须来自接收者类型。
  */
 @OptIn(CaExperimentalApi::class)
-class CfirTopLevelCompletionSection : CfirCompletionSection(
-    id = ID,
-    executionPriority = PRIORITY,
-) {
+class CfirTopLevelCompletionSection :
+    CfirCompletionSection(
+        id = ID,
+        executionPriority = PRIORITY,
+        supportedPositionKinds =
+            setOf(
+                CompletionPositionKind.EXPRESSION,
+                CompletionPositionKind.TYPE,
+                CompletionPositionKind.FUNCTION_BODY,
+                CompletionPositionKind.CODE_FRAGMENT_EXPRESSION,
+                CompletionPositionKind.CODE_FRAGMENT_BLOCK,
+                CompletionPositionKind.IMPORT,
+                CompletionPositionKind.PACKAGE,
+                CompletionPositionKind.DECLARATION_NAME,
+                CompletionPositionKind.NAMED_ARGUMENT,
+                CompletionPositionKind.OPERATOR,
+            ),
+    ) {
     /**
      * 计算当前位置的顶层与导入候选。
      */
     override fun compute(request: CompletionRequest): List<CompletionSnapshot> {
         val position = request.completionPosition
         val context = request.positionContext.kind
-        // 成员访问只补接收者成员；import 位置由导入区段负责。
-        if (context == CompletionPositionKind.MEMBER_ACCESS) return emptyList()
-
         val file = position.containingCjFile ?: return emptyList()
         val prefix = request.prefix
         return analyze(file) {

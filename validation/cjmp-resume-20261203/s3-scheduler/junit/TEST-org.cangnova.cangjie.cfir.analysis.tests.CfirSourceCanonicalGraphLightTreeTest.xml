@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphLightTreeTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-03T05:11:13.648Z" hostname="LIN" time="41.559">
+  <properties/>
+  <testcase name="spawnUsesNativeFutureTask()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphLightTreeTest" time="23.233"/>
+  <testcase name="spawnUsesNativeSchedulerArgument()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphLightTreeTest" time="10.3"/>
+  <testcase name="inclusiveForIn()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphLightTreeTest" time="7.372"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[WARN: Attempt to load key 'psi.track.invalidation' for not yet loaded registry
+]]></system-err>
+</testsuite>

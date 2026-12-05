@@ -45,7 +45,8 @@ object CaDiagnosticClassImplementationRenderer : AbstractDiagnosticsDataClassRen
         }
         print(") : CaAbstractCfirDiagnostic<")
         printTypeWithShortNames(diagnostic.original.psiType)
-        println(">(cfirDiagnostic, token), CaCfirDiagnostic.${diagnostic.className}")
+        println(">(cfirDiagnostic, token),")
+        withIndent { println("CaCfirDiagnostic.${diagnostic.className}") }
     }
 
     /**

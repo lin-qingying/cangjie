@@ -23,7 +23,7 @@ abstract class CfirResolvedSpawnExpression : CfirExpression() {
     abstract override val coneTypeOrNull: ConeCangJieType?
     abstract override val mappedExpression: CfirExpression?
     abstract override val overflowStrategy: CangjieOverflowStrategy?
-    abstract val argument: CfirFunctionArgument?
+    abstract val argument: CfirExpression?
     abstract val future: CfirFieldVariable
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */

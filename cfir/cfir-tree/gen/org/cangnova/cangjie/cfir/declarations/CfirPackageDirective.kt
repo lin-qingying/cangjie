@@ -17,7 +17,9 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.packageDirective]
  */
-abstract class CfirPackageDirective : CfirPureAbstractElement(), CfirElement {
+abstract class CfirPackageDirective :
+    CfirPureAbstractElement(),
+    CfirElement {
     abstract override val source: CjSourceElement?
     abstract val packageFqName: FqName
     abstract val organizationName: Name?

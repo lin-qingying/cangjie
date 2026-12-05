@@ -127,9 +127,12 @@ class CangJieWarningOptionsTest {
         val copy = arguments.copyOf() as Arguments
         assertEquals(arguments.explicitArgumentOccurrences, copy.explicitArgumentOccurrences)
         val configuration = configuration()
-        assertTrue(pipeline.execute(copy, configuration))
-        assertFalse(configuration.parsingDiagnosticSettings.isSuppressed(WarningGroup.PARSER))
-        assertTrue(configuration.parsingDiagnosticSettings.isSuppressed(WarningGroup.UNGROUPED))
+        val invocation = pipeline.executeWithArtifact(copy, configuration)
+        assertTrue(invocation.succeeded)
+        val actual = checkNotNull(invocation.artifact) as ArgumentsPipelineArtifact<*>
+        assertFalse(actual.configuration.parsingDiagnosticSettings.isSuppressed(WarningGroup.PARSER))
+        assertTrue(actual.configuration.parsingDiagnosticSettings.isSuppressed(WarningGroup.UNGROUPED))
+        assertTrue(configuration.parsingDiagnosticSettings.suppressedGroups.isEmpty())
     }
 
     @Test

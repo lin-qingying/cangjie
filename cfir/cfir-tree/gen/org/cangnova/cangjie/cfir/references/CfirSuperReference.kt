@@ -16,7 +16,9 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.superReference]
  */
-abstract class CfirSuperReference : CfirPureAbstractElement(), CfirReference {
+abstract class CfirSuperReference :
+    CfirPureAbstractElement(),
+    CfirReference {
     abstract override val source: CjSourceElement?
     abstract val superTypeRef: CfirTypeRef
 

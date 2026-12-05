@@ -1,5 +1,39 @@
 # CJMP 实施交接记录（2026-11-17）
 
+## 2026-12-03 现行接续状态（以 PR #20 为主线）
+
+PR #20（分支 codex/cjmp-post-pr17-followup-20261202）是 PR #17 合并后的唯一 Draft 后续；本轮继续在其上实施，base 为最新 `origin/main` SHA 51d08b6d30c4471b50daac1a56aac79049bad6b9。总体范围包含 LSP、跳过后端；按用户最新指令，当前先暂停 LSP，优先推进前端/SOURCE。PR #21 已 Closed、未合并；GitHub 不提供删除 PR 的操作。以下记录覆盖本文件中较早的“LSP 由用户本地处理”说明，历史证据继续保留。
+
+原 70 项的当前逐项证据统计为 **0 项完整关闭、17 项明确未完成、53 项待以当前 SHA 和原 testcase-key 复验**。新的 S2 coalescing/PCLA 通过只关闭一个窄测试切片，不增加原 70 项的完成数；P0–P10 与 SOURCE S0–S7 继续 OPEN。
+
+- 最新前端实施项是 SOURCE S3 Spawn 的 actual `FuncArg` type 与合成 task 词法 owner，代码 SHA `0743998a0a53cfc911b999320df8ccd63a0f8573`。修复了 Future 构造参数形式类型与实际值类型混淆，以及 task 被挂到局部初始化器而非词法函数的两个缺陷；PSI/LightTree 定向测试 2/2 通过，source semantics、test semantics、Kotlin API 三项独立审查均 ACCEPT。完整成功和失败日志、JUnit、命令、受测 SHA、JDK/Gradle/SDK 状态见[证据目录](../validation/cjmp-resume-20261202/s3-spawn-nearest-owner-0743998a0/README.md)。实现提交 `16a51649c`、`0743998a` 与本轮证据提交 `d659f437f` 已推送至 PR #20。此为无显式 scheduler 的局部切片，S3 与原 70 项仍 OPEN。
+- 前一项 SOURCE S3 `Perform` canonical call，代码 SHA `c3fce48ab7e3a58e700c1f2aadf3c9dc01011f96` 已推送到现有 PR #20。PSI 与 LightTree 定向用例 2/2 通过，changed-line KtLint 检查 37 个 Kotlin 文件且 0 个改动行违规；完整日志、JUnit、JDK/SDK、命令及工具链见[证据目录](../validation/cjmp-resume-20261202/s3-perform-source-call-c3fce48ab/README.md)。这是一个结构回归局部切片，不增加 70 项完整关闭数，S3 仍 OPEN。
+
+- PR #20 提交：LSP 代码提交 9bec6e87befc711d154a256633b3526719fb448d；flatc CI 修复提交 1f796ac9cf9bc157f02b0498e341e6fca0efebf5；S2 lambda syntax fact 修复 `898090eed682ffdebf07d1b20cd0fabf5cd02510`；修正 CFG 断言并通过定向测试的提交 `5750226d1293c43c72247eebbc7ee1d5ab29376c`；修正 LSP test `Disposer` 导入的提交 `800343b7cf2ccc6c2dcd9144fb7956eb9a9fc652`。PR #20 当前仍为 Draft/Open。
+- LSP / G3：LSP 未登记物理文件的回退现在从候选模块的真实 contentScope 选 owner，按根深度确定候选；use-site 仅在真实 tie 中消歧，fallback 结果不缓存。此前排除 CHIR、CFIR-to-CHIR 与 JVM-codegen 的尝试在 `:compiler:frontend:compileKotlin` 因缺少被排除模块类型停止，见 [历史验证记录](../validation/cjmp-resume-20261202/lsp-targeted-a615939c1/README.md)。随后在 SHA `800343b7cf2ccc6c2dcd9144fb7956eb9a9fc652` 运行 `:lsp:test --tests org.cangnova.cangjie.lsp.analysis.AnalysisApiLspModuleOwnershipTest`，JUnit 2/2、0 失败/跳过；首次 SHA `5750226d` 的测试编译误导入 `Disposer`，经静态复审 ACCEPT 后修正并提交。完整失败/成功日志、XML、退出码、SHA 与 task graph 见 [LSP targeted evidence](../validation/cjmp-resume-20261202/lsp-targeted-5750226d/)。任务图只选择 `:lsp:test` 为测试任务，但实际解析/打包了 LSP 所需 CHIR/JVM-codegen 生产依赖；没有运行后端测试。G3 总体仍 OPEN，因为完整 LL/Analysis API/standalone/LSP 生命周期门尚未覆盖。
+- CI 基础设施修复：历史 GitHub 日志确认 prepare-flatc 和 artifact 解压/可执行验证均成功；随后 Gradle 却把同一 flatbuffers-gen/build/flatc/flatc 同时作为 configuredFlatcPath @InputFile 与 flatcPath @OutputFile，在 task action 之前输入校验失败。修复只在两个归一化绝对路径相同时省略重复的 configured input；不同外部路径仍作为输入校验和复制。KotlinParityGatekeeper 对此变更静态复审 ACCEPT。
+- flatc 定向任务验证：本地 SHA 801f5a70aa21eead1155ad3bf7d3bfc1400bc64b、tree 75cb59f86ae4c5281fb4330f132b29b7fa64634c。相同路径 --rerun 退出码 0，输出 Reusing cached flatc；再执行为 UP-TO-DATE；不同配置输入路径 --rerun 退出码 0，输出 Using configured flatc。详细日志、退出码和非主证据的首次 JRE 失败尝试均保存在 [flatc 验证记录](../validation/cjmp-resume-20261202/flatc-ci-fix-local/README.md)。
+- 工具链：本机 Linux amd64；flatc 任务验证使用 Eclipse Temurin JDK 21.0.13.1+2-LTS 与 Gradle 9.4.0，flatc 25.2.10。仓库默认 Java toolchain 是 JDK 17；本轮没有声称 JDK 17 结果。Cangjie SDK 未配置，以上两项定向任务不需要它。首次使用系统 Java runtime 的尝试因缺 javac 停在构建配置阶段；之后使用完整缓存 JDK 重跑并通过，两个结果分别留档。
+- Kotlin 对位：本轮再次检查没有找到 /workspace/kotlin；LSP 映射使用 Kotlin 固定快照 3c7a5041f238102285764d370665f56f587f9dc4 与官方 Cangjie compiler 14276740ffec1262b81b6b5236b1d840af270b37 的源码证据。
+- S2 当前测试：`:cfir:cfir-tree:test --tests org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest` 在 SHA `898090eed` 为 28/28（[日志](../validation/cjmp-resume-20261202/s2-898090eed/cfir-tree-test.log)）；SHA `5750226d` 的 PSI/LightTree helper 测试为 2/2（[日志](../validation/cjmp-resume-20261202/s2-5750226d/analysis-tests.log)、[XML](../validation/cjmp-resume-20261202/s2-5750226d/junit/TEST-org.cangnova.cangjie.cfir.analysis.tests.CfirDeclarationOwnerTest.xml)）。最终运行使用 Temurin JDK `21.0.13.1+2` full JDK 与 Gradle `9.4.0`；Cangjie SDK 未配置，测试不调用外部工具。SHA `a55ef33a` 未分类 key 失败日志也保留（[日志](../validation/cjmp-resume-20261202/s2-a55ef33a8/analysis-tests.log)）。
+- 新增 S2 owned-copy 定向结果：测试提交 `e82e77a5853cbdc13c31c131a80e6636107895fb` 上，`:cfir:cfir-tree:test --tests org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest` 实际执行 29/29，0 失败/错误/跳过，`BUILD SUCCESSFUL in 34s`。新增 `Evaluated.result` owned edge distinct/alias、类型重映射及旧/新函数 target role/owner 断言。Cangjie semantics、test semantics、Kotlin parity 三个子代理对最终 diff 均 ACCEPT。完整 Gradle 日志、JUnit XML、命令、工具链、退出码和父 SHA 编译失败尝试见[验证目录](../validation/cjmp-resume-20261202/s2-evaluated-result-e82e77a58/README.md)。环境：Temurin full JDK `21.0.13+9-LTS`、`javac 21.0.13`、Gradle `9.4.0`；SDK 未配置且不需要。此局部通过不关闭 S2。
+- 新增 coalescing/PCLA 子项：生产 fallback-probe 过滤 `ConeInvalidType` 并对未知类型 fail closed；测试夹具经真实 IMPORTS transformer、production file scope 与 owner CFG。测试提交 `c6655f656d9e60702b1b48e29cedd5c41ba24120` 上 `:cfir:resolve:test --tests org.cangnova.cangjie.cfir.resolve.body.CfirCoalescingValuePublicationTest` 7/7 通过，0 失败/错误/跳过。成功证据与此前编译/断言失败日志、JUnit XML、命令、SHA、工具链及失败分类见[验证目录](../validation/cjmp-resume-20261202/s2-coalescing-c6655f65/README.md)。工具链为 Temurin `21.0.13.1+2-LTS` full JDK、Gradle `9.4.0`；Cangjie SDK 未安装且该合成测试不需要。Gradle 的传递 `:chir:*` / `:compiler:jvm-codegen:*` compile/JAR 节点均 `UP-TO-DATE`，未执行编译动作；未运行后端测试。pending candidate 的 exact symbol、outer-CS、PCLA queue ownership 与 owner CFG completion 已由 Cangjie-semantics、test-semantics 和 Kotlin-gatekeeper 独立 ACCEPT；没有 parser-driven lambda e2e，完整 S2 仍 OPEN。
+- 隔离重跑：为避免历史测试文件格式问题触发 ktlint，提交 `98c2fe5a` 将旧 `CfirOwnedGraphCopyTest.kt` 恢复到父提交 `4a44d5d6`，迁出 Evaluated.result 和函数 target role/owner 用例，并新增真实 Candidate guard 测试。`98c2fe5a` 的 tree 编译失败仅为 `CfirSourceModuleData` import 路径错误，JUnit 未启动；复审通过后，`a0f37eac63b218c43d66417b11843f9e4faa5fc4` 修正该 import 并获得 tree 31/31、resolve 1/1。完整失败/成功 stdout/stderr、4份成功 JUnit XML、命令、退出码、UTC、JDK/Gradle/SDK 和 SHA-256 清单见[验证目录](../validation/cjmp-resume-20261202/s2-isolated-copy-98c2fe5a/README.md)。三个审查角色接受 Cangjie 局部合同及 parity 边界；没有声称 candidate guard 或 owned attribute copier 与 Kotlin 等价。该 SHA 的 ktlint 1.8.0 对相对 `origin/main` 的10个 Kotlin/Kotlin DSL 文件本地通过；远端 ktlint run `46869876232` 与 commit-message-check run `46869876255` 已通过。Temurin `21.0.13+9-LTS` full JDK、`javac 21.0.13`、Gradle `9.4.0`，Cangjie SDK 未设置/不需要；未选择后端测试。2026-12-02 11:21 UTC 时 main-tests、CodeQL、Qodana 仍运行，prepare_flatc 和 SDK matrix preparation 成功，未见CI基础设施失败，也未读取测试 job 日志。完整 S2 仍 OPEN。
+- LSP G3 当前定向测试：SHA `800343b7` 的 ownership 测试 2/2（[日志](../validation/cjmp-resume-20261202/lsp-targeted-5750226d/rerun-800343b7/test.log)、[XML](../validation/cjmp-resume-20261202/lsp-targeted-5750226d/rerun-800343b7/junit/TEST-org.cangnova.cangjie.lsp.analysis.AnalysisApiLspModuleOwnershipTest.xml)）；Temurin JDK `21.0.13.1+2`、Gradle `9.4.0`、Cangjie SDK 未配置。实际 Gradle 解析并打包了 CHIR/JVM-codegen 编译依赖，但只运行 LSP 测试，无后端 test task。
+- SHA `800343b7` 的本地 ktlint 1.8.0 对 7 个 PR 变更 Kotlin/Kotlin DSL 文件通过（[日志](../validation/cjmp-resume-20261202/pr20-ktlint-1.8.0-800343b7/check.log)）；远端 `ktlint` 与 `prepare_flatc` 成功，链接分别为 [ktlint](https://github.com/lin-qingying/cangjie/actions/runs/46853398819/job/143363626992) 和 [prepare_flatc](https://github.com/lin-qingying/cangjie/actions/runs/46853398907/job/143363944794)。`tests` workflow 在 2026-12-02 09:54:56 UTC 的 API 快照仍非终态（run `queued`，11 jobs completed、9 in-progress、2 queued；`conclusion=null`）；没有读取测试 job 日志。
+- 当前编码指针：S3 `Perform` canonical call 已在 SHA `c3fce48ab7e3a58e700c1f2aadf3c9dc01011f96` 完成代码、独立审查、PSI/LightTree 定向测试与 KtLint，并推送到 PR #20。下一步从 SOURCE S3 未覆盖的 canonical-node / 正式 consumer 清单中选定一个具体缺口继续实现，再回到 S2 owned graph/readiness；LSP 暂停，后端跳过。70 项、P0–P10 与 SOURCE S0–S7 余额保持开放；PR #20 保持 Draft，不合并。
+
+## 2026-12-02 PR #17 合并后接续入口
+
+- PR #17 已合并，merge SHA 为 51d08b6d30c4471b50daac1a56aac79049bad6b9；GitHub 远端最近 main 提交仍为该 SHA。后续分支为 codex/cjmp-post-pr17-followup-20261202，Draft PR：https://github.com/lin-qingying/cangjie/pull/20，基于该主线提交创建。
+- 原始 70 项、P0–P10 和 SOURCE S0–S7 已逐项整理到 [PR #17 后续进度核对](cjmp-post-pr17-progress-20261202.md)。历史实现分数不作当前完成证据；53 项待当前门禁复验，17 项标为前端未完成/验收未闭。此处记录最初接续时 LSP 不在范围；后续用户指令已将 LSP 纳入，并覆盖本文件中的旧范围说明。
+- 本轮从 GitHub 日志确认旧 PR #17 main-tests 的多个 job 在成功下载/解压 flatc 后，Gradle 仍因 configuredFlatcPath 指向的 flatbuffers-gen/build/flatc/flatc 不存在而失败；PR #20 已在以 51d08b6d 为 base 的 main-tests #285 再核实并复现同一错误。不要将红色状态直接视为源码失败。
+- PR #20 首轮复核：run [46818277982](https://github.com/lin-qingying/cangjie/actions/runs/46818277982)，PR head `b6e14d211bc301ff80779ab5c6114b0a3bcffdd2`，实际测试 merge SHA `8693ce6494bdfdf9e5b3edbdcef63ddf8a38bf1c`，base `51d08b6d30c4471b50daac1a56aac79049bad6b9`，Temurin JDK `21.0.13+2`。prepare_flatc 成功，但 frontend-analysis/support/syntax 与 CJO binary SDK 1.2.1/1.0.0 job 均因 configured flatc 文件不存在，在 `:flatbuffers-gen:locateFlatc` 失败；随后两个仍运行的 pinned SDK job 标记为 cancelled，不计为通过或失败。日志、工件和未审阅 XML 说明见进度表。
+- PR #20 最新文档 head 的 run [46819762940](https://github.com/lin-qingying/cangjie/actions/runs/46819762940) 基于相同 main `51d08b6d30c4471b50daac1a56aac79049bad6b9`，实际测试 merge SHA `56957c8f80244822e27d88950de193be8543a0c1`，Temurin JDK `21.0.13+2`。frontend-support job 143250619356 再次因 `:flatbuffers-gen:locateFlatc` 输入文件缺失失败；frontend-analysis job 143250619355 与 frontend-syntax job 143250619380 截至 05:55 UTC 仍在运行。该 run 工件与最终状态索引见进度表；这次只是 CI 线索，不能替代计划规定的本地定向测试。backend 与 macro-lsp job 按用户范围未审查。
+- 本地原检出为干净的 work 分支且没有 origin/main 本地引用；随后选中的 Cloud executor 报告 deleted/offline。本轮无法在本机切分支、编辑源码或运行新测试；所有旧测试结果均按其实际 SHA/工具链引用，没有冒充为本轮重跑。新工作已在远端 Draft PR 分支留档。
+- 新环境可用后从上述 Draft PR 分支继续：先检查当前 generator/CJO/FullId/providers/Core definition 源码，再依依赖顺序完成 S2、S1、S3–S6，最后做 S7 与 P0/P10 前端全矩阵；测试保存当前 SHA、JDK/Gradle/SDK、日志/XML和逐 key 差异。70 项和阶段验收未全部闭合前，不宣称原方案完成。
+
+
 ## 当前测试 SHA `01935b415a2872035ea2048eee67ce0c9d5b48ef` 的本机 Linux 验证
 
 用户指出无需等待 GitHub Actions 后，以下验证直接在本机 Linux 用 Gradle 执行。Actions 仅作为推送后的远端门禁记录，不是本机测试的前置条件。实际工具链为 Temurin JDK `21.0.13.1+2-LTS`、Gradle `9.4.0`、仓颉 SDK `1.1.0 cjnative`。SHA `575ccf40` 到本 SHA 的源码差异仅是两个 CFIR 测试文件，没有生产代码变更；新 Position 用例只改测试临时 CJO 副本。
@@ -942,7 +976,7 @@ S0 核心文件位于 providers 的 `resolve/providers/`：`CfirExportSourcePayl
 
 原70项仍为历史57整项、12部分、C3零，`447/7÷70＝91.22%` 是实现估算，全面验收未完成；本轮交接不增加整项分数。其它原余额仍保留，不能把 SOURCE14 绿或复制器单测绿等同 P8、E6/G1 或总目标关闭。
 
-## S2 当前候选已应用，尚未通过
+## 2026-11-17 S2 owned-copy 候选状态快照（历史，不覆盖当前子项）
 
 候选来源：`build/source-expression-codec-audit-v113/source-copy-implementation.patch.txt`，172,072字节。已核对旧文件内容及九路径，仅在 tree 范围应用。不要重新盲目应用整份候选；当前工作区就是继续修订的起点。
 
@@ -1025,9 +1059,83 @@ org.cangnova.cangjie.cfir.analysis.tests.CfirCjmpStoredMemberInstantiationCjo*Te
 org.cangnova.cangjie.cfir.analysis.tests.CfirCjmpStoredMemberInstantiationCjo*Test.referencedPrivateDefaultHelperIsCollectedOutsideClassBody
 ```
 
-冻结输入要在生成器成功和实际代码修订完成后取样，再执行行为测试并做终态核验。保存真实窗口、原XML与逐case ledger；不能用旧XML、UP-TO-DATE报告或不同轮次重复计数冒称本轮验收。交接中的54/54、36/36、2/14和30/34都是各自历史运行，最新S2尚无行为通过证据。
+冻结输入要在生成器成功和实际代码修订完成后取样，再执行行为测试并做终态核验。保存真实窗口、原XML与逐case ledger；不能用旧XML、UP-TO-DATE报告或不同轮次重复计数冒称本轮验收。交接中的54/54、36/36、2/14和30/34都是各自历史运行。新的 coalescing/PCLA 子项在 SHA `c6655f65` 为 7/7；完整 S2 仍缺 parser-driven lambda e2e、完整 owned graph/重绑定、analysis readiness 和 SOURCE 正式消费证据。
 
 ## 本次交接完成状态
 
-本次新增交接正文、机器状态快照和完整生成器终端，给原计划与滚动审计补最新入口。实现候选与所有历史修改保留；未提交、未归档方案、未声明goal完成或原条目关闭。这里只执行文档/状态核对，不为新S2补记未执行的测试。后续从上述真实失败与交付链继续实施。
+本次接续已提交 coalescing result publication/PCLA probe 的生产改动与夹具修正，并在测试 SHA `c6655f656d9e60702b1b48e29cedd5c41ba24120` 实际通过 7/7；原始失败尝试和最终 XML 已归档。该结果只关闭此窄测试切片，不关闭完整 S2、SOURCE S1–S7、P8 或原 70 项任何完整目标。17 项明确未完成、53 项待当前 item-key 复验；当前没有原 70 项可按完整证据标记关闭。PR #20 继续 Draft，不合并；LSP 暂停，后端跳过。后续按剩余 owned graph/readiness/正式 consumer 与 parser lambda 缺口继续实施。
 
+
+
+## 2026-12-02 历史指针快照：SOURCE S2 与 CI 状态（后续由 S3 接续）
+
+PR #20 仍是唯一后续 Draft；最新 `origin/main` 是 `51d08b6d30c4471b50daac1a56aac79049bad6b9`。LSP 暂停、后端实施跳过。当前受测 head 为 `468ff3cc899ca7dc30d33566a2601771a6247de8`，PR #20 Open/Draft。S2 的 coalescing/PCLA 子项在 `bb4e553f3dac00056e4dd4b80e10ef0ed91c6015` 为 7/7；随后在 `468ff3cc` 增加 `CfirPatternBindingVariable.ownedInitializer` 物理拥有边与 whole-value 派生 view 用例，最终 SHA 定向测试 1/1。完整命令、JUnit XML、日志、环境及 hash 在[验证目录](../validation/cjmp-resume-20261202/s2-owned-initializer-468ff3cc/README.md)。Cangjie semantics 与 test semantics 两位子代理只读复核 ACCEPT；此项没有证明生产 copier 有缺陷。原 70 项计数不变：0/70 完整关闭、17 明确未完成、53 待复验。
+
+## 当时的 S2 代码指针（历史快照）
+
+下一具体 S2 证据项是 `CfirTuplePattern.elements` 的递归 owned edge 和多 binding 引用重绑定。现有 copy tests 覆盖直接 ForIn binding 和单 binding whole-value pattern，但没有 tuple pattern fixture。计划先添加 owner-root tuple pattern（两个 binding，两个 resolved access），断言 copied elements/bindings fresh、`patternTreeOwner` 指向 copied owner、两个引用使用各自的新 symbol，并验证原图未变。只读审查未发现当前 copier 有明确缺陷；这项首先是 owned graph 覆盖缺口。之后再处理 analysis rebuild/readiness、SOURCE 正式 consumer 与 parser-driven lambda PSI/LightTree；S2 继续 OPEN。
+
+## 当前 GitHub CI
+
+- 前一 head `ff9b5c6841b8cd60474f70821b33d767ff80e98d` 的 KtLint 失败来自新增测试 4 个 multiline-expression-wrapping 诊断；已修，当前 run [46915566172](https://github.com/lin-qingying/cangjie/actions/runs/46915566172) 对 SHA `468ff3cc` 通过。
+- 前一 head CodeQL manual `assemble` 在 `repo/gradle-settings-conventions/settings.gradle.kts:9` 未能解析 Foojay resolver plugin。仓库其它 Gradle jobs 使用 `gradle/actions/setup-gradle@v4`；CodeQL workflow 已在 JDK setup 后、CodeQL init 前加此 step。gatekeeper 子代理 ACCEPT，认为它先准备 wrapper/dependency cache，再由 CodeQL tracer 包围后续 production assemble；缓存是否解决此次解析失败仍待验证。新 run [46915566568](https://github.com/lin-qingying/cangjie/actions/runs/46915566568) 查询时仍在运行。
+- 同一前一 head 的 checkout post-cleanup 报 `No url found for submodule path '.scratch/sites/cangjie-compiler-site' in .gitmodules`。该空 gitlink 指向父仓库不可读的 commit。`468ff3cc` 只从 index 删除这一无效 gitlink；旁边 site tar archive 与其它 scratch artifacts 保留。Kotlin gatekeeper 子代理对该最小修复 ACCEPT。
+- 当前 commit-message run [46915566231](https://github.com/lin-qingying/cangjie/actions/runs/46915566231) 通过；main tests [46915566450](https://github.com/lin-qingying/cangjie/actions/runs/46915566450) 与 Qodana [46915566458](https://github.com/lin-qingying/cangjie/actions/runs/46915566458) 查询时仍运行中。这里只继续跟踪 CI 配置门，不从未结束的测试 job 推断源码或测试结果。
+
+Draft 继续保持；不合并，不新建 PR。所有目标无完整证据时仍保持 OPEN，原 70 项统计不变。
+
+## 2026-12-02 当前指针：SOURCE S3 `is/as Nothing` 运行期分类
+
+PR #20 是唯一后续 PR，分支 `codex/cjmp-post-pr17-followup-20261202`，base `origin/main@51d08b6d30c4471b50daac1a56aac79049bad6b9`，保持 Open/Draft。当前已推送代码 head 为 `fce648c5260bcd4b05cf530a126577fa089ba7b5`。提交 `b0110b6e` 首次测试因 resolve 源码编译时错误 import package 失败（JUnit 未启动）；`a6e012b4` 修正后 PSI/LightTree canonical graph 2/2 通过；最终 SHA 的格式及 generated runner 更新随后重跑了完整选定用例。
+
+### 最终 SHA `fce648c5` 的实现与证据
+
+- `CfirTypePatternMatching.needsRuntimeTypeCheckAgainst` 在展开 target 后对 `Nothing` 返回 false；SOURCE `Context.typePattern` 复用 `resolveTypePatternMatchingKind`，把 `ALWAYS`、`RUNTIME`、`NEVER` 映射到原生 pattern flags。
+- 新 fixture `nothingTypeOperations.cj` 由 PSI 与 LightTree canonical graph 同时验证 `is Nothing`、`as Nothing`、`Bool` 两分支、`Option<Nothing>`、生成 binding 与真实 std.core `Some/None` 引用。
+- 受测 SHA `fce648c5260bcd4b05cf530a126577fa089ba7b5`：两个 canonical graph 测试 2/2 通过；generated diagnostics2 的 PSI、LightTree runner 再通过 2/2。without-alias-expansion runner 中 1 项因为 fixture 不含 type alias，按 `OnlyTestsWithTypeAliasesMetaConfigurator` 跳过。总计 4 passed、1 skipped、0 failed/errors；Gradle 退出码 0，`BUILD SUCCESSFUL in 6m 3s`。完整命令、日志、任务图、5 份 JUnit XML 与 SHA-256 见[最终证据目录](../validation/cjmp-resume-20261202/s3-nothing-runtime-fce648c5/README.md)。
+- 环境：Linux x86_64，Eclipse Temurin full JDK `21.0.13+9-LTS` / `javac 21.0.13`，Gradle `9.4.0`。这是 JDK 21 运行，不是仓库 JDK 17 运行。`cjc` 不在 PATH；本轮没有调用官方 Cangjie SDK。测试 harness 的 language version 1.1.3 不能替代 SDK 编译证据。实际选择/执行任务中没有 `:chir:*` 或 `:compiler:jvm-codegen:*`。
+- GitHub KtLint 在前一代码 SHA `a6e012b4` 的 run `46942037001` 报 changed-line formatting（代码格式问题，不是 CI 基础设施问题）；已修复。固定 KtLint `1.8.0` 在最终 SHA 检查 33 个 PR changed Kotlin 文件无改动行违规，GitHub run `46948564929` 也通过。commit-check `46948565023`、Conventional Commits `46948564789`、`prepare_flatc` 均通过。2026-12-02 19:16:46 UTC 的 API 快照中 frontend-analysis/support/syntax、CodeQL、Qodana 仍运行；没有把 pending 当作通过，也没有查看后端或 middleware 测试日志。完整状态、原始响应与本地 lint 记录见最终证据目录 `ci/`。
+- 语义依据来自 `/workspace/cangjie_compiler` HEAD `41b22350b8eb5b0c8244704f906b7b8d3096eb9c` 的 `TypeCheckUtil.cpp::IsNeedRuntimeCheck`；这是当前官方源码 checkout，不是冻结的 v1.1.3 revision。原四个 v1.1.3 SDK golden fixture 的证据范围不变。两个语义子代理和测试子代理 ACCEPT；`..=` 闭区间单位步进 direct 分支经只读核对为原生特例，本轮未改动。
+- 首轮 import 失败和 system runtime 缺少 `javac` 的 dry-run 失败都保留原始日志及退出码；不把编译前失败算测试失败，也不与通过结果合并计数。
+
+### 剩余工作
+
+S3 仍 OPEN：只完成 `is/as Nothing` 一个子项，30 节点 native canonical 图、Return/Nothing 全矩阵、compound/ForIn、patterns、array/pointer/spawn/effect、SOURCE14 与正式 consumer 未完整验收。原 70 项统计不变：0/70 按完整当前 item-key 门关闭、17 项明确未完成、53 项待当前 SHA/item-key 复验；S1–S7、P0–P10 和总体目标 OPEN。LSP 按用户最新指令暂停，后端实施跳过。后续先继续 S3 中有官方依据的 canonical 图缺口，再接 SOURCE 正式 consumer 与 S2 readiness/owned graph 余额。
+
+## 2026-12-02 后续指针：SOURCE S3 inclusive `..=` ForIn
+
+PR #20 仍为唯一后续 PR，分支 `codex/cjmp-post-pr17-followup-20261202`，base `origin/main@51d08b6d30c4471b50daac1a56aac79049bad6b9`，保持 Open/Draft；代码测试提交 `87b76f14f59aaa34aab63a4a40a62cffb52f98e6` 已推送。
+
+- `inclusiveForIn.cj` 将 CANGJIE_CODEGEN_CJNATIVE_BACKEND 的 closed integer unit-step `..=` direct 分支固定为 SOURCE 回归。PSI/LightTree canonical 两项与 generated diagnostics2 PSI/LightTree 两项通过；alias-only runner 因 fixture 无 alias 跳过。实际 JUnit 为 4 passed、1 skipped、0 failed/errors；Gradle 子进程退出 0，`BUILD SUCCESSFUL in 1m 38s`。
+- 证据在 [`s3-inclusive-forin-87b76f14`](../validation/cjmp-resume-20261202/s3-inclusive-forin-87b76f14/README.md)：含受测 SHA、Linux x86_64、Temurin full JDK `21.0.13+9-LTS`/`javac 21.0.13`、Gradle `9.4.0`、无 SDK、确切命令、完整日志、五份 JUnit XML、checksums，以及外层终端返回 1 而 Gradle 子进程记录 0 的未解释状态。测试任务显式排除 generator、CHIR 与 JVM-codegen compile/resources/classes；保存日志中没有这些 task action。S3 和 70 项状态没有因此关闭。
+- 这轮发现并正在复审下一处 S3 候选：open array slice 的 Range 节点以 `CfirErrorExpression` 暂存缺失端点，而 official `CreateRangeExprArgs` 要求 typed default 与 presence flags。实现和 fixture 仍为未提交工作；尚未计作已完成或已验证。复审完成后，按 PSI/LightTree 正常前端路径实测，再把结果与受测 SHA 写入进度表。
+
+## 2026-12-02 当前指针：SOURCE S3 signed descending `ForIn`
+
+PR #20 是唯一后续 PR，分支 `codex/cjmp-post-pr17-followup-20261202`，base `origin/main@51d08b6d30c4471b50daac1a56aac79049bad6b9`，保持 Open/Draft。代码提交 `29221c8c3e67c5c136c3b6f28d5aacf101bc3dc1` 已推送。总计划仍从原 main 基线继续；LSP 当前暂停、后端实施跳过。
+
+- **具体问题**：`CfirSourceForInCanonicalizer.integerConstant` 原先只读取运行时值已是 `BigInteger` / `Long` / `Int` 的 literal；未加括号的源码 `-1` 在 PSI 与 LightTree raw builder 中是 signed integer 文本，导致 `for (index in 3..0 : -1)` 未走 native 的单位负步长 RANGE 结构。实现现复用 `CfirIntConstantEvalUtils.parseSignedIntExpression`。
+- **回归证明**：新增独立 fixture `descendingRangeForIn.cj`（SHA-256 `059f62b0391bb48febfba6f19b969ebaf9548a6ba92aeacc59574a00fcf0668d`），不改变被冻结 `controlFlow.cj`。PSI/LightTree canonical assertions 覆盖 RANGE、原 body、Int64 iter/stop 初始化、`+= -1` 与 `index > stop`。native 参考 checkout `/workspace/cangjie_compiler` HEAD `41b22350b8eb5b0c8244704f906b7b8d3096eb9c` 的 `ForInExpr.cpp::IsStepOne` 接受 ±1，`ReArrangeForInRangeExpr` 对负步长选择降序比较；该 checkout 不是 frozen v1.1.3 revision。Cangjie semantics、test semantics、Kotlin parity gatekeeper 三方均 ACCEPT。
+- **定向结果**：受测 SHA `29221c8c3e67c5c136c3b6f28d5aacf101bc3dc1` 的 `CfirSourceCanonicalGraphTest.descendingRangeForIn` 和 `CfirSourceCanonicalGraphLightTreeTest.descendingRangeForIn` 为 2/2 passed、0 failures/errors/skips，Gradle exit 0，`BUILD SUCCESSFUL in 1m 26s`。日志没有执行 CHIR/JVM-codegen task；测试明确排除这些任务及 diagnostics2 test generator。
+- **工具链/证据**：Linux x86_64、Temurin full JDK `21.0.13+9-LTS`、`javac 21.0.13`、Gradle `9.4.0`；`cjc` 未配置，未运行 SDK compile，本轮不代表 JDK 17。命令、完整 Gradle 日志、两份 JUnit XML、fixture hash、任务扫描、KtLint 1.8.0 结果及 SHA 清单见 [验证目录](../validation/cjmp-resume-20261202/s3-descending-range-step-29221c8c3/README.md)；测试 runner 生成日志见 [预提交记录](../validation/cjmp-resume-20261202/s3-descending-range-step-precommit/generate-test-runners.log)。
+- **剩余边界**：该结果只覆盖 signed descending unit-step `ForIn`。S3 仍 OPEN，尚缺 30 节点 native canonical 图、完整 Return/Nothing 与 compound/ForIn/pattern/array/pointer/spawn/effect 矩阵、SOURCE14、CJO 与正式 consumer；S1–S7、P0–P10 和原 70 项也没有因此关闭。原计数仍是 0/70 按完整当前 item-key 门关闭、17 项明确未完成、53 项待当前 SHA/item-key 复验。2026-12-02 21:26 UTC 的 CI API 快照中，ktlint run `46973173839`、commit-message-check job `143793639362` 与 `prepare_flatc` job `143793639974` 成功；Qodana `46973173828`、CodeQL `46973173981`、main-tests `46973174823` 仍运行。未读取后端测试日志。
+
+## 2026-12-02 记录：SOURCE S3 `Perform` canonical call
+
+PR #20 仍是唯一后续 PR，分支 `codex/cjmp-post-pr17-followup-20261202`，基于 `origin/main@51d08b6d30c4471b50daac1a56aac79049bad6b9`；代码 head `c3fce48ab7e3a58e700c1f2aadf3c9dc01011f96` 已推送，PR 状态仍 Open/Draft、未合并。没有新建 PR。
+
+- **当前编码项**：SOURCE S3 canonical effect `Perform`。`CfirSourceGraphProducer` 将 `CfirPerformExpression` 表达为从真实 `HandlerFrame` class declaration 和 member scope 取得的 `perf` generic member call，保留 command argument、Command/Result 类型实参、签名和真实声明目标。官方对照为 `/workspace/cangjie_compiler` HEAD `41b22350b8eb5b0c8244704f906b7b8d3096eb9c` 的 `EffectHandlers.cpp`（约 1005 行）、`ExprWriter.cpp`（46–53、179–198 行）与 `ConstantsUtils.h`（54、97 行）；该 checkout 不是 frozen v1.1.3。
+- **定向证据**：受测 SHA `c3fce48ab7e3a58e700c1f2aadf3c9dc01011f96` 的 PSI 与 LightTree 两项各 1/1 passed，合计 2 passed、0 failures/errors/skips，Gradle exit 0、`BUILD SUCCESSFUL in 1m 45s`，4 tasks executed、144 up-to-date。生成 runner 已指向短名夹具 `perf.cj`。changed-line KtLint 1.8.0 对 37 个改动 Kotlin 文件通过，0 个改动行违规。Cangjie semantic、Kotlin API、test-runner 三方子代理 ACCEPT。b43997e 的测试源码编译错误和更早失败仍各自留在原 SHA 目录，没有与成功结果合并。
+- **证据边界**：`perf.cj` 自带 test-only `stdx.effect` declarations，是 structural test；没有官方 SDK/cjc，不能宣称 SDK symbol integration。Linux x86_64；Gradle 9.4.0 测试 daemon 使用 Eclipse Temurin full JDK `21.0.13.1+2-LTS` / javac `21.0.13.1`；Gradle launcher 是 Debian OpenJDK `21.0.12.1`。不是 JDK 17 运行。Gradle 输出中 15 个 CHIR/JVM-codegen/backend task 状态全为 `UP-TO-DATE`、`NO-SOURCE` 或 `SKIPPED`，后端 task action 为 0，未选择后端测试。完整命令、两份 JUnit XML、日志、环境、任务扫描、KtLint 报告与 SHA-256 在[验证目录](../validation/cjmp-resume-20261202/s3-perform-source-call-c3fce48ab/README.md)。
+- **CI 快照**：2026-12-02 22:45:18 UTC，PR #20 的 commit-message-check (`46987665746`) 与 KtLint (`46987665938`) 成功；CodeQL (`46987665779`)、Qodana (`46987665780`) 和 main-tests (`46987665814`) 仍运行。main-tests job 日志未检查；CodeQL 结果待后续确认。本次 CI 快照与 run ID 保存在验证目录。
+- **整体进度**：70 项仍为 0/70 按完整当前 item-key 门关闭、17 项明确未完成、53 项待复验；S3、S1–S7、P0–P10 均 OPEN。LSP 暂停、后端跳过。下一项继续从 SOURCE S3 未覆盖的 canonical-node / 正式 consumer 清单选具体缺口实现；不以本切片宣称整体目标完成。PR #20 保持 Draft，合并仍等用户确认。
+
+## 2026-12-03 当前指针：SOURCE S3 direct String `ForIn`
+
+PR #20 是唯一后续 PR，仍为 Open/Draft、未合并；分支 `codex/cjmp-post-pr17-followup-20261202`，基线 `origin/main@51d08b6d30c4471b50daac1a56aac79049bad6b9`，当前代码 head `31f98e6223c9de24bfce71457d7e6002e51c758c`。没有创建其他 PR。
+
+- **本轮修复**：`String` 是 `ConeStructType`，不能用 `ConeClassLikeType` 判断；SOURCE canonicalizer 与 String getter/subscript helper 已改用 classifier `classId`。下标目标按 CFIR 内部 `OperatorNameConventions.GET` 选择，SOURCE member 字段使用 native 合成访问中的字面 `[]`，并绑定真实 String operator 声明。
+- **复审与测试**：Cangjie semantics、source reviewer、test reviewer 均 ACCEPT。最终 SHA 上 PSI 与 LightTree 的 `stringForInUsesNativeCanonicalShape` 各 1/1 通过，总计 2 passed、0 failed/errors/skipped；Gradle exit 0，`BUILD SUCCESSFUL in 2m 14s`。完整命令、日志、XML、工具版本和逐次失败记录见[证据目录](../validation/cjmp-resume-20261202/s3-string-forin-31f98e622/README.md)。changed-line KtLint 1.8.0 对 43 个 Kotlin 文件通过。
+- **环境和范围**：Linux x86_64，Temurin full JDK `21.0.13.1+2-LTS`/`javac 21.0.13.1`，Gradle `9.4.0`；环境没有 JDK 17 或 `cjc`/Cangjie SDK。本次没有执行 SDK compile。CHIR 与 JVM-codegen 依赖 compile tasks 为 `UP-TO-DATE`/`NO-SOURCE`，未运行后端测试。通用 `[]` 候选解析、alias-disabled String、guard/jump 和正式 SOURCE→CJO consumer 仍未覆盖。
+- **CI API 快照**（2026-12-03 02:32:57 UTC）：KtLint run `47019372021`、commit-message-check `47019371927` 与 CodeQL `47019371793` 成功；Qodana `47019371787` 仍进行中；main-tests `47019372028` queued。没有检查 main-tests 内部结果，不将 pending 记为通过；当时没有需要修复的 CI 基础设施故障。
+- **总体与下一步**：原 70 项仍是 0/70 按完整当前 item-key 关闭、17 项明确未完成、53 项待当前证据；S3 仍 OPEN。LSP 暂停，后端工作跳过。下一项从 S3 未覆盖的 canonical node 或正式 SOURCE consumer 选择一个可核验缺口，再回到 S2 readiness/owned graph。所有后续提交继续推送 PR #20 并保持 Draft，等待用户确认后再合并。

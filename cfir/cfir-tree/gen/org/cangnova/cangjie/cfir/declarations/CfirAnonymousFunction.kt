@@ -23,7 +23,9 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.anonymousFunction]
  */
-abstract class CfirAnonymousFunction : CfirFunction(), CfirTypeParametersOwner {
+abstract class CfirAnonymousFunction :
+    CfirFunction(),
+    CfirTypeParametersOwner {
     abstract override val source: CjSourceElement?
     abstract override val moduleData: CfirModuleData
     abstract override val contentSource: CfirContentSource

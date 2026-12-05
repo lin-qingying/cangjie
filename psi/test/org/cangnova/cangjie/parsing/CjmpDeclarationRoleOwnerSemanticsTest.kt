@@ -8,6 +8,7 @@ import org.cangnova.cangjie.lang.CangJieFileType
 import org.cangnova.cangjie.lexer.CangJieLexer
 import org.cangnova.cangjie.messages.CangJieParsingBundle
 import org.cangnova.cangjie.messages.ParsingDiagnostic
+import org.cangnova.cangjie.messages.ParsingDiagnosticHint
 import org.cangnova.cangjie.test.testFramework.CjParsingTestCase
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -51,13 +52,31 @@ class CjmpDeclarationRoleOwnerSemanticsTest : CjParsingTestCase(
         assertValueEquals(CjmpDeclarationRoleCheck.REJECTED, parsed.file.declarationRoleChecks[source.indexOf("init(")])
         assertValueEquals(CjmpFileRole.SPECIFIC, parsed.file.fileFacts.cjmpRole)
         assertFirstFileError(parsed, "parsing.error.cjmp.common.and.specific.in.same.file")
-        assertMessages(parsed, mixedFileMessage, mismatch, illegalModifier("specific"), illegalModifier("specific"))
+        assertDiagnostics(
+            parsed,
+            fileError(mixedFileMessage),
+            ParsingDiagnostic(source.indexOf("common init"), source.lastIndexOf("\n}"), mismatch),
+            illegalModifier(
+                source,
+                "specific func inDefault",
+                "specific",
+                "func",
+                "function declaration",
+                "class body",
+                scopeHint(source.indexOf("class Owner"), "class", "class"),
+            ),
+            illegalModifier(
+                source,
+                "specific func inBody",
+                "specific",
+                "func",
+                "function declaration",
+                "block",
+                scopeHint(source.indexOf(") {\n") + 2, "{", "block"),
+            ),
+        )
         // cjc MainHint 为第 4 行第 5 列至第 6 行第 6 列，覆盖 common 前缀和完整构造器。
         assertRanges(parsed, mismatch, source.indexOf("common init") to source.lastIndexOf("\n}"))
-        assertRanges(parsed, illegalModifier("specific"),
-            modifierRange(source, "specific func inDefault", "specific"),
-            modifierRange(source, "specific func inBody", "specific"),
-        )
     }
 
     @Test
@@ -74,10 +93,27 @@ class CjmpDeclarationRoleOwnerSemanticsTest : CjParsingTestCase(
         assertValueEquals(CjmpFileRole.SPECIFIC, parsed.file.fileFacts.cjmpRole)
         assertFirstFileError(parsed, "parsing.error.cjmp.common.and.specific.in.same.file")
         // 与实际 primary-default-body JSON 一致：只有文件混用及两个局部非法 specific，没有外层 mismatch。
-        assertMessages(parsed, mixedFileMessage, illegalModifier("specific"), illegalModifier("specific"))
-        assertRanges(parsed, illegalModifier("specific"),
-            modifierRange(source, "specific func inDefault", "specific"),
-            modifierRange(source, "specific func inBody", "specific"),
+        assertDiagnostics(
+            parsed,
+            fileError(mixedFileMessage),
+            illegalModifier(
+                source,
+                "specific func inDefault",
+                "specific",
+                "func",
+                "function declaration",
+                "struct body",
+                scopeHint(source.indexOf("struct Owner"), "struct", "struct"),
+            ),
+            illegalModifier(
+                source,
+                "specific func inBody",
+                "specific",
+                "func",
+                "function declaration",
+                "block",
+                scopeHint(source.indexOf(") {\n") + 2, "{", "block"),
+            ),
         )
     }
 
@@ -102,14 +138,28 @@ class CjmpDeclarationRoleOwnerSemanticsTest : CjParsingTestCase(
                 assertValueEquals(CjmpDeclarationRoleCheck.REJECTED, parsed.file.declarationRoleChecks[source.indexOf("$constructor(")])
                 assertValueEquals(CjmpFileRole.SPECIFIC, parsed.file.fileFacts.cjmpRole)
                 assertFirstFileError(parsed, "parsing.error.cjmp.common.and.specific.in.same.file")
+                val localModifier =
+                    illegalModifier(
+                        source,
+                        "specific func local",
+                        "specific",
+                        "func",
+                        "function declaration",
+                        "block",
+                        scopeHint(source.indexOf('{', source.indexOf("$constructor()")), "{", "block"),
+                    )
                 if (constructor == "init") {
                     val mismatch = commonMismatch("parsing.scope.constructor", "init", nominal)
-                    assertMessages(parsed, mixedFileMessage, illegalModifier("specific"), mismatch)
+                    assertDiagnostics(
+                        parsed,
+                        fileError(mixedFileMessage),
+                        localModifier,
+                        ParsingDiagnostic(source.indexOf("common init"), source.lastIndexOf("\n}"), mismatch),
+                    )
                     assertRanges(parsed, mismatch, source.indexOf("common init") to source.lastIndexOf("\n}"))
                 } else {
-                    assertMessages(parsed, mixedFileMessage, illegalModifier("specific"))
+                    assertDiagnostics(parsed, fileError(mixedFileMessage), localModifier)
                 }
-                assertRanges(parsed, illegalModifier("specific"), modifierRange(source, "specific func local", "specific"))
             }
         }
     }
@@ -165,8 +215,12 @@ class CjmpDeclarationRoleOwnerSemanticsTest : CjParsingTestCase(
         assertValueEquals(CjmpFileRole.NONE, parsed.file.fileFacts.cjmpRole)
         assertFirstFileError(parsed, "parsing.error.cjmp.specific.in.non.specific.file")
         // ParseModifiers.cpp:79–80 返回空属性；ParseDecl.cpp:2094–2100 随后对两个签名分别报告缺体。
-        assertMessages(parsed, specificInNonSpecificMessage, missingBodyMessage, missingBodyMessage)
-        assertValueEquals(2, parsed.diagnostics.count { it.origin == ParsingDiagnostic.Origin.INPUT && it.message == missingBodyMessage })
+        assertDiagnostics(
+            parsed,
+            fileError(specificInNonSpecificMessage),
+            missingFunctionBody(source, "first"),
+            missingFunctionBody(source, "second"),
+        )
     }
 
     @Test
@@ -215,18 +269,22 @@ class CjmpDeclarationRoleOwnerSemanticsTest : CjParsingTestCase(
         assertValueEquals(CjmpDeclarationRoleCheck.REJECTED, parsed.file.declarationRoleChecks[source.indexOf("func following")])
         assertValueEquals(CjmpFileRole.COMMON, parsed.file.fileFacts.cjmpRole)
         assertFirstFileError(parsed, "parsing.error.cjmp.common.and.specific.in.same.file")
-        assertMessages(parsed, mixedFileMessage, illegalModifier("common"))
-        assertRanges(parsed, illegalModifier("common"), 0 to "common".length)
+        assertDiagnostics(
+            parsed,
+            fileError(mixedFileMessage),
+            illegalModifier(source, "common package", "common", "package", "package declaration"),
+        )
     }
 
     @Test
     fun brokenCommonPropertyNeverChecksOrPollutesTheFollowingSpecificDeclaration() {
-        val source = """
+        val source =
+            """
             class Owner {
                 common prop : Int64
             }
             specific func following(): Unit {}
-        """.trimIndent()
+            """.trimIndent()
         for (context in listOf(BOTH_MODES, SPECIFIC_MODE)) {
             val parsed = parseBuffered(source, context)
 
@@ -277,16 +335,25 @@ class CjmpDeclarationRoleOwnerSemanticsTest : CjParsingTestCase(
             val source = "common $nominal Owner { common Owner() }"
             val parsed = parseBuffered(source, COMMON_MODE)
 
-            assertRoleEvents(parsed,
+            assertRoleEvents(
+                parsed,
                 source.indexOf(nominal) to COMMON_MODIFIERS,
                 source.indexOf("Owner(") to COMMON_MODIFIERS,
             )
             assertValueEquals(CjmpDeclarationRoleCheck.ACCEPTED, parsed.file.declarationRoleChecks[source.indexOf("Owner(")])
             assertValueEquals(CjmpFileRole.COMMON, parsed.file.fileFacts.cjmpRole)
             // v1.1.3 的 primary 表不允许 common；GetModifierAttrs 对非法目标仍返回对应 COMMON 属性。
-            assertMessages(parsed, illegalModifier("common"))
-            val modifier = source.lastIndexOf("common")
-            assertRanges(parsed, illegalModifier("common"), modifier to modifier + "common".length)
+            assertDiagnostics(
+                parsed,
+                illegalModifier(
+                    source,
+                    "common Owner()",
+                    "common",
+                    "Owner",
+                    "primary constructor",
+                    scopeHint = scopeHint(source.indexOf(nominal), nominal, nominal),
+                ),
+            )
         }
     }
 
@@ -367,33 +434,127 @@ class CjmpDeclarationRoleOwnerSemanticsTest : CjParsingTestCase(
     }
 
     /** 比较完整诊断多重集，保留同消息的重复次数；首个文件错误单独按归属验证。 */
-    private fun assertMessages(parsed: CangJieLightParseResult, vararg expected: String) {
+    private fun assertMessages(
+        parsed: CangJieLightParseResult,
+        vararg expected: String,
+    ) {
         assertValueEquals(expected.sorted(), parsed.diagnostics.map { it.message }.sorted(), parsed.diagnostics.toString())
     }
 
-    private fun assertFirstFileError(parsed: CangJieLightParseResult, messageKey: String) {
+    /** 官方诊断集合逐条比较主范围、来源及有序 hints，不只检查消息或错误数量。 */
+    private fun assertDiagnostics(
+        parsed: CangJieLightParseResult,
+        vararg expected: ParsingDiagnostic,
+    ) {
+        val order = compareBy<ParsingDiagnostic>({ it.startOffset }, { it.endOffset }, { it.message })
+        assertLegacyParsingDiagnostics(
+            expected.sortedWith(order),
+            parsed.diagnostics.sortedWith(order),
+            parsed.file.sourceContext,
+            parsed.diagnostics.toString(),
+        )
+        assertCanonicalParsingDiagnostics(parsed.diagnostics, parsed.file.sourceContext, parsed.diagnostics.toString())
+    }
+
+    private fun assertFirstFileError(
+        parsed: CangJieLightParseResult,
+        messageKey: String,
+    ) {
         val errors = parsed.diagnostics.filter { it.origin == ParsingDiagnostic.Origin.ORIGINAL_FILE }
         assertValueEquals(1, errors.size, parsed.diagnostics.toString())
         assertValueEquals(CangJieParsingBundle.message(messageKey), errors.single().message)
         assertValueEquals(0, errors.single().startOffset)
     }
 
-    private fun assertRanges(parsed: CangJieLightParseResult, message: String, vararg expected: Pair<Int, Int>) {
+    private fun assertRanges(
+        parsed: CangJieLightParseResult,
+        message: String,
+        vararg expected: Pair<Int, Int>,
+    ) {
         val diagnostics = parsed.diagnostics.filter { it.message == message }
         assertValueEquals(expected.sortedBy { it.first }, diagnostics.map { it.startOffset to it.endOffset }.sortedBy { it.first })
         assertValueTrue(diagnostics.all { it.origin == ParsingDiagnostic.Origin.INPUT })
     }
 
-    private fun modifierRange(source: String, occurrence: String, spelling: String): Pair<Int, Int> {
+    private fun modifierRange(
+        source: String,
+        occurrence: String,
+        spelling: String,
+    ): Pair<Int, Int> {
         val start = source.indexOf(occurrence)
         require(start >= 0)
         return start to start + spelling.length
     }
 
-    private fun illegalModifier(spelling: String): String =
-        CangJieParsingBundle.message("parsing.error.cjmp.illegal.modifier", spelling)
+    /** ParserDiag.cpp:502–554：modifier 主范围，声明 hint 在先，真实宿主 scope hint 在后。 */
+    private fun illegalModifier(
+        source: String,
+        occurrence: String,
+        spelling: String,
+        keyword: String,
+        declarationKind: String,
+        scopeBody: String = "",
+        scopeHint: ParsingDiagnosticHint? = null,
+    ): ParsingDiagnostic {
+        val (start, end) = modifierRange(source, occurrence, spelling)
+        val declaration = source.indexOf(keyword, end)
+        require(declaration >= 0)
+        return ParsingDiagnostic(
+            start,
+            end,
+            CangJieParsingBundle.message(
+                "parsing.error.modifier.in.scope",
+                spelling,
+                declarationKind,
+                if (scopeBody.isEmpty()) "" else " in $scopeBody",
+            ),
+            hints =
+                buildList {
+                    add(
+                        ParsingDiagnosticHint(
+                            declaration,
+                            declaration + keyword.length,
+                            CangJieParsingBundle.message("parsing.error.hint.on", declarationKind),
+                        ),
+                    )
+                    if (scopeHint != null) add(scopeHint)
+                },
+        )
+    }
 
-    private fun commonMismatch(kindKey: String, name: String, nominal: String): String =
+    private fun scopeHint(
+        start: Int,
+        keyword: String,
+        scope: String,
+    ): ParsingDiagnosticHint {
+        require(start >= 0)
+        return ParsingDiagnosticHint(start, start + keyword.length, CangJieParsingBundle.message("parsing.error.hint.in", scope))
+    }
+
+    private fun fileError(message: String): ParsingDiagnostic = ParsingDiagnostic(0, 0, message, ParsingDiagnostic.Origin.ORIGINAL_FILE)
+
+    /** ParseDecl.cpp:2099–2100 的具名缺体诊断锚在签名最后一个 token 之后。 */
+    private fun missingFunctionBody(
+        source: String,
+        name: String,
+    ): ParsingDiagnostic {
+        val signature = "func $name(): Unit"
+        val start = source.indexOf(signature)
+        require(start >= 0)
+        val anchor = start + signature.length
+        return ParsingDiagnostic(
+            anchor,
+            anchor,
+            CangJieParsingBundle.message("parsing.error.body.missing", "function", " '$name'"),
+            rangeKind = ParsingDiagnostic.RangeKind.POINT,
+        )
+    }
+
+    private fun commonMismatch(
+        kindKey: String,
+        name: String,
+        nominal: String,
+    ): String =
         CangJieParsingBundle.message(
             "parsing.error.cjmp.outdecl.mismatch",
             "${CangJieParsingBundle.message(kindKey)} $name",
@@ -410,9 +571,6 @@ class CjmpDeclarationRoleOwnerSemanticsTest : CjParsingTestCase(
 
     private val specificInNonSpecificMessage: String
         get() = CangJieParsingBundle.message("parsing.error.cjmp.specific.in.non.specific.file")
-
-    private val missingBodyMessage: String
-        get() = CangJieParsingBundle.message("parsing.error.function.body.expected")
 
     private companion object {
         val COMMON_MODIFIERS = CjmpRoleModifiers(true, false, false)

@@ -1,0 +1,1 @@
+bash ./gradlew :cfir:cfir-tree:test --tests org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest --tests org.cangnova.cangjie.cfir.copy.CfirEvaluatedInitializerCopyTest --tests org.cangnova.cangjie.cfir.copy.CfirFunctionTargetCopyTest --no-daemon --console=plain --no-parallel --max-workers=1 --stacktrace --info

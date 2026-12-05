@@ -92,6 +92,8 @@ internal class LLPartialBodyAnalysisSnapshot(
     val dataFlowAnalyzerContext: CfirDataFlowAnalyzerContext,
     /** 实际解析游标与不可变 flow 共同保留，恢复不能改用其它 CFG 程序点。 */
     val smartCastPosition: org.cangnova.cangjie.cfir.resolve.dfa.Flow?,
+    /** 本次已分析部分的实际节点集合；后续恢复解析不得扩大旧位置快照的可读范围。 */
+    val controlFlowGraphNodes: List<org.cangnova.cangjie.cfir.resolve.dfa.cfg.CFGNode<*>>,
 ) {
     /** 快照是独立的保留状态面；源换代访问它，不能删除未改声明的 partial 进度或强制完成解析。 */
     fun acceptSourceChildren(visitor: DfaSourceVisitor) {

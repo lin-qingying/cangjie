@@ -1,0 +1,14 @@
+e935338ccd37f0baa4ce99e47cd999b6ceee10cd65bb6c2436814f606ef0eb95  validation/cjmp-resume-20261202/s3-string-forin-9ea55103/test/command.txt
+0c1efb3928ffa01a673c5acc2c32d9f1b660d968c1348697fb7e9ece08511a9b  validation/cjmp-resume-20261202/s3-string-forin-9ea55103/test/end-utc.txt
+39c0c2b3ba42417ed88ee733dde8929a8d6bc0f3d41641baa27ab37c1cbee122  validation/cjmp-resume-20261202/s3-string-forin-9ea55103/test/environment.txt
+3d0a2a08180f432f6166710624e2734591098f4d01a602a5af4385255f9fe481  validation/cjmp-resume-20261202/s3-string-forin-9ea55103/test/generated-regeneration/after.patch
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  validation/cjmp-resume-20261202/s3-string-forin-9ea55103/test/generated-regeneration/before.patch
+3fe07cb931a3159749ad1d64c03e887c3293fac6e325814def19280885caff54  validation/cjmp-resume-20261202/s3-string-forin-9ea55103/test/generated-regeneration/status-after.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  validation/cjmp-resume-20261202/s3-string-forin-9ea55103/test/generated-regeneration/status-before.txt
+c86a7795af9cced1e868e3991dcba3f0db876f3710eead5d5a283afb337ac224  validation/cjmp-resume-20261202/s3-string-forin-9ea55103/test/junit/TEST-org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphLightTreeTest.xml
+815a6130ca72ed9dd5e2e53e35bf7b002ba2e6485212f65f9aa92844eea5caae  validation/cjmp-resume-20261202/s3-string-forin-9ea55103/test/junit/TEST-org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphTest.xml
+1a2c8770d53739ccb0a0446add37da6f8522cb736064aaa1934fd0e7038952e1  validation/cjmp-resume-20261202/s3-string-forin-9ea55103/test/run.sh
+cea1e660caf98ab365fd270e0ef2c8c7ce28566e6babe26ac8a51ed06505b673  validation/cjmp-resume-20261202/s3-string-forin-9ea55103/test/start-utc.txt
+4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865  validation/cjmp-resume-20261202/s3-string-forin-9ea55103/test/test.exit
+4fb121ce11334a87683f1b93146312367333c5f514adb1da8cbcb50ad62b9cdc  validation/cjmp-resume-20261202/s3-string-forin-9ea55103/test/test.log
+ebc05e8d6fc0d0d623cf2800b01e9fc86639d091a2e121e541e4fda8355d4262  validation/cjmp-resume-20261202/s3-string-forin-9ea55103/test/tested-sha.txt

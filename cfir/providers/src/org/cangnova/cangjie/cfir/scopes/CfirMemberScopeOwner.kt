@@ -48,6 +48,20 @@ sealed interface CfirMemberScopeOwner {
         override fun forInheritedScope(): CfirMemberScopeOwner = this
     }
 
+    /** 编译器 FieldLookup 保留所有父节点的私有成员，extend 导入权限由查询文件判定。 */
+    data object CompilerFieldLookup : CfirMemberScopeOwner {
+        override val extendOwner: CfirExtend? = null
+        override val includesExtendScopes: Boolean = true
+
+        override fun includesDirectExtend(extend: CfirExtend): Boolean = true
+
+        override fun includesPrivateMembersFrom(extend: CfirExtend): Boolean = true
+
+        override fun includesDirectSupertype(origin: CfirInstantiatedSupertypeOrigin): Boolean = true
+
+        override fun forInheritedScope(): CfirMemberScopeOwner = this
+    }
+
     /** 泛型名义 owner：当前节点不纳入直接 extend，父类型仍按普通 use-site 规则展开。 */
     data object NominalInstantiation : CfirMemberScopeOwner {
         override val extendOwner: CfirExtend? = null

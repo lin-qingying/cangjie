@@ -18,7 +18,9 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.functionBodyOwner]
  */
-interface CfirFunctionBodyOwner : CfirTargetElement, CfirControlFlowGraphOwner {
+interface CfirFunctionBodyOwner :
+    CfirTargetElement,
+    CfirControlFlowGraphOwner {
     override val source: CjSourceElement?
     override val controlFlowGraphReference: CfirControlFlowGraphReference?
     val contentSource: CfirContentSource

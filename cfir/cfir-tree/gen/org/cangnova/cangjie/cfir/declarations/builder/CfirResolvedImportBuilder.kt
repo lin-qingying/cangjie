@@ -7,7 +7,6 @@
 
 package org.cangnova.cangjie.cfir.declarations.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.declarations.CfirImport
@@ -15,6 +14,9 @@ import org.cangnova.cangjie.cfir.declarations.CfirResolvedImport
 import org.cangnova.cangjie.cfir.declarations.impl.CfirResolvedImportImpl
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.name.FqName
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirResolvedImportBuilder {

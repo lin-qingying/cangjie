@@ -5,6 +5,7 @@
 
 package org.cangnova.cangjie.generators.tree
 
+import org.cangnova.cangjie.generators.tree.imports.ArbitraryImportable
 import org.cangnova.cangjie.generators.tree.printer.FunctionParameter
 import org.cangnova.cangjie.generators.tree.printer.ImportCollectingPrinter
 import org.cangnova.cangjie.generators.tree.printer.printFunctionWithBlockBody
@@ -35,6 +36,8 @@ abstract class AbstractBuilderPrinter<Element, Implementation, ElementField>(
          */
         private val experimentalContractsAnnotation =
             type("kotlin.contracts", "ExperimentalContracts", TypeKind.Class)
+        private val invocationKindType = type("kotlin.contracts", "InvocationKind", TypeKind.Class)
+        private val contractImport = ArbitraryImportable("kotlin.contracts", "contract")
     }
 
     /**
@@ -190,7 +193,8 @@ abstract class AbstractBuilderPrinter<Element, Implementation, ElementField>(
      * 打印 `callsInPlace(init, InvocationKind.EXACTLY_ONCE)` contracts 语句块。
      */
     private fun ImportCollectingPrinter.contractCallsInPlaceExactlyOnce() {
-        addStarImport("kotlin.contracts")
+        addImport(contractImport)
+        addImport(invocationKindType)
         print("contract")
         printBlock {
             println("callsInPlace(init, InvocationKind.EXACTLY_ONCE)")
@@ -225,7 +229,8 @@ abstract class AbstractBuilderPrinter<Element, Implementation, ElementField>(
             isInline = !isEmpty,
         ) {
             if (!isEmpty) {
-                addStarImport("kotlin.contracts")
+                addImport(contractImport)
+                addImport(invocationKindType)
                 println("contract {")
                 withIndent {
                     println("callsInPlace(init, InvocationKind.EXACTLY_ONCE)")

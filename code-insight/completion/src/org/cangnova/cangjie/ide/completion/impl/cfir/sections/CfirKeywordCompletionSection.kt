@@ -25,20 +25,29 @@ import org.cangnova.cangjie.ide.completion.impl.shared.context.CompletionPositio
  * 父类型或可覆写成员时才提供——无条件给出会补出在该位置不合法的名字。
  */
 @OptIn(CaExperimentalApi::class)
-class CfirKeywordCompletionSection : CfirCompletionSection(
-    id = ID,
-    executionPriority = PRIORITY,
-) {
+class CfirKeywordCompletionSection :
+    CfirCompletionSection(
+        id = ID,
+        executionPriority = PRIORITY,
+        supportedPositionKinds =
+            setOf(
+                CompletionPositionKind.EXPRESSION,
+                CompletionPositionKind.TYPE,
+                CompletionPositionKind.FUNCTION_BODY,
+                CompletionPositionKind.CODE_FRAGMENT_EXPRESSION,
+                CompletionPositionKind.CODE_FRAGMENT_BLOCK,
+                CompletionPositionKind.MEMBER_ACCESS,
+                CompletionPositionKind.PACKAGE,
+                CompletionPositionKind.DECLARATION_NAME,
+                CompletionPositionKind.OPERATOR,
+            ),
+    ) {
     /**
      * 计算当前位置的关键字与声明名候选。
      */
     override fun compute(request: CompletionRequest): List<CompletionSnapshot> {
         val position = request.completionPosition
         val context = request.positionContext.kind
-        if (context == CompletionPositionKind.IMPORT || context == CompletionPositionKind.DOCUMENTATION) {
-            return emptyList()
-        }
-
         val file = position.containingCjFile ?: return emptyList()
         val prefix = request.prefix
 

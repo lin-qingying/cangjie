@@ -10,13 +10,13 @@ package org.cangnova.cangjie.cfir.expressions.impl
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.MutableOrEmptyList
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirBlock
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirForInExpression
 import org.cangnova.cangjie.cfir.patterns.CfirPattern
 import org.cangnova.cangjie.cfir.source.CfirSourceForInKind
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.visitors.CfirTransformer
 import org.cangnova.cangjie.cfir.visitors.CfirVisitor
@@ -29,6 +29,7 @@ class CfirForInExpressionImpl @CfirImplementationDetail constructor(
     override var coneTypeOrNull: ConeCangJieType?,
     override var mappedExpression: CfirExpression?,
     override var overflowStrategy: CangjieOverflowStrategy?,
+    override var patternInputType: ConeCangJieType?,
     pattern: CfirPattern,
     override var iterable: CfirExpression,
     override var patternGuard: CfirExpression?,
@@ -124,6 +125,10 @@ class CfirForInExpressionImpl @CfirImplementationDetail constructor(
 
     override fun replaceOverflowStrategy(newOverflowStrategy: CangjieOverflowStrategy?) {
         overflowStrategy = newOverflowStrategy
+    }
+
+    override fun replacePatternInputType(newPatternInputType: ConeCangJieType?) {
+        patternInputType = newPatternInputType
     }
 
     override fun replacePattern(newPattern: CfirPattern) {

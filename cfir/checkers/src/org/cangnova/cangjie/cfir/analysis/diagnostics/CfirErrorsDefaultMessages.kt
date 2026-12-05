@@ -407,7 +407,18 @@ object CfirErrorsDefaultMessages : BaseDiagnosticRendererFactory() {
         )
         map.put(
             CfirErrors.USED_BEFORE_INITIALIZATION,
-            "Variable ''{0}'' is used before initialization.",
+            "variable ''{0}'' is used before initialization",
+            RENDER_NAME,
+        )
+        map.put(
+            CfirErrors.UNDEFINED_VARIABLE,
+            "variable ''{0}'' is used before being defined",
+            RENDER_NAME,
+        )
+        map.put(
+            CfirErrors.GLOBAL_VAR_USED_BEFORE_INITIALIZATION,
+            "global/static variable ''{0}'' is used before initialization during initializing ''{1}''",
+            RENDER_NAME,
             RENDER_NAME,
         )
         map.put(

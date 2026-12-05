@@ -3,6 +3,8 @@ package org.cangnova.cangjie.ide.completion.impl.shared
 import com.intellij.openapi.progress.ProgressIndicator
 import org.cangnova.cangjie.ide.completion.api.CompletionRequest
 import org.cangnova.cangjie.ide.completion.api.CompletionSnapshot
+import org.cangnova.cangjie.ide.completion.impl.shared.context.CompletionPositionContext
+import org.cangnova.cangjie.ide.completion.impl.shared.context.CompletionPositionKind
 
 /**
  * 补全结果的下游接收端。
@@ -40,6 +42,12 @@ interface CompletionSection {
      * 局部与成员候选先于需要索引的顶层/包候选，使快速且相关的候选先可用。
      */
     val executionPriority: Int
+
+    /** 可执行的位置形态；每个区段必须显式声明，新增形态不能自动获得语义候选。 */
+    val supportedPositionKinds: Set<CompletionPositionKind>
+
+    /** 调度与直接执行共用的位置准入，必须在名称索引或 Analysis 会话启动之前检查。 */
+    fun isAppropriatePosition(context: CompletionPositionContext): Boolean = context.kind in supportedPositionKinds
 
     /**
      * 该区段是否属于**延迟阶段**。
@@ -118,10 +126,13 @@ class SerialCompletionRunner : CompletionRunner {
         sink: CompletionResultSink,
         indicator: ProgressIndicator,
     ) {
+        indicator.checkCanceled()
         val ordered = sections.sortedBy { it.executionPriority }
         val (fast, delayed) = ordered.partition { !it.isDelayed }
         runPhase(fast, request, sink, indicator)
         runPhase(delayed, request, sink, indicator)
+        // 全部区段被位置准入筛掉，或最后一个批次交付时取消，也必须终止请求。
+        indicator.checkCanceled()
         sink.consume(emptyList(), isLast = true)
     }
 

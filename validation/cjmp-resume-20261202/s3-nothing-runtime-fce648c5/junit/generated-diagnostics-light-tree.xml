@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.analysis.tests.CfirAnalysisDiagnostics2TestGenerated$CommonSpecific$SourceExpressionExport" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-02T19:08:53.552Z" hostname="1c53b405dfdc" time="5.983">
+  <properties/>
+  <testcase name="testNothingTypeOperations()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirAnalysisDiagnostics2TestGenerated$CommonSpecific$SourceExpressionExport" time="5.981"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

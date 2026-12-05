@@ -1,0 +1,1 @@
+:cfir:analysis-tests:test --tests org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphTest.spawnUsesNativeFutureTask --tests org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphLightTreeTest.spawnUsesNativeFutureTask --console=plain

@@ -10,12 +10,22 @@ package org.cangnova.cangjie.cfir.declarations.impl
 import org.cangnova.cangjie.cfir.CfirContentSource
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.MutableOrEmptyList
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.common.CfirModuleData
-import org.cangnova.cangjie.cfir.declarations.*
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationAttributes
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
+import org.cangnova.cangjie.cfir.declarations.CfirDeclarationStatus
+import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
+import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
+import org.cangnova.cangjie.cfir.declarations.CfirTypeParameter
+import org.cangnova.cangjie.cfir.declarations.DeprecationsProvider
+import org.cangnova.cangjie.cfir.declarations.ResolveStateAccess
+import org.cangnova.cangjie.cfir.declarations.UnresolvedDeprecationProvider
+import org.cangnova.cangjie.cfir.declarations.asResolveState
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
+import org.cangnova.cangjie.cfir.references.CfirControlFlowGraphReference
 import org.cangnova.cangjie.cfir.symbols.CfirFieldVariableSymbol
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.ConeSimpleCangJieType
 import org.cangnova.cangjie.cfir.visitors.CfirTransformer
@@ -85,6 +95,7 @@ class CfirFieldVariableImpl @CfirImplementationDetail constructor(
             }
             field = value
         }
+    override var controlFlowGraphReference: CfirControlFlowGraphReference? = null
 
     init {
         if (contentSource is CfirContentSource.Published) {
@@ -103,6 +114,7 @@ class CfirFieldVariableImpl @CfirImplementationDetail constructor(
         annotations.forEach { it.accept(visitor, data) }
         status.accept(visitor, data)
         initializer?.accept(visitor, data)
+        controlFlowGraphReference?.accept(visitor, data)
         typeParameters.forEach { it.accept(visitor, data) }
         returnTypeRef.accept(visitor, data)
     }
@@ -112,6 +124,7 @@ class CfirFieldVariableImpl @CfirImplementationDetail constructor(
         transformAnnotations(transformer, data)
         transformStatus(transformer, data)
         transformInitializer(transformer, data)
+        controlFlowGraphReference = controlFlowGraphReference?.transform(transformer, data)
         transformTypeParameters(transformer, data)
         transformReturnTypeRef(transformer, data)
         return this
@@ -170,6 +183,10 @@ class CfirFieldVariableImpl @CfirImplementationDetail constructor(
 
     override fun replaceInitializer(newInitializer: CfirExpression?) {
         initializer = newInitializer
+    }
+
+    override fun replaceControlFlowGraphReference(newControlFlowGraphReference: CfirControlFlowGraphReference?) {
+        controlFlowGraphReference = newControlFlowGraphReference
     }
 
     override fun replaceReturnTypeRef(newReturnTypeRef: CfirTypeRef) {

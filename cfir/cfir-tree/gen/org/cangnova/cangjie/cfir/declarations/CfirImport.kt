@@ -19,7 +19,9 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.importDirective]
  */
-abstract class CfirImport : CfirPureAbstractElement(), CfirElement {
+abstract class CfirImport :
+    CfirPureAbstractElement(),
+    CfirElement {
     abstract override val source: CjSourceElement?
     abstract val importedFqName: FqName?
     abstract val organizationName: Name?

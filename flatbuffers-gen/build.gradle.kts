@@ -651,7 +651,11 @@ val locateFlatc =
         flatcHome.set(providers.environmentVariable("FLATC_HOME"))
         executableSearchPath.set(providers.environmentVariable("PATH"))
         providers.gradleProperty("cangjie.flatc.path").orNull?.let {
-            configuredFlatcPath.fileValue(file(it))
+            val configuredFlatc = file(it)
+            val taskOutputFlatc = flatcPathProvider.get().asFile
+            if (configuredFlatc.absoluteFile.toPath().normalize() != taskOutputFlatc.absoluteFile.toPath().normalize()) {
+                configuredFlatcPath.fileValue(configuredFlatc)
+            }
         }
         flatcPath.set(flatcPathProvider)
         zipFile.set(zipFileProvider)

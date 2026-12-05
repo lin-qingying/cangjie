@@ -1,0 +1,1 @@
+cjc not installed or not on PATH; targeted test uses synthetic Option types and does not require SDK.

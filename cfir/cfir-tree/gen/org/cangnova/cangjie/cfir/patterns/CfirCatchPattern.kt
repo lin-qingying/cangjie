@@ -17,7 +17,9 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.catchPattern]
  */
-abstract class CfirCatchPattern : CfirPattern(), CfirPatternTypeReferences {
+abstract class CfirCatchPattern :
+    CfirPattern(),
+    CfirPatternTypeReferences {
     abstract override val source: CjSourceElement?
     abstract override val semanticTypeRef: CfirTypeRef?
     abstract override val constantValues: List<CfirConstantValue>

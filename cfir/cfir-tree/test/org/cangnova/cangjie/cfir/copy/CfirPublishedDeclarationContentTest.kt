@@ -13,6 +13,7 @@ import org.cangnova.cangjie.cfir.expressions.builder.*
 import org.cangnova.cangjie.cfir.expressions.impl.CfirAnnotationArgumentMappingImpl
 import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
 import org.cangnova.cangjie.cfir.references.builder.buildResolvedNamedReference
+import org.cangnova.cangjie.cfir.scopes.CfirScope
 import org.cangnova.cangjie.cfir.symbols.*
 import org.cangnova.cangjie.cfir.types.*
 import org.cangnova.cangjie.cfir.types.builder.buildResolvedTypeRef
@@ -37,7 +38,19 @@ import java.util.IdentityHashMap
  */
 class CfirPublishedDeclarationContentTest {
     private val type = ConePrimitiveType(PrimitiveTypeKind.INT64)
-    private val typeRemapper = CfirTypeRefRemapper { original, _ -> original }
+    private val typeRemapper =
+        object : CfirTypeRefRemapper {
+            override fun remapType(
+                original: ConeCangJieType,
+                context: CfirOwnedGraphCopyContext,
+            ): ConeCangJieType = original
+
+            // 当前 fixture 没有包含 scope 的 candidate；同 session 的域外 scope 显式借用。
+            override fun remapScope(
+                scope: CfirScope,
+                context: CfirOwnedGraphCopyContext,
+            ): CfirScope = scope
+        }
     private val attributes = object : CfirOwnedAttributeRemapper {
         override fun collectOwnedChildren(key: String, value: Any, visit: (CfirElement) -> Unit) {
             error("Test has no extension attribute: $key")

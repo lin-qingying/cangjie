@@ -1,12 +1,14 @@
 package org.cangnova.cangjie.ide.completion.impl.shared.context
 
+import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiNameIdentifierOwner
 import com.intellij.psi.util.PsiTreeUtil
 import org.cangnova.cangjie.lang.CangJieFileType
 import org.cangnova.cangjie.parsing.CangJieParserDefinition
 import org.cangnova.cangjie.psi.CjDotQualifiedExpression
-import org.cangnova.cangjie.psi.CjMacroAttr
-import org.cangnova.cangjie.psi.CjMacroInput
 import org.cangnova.cangjie.psi.CjFile
+import org.cangnova.cangjie.psi.CjNamedDeclaration
+import org.cangnova.cangjie.psi.CjPatternVariable
 import org.cangnova.cangjie.psi.CjPsiFactory
 import org.cangnova.cangjie.psi.CjSimpleNameExpression
 import org.cangnova.cangjie.test.testFramework.CjParsingTestCase
@@ -14,7 +16,6 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
@@ -194,57 +195,229 @@ class CompletionPositionContextTest : CjParsingTestCase(
     }
 
     /**
-     * 属性宏的 token 输入单独登记为 `MACRO_TOKENS`。
-     *
-     * `@Foo[1+]` 的方括号里是 **token 序列**而不是表达式：`#`、`` ` ``、未转义的 `@`
-     * 都不是合法 token。那里没有可解析的代码上下文，普通候选无从谈起。
+     * 方括号属性是任意合法 token 序列，内容不必构成普通表达式。
      */
     @Test
     fun macroAttributeTokensAreClassifiedAsMacroTokens() {
-        val file = parse(MACRO_FILE)
-        val attr = PsiTreeUtil.findChildrenOfType(file, CjMacroAttr::class.java).first()
-        val position = requireNotNull(attr.findElementAt(1)) { "方括号内必须存在叶子元素" }
+        val sources =
+            listOf(
+                "var generated = @Transform[<caret>value Foo](1)",
+                "var generated = @Transform[<caret>value](1)",
+                "var generated = @Transform[1+<caret>2](3)",
+                "var generated = @Transform[(<caret>value](1)",
+            )
+        for (source in sources) {
+            assertMacroTokenPosition(parseAtCaret(source), source)
+        }
+    }
+
+    /**
+     * 圆括号输入同样由官方 parser 收集为 token；看起来像表达式或声明也不改变输入类别。
+     */
+    @Test
+    fun parenthesizedMacroInputsAreClassifiedAsMacroTokens() {
+        val sources =
+            listOf(
+                "var generated = @Transform(<caret>value Foo)",
+                "var generated = @Transform[public](<caret>value)",
+                "var generated = @Transform(1 + <caret>value)",
+                "var generated = @Transform(value.<caret>member)",
+                "@Transform(func generated(): <caret>Foo { return value })",
+                "var generated = @Transform([<caret>value)",
+            )
+        for (source in sources) {
+            assertMacroTokenPosition(parseAtCaret(source), source)
+        }
+    }
+
+    /**
+     * 编辑中的不完整分隔符不应把尚未闭合的 token 输入降为普通语义位置。
+     */
+    @Test
+    fun incompleteMacroDelimitersRemainMacroTokens() {
+        val sources =
+            listOf(
+                "var generated = @Transform[<caret>value Foo",
+                "var generated = @Transform(<caret>value Foo",
+                "var generated = @Transform((<caret>value)",
+                "var generated = @Transform[public](<caret>value",
+            )
+        for (source in sources) {
+            assertMacroTokenPosition(parseAtCaret(source), source)
+        }
+    }
+
+    /**
+     * 无括号声明输入经过 ParseDecl，其初始化表达式仍是普通表达式位置。
+     */
+    @Test
+    fun unparenthesizedMacroDeclarationInitializerRemainsExpression() {
+        for (invocation in listOf("@Transform", "@Transform[public]")) {
+            val file = parse(MACRO_DECLARATION_INPUT_FILE.replace("@Transform[public]", invocation))
+            val reference = file.lastReference("value")
+            val context = CompletionPositionContexts.classify(reference)
+
+            assertEquals(CompletionPositionKind.EXPRESSION, context.kind, invocation)
+            assertNotNull(context.declaration, "声明输入的初始化表达式必须保留所属声明")
+            val declaration = context.declaration as CjPatternVariable
+            kotlin.test.assertSame(PsiTreeUtil.getParentOfType(reference, CjPatternVariable::class.java), declaration)
+            // 模式容器可以包含多个绑定；名称属于模式节点，不属于容器。
+            assertEquals("generated", (declaration.pattern as PsiNameIdentifierOwner).name)
+            assertNull(context.receiverExpression)
+        }
+    }
+
+    /**
+     * 属性 token 区域不能覆盖其后无括号声明输入的类型引用。
+     */
+    @Test
+    fun unparenthesizedMacroDeclarationTypeRemainsType() {
+        for (invocation in listOf("@Transform", "@Transform[public]")) {
+            val file = parse(MACRO_DECLARATION_INPUT_FILE.replace("@Transform[public]", invocation))
+            val reference = file.lastReference("Foo")
+            val context = CompletionPositionContexts.classify(reference)
+
+            assertEquals(CompletionPositionKind.TYPE, context.kind, invocation)
+            assertNotNull(context.declaration, "声明输入的类型引用必须保留所属声明")
+            val declaration = context.declaration as CjPatternVariable
+            kotlin.test.assertSame(PsiTreeUtil.getParentOfType(reference, CjPatternVariable::class.java), declaration)
+            assertEquals("generated", (declaration.pattern as PsiNameIdentifierOwner).name)
+            assertNull(context.receiverExpression)
+        }
+    }
+
+    /**
+     * 无括号函数声明输入的函数体与返回类型各自保持普通 AST 分类。
+     */
+    @Test
+    fun unparenthesizedMacroFunctionInputRetainsOrdinaryAstContexts() {
+        val file =
+            parse(
+                """
+                class Foo {}
+
+                @Transform[public]
+                func use(value: Foo): Foo {
+                    return value
+                }
+                """.trimIndent(),
+            )
 
         assertEquals(
-            expected = CompletionPositionKind.MACRO_TOKENS,
-            actual = CompletionPositionContexts.classify(position).kind,
-            message = "属性宏的 token 输入必须单独登记",
+            CompletionPositionKind.FUNCTION_BODY,
+            CompletionPositionContexts.classify(file.lastReference("value")).kind,
+        )
+        assertEquals(
+            CompletionPositionKind.TYPE,
+            CompletionPositionContexts.classify(file.lastReference("Foo")).kind,
         )
     }
 
     /**
-     * 普通宏输入（小括号）不登记为 `MACRO_TOKENS`。
-     *
-     * 那里是正常的表达式/声明输入，走常规分类——把两者混为一谈会让普通宏调用里的
-     * 代码补全整段失效。
+     * token 边界优先于块片段分类；完整调用后的普通语句仍由片段规则处理。
      */
     @Test
-    fun macroInputIsNotClassifiedAsMacroTokens() {
-        val file = parse(MACRO_FILE)
-        val input = PsiTreeUtil.findChildrenOfType(file, CjMacroInput::class.java).first()
-        val position = requireNotNull(input.findElementAt(1)) { "小括号内必须存在叶子元素" }
+    fun macroTokensTakePrecedenceOverBlockCodeFragment() {
+        val host = parse("func host(): Int64 { return 1 }")
+        val sources =
+            listOf(
+                "let generated = @Transform[<caret>value Foo](1)",
+                "let generated = @Transform(<caret>value Foo)",
+                "let generated = @Transform[<caret>value Foo",
+                "let generated = @Transform(<caret>value Foo",
+            )
+        for (source in sources) {
+            val fragment =
+                CjPsiFactory
+                    .contextual(host)
+                    .createBlockCodeFragment(source.replace(CARET, ""), host)
+            val position =
+                requireNotNull(fragment.findElementAt(source.indexOf(CARET))) {
+                    "块片段中的 token 位置必须存在：$source"
+                }
+            assertMacroTokenPosition(position, source)
+        }
 
-        assertNotEquals(
-            illegal = CompletionPositionKind.MACRO_TOKENS,
-            actual = CompletionPositionContexts.classify(position).kind,
-            message = "普通宏输入不得被当成 token 输入",
+        val fragment =
+            CjPsiFactory
+                .contextual(host)
+                .createBlockCodeFragment("let generated = @Transform(value)\ngenerated", host)
+        val ordinaryReference =
+            PsiTreeUtil
+                .findChildrenOfType(fragment, CjSimpleNameExpression::class.java)
+                .last { it.referencedName == "generated" }
+        assertEquals(
+            CompletionPositionKind.CODE_FRAGMENT_BLOCK,
+            CompletionPositionContexts.classify(ordinaryReference).kind,
+            "宏 token 输入之外的普通引用仍属于块片段",
         )
+    }
+
+    /**
+     * 宏定义体是普通代码块，Tokens 形参的引用不能被误判为宏调用的 token 输入。
+     */
+    @Test
+    fun macroDefinitionBodyRetainsOrdinaryFunctionSemantics() {
+        val file =
+            parse(
+                """
+                macro package sample.macros
+
+                import std.ast.*
+
+                public macro Transform(attrTokens: Tokens, inputTokens: Tokens): Tokens {
+                    return attrTokens + inputTokens
+                }
+                """.trimIndent(),
+            )
+        for (name in listOf("attrTokens", "inputTokens")) {
+            val context = CompletionPositionContexts.classify(file.lastReference(name))
+            assertEquals(CompletionPositionKind.FUNCTION_BODY, context.kind, name)
+            assertNotNull(context.declaration, "宏定义体的普通引用必须保留所属声明")
+            assertEquals("Transform", (context.declaration as CjNamedDeclaration).name)
+            assertNull(context.receiverExpression)
+        }
+    }
+
+    /**
+     * 以光标标记定位原始叶子，避免测试依赖 token 输入内部存在普通表达式 PSI。
+     */
+    private fun parseAtCaret(source: String): PsiElement {
+        val offset = source.indexOf(CARET)
+        require(offset >= 0 && offset == source.lastIndexOf(CARET)) { "源码必须含一个光标标记" }
+        return requireNotNull(parse(source.replace(CARET, "")).findElementAt(offset)) {
+            "光标处必须存在 token 叶子：$source"
+        }
+    }
+
+    /**
+     * 不透明 token 内容不建立成员访问接收者，即使文本形似普通代码。
+     */
+    private fun assertMacroTokenPosition(
+        position: PsiElement,
+        description: String,
+    ) {
+        val context = CompletionPositionContexts.classify(position)
+        assertEquals(CompletionPositionKind.MACRO_TOKENS, context.kind, description)
+        assertNull(context.receiverExpression, description)
     }
 }
 
 /**
- * 属性宏定义与两种调用形态。
- *
- * 取自官方手册《实现宏》：属性宏多一个 `Tokens` 入参，调用时经 `[]` 传入。
+ * 官方无括号声明输入语法；属性只占 []，其后的声明保留普通 AST。
  */
-// `trimIndent()` 的结果不是编译期常量，因此只能是 `val` 而不是 `const val`。
-private val MACRO_FILE = """
-    macro Foo(attrTokens: Tokens, inputTokens: Tokens): Tokens {
-        attrTokens
-    }
+private val MACRO_DECLARATION_INPUT_FILE =
+    """
+    package sample.macros
 
-    var a: Int64 = @Foo[1+](2+3)
-""".trimIndent()
+    class Foo {}
+    var value: Foo = Foo()
+
+    @Transform[public]
+    var generated: Foo = value
+    """.trimIndent()
+
+private const val CARET = "<caret>"
 
 /**
  * 取得最后一个引用指定名字的表达式。

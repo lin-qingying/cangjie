@@ -7,17 +7,19 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
 import org.cangnova.cangjie.cfir.expressions.CfirIncrementDecrementExpression
 import org.cangnova.cangjie.cfir.expressions.impl.CfirIncrementDecrementExpressionImpl
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirIncrementDecrementExpressionBuilder {
@@ -30,6 +32,7 @@ class CfirIncrementDecrementExpressionBuilder {
     lateinit var operationName: Name
     lateinit var expression: CfirExpression
     var operationSource: CjSourceElement? = null
+    var resolvedAssignment: CfirExpression? = null
 
     fun build(): CfirIncrementDecrementExpression {
         return CfirIncrementDecrementExpressionImpl(
@@ -42,6 +45,7 @@ class CfirIncrementDecrementExpressionBuilder {
             operationName,
             expression,
             operationSource,
+            resolvedAssignment,
         )
     }
 

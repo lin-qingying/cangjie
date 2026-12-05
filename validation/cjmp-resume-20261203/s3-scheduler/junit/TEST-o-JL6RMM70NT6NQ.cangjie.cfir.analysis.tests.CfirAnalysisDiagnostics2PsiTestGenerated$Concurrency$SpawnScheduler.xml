@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.analysis.tests.CfirAnalysisDiagnostics2PsiTestGenerated$Concurrency$SpawnScheduler" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-03T05:12:14.047Z" hostname="LIN" time="17.959">
+  <properties/>
+  <testcase name="testAllFilesPresent()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirAnalysisDiagnostics2PsiTestGenerated$Concurrency$SpawnScheduler" time="0.016"/>
+  <testcase name="testNothingScheduler()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirAnalysisDiagnostics2PsiTestGenerated$Concurrency$SpawnScheduler" time="3.134"/>
+  <testcase name="testMissingSchedulerHandle()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirAnalysisDiagnostics2PsiTestGenerated$Concurrency$SpawnScheduler" time="3.256"/>
+  <testcase name="testSchedulerHandleNonFunction()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirAnalysisDiagnostics2PsiTestGenerated$Concurrency$SpawnScheduler" time="2.865"/>
+  <testcase name="testGetSchedulerHandleWrongReturnType()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirAnalysisDiagnostics2PsiTestGenerated$Concurrency$SpawnScheduler" time="2.912"/>
+  <testcase name="testNonThreadContextScheduler()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirAnalysisDiagnostics2PsiTestGenerated$Concurrency$SpawnScheduler" time="2.933"/>
+  <testcase name="testGetSchedulerHandleOverload()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirAnalysisDiagnostics2PsiTestGenerated$Concurrency$SpawnScheduler" time="2.839"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

@@ -10,7 +10,6 @@ import org.cangnova.cangjie.ide.completion.api.CompletionRequest
 import org.cangnova.cangjie.ide.completion.api.CompletionSnapshot
 import org.cangnova.cangjie.ide.completion.api.lookup.CompletionOrigin
 import org.cangnova.cangjie.ide.completion.impl.cfir.CfirCompletionSection
-import org.cangnova.cangjie.ide.completion.impl.shared.context.positionContext
 import org.cangnova.cangjie.ide.completion.impl.shared.context.CompletionPositionKind
 
 /**
@@ -23,23 +22,28 @@ import org.cangnova.cangjie.ide.completion.impl.shared.context.CompletionPositio
  * 把两者都留下会让用户选到当前根本不可用的名字。
  */
 @OptIn(CaExperimentalApi::class)
-class CfirLocalScopeCompletionSection : CfirCompletionSection(
-    id = ID,
-    executionPriority = PRIORITY,
-) {
+class CfirLocalScopeCompletionSection :
+    CfirCompletionSection(
+        id = ID,
+        executionPriority = PRIORITY,
+        supportedPositionKinds =
+            setOf(
+                CompletionPositionKind.EXPRESSION,
+                CompletionPositionKind.TYPE,
+                CompletionPositionKind.FUNCTION_BODY,
+                CompletionPositionKind.CODE_FRAGMENT_EXPRESSION,
+                CompletionPositionKind.CODE_FRAGMENT_BLOCK,
+                CompletionPositionKind.PACKAGE,
+                CompletionPositionKind.DECLARATION_NAME,
+                CompletionPositionKind.NAMED_ARGUMENT,
+                CompletionPositionKind.OPERATOR,
+            ),
+    ) {
     /**
      * 计算当前位置的词法候选。
      */
     override fun compute(request: CompletionRequest): List<CompletionSnapshot> {
         val position = request.completionPosition
-        val context = request.positionContext
-        // 成员访问与 import 位置不使用词法候选：它们的候选来自接收者与导入上下文。
-        if (context.kind == CompletionPositionKind.MEMBER_ACCESS ||
-            context.kind == CompletionPositionKind.IMPORT
-        ) {
-            return emptyList()
-        }
-
         val prefix = request.prefix
         val file = position.containingCjFile ?: return emptyList()
         // 签名渲染必须在分析内完成：快照离开会话后不得再触碰签名或符号。

@@ -15,7 +15,9 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.argumentList]
  */
-abstract class CfirArgumentList : CfirPureAbstractElement(), CfirElement {
+abstract class CfirArgumentList :
+    CfirPureAbstractElement(),
+    CfirElement {
     abstract override val source: CjSourceElement?
     abstract val arguments: List<CfirExpression>
 

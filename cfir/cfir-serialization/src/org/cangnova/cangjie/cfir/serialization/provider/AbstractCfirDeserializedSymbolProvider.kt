@@ -102,15 +102,33 @@ abstract class AbstractCfirDeserializedSymbolProvider(
     /** 加载指定完整包名的包级 deserializer；加载失败返回 null。 */
     protected abstract fun loadPackageDeserializers(packageFqName: String): List<PackageDeserializers>?
 
-    /** 与 symbol header 的 postCompute 完成事务共同发布 class cache。 */
-    protected abstract fun postComputeClassSymbol(classId: ClassId, publish: () -> Unit)
+    /** 所有成功 symbol 缓存均随 header 共同发布，失败只撤销本事务实际插入的条目。 */
+    protected abstract fun postComputeSymbolCache(
+        publish: () -> Unit,
+        rollback: () -> Unit,
+    )
+
+    /** 读写成功缓存使用同一共同事务，不能在其他包尚可回滚时读取临时 Ready。 */
+    protected abstract fun <T> withSymbolCacheTransaction(action: () -> T): T
+
+    private fun <K : Any, V : Any> publishSymbolCache(
+        cache: java.util.concurrent.ConcurrentMap<K, V>,
+        key: K,
+        value: V,
+    ) {
+        var inserted = false
+        postComputeSymbolCache(
+            publish = { inserted = cache.putIfAbsent(key, value) == null },
+            rollback = { if (inserted && cache[key] === value) check(cache.remove(key, value)) },
+        )
+    }
 
     /** 按 classId 查询库 class-like symbol，必要时递归跟随 public import re-export。 */
     override fun getClassLikeSymbolByClassId(classId: ClassId): CfirClassLikeSymbol<*>? {
         classCache[classId]?.let { return it }
         val loaded = getClassLikeSymbolsByClassId(classId).firstOrNull() ?: return null
         missingClasses.remove(classId)
-        postComputeClassSymbol(classId) { classCache.putIfAbsent(classId, loaded) }
+        publishSymbolCache(classCache, classId, loaded)
         return loaded
     }
 
@@ -124,7 +142,7 @@ abstract class AbstractCfirDeserializedSymbolProvider(
             return emptyList()
         }
         missingClasses.remove(classId)
-        postComputeClassSymbol(classId) { classSymbolsCache.putIfAbsent(classId, loaded) }
+        publishSymbolCache(classSymbolsCache, classId, loaded)
         return loaded
     }
 
@@ -144,17 +162,18 @@ abstract class AbstractCfirDeserializedSymbolProvider(
         destination: MutableList<CfirNamedFunctionSymbol>,
         packageFqName: FqName,
         name: Name,
-    ) {
-        val callableId = CallableId(packageFqName, name)
-        functionCache[callableId]?.let {
-            destination += it
-            return
-        }
+    ): Unit =
+        withSymbolCacheTransaction {
+            val callableId = CallableId(packageFqName, name)
+            functionCache[callableId]?.let {
+                destination += it
+                return@withSymbolCacheTransaction
+            }
 
-        val loaded = getTopLevelCallableSymbols(packageFqName, name).filterIsInstance<CfirNamedFunctionSymbol>()
-        functionCache.putIfAbsent(callableId, loaded)
-        destination += functionCache[callableId] ?: loaded
-    }
+            val loaded = getTopLevelCallableSymbols(packageFqName, name).filterIsInstance<CfirNamedFunctionSymbol>()
+            publishSymbolCache(functionCache, callableId, loaded)
+            destination += functionCache[callableId] ?: loaded
+        }
 
     @CfirSymbolProviderInternals
     /** 将顶层属性 symbol 查询结果追加到 [destination]。 */
@@ -162,34 +181,37 @@ abstract class AbstractCfirDeserializedSymbolProvider(
         destination: MutableList<CfirPropertySymbol>,
         packageFqName: FqName,
         name: Name,
-    ) {
-        val callableId = CallableId(packageFqName, name)
-        propertyCache[callableId]?.let {
-            destination += it
-            return
-        }
+    ): Unit =
+        withSymbolCacheTransaction {
+            val callableId = CallableId(packageFqName, name)
+            propertyCache[callableId]?.let {
+                destination += it
+                return@withSymbolCacheTransaction
+            }
 
-        val loaded = getTopLevelCallableSymbols(packageFqName, name).filterIsInstance<CfirPropertySymbol>()
-        propertyCache.putIfAbsent(callableId, loaded)
-        destination += propertyCache[callableId] ?: loaded
-    }
+            val loaded = getTopLevelCallableSymbols(packageFqName, name).filterIsInstance<CfirPropertySymbol>()
+            publishSymbolCache(propertyCache, callableId, loaded)
+            destination += propertyCache[callableId] ?: loaded
+        }
 
     /** 查询指定包内的顶层 extend 声明。 */
-    fun getTopLevelExtendDeclarations(packageFqName: FqName): List<CfirExtend> {
-        extendCache[packageFqName]?.let { return it }
+    fun getTopLevelExtendDeclarations(packageFqName: FqName): List<CfirExtend> =
+        withSymbolCacheTransaction {
+            extendCache[packageFqName]?.let { return@withSymbolCacheTransaction it }
 
-        val deserializers = getOrCreateDeserializers(packageFqName.asString()) ?: return emptyList()
-        val loaded = deserializers.flatMap { packageDeserializers ->
-            val indices = packageDeserializers.header.topLevelExtendIndices
-            val reader = packageDeserializers.createDeclDeserializer()
-            session.cjoDeserializationTimingObserverOrNull.measureCjoDeclaration(indices.size) {
-                indices.mapNotNull { reader.deserializeDecl(it) as? CfirExtend }
-            }
+            val deserializers = getOrCreateDeserializers(packageFqName.asString()) ?: return@withSymbolCacheTransaction emptyList()
+            val loaded =
+                deserializers.flatMap { packageDeserializers ->
+                    val indices = packageDeserializers.header.topLevelExtendIndices
+                    val reader = packageDeserializers.createDeclDeserializer()
+                    session.cjoDeserializationTimingObserverOrNull.measureCjoDeclaration(indices.size) {
+                        indices.mapNotNull { reader.deserializeDecl(it) as? CfirExtend }
+                    }
+                }
+
+            publishSymbolCache(extendCache, packageFqName, loaded)
+            extendCache[packageFqName] ?: loaded
         }
-
-        extendCache.putIfAbsent(packageFqName, loaded)
-        return extendCache[packageFqName] ?: loaded
-    }
 
     /**
      * 获取或创建指定完整包名的包级 deserializer。
@@ -427,8 +449,8 @@ abstract class AbstractCfirDeserializedSymbolProvider(
         val context = targetContext.canonical()
         check(context.header.fullPkgName == packageFqName.asString())
         val cacheKey = CallableContextKey(context, CallableId(packageFqName, name))
-        callableCache[cacheKey]?.let { return it }
         return context.materialization.read {
+            callableCache[cacheKey]?.let { return@read it }
             val direct = loadDirectTopLevelCallableSymbols(context, name)
             val promoted = getPromotedTopLevelEnumConstructors(context, name)
             if (!visitingPackages.add(packageFqName)) return@read (direct + promoted).distinct()
@@ -446,7 +468,7 @@ abstract class AbstractCfirDeserializedSymbolProvider(
                 visitingPackages.remove(packageFqName)
             }
             val loaded = (direct + promoted + exported).distinct()
-            context.materialization.publishWhenComplete { callableCache.putIfAbsent(cacheKey, loaded) }
+            publishSymbolCache(callableCache, cacheKey, loaded)
             loaded
         }
     }
@@ -471,7 +493,7 @@ abstract class AbstractCfirDeserializedSymbolProvider(
             check(symbol is CfirEnumConstructorSymbol) { "Indexed enum constructor has the wrong wire family" }
             symbol
         }.distinct()
-        context.materialization.publishWhenComplete { promotedEnumCallableCache.putIfAbsent(cacheKey, symbols) }
+        publishSymbolCache(promotedEnumCallableCache, cacheKey, symbols)
         return symbols
     }
 

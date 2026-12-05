@@ -8,6 +8,7 @@
 package org.cangnova.cangjie.analysis.low.level.api.cfir.file.structure
 
 import com.intellij.openapi.command.WriteCommandAction
+import com.intellij.psi.util.PsiTreeUtil
 import org.cangnova.cangjie.analysis.api.platform.modification.CaElementModificationType
 import org.cangnova.cangjie.analysis.api.platform.modification.CaSourceModificationLocality
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.DiagnosticCheckerFilter
@@ -20,30 +21,36 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.api.targets.LLPartialBod
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.targets.partialBodyAnalysisState
 import org.cangnova.cangjie.analysis.low.level.api.cfir.test.configurators.analysisApiCfirModifiablePsiSourceTestConfigurator
 import org.cangnova.cangjie.analysis.low.level.api.cfir.test.getResolutionFacadeForTest
+import org.cangnova.cangjie.analysis.low.level.api.cfir.util.ContextCollector
 import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExecutionTest
 import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
-import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirControlFlowGraphOwner
+import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
-import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
+import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
 import org.cangnova.cangjie.cfir.declarations.resolvePhase
+import org.cangnova.cangjie.cfir.diagnostic.ConeAmbiguityError
 import org.cangnova.cangjie.cfir.diagnostics.CjPsiDiagnostic
 import org.cangnova.cangjie.cfir.diagnostics.Severity
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
+import org.cangnova.cangjie.cfir.expressions.CfirFunctionCall
 import org.cangnova.cangjie.cfir.expressions.CfirLazyBlock
 import org.cangnova.cangjie.cfir.expressions.CfirLiteralExpression
 import org.cangnova.cangjie.cfir.expressions.CfirLiteralKind
-import org.cangnova.cangjie.cfir.expressions.CfirFunctionCall
+import org.cangnova.cangjie.cfir.expressions.CfirResolvable
 import org.cangnova.cangjie.cfir.expressions.CfirReturnExpression
+import org.cangnova.cangjie.cfir.expressions.CfirSmartcastStability
 import org.cangnova.cangjie.cfir.references.CfirControlFlowGraphReference
 import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
+import org.cangnova.cangjie.cfir.resolve.SessionHolderImpl
 import org.cangnova.cangjie.cfir.resolve.dfa.FlowPath
 import org.cangnova.cangjie.cfir.resolve.dfa.PersistentFlow
+import org.cangnova.cangjie.cfir.resolve.dfa.RealVariable
 import org.cangnova.cangjie.cfir.resolve.dfa.Stack
-import org.cangnova.cangjie.cfir.resolve.dfa.controlFlowGraph
+import org.cangnova.cangjie.cfir.resolve.dfa.ValueBinding
 import org.cangnova.cangjie.cfir.resolve.dfa.cfg.BlockEnterNode
 import org.cangnova.cangjie.cfir.resolve.dfa.cfg.CFGNode
 import org.cangnova.cangjie.cfir.resolve.dfa.cfg.CFGNodeWithSubgraphs
@@ -52,25 +59,28 @@ import org.cangnova.cangjie.cfir.resolve.dfa.cfg.ControlFlowGraphBuilder
 import org.cangnova.cangjie.cfir.resolve.dfa.cfg.Edge
 import org.cangnova.cangjie.cfir.resolve.dfa.cfg.EnterValueParameterNode
 import org.cangnova.cangjie.cfir.resolve.dfa.cfg.ExitValueParameterNode
+import org.cangnova.cangjie.cfir.resolve.dfa.controlFlowGraph
+import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
 import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhase
 import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhaseRecursively
-import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
-import org.cangnova.cangjie.cfir.types.ConePrimitiveType
 import org.cangnova.cangjie.cfir.types.CfirErrorTypeRef
-import org.cangnova.cangjie.cfir.diagnostic.ConeAmbiguityError
+import org.cangnova.cangjie.cfir.types.ConePrimitiveType
 import org.cangnova.cangjie.cfir.types.coneTypeOrNull
 import org.cangnova.cangjie.cfir.visitors.CfirDefaultVisitorVoid
+import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.parsing.compilationParsingResultOrNull
-import org.cangnova.cangjie.psi.CjElement
 import org.cangnova.cangjie.psi.CjClass
+import org.cangnova.cangjie.psi.CjElement
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjNamedFunction
+import org.cangnova.cangjie.psi.CjParenthesizedExpression
 import org.cangnova.cangjie.psi.CjPsiFactory
 import org.cangnova.cangjie.source.CjPsiSourceElement
 import org.cangnova.cangjie.source.text
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotSame
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -94,7 +104,153 @@ class FunctionBodyModificationTest : AbstractAnalysisApiExecutionTest(
     @Test
     fun explicitReturnType(mainFile: CjFile) {
         assertBodyReplacement(mainFile, "{ 42 }", ConePrimitiveType.INT64, ConePrimitiveType.INT64, inBlock = true)
+        assertPositionStabilityAcrossBodyEdits(mainFile)
     }
+
+    /**
+     * 两轮真实正文替换交换同名局部变量的可变性；括号引用及赋值前后的位置能力只来自本代 CFG。
+     * 对位 Kotlin ContextCollector.Context.expressionStability 的位置查询，不引入其 smart-cast 语义。
+     * 仓颉 let/var 与赋值合法性依据官方《程序结构》以及 ParseDecl.cpp 的 ParseVarDecl。
+     */
+    private fun assertPositionStabilityAcrossBodyEdits(mainFile: CjFile) {
+        val psiFunction = function(mainFile, "compute")
+        val initialFacade = mainFile.getResolutionFacadeForTest()
+        val file = mainFile.getOrBuildCfirFile(initialFacade)
+        val symbol = psiFunction.resolveToCfirSymbol(initialFacade, CfirResolvePhase.BODY_RESOLVE)
+        val declaration = symbol.cfir as CfirNamedFunction
+        var previousTarget = assertTargetSource(mainFile, file, initialFacade)
+        var previousGraph = requireNotNull(declaration.controlFlowGraphReference?.controlFlowGraph)
+        var previousBody = requireNotNull(declaration.body)
+        var previousPositions = emptyList<StabilityPosition>()
+
+        for ((stableName, mutableName) in listOf("stableAnswer" to "mutableCounter", "mutableCounter" to "stableAnswer")) {
+            val body =
+                """
+                {
+                    let $stableName: Int64 = 42
+                    var $mutableName: Int64 = 0
+                    let readStable: Int64 = ($stableName)
+                    let beforeWrite: Int64 = ($mutableName)
+                    $mutableName = 1
+                    let afterWrite: Int64 = ($mutableName)
+                    return readStable + beforeWrite + afterWrite
+                }
+                """.trimIndent()
+            replaceExplicitBodies(mainFile, listOf(psiFunction to body))
+            assertTrue(declaration.body is CfirLazyBlock)
+
+            val facade = mainFile.getResolutionFacadeForTest()
+            val currentFile = mainFile.getOrBuildCfirFile(facade)
+            val target = assertTargetSource(mainFile, currentFile, facade)
+            assertSame(file, currentFile)
+            assertSame(initialFacade.useSiteCfirSession, facade.useSiteCfirSession)
+            assertNotSame(previousTarget, target)
+            assertSame(symbol, psiFunction.resolveToCfirSymbol(facade, CfirResolvePhase.BODY_RESOLVE))
+            assertSame(declaration, symbol.cfir)
+            val currentBody = requireNotNull(declaration.body)
+            val graph = requireNotNull(declaration.controlFlowGraphReference?.controlFlowGraph)
+            assertNotSame(previousBody, currentBody)
+            assertNotSame(previousGraph, graph)
+            assertSame(declaration, graph.declaration)
+            assertResolvedIntegers(declaration, listOf("42", "0", "1"))
+            assertElementSource(psiFunction, declaration, target)
+            assertSubtreeSourcesCurrent(currentFile, target)
+            assertTrue(errors(mainFile, facade).isEmpty())
+
+            val parentheses =
+                PsiTreeUtil
+                    .findChildrenOfType(
+                        requireNotNull(psiFunction.bodyExpression),
+                        CjParenthesizedExpression::class.java,
+                    ).sortedBy { it.textOffset }
+            assertEquals(listOf("($stableName)", "($mutableName)", "($mutableName)"), parentheses.map { it.text })
+            val positions =
+                parentheses.mapIndexed { index, expression ->
+                    assertPositionStability(
+                        facade,
+                        currentFile,
+                        target,
+                        graph,
+                        expression,
+                        if (index == 0) CfirSmartcastStability.STABLE_VALUE else CfirSmartcastStability.UNSTABLE_VALUE,
+                    )
+                }
+            val beforeWrite = positions[1]
+            val afterWrite = positions[2]
+            assertNotSame(beforeWrite.node, afterWrite.node)
+            assertNotSame(beforeWrite.node.flow, afterWrite.node.flow)
+            assertSame(beforeWrite.variable.symbol, afterWrite.variable.symbol)
+            assertNotSame(beforeWrite.binding.value, afterWrite.binding.value, "真实赋值必须改变后续引用位置的值 binding")
+            assertNotSame(beforeWrite.binding.version, afterWrite.binding.version)
+
+            for (current in positions) {
+                for (old in previousPositions.filter { it.name == current.name }) {
+                    assertNotSame(old.expression, current.expression)
+                    assertNotSame(old.variable.symbol, current.variable.symbol, "修改正文不能复用旧局部符号")
+                    assertNotSame(old.variable, current.variable)
+                    assertNotSame(old.binding.value, current.binding.value)
+                    assertNotSame(old.node, current.node)
+                    assertNotSame(old.node.flow, current.node.flow)
+                    assertNull(current.node.flow.getVariableIfKnown(old.variable), "新位置不能登记旧图局部符号")
+                    assertNull(old.node.flow.getVariableIfKnown(current.variable), "旧图不能冒充新局部符号的来源")
+                    assertSame(old.variable.symbol, old.binding.variable.symbol)
+                }
+            }
+            assertSame(graph, declaration.controlFlowGraphReference?.controlFlowGraph, "ContextCollector 查询不能替换完成图")
+            previousTarget = target
+            previousGraph = graph
+            previousBody = currentBody
+            previousPositions = positions
+        }
+    }
+
+    /** 核对实际引用 CFG node 的 flow/binding、内外括号上下文和可见局部符号属于同一位置。 */
+    private fun assertPositionStability(
+        facade: LLResolutionFacade,
+        file: CfirFile,
+        target: CjFile,
+        graph: ControlFlowGraph,
+        parentheses: CjParenthesizedExpression,
+        expected: CfirSmartcastStability,
+    ): StabilityPosition {
+        val reference = requireNotNull(parentheses.expression)
+        val expression = requireNotNull(reference.getOrBuildCfir(facade)) as CfirExpression
+        val node = graph.nodes.single { it.fir === expression }
+        assertSame(graph, node.owner)
+        assertTrue(node.flowInitialized, "引用必须拥有真实 CFG 位置的 flow")
+        assertElementSource(reference, expression, target)
+        assertEquals(ConePrimitiveType.INT64, expression.coneTypeOrNull)
+        val holder = SessionHolderImpl(facade.useSiteCfirSession, facade.getScopeSessionFor(facade.useSiteCfirSession))
+        val variable = with(holder) { requireNotNull(node.flow.getVariableIfKnown(expression)) as RealVariable }
+        val binding = requireNotNull(node.flow.getValueBinding(variable))
+        val resolvedSymbol = ((expression as CfirResolvable).calleeReference as CfirResolvedNamedReference).resolvedSymbol
+        assertSame(resolvedSymbol, variable.symbol)
+        assertSame(variable.symbol, binding.variable.symbol)
+        assertEquals(ConePrimitiveType.INT64, binding.type)
+        assertSame(binding.value, node.flow.getExpressionCompletion(expression).value, "读取完成值必须来自该位置的实际 binding")
+
+        for (position in listOf(reference, parentheses)) {
+            val context = requireNotNull(ContextCollector.process(facade, file, position))
+            assertEquals(expected, context.expressionStability, "${parentheses.text} 的位置稳定性必须来自当前完成 binding")
+            val visible =
+                buildList {
+                    context.towerDataContext.localScopes.asReversed().forEach { scope ->
+                        scope.processVariablesByName(Name.identifier(reference.text)) { add(it) }
+                    }
+                }
+            assertEquals(1, visible.size)
+            assertSame(variable.symbol, visible.single(), "context、引用目标和 CFG 存储必须共享本代局部符号")
+        }
+        return StabilityPosition(reference.text, expression, node, variable, binding)
+    }
+
+    private data class StabilityPosition(
+        val name: String,
+        val expression: CfirExpression,
+        val node: CFGNode<*>,
+        val variable: RealVariable,
+        val binding: ValueBinding,
+    )
 
     /** 非空隐式返回改为空体时，已推断的 Int64 必须失效并重新推断为 Unit。 */
     @Test

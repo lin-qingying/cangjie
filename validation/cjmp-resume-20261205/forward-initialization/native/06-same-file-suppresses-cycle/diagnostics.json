@@ -1,0 +1,70 @@
+{
+    "Diags":[
+            {
+                "DiagKind": "sema_undefined_variable",
+                "Severity": "error",
+                "WarnGroup": "none",
+                "DiagCategory": "sema",
+                "Message": "variable 'second' is used before being defined",
+                "Location": {
+                    "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\06-same-file-suppresses-cycle\\a.cj",
+                    "Line": 3,
+                    "Column": 20
+                },
+                "MainHint": {
+                    "Content": "",
+                    "Range": {
+                        "Begin": {
+                            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\06-same-file-suppresses-cycle\\a.cj",
+                            "Line": 3,
+                            "Column": 20
+                        },
+                        "End": {
+                            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\06-same-file-suppresses-cycle\\a.cj",
+                            "Line": 3,
+                            "Column": 26
+                        }
+                    }
+                },
+                "OtherHints": [],
+                "Notes": [],
+                "Helps": []
+            },
+            {
+                "DiagKind": "sema_global_var_used_before_initialization",
+                "Severity": "error",
+                "WarnGroup": "none",
+                "DiagCategory": "sema",
+                "Message": "global/static variable 'second' is used before initialization during initializing 'first'",
+                "Location": {
+                    "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\06-same-file-suppresses-cycle\\a.cj",
+                    "Line": 3,
+                    "Column": 20
+                },
+                "MainHint": {
+                    "Content": "",
+                    "Range": {
+                        "Begin": {
+                            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\06-same-file-suppresses-cycle\\a.cj",
+                            "Line": 3,
+                            "Column": 20
+                        },
+                        "End": {
+                            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\validation\\cjmp-resume-20261205\\forward-initialization\\native\\06-same-file-suppresses-cycle\\a.cj",
+                            "Line": 3,
+                            "Column": 21
+                        }
+                    }
+                },
+                "OtherHints": [],
+                "Notes": [],
+                "Helps": []
+            }
+    ],
+    "Num":{
+        "Errors": 2,
+        "PrintedErrors": 2,
+        "Warnings": 0,
+        "PrintedWarnings": 0
+    }
+}

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.analysis.collectors.components.CfirExceptionalCompletionConsumerTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-05T09:56:06.457Z" hostname="LIN" time="0.283">
+  <properties/>
+  <testcase name="uncaughtExceptionCannotContributeToTheNormalAfterFinallyDiagnostic()" classname="org.cangnova.cangjie.cfir.analysis.collectors.components.CfirExceptionalCompletionConsumerTest" time="0.233"/>
+  <testcase name="differentCompletionsInSharedFinallyDoNotDuplicatePatternDiagnostics()" classname="org.cangnova.cangjie.cfir.analysis.collectors.components.CfirExceptionalCompletionConsumerTest" time="0.008"/>
+  <testcase name="aLegalBackEdgeInsideFinallyKeepsItsPendingCompletion()" classname="org.cangnova.cangjie.cfir.analysis.collectors.components.CfirExceptionalCompletionConsumerTest" time="0.01"/>
+  <testcase name="normalCompletionStillReportsTheActuallyRejectedTailPattern()" classname="org.cangnova.cangjie.cfir.analysis.collectors.components.CfirExceptionalCompletionConsumerTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

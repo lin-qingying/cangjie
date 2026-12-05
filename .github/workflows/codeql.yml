@@ -26,7 +26,7 @@ jobs:
       matrix:
         include:
           - language: java-kotlin
-            build-mode: autobuild
+            build-mode: manual
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -37,11 +37,25 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          # Same-repository PRs are trusted to warm the Gradle dependency cache;
+          # fork PRs stay read-only so untrusted builds cannot write cache entries.
+          cache-read-only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+
+      - name: Prepare verified flatc
+        uses: ./.github/actions/prepare-flatc
+
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
+
+      - name: Build production outputs for CodeQL
+        # CodeQL must observe compiler invocations; task-output cache and up-to-date results bypass source capture.
+        run: bash ./gradlew --rerun-tasks --no-daemon --console=plain assemble -x distTar -x distZip
 
       - name: Analyze
         uses: github/codeql-action/analyze@v4

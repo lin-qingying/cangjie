@@ -40,10 +40,15 @@ import org.cangnova.cangjie.psi.CjElement
  * 在一个注释里跑分析既慢又没有必要。
  */
 @OptIn(CaExperimentalApi::class)
-class CfirCDocCompletionSection : CfirCompletionSection(
-    id = ID,
-    executionPriority = PRIORITY,
-) {
+class CfirCDocCompletionSection :
+    CfirCompletionSection(
+        id = ID,
+        executionPriority = PRIORITY,
+        supportedPositionKinds =
+            setOf(
+                CompletionPositionKind.DOCUMENTATION,
+            ),
+    ) {
     /**
      * 计算 CDoc 内的候选。
      */
@@ -51,7 +56,6 @@ class CfirCDocCompletionSection : CfirCompletionSection(
         // 位置分类用**原始元素**：文档注释不是 CjElement，按分析位置分类只会得到 EXPRESSION。
         val caretElement = request.positionElement
         val context = CompletionPositionContexts.classify(caretElement)
-        if (context.kind != CompletionPositionKind.DOCUMENTATION) return emptyList()
         val comment = PsiTreeUtil.getParentOfType(caretElement, PsiComment::class.java) ?: return emptyList()
         val typed = textBeforeCaretInLine(comment, caretElement) ?: return emptyList()
         val prefix = request.prefix

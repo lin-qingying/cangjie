@@ -1,4 +1,13 @@
-# CJMP 当前完成度与闭环审计（滚动记录，截至2026-11-17）
+# CJMP 当前完成度与闭环审计（滚动记录，最新补录至2026-12-02）
+
+## 2026-12-02 G3/LSP 与 CI flatc 后续实施状态
+
+| 原计划项 | 进度口径 | 当前结果 | 证据 / 限制 |
+| --- | --- | --- | --- |
+| G3 文件真实归属 | 仍为 1/2；本轮不增加 70 项分值 | LSP 未登记物理文件路径已按真实 content scope 选择 owner；use-site 只参与真实候选消歧。KotlinParityGatekeeper 静态复审 ACCEPT。 | 后端排除任务图 dry-run 成功；实际 LSP 定向测试在 :compiler:frontend:compileKotlin 因排除模块符号而停止，测试未启动，G3 保持 OPEN。见 [SHA 与日志](../validation/cjmp-resume-20261202/lsp-targeted-a615939c1/README.md)。 |
+| CI flatc 路径冲突 | 不计入 70 项功能进度 | configuredFlatcPath 指向 task 自己的 flatcPath 输出；相同 normalized absolute path 时不再注册为 @InputFile，由 task 校验并复用现有输出。子代理静态审查 ACCEPT。 | 同路径强制执行、同路径重复 UP-TO-DATE、不同输入路径三种定向任务日志及 JDK/Gradle/flatc 版本见 [验证记录](../validation/cjmp-resume-20261202/flatc-ci-fix-local/README.md)。PR #20 的 GitHub Actions 复验待完成。 |
+
+本记录只登记实现与受阻的运行验证，不重算原 70 项总体百分比，也不关闭 G3、SOURCE S0–S7、P0–P10 或其它计划余额。代码和 CI 配置修复归入保持 Draft 的 [PR #20](https://github.com/lin-qingying/cangjie/pull/20)。GitHub CI 的 runner、workflow、权限、环境、触发和产物反馈问题会单独调查；CI 测试断言结果仍按测试证据记录。
 
 > 2026-11-27最新[正式消费修订](cjmp-source-consumer-repair-20261127.md)：r32-a真实544/522/22、SOURCE18及copy46全部通过，finally26因worker堆耗尽未报告；r33完整FullId/正式Object/真实BODY/receiver角色修订继续新冻结验收，不按旧局部绿关闭原70/P0–P10，H6排除分母和v10待办保留。
 

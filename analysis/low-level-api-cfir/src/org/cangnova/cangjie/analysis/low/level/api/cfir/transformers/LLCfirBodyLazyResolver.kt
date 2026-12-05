@@ -23,6 +23,7 @@ import org.cangnova.cangjie.cfir.declarations.*
 import org.cangnova.cangjie.cfir.declarations.utils.evaluatedInitializer
 import org.cangnova.cangjie.cfir.expressions.*
 import org.cangnova.cangjie.cfir.resolve.CfirCodeFragmentContext
+import org.cangnova.cangjie.cfir.resolve.CfirResolutionSnapshot
 import org.cangnova.cangjie.cfir.resolve.ResolutionMode
 import org.cangnova.cangjie.cfir.ScopeSession
 import org.cangnova.cangjie.cfir.resolve.dfa.CfirControlFlowGraphReferenceImpl
@@ -435,6 +436,7 @@ private class CfirPartialBodyExpressionResolveTransformer(
     /**
      * 从 [startIndex] 开始局部转换 [block] 中的语句，直到到达 stop element 或完整解析结束。
      */
+    @OptIn(CfgInternals::class)
     private fun transformStatementsPartially(
         request: LLPartialBodyResolveRequest,
         block: CfirBlock,
@@ -471,6 +473,10 @@ private class CfirPartialBodyExpressionResolveTransformer(
                             towerDataContext = context.towerDataContext.createSnapshot(keepMutable = true),
                             dataFlowAnalyzerContext = context.dataFlowAnalyzerContext,
                             smartCastPosition = dataFlowAnalyzer.currentSmartCastPosition,
+                            controlFlowGraphNodes =
+                                context.dataFlowAnalyzerContext.graphBuilder.currentGraph
+                                    .orderNodes(isComplete = false)
+                                    .toList(),
                         )
                     )
 
@@ -962,7 +968,7 @@ internal object BodyStateKeepers {
      */
     val CODE_FRAGMENT: StateKeeper<CfirCodeFragment, CfirDesignation> = stateKeeper { builder, codeFragment, _ ->
         builder.add(CfirCodeFragment::block, CfirCodeFragment::replaceBlock)
-        val snapshot = org.cangnova.cangjie.cfir.resolve.CfirResolutionSnapshot.capture(codeFragment)
+        val snapshot = CfirResolutionSnapshot.capture(codeFragment)
         builder.register(object : PreservedState {
             override fun restore() = snapshot.restore()
             override fun postProcess() {}
@@ -996,9 +1002,10 @@ internal object BodyStateKeepers {
             builder.add(PARTIAL_BODY_RESOLVABLE, designation)
             preserveResolvedState(builder, function)
 
-            // 仓颉模式叶子可独立发起阶段查询；已构建正文必须保留绑定身份，失败时恢复完整解析快照。
-            builder.add(CfirFunction::body, CfirFunction::replaceBody)
-            val snapshot = org.cangnova.cangjie.cfir.resolve.CfirResolutionSnapshot.capture(function)
+            val snapshot = CfirResolutionSnapshot.capture(function)
+            // 对位 Kotlin blockGuard：重新构造本轮容器，已完成前缀通过 partial snapshot 复用。
+            // 完整状态须在 arranger 修改 body 前捕获，异常恢复不能覆盖回临时 LazyBlock。
+            builder.add(CfirFunction::body, CfirFunction::replaceBody, ::blockGuard)
             builder.register(object : PreservedState {
                 override fun restore() = snapshot.restore()
                 override fun postProcess() {}
@@ -1036,13 +1043,16 @@ internal object BodyStateKeepers {
     /** root 的 initializer、模式引用与真实绑定字段共同回滚，不能留下已完成的子节点阶段。 */
     val PATTERN_VARIABLE: StateKeeper<CfirPatternVariable, CfirDesignation> = stateKeeper { builder, variable, designation ->
         builder.add(VARIABLE, designation)
+        // initializer、投影与实际 owner 图共同恢复，失败不能保留另一代的 CFG。
+        builder.add(CfirPatternVariable::controlFlowGraphReference, CfirPatternVariable::replaceControlFlowGraphReference)
         builder.entity(variable.pattern, PatternStateKeepers.BODY, Unit)
         builder.entityList(variable.pattern.bindingVariables(), PATTERN_BINDING, designation)
     }
 
     private val PATTERN_BINDING: StateKeeper<CfirPatternBindingVariable, CfirDesignation> = stateKeeper { builder, _, _ ->
         builder.add(CfirVariable::returnTypeRef, CfirVariable::replaceReturnTypeRef)
-        builder.add(CfirVariable::initializer, CfirVariable::replaceInitializer)
+        // Main initializer 由 root 派生；binding 只能保存并恢复其物理拥有的投影槽。
+        builder.add(CfirPatternBindingVariable::ownedInitializer, CfirPatternBindingVariable::replaceOwnedInitializer)
         @OptIn(ResolveStateAccess::class)
         builder.add({ it.resolveState }, { binding, state -> binding.resolveState = state })
     }
@@ -1073,6 +1083,8 @@ internal object BodyStateKeepers {
      */
     val FIELD: StateKeeper<CfirFieldVariable, CfirDesignation> = stateKeeper { builder, _, designation ->
         builder.add(VARIABLE, designation)
+        // 与 initializer/type 一起恢复字段图，取消或失败不能保留另一代的分析产品。
+        builder.add(CfirFieldVariable::controlFlowGraphReference, CfirFieldVariable::replaceControlFlowGraphReference)
     }
 
     /**

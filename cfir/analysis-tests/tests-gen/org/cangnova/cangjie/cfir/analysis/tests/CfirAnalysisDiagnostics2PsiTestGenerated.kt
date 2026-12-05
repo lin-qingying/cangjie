@@ -470,19 +470,25 @@ class CfirAnalysisDiagnostics2PsiTestGenerated : AbstractCfirPsiDiagnosticTest()
             @TestMetadata("javaMirrorNoImplicitConstructor.cj")
             @Test
             fun testJavaMirrorNoImplicitConstructor() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/default-constructor-drafts/javaMirrorNoImplicitConstructor.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/default-constructor-drafts/javaMirrorNoImplicitConstructor.cj",
+                )
             }
 
             @TestMetadata("objcMirrorNoImplicitConstructor.cj")
             @Test
             fun testObjcMirrorNoImplicitConstructor() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/default-constructor-drafts/objcMirrorNoImplicitConstructor.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/default-constructor-drafts/objcMirrorNoImplicitConstructor.cj",
+                )
             }
 
             @TestMetadata("qualifiedDefaultConstructors.cj")
             @Test
             fun testQualifiedDefaultConstructors() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/default-constructor-drafts/qualifiedDefaultConstructors.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/default-constructor-drafts/qualifiedDefaultConstructors.cj",
+                )
             }
         }
 
@@ -898,13 +904,17 @@ class CfirAnalysisDiagnostics2PsiTestGenerated : AbstractCfirPsiDiagnosticTest()
             @TestMetadata("cjmpSpecificGroupFiltersCommonOverloadsDuringInstantiation.cj")
             @Test
             fun testCjmpSpecificGroupFiltersCommonOverloadsDuringInstantiation() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/e2e/cjmpSpecificGroupFiltersCommonOverloadsDuringInstantiation.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/e2e/cjmpSpecificGroupFiltersCommonOverloadsDuringInstantiation.cj",
+                )
             }
 
             @TestMetadata("cjmpSpecificGroupFiltersCommonOverloadsDuringInstantiationInExtend.cj")
             @Test
             fun testCjmpSpecificGroupFiltersCommonOverloadsDuringInstantiationInExtend() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/e2e/cjmpSpecificGroupFiltersCommonOverloadsDuringInstantiationInExtend.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/e2e/cjmpSpecificGroupFiltersCommonOverloadsDuringInstantiationInExtend.cj",
+                )
             }
 
             @TestMetadata("cjmpSpecificInitConflictsWithUnmarkedCommonPrimary.cj")
@@ -1071,6 +1081,12 @@ class CfirAnalysisDiagnostics2PsiTestGenerated : AbstractCfirPsiDiagnosticTest()
                 assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export")
             }
 
+            @TestMetadata("compoundAssignments.cj")
+            @Test
+            fun testCompoundAssignments() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/compoundAssignments.cj")
+            }
+
             @TestMetadata("controlFlow.cj")
             @Test
             fun testControlFlow() {
@@ -1089,10 +1105,34 @@ class CfirAnalysisDiagnostics2PsiTestGenerated : AbstractCfirPsiDiagnosticTest()
                 runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/defaultFacts.cj")
             }
 
+            @TestMetadata("descendingRangeForIn.cj")
+            @Test
+            fun testDescendingRangeForIn() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/descendingRangeForIn.cj")
+            }
+
             @TestMetadata("exceptionsResources.cj")
             @Test
             fun testExceptionsResources() {
                 runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/exceptionsResources.cj")
+            }
+
+            @TestMetadata("inclusiveForIn.cj")
+            @Test
+            fun testInclusiveForIn() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/inclusiveForIn.cj")
+            }
+
+            @TestMetadata("nothingTypeOperations.cj")
+            @Test
+            fun testNothingTypeOperations() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/nothingTypeOperations.cj")
+            }
+
+            @TestMetadata("openRangeSlices.cj")
+            @Test
+            fun testOpenRangeSlices() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/openRangeSlices.cj")
             }
 
             @TestMetadata("operatorsConversions.cj")
@@ -1101,16 +1141,42 @@ class CfirAnalysisDiagnostics2PsiTestGenerated : AbstractCfirPsiDiagnosticTest()
                 runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/operatorsConversions.cj")
             }
 
+            @TestMetadata("perf.cj")
+            @Test
+            fun testPerf() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/perf.cj")
+            }
+
             @TestMetadata("referenceDerivedInstantiation.cj")
             @Test
             fun testReferenceDerivedInstantiation() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/referenceDerivedInstantiation.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/referenceDerivedInstantiation.cj",
+                )
             }
 
             @TestMetadata("referenceInstantiation.cj")
             @Test
             fun testReferenceInstantiation() {
                 runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/referenceInstantiation.cj")
+            }
+
+            @TestMetadata("spawn.cj")
+            @Test
+            fun testSpawn() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/spawn.cj")
+            }
+
+            @TestMetadata("spawnScheduled.cj")
+            @Test
+            fun testSpawnScheduled() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/spawnScheduled.cj")
+            }
+
+            @TestMetadata("stringForIn.cj")
+            @Test
+            fun testStringForIn() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/source-expression-export/stringForIn.cj")
             }
         }
 
@@ -1154,19 +1220,25 @@ class CfirAnalysisDiagnostics2PsiTestGenerated : AbstractCfirPsiDiagnosticTest()
             @TestMetadata("constructorExactCounterpartNoCollision.cj")
             @Test
             fun testConstructorExactCounterpartNoCollision() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/constructorExactCounterpartNoCollision.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/constructorExactCounterpartNoCollision.cj",
+                )
             }
 
             @TestMetadata("constructorInt64NoCollision.cj")
             @Test
             fun testConstructorInt64NoCollision() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/constructorInt64NoCollision.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/constructorInt64NoCollision.cj",
+                )
             }
 
             @TestMetadata("constructorMarkerCollision.cj")
             @Test
             fun testConstructorMarkerCollision() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/constructorMarkerCollision.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/constructorMarkerCollision.cj",
+                )
             }
 
             @TestMetadata("extendInt64NoCollision.cj")
@@ -1184,7 +1256,9 @@ class CfirAnalysisDiagnostics2PsiTestGenerated : AbstractCfirPsiDiagnosticTest()
             @TestMetadata("inheritedCounterpartMarkerCollision.cj")
             @Test
             fun testInheritedCounterpartMarkerCollision() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/inheritedCounterpartMarkerCollision.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/inheritedCounterpartMarkerCollision.cj",
+                )
             }
 
             @TestMetadata("nominalInt64NoCollision.cj")
@@ -1202,25 +1276,89 @@ class CfirAnalysisDiagnostics2PsiTestGenerated : AbstractCfirPsiDiagnosticTest()
             @TestMetadata("privateNominalInt32NoCollision.cj")
             @Test
             fun testPrivateNominalInt32NoCollision() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/privateNominalInt32NoCollision.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/privateNominalInt32NoCollision.cj",
+                )
             }
 
             @TestMetadata("privateNominalInt64Collision.cj")
             @Test
             fun testPrivateNominalInt64Collision() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/privateNominalInt64Collision.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/privateNominalInt64Collision.cj",
+                )
             }
 
             @TestMetadata("unmatchedExtendStringCollision.cj")
             @Test
             fun testUnmatchedExtendStringCollision() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/unmatchedExtendStringCollision.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/unmatchedExtendStringCollision.cj",
+                )
             }
 
             @TestMetadata("unmatchedNominalStringCollision.cj")
             @Test
             fun testUnmatchedNominalStringCollision() {
-                runTest("cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/unmatchedNominalStringCollision.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/diagnostics2/common-specific/stored-member-instantiation/unmatchedNominalStringCollision.cj",
+                )
+            }
+        }
+    }
+
+    @TestMetadata("concurrency")
+    @TestDataPath("${'$'}PROJECT_ROOT")
+    @Nested
+    inner class Concurrency : AbstractCfirPsiDiagnosticTest() {
+        @Test
+        fun testAllFilesPresent() {
+            assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/diagnostics2/concurrency")
+        }
+
+        @TestMetadata("spawnScheduler")
+        @TestDataPath("${'$'}PROJECT_ROOT")
+        @Nested
+        inner class SpawnScheduler : AbstractCfirPsiDiagnosticTest() {
+            @Test
+            fun testAllFilesPresent() {
+                assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/diagnostics2/concurrency/spawnScheduler")
+            }
+
+            @TestMetadata("getSchedulerHandleOverload.cj")
+            @Test
+            fun testGetSchedulerHandleOverload() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/concurrency/spawnScheduler/getSchedulerHandleOverload.cj")
+            }
+
+            @TestMetadata("getSchedulerHandleWrongReturnType.cj")
+            @Test
+            fun testGetSchedulerHandleWrongReturnType() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/concurrency/spawnScheduler/getSchedulerHandleWrongReturnType.cj")
+            }
+
+            @TestMetadata("missingSchedulerHandle.cj")
+            @Test
+            fun testMissingSchedulerHandle() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/concurrency/spawnScheduler/missingSchedulerHandle.cj")
+            }
+
+            @TestMetadata("nonThreadContextScheduler.cj")
+            @Test
+            fun testNonThreadContextScheduler() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/concurrency/spawnScheduler/nonThreadContextScheduler.cj")
+            }
+
+            @TestMetadata("nothingScheduler.cj")
+            @Test
+            fun testNothingScheduler() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/concurrency/spawnScheduler/nothingScheduler.cj")
+            }
+
+            @TestMetadata("schedulerHandleNonFunction.cj")
+            @Test
+            fun testSchedulerHandleNonFunction() {
+                runTest("cfir/analysis-tests/testData/diagnostics2/concurrency/spawnScheduler/schedulerHandleNonFunction.cj")
             }
         }
     }

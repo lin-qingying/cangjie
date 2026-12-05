@@ -1,0 +1,9 @@
+java_home=/home/agent/.jdks/temurin-21.0.13.1+2
+openjdk version "21.0.13.1" 2026-11-17 LTS
+OpenJDK Runtime Environment Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS)
+OpenJDK 64-Bit Server VM Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS, mixed mode, sharing)
+javac 21.0.13.1
+cangjie_sdk=unset
+cjc_on_path=not-found
+start_utc=2026-12-02T15:31:44Z
+end_utc=2026-12-02T15:32:16Z

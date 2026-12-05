@@ -272,7 +272,7 @@ class ControlFlowGraph(
         /** 按 call-in-place 语义处理的匿名函数控制流图。 */
         AnonymousFunctionCalledInPlace,
         /** 字段初始化控制流图。 */
-        FieldInitializer,
+        VariableInitializer,
         /** retained 资源 initializer 的独立执行根，不是外层 try 的资源获取步骤。 */
         ResourceInitializer,
         /** 代码片段控制流图。 */
@@ -397,6 +397,16 @@ data object MatchBranchSuccess : EdgeLabel {
 data object MatchBranchFailure : EdgeLabel {
     /** 失败边在 CFG 渲染中的标签。 */
     override val label: String get() = "match-failure"
+}
+
+/** `??` 左侧已确认是 Some 的路径；标签不单独承载 AST owner。 */
+data object CoalescingSomePath : EdgeLabel {
+    override val label: String get() = "coalescing-some"
+}
+
+/** `??` 左侧为 None 后执行 RHS 的路径。 */
+data object CoalescingFallbackPath : EdgeLabel {
+    override val label: String get() = "coalescing-fallback"
 }
 
 /** if 条件成立的路径，包含 then 分支。 */

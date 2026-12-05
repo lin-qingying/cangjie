@@ -1,23 +1,30 @@
 Tower Data Context:
     Element 0
         Scope: CfirClassStaticScope
-    Element 1
-        Implicit receiver:
-            CfirClassSymbol internal? class Counter {
+        Static scope owner symbol: CfirClassSymbol public? open? class Object <: R|Any| {
     init()
+}
+    Element 1
+        Scope: CfirClassStaticScope
+    Element 2
+        Implicit receiver:
+            CfirClassSymbol internal? class Counter <: R|Object| {
     internal? mut prop state: R|Int64|
+    init() {
+    }
 }
             Type: sample/lowlevel/contextcollector/generated/Counter.This
-    Element 2
+    Element 3
         Scope: CfirLocalScope
             Variables:
                 CfirValueParameterSymbol value: R|Int64|
-    Element 3
+    Element 4
         Scope: CfirLocalScope
 
 FILE: propertyAccessor.cj
     package sample.lowlevel.contextcollector.generated
-    internal? class Counter {
-        init()
+    internal? class Counter <: R|Object| {
         internal? mut prop state: R|Int64|
+        init() {
+        }
     }

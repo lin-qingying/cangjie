@@ -16,11 +16,11 @@ import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
 import org.cangnova.cangjie.cfir.declarations.CfirVariable
 import org.cangnova.cangjie.cfir.declarations.exportFacts
 import org.cangnova.cangjie.cfir.declarations.requireOwnedGraphAnalysisReady
-import org.cangnova.cangjie.cfir.expressions.CfirLiteralKind
 import org.cangnova.cangjie.cfir.expressions.CfirConstantValue
+import org.cangnova.cangjie.cfir.expressions.CfirLiteralKind
 import org.cangnova.cangjie.cfir.references.CfirReferenceParentType
-import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
+import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.source.CjSourceElement
 import org.cangnova.cangjie.source.CjSourceElementKind
@@ -330,7 +330,8 @@ sealed interface CfirSourceExpressionPayload {
         val body: CfirSourceExpressionIdentity,
     ) : CfirSourceExpressionPayload
     data class MatchCaseOther(val condition: CfirSourceExpressionIdentity, val body: CfirSourceExpressionIdentity) : CfirSourceExpressionPayload
-    /** 默认占位没有 value；它和普通显式参数都拥有独立辅助节点身份及应用后的参数类型。 */
+
+    /** 默认占位没有 value；显式实参包装节点保留 value 表达式的实际类型与独立身份。 */
     data class Argument(
         val value: CfirSourceExpressionIdentity?,
         val isDefaultValue: Boolean,
@@ -353,6 +354,46 @@ data class CfirSourceDeclarationContext(val owner: CfirDeclaration, val file: Cf
 
 /** 正式发布 owner 的不透明身份；语义图不依赖 CJO reader、provider 或 context。 */
 interface CfirSourceGraphPublicationOwner
+
+/**
+ * SOURCE 公共 metadata 的不可变身份快照。
+ *
+ * 只冻结当前图提供的键域，不增加 header、正文或声明权限；实现必须保留实际对象身份。
+ * 装载域可共享持久存储，普通拥有图使用独立复制快照，两者均不得暴露可变容器。
+ */
+interface CfirSourceMetadataSnapshots {
+    fun owners(values: Map<CfirDeclaration, CfirDeclaration?>): Map<CfirDeclaration, CfirDeclaration?>
+
+    fun contexts(values: Map<CfirCallableDeclaration, CfirSourceFunctionContext>): Map<CfirCallableDeclaration, CfirSourceFunctionContext>
+
+    fun headers(
+        values: Map<CfirCallableDeclaration, CfirSourceImportedFunctionHeader>,
+    ): Map<CfirCallableDeclaration, CfirSourceImportedFunctionHeader>
+
+    fun constants(values: Map<CfirVariable, CfirConstantValue>): Map<CfirVariable, CfirConstantValue>
+
+    fun unloadedBodies(values: Set<CfirCallableDeclaration>): Set<CfirCallableDeclaration>
+
+    /** 普通拥有图的独立身份快照，不依赖装载域或缓存。 */
+    object Copying : CfirSourceMetadataSnapshots {
+        override fun owners(values: Map<CfirDeclaration, CfirDeclaration?>): Map<CfirDeclaration, CfirDeclaration?> =
+            frozenIdentityMap(values)
+
+        override fun contexts(
+            values: Map<CfirCallableDeclaration, CfirSourceFunctionContext>,
+        ): Map<CfirCallableDeclaration, CfirSourceFunctionContext> = frozenIdentityMap(values)
+
+        override fun headers(
+            values: Map<CfirCallableDeclaration, CfirSourceImportedFunctionHeader>,
+        ): Map<CfirCallableDeclaration, CfirSourceImportedFunctionHeader> = frozenIdentityMap(values)
+
+        override fun constants(values: Map<CfirVariable, CfirConstantValue>): Map<CfirVariable, CfirConstantValue> =
+            frozenIdentityMap(values)
+
+        override fun unloadedBodies(values: Set<CfirCallableDeclaration>): Set<CfirCallableDeclaration> =
+            Collections.unmodifiableSet(identitySet<CfirCallableDeclaration>().apply { addAll(values) })
+    }
+}
 
 /** 本地拥有图与原装载域发布图显式区分；owner 标记不代替成功提交的 membership 证明。 */
 sealed interface CfirSourceGraphProvenance {
@@ -430,7 +471,10 @@ class CfirSourceGraph private constructor(
      * 语义生产事务。先 reserve，再递归 fill；允许 Return/loop/map 回边，发布前必须全 Filled。
      * builder 的可变容器不进入产品，且所有嵌套载荷列表都在 fill 时防御复制。
      */
-    class Builder(private val provenance: CfirSourceGraphProvenance = CfirSourceGraphProvenance.Owned) {
+    class Builder(
+        private val provenance: CfirSourceGraphProvenance = CfirSourceGraphProvenance.Owned,
+        private val metadataSnapshots: CfirSourceMetadataSnapshots = CfirSourceMetadataSnapshots.Copying,
+    ) {
         private val origins = IdentityHashMap<CfirElement, CfirSourceExpressionIdentity>()
         private val reserved = identitySet<CfirSourceExpressionIdentity>()
         private val records = IdentityHashMap<CfirSourceExpressionIdentity, CfirSourceExpressionRecord>()
@@ -734,12 +778,26 @@ class CfirSourceGraph private constructor(
                 annotation.target?.let { check(it.symbol.isBound) }
             }
             finished = true
-            return CfirSourceGraph(frozenIdentityMap(origins), frozenIdentityMap(records), frozenIdentityMap(borrowedRecords), frozenIdentityMap(bodies), frozenIdentityMap(headers),
-                frozenIdentityMap(initializers), frozenIdentityMap(defaults), frozenIdentityMap(declarationPatterns), frozenIdentityMap(generated),
-                frozenIdentityMap(annotationPlans), frozenIdentityMap(inheritedTypeReferences),
-                frozenIdentityMap(declarationOwners), frozenIdentityMap(functionContexts), frozenIdentityMap(annotations),
-                frozenIdentityMap(constants), Collections.unmodifiableSet(identitySet<CfirCallableDeclaration>().apply { addAll(unloadedBodies) }), provenance,
-                Collections.unmodifiableSet(identitySet<CfirPatternVariable>().apply { addAll(borrowedDeclarationPatterns) }))
+            return CfirSourceGraph(
+                frozenIdentityMap(origins),
+                frozenIdentityMap(records),
+                frozenIdentityMap(borrowedRecords),
+                frozenIdentityMap(bodies),
+                metadataSnapshots.headers(headers),
+                frozenIdentityMap(initializers),
+                frozenIdentityMap(defaults),
+                frozenIdentityMap(declarationPatterns),
+                frozenIdentityMap(generated),
+                frozenIdentityMap(annotationPlans),
+                frozenIdentityMap(inheritedTypeReferences),
+                metadataSnapshots.owners(declarationOwners),
+                metadataSnapshots.contexts(functionContexts),
+                frozenIdentityMap(annotations),
+                metadataSnapshots.constants(constants),
+                metadataSnapshots.unloadedBodies(unloadedBodies),
+                provenance,
+                Collections.unmodifiableSet(identitySet<CfirPatternVariable>().apply { addAll(borrowedDeclarationPatterns) }),
+            )
         }
     }
 }

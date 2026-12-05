@@ -1,0 +1,1 @@
+JAVA_HOME=/home/agent/.jdks/temurin-21.0.13.1+2; bash ./gradlew :cfir:analysis-tests:test --tests org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphTest.stringForInUsesNativeCanonicalShape --console=plain

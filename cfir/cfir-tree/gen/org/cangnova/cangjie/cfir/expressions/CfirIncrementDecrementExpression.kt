@@ -27,12 +27,14 @@ abstract class CfirIncrementDecrementExpression : CfirExpression() {
     abstract val operationName: Name
     abstract val expression: CfirExpression
     abstract val operationSource: CjSourceElement?
+    abstract val resolvedAssignment: CfirExpression?
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */
     @CfirImplementationDetail
     override fun <R, D> acceptSourceChildren(visitor: CfirVisitor<R, D>, data: D) {
         annotations.forEach { it.accept(visitor, data) }
         expression.accept(visitor, data)
+        resolvedAssignment?.accept(visitor, data)
     }
 
     override fun <R, D> accept(visitor: CfirVisitor<R, D>, data: D): R =
@@ -54,6 +56,8 @@ abstract class CfirIncrementDecrementExpression : CfirExpression() {
     abstract override fun replaceOverflowStrategy(newOverflowStrategy: CangjieOverflowStrategy?)
 
     abstract fun replaceOperationSource(newOperationSource: CjSourceElement?)
+
+    abstract fun replaceResolvedAssignment(newResolvedAssignment: CfirExpression?)
 
     abstract override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirIncrementDecrementExpression
 

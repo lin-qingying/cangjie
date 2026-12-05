@@ -1,8 +1,15 @@
 package org.cangnova.cangjie.cfir.serialization.deserialize
 
 import PackageFormat.*
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentMap
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toPersistentList
+import kotlinx.collections.immutable.toPersistentMap
 import org.cangnova.cangjie.cfir.serialization.cjo.PackageIndex
 import java.util.Collections
+import java.util.concurrent.atomic.AtomicReference
 
 /** 内联 F 的实际 table 地址；身份域是持有本计划的 loaded package，不是 body 的 e 下标。 */
 internal data class CjoSourceFunctionIdentity(val tablePosition: Int)
@@ -117,41 +124,72 @@ internal class CjoSourceOwnershipPlan private constructor(
     internal val ownerPackage: PackageFormat.Package,
     val kind: CjoSourcePlanKind,
     val roots: List<UInt>,
-    val declarations: Map<UInt, CjoSourceOwnedDeclaration>,
-    val functions: Map<CjoSourceFunctionIdentity, CjoSourceOwnedFunction>,
+    declarations: Map<UInt, CjoSourceOwnedDeclaration>,
+    functions: Map<CjoSourceFunctionIdentity, CjoSourceOwnedFunction>,
     val expressions: Map<UInt, CjoSourceOwnedExpression>,
     /** wire 身份与拥有 occurrence 分开；每个真实父槽均保留，不能被 e registry 查重吞掉。 */
     val expressionOccurrences: List<CjoSourceOwnedExpression>,
-    val functionByDeclaration: Map<UInt, CjoSourceFunctionIdentity>,
-    val functionByLambda: Map<UInt, CjoSourceFunctionIdentity>,
-    val patterns: Map<Int, CjoSourceOwnedPattern>,
-    val expressionContexts: Map<UInt, List<CjoSourceExpressionContext>>,
+    functionByDeclaration: Map<UInt, CjoSourceFunctionIdentity>,
+    functionByLambda: Map<UInt, CjoSourceFunctionIdentity>,
+    patterns: Map<Int, CjoSourceOwnedPattern>,
+    expressionContexts: Map<UInt, List<CjoSourceExpressionContext>>,
     val headerBindingPolicy: CjoSourceHeaderBindingPolicy,
     /** TP的最终semantic bounds来源只在metadata发现阶段登记；binder不得自行扫描allTypes。 */
     val genericTypesByParameter: Map<UInt, List<UInt>>,
+    metadataFactsSeed: PersistentMap<CjoSourceMetadataKey, CjoSourceMetadataFacts> = persistentMapOf(),
+    declarationChildrenSeed: PersistentMap<UInt, PersistentList<UInt>>? = null,
+    declarationChildrenViewsSeed: PersistentMap<UInt, List<UInt>>? = null,
+    internal val metadataProjections: CjoSourceMetadataProjectionPools = CjoSourceMetadataProjectionPools(),
 ) {
+    private val declarationDirectory = declarations.toPersistentMap()
+    private val functionDirectory = functions.toPersistentMap()
+    private val functionsByDeclaration = functionByDeclaration.toPersistentMap()
+    private val functionsByLambda = functionByLambda.toPersistentMap()
+    private val patternDirectory = patterns.toPersistentMap()
+    private val expressionContextDirectory = expressionContexts.toPersistentMap()
+    val declarations: Map<UInt, CjoSourceOwnedDeclaration> = Collections.unmodifiableMap(declarationDirectory)
+    val functions: Map<CjoSourceFunctionIdentity, CjoSourceOwnedFunction> = Collections.unmodifiableMap(functionDirectory)
+    val functionByDeclaration: Map<UInt, CjoSourceFunctionIdentity> = Collections.unmodifiableMap(functionsByDeclaration)
+    val functionByLambda: Map<UInt, CjoSourceFunctionIdentity> = Collections.unmodifiableMap(functionsByLambda)
+    val patterns: Map<Int, CjoSourceOwnedPattern> = Collections.unmodifiableMap(patternDirectory)
+    val expressionContexts: Map<UInt, List<CjoSourceExpressionContext>> = Collections.unmodifiableMap(expressionContextDirectory)
+
     /** 只共享同一不可变目录的直接保存槽事实；不共享 roots 闭包或内容/CFIR 完成产品。 */
-    private val metadataFacts = java.util.concurrent.ConcurrentHashMap<CjoSourceMetadataKey, CjoSourceMetadataFacts>()
+    private val metadataFacts = AtomicReference(metadataFactsSeed)
 
     internal fun metadataFacts(key: CjoSourceMetadataKey): CjoSourceMetadataFacts {
         check(kind == CjoSourcePlanKind.HEADER_REGISTRY)
+        metadataFacts.get()[key]?.let { return it }
         // 构造只读本节点直接槽，不递归查询缓存；失败不会发布部分证明。
-        return metadataFacts.computeIfAbsent(key) { sourceMetadataFacts(this, it) }
+        val created = sourceMetadataFacts(this, key)
+        while (true) {
+            val previous = metadataFacts.get()
+            previous[key]?.let { return it }
+            if (metadataFacts.compareAndSet(previous, previous.put(key, created))) return created
+        }
     }
 
     /** 不变 registry 的真实 owning 子边只建一次；元数据引用不加入 normal 内容家族。 */
-    internal val declarationChildren: Map<UInt, List<UInt>> by lazy {
+    private val declarationChildrenDirectory: PersistentMap<UInt, PersistentList<UInt>> by lazy {
+        declarationChildrenSeed?.let { return@lazy it }
         val children = LinkedHashMap<UInt, MutableList<UInt>>()
         declarations.values.forEach { entry ->
-            val owner = when (val parent = entry.parent) {
-                is CjoSourceOwningParent.Declaration -> parent.reference
-                is CjoSourceOwningParent.ParameterList -> functions.getValue(parent.function).declaration
-                is CjoSourceOwningParent.Function -> functions.getValue(parent.identity).declaration
-                else -> null
-            }
+            val owner =
+                when (val parent = entry.parent) {
+                    is CjoSourceOwningParent.Declaration -> parent.reference
+                    is CjoSourceOwningParent.ParameterList -> functions.getValue(parent.function).declaration
+                    is CjoSourceOwningParent.Function -> functions.getValue(parent.identity).declaration
+                    else -> null
+                }
             if (owner != null) children.getOrPut(owner) { ArrayList() }.add(entry.reference)
         }
-        Collections.unmodifiableMap(children.mapValues { Collections.unmodifiableList(it.value) })
+        children.mapValues { it.value.toPersistentList() }.toPersistentMap()
+    }
+    private val declarationChildrenViews: PersistentMap<UInt, List<UInt>> by lazy {
+        declarationChildrenViewsSeed ?: declarationChildrenDirectory.mapValues { Collections.unmodifiableList(it.value) }.toPersistentMap()
+    }
+    internal val declarationChildren: Map<UInt, List<UInt>> by lazy {
+        Collections.unmodifiableMap(declarationChildrenViews)
     }
 
     private sealed interface SelectedNode {
@@ -411,18 +449,64 @@ internal class CjoSourceOwnershipPlan private constructor(
             if (combined != previous) addedContexts[reference] = Collections.unmodifiableList(combined)
         }
         if (addedDeclarations.isEmpty() && addedFunctions.isEmpty() && addedPatterns.isEmpty() && addedContexts.isEmpty()) return this
-        val ds = declarations + addedDeclarations
-        val fs = functions + addedFunctions
-        val ps = patterns + addedPatterns
-        val contexts = expressionContexts + addedContexts
-        val byDeclaration = fs.values.filter { it.declaration != null }.associate { checkNotNull(it.declaration) to it.identity }
-        val byLambda = fs.values.filter { it.lambda != null }.associate { checkNotNull(it.lambda) to it.identity }
-        check(byDeclaration.size == fs.values.count { it.declaration != null } && byLambda.size == fs.values.count { it.lambda != null })
-        return CjoSourceOwnershipPlan(ownerPackage, CjoSourcePlanKind.HEADER_REGISTRY, roots,
-            Collections.unmodifiableMap(ds), Collections.unmodifiableMap(fs), emptyMap(), emptyList(),
-            Collections.unmodifiableMap(byDeclaration), Collections.unmodifiableMap(byLambda), Collections.unmodifiableMap(ps),
-            Collections.unmodifiableMap(contexts), headerBindingPolicy, genericTypesByParameter)
+        val ds = declarationDirectory.putAll(addedDeclarations)
+        val fs = functionDirectory.putAll(addedFunctions)
+        val ps = patternDirectory.putAll(addedPatterns)
+        val contexts = expressionContextDirectory.putAll(addedContexts)
+        var byDeclaration = functionsByDeclaration
+        var byLambda = functionsByLambda
+        addedFunctions.values.forEach { entry ->
+            entry.declaration?.let { reference ->
+                check(byDeclaration[reference] == null) { "A saved declaration cannot own different function identities" }
+                byDeclaration = byDeclaration.put(reference, entry.identity)
+            }
+            entry.lambda?.let { reference ->
+                check(byLambda[reference] == null) { "A saved lambda cannot own different function identities" }
+                byLambda = byLambda.put(reference, entry.identity)
+            }
+        }
+        var children = declarationChildrenDirectory
+        var childViews = declarationChildrenViews
+        addedDeclarations.values.forEach { entry ->
+            val owner =
+                when (val parent = entry.parent) {
+                    is CjoSourceOwningParent.Declaration -> parent.reference
+                    is CjoSourceOwningParent.ParameterList -> fs.getValue(parent.function).declaration
+                    is CjoSourceOwningParent.Function -> fs.getValue(parent.identity).declaration
+                    else -> null
+                }
+            if (owner != null) {
+                val entries = (children[owner] ?: persistentListOf()).add(entry.reference)
+                children = children.put(owner, entries)
+                childViews = childViews.put(owner, Collections.unmodifiableList(entries))
+            }
+        }
+        var facts = metadataFacts.get()
+        // Function 的直接事实读取 lambda occurrence；增量改变它时仅使该 key 失效，旧版本不变。
+        addedContexts.keys.forEach { reference ->
+            byLambda[reference]?.let { identity -> facts = facts.remove(CjoSourceMetadataKey.Function(identity)) }
+        }
+        return CjoSourceOwnershipPlan(
+            ownerPackage,
+            CjoSourcePlanKind.HEADER_REGISTRY,
+            roots,
+            ds,
+            fs,
+            emptyMap(),
+            emptyList(),
+            byDeclaration,
+            byLambda,
+            ps,
+            contexts,
+            headerBindingPolicy,
+            genericTypesByParameter,
+            facts,
+            children,
+            childViews,
+            metadataProjections,
+        )
     }
+
     companion object {
         fun create(pkg: PackageFormat.Package, validateReferences: Boolean = true, includeFunctionBodies: Boolean = true): CjoSourceOwnershipPlan =
             Builder(pkg, validateReferences, includeFunctionBodies, includeHeaderContent = true,

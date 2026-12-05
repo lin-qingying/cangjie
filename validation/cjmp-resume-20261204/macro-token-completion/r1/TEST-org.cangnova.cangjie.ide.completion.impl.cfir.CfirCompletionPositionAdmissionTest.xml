@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.ide.completion.impl.cfir.CfirCompletionPositionAdmissionTest" tests="8" skipped="0" failures="2" errors="0" timestamp="2026-12-04T11:21:42.072Z" hostname="LIN" time="3.359">
+  <properties/>
+  <testcase name="directExecutionChecksAdmissionAndPreservesAcceptedComputation()" classname="org.cangnova.cangjie.ide.completion.impl.cfir.CfirCompletionPositionAdmissionTest" time="3.013"/>
+  <testcase name="cancellationDuringPositionClassificationDoesNotCompleteTheServiceRequest()" classname="org.cangnova.cangjie.ide.completion.impl.cfir.CfirCompletionPositionAdmissionTest" time="0.05"/>
+  <testcase name="allProductionSectionsRejectTokenInputsBeforeAnalysis()" classname="org.cangnova.cangjie.ide.completion.impl.cfir.CfirCompletionPositionAdmissionTest" time="0.022"/>
+  <testcase name="opaqueTokensAndEmptySmartResultsDoNotQuerySemanticTypes()" classname="org.cangnova.cangjie.ide.completion.impl.cfir.CfirCompletionPositionAdmissionTest" time="0.016"/>
+  <testcase name="cancellationOnTheLastBatchDoesNotSendCompletionInEitherRunner()" classname="org.cangnova.cangjie.ide.completion.impl.cfir.CfirCompletionPositionAdmissionTest" time="0.028">
+    <failure message="org.opentest4j.AssertionFailedError: Expected an exception of class com.intellij.openapi.progress.ProcessCanceledException to be thrown, but was completed successfully." type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError: Expected an exception of class com.intellij.openapi.progress.ProcessCanceledException to be thrown, but was completed successfully.
+	at org.junit.jupiter.api.AssertionUtils.fail(AssertionUtils.java:38)
+	at org.junit.jupiter.api.Assertions.fail(Assertions.java:138)
+	at kotlin.test.junit5.JUnit5Asserter.fail(JUnitSupport.kt:56)
+	at kotlin.test.AssertionsKt__AssertionsImplKt.checkResultIsFailure(AssertionsImpl.kt:22)
+	at kotlin.test.AssertionsKt.checkResultIsFailure(Unknown Source)
+	at org.cangnova.cangjie.ide.completion.impl.cfir.CfirCompletionPositionAdmissionTest.cancellationOnTheLastBatchDoesNotSendCompletionInEitherRunner(CfirCompletionPositionAdmissionTest.kt:183)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+</failure>
+  </testcase>
+  <testcase name="canceledEmptySectionListsDoNotSendCompletionInEitherRunner()" classname="org.cangnova.cangjie.ide.completion.impl.cfir.CfirCompletionPositionAdmissionTest" time="0.01">
+    <failure message="org.opentest4j.AssertionFailedError: Expected an exception of class com.intellij.openapi.progress.ProcessCanceledException to be thrown, but was java.lang.IllegalStateException: 取消的空区段请求不得发送完成通知" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError: Expected an exception of class com.intellij.openapi.progress.ProcessCanceledException to be thrown, but was java.lang.IllegalStateException: 取消的空区段请求不得发送完成通知
+	at org.junit.jupiter.api.AssertionUtils.fail(AssertionUtils.java:42)
+	at org.junit.jupiter.api.Assertions.fail(Assertions.java:150)
+	at kotlin.test.junit5.JUnit5Asserter.fail(JUnitSupport.kt:63)
+	at kotlin.test.AssertionsKt__AssertionsImplKt.checkResultIsFailure(AssertionsImpl.kt:30)
+	at kotlin.test.AssertionsKt.checkResultIsFailure(Unknown Source)
+	at org.cangnova.cangjie.ide.completion.impl.cfir.CfirCompletionPositionAdmissionTest.canceledEmptySectionListsDoNotSendCompletionInEitherRunner(CfirCompletionPositionAdmissionTest.kt:156)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.IllegalStateException: 取消的空区段请求不得发送完成通知
+	at org.cangnova.cangjie.ide.completion.impl.cfir.CfirCompletionPositionAdmissionTest$canceledEmptySectionListsDoNotSendCompletionInEitherRunner$sink$1.consume(CfirCompletionPositionAdmissionTest.kt:151)
+	at org.cangnova.cangjie.ide.completion.impl.shared.SerialCompletionRunner.runSerial(CompletionRunner.kt:134)
+	at org.cangnova.cangjie.ide.completion.impl.cfir.CfirCompletionPositionAdmissionTest.canceledEmptySectionListsDoNotSendCompletionInEitherRunner(CfirCompletionPositionAdmissionTest.kt:157)
+	... 3 more
+</failure>
+  </testcase>
+  <testcase name="rejectedPositionStillPropagatesCancellation()" classname="org.cangnova.cangjie.ide.completion.impl.cfir.CfirCompletionPositionAdmissionTest" time="0.01"/>
+  <testcase name="serviceRoutesOpaqueTokensWithoutAnalysisInBasicAndSmartModes()" classname="org.cangnova.cangjie.ide.completion.impl.cfir.CfirCompletionPositionAdmissionTest" time="0.021"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[WARN: Attempt to load key 'psi.sleep.in.validity.check' for not yet loaded registry
+WARN: Attempt to load key 'psi.track.invalidation' for not yet loaded registry
+WARN: Attempt to load key 'psi.incremental.reparse.depth.limit' for not yet loaded registry
+WARN: Attempt to load key 'ide.rich.cancellation.traces' for not yet loaded registry
+]]></system-err>
+</testsuite>

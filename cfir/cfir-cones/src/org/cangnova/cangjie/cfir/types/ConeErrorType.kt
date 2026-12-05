@@ -20,6 +20,20 @@ class ConeClassLikeErrorLookupTag(
     val delegatedType: ConeCangJieType? = null,
 ) : ConeClassLikeLookupTag()
 
+/** 子表达式/类型槽传播 InvalidTy 时保留原诊断所有者，错误元数据仍完整参与后续解析。 */
+fun ConeErrorType.asPropagatedErrorType(): ConeErrorType =
+    if (diagnostic is ConeUnreportedDuplicateDiagnostic) {
+        this
+    } else {
+        ConeErrorType(
+            ConeUnreportedDuplicateDiagnostic(diagnostic),
+            isUninferredParameter = isUninferredParameter,
+            delegatedType = delegatedType,
+            typeArguments = typeArguments,
+            attributes = attributes,
+        )
+    }
+
 /**
  * 错误类型，表示类型解析失败。
  * 对应仓颉编译器中的 InvalidTy。

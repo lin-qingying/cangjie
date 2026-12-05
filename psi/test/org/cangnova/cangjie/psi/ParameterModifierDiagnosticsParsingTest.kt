@@ -12,10 +12,10 @@ import org.cangnova.cangjie.messages.ParsingDiagnostic
 import org.cangnova.cangjie.messages.ParsingDiagnosticHint
 import org.cangnova.cangjie.parsing.CangJieParserDefinition
 import org.cangnova.cangjie.parsing.CjmpParsingContext
-import org.cangnova.cangjie.parsing.cjmpParsingContext
-import org.cangnova.cangjie.parsing.collectParsingDiagnosticPublication
 import org.cangnova.cangjie.parsing.assertLegacyParsingDiagnostics
 import org.cangnova.cangjie.parsing.assertPublishedParsingDiagnosticParity
+import org.cangnova.cangjie.parsing.cjmpParsingContext
+import org.cangnova.cangjie.parsing.collectParsingDiagnosticPublication
 import org.cangnova.cangjie.parsing.parseLightWithPsiInput
 import org.cangnova.cangjie.parsing.publishedParserSeed
 import org.cangnova.cangjie.psi.stubs.elements.CjStubElementTypes
@@ -27,9 +27,13 @@ import kotlin.test.assertEquals as assertValueEquals
 import kotlin.test.assertTrue as assertTrueValue
 
 /** 固定官方 v1.1.3 ParseDecl.cpp:2414–2600 的参数规则；IDE 诊断覆盖完整 token。 */
-class ParameterModifierDiagnosticsParsingTest : CjParsingTestCase(
-    dataPath = "", fileExt = "cj", fileType = CangJieFileType.INSTANCE, CangJieParserDefinition(),
-) {
+class ParameterModifierDiagnosticsParsingTest :
+    CjParsingTestCase(
+        dataPath = "",
+        fileExt = "cj",
+        fileType = CangJieFileType.INSTANCE,
+        CangJieParserDefinition(),
+    ) {
     @BeforeEach
     fun setUpFixture() = setUp()
 
@@ -236,22 +240,39 @@ class ParameterModifierDiagnosticsParsingTest : CjParsingTestCase(
         assertPublishedParsingDiagnosticParity(sorted(psiDiagnostics), sorted(lightDiagnostics), sourceContext, text)
 
         val parameterStart = text.indexOf(parameter)
-        val expectedDiagnostics = expected.map { expectation ->
-            val match = Regex("\\b${Regex.escape(expectation.token)}\\b").findAll(parameter).elementAt(expectation.occurrence)
-            val start = parameterStart + match.range.first
-            val hints = expectation.hints.map { hint ->
-                val hintMatch = Regex("\\b${Regex.escape(hint.token)}\\b").findAll(parameter).elementAt(hint.occurrence)
-                val hintStart = parameterStart + hintMatch.range.first
-                ParsingDiagnosticHint(hintStart, hintStart + hint.token.length, hint.label)
-            }
-            ParsingDiagnostic(start, start + expectation.token.length, expectation.message, hints = hints)
-        } + additionalExpected
+        val expectedDiagnostics =
+            expected.map { expectation ->
+                val match = Regex("\\b${Regex.escape(expectation.token)}\\b").findAll(parameter).elementAt(expectation.occurrence)
+                val start = parameterStart + match.range.first
+                val hints =
+                    expectation.hints.map { hint ->
+                        val hintText =
+                            when (hint.region) {
+                                HintRegion.PARAMETER -> parameter
+                                HintRegion.FILE -> text
+                            }
+                        val hintBase = if (hint.region == HintRegion.PARAMETER) parameterStart else 0
+                        val hintMatch = Regex("\\b${Regex.escape(hint.token)}\\b").findAll(hintText).elementAt(hint.occurrence)
+                        val hintStart = hintBase + hintMatch.range.first
+                        ParsingDiagnosticHint(hintStart, hintStart + hint.token.length, hint.label)
+                    }
+                ParsingDiagnostic(start, start + expectation.token.length, expectation.message, hints = hints)
+            } + additionalExpected
         if (hasOtherSyntaxError) {
             val modifierDiagnostics = psiDiagnostics.filter { it.message in parameterDiagnosticMessages }
             assertLegacyParsingDiagnostics(sorted(expectedDiagnostics), sorted(modifierDiagnostics), sourceContext, text)
-            assertLegacyParsingDiagnostics(sorted(expectedDiagnostics),
-                sorted(lightDiagnostics.filter { it.message in parameterDiagnosticMessages }), sourceContext, text)
-            assertTrueValue(psiDiagnostics.any { it.message !in parameterDiagnosticMessages }, "Expected the malformed name/type/default to remain diagnosed: $text")
+            assertLegacyParsingDiagnostics(
+                sorted(expectedDiagnostics),
+                sorted(lightDiagnostics.filter { it.message in parameterDiagnosticMessages }),
+                sourceContext,
+                text,
+            )
+            assertTrueValue(
+                psiDiagnostics.any {
+                    it.message !in parameterDiagnosticMessages
+                },
+                "Expected the malformed name/type/default to remain diagnosed: $text",
+            )
         } else {
             assertLegacyParsingDiagnostics(sorted(expectedDiagnostics), sorted(psiDiagnostics), sourceContext, text)
             assertLegacyParsingDiagnostics(sorted(expectedDiagnostics), sorted(lightDiagnostics), sourceContext, text)
@@ -293,32 +314,76 @@ class ParameterModifierDiagnosticsParsingTest : CjParsingTestCase(
         )
     }
 
-    private fun sourceText(role: Role, parameters: String): String = when (role) {
-        Role.PRIMARY_CLASS -> "class Owner { Owner($parameters) { after } }"
-        Role.PRIMARY_STRUCT -> "struct Owner { Owner($parameters) { after } }"
-        Role.SECONDARY -> "class Owner { init($parameters) { after } }"
-        Role.ORDINARY -> "func target($parameters): Unit { after }"
-    }
+    private fun sourceText(
+        role: Role,
+        parameters: String,
+    ): String =
+        when (role) {
+            Role.PRIMARY_CLASS -> "class Owner { Owner($parameters) { after } }"
+            Role.PRIMARY_STRUCT -> "struct Owner { Owner($parameters) { after } }"
+            Role.SECONDARY -> "class Owner { init($parameters) { after } }"
+            Role.ORDINARY -> "func target($parameters): Unit { after }"
+        }
 
     private fun noModifier(token: String) = diagnostic("no.modifier", token, token)
+
     private fun expectedParameter(token: String) = diagnostic("expected.name.or.rparen", token, token)
+
     private fun constOnMember() = diagnostic("const.on.let.var", "const")
-    private fun illegalMemberModifier(token: String) = diagnostic("illegal.member.modifier", token, token)
+
+    /** 原生 primary 参数诊断的两个独立 owner：let/var 与实际 constructor 名字。 */
+    private fun illegalMemberModifier(token: String) =
+        diagnostic("illegal.member.modifier", token, token).copy(
+            hints =
+                listOf(
+                    ExpectedHint(
+                        "let",
+                        0,
+                        CangJieParsingBundle.message("parsing.error.hint.on", "variable declaration"),
+                        HintRegion.PARAMETER,
+                    ),
+                    ExpectedHint("Owner", 1, CangJieParsingBundle.message("parsing.error.hint.in", "primary constructor"), HintRegion.FILE),
+                ),
+        )
+
     /** ParserDiag.cpp:557–603：先提示此前保留的 modifier，再提示该成员参数自己的 let/var。 */
-    private fun conflicting(token: String, previous: String, declarationKeyword: String = "let") =
-        diagnostic("conflicting.member.modifiers", token, token, previous).copy(hints = listOf(
-            ExpectedHint(previous, 0, CangJieParsingBundle.message("parsing.error.hint.conflicted.modifier")),
-            ExpectedHint(declarationKeyword, 0, CangJieParsingBundle.message("parsing.error.hint.on", "variable declaration")),
-        ))
-    private fun duplicate(token: String, occurrence: Int) = diagnostic("duplicate.modifier", token, token).copy(occurrence = occurrence)
-    private fun constDeclaration(role: Role, occurrence: Int = 0) = diagnostic(
-        "const.declaration", "const",
+    private fun conflicting(
+        token: String,
+        previous: String,
+        declarationKeyword: String = "let",
+    ) = diagnostic("conflicting.member.modifiers", token, token, previous).copy(
+        hints =
+            listOf(
+                ExpectedHint(previous, 0, CangJieParsingBundle.message("parsing.error.hint.conflicted.modifier"), HintRegion.PARAMETER),
+                ExpectedHint(
+                    declarationKeyword,
+                    0,
+                    CangJieParsingBundle.message("parsing.error.hint.on", "variable declaration"),
+                    HintRegion.PARAMETER,
+                ),
+            ),
+    )
+
+    private fun duplicate(
+        token: String,
+        occurrence: Int,
+    ) = diagnostic("duplicate.modifier", token, token).copy(occurrence = occurrence)
+
+    private fun constDeclaration(
+        role: Role,
+        occurrence: Int = 0,
+    ) = diagnostic(
+        "const.declaration",
+        "const",
         if (role.isPrimary) "const member variable declaration" else "const variable declaration",
         if (role.isPrimary) "primary constructor paramlist" else "paramlist",
     ).copy(occurrence = occurrence)
 
-    private fun diagnostic(key: String, token: String, vararg arguments: Any): Expected =
-        Expected(token, 0, CangJieParsingBundle.message("parsing.error.parameter.$key", *arguments))
+    private fun diagnostic(
+        key: String,
+        token: String,
+        vararg arguments: Any,
+    ): Expected = Expected(token, 0, CangJieParsingBundle.message("parsing.error.parameter.$key", *arguments))
 
     /** 仅在另有 name/type/default 语法错误的恢复组按已登记诊断族比较，不猜其错误恢复条数。 */
     private val parameterDiagnosticMessages: Set<String> by lazy {
@@ -341,14 +406,47 @@ class ParameterModifierDiagnosticsParsingTest : CjParsingTestCase(
         val message: String,
         val hints: List<ExpectedHint> = emptyList(),
     )
-    private data class ExpectedHint(val token: String, val occurrence: Int, val label: String)
-    private enum class Role(val isPrimary: Boolean) {
-        PRIMARY_CLASS(true), PRIMARY_STRUCT(true), ORDINARY(false), SECONDARY(false),
+
+    private data class ExpectedHint(
+        val token: String,
+        val occurrence: Int,
+        val label: String,
+        val region: HintRegion,
+    )
+
+    private enum class HintRegion { PARAMETER, FILE }
+
+    private enum class Role(
+        val isPrimary: Boolean,
+    ) {
+        PRIMARY_CLASS(true),
+        PRIMARY_STRUCT(true),
+        ORDINARY(false),
+        SECONDARY(false),
     }
 
     private companion object {
         val ACCESS_MODIFIERS = listOf("public", "private", "internal", "protected")
-        val MODIFIERS = listOf("const", "static", "public", "private", "internal", "protected", "override", "redef",
-            "abstract", "sealed", "open", "foreign", "inout", "mut", "unsafe", "operator", "common", "specific")
+        val MODIFIERS =
+            listOf(
+                "const",
+                "static",
+                "public",
+                "private",
+                "internal",
+                "protected",
+                "override",
+                "redef",
+                "abstract",
+                "sealed",
+                "open",
+                "foreign",
+                "inout",
+                "mut",
+                "unsafe",
+                "operator",
+                "common",
+                "specific",
+            )
     }
 }

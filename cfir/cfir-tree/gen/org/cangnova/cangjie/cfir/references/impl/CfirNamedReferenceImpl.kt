@@ -18,7 +18,8 @@ import org.cangnova.cangjie.source.CjSourceElement
 class CfirNamedReferenceImpl @CfirImplementationDetail constructor(
     override var source: CjSourceElement?,
     override val name: Name,
-) : CfirPureAbstractElement(), CfirNamedReference {
+) : CfirPureAbstractElement(),
+    CfirNamedReference {
 
     override fun <R, D> acceptChildren(visitor: CfirVisitor<R, D>, data: D) {}
 

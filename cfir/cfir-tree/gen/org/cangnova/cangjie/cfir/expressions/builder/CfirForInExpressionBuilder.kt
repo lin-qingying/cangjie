@@ -7,10 +7,8 @@
 
 package org.cangnova.cangjie.cfir.expressions.builder
 
-import kotlin.contracts.*
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
-import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.builder.CfirBuilderDsl
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
 import org.cangnova.cangjie.cfir.expressions.CfirBlock
@@ -19,8 +17,12 @@ import org.cangnova.cangjie.cfir.expressions.CfirForInExpression
 import org.cangnova.cangjie.cfir.expressions.impl.CfirForInExpressionImpl
 import org.cangnova.cangjie.cfir.patterns.CfirPattern
 import org.cangnova.cangjie.cfir.source.CfirSourceForInKind
+import org.cangnova.cangjie.cfir.toMutableOrEmpty
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 
 @CfirBuilderDsl
 class CfirForInExpressionBuilder {
@@ -29,6 +31,7 @@ class CfirForInExpressionBuilder {
     var coneTypeOrNull: ConeCangJieType? = null
     var mappedExpression: CfirExpression? = null
     var overflowStrategy: CangjieOverflowStrategy? = null
+    var patternInputType: ConeCangJieType? = null
     lateinit var pattern: CfirPattern
     lateinit var iterable: CfirExpression
     var patternGuard: CfirExpression? = null
@@ -43,6 +46,7 @@ class CfirForInExpressionBuilder {
             coneTypeOrNull,
             mappedExpression,
             overflowStrategy,
+            patternInputType,
             pattern,
             iterable,
             patternGuard,
@@ -72,6 +76,7 @@ inline fun buildForInExpressionCopy(original: CfirForInExpression, init: CfirFor
     copyBuilder.coneTypeOrNull = original.coneTypeOrNull
     copyBuilder.mappedExpression = original.mappedExpression
     copyBuilder.overflowStrategy = original.overflowStrategy
+    copyBuilder.patternInputType = original.patternInputType
     copyBuilder.iterable = original.iterable
     copyBuilder.patternGuard = original.patternGuard
     copyBuilder.body = original.body

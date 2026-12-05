@@ -1,6 +1,7 @@
 package org.cangnova.cangjie.cfir.resolve.calls
 
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
+import org.cangnova.cangjie.cfir.declarations.CfirPropertyAccessor
 import org.cangnova.cangjie.cfir.declarations.CfirMemberDeclaration
 import org.cangnova.cangjie.cfir.resolve.calls.candidate.Candidate
 import org.cangnova.cangjie.cfir.resolve.calls.visibility.CfirVisibilityChecker
@@ -36,7 +37,8 @@ fun Candidate.accessibilityResult(
      * 声明文件和 nominal owner 都来自展开类型的原始构造器。若继续用 synthetic symbol，
      * internal/package 可见构造器会因 containing file 缺失被错误隐藏。
      */
-    val visibilityOwner = (declaration as? CfirConstructor)
+    val visibilityOwner =
+        (declaration as? CfirPropertyAccessor)?.propertySymbol?.cfir ?: (declaration as? CfirConstructor)
         ?.typeAliasConstructorInfo
         ?.originalConstructor
         ?: declaration

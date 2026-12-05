@@ -1,0 +1,958 @@
+{
+  "parent": "c5d546a6897effeceae3e55dc7a87a663c9e704e",
+  "suites": [
+    {
+      "module": "common",
+      "name": "org.cangnova.cangjie.annotations.BuiltInAnnotationRegistryTest",
+      "timestamp": "2026-12-04T08:45:48.418Z",
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "common",
+      "name": "org.cangnova.cangjie.CjmpFileRoleReplayTest",
+      "timestamp": "2026-12-04T08:45:47.902Z",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "common",
+      "name": "org.cangnova.cangjie.CjmpFileRoleTransitionTest",
+      "timestamp": "2026-12-04T08:45:48.119Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "common",
+      "name": "org.cangnova.cangjie.CjSourceKindTest",
+      "timestamp": "2026-12-04T08:45:47.764Z",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "common",
+      "name": "org.cangnova.cangjie.ImportPathTest",
+      "timestamp": "2026-12-04T08:45:48.125Z",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "common",
+      "name": "org.cangnova.cangjie.LanguageVersionSettingsTest",
+      "timestamp": "2026-12-04T08:45:48.233Z",
+      "tests": 30,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "common",
+      "name": "org.cangnova.cangjie.messages.ParsingWarningCollectorTest",
+      "timestamp": "2026-12-04T08:45:48.466Z",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "common",
+      "name": "org.cangnova.cangjie.name.CangJieUnicodeTest",
+      "timestamp": "2026-12-04T08:45:48.534Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "common",
+      "name": "org.cangnova.cangjie.name.FqNamePathCompositionTest",
+      "timestamp": "2026-12-04T08:45:48.602Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "common",
+      "name": "org.cangnova.cangjie.parsing.CjVariadicParameterRulesTest",
+      "timestamp": "2026-12-04T08:45:48.608Z",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "common",
+      "name": "org.cangnova.cangjie.rendering.CangJieAnnotatedTextTest",
+      "timestamp": "2026-12-04T08:45:48.646Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "common",
+      "name": "org.cangnova.cangjie.source.CjSourceFileLinesMappingTest",
+      "timestamp": "2026-12-04T08:45:48.656Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.lexer.CangJieLineTerminatorTest",
+      "timestamp": "2026-12-04T09:14:13.287Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.lexer.CangJieUnicodeIdentifierTest",
+      "timestamp": "2026-12-04T09:14:13.296Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.AccessorParameterGrammarTest",
+      "timestamp": "2026-12-04T09:14:13.306Z",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.CangJieLexicalDiagnosticTest",
+      "timestamp": "2026-12-04T09:14:13.649Z",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.CjAssignmentExpressionLifecycleTest",
+      "timestamp": "2026-12-04T09:14:13.711Z",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.CjAssignmentParsingDiagnosticTest",
+      "timestamp": "2026-12-04T09:14:13.801Z",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.CjLexicalSourceIdentityTest",
+      "timestamp": "2026-12-04T09:14:14.899Z",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.CjMemberBodyPolicyTest",
+      "timestamp": "2026-12-04T09:14:15.074Z",
+      "tests": 27,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.CjModifierKindTokensTest",
+      "timestamp": "2026-12-04T09:14:15.090Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.CjmpDeclarationRoleOwnerSemanticsTest",
+      "timestamp": "2026-12-04T09:14:17.311Z",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.CjmpDeclarationRoleParsingTest",
+      "timestamp": "2026-12-04T09:14:17.386Z",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.CjmpDeclarationRoleScopeBoundaryTest",
+      "timestamp": "2026-12-04T09:14:17.462Z",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.CjmpDeclarationRulesParsingTest",
+      "timestamp": "2026-12-04T09:14:09.137Z",
+      "tests": 28,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.CjmpForeignCollectionScopeParsingTest",
+      "timestamp": "2026-12-04T09:14:17.517Z",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.CjmpInheritedPrefixOriginParsingTest",
+      "timestamp": "2026-12-04T09:14:17.541Z",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.CjmpLocalRoleEventParsingTest",
+      "timestamp": "2026-12-04T09:14:17.585Z",
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.CjmpMacroDeclarationRoleParsingTest",
+      "timestamp": "2026-12-04T09:14:17.663Z",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.CjmpNominalSyntaxFactsParsingTest",
+      "timestamp": "2026-12-04T09:14:17.708Z",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.CjmpParameterRoleParsingTest",
+      "timestamp": "2026-12-04T09:14:17.774Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.CjmpRoleEventIdentityTest",
+      "timestamp": "2026-12-04T09:14:17.784Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.CjmpRoleRegionPublicationTest",
+      "timestamp": "2026-12-04T09:14:17.798Z",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.CjParsingDiagnosticCollectorTest",
+      "timestamp": "2026-12-04T09:14:15.092Z",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.CjParsingDiagnosticOrderLifecycleTest",
+      "timestamp": "2026-12-04T09:14:15.109Z",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.CjParsingDiagnosticReportOrderTest",
+      "timestamp": "2026-12-04T09:14:15.141Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.CjParsingSourceBindingTest",
+      "timestamp": "2026-12-04T09:14:15.167Z",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.CjParsingSourceInvariantTest",
+      "timestamp": "2026-12-04T09:14:15.693Z",
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.CjPrimaryParameterDiagnosticPublicationTest",
+      "timestamp": "2026-12-04T09:14:15.805Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.CjPsiCompilationParsingTest",
+      "timestamp": "2026-12-04T09:14:15.857Z",
+      "tests": 23,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.CjPsiSourceViewTest",
+      "timestamp": "2026-12-04T09:14:16.097Z",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.CjReparseSourceIdentityTest",
+      "timestamp": "2026-12-04T09:14:16.154Z",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.CjSdkParsingPublicationTest",
+      "timestamp": "2026-12-04T09:14:16.184Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.CjVariadicDeclarationParsingTest",
+      "timestamp": "2026-12-04T09:14:16.212Z",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.DeclarationRoleCheckJournalTest",
+      "timestamp": "2026-12-04T09:14:17.852Z",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.MacroExpressionPrecedenceParsingTest",
+      "timestamp": "2026-12-04T09:14:17.895Z",
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.MacroInvocationFactsParsingTest",
+      "timestamp": "2026-12-04T09:14:18.237Z",
+      "tests": 51,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.MacroParsingJournalMarkerTest",
+      "timestamp": "2026-12-04T09:14:18.893Z",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.MemberParsingContextIsolationTest",
+      "timestamp": "2026-12-04T09:14:18.944Z",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.ParserSeedCodeFragmentTest",
+      "timestamp": "2026-12-04T09:14:19.093Z",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.ParserSeedLifecycleTest",
+      "timestamp": "2026-12-04T09:14:19.187Z",
+      "tests": 18,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.ParsingWarningPublicationTest",
+      "timestamp": "2026-12-04T09:14:19.344Z",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.PrimaryConstructorIdentityParsingTest",
+      "timestamp": "2026-12-04T09:14:19.493Z",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.PropAccessorParsingTest",
+      "timestamp": "2026-12-04T09:14:19.722Z",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.ScopedMacroFragmentParsingTest",
+      "timestamp": "2026-12-04T09:14:19.742Z",
+      "tests": 43,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.SemanticWhitespaceAwarePsiBuilderNLTest",
+      "timestamp": "2026-12-04T09:14:19.963Z",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.StaticModifierDiagnosticsParsingTest",
+      "timestamp": "2026-12-04T09:14:19.985Z",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.parsing.ThisTypePositionParsingTest",
+      "timestamp": "2026-12-04T09:14:20.044Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.BuiltInAnnotationModuleContextParsingTest",
+      "timestamp": "2026-12-04T09:14:20.067Z",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.CjmpDeclarationModifierStubTest",
+      "timestamp": "2026-12-04T09:14:20.126Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.CjmpFunctionParsingTest",
+      "timestamp": "2026-12-04T09:14:20.154Z",
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.CjmpNominalSyntaxFactsStubTest",
+      "timestamp": "2026-12-04T09:14:20.227Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.CjmpPlatformModifierStubTest",
+      "timestamp": "2026-12-04T09:14:20.295Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.CjmpRoleFileStubTimingTest",
+      "timestamp": "2026-12-04T09:14:20.314Z",
+      "tests": 20,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.CjRangeExpressionPsiTest",
+      "timestamp": "2026-12-04T09:14:20.109Z",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.CompiledDeclarationStatusStubTest",
+      "timestamp": "2026-12-04T09:14:20.403Z",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.CompileTimeVisibleParameterParsingTest",
+      "timestamp": "2026-12-04T09:14:20.394Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.ConstructorContainingTypeTest",
+      "timestamp": "2026-12-04T09:14:20.445Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.DeclarationFileParsingTest",
+      "timestamp": "2026-12-04T09:14:20.450Z",
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.DeclarationModeReverseParsingTest",
+      "timestamp": "2026-12-04T09:14:20.489Z",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.DoubleColonParsingTest",
+      "timestamp": "2026-12-04T09:14:20.513Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.EnumConstructorAnnotationParsingTest",
+      "timestamp": "2026-12-04T09:14:20.528Z",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.ExtendIdParsingTest",
+      "timestamp": "2026-12-04T09:14:20.561Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.ForeignAndAnnotationParsingTest",
+      "timestamp": "2026-12-04T09:14:20.574Z",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.FunctionTypeParameterListParsingTest",
+      "timestamp": "2026-12-04T09:14:20.627Z",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.ImportGroupParsingTest",
+      "timestamp": "2026-12-04T09:14:20.656Z",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.ImportGroupStubTest",
+      "timestamp": "2026-12-04T09:14:20.682Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.ImportPathFactoryTest",
+      "timestamp": "2026-12-04T09:14:20.713Z",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.LineEndingEquivalenceParsingTest",
+      "timestamp": "2026-12-04T09:14:20.784Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.MacroCallTokenSyntaxParsingTest",
+      "timestamp": "2026-12-04T09:14:20.808Z",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.MacroDeclarationSourceOwnershipTest",
+      "timestamp": "2026-12-04T09:14:20.834Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.MacroInputParsingTest",
+      "timestamp": "2026-12-04T09:14:20.849Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.MatchPatternParsingTest",
+      "timestamp": "2026-12-04T09:14:20.861Z",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.MemberBodyParsingTest",
+      "timestamp": "2026-12-04T09:14:20.880Z",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.ModifierParsingTest",
+      "timestamp": "2026-12-04T09:14:20.904Z",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.NamedDeclarationFqNameTest",
+      "timestamp": "2026-12-04T09:14:20.925Z",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.NamedFunctionBodyShapeStubTest",
+      "timestamp": "2026-12-04T09:14:20.951Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.NestedNominalParsingTest",
+      "timestamp": "2026-12-04T09:14:20.963Z",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.NewlineContinuationParsingTest",
+      "timestamp": "2026-12-04T09:14:21.109Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.OptionalSyntaxParsingTest",
+      "timestamp": "2026-12-04T09:14:21.127Z",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.ParameterDeclarationKeywordTest",
+      "timestamp": "2026-12-04T09:14:21.149Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.ParameterListTrailingCommaTest",
+      "timestamp": "2026-12-04T09:14:21.397Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.ParameterModifierDiagnosticsParsingTest",
+      "timestamp": "2026-12-04T09:14:21.424Z",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.ParsingFileCopyTest",
+      "timestamp": "2026-12-04T09:14:22.123Z",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.SoftKeywordTest",
+      "timestamp": "2026-12-04T09:14:22.171Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.StubBasedElementTypeTest",
+      "timestamp": "2026-12-04T09:14:22.176Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.stubs.impl.ModifierMaskUtilsTest",
+      "timestamp": "2026-12-04T09:14:22.311Z",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.test.CdocLexerTestGenerated",
+      "timestamp": "2026-12-04T09:14:22.312Z",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.test.CjdParsingTestGenerated",
+      "timestamp": "2026-12-04T09:14:23.062Z",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.test.CjLexerTestGenerated",
+      "timestamp": "2026-12-04T09:14:22.380Z",
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.test.CjParsingTestGenerated",
+      "timestamp": "2026-12-04T09:14:22.441Z",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.test.CjParsingTestGenerated$Declarations",
+      "timestamp": "2026-12-04T09:14:22.600Z",
+      "tests": 39,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.test.CjParsingTestGenerated$Expressions",
+      "timestamp": "2026-12-04T09:14:22.827Z",
+      "tests": 38,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.psi.WholeTreeStubRoundTripTest",
+      "timestamp": "2026-12-04T09:14:22.185Z",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "module": "psi",
+      "name": "org.cangnova.cangjie.test.JUnit3RunnerWithInnersContractTest",
+      "timestamp": "2026-12-04T09:14:23.091Z",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "files": {
+    "common/src/org/cangnova/cangjie/messages/CjParsingDiagnosticCollector.kt": "4ac7919acfb6edf24268a2c4e118ed3b9d1273626c23942b90ad82d0fdc236a9",
+    "psi/resources/messages/CangJieParsingBundle.properties": "728c3569734c6f1de75a2ce47a5e0bf46f548364afdfc76d9af4820dc3fe883c",
+    "psi/test/org/cangnova/cangjie/parsing/PublishedParsingDiagnosticAssertions.kt": "e2ec6131de5f22efa3f7d597b1760aa92b42658d1239d321719b35e72506697c",
+    "psi/test/org/cangnova/cangjie/psi/CjmpFunctionParsingTest.kt": "076808f9436332a97fea45ea6385828f30d6f0fb2dd620eba3e6909249cebbdf",
+    "psi/test/org/cangnova/cangjie/psi/NestedNominalParsingTest.kt": "67a0ec8ed84bff8c2b0796a237635af6a4dc654938c820d2156179012fb979e7",
+    "psi/test/org/cangnova/cangjie/psi/OptionalSyntaxParsingTest.kt": "b5c4ea5464597c5a8f6cd9ea717d5ef129558185fb55ccf97a1cccc6eee24ae1"
+  }
+}

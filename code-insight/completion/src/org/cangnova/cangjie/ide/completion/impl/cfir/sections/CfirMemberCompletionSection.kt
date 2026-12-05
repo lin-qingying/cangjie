@@ -48,17 +48,21 @@ import org.cangnova.cangjie.psi.CjSimpleNameExpression
  * 两者都返回「未知」时不据此过滤候选，避免把本可判定的成员一起丢掉。
  */
 @OptIn(CaExperimentalApi::class)
-class CfirMemberCompletionSection : CfirCompletionSection(
-    id = ID,
-    executionPriority = PRIORITY,
-) {
+class CfirMemberCompletionSection :
+    CfirCompletionSection(
+        id = ID,
+        executionPriority = PRIORITY,
+        supportedPositionKinds =
+            setOf(
+                CompletionPositionKind.MEMBER_ACCESS,
+            ),
+    ) {
     /**
      * 计算当前位置的接收者成员候选。
      */
     override fun compute(request: CompletionRequest): List<CompletionSnapshot> {
         val position = request.completionPosition
         val context = request.positionContext
-        if (context.kind != CompletionPositionKind.MEMBER_ACCESS) return emptyList()
         val receiver = context.receiverExpression as? CjElement ?: return emptyList()
         val prefix = request.prefix
         val file = position.containingCjFile ?: return emptyList()

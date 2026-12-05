@@ -58,11 +58,14 @@ class ParallelCompletionRunner(
         sink: CompletionResultSink,
         indicator: ProgressIndicator,
     ) {
+        indicator.checkCanceled()
         val ordered = sections.sortedBy { it.executionPriority }
         val (fast, delayed) = ordered.partition { !it.isDelayed }
         runPhase(fast, request, sink, indicator)
         // 延迟阶段进入前重新检查取消：与串行同义，别把一次被取消的请求拖成慢请求。
         runPhase(delayed, request, sink, indicator)
+        // 空阶段也保留取消义务；完成通知只能在请求仍有效时发出。
+        indicator.checkCanceled()
         sink.consume(emptyList(), isLast = true)
     }
 

@@ -1,0 +1,16 @@
+8fd5d5b4b03b2f7d9e3b8ff1abd818ac2a22536ce2c4875d0d6f2025bde7f2f2  validation/cjmp-resume-20261202/s2-isolated-copy-98c2fe5a/run-tree/gradle-test.stdout.log
+4d59236f90d1403ac476ca279e19e87765accf8887a14186584cf47e0c1c0d3d  validation/cjmp-resume-20261202/s2-isolated-copy-98c2fe5a/run-tree/gradle-test.stderr.log
+26528d157d461a56bc2cec9591eff3884cb3d5433bb28b3eefb7b5f1d7dc1b06  validation/cjmp-resume-20261202/s2-isolated-copy-98c2fe5a/run-tree-a0f37ea/gradle-test.stdout.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  validation/cjmp-resume-20261202/s2-isolated-copy-98c2fe5a/run-tree-a0f37ea/gradle-test.stderr.log
+700047ff2935691330b5766025e4dfc9fcf6ee8002b95a48d8c8137b3316c461  validation/cjmp-resume-20261202/s2-isolated-copy-98c2fe5a/run-resolve-a0f37ea/gradle-test.stdout.log
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  validation/cjmp-resume-20261202/s2-isolated-copy-98c2fe5a/run-resolve-a0f37ea/gradle-test.stderr.log
+955f1c9a0fd474b4cba76d71bec481dd6c66771db096c8489f9ffa58a0d3c797  validation/cjmp-resume-20261202/s2-isolated-copy-98c2fe5a/run-tree-a0f37ea/junit/TEST-org.cangnova.cangjie.cfir.copy.CfirEvaluatedInitializerCopyTest.xml
+21a512a356638e2b37ba3eaf98f1b5850d3c67250d21e97357e8f81b030b3403  validation/cjmp-resume-20261202/s2-isolated-copy-98c2fe5a/run-tree-a0f37ea/junit/TEST-org.cangnova.cangjie.cfir.copy.CfirFunctionTargetCopyTest.xml
+fdbafb7fb3135ed97494128a82d4aa0c51c20d5b1d744593ec5a36d1b2b25439  validation/cjmp-resume-20261202/s2-isolated-copy-98c2fe5a/run-tree-a0f37ea/junit/TEST-org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest.xml
+f3b322f6cf4ad165c1309fcc2515057d2f214a1190a01b3f5ff76a4b61ad018b  validation/cjmp-resume-20261202/s2-isolated-copy-98c2fe5a/run-resolve-a0f37ea/junit/TEST-org.cangnova.cangjie.cfir.resolve.calls.CfirOwnedGraphCandidateGuardTest.xml
+2a63b740bc1bc9b8ae6366ab9a489c0e224684bb7f55922b11571cace4f045fd  validation/cjmp-resume-20261202/s2-isolated-copy-98c2fe5a/run-tree/gradle-test.stdout.log.gz
+00142772a23bca87d92186b5412ebd26488d445135294b18640cecde1a8abe69  validation/cjmp-resume-20261202/s2-isolated-copy-98c2fe5a/run-tree/gradle-test.stderr.log.gz
+5518d2166b24d7c108e5301ddf37c6219c7251b0f5c25b5f08aedf824e598d9e  validation/cjmp-resume-20261202/s2-isolated-copy-98c2fe5a/run-tree-a0f37ea/gradle-test.stdout.log.gz
+59869db34853933b239f1e2219cf7d431da006aa919635478511fabbfc8849d2  validation/cjmp-resume-20261202/s2-isolated-copy-98c2fe5a/run-tree-a0f37ea/gradle-test.stderr.log.gz
+784a257f6f5cb8309509affb62cf712f882e800cfc45c46d1796c43d24236446  validation/cjmp-resume-20261202/s2-isolated-copy-98c2fe5a/run-resolve-a0f37ea/gradle-test.stdout.log.gz
+59869db34853933b239f1e2219cf7d431da006aa919635478511fabbfc8849d2  validation/cjmp-resume-20261202/s2-isolated-copy-98c2fe5a/run-resolve-a0f37ea/gradle-test.stderr.log.gz

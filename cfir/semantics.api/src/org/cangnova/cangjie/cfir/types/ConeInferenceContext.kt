@@ -654,10 +654,7 @@ interface ConeInferenceContext : TypeSystemInferenceExtensionContext, ConeTypeCo
      */
     override fun arrayType(componentType: CangJieTypeMarker): SimpleTypeMarker {
         require(componentType is ConeCangJieType)
-        return ConeStructType(
-            StdlibClassIds.Array.toLookupTag(),
-            listOf(componentType),
-        )
+        return session.constructStandardArrayType(componentType)
     }
 
     // =========================================================================

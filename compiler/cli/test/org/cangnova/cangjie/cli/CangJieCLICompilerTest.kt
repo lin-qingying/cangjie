@@ -43,12 +43,12 @@ import org.cangnova.cangjie.config.addCangJieSourceRoots
 import org.cangnova.cangjie.config.cangjieSourceRoots
 import org.cangnova.cangjie.frontend.pipeline.AbstractFrontendPipeline
 import org.cangnova.cangjie.frontend.pipeline.ArgumentsPipelineArtifact
-import org.cangnova.cangjie.frontend.pipeline.CfirFrontendPipelinePhase
 import org.cangnova.cangjie.frontend.pipeline.CjmpLegacyChirInput
 import org.cangnova.cangjie.frontend.pipeline.ConfigurationPipelineArtifact
 import org.cangnova.cangjie.frontend.pipeline.DefaultCfirFrontendPipelineArtifact
 import org.cangnova.cangjie.frontend.pipeline.PipelineContext
 import org.cangnova.cangjie.frontend.pipeline.PipelinePhase
+import org.cangnova.cangjie.frontend.pipeline.cfirFrontendPipeline
 import org.cangnova.cangjie.frontend.arguments.CommonCompilerArguments
 import org.cangnova.cangjie.frontend.arguments.Freezable
 import org.cangnova.cangjie.phaser.CompilerPhase
@@ -61,7 +61,9 @@ import org.cangnova.cangjie.messages.CangJieParsingBundle
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotSame
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
@@ -138,6 +140,8 @@ class CangJieCLICompilerTest {
     private class CfirCliPipeline(
         private val rootDisposable: Disposable,
     ) : AbstractFrontendPipeline<ProbeArguments>() {
+        // 与生产入口使用同一分析→SAVE_CJO 组合，测试不能把分析 phase 当成写出阶段。
+        private val frontend = cfirFrontendPipeline()
         var artifact: DefaultCfirFrontendPipelineArtifact? = null
             private set
 
@@ -150,14 +154,16 @@ class CangJieCLICompilerTest {
                     phaserState: PhaserState,
                     context: PipelineContext,
                     input: ArgumentsPipelineArtifact<ProbeArguments>,
-                ): DefaultCfirFrontendPipelineArtifact = CfirFrontendPipelinePhase.invoke(
-                    phaseConfig,
-                    phaserState,
-                    context,
-                    ConfigurationPipelineArtifact(input.configuration, rootDisposable),
-                ).also { artifact = it }
+                ): DefaultCfirFrontendPipelineArtifact =
+                    frontend
+                        .invoke(
+                            phaseConfig,
+                            phaserState,
+                            context,
+                            ConfigurationPipelineArtifact(input.configuration, rootDisposable),
+                        ).also { artifact = it }
 
-                override fun getNamedSubphases(startDepth: Int) = CfirFrontendPipelinePhase.getNamedSubphases(startDepth)
+                override fun getNamedSubphases(startDepth: Int) = frontend.getNamedSubphases(startDepth)
             }
     }
 
@@ -219,7 +225,8 @@ class CangJieCLICompilerTest {
         assertTrue(result.succeeded)
         assertTrue(pipeline.receivedArguments === arguments)
         assertTrue(artifact.arguments === arguments)
-        assertTrue(artifact.configuration === configuration)
+        assertNotSame(configuration, artifact.configuration)
+        assertSame(configuration.messageCollector, artifact.configuration.messageCollector)
     }
 
     @Test
@@ -1279,9 +1286,14 @@ class CangJieCLICompilerTest {
             "CFIR_CJMP_PARAMETER_DEFAULT_VALUE_BOTH_SIDES" in alpha66BothSidesResult.diagnosticFactories,
             "alpha.66 diagnoses defaults declared on both sides: ${alpha66BothSidesResult.diagnosticMessages}",
         )
-        assertTrue(
-            alpha66BothSidesResult.messages.none { (severity, _) -> severity.isError },
-            "alpha.66 accepts platform defaults syntactically before semantic CJMP checking: ${alpha66BothSidesResult.messages}",
+        assertEquals(false, alpha66BothSidesResult.frontendSucceeded)
+        assertEquals(
+            alpha66BothSidesResult.diagnosticMessages.map { it.substringAfter(": ") }.sorted(),
+            alpha66BothSidesResult.messages
+                .filter { (severity, _) -> severity.isError }
+                .map { it.second }
+                .sorted(),
+            "alpha.66 语法接受后，真实 CJMP 语义错误必须完整发布到 CLI 消息流",
         )
     }
 

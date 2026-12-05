@@ -1368,11 +1368,13 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
             operationName = original.operationName,
             expression = original.expression,
             operationSource = original.operationSource,
+            resolvedAssignment = original.resolvedAssignment,
         )
         val copied = context.copyOwned(original) as CfirIncrementDecrementExpressionImpl
         copied.replaceAnnotations(original.annotations.map { context.copyOwned(it) }.toMutableOrEmpty())
         copied.replaceMappedExpression(original.mappedExpression?.let { context.copyReferenceElement(it) })
         copied.expression = context.copyOwned(original.expression)
+        copied.replaceResolvedAssignment(original.resolvedAssignment?.let { context.copyOwned(it) })
         return copied
     }
 
@@ -1490,6 +1492,8 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
         copied.replaceDispatchReceiver(original.dispatchReceiver?.let { context.copyOwned(it) })
         copied.replaceTypeArguments(original.typeArguments.map { context.copyOwned(it) }.toMutableOrEmpty())
         copied.replaceExplicitReceiver(original.explicitReceiver?.let { context.copyOwned(it) })
+        copied.replaceResolvedGetterCall(original.resolvedGetterCall?.let { context.copyOwned(it) })
+        copied.replaceResolvedMultipleWrite(original.resolvedMultipleWrite?.let { context.copyOwned(it) })
         return copied
     }
 
@@ -1603,6 +1607,7 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
         copied.lValue = context.copyOwned(original.lValue)
         copied.rValue = context.copyOwned(original.rValue)
         copied.replaceTypeMismatchOutcome(original.typeMismatchOutcome?.let { it.copy(expectedType = context.type(it.expectedType), actualType = context.type(it.actualType)) })
+        copied.replaceResolvedSetterCall(original.resolvedSetterCall?.let { context.copyOwned(it) })
         return copied
     }
 
@@ -1856,6 +1861,7 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
             coneTypeOrNull = original.coneTypeOrNull?.let { context.type(it) },
             mappedExpression = original.mappedExpression,
             overflowStrategy = original.overflowStrategy,
+            patternInputType = original.patternInputType?.let { context.type(it) },
             pattern = context.allocate(original.pattern),
             iterable = original.iterable,
             patternGuard = original.patternGuard,

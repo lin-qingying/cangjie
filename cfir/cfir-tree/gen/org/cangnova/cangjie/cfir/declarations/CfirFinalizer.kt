@@ -22,7 +22,9 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.finalizer]
  */
-abstract class CfirFinalizer : CfirFunction(), CfirTypeParametersOwner {
+abstract class CfirFinalizer :
+    CfirFunction(),
+    CfirTypeParametersOwner {
     abstract override val source: CjSourceElement?
     abstract override val moduleData: CfirModuleData
     abstract override val contentSource: CfirContentSource

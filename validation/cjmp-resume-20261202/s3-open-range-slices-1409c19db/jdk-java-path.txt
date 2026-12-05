@@ -1,0 +1,1 @@
+/workspace/.cloud-setup/tools/jdk-21/bin/java

@@ -18,7 +18,10 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.errorNamedReference]
  */
-abstract class CfirErrorNamedReference : CfirPureAbstractElement(), CfirNamedReference, CfirDiagnosticHolder {
+abstract class CfirErrorNamedReference :
+    CfirPureAbstractElement(),
+    CfirNamedReference,
+    CfirDiagnosticHolder {
     abstract override val source: CjSourceElement?
     abstract override val name: Name
     abstract override val diagnostic: ConeDiagnostic

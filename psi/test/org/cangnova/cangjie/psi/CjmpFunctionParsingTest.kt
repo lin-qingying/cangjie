@@ -204,7 +204,7 @@ class CjmpFunctionParsingTest : CjParsingTestCase(
     @Test
     fun testCommonModifierIsRejectedOnPrimaryConstructor() {
         val text = "common class C { common C() }"
-        val expected = "modifier 'common' is not allowed on this declaration"
+        val expected = "unexpected modifier 'common' on primary constructor"
         val file = createPsiFile("primaryConstructorRole", text) as CjFile
         val psiErrors = file.collectParsingDiagnostics()
             .map { Triple(it.startOffset, it.endOffset, it.message) }
@@ -244,13 +244,28 @@ class CjmpFunctionParsingTest : CjParsingTestCase(
                 "$role func inferred() { 1 }",
                 "common func declared(): Unit",
                 "common class C { common init() }",
-                "interface I { func ordinary() }",
+                "interface I { func ordinary(): Unit }",
             )) {
                 val file = createPsiFile("validCjmpSignature", text) as CjFile
                 assertTrue(PsiTreeUtil.findChildrenOfType(file, PsiErrorElement::class.java).isEmpty(), text)
                 assertTrue(lightErrors(text).isEmpty(), text)
             }
         }
+    }
+
+    /** v1.1.3 的普通接口无体函数也必须显式写返回类型，不与 CJMP 限定规则混同。 */
+    @Test
+    fun testOrdinaryInterfaceSignatureRequiresReturnType() {
+        val text = "interface I { func ordinary() }"
+        val expected = "abstract function must have return type"
+        val position = text.indexOf(')') + 1
+        val file = createPsiFile("ordinaryInterfaceSignature", text) as CjFile
+        assertEquals(
+            listOf(Triple(position, position, expected)),
+            file.collectParsingDiagnostics().map { Triple(it.startOffset, it.endOffset, it.message) },
+        )
+        assertEquals(listOf(Triple(position, position, expected)), lightErrors(text))
+        assertEquals("ordinary", requireNotNull(PsiTreeUtil.findChildOfType(file, CjNamedFunction::class.java)).name)
     }
 
     @Test
@@ -260,10 +275,19 @@ class CjmpFunctionParsingTest : CjParsingTestCase(
             val file = createPsiFile("followingFunction", text) as CjFile
             assertEquals(listOf("missing", "next"),
                 PsiTreeUtil.findChildrenOfType(file, CjNamedFunction::class.java).map { it.name })
-            val psiErrors = PsiTreeUtil.findChildrenOfType(file, PsiErrorElement::class.java)
-                .map { Triple(it.textRange.startOffset, it.textRange.endOffset, it.errorDescription) }
+            // 显式原生范围由 publication 保存；零宽 SDK 载体可位于下一 token，不能混作诊断点。
+            val psiErrors =
+                file
+                    .collectParsingDiagnostics()
+                    .map { Triple(it.startOffset, it.endOffset, it.message) }
             assertEquals(psiErrors, lightErrors(text))
             assertEquals(1, psiErrors.count { it.third == requiredReturnTypeMessage(role) })
+            if (role == "specific") {
+                assertEquals(
+                    text.indexOf(')') + 1,
+                    psiErrors.single { it.third != requiredReturnTypeMessage(role) }.first,
+                )
+            }
         }
     }
 

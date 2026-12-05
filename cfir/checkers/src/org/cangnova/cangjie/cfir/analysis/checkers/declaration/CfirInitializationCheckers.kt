@@ -28,19 +28,18 @@ import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.CfirFunctionBodyOwner
 import org.cangnova.cangjie.cfir.CfirIterationOwner
 import org.cangnova.cangjie.cfir.analysis.checkers.MppCheckerKind
-import org.cangnova.cangjie.cfir.correspondingField
-import org.cangnova.cangjie.cfir.isMemberParameter
 import org.cangnova.cangjie.cfir.analysis.checkers.context.CheckerContext
 import org.cangnova.cangjie.cfir.analysis.checkers.context.findClosestDeclaration
 import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
 import org.cangnova.cangjie.cfir.common.moduleData
-import org.cangnova.cangjie.cfir.unwrapFakeOverridesOrDelegated
+import org.cangnova.cangjie.cfir.correspondingField
 import org.cangnova.cangjie.cfir.declarations.*
 import org.cangnova.cangjie.cfir.diagnostics.CjDiagnostic
 import org.cangnova.cangjie.cfir.diagnostics.DiagnosticContext
 import org.cangnova.cangjie.cfir.diagnostics.DiagnosticReporter
 import org.cangnova.cangjie.cfir.diagnostics.reportOn
 import org.cangnova.cangjie.cfir.expressions.*
+import org.cangnova.cangjie.cfir.isMemberParameter
 import org.cangnova.cangjie.cfir.patterns.bindingVariables
 import org.cangnova.cangjie.cfir.patterns.primaryBindingNameOrNull
 import org.cangnova.cangjie.cfir.references.CfirNamedReferenceWithCandidateBase
@@ -49,13 +48,12 @@ import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
 import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
 import org.cangnova.cangjie.cfir.resolve.providers.classifyDeclaredSupertype
 import org.cangnova.cangjie.cfir.resolve.providers.constructorDependencyTypeOrNull
+import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.resolve.toSymbol
 import org.cangnova.cangjie.cfir.session.cjmpFamilyAggregate
-import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirConstructorSymbol
-import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhaseWithCallableMembers
 import org.cangnova.cangjie.cfir.symbols.CfirFieldVariableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirFunctionSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirNamedFunctionSymbol
@@ -63,12 +61,13 @@ import org.cangnova.cangjie.cfir.symbols.CfirPropertyAccessorSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPropertySymbol
 import org.cangnova.cangjie.cfir.symbols.CfirThisOwnerSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirVariableSymbol
+import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhaseWithCallableMembers
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
-import org.cangnova.cangjie.cfir.types.ConeClassLikeType
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
+import org.cangnova.cangjie.cfir.types.ConeClassLikeType
 import org.cangnova.cangjie.cfir.types.coneTypeOrNull
 import org.cangnova.cangjie.cfir.types.typeContext
-import org.cangnova.cangjie.type.AbstractTypeChecker
+import org.cangnova.cangjie.cfir.unwrapFakeOverridesOrDelegated
 import org.cangnova.cangjie.cfir.unwrapSubstitutionOverrides
 import org.cangnova.cangjie.descriptors.Visibilities
 import org.cangnova.cangjie.name.ClassId
@@ -76,6 +75,7 @@ import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.resolve.calls.mpp.CjmpInitializationDependencies
 import org.cangnova.cangjie.resolve.calls.mpp.CjmpInitializationOrderEvaluator
 import org.cangnova.cangjie.source.CjFakeSourceElementKind
+import org.cangnova.cangjie.type.AbstractTypeChecker
 import java.util.Collections
 import java.util.IdentityHashMap
 import java.util.WeakHashMap
@@ -331,420 +331,41 @@ private class CfirInitializationFlowAnalyzer(
                 kind = TrackedVariableKind.STATIC_OR_GLOBAL,
             )
         }
-        val recursiveStaticFunctionReads = mutableListOf<StaticGlobalUseEdge>()
         val staticInitThrowTerminatedOwners = linkedSetOf<ClassId>()
         var state = InitializationState.empty().declareAll(trackedInfos, emptySet())
-        var nextVisitOrder = 0
 
         for (declaration in trackedDeclarations) {
             when (declaration.kind) {
                 StaticGlobalInitializerKind.VARIABLE -> {
-                    declaration.variables.forEach { variable ->
-                        if (variable.visitOrder < 0) {
-                            variable.visitOrder = nextVisitOrder++
-                        }
-                    }
                     declaration.initializer?.let { initializer ->
-                        state = collectAndBindTopLevelDestructuring(
-                            targets = declaration.variables,
-                            initializer = initializer,
-                            currentDeclaration = declaration,
-                            trackedBySymbol = trackedBySymbol,
-                            state = state,
-                            recursiveStaticFunctionReads = recursiveStaticFunctionReads,
-                        )
+                        state =
+                            collectAndBindTopLevelDestructuring(
+                                targets = declaration.variables,
+                                initializer = initializer,
+                                currentDeclaration = declaration,
+                                trackedBySymbol = trackedBySymbol,
+                                state = state,
+                            )
                     }
                 }
 
                 StaticGlobalInitializerKind.STATIC_INIT -> {
-                    val result = processStaticInitializerBody(
-                        declaration = declaration,
-                        initialState = state,
-                        trackedBySymbol = trackedBySymbol,
-                        nextVisitOrder = nextVisitOrder,
-                        recursiveStaticFunctionReads = recursiveStaticFunctionReads,
-                    )
-                    if (result.state.terminationKind == InitializationTerminationKind.THROW) {
+                    val result =
+                        processStaticInitializerBody(
+                            declaration = declaration,
+                            initialState = state,
+                            trackedBySymbol = trackedBySymbol,
+                        )
+                    if (result.terminationKind == InitializationTerminationKind.THROW) {
                         declaration.nominalOwnerClassId?.let(staticInitThrowTerminatedOwners::add)
                     }
-                    state = result.state.withoutTermination()
-                    nextVisitOrder = result.nextVisitOrder
+                    state = result.withoutTermination()
                 }
             }
         }
 
-        reportRecursiveStaticFunctionReadsBeforeInitialization(recursiveStaticFunctionReads)
         reportUninitializedStaticFields(trackedBySymbol.values, staticInitThrowTerminatedOwners)
     }
-
-    /**
-     * 跨文件 static/global 初始化依赖环检查。
-     *
-     * 官方 `GlobalVarChecker`（`external/cangjie_compiler/src/Sema/LegalityOfUsage/GlobalVarChecker.cpp`）
-     * 把同一包内全部 global/static 存储变量建成 def-use 图：`DoCheck`（:643-651）先做
-     * `CheckInSameFile`（:529-561，同文件 `visitOrder` 比较），只有同文件全部合法才进入
-     * `CheckCrossFile`（:575-584）——为同一文件内相邻顶层变量补“后声明依赖先声明”的假边，
-     * 再由 `CheckByToposort`（:601-641）做三色拓扑排序，遇到回边即报
-     * `sema_used_before_initialization`。跨文件允许重排初始化顺序，因此只有真正成环才报，
-     * 且整包至多一条（`CheckByToposort` 遇到第一个环立即返回）。
-     *
-     * 同文件阶段已由 [checkFileStaticGlobalInitialization] 覆盖，这里只补跨文件阶段。节点按官方
-     * `CmpNodeByPos`（`include/cangjie/AST/Node.h:2874-2891`）的 `fileID` 语义排序，而官方 `fileID`
-     * 来自源文件 basename 升序（`CompileStrategy.cpp:233-246` 显式排序后按序 `AddSource`），
-     * 因此这里同样按 basename 升序、完整路径兜底。
-     *
-     * 诊断归属沿用仓库既有的逐文件模型：包内每个文件都重放同一张图，但只上报引用点位于
-     * 当前文件的回边。官方 `ToposortDFS` 对同一张图总是命中同一条回边，因此整包恰好上报一次，
-     * 且落在引用真正所在的文件里。该「文件 checker 扫描同包文件」的形态与
-     * `CfirImportsChecker.collectPackageImportUsage` 一致。
-     */
-    fun checkCrossFileStaticGlobalInitializationCycle(file: CfirFile) {
-        val packageFiles = file.staticGlobalInitializationPackageFiles()
-        if (packageFiles.size < 2) return
-        val currentFileIdentity = file.staticGlobalInitializationFileIdentity()
-
-        val nodes = linkedMapOf<CfirBasedSymbol<*>, StaticGlobalDependencyNode>()
-        val declarationsByFile = packageFiles.map { packageFile ->
-            packageFile.staticGlobalInitializationFileIdentity() to
-                packageFile.staticGlobalInitializerDeclarations()
-        }
-        for ((fileIdentity, declarations) in declarationsByFile) {
-            for (declaration in declarations) {
-                for (variable in declaration.variables) {
-                    nodes.getOrPut(variable.symbol.initializationSymbol()) {
-                        StaticGlobalDependencyNode(variable, fileIdentity)
-                    }
-                }
-            }
-        }
-        if (nodes.isEmpty()) return
-
-        var visitOrder = 0
-        for ((fileIdentity, declarations) in declarationsByFile) {
-            for (declaration in declarations) {
-                when (declaration.kind) {
-                    StaticGlobalInitializerKind.VARIABLE -> {
-                        declaration.variables.forEach { variable ->
-                            nodes[variable.symbol.initializationSymbol()]?.visitOrder = visitOrder++
-                        }
-                        declaration.initializer?.let { initializer ->
-                            declaration.variables.forEach { variable ->
-                                val node = nodes[variable.symbol.initializationSymbol()] ?: return@forEach
-                                collectStaticGlobalDependencyReads(initializer, node, nodes)
-                            }
-                        }
-                    }
-
-                    StaticGlobalInitializerKind.STATIC_INIT -> {
-                        visitOrder = collectStaticInitDependencyReads(
-                            declaration = declaration,
-                            nodes = nodes,
-                            nextVisitOrder = visitOrder,
-                        )
-                    }
-                }
-            }
-            // 官方 `AddInitializationOrderEdge`：同一文件内相邻顶层变量之间补假边，
-            // 保证跨文件拓扑排序仍遵守同文件定义顺序。
-            addStaticGlobalInitializationOrderEdges(
-                declarations = declarations,
-                fileIdentity = fileIdentity,
-                nodes = nodes,
-            )
-        }
-
-        // 官方 `DoCheck`：同文件检查发现顺序问题就不再进入跨文件检查。
-        for (node in nodes.values) {
-            for (edge in node.usage) {
-                if (edge.source == null) continue
-                if (edge.node.fileIdentity != node.fileIdentity) continue
-                if (edge.node.visitOrder >= node.visitOrder) return
-            }
-        }
-
-        for (node in nodes.values) {
-            if (node.color == StaticGlobalDependencyColor.WHITE) {
-                if (!toposortStaticGlobalDependency(node, currentFileIdentity)) return
-            }
-        }
-    }
-
-    /**
-     * 收集 `static init` 体中直接初始化当前 class-like static 字段的读取边。
-     *
-     * 官方 `CollectForStaticInit`（`GlobalVarChecker.cpp:320-342`）在 `field = rhs` 处把当前
-     * `DefNode` 切换为字段并只从 rhs 收集依赖；这里保持同一根选择，但把收集范围扩到
-     * 直接读取（官方 `CollectVarUsageBFS` 不区分直接读取与函数可达读取）。
-     */
-    private fun collectStaticInitDependencyReads(
-        declaration: StaticGlobalInitializerDeclaration,
-        nodes: Map<CfirBasedSymbol<*>, StaticGlobalDependencyNode>,
-        nextVisitOrder: Int,
-    ): Int {
-        val body = declaration.body ?: return nextVisitOrder
-        var order = nextVisitOrder
-        val assigned = linkedSetOf<CfirBasedSymbol<*>>()
-
-        body.accept(object : org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid() {
-            override fun visitElement(element: CfirElement) {
-                element.acceptChildren(this, null)
-            }
-
-            // 声明 callable 不表示执行；只有立即调用的 lambda 才进入当前 static init 路径。
-            override fun visitFunction(function: CfirFunction) = Unit
-
-            override fun visitProperty(property: CfirProperty) = Unit
-
-            override fun visitAnonymousFunctionExpression(anonymousFunctionExpression: CfirAnonymousFunctionExpression) = Unit
-
-            override fun visitFunctionCall(functionCall: CfirFunctionCall) {
-                functionCall.forEachInitializationReceiver { receiver ->
-                    if (receiver is CfirAnonymousFunctionExpression) {
-                        receiver.anonymousFunction.body?.accept(this, null)
-                    } else {
-                        receiver.accept(this, null)
-                    }
-                }
-                functionCall.argumentList.arguments.forEach { argument -> argument.accept(this, null) }
-            }
-
-            override fun visitAssignment(assignment: CfirAssignment) {
-                val targetSymbol = (assignment.lValue as? CfirQualifiedAccessExpression)
-                    ?.resolvedAccessSymbolOrNull()
-                    ?.initializationSymbol()
-                val targetNode = targetSymbol?.let { symbol -> nodes[symbol] }
-                if (
-                    targetSymbol != null && targetNode != null &&
-                    targetNode.variable.field?.status?.isStatic == true &&
-                    targetNode.variable.nominalOwnerClassId == declaration.nominalOwnerClassId &&
-                    assigned.add(targetSymbol)
-                ) {
-                    targetNode.visitOrder = order++
-                    collectStaticGlobalDependencyReads(assignment.rValue, targetNode, nodes)
-                    return
-                }
-
-                val compound = assignment.compoundOperatorCallWithSyntheticReceiverOrNull()
-                if (compound != null) {
-                    assignment.lValue.accept(this, null)
-                    compound.forEachInitializationReceiver(evaluatedReceiver = assignment.lValue) { receiver ->
-                        if (receiver is CfirAnonymousFunctionExpression) receiver.anonymousFunction.body?.accept(this, null)
-                        else receiver.accept(this, null)
-                    }
-                    compound.argumentList.arguments.forEach { it.accept(this, null) }
-                } else {
-                    assignment.rValue.accept(this, null)
-                    assignment.lValue.accept(this, null)
-                }
-            }
-        }, null)
-
-        return order
-    }
-
-    /**
-     * 为同一文件内相邻顶层变量补“后声明依赖先声明”的假边。
-     *
-     * 官方只处理 `file.decls` 中的 `VAR_DECL`；class-like static 字段不参与假边构造。
-     */
-    private fun addStaticGlobalInitializationOrderEdges(
-        declarations: List<StaticGlobalInitializerDeclaration>,
-        fileIdentity: String,
-        nodes: Map<CfirBasedSymbol<*>, StaticGlobalDependencyNode>,
-    ) {
-        var previous: StaticGlobalDependencyNode? = null
-        for (declaration in declarations) {
-            if (declaration.kind != StaticGlobalInitializerKind.VARIABLE) continue
-            if (declaration.nominalOwnerClassId != null) continue
-            for (variable in declaration.variables) {
-                val node = nodes[variable.symbol.initializationSymbol()] ?: continue
-                if (node.fileIdentity != fileIdentity) continue
-                previous?.let { earlier ->
-                    node.usage += StaticGlobalDependencyEdge(
-                        node = earlier,
-                        source = null,
-                        diagnosticName = earlier.variable.diagnosticName,
-                        fileIdentity = fileIdentity,
-                    )
-                }
-                previous = node
-            }
-        }
-    }
-
-    /**
-     * 官方 `CheckByToposort`/`ToposortDFS` 的三色拓扑排序。
-     *
-     * @return 拓扑排序是否成功；返回 false 表示检测到环。
-     */
-    private fun toposortStaticGlobalDependency(
-        node: StaticGlobalDependencyNode,
-        currentFileIdentity: String,
-    ): Boolean {
-        if (node.color == StaticGlobalDependencyColor.BLACK) return true
-        if (node.color == StaticGlobalDependencyColor.GRAY) return false
-        node.color = StaticGlobalDependencyColor.GRAY
-        for (edge in node.usage) {
-            if (!toposortStaticGlobalDependency(edge.node, currentFileIdentity)) {
-                if (edge.node.color == StaticGlobalDependencyColor.GRAY) {
-                    reportStaticGlobalInitializationCycle(edge, currentFileIdentity)
-                }
-                node.color = StaticGlobalDependencyColor.BLACK
-                return false
-            }
-        }
-        node.color = StaticGlobalDependencyColor.BLACK
-        return true
-    }
-
-    /**
-     * 上报闭合初始化依赖环的读取边。
-     *
-     * 假边没有源码位置；引用点不在当前文件时也跳过，保证诊断归属与仓库逐文件模型一致。
-     */
-    private fun reportStaticGlobalInitializationCycle(
-        edge: StaticGlobalDependencyEdge,
-        currentFileIdentity: String,
-    ) {
-        val source = edge.source ?: return
-        if (edge.fileIdentity != currentFileIdentity) return
-        with(context) {
-            reporter.reportOn(
-                source = source,
-                factory = CfirErrors.USED_BEFORE_INITIALIZATION,
-                a = edge.diagnosticName,
-            )
-        }
-    }
-
-    /**
-     * 收集一个初始化根表达式内对 static/global 存储变量的全部读取。
-     *
-     * 与 [collectRecursiveStaticFunctionReads] 的区别是包含根表达式自身的直接读取：官方
-     * `CollectVarUsageBFS`（`GlobalVarChecker.cpp:395-491`）不区分直接读取与经 callable
-     * 可达的读取，两者都进入 def-use 图。
-     */
-    private fun collectStaticGlobalDependencyReads(
-        root: CfirElement,
-        userNode: StaticGlobalDependencyNode,
-        nodes: Map<CfirBasedSymbol<*>, StaticGlobalDependencyNode>,
-    ) {
-        val visitedFunctions = linkedSetOf<CfirFunction>()
-        lateinit var visitor: org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid
-
-        fun collectFromFunction(function: CfirFunction) {
-            if (!visitedFunctions.add(function)) return
-            val functionBody = function.body ?: return
-            functionBody.accept(visitor, null)
-        }
-
-        visitor = object : org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid() {
-            override fun visitElement(element: CfirElement) {
-                element.acceptChildren(this, null)
-            }
-
-            override fun visitFunction(function: CfirFunction) = Unit
-
-            override fun visitProperty(property: CfirProperty) = Unit
-
-            override fun visitAnonymousFunctionExpression(anonymousFunctionExpression: CfirAnonymousFunctionExpression) = Unit
-
-            override fun visitAssignment(assignment: CfirAssignment) {
-                val compound = assignment.compoundOperatorCallWithSyntheticReceiverOrNull()
-                if (compound != null) {
-                    assignment.lValue.accept(this, null)
-                    compound.forEachInitializationReceiver(evaluatedReceiver = assignment.lValue) { receiver ->
-                        if (receiver is CfirAnonymousFunctionExpression) collectFromFunction(receiver.anonymousFunction)
-                        else receiver.accept(this, null)
-                    }
-                    compound.resolvedInitializationCallableOrNull(InitializationAccessMode.READ)?.let(::collectFromFunction)
-                    compound.argumentList.arguments.forEach { it.accept(this, null) }
-                    visitWriteTarget(assignment.lValue, visitReceiver = false)
-                } else {
-                    assignment.rValue.accept(this, null)
-                    visitWriteTarget(assignment.lValue)
-                }
-            }
-
-            override fun visitFunctionCall(functionCall: CfirFunctionCall) {
-                functionCall.resolvedInitializationCallableOrNull(InitializationAccessMode.READ)
-                    ?.let(::collectFromFunction)
-                functionCall.forEachInitializationReceiver { receiver ->
-                    if (receiver is CfirAnonymousFunctionExpression) {
-                        collectFromFunction(receiver.anonymousFunction)
-                    } else {
-                        receiver.accept(this, null)
-                    }
-                }
-                functionCall.argumentList.arguments.forEach { argument -> argument.accept(this, null) }
-            }
-
-            override fun visitQualifiedAccessExpression(qualifiedAccessExpression: CfirQualifiedAccessExpression) {
-                visitAccess(qualifiedAccessExpression, InitializationAccessMode.READ)
-            }
-
-            override fun visitNamedAccessExpression(namedAccessExpression: CfirNamedAccessExpression) {
-                visitAccess(namedAccessExpression, InitializationAccessMode.READ)
-            }
-
-            private fun visitWriteTarget(target: CfirExpression, visitReceiver: Boolean = true) {
-                when (target) {
-                    is CfirQualifiedAccessExpression -> visitAccess(target, InitializationAccessMode.WRITE_TARGET, visitReceiver)
-                    is CfirTupleLiteral -> target.elements.forEach { visitWriteTarget(it, visitReceiver) }
-                    else -> target.accept(this, null)
-                }
-            }
-
-            /** 读 property 进入 getter，写目标进入 setter；变量读目标形成 use edge。 */
-            private fun visitAccess(
-                access: CfirQualifiedAccessExpression,
-                accessMode: InitializationAccessMode,
-                visitReceiver: Boolean = true,
-            ) {
-                if (visitReceiver) {
-                    access.forEachInitializationReceiver { it.accept(this, null) }
-                }
-                if (accessMode == InitializationAccessMode.READ) {
-                    collectUseEdge(access)
-                }
-                access.resolvedInitializationCallableOrNull(accessMode)?.let(::collectFromFunction)
-            }
-
-            private fun collectUseEdge(access: CfirQualifiedAccessExpression) {
-                val symbol = access.resolvedAccessSymbolOrNull()?.initializationSymbol() ?: return
-                val usedNode = nodes[symbol] ?: return
-                userNode.usage += StaticGlobalDependencyEdge(
-                    node = usedNode,
-                    source = access.calleeReference.source ?: access.source,
-                    diagnosticName = access.calleeReference.referenceNameOrNull() ?: usedNode.variable.diagnosticName,
-                    fileIdentity = userNode.fileIdentity,
-                )
-            }
-        }
-
-        root.accept(visitor, null)
-    }
-
-    /**
-     * 当前文件所属包内参与 static/global 初始化分析的源文件，按官方 fileID 语义排序。
-     */
-    private fun CfirFile.staticGlobalInitializationPackageFiles(): List<CfirFile> {
-        val packageFqName = packageDirective.packageFqName
-        return context.session.cfirProvider
-            .getCfirFilesByPackage(packageFqName)
-            .sortedWith(
-                compareBy(
-                    { packageFile -> packageFile.sourceFile?.name ?: packageFile.name },
-                    { packageFile -> packageFile.sourceFile?.path ?: packageFile.name },
-                ),
-            )
-    }
-
-    /**
-     * 源文件身份，用于跨文件比较与「规范序第一个文件」触发判定。
-     */
-    private fun CfirFile.staticGlobalInitializationFileIdentity(): String =
-        sourceFile?.path ?: sourceFile?.name ?: name
 
     /**
      * 检查 static 字段初始化器。
@@ -2647,263 +2268,18 @@ private class CfirInitializationFlowAnalyzer(
         declaration: StaticGlobalInitializerDeclaration,
         initialState: InitializationState,
         trackedBySymbol: Map<CfirBasedSymbol<*>, StaticGlobalInitializerVariable>,
-        nextVisitOrder: Int,
-        recursiveStaticFunctionReads: MutableList<StaticGlobalUseEdge>,
-    ): StaticInitializerProcessingResult {
-        val body = declaration.body ?: return StaticInitializerProcessingResult(initialState, nextVisitOrder)
+    ): InitializationState {
+        val body = declaration.body ?: return initialState
         var state = initialState
-        var order = nextVisitOrder
-        val assignedStaticVariables = linkedSetOf<CfirBasedSymbol<*>>()
-
-        order = collectStaticInitializerVariableDependencies(
-            declaration = declaration,
-            body = body,
-            trackedBySymbol = trackedBySymbol,
-            nextVisitOrder = order,
-            assignedStaticVariables = assignedStaticVariables,
-            destination = recursiveStaticFunctionReads,
-        )
 
         state = analyzeStatements(body.statements, state)
         for (variable in trackedBySymbol.values) {
             if (variable.initialized) continue
             if (!state.isInitialized(variable.symbol)) continue
             variable.initialized = true
-            if (variable.symbol.initializationSymbol() !in assignedStaticVariables) {
-                variable.visitOrder = order++
-            }
         }
 
-        declaration.visitOrder = order++
-        collectRecursiveStaticFunctionReads(body, declaration.visitOrder, trackedBySymbol, recursiveStaticFunctionReads)
-        return StaticInitializerProcessingResult(state, order)
-    }
-
-    /**
-     * 为 `static init` 中首次初始化 static 字段的赋值建立字段级依赖图根。
-     *
-     * 官方 `GlobalVarChecker::CollectForStaticInit` 会在 `field = rhs` 处把当前
-     * `DefNode` 切换为 field，并只从 rhs 收集递归 callable 依赖。字段是否在所有
-     * 控制流路径上完成初始化仍由 [analyzeStatements] 决定；这里仅维护图顺序，
-     * 不能把分支或未调用嵌套函数中的写入当成 definite assignment。
-     */
-    private fun collectStaticInitializerVariableDependencies(
-        declaration: StaticGlobalInitializerDeclaration,
-        body: CfirBlock,
-        trackedBySymbol: Map<CfirBasedSymbol<*>, StaticGlobalInitializerVariable>,
-        nextVisitOrder: Int,
-        assignedStaticVariables: MutableSet<CfirBasedSymbol<*>>,
-        destination: MutableList<StaticGlobalUseEdge>,
-    ): Int {
-        var order = nextVisitOrder
-
-        body.accept(object : org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid() {
-            override fun visitElement(element: CfirElement) {
-                element.acceptChildren(this, null)
-            }
-
-            // 声明 callable 不表示执行；只有立即调用的 lambda 才进入当前 static init 路径。
-            override fun visitFunction(function: CfirFunction) = Unit
-
-            override fun visitProperty(property: CfirProperty) = Unit
-
-            override fun visitAnonymousFunctionExpression(anonymousFunctionExpression: CfirAnonymousFunctionExpression) = Unit
-
-            override fun visitFunctionCall(functionCall: CfirFunctionCall) {
-                functionCall.forEachInitializationReceiver { receiver ->
-                    if (receiver is CfirAnonymousFunctionExpression) {
-                        receiver.anonymousFunction.body?.accept(this, null)
-                    } else {
-                        receiver.accept(this, null)
-                    }
-                }
-                functionCall.argumentList.arguments.forEach { argument -> argument.accept(this, null) }
-            }
-
-            override fun visitAssignment(assignment: CfirAssignment) {
-                val targetSymbol = (assignment.lValue as? CfirQualifiedAccessExpression)
-                    ?.resolvedAccessSymbolOrNull()
-                    ?.initializationSymbol()
-                val targetVariable = targetSymbol?.let(trackedBySymbol::get)
-                val isCurrentOwnerStaticField = targetVariable?.field?.status?.isStatic == true &&
-                        targetVariable.nominalOwnerClassId == declaration.nominalOwnerClassId &&
-                        !targetVariable.initialized
-
-                if (
-                    targetSymbol != null && targetVariable != null && isCurrentOwnerStaticField &&
-                    assignedStaticVariables.add(targetSymbol)
-                ) {
-                    targetVariable.visitOrder = order++
-                    collectRecursiveStaticFunctionReads(
-                        root = assignment.rValue,
-                        ownerVisitOrder = targetVariable.visitOrder,
-                        trackedBySymbol = trackedBySymbol,
-                        destination = destination,
-                    )
-                    return
-                }
-
-                val compound = assignment.compoundOperatorCallWithSyntheticReceiverOrNull()
-                if (compound != null) {
-                    assignment.lValue.accept(this, null)
-                    compound.forEachInitializationReceiver(evaluatedReceiver = assignment.lValue) { receiver ->
-                        if (receiver is CfirAnonymousFunctionExpression) receiver.anonymousFunction.body?.accept(this, null)
-                        else receiver.accept(this, null)
-                    }
-                    compound.argumentList.arguments.forEach { it.accept(this, null) }
-                } else {
-                    assignment.rValue.accept(this, null)
-                    assignment.lValue.accept(this, null)
-                }
-            }
-        }, null)
-
-        return order
-    }
-
-    /**
-     * 收集 static init 可达 static 函数体里的 static/global 变量读取。
-     */
-    private fun collectRecursiveStaticFunctionReads(
-        root: CfirElement,
-        ownerVisitOrder: Int,
-        trackedBySymbol: Map<CfirBasedSymbol<*>, StaticGlobalInitializerVariable>,
-        destination: MutableList<StaticGlobalUseEdge>,
-    ) {
-        val visitedFunctions = linkedSetOf<CfirFunction>()
-        var reachableCallableDepth = 0
-        lateinit var visitor: org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid
-
-        fun collectFromFunction(function: CfirFunction) {
-            if (!visitedFunctions.add(function)) return
-            val functionBody = function.body ?: return
-            reachableCallableDepth++
-            try {
-                functionBody.accept(visitor, null)
-            } finally {
-                reachableCallableDepth--
-            }
-        }
-
-        visitor = object : org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid() {
-            override fun visitElement(element: CfirElement) {
-                element.acceptChildren(this, null)
-            }
-
-            // callable 声明属于 called-later 子图，不能因普通树遍历而进入。
-            override fun visitFunction(function: CfirFunction) = Unit
-
-            override fun visitProperty(property: CfirProperty) = Unit
-
-            override fun visitAnonymousFunctionExpression(anonymousFunctionExpression: CfirAnonymousFunctionExpression) = Unit
-
-            override fun visitAssignment(assignment: CfirAssignment) {
-                val compound = assignment.compoundOperatorCallWithSyntheticReceiverOrNull()
-                if (compound != null) {
-                    assignment.lValue.accept(this, null)
-                    compound.forEachInitializationReceiver(evaluatedReceiver = assignment.lValue) { receiver ->
-                        if (receiver is CfirAnonymousFunctionExpression) collectFromFunction(receiver.anonymousFunction)
-                        else receiver.accept(this, null)
-                    }
-                    compound.resolvedInitializationCallableOrNull(InitializationAccessMode.READ)?.let(::collectFromFunction)
-                    compound.argumentList.arguments.forEach { it.accept(this, null) }
-                    visitWriteTarget(assignment.lValue, visitReceiver = false)
-                } else {
-                    assignment.rValue.accept(this, null)
-                    visitWriteTarget(assignment.lValue)
-                }
-            }
-
-            override fun visitIncrementDecrementExpression(incrementDecrementExpression: CfirIncrementDecrementExpression) {
-                val target = incrementDecrementExpression.expression
-                if (target is CfirQualifiedAccessExpression) {
-                    visitAccess(target, InitializationAccessMode.READ)
-                    visitAccess(target, InitializationAccessMode.WRITE_TARGET, visitReceiver = false)
-                } else {
-                    target.accept(this, null)
-                }
-            }
-
-            override fun visitFunctionCall(functionCall: CfirFunctionCall) {
-                functionCall.resolvedInitializationCallableOrNull(InitializationAccessMode.READ)
-                    ?.let(::collectFromFunction)
-                visitFunctionCallReceiver(functionCall)
-                for (argument in functionCall.argumentList.arguments) {
-                    argument.accept(this, null)
-                }
-            }
-
-            private fun visitFunctionCallReceiver(functionCall: CfirFunctionCall) {
-                functionCall.forEachInitializationReceiver { receiver ->
-                    if (receiver is CfirAnonymousFunctionExpression) {
-                        collectFromFunction(receiver.anonymousFunction)
-                    } else {
-                        receiver.accept(this, null)
-                    }
-                }
-            }
-
-            override fun visitQualifiedAccessExpression(qualifiedAccessExpression: CfirQualifiedAccessExpression) {
-                visitAccess(qualifiedAccessExpression, InitializationAccessMode.READ)
-            }
-
-            override fun visitNamedAccessExpression(namedAccessExpression: CfirNamedAccessExpression) {
-                visitAccess(namedAccessExpression, InitializationAccessMode.READ)
-            }
-
-            private fun visitWriteTarget(target: CfirExpression, visitReceiver: Boolean = true) {
-                when (target) {
-                    is CfirQualifiedAccessExpression -> visitAccess(target, InitializationAccessMode.WRITE_TARGET, visitReceiver)
-                    is CfirTupleLiteral -> target.elements.forEach { visitWriteTarget(it, visitReceiver) }
-                    else -> target.accept(this, null)
-                }
-            }
-
-            /** 读 property 进入 getter，写目标进入 setter；变量写目标不形成 use edge。 */
-            private fun visitAccess(
-                access: CfirQualifiedAccessExpression,
-                accessMode: InitializationAccessMode,
-                visitReceiver: Boolean = true,
-            ) {
-                if (visitReceiver) {
-                    access.forEachInitializationReceiver { it.accept(this, null) }
-                }
-                if (accessMode == InitializationAccessMode.READ && reachableCallableDepth > 0) {
-                    collectUseEdge(access)
-                }
-                access.resolvedInitializationCallableOrNull(accessMode)?.let(::collectFromFunction)
-            }
-
-            private fun collectUseEdge(access: CfirQualifiedAccessExpression) {
-                val symbol = access.resolvedAccessSymbolOrNull()?.initializationSymbol() ?: return
-                val variable = trackedBySymbol[symbol] ?: return
-                destination += StaticGlobalUseEdge(
-                    ownerVisitOrder = ownerVisitOrder,
-                    usedVariable = variable,
-                    source = access.calleeReference.source ?: access.source,
-                    diagnosticName = access.calleeReference.referenceNameOrNull() ?: variable.diagnosticName,
-                )
-            }
-        }
-
-        root.accept(visitor, null)
-    }
-
-    /**
-     * 报告 static init 可达静态函数体中读取尚未初始化的 static/global 变量。
-     */
-    private fun reportRecursiveStaticFunctionReadsBeforeInitialization(edges: List<StaticGlobalUseEdge>) {
-        for (edge in edges) {
-            if (edge.usedVariable.visitOrder < edge.ownerVisitOrder) continue
-            if (reportGlobalReferenceBeforeItsDefinition(edge.source, edge.usedVariable)) continue
-            with(context) {
-                reporter.reportOn(
-                    source = edge.source,
-                    factory = CfirErrors.USED_BEFORE_INITIALIZATION,
-                    a = edge.diagnosticName,
-                )
-            }
-        }
+        return state
     }
 
     /**
@@ -2935,9 +2311,8 @@ private class CfirInitializationFlowAnalyzer(
         with(context) {
             reporter.reportOn(
                 source = referenceSource,
-                factory = CfirErrors.UNRESOLVED_REFERENCE,
-                a = targetVariable.diagnosticName.asString(),
-                b = null,
+                factory = CfirErrors.UNDEFINED_VARIABLE,
+                a = targetVariable.diagnosticName,
             )
         }
         return true
@@ -2984,59 +2359,24 @@ private class CfirInitializationFlowAnalyzer(
      * 官方 `IsVarUsedBeforeDefinition` 对这种普通作用域前向引用报错，且具体诊断由
      * `InitializationChecker::CheckInitInRefExpr`（`InitializationChecker.cpp:732-736`）给出：
      * 目标带 `GLOBAL`、同文件、引用点早于声明点时是 `sema_undefined_variable`
-     * （项目名 [CfirErrors.UNRESOLVED_REFERENCE]）。访问另一个 class-like 的 static 成员
+     * （项目名 [CfirErrors.UNDEFINED_VARIABLE]）。访问另一个 class-like 的 static 成员
      * 由 global/static 初始化图处理，不能按实例字段的源码偏移误判。
      */
-    private fun reportInstanceMemberInitializerStaticGlobalReadsBeforeInitialization(
-        initializer: CfirExpression,
-    ) {
+    private fun reportInstanceMemberInitializerStaticGlobalReadsBeforeInitialization(initializer: CfirExpression) {
         val file = context.containingFileSymbol?.cfir ?: return
-        val trackedBySymbol = file.staticGlobalInitializerDeclarations()
-            .flatMap(StaticGlobalInitializerDeclaration::variables)
-            .filter { variable -> variable.nominalOwnerClassId == null }
-            .associateBy { variable -> variable.symbol.initializationSymbol() }
+        val trackedBySymbol =
+            file
+                .staticGlobalInitializerDeclarations()
+                .flatMap(StaticGlobalInitializerDeclaration::variables)
+                .filter { variable -> variable.nominalOwnerClassId == null }
+                .associateBy { variable -> variable.symbol.initializationSymbol() }
         if (trackedBySymbol.isEmpty()) return
 
-        initializer.accept(object : org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid() {
-            override fun visitElement(element: CfirElement) {
-                element.acceptChildren(this, null)
-            }
-
-            override fun visitFunction(function: CfirFunction) {
-                function.body?.accept(this, null)
-            }
-
-            override fun visitFunctionCall(functionCall: CfirFunctionCall) {
-                reportAccessIfNeeded(functionCall)
-                functionCall.acceptChildren(this, null)
-            }
-
-            override fun visitQualifiedAccessExpression(qualifiedAccessExpression: CfirQualifiedAccessExpression) {
-                reportAccessIfNeeded(qualifiedAccessExpression)
-                qualifiedAccessExpression.acceptChildren(this, null)
-            }
-
-            override fun visitNamedAccessExpression(namedAccessExpression: CfirNamedAccessExpression) {
-                reportAccessIfNeeded(namedAccessExpression)
-                namedAccessExpression.acceptChildren(this, null)
-            }
-
-            private fun reportAccessIfNeeded(access: CfirQualifiedAccessExpression) {
-                val symbol = access.resolvedAccessSymbolOrNull()?.initializationSymbol() ?: return
-                val targetVariable = trackedBySymbol[symbol] ?: return
-                val accessOffset = access.calleeReference.source?.startOffset ?: access.source?.startOffset ?: return
-                if (accessOffset >= targetVariable.sourceOffset) return
-                if (reportGlobalReferenceBeforeItsDefinition(access, targetVariable)) return
-
-                with(context) {
-                    reporter.reportOn(
-                        source = access.calleeReference.source ?: access.source,
-                        factory = CfirErrors.USED_BEFORE_INITIALIZATION,
-                        a = targetVariable.diagnosticName,
-                    )
-                }
-            }
-        }, null)
+        checkStaticGlobalReadsInExpression(initializer) { access, _ ->
+            val symbol = access.resolvedAccessSymbolOrNull()?.initializationSymbol() ?: return@checkStaticGlobalReadsInExpression true
+            val targetVariable = trackedBySymbol[symbol] ?: return@checkStaticGlobalReadsInExpression true
+            !reportGlobalReferenceBeforeItsDefinition(access, targetVariable)
+        }
     }
 
     /**
@@ -3060,23 +2400,14 @@ private class CfirInitializationFlowAnalyzer(
         currentDeclaration: StaticGlobalInitializerDeclaration,
         trackedBySymbol: Map<CfirBasedSymbol<*>, StaticGlobalInitializerVariable>,
         state: InitializationState,
-        recursiveStaticFunctionReads: MutableList<StaticGlobalUseEdge>,
     ): InitializationState {
         val tupleElements = (initializer as? CfirTupleLiteral)?.elements
         if (tupleElements == null || tupleElements.size != targets.size || targets.size == 1) {
-            val ownerVisitOrder = targets.minOfOrNull { variable -> variable.visitOrder }
-                ?: currentDeclaration.visitOrder
             reportStaticGlobalReadsBeforeInitialization(
                 currentDeclaration = currentDeclaration,
                 initializer = initializer,
                 trackedBySymbol = trackedBySymbol,
                 initialized = state.initialized,
-            )
-            collectRecursiveStaticFunctionReads(
-                root = initializer,
-                ownerVisitOrder = ownerVisitOrder,
-                trackedBySymbol = trackedBySymbol,
-                destination = recursiveStaticFunctionReads,
             )
             var bound = state
             for (variable in targets) {
@@ -3094,7 +2425,6 @@ private class CfirInitializationFlowAnalyzer(
                 currentDeclaration = currentDeclaration,
                 trackedBySymbol = trackedBySymbol,
                 state = bound,
-                recursiveStaticFunctionReads = recursiveStaticFunctionReads,
             )
         }
         return bound
@@ -3105,46 +2435,191 @@ private class CfirInitializationFlowAnalyzer(
         initializer: CfirExpression,
         trackedBySymbol: Map<CfirBasedSymbol<*>, StaticGlobalInitializerVariable>,
         initialized: Set<CfirBasedSymbol<*>>,
-    ) {        initializer.accept(object : org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid() {
-            override fun visitElement(element: CfirElement) {
-                element.acceptChildren(this, null)
+    ) {
+        checkStaticGlobalReadsInExpression(initializer) { access, mode ->
+            val symbol = access.resolvedAccessSymbolOrNull()?.initializationSymbol() ?: return@checkStaticGlobalReadsInExpression true
+            if (symbol in initialized) return@checkStaticGlobalReadsInExpression true
+            val targetVariable = trackedBySymbol[symbol] ?: return@checkStaticGlobalReadsInExpression true
+            if (currentDeclaration.hasSameNominalOwnerAs(targetVariable)) return@checkStaticGlobalReadsInExpression true
+            if (reportGlobalReferenceBeforeItsDefinition(access, targetVariable)) return@checkStaticGlobalReadsInExpression false
+            if (mode == InitializationAccessMode.WRITE_TARGET) return@checkStaticGlobalReadsInExpression true
+            with(context) {
+                reporter.reportOn(
+                    access.calleeReference.source ?: access.source,
+                    CfirErrors.USED_BEFORE_INITIALIZATION,
+                    targetVariable.diagnosticName,
+                )
+            }
+            false
+        }
+    }
+
+    /**
+     * Native CheckInitInExpr 的表达式检查结果组合，供两类初始化器的外部存储读取共用。
+     * Boolean 只表示诊断检查成功，不是运行完成或字段已赋值；声明绑定由原状态流独立推进。
+     */
+    private fun checkStaticGlobalReadsInExpression(
+        expression: CfirExpression,
+        checkAccess: (CfirQualifiedAccessExpression, InitializationAccessMode) -> Boolean,
+    ): Boolean {
+        fun children(element: CfirElement): List<CfirElement> =
+            buildList {
+                element.acceptChildren(
+                    object : org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid() {
+                        override fun visitElement(element: CfirElement) {
+                            add(element)
+                        }
+                    },
+                )
             }
 
-            override fun visitFunction(function: CfirFunction) {
-                function.body?.accept(this, null)
-            }
+        fun check(
+            element: CfirElement,
+            mode: InitializationAccessMode = InitializationAccessMode.READ,
+        ): Boolean =
+            when (element) {
+                is CfirFunctionCall -> {
+                    var receiverValid = true
+                    element.forEachInitializationReceiver { if (receiverValid) receiverValid = check(it) }
+                    val target = element.resolvedAccessSymbolOrNull()?.cfir
+                    if (target?.origin == CfirDeclarationOrigin.Synthetic.BuiltinArrayConstructor) {
+                        var valid = true
+                        element.argumentList.arguments.forEach { valid = check(it) && valid }
+                        valid
+                    } else {
+                        val receiver = element.explicitReceiver ?: element.dispatchReceiver
+                        val receiverAccess = receiver as? CfirQualifiedAccessExpression
+                        val valueReceiver =
+                            target is CfirVariable &&
+                                receiverAccess?.resolvedAccessSymbolOrNull() === element.resolvedAccessSymbolOrNull()
+                        val baseValid = receiverValid && (valueReceiver || checkAccess(element, InitializationAccessMode.READ))
+                        baseValid && element.argumentList.arguments.all { check(it) }
+                    }
+                }
 
-            override fun visitFunctionCall(functionCall: CfirFunctionCall) {
-                reportAccessIfNeeded(functionCall)
-                functionCall.acceptChildren(this, null)
-            }
+                is CfirCallExpression -> {
+                    check(element.base) && element.arguments.all { check(it) }
+                }
 
-            override fun visitQualifiedAccessExpression(qualifiedAccessExpression: CfirQualifiedAccessExpression) {
-                reportAccessIfNeeded(qualifiedAccessExpression)
-                qualifiedAccessExpression.acceptChildren(this, null)
-            }
+                is CfirFunctionArgument -> {
+                    element.value?.let { check(it) } ?: true
+                }
 
-            override fun visitNamedAccessExpression(namedAccessExpression: CfirNamedAccessExpression) {
-                reportAccessIfNeeded(namedAccessExpression)
-                namedAccessExpression.acceptChildren(this, null)
-            }
+                is CfirBinaryExpression -> {
+                    check(element.left) && check(element.right)
+                }
 
-            private fun reportAccessIfNeeded(access: CfirQualifiedAccessExpression) {
-                val symbol = access.resolvedAccessSymbolOrNull()?.initializationSymbol() ?: return
-                if (symbol in initialized) return
-                val targetVariable = trackedBySymbol[symbol] ?: return
-                if (currentDeclaration.hasSameNominalOwnerAs(targetVariable)) return
-                if (reportGlobalReferenceBeforeItsDefinition(access, targetVariable)) return
+                is CfirBinaryOp -> {
+                    check(element.left) && check(element.right)
+                }
 
-                with(context) {
-                    reporter.reportOn(
-                        source = access.calleeReference.source ?: access.source,
-                        factory = CfirErrors.USED_BEFORE_INITIALIZATION,
-                        a = targetVariable.diagnosticName,
-                    )
+                is CfirComparisonExpression -> {
+                    check(element.left) && check(element.right)
+                }
+
+                is CfirTupleLiteral -> {
+                    element.elements.all { check(it) }
+                }
+
+                is CfirArrayLiteral -> {
+                    element.elements.all { check(it) }
+                }
+
+                is CfirArrayCreationExpression -> {
+                    var valid = true
+                    element.arguments.forEach { valid = check(it) && valid }
+                    valid
+                }
+
+                is CfirRangeExpression -> {
+                    check(element.start) && check(element.end) && (element.step?.let { check(it) } ?: true)
+                }
+
+                is CfirSubscriptExpression -> {
+                    check(element.receiver) && element.indices.all { check(it) }
+                }
+
+                is CfirAssignment -> {
+                    if (element.isCompound) check(element.lValue)
+                    val originalRight =
+                        if (element.isCompound) {
+                            val call = element.rValue as? CfirFunctionCall
+                            if (call?.origin == CfirFunctionCallOrigin.Operator) call.argumentList.arguments.single() else element.rValue
+                        } else {
+                            element.rValue
+                        }
+                    check(originalRight)
+                    val access = element.lValue as? CfirQualifiedAccessExpression
+                    if (access != null) {
+                        access.forEachInitializationReceiver { check(it) }
+                        val target = access.resolvedAccessSymbolOrNull()?.cfir
+                        val global =
+                            target?.exportFacts?.isGlobal == true ||
+                                (target is CfirVariable && !target.isLocal && target.symbol.callableId.classId == null)
+                        val uninitializedReference =
+                            access.explicitReceiver == null && target is CfirVariable && !target.exportFacts.isInitialized
+                        val nominalNonVariable =
+                            target is CfirCallableDeclaration && target !is CfirVariable && target.symbol.callableId.classId != null
+                        if (!element.isCompound && (global || uninitializedReference || nominalNonVariable)) {
+                            checkAccess(access, InitializationAccessMode.WRITE_TARGET)
+                        }
+                    }
+                    true
+                }
+
+                is CfirQualifiedAccessExpression -> {
+                    var receiverValid = true
+                    element.forEachInitializationReceiver { if (receiverValid) receiverValid = check(it) }
+                    val target = element.resolvedAccessSymbolOrNull()?.cfir
+                    val accessValid = checkAccess(element, mode)
+                    if (target == null || target is CfirFunction || target is CfirProperty) receiverValid && accessValid else accessValid
+                }
+
+                is CfirFunction -> {
+                    element.valueParameters.forEach { it.defaultValue?.let { value -> check(value) } }
+                    element.body?.let { check(it) }
+                    true
+                }
+
+                is CfirAnonymousFunctionExpression -> {
+                    check(element.anonymousFunction)
+                    true
+                }
+
+                is CfirBlock -> {
+                    element.statements.forEach { check(it) }
+                    true
+                }
+
+                is CfirReturnExpression -> {
+                    element.result?.let { check(it) } ?: true
+                }
+
+                is CfirThrowExpression -> {
+                    check(element.exception)
+                }
+
+                is CfirWrappedExpression -> {
+                    check(element.expression)
+                }
+
+                is CfirVariable -> {
+                    element.initializer?.let { check(it) }
+                    true
+                }
+
+                is CfirSpawnExpression -> {
+                    val task = check(element.body)
+                    (element.threadContextArgument?.let { check(it) } ?: true) && task
+                }
+
+                else -> {
+                    var valid = true
+                    children(element).forEach { valid = check(it) && valid }
+                    valid
                 }
             }
-        }, null)
+        return check(expression)
     }
 
     /**
@@ -3196,7 +2671,7 @@ private class CfirInitializationFlowAnalyzer(
 }
 
 /** 同一访问的求值槽按 explicit→独立 dispatch 遍历；SOURCE 拥有边遍历不替代求值次序。 */
-private inline fun CfirQualifiedAccessExpression.forEachInitializationReceiver(
+internal inline fun CfirQualifiedAccessExpression.forEachInitializationReceiver(
     evaluatedReceiver: CfirExpression? = null,
     action: (CfirExpression) -> Unit,
 ) {
@@ -3333,7 +2808,7 @@ private object EmptyDiagnosticReporter : DiagnosticReporter() {
 /**
  * 初始化分析中访问表达式的角色。
  */
-private enum class InitializationAccessMode {
+internal enum class InitializationAccessMode {
     /**
      * 普通读取访问。
      */
@@ -3895,14 +3370,15 @@ private enum class InitializationTerminationKind {
 /**
  * 将访问器、属性和 substitution override 符号归一化为初始化分析使用的存储符号。
  */
-private fun CfirBasedSymbol<*>.initializationSymbol(): CfirBasedSymbol<*> = canonicalInitializationSymbol(this)
+internal fun CfirBasedSymbol<*>.initializationSymbol(): CfirBasedSymbol<*> = canonicalInitializationSymbol(this)
 
-private fun canonicalInitializationSymbol(symbol: CfirBasedSymbol<*>): CfirBasedSymbol<*> = when {
-    symbol is CfirVariableSymbol<*> && symbol.isBound -> symbol.unwrapSubstitutionOverrides()
-    symbol is CfirPropertySymbol && symbol.isBound -> symbol.unwrapSubstitutionOverrides()
-    symbol is CfirPropertyAccessorSymbol && symbol.isBound -> symbol.propertySymbol.unwrapSubstitutionOverrides()
-    else -> symbol
-}
+private fun canonicalInitializationSymbol(symbol: CfirBasedSymbol<*>): CfirBasedSymbol<*> =
+    when {
+        symbol is CfirVariableSymbol<*> && symbol.isBound -> symbol.unwrapSubstitutionOverrides()
+        symbol is CfirPropertySymbol && symbol.isBound -> symbol.unwrapSubstitutionOverrides()
+        symbol is CfirPropertyAccessorSymbol && symbol.isBound -> symbol.propertySymbol.unwrapSubstitutionOverrides()
+        else -> symbol
+    }
 
 /** 成员初始化器嵌套 callable 的实例成员访问归属。 */
 private enum class NestedInitializerMemberAccessKind {
@@ -3996,7 +3472,7 @@ object CfirFileStaticGlobalInitializationChecker : CfirFileChecker(MppCheckerKin
     override fun check(declaration: CfirFile) {
         val analyzer = CfirInitializationFlowAnalyzer(context, reporter, InitializationAnalysisPurpose.NATIVE_DIAGNOSTICS)
         analyzer.checkFileStaticGlobalInitialization(declaration)
-        analyzer.checkCrossFileStaticGlobalInitializationCycle(declaration)
+        CfirGlobalVarChecker(context, reporter).check(declaration)
     }
 }
 
@@ -4102,10 +3578,6 @@ private data class StaticGlobalInitializerDeclaration(
      * 当前条目在 static/global 初始化顺序模型中的声明种类。
      */
     val kind: StaticGlobalInitializerKind,
-    /**
-     * 初始化遍历分配的访问序号，未进入遍历前保持为 `-1`。
-     */
-    var visitOrder: Int = -1,
 )
 
 /**
@@ -4136,10 +3608,6 @@ private class StaticGlobalInitializerVariable(
      * 该变量在当前初始化顺序遍历中是否已经完成初始化。
      */
     var initialized: Boolean = false,
-    /**
-     * 初始化遍历分配给该变量的访问序号，未访问前保持为 `-1`。
-     */
-    var visitOrder: Int = -1,
 )
 
 /**
@@ -4148,108 +3616,6 @@ private class StaticGlobalInitializerVariable(
 private enum class StaticGlobalInitializerKind {
     VARIABLE,
     STATIC_INIT,
-}
-
-/**
- * static init 处理后的初始化状态。
- */
-private data class StaticInitializerProcessingResult(
-    /**
-     * `static init` 块处理完成后得到的初始化状态快照。
-     */
-    val state: InitializationState,
-    /**
-     * 下一条初始化声明应该使用的访问序号。
-     */
-    val nextVisitOrder: Int,
-)
-
-/**
- * static init 经由 static/global 函数间接读取变量形成的使用边。
- */
-private data class StaticGlobalUseEdge(
-    /**
-     * 发起读取的初始化条目访问序号。
-     */
-    val ownerVisitOrder: Int,
-    /**
-     * 被间接读取的 static/global 存储变量。
-     */
-    val usedVariable: StaticGlobalInitializerVariable,
-    /**
-     * 触发读取的源码位置；没有精确位置时为空。
-     */
-    val source: org.cangnova.cangjie.source.CjSourceElement?,
-    /**
-     * 报告诊断时展示的被读取变量名称。
-     */
-    val diagnosticName: Name,
-)
-
-/**
- * 跨文件初始化依赖图的节点。
- *
- * 对位官方 `DefNode`（`GlobalVarChecker.cpp:142-152`）：`usage` 是当前变量初始化期间
- * 可能读取到的其他 static/global 变量，`visitOrder` 反映声明/初始化点顺序。
- */
-private class StaticGlobalDependencyNode(
-    /**
-     * 该节点对应的 static/global 存储变量。
-     */
-    val variable: StaticGlobalInitializerVariable,
-    /**
-     * 变量所在源文件身份，用于复刻官方 `IsInSameFile`。
-     */
-    val fileIdentity: String,
-) {
-    /**
-     * 当前变量初始化期间读取到的其他 static/global 存储变量。
-     */
-    val usage = mutableListOf<StaticGlobalDependencyEdge>()
-
-    /**
-     * 官方 `DefNode::visitOrder`。
-     */
-    var visitOrder: Int = -1
-
-    /**
-     * 官方三色标记。
-     */
-    var color: StaticGlobalDependencyColor = StaticGlobalDependencyColor.WHITE
-}
-
-/**
- * 跨文件初始化依赖图的读取边。
- *
- * 对位官方 `UseEdge`（`GlobalVarChecker.cpp:108-119`）：假边没有 `refNode`，因此
- * [source] 为空，不参与诊断上报。
- */
-private class StaticGlobalDependencyEdge(
-    /**
-     * 被读取的变量节点。
-     */
-    val node: StaticGlobalDependencyNode,
-    /**
-     * 触发读取的源码位置；假边为空。
-     */
-    val source: org.cangnova.cangjie.source.CjSourceElement?,
-    /**
-     * 报告诊断时展示的被读取变量名称。
-     */
-    val diagnosticName: Name,
-    /**
-     * 触发读取的初始化所在源文件身份；诊断只归属该文件。
-     */
-    val fileIdentity: String,
-)
-
-/**
- * 官方 `GlobalVarChecker` 三色标记（`GlobalVarChecker.cpp:130-134`）。
- */
-private enum class StaticGlobalDependencyColor {
-    WHITE,
-    BLACK,
-    GRAY,
 }
 
 /**
@@ -4586,35 +3952,33 @@ private fun CfirConstructor.firstDelegationCallOrNull(): CfirFunctionCall? =
  */
 private fun CfirConstructor.isRedundantPrimaryConstructor(owner: CfirClassLikeDeclaration): Boolean {
     if (!isPrimary) return false
-    val firstPrimary = owner.declarations
-        .asSequence()
-        .filterIsInstance<CfirConstructor>()
-        .filter(CfirConstructor::isPrimary)
-        .minByOrNull { constructor -> constructor.source?.startOffset ?: Int.MAX_VALUE }
+    val firstPrimary =
+        owner.declarations
+            .asSequence()
+            .filterIsInstance<CfirConstructor>()
+            .filter(CfirConstructor::isPrimary)
+            .minByOrNull { constructor -> constructor.source?.startOffset ?: Int.MAX_VALUE }
     return firstPrimary != null && firstPrimary !== this
 }
 
 /**
  * 从函数调用中解析 callable 符号。
  */
-private fun CfirFunctionCall.resolvedCallableSymbolOrNull(): CfirBasedSymbol<*>? {
-    return when (val calleeReference = calleeReference) {
+private fun CfirFunctionCall.resolvedCallableSymbolOrNull(): CfirBasedSymbol<*>? =
+    when (val calleeReference = calleeReference) {
         is CfirResolvedNamedReference -> calleeReference.resolvedSymbol
         is CfirResolvedErrorReference -> calleeReference.resolvedSymbol
         is CfirNamedReferenceWithCandidateBase -> calleeReference.candidateSymbol
         else -> null
     }
-}
 
 /** 从调用表达式解析初始化依赖图需要进入的真实 callable。 */
-private fun CfirFunctionCall.resolvedInitializationCallableOrNull(
-    accessMode: InitializationAccessMode,
-): CfirFunction? = resolvedCallableSymbolOrNull()?.resolvedInitializationCallableOrNull(accessMode)
+internal fun CfirFunctionCall.resolvedInitializationCallableOrNull(accessMode: InitializationAccessMode): CfirFunction? =
+    resolvedCallableSymbolOrNull()?.resolvedInitializationCallableOrNull(accessMode)
 
 /** 从普通访问表达式解析初始化依赖图需要进入的真实 callable。 */
-private fun CfirQualifiedAccessExpression.resolvedInitializationCallableOrNull(
-    accessMode: InitializationAccessMode,
-): CfirFunction? = resolvedAccessSymbolOrNull()?.resolvedInitializationCallableOrNull(accessMode)
+internal fun CfirQualifiedAccessExpression.resolvedInitializationCallableOrNull(accessMode: InitializationAccessMode): CfirFunction? =
+    resolvedAccessSymbolOrNull()?.resolvedInitializationCallableOrNull(accessMode)
 
 /**
  * 将解析符号映射为 global/static 初始化图中的 callable 子图。
@@ -4665,26 +4029,24 @@ private fun CfirPropertySymbol.resolvedInitializationPropertyOrNull(): CfirPrope
 /**
  * 从 qualified access 中解析访问目标符号。
  */
-private fun CfirQualifiedAccessExpression.resolvedAccessSymbolOrNull(): CfirBasedSymbol<*>? {
-    return when (val calleeReference = calleeReference) {
+internal fun CfirQualifiedAccessExpression.resolvedAccessSymbolOrNull(): CfirBasedSymbol<*>? =
+    when (val calleeReference = calleeReference) {
         is CfirResolvedNamedReference -> calleeReference.resolvedSymbol
         is CfirResolvedErrorReference -> calleeReference.resolvedSymbol
         is CfirNamedReferenceWithCandidateBase -> calleeReference.candidateSymbol
         else -> null
     }
-}
 
 /**
  * 判断符号是否表示实例函数、实例属性或实例属性访问器。
  */
-private fun CfirBasedSymbol<*>.isInstanceMemberFunctionOrProperty(): Boolean {
-    return when (this) {
+private fun CfirBasedSymbol<*>.isInstanceMemberFunctionOrProperty(): Boolean =
+    when (this) {
         is CfirPropertyAccessorSymbol -> isBound && propertySymbol.callableId.classId != null && !propertySymbol.cfir.status.isStatic
         is CfirPropertySymbol -> isBound && callableId.classId != null && !cfir.status.isStatic
         is CfirNamedFunctionSymbol -> isBound && callableId.classId != null && !cfir.status.isStatic
         else -> false
     }
-}
 
 /**
  * static 变量初始化器专用的非 static 成员分类。
@@ -4692,49 +4054,54 @@ private fun CfirBasedSymbol<*>.isInstanceMemberFunctionOrProperty(): Boolean {
  * 官方 `CheckStaticVarAccessNonStatic` 明确跳过函数声明，只把非 static、
  * 非全局、带 nominal owner 的存储成员/属性作为 static 变量非法访问。
  */
-private fun CfirBasedSymbol<*>.nonStaticMemberNameForStaticVariableDiagnostic(): Name? {
-    return when (this) {
-        is CfirVariableSymbol<*> -> if (isBound && callableId.classId != null && cfir is CfirFieldVariable && !cfir.status.isStatic) {
-            name
-        } else {
-            null
+private fun CfirBasedSymbol<*>.nonStaticMemberNameForStaticVariableDiagnostic(): Name? =
+    when (this) {
+        is CfirVariableSymbol<*> -> {
+            if (isBound && callableId.classId != null && cfir is CfirFieldVariable && !cfir.status.isStatic) {
+                name
+            } else {
+                null
+            }
         }
 
-        is CfirPropertySymbol -> if (isBound && callableId.classId != null && !cfir.status.isStatic) {
-            name
-        } else {
-            null
+        is CfirPropertySymbol -> {
+            if (isBound && callableId.classId != null && !cfir.status.isStatic) {
+                name
+            } else {
+                null
+            }
         }
 
-        is CfirPropertyAccessorSymbol -> if (isBound) {
-            propertySymbol.nonStaticMemberNameForStaticVariableDiagnostic()
-        } else {
-            null
+        is CfirPropertyAccessorSymbol -> {
+            if (isBound) {
+                propertySymbol.nonStaticMemberNameForStaticVariableDiagnostic()
+            } else {
+                null
+            }
         }
 
-        else -> null
+        else -> {
+            null
+        }
     }
-}
 
 /**
  * 取得符号用于诊断展示的名称。
  */
-private fun CfirBasedSymbol<*>.nameOrNull(): Name? {
-    return when (this) {
+private fun CfirBasedSymbol<*>.nameOrNull(): Name? =
+    when (this) {
         is CfirVariableSymbol<*> -> name
         is CfirPropertyAccessorSymbol -> if (isBound) propertySymbol.name else null
         is CfirPropertySymbol -> name
         is CfirNamedFunctionSymbol -> name
         else -> null
     }
-}
 
 /**
  * 取得引用中的命名引用名称。
  */
-private fun org.cangnova.cangjie.cfir.references.CfirReference.referenceNameOrNull(): Name? {
-    return when (this) {
+internal fun org.cangnova.cangjie.cfir.references.CfirReference.referenceNameOrNull(): Name? =
+    when (this) {
         is org.cangnova.cangjie.cfir.references.CfirNamedReference -> name
         else -> null
     }
-}

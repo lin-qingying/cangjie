@@ -1,0 +1,130 @@
+Initialized native services in: /home/agent/.gradle/native
+Initialized jansi services in: /home/agent/.gradle/native
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.4.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Starting process 'Gradle build daemon'. Working directory: /home/agent/.gradle/daemon/9.4.0 Command: /usr/lib/jvm/java-21-openjdk-amd64/bin/java --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.lang.invoke=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.prefs/java.util.prefs=ALL-UNNAMED --add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED --add-exports=jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.prefs/java.util.prefs=ALL-UNNAMED --add-opens=java.base/java.nio.charset=ALL-UNNAMED --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED --add-opens=java.xml/javax.xml.namespace=ALL-UNNAMED --add-opens=java.base/java.time=ALL-UNNAMED -XX:MaxMetaspaceSize=1g -Xmx3g -Dfile.encoding=UTF-8 -Duser.country -Duser.language=en -Duser.variant -cp /home/agent/.gradle/wrapper/dists/gradle-9.4.0-bin/lcvyxq3t37f6mx9miaydrrgs/gradle-9.4.0/lib/gradle-daemon-main-9.4.0.jar -javaagent:/home/agent/.gradle/wrapper/dists/gradle-9.4.0-bin/lcvyxq3t37f6mx9miaydrrgs/gradle-9.4.0/lib/agents/gradle-instrumentation-agent-9.4.0.jar org.gradle.launcher.daemon.bootstrap.GradleDaemon 9.4.0
+Successfully started process 'Gradle build daemon'
+An attempt to start the daemon took 1.775 secs.
+The client will now receive all logging from the daemon (pid: 53259). The daemon log file: /home/agent/.gradle/daemon/9.4.0/daemon-53259.out.log
+Daemon will be stopped at the end of the build 
+Using 1 worker leases.
+Operational build model parameters: {cachingModelBuilding=false, configurationCache=true, configurationCacheDisabledReason=null, configurationCacheParallelLoad=true, configurationCacheParallelStore=false, configureOnDemand=false, invalidateCoupledProjects=false, isolatedProjects=false, modelAsProjectDependency=false, modelBuilding=false, parallelModelBuilding=false, parallelProjectConfiguration=false, parallelProjectExecution=false, resilientModelBuilding=false}
+Received JVM installation metadata from '/usr/lib/jvm/java-21-openjdk-amd64': {JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64, JAVA_VERSION=21.0.12.1, JAVA_VENDOR=Debian, RUNTIME_NAME=OpenJDK Runtime Environment, RUNTIME_VERSION=21.0.12.1+1-1-deb13u1-Debian, VM_NAME=OpenJDK 64-Bit Server VM, VM_VERSION=21.0.12.1+1-1-deb13u1-Debian, VM_VENDOR=Debian, OS_ARCH=amd64}
+Encryption key source: default Gradle keystore (pkcs12)
+Calculating task graph as no cached configuration is available for tasks: :cfir:resolve:test --tests org.cangnova.cangjie.cfir.resolve.body.CfirCoalescingValuePublicationTest
+Watching the file system is configured to be enabled if available
+Not watching /workspace/cangjie since the file system is not supported
+Not watching /workspace/cangjie/buildSrc since the file system is not supported
+File system watching is active
+Starting Build
+Not watching /workspace/cangjie/repo/gradle-settings-conventions since the file system is not supported
+Resolved plugin [id: 'org.gradle.toolchains.foojay-resolver-convention', version: '1.0.0']
+Using local directory build cache for build ':gradle-settings-conventions' (location = /home/agent/.gradle/caches/build-cache-1, remove unused entries = after 7 days).
+Not watching /workspace/cangjie/repo/gradle-build-conventions since the file system is not supported
+
+> Configure project :gradle-settings-conventions
+Evaluating project ':gradle-settings-conventions' using build file '/workspace/cangjie/repo/gradle-settings-conventions/build.gradle.kts'.
+
+> Configure project :gradle-settings-conventions:jvm-toolchain-provisioning
+Evaluating project ':gradle-settings-conventions:jvm-toolchain-provisioning' using build file '/workspace/cangjie/repo/gradle-settings-conventions/jvm-toolchain-provisioning/build.gradle.kts'.
+Resolved plugin [id: 'org.gradle.kotlin.kotlin-dsl', version: '6.5.2']
+Build cd2a3199-3e91-48ac-9bee-a1427bb315c9 is started
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+file or directory '/workspace/cangjie/repo/gradle-settings-conventions/jvm-toolchain-provisioning/src/main/java', not found
+Resolved plugin [id: 'jvm-toolchain-provisioning']
+Starting process 'command '/home/agent/.jdks/temurin-21.0.13.1+2/bin/java''. Working directory: /home/agent/.gradle/.tmp/tmp-jvm7020642646539912602probe Command: /home/agent/.jdks/temurin-21.0.13.1+2/bin/java -Xmx32m -Xms32m -cp . JavaProbe
+Successfully started process 'command '/home/agent/.jdks/temurin-21.0.13.1+2/bin/java''
+Received JVM installation metadata from '/home/agent/.jdks/temurin-21.0.13.1+2': {JAVA_HOME=/home/agent/.jdks/temurin-21.0.13.1+2, JAVA_VERSION=21.0.13.1, JAVA_VENDOR=Eclipse Adoptium, RUNTIME_NAME=OpenJDK Runtime Environment, RUNTIME_VERSION=21.0.13.1+2-LTS, VM_NAME=OpenJDK 64-Bit Server VM, VM_VERSION=21.0.13.1+2-LTS, VM_VENDOR=Eclipse Adoptium, OS_ARCH=amd64}
+Starting process 'command '/home/agent/.gradle/jdks/eclipse_adoptium-21-amd64-linux.2/bin/java''. Working directory: /home/agent/.gradle/.tmp/tmp-jvm17021829427989488194probe Command: /home/agent/.gradle/jdks/eclipse_adoptium-21-amd64-linux.2/bin/java -Xmx32m -Xms32m -cp . JavaProbe
+Successfully started process 'command '/home/agent/.gradle/jdks/eclipse_adoptium-21-amd64-linux.2/bin/java''
+Received JVM installation metadata from '/home/agent/.gradle/jdks/eclipse_adoptium-21-amd64-linux.2': {JAVA_HOME=/home/agent/.gradle/jdks/eclipse_adoptium-21-amd64-linux.2, JAVA_VERSION=21.0.13.1, JAVA_VENDOR=Eclipse Adoptium, RUNTIME_NAME=OpenJDK Runtime Environment, RUNTIME_VERSION=21.0.13.1+2-LTS, VM_NAME=OpenJDK 64-Bit Server VM, VM_VERSION=21.0.13.1+2-LTS, VM_VENDOR=Eclipse Adoptium, OS_ARCH=amd64}
+Resolve mutations for :gradle-settings-conventions:jvm-toolchain-provisioning:checkKotlinGradlePluginConfigurationErrors (Thread[#63,included builds,5,main]) started.
+:gradle-settings-conventions:jvm-toolchain-provisioning:checkKotlinGradlePluginConfigurationErrors (Thread[#63,included builds,5,main]) started.
+
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:checkKotlinGradlePluginConfigurationErrors SKIPPED
+Skipping task ':gradle-settings-conventions:jvm-toolchain-provisioning:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+Resolve mutations for :gradle-settings-conventions:jvm-toolchain-provisioning:generateExternalPluginSpecBuilders (Thread[#63,included builds,5,main]) started.
+:gradle-settings-conventions:jvm-toolchain-provisioning:generateExternalPluginSpecBuilders (Thread[#63,included builds,5,main]) started.
+
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:generateExternalPluginSpecBuilders UP-TO-DATE
+Build cache key for task ':gradle-settings-conventions:jvm-toolchain-provisioning:generateExternalPluginSpecBuilders' is 8c523f8152ceb3dacd00cb1529524a00
+Skipping task ':gradle-settings-conventions:jvm-toolchain-provisioning:generateExternalPluginSpecBuilders' as it is up-to-date.
+Resolve mutations for :gradle-settings-conventions:jvm-toolchain-provisioning:extractPrecompiledScriptPluginPlugins (Thread[#63,included builds,5,main]) started.
+:gradle-settings-conventions:jvm-toolchain-provisioning:extractPrecompiledScriptPluginPlugins (Thread[#63,included builds,5,main]) started.
+
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:extractPrecompiledScriptPluginPlugins UP-TO-DATE
+Build cache key for task ':gradle-settings-conventions:jvm-toolchain-provisioning:extractPrecompiledScriptPluginPlugins' is d6d326f710397f635b6b020d169c807a
+Skipping task ':gradle-settings-conventions:jvm-toolchain-provisioning:extractPrecompiledScriptPluginPlugins' as it is up-to-date.
+Resolve mutations for :gradle-settings-conventions:jvm-toolchain-provisioning:compilePluginsBlocks (Thread[#63,included builds,5,main]) started.
+:gradle-settings-conventions:jvm-toolchain-provisioning:compilePluginsBlocks (Thread[#63,included builds,5,main]) started.
+
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:compilePluginsBlocks UP-TO-DATE
+Custom actions are attached to task ':gradle-settings-conventions:jvm-toolchain-provisioning:compilePluginsBlocks'.
+Build cache key for task ':gradle-settings-conventions:jvm-toolchain-provisioning:compilePluginsBlocks' is a15c85f42d909f3f7d51ff41bbe2efeb
+Skipping task ':gradle-settings-conventions:jvm-toolchain-provisioning:compilePluginsBlocks' as it is up-to-date.
+Resolve mutations for :gradle-settings-conventions:jvm-toolchain-provisioning:generatePrecompiledScriptPluginAccessors (Thread[#63,included builds,5,main]) started.
+:gradle-settings-conventions:jvm-toolchain-provisioning:generatePrecompiledScriptPluginAccessors (Thread[#63,included builds,5,main]) started.
+
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:generatePrecompiledScriptPluginAccessors UP-TO-DATE
+Build cache key for task ':gradle-settings-conventions:jvm-toolchain-provisioning:generatePrecompiledScriptPluginAccessors' is 26423a812f673071fcda194b46647859
+Skipping task ':gradle-settings-conventions:jvm-toolchain-provisioning:generatePrecompiledScriptPluginAccessors' as it is up-to-date.
+Resolve mutations for :gradle-settings-conventions:jvm-toolchain-provisioning:generateScriptPluginAdapters (Thread[#63,included builds,5,main]) started.
+:gradle-settings-conventions:jvm-toolchain-provisioning:generateScriptPluginAdapters (Thread[#63,included builds,5,main]) started.
+
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:generateScriptPluginAdapters UP-TO-DATE
+Build cache key for task ':gradle-settings-conventions:jvm-toolchain-provisioning:generateScriptPluginAdapters' is cfa01327e88e44af1fc7799b12f48f31
+Skipping task ':gradle-settings-conventions:jvm-toolchain-provisioning:generateScriptPluginAdapters' as it is up-to-date.
+Resolve mutations for :gradle-settings-conventions:jvm-toolchain-provisioning:compileKotlin (Thread[#63,included builds,5,main]) started.
+:gradle-settings-conventions:jvm-toolchain-provisioning:compileKotlin (Thread[#63,included builds,5,main]) started.
+
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:compileKotlin UP-TO-DATE
+Custom actions are attached to task ':gradle-settings-conventions:jvm-toolchain-provisioning:compileKotlin'.
+Build cache key for task ':gradle-settings-conventions:jvm-toolchain-provisioning:compileKotlin' is c31e3cb598a76e8781a14eb011797100
+Skipping task ':gradle-settings-conventions:jvm-toolchain-provisioning:compileKotlin' as it is up-to-date.
+Resolve mutations for :gradle-settings-conventions:jvm-toolchain-provisioning:compileJava (Thread[#63,included builds,5,main]) started.
+:gradle-settings-conventions:jvm-toolchain-provisioning:compileJava (Thread[#63,included builds,5,main]) started.
+
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:compileJava NO-SOURCE
+Skipping task ':gradle-settings-conventions:jvm-toolchain-provisioning:compileJava' as it has no source files and no previous output files.
+Resolve mutations for :gradle-settings-conventions:jvm-toolchain-provisioning:pluginDescriptors (Thread[#63,included builds,5,main]) started.
+:gradle-settings-conventions:jvm-toolchain-provisioning:pluginDescriptors (Thread[#63,included builds,5,main]) started.
+
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:pluginDescriptors UP-TO-DATE
+Caching disabled for task ':gradle-settings-conventions:jvm-toolchain-provisioning:pluginDescriptors' because:
+  Not worth caching
+Skipping task ':gradle-settings-conventions:jvm-toolchain-provisioning:pluginDescriptors' as it is up-to-date.
+Resolve mutations for :gradle-settings-conventions:jvm-toolchain-provisioning:processResources (Thread[#63,included builds,5,main]) started.
+:gradle-settings-conventions:jvm-toolchain-provisioning:processResources (Thread[#63,included builds,5,main]) started.
+
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:processResources UP-TO-DATE
+Caching disabled for task ':gradle-settings-conventions:jvm-toolchain-provisioning:processResources' because:
+  Not worth caching
+Skipping task ':gradle-settings-conventions:jvm-toolchain-provisioning:processResources' as it is up-to-date.
+Resolve mutations for :gradle-settings-conventions:jvm-toolchain-provisioning:classes (Thread[#63,included builds,5,main]) started.
+:gradle-settings-conventions:jvm-toolchain-provisioning:classes (Thread[#63,included builds,5,main]) started.
+
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:classes UP-TO-DATE
+Skipping task ':gradle-settings-conventions:jvm-toolchain-provisioning:classes' as it has no actions.
+Resolve mutations for :gradle-settings-conventions:jvm-toolchain-provisioning:jar (Thread[#63,included builds,5,main]) started.
+:gradle-settings-conventions:jvm-toolchain-provisioning:jar (Thread[#63,included builds,5,main]) started.
+
+> Task :gradle-settings-conventions:jvm-toolchain-provisioning:jar UP-TO-DATE
+Caching disabled for task ':gradle-settings-conventions:jvm-toolchain-provisioning:jar' because:
+  Not worth caching
+Skipping task ':gradle-settings-conventions:jvm-toolchain-provisioning:jar' as it is up-to-date.
+Using local directory build cache for build ':gradle-build-conventions' (location = /home/agent/.gradle/caches/build-cache-1, remove unused entries = after 7 days).
+Resolved plugin [id: 'jvm-toolchain-provisioning']
+Settings evaluated using settings file '/workspace/cangjie/settings.gradle.kts'.
+Using local directory build cache for the root build (location = /home/agent/.gradle/caches/build-cache-1, remove unused entries = after 7 days).
+Projects loaded. Root project using build file '/workspace/cangjie/build.gradle.kts'.
+Included projects: [root project 'cangjie', project ':analysis', project ':cfir', project ':chir', project ':code-insight', project ':common', project ':compiler', project ':dependencies', project ':flatbuffers-gen', project ':generators', project ':gradle-queue-cli', project ':llvm-interop', project ':lsp', project ':macro', project ':prepare', project ':psi', project ':resolution.common', project ':tests', project ':util', project ':analysis:analysis-api', project ':analysis:analysis-api-cfir', project ':analysis:analysis-api-impl-base', project ':analysis:analysis-api-platform-interface', project ':analysis:analysis-api-standalone', project ':analysis:analysis-internal-utils', project ':analysis:analysis-performance-test', project ':analysis:analysis-real-project-test', project ':analysis:analysis-test-framework', project ':analysis:analysis-tools', project ':analysis:cj-references', project ':analysis:decompiled', project ':analysis:light-declarations', project ':analysis:low-level-api-cfir', project ':analysis:macro-expansion', project ':analysis:stubs', project ':analysis:symbol-light-declarations', project ':cfir:analysis-tests', project ':cfir:cfir-common', project ':cfir:cfir-cones', project ':cfir:cfir-serialization', project ':cfir:cfir-tree', project ':cfir:checkers', project ':cfir:diagnostic-renderers', project ':cfir:entrypoint', project ':cfir:providers', project ':cfir:raw-cfir', project ':cfir:resolve', project ':cfir:semantics', project ':cfir:semantics.api', project ':chir:cfir2chir', project ':chir:chir-tree', project ':chir:cjmp-linker', project ':code-insight:api', project ':code-insight:code-actions', project ':code-insight:completion', project ':code-insight:editor', project ':code-insight:highlighting', project ':code-insight:hints', project ':code-insight:refactoring', project ':common:diagnostics', project ':compiler:arguments', project ':compiler:cli', project ':compiler:codegen', project ':compiler:compiler.version', project ':compiler:config', project ':compiler:frontend', project ':compiler:frontend-arguments-generator', project ':compiler:jvm-codegen', project ':compiler:phaser', project ':compiler:plugin', project ':compiler:wasm', project ':dependencies:intellij-core', project ':llvm-interop:llvm-interop-api', project ':llvm-interop:llvm-interop-jni', project ':macro:macro-common', project ':macro:macro-process', project ':macro:macro-stub', project ':prepare:analysis-test-framework', project ':prepare:frontend', project ':prepare:frontend-embeddable', project ':prepare:ide-plugin-dependencies', project ':prepare:ide-plugin-dependencies-module', project ':prepare:test-infrastructure', project ':tests:test-infrastructure', project ':analysis:analysis-api-cfir:analysis-api-cfir-generator', project ':analysis:decompiled:decompiler-to-file-stubs', project ':analysis:decompiled:decompiler-to-psi', project ':analysis:decompiled:decompiler-to-stubs', project ':analysis:decompiled:light-declarations-for-decompiled', project ':cfir:cfir-tree:tree-generator', project ':cfir:checkers:checkers-component-generator', project ':cfir:raw-cfir:light-tree2cfir', project ':cfir:raw-cfir:psi2cfir', project ':cfir:raw-cfir:raw-cfir-common', project ':compiler:cli:cli-base', project ':compiler:wasm:wasm-codegen', project ':compiler:wasm:wasm-common', project ':compiler:wasm:wasm-ir', project ':prepare:ide-plugin-dependencies:cangjie-frontend-analysis-api-cfir-for-ide', project ':prepare:ide-plugin-dependencies:cangjie-frontend-analysis-api-for-ide', project ':prepare:ide-plugin-dependencies:cangjie-frontend-analysis-api-standalone-for-ide', project ':prepare:ide-plugin-dependencies:cangjie-frontend-cfir-for-ide', project ':prepare:ide-plugin-dependencies:cangjie-frontend-code-insight-for-ide', project ':prepare:ide-plugin-dependencies:cangjie-frontend-common-for-ide', project ':prepare:ide-plugin-dependencies:cangjie-frontend-psi-for-ide', project ':prepare:ide-plugin-dependencies-module:cangjie-frontend-analysis-api-cfir-for-ide-module', project ':prepare:ide-plugin-dependencies-module:cangjie-frontend-analysis-api-for-ide-module', project ':prepare:ide-plugin-dependencies-module:cangjie-frontend-analysis-api-standalone-for-ide-module', project ':prepare:ide-plugin-dependencies-module:cangjie-frontend-cfir-for-ide-module', project ':prepare:ide-plugin-dependencies-module:cangjie-frontend-code-insight-for-ide-module', project ':prepare:ide-plugin-dependencies-module:cangjie-frontend-common-for-ide-module', project ':prepare:ide-plugin-dependencies-module:cangjie-frontend-psi-for-ide-module']
+
+> Configure project :buildSrc
+Evaluating project ':buildSrc' using build file '/workspace/cangjie/buildSrc/build.gradle'.
+Build cd2a3199-3e91-48ac-9bee-a1427bb315c9 is closed
+
+See the complete report at file:///workspace/cangjie/build/reports/configuration-cache/625jiatly793bq0qrjyrc4snp/2hohg7zjvoqcf4no22zew3w67/configuration-cache-report.html
+9 actionable tasks: 9 up-to-date
+Some of the file system contents retained in the virtual file system are on file systems that Gradle doesn't support watching. The relevant state was discarded to ensure changes to these locations are properly detected. You can override this by explicitly enabling file system watching.
+Configuration cache entry stored.

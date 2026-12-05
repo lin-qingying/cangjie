@@ -1,0 +1,15 @@
+e935338ccd37f0baa4ce99e47cd999b6ceee10cd65bb6c2436814f606ef0eb95  validation/cjmp-resume-20261202/s3-string-forin-31f98e622/test/command.txt
+59b7a9caf8df3f6032851cf6339995216fdb450a03765e9761ae66e3646898fb  validation/cjmp-resume-20261202/s3-string-forin-31f98e622/test/commit-range.txt
+76328690bca12f93c590efbe978415df795131c872de5fb0a76c8a9854aa794c  validation/cjmp-resume-20261202/s3-string-forin-31f98e622/test/end-utc.txt
+39c0c2b3ba42417ed88ee733dde8929a8d6bc0f3d41641baa27ab37c1cbee122  validation/cjmp-resume-20261202/s3-string-forin-31f98e622/test/environment.txt
+3fe07cb931a3159749ad1d64c03e887c3293fac6e325814def19280885caff54  validation/cjmp-resume-20261202/s3-string-forin-31f98e622/test/generated-regeneration-status-before.txt
+3d0a2a08180f432f6166710624e2734591098f4d01a602a5af4385255f9fe481  validation/cjmp-resume-20261202/s3-string-forin-31f98e622/test/generated-regeneration/after.patch
+3d0a2a08180f432f6166710624e2734591098f4d01a602a5af4385255f9fe481  validation/cjmp-resume-20261202/s3-string-forin-31f98e622/test/generated-regeneration/prior-run-side-effect.patch
+3fe07cb931a3159749ad1d64c03e887c3293fac6e325814def19280885caff54  validation/cjmp-resume-20261202/s3-string-forin-31f98e622/test/generated-regeneration/status-after.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  validation/cjmp-resume-20261202/s3-string-forin-31f98e622/test/generated-regeneration/status-restored.txt
+59b1836aa4ee1c907688dc365d559836f7ce8ee7d49265368d740092656e668e  validation/cjmp-resume-20261202/s3-string-forin-31f98e622/test/junit/TEST-org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphLightTreeTest.xml
+0624a1ec3d32ee93090f22a4e16c62651e346071c4a2b674a786a5cad2d009c0  validation/cjmp-resume-20261202/s3-string-forin-31f98e622/test/junit/TEST-org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphTest.xml
+4ca98cbbdd82e64ff40c53ebe5aed1b49cbb1a7e1d65052cb8aca8f357904f46  validation/cjmp-resume-20261202/s3-string-forin-31f98e622/test/start-utc.txt
+9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa  validation/cjmp-resume-20261202/s3-string-forin-31f98e622/test/test.exit
+77a9a67b5d5048099f27ab765419a19b746aa17a7077d165876bf89960d6cc42  validation/cjmp-resume-20261202/s3-string-forin-31f98e622/test/test.log
+669e21fd7a02370129e1208f9d71c288475686ecf62631cba18217e7c69c727e  validation/cjmp-resume-20261202/s3-string-forin-31f98e622/test/tested-sha.txt

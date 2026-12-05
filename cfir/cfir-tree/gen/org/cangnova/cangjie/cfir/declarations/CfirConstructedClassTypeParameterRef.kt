@@ -16,7 +16,9 @@ import org.cangnova.cangjie.source.CjSourceElement
 /**
  * Generated from: [org.cangnova.cangjie.cfir.tree.generator.CfirTree.constructedClassTypeParameterRef]
  */
-abstract class CfirConstructedClassTypeParameterRef : CfirPureAbstractElement(), CfirTypeParameterRef {
+abstract class CfirConstructedClassTypeParameterRef :
+    CfirPureAbstractElement(),
+    CfirTypeParameterRef {
     abstract override val source: CjSourceElement?
     abstract override val symbol: CfirTypeParameterSymbol
 

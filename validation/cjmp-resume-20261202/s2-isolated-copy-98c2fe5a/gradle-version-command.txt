@@ -1,0 +1,1 @@
+JAVA_HOME=/workspace/.cloud-setup/tools/jdk-21 bash ./gradlew --version

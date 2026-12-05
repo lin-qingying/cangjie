@@ -325,16 +325,26 @@ class CfirDeclDeserializer private constructor(
                 declaration !is CfirValueParameter && wire.infoType == DeclInfo.VarInfo &&
                 (wire.info(VarInfo()) as VarInfo).initializer.isSavedInitializer() &&
                 declaration !in context.bodyState.initializers
-            if (needsDefault || needsInitializer || declaration !in context.bodyState.annotationContents) {
-                val roots = buildList {
-                    add(CjoSourceContentRoot.DeclarationHeader(reference))
-                    if (needsDefault) add(CjoSourceContentRoot.ParameterDefault(reference))
-                    if (needsInitializer) add(CjoSourceContentRoot.Initializer(reference))
-                    if (declaration !in context.bodyState.annotationContents) add(CjoSourceContentRoot.DeclarationAnnotations(reference))
-                }
+            val needsAnnotationMetadata =
+                declaration !in context.bodyState.annotationContents &&
+                    declaration !in context.bodyState.annotationDrafts
+            // 空 wire 向量没有内容槽；仍通过共同 metadata 完成阶段合并 sidecar、弃用和 ABI 信息。
+            if (needsAnnotationMetadata && wire.annotationsLength == 0) {
+                context.stageAnnotations(declaration, emptyList())
+                context.enqueueDeclarationMetadata(declaration) { completeDeclarationMetadata(index, declaration) }
+            }
+            val needsAnnotationContent = needsAnnotationMetadata && wire.annotationsLength != 0
+            if (needsDefault || needsInitializer || needsAnnotationContent) {
+                val roots =
+                    buildList {
+                        add(CjoSourceContentRoot.DeclarationHeader(reference))
+                        if (needsDefault) add(CjoSourceContentRoot.ParameterDefault(reference))
+                        if (needsInitializer) add(CjoSourceContentRoot.Initializer(reference))
+                        if (needsAnnotationContent) add(CjoSourceContentRoot.DeclarationAnnotations(reference))
+                    }
                 context.enqueueHeaderContents(declaration, needsInitializer, roots) { includeInitializers ->
                     materializeSavedDeclarationContent(wire, declaration, includeInitializers)
-                    if (declaration !in context.bodyState.annotationContents) {
+                    if (declaration !in context.bodyState.annotationContents && declaration !in context.bodyState.annotationDrafts) {
                         val annotationOwner = declaration.wireSymbol(index)
                         context.stageAnnotations(declaration, materializeAnnotations(wire, reference, annotationOwner))
                         context.enqueueDeclarationMetadata(declaration) { completeDeclarationMetadata(index, declaration) }
