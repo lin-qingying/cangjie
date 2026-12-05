@@ -302,10 +302,19 @@ internal fun CfirTypeAlias.typeAliasNameDiagnosticSource(): AbstractCjSourceElem
  * 使用 offsets-only source 避免 PSI 默认范围扩展到整条声明。
  */
 internal fun AbstractCjSourceElement.firstCharacterDiagnosticSource(): AbstractCjSourceElement =
-    if (this is CjBinarySourceElement) this else CjOffsetsOnlySourceElement(
-        startOffset = startOffset,
-        endOffset = (startOffset + 1).coerceAtMost(endOffset),
-    )
+    if (this is CjBinarySourceElement) {
+        this
+    } else {
+        CjOffsetsOnlySourceElement(
+            startOffset = startOffset,
+            endOffset = (startOffset + 1).coerceAtMost(endOffset),
+            sourceAnchor =
+                when (this) {
+                    is CjSourceElement -> this
+                    is CjOffsetsOnlySourceElement -> sourceAnchor
+                },
+        )
+    }
 
 /** extend 没有独立声明名；声明级诊断覆盖完整的 extend 关键字。 */
 internal fun CfirExtend.extendKeywordDiagnosticSource(): AbstractCjSourceElement? {

@@ -1,5 +1,13 @@
 # PR #17 合并后的 CJMP 进度核对（2026-12-02）
 
+## 2026-12-05 统一诊断发布与调用来源
+
+- 对照固定 Kotlin 的 CLI finally/reportByFile 路径，在 `compiler/frontend` 增加共享诊断报告器。每次调用的 collector、捕获来源和发布状态独立；调用者提供的 collector 仅聚合实际最终报告，不参与本轮判错或来源定位。
+- PSI/LightTree 在逐文件 raw 构建完成后注册实际解析快照，注册先验证后提交；跨文件首字符 note 保留语法 anchor。普通语义诊断、提前发送的 binary 诊断和已经发送的 parser warning 在同一发布生命周期内按对象身份处理，错误中止也能输出完整诊断。
+- R2 集中窗口生产和测试代码均编译通过，frontend 118项中115通过、3失败，CLI13项中12通过、1失败；父初始化36、receiver28、声明继承16、宏 warning12全部通过。新增诊断24项的两个失败是消息文字断言不符，CLI旧负例的失败是同时要求语义错误存在、消息流没有ERROR；保留原输入和工厂期望修订后，R3诊断24/24、CLI13/13全部通过，0 failures/errors/skips，Gradle退出码0、5m08。窗口不重复合并计数。
+- 原 EmitJvm 输入经官方cjc1.1.3静态编译通过。测试补入标准库后，前端collector无诊断，实际失败是CHIR/JVM lowering的隐式父构造调用与返回类型处理；后端继续暂停，不把该项计为通过。生成目录内容diff仍为空，KtLint487个PR Kotlin文件改动行0 findings。[原始证据](../validation/cjmp-resume-20261205/diagnostic-reporting/README.md)。
+- 后续活动项是共同WORK内相交metadata闭包的重复owning准备，保留真实D/T完成、selection权限与publication proof时序；之后继续class初始化链、forward DAG和正式SOURCE消费余额。原70项、P0–P10、SOURCE S0–S7保持OPEN；PR保持Draft，LSP暂停，后端实施跳过。
+
 ## 2026-12-05 SOURCE 元数据持有与共同发布
 
 - 普通 header 的空 wire 注解复用共同 metadata 完成流程；内容请求执行时才创建 selection，热查询只保存实际完成对象证明。完整 D/T metadata barrier 在 proof 登记前完成，type-first 不选择正文、默认值或注解内容。

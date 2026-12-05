@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.frontend.pipeline.EmitJvmExecutionTest" tests="2" skipped="0" failures="1" errors="0" timestamp="2026-12-04T18:51:49.566Z" hostname="LIN" time="2.609">
+  <properties/>
+  <testcase name="compiledProgramExecutesThroughFunctionCallArithmeticAndBranch(Path)" classname="org.cangnova.cangjie.frontend.pipeline.EmitJvmExecutionTest" time="2.377"/>
+  <testcase name="compiledProgramExecutesClassMethodAndWhileLoop(Path)" classname="org.cangnova.cangjie.frontend.pipeline.EmitJvmExecutionTest" time="0.213">
+    <failure message="java.lang.AssertionError: 管线执行失败：org.cangnova.cangjie.frontend.pipeline.PipelineStepException&#10;诊断收集器内容：CFIR_NO_CORE_OBJECT: `core` package should be imported&#10;消息收集器内容：" type="java.lang.AssertionError">java.lang.AssertionError: 管线执行失败：org.cangnova.cangjie.frontend.pipeline.PipelineStepException
+诊断收集器内容：CFIR_NO_CORE_OBJECT: `core` package should be imported
+消息收集器内容：
+	at org.cangnova.cangjie.frontend.pipeline.EmitJvmExecutionTest.compiledProgramExecutesClassMethodAndWhileLoop(EmitJvmExecutionTest.kt:172)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: org.cangnova.cangjie.frontend.pipeline.PipelineStepException
+	at org.cangnova.cangjie.frontend.pipeline.CheckCompilationErrors$CheckDiagnosticCollector.invoke(CheckCompilationErrors.kt:27)
+	at org.cangnova.cangjie.frontend.pipeline.CheckCompilationErrors$CheckDiagnosticCollector.invoke(CheckCompilationErrors.kt:17)
+	at org.cangnova.cangjie.frontend.pipeline.PipelinePhaseKt.toPostAction$lambda$0(PipelinePhase.kt:98)
+	at org.cangnova.cangjie.phaser.NamedCompilerPhase.runAfter(NamedCompilerPhase.kt:106)
+	at org.cangnova.cangjie.phaser.NamedCompilerPhase.invoke(NamedCompilerPhase.kt:70)
+	at org.cangnova.cangjie.frontend.pipeline.CompoundPipelinePhase.invoke(FrontendPipelineComposition.kt:56)
+	at org.cangnova.cangjie.frontend.pipeline.CompoundPipelinePhase.invoke(FrontendPipelineComposition.kt:41)
+	at org.cangnova.cangjie.frontend.pipeline.CompoundPipelinePhase.invoke(FrontendPipelineComposition.kt:56)
+	at org.cangnova.cangjie.frontend.pipeline.CompoundPipelinePhase.invoke(FrontendPipelineComposition.kt:41)
+	at org.cangnova.cangjie.phaser.CompilerPhaseKt.invokeToplevel(CompilerPhase.kt:25)
+	at org.cangnova.cangjie.frontend.pipeline.EmitJvmExecutionTest.compiledProgramExecutesClassMethodAndWhileLoop(EmitJvmExecutionTest.kt:166)
+	... 3 more
+</failure>
+  </testcase>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[WARN: Attempt to load key 'ide.hide.excluded.files' for not yet loaded registry
+WARN: Attempt to load key 'psi.sleep.in.validity.check' for not yet loaded registry
+WARN: Attempt to load key 'ast.loading.filter' for not yet loaded registry
+WARN: Attempt to load key 'psi.track.invalidation' for not yet loaded registry
+WARN: Attempt to load key 'psi.incremental.reparse.depth.limit' for not yet loaded registry
+]]></system-err>
+</testsuite>

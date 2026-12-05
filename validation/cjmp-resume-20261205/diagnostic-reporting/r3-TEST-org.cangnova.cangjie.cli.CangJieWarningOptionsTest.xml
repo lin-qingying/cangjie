@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cli.CangJieWarningOptionsTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-04T19:40:56.229Z" hostname="LIN" time="82.071">
+  <properties/>
+  <testcase name="reusedConfigurationDoesNotInheritPreviousWarningGroupFlags()" classname="org.cangnova.cangjie.cli.CangJieWarningOptionsTest" time="0.01"/>
+  <testcase name="directPipelineRequiresExplicitOrderAndFrozenMetadataRetainsThatOrder()" classname="org.cangnova.cangjie.cli.CangJieWarningOptionsTest" time="0.005"/>
+  <testcase name="realPsiAndLightTreeCliPublishOnlyEnabledParserWarnings()" classname="org.cangnova.cangjie.cli.CangJieWarningOptionsTest" time="81.834"/>
+  <testcase name="driverWarningActionsPrecedePositionalInputsEvenWhenWrittenLast()" classname="org.cangnova.cangjie.cli.CangJieWarningOptionsTest" time="0.012"/>
+  <testcase name="bothTerminationSignalsRespectErrorsAndPermitWarningOnlyExit()" classname="org.cangnova.cangjie.cli.CangJieWarningOptionsTest" time="0.019"/>
+  <testcase name="interleavedActionsWithIdenticalGroupedArraysProduceOppositeFlags()" classname="org.cangnova.cangjie.cli.CangJieWarningOptionsTest" time="0.006"/>
+  <testcase name="allNativeSingleValuesAndAliasSpellingsRetainOrderedOccurrences()" classname="org.cangnova.cangjie.cli.CangJieWarningOptionsTest" time="0.026"/>
+  <testcase name="invalidValuesAndMissingValuesStopBeforeSourceCollection()" classname="org.cangnova.cangjie.cli.CangJieWarningOptionsTest" time="0.006"/>
+  <testcase name="parseErrorsKeepWarningsAndCrossFileLexErrorsCloseTheWholeParseUnit()" classname="org.cangnova.cangjie.cli.CangJieWarningOptionsTest" time="0.148"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

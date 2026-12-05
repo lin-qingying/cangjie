@@ -1286,9 +1286,14 @@ class CangJieCLICompilerTest {
             "CFIR_CJMP_PARAMETER_DEFAULT_VALUE_BOTH_SIDES" in alpha66BothSidesResult.diagnosticFactories,
             "alpha.66 diagnoses defaults declared on both sides: ${alpha66BothSidesResult.diagnosticMessages}",
         )
-        assertTrue(
-            alpha66BothSidesResult.messages.none { (severity, _) -> severity.isError },
-            "alpha.66 accepts platform defaults syntactically before semantic CJMP checking: ${alpha66BothSidesResult.messages}",
+        assertEquals(false, alpha66BothSidesResult.frontendSucceeded)
+        assertEquals(
+            alpha66BothSidesResult.diagnosticMessages.map { it.substringAfter(": ") }.sorted(),
+            alpha66BothSidesResult.messages
+                .filter { (severity, _) -> severity.isError }
+                .map { it.second }
+                .sorted(),
+            "alpha.66 语法接受后，真实 CJMP 语义错误必须完整发布到 CLI 消息流",
         )
     }
 

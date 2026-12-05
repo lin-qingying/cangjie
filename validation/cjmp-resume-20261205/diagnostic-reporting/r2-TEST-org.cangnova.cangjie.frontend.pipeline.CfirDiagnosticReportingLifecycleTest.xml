@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" tests="24" skipped="0" failures="2" errors="0" timestamp="2026-12-04T19:20:49.464Z" hostname="LIN" time="159.55">
+  <properties/>
+  <testcase name="error action report, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="6.902"/>
+  <testcase name="error action report, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="6.724"/>
+  <testcase name="explicit reporting reset, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="6.653"/>
+  <testcase name="explicit reporting reset, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="6.579"/>
+  <testcase name="selective identity report, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="6.581"/>
+  <testcase name="selective identity report, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="6.51"/>
+  <testcase name="syntax publication, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="0.054">
+    <failure message="org.opentest4j.AssertionFailedError: expected: &lt;true&gt; but was: &lt;false&gt;" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError: expected: &lt;true&gt; but was: &lt;false&gt;
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+	at org.junit.jupiter.api.AssertTrue.failNotTrue(AssertTrue.java:63)
+	at org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:36)
+	at org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:31)
+	at org.junit.jupiter.api.Assertions.assertTrue(Assertions.java:183)
+	at org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest.syntaxFailureKeepsAlreadyPublishedParserWarningAndErrorsExactlyOnce$lambda$7$lambda$5(CfirDiagnosticReportingLifecycleTest.kt:84)
+	at org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest$ReportingPipeline$createCompoundPhase$source$1.executePhase(CfirDiagnosticReportingLifecycleTest.kt:542)
+	at org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest$ReportingPipeline$createCompoundPhase$source$1.executePhase(CfirDiagnosticReportingLifecycleTest.kt:535)
+	at org.cangnova.cangjie.frontend.pipeline.PipelinePhase.phaseBody(PipelinePhase.kt:55)
+	at org.cangnova.cangjie.frontend.pipeline.PipelinePhase.phaseBody(PipelinePhase.kt:42)
+	at org.cangnova.cangjie.phaser.NamedCompilerPhase.invoke(NamedCompilerPhase.kt:67)
+	at org.cangnova.cangjie.frontend.pipeline.CompoundPipelinePhase.invoke(FrontendPipelineComposition.kt:56)
+	at org.cangnova.cangjie.frontend.pipeline.CompoundPipelinePhase.invoke(FrontendPipelineComposition.kt:41)
+	at org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest$ReportingPipeline$createCompoundPhase$1.invoke(CfirDiagnosticReportingLifecycleTest.kt:561)
+	at org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest$ReportingPipeline$createCompoundPhase$1.invoke(CfirDiagnosticReportingLifecycleTest.kt:555)
+	at org.cangnova.cangjie.phaser.CompilerPhaseKt.invokeToplevel(CompilerPhase.kt:25)
+	at org.cangnova.cangjie.frontend.pipeline.AbstractFrontendPipeline.runPhasedPipeline(AbstractFrontendPipeline.kt:351)
+	at org.cangnova.cangjie.frontend.pipeline.AbstractFrontendPipeline.executeWithArtifact(AbstractFrontendPipeline.kt:136)
+	at org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest$FrontendRun.execute(CfirDiagnosticReportingLifecycleTest.kt:513)
+	at org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest.syntaxFailureKeepsAlreadyPublishedParserWarningAndErrorsExactlyOnce$lambda$7(CfirDiagnosticReportingLifecycleTest.kt:78)
+	at org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest.withFrontend(CfirDiagnosticReportingLifecycleTest.kt:423)
+	at org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest.syntaxFailureKeepsAlreadyPublishedParserWarningAndErrorsExactlyOnce(CfirDiagnosticReportingLifecycleTest.kt:76)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$2$1.accept(ReferencePipeline.java:179)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.Spliterators$ArraySpliterator.forEachRemaining(Spliterators.java:1024)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+</failure>
+  </testcase>
+  <testcase name="syntax publication, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="0.034">
+    <failure message="org.opentest4j.AssertionFailedError: expected: &lt;true&gt; but was: &lt;false&gt;" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError: expected: &lt;true&gt; but was: &lt;false&gt;
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+	at org.junit.jupiter.api.AssertTrue.failNotTrue(AssertTrue.java:63)
+	at org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:36)
+	at org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:31)
+	at org.junit.jupiter.api.Assertions.assertTrue(Assertions.java:183)
+	at org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest.syntaxFailureKeepsAlreadyPublishedParserWarningAndErrorsExactlyOnce$lambda$7$lambda$5(CfirDiagnosticReportingLifecycleTest.kt:84)
+	at org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest$ReportingPipeline$createCompoundPhase$source$1.executePhase(CfirDiagnosticReportingLifecycleTest.kt:542)
+	at org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest$ReportingPipeline$createCompoundPhase$source$1.executePhase(CfirDiagnosticReportingLifecycleTest.kt:535)
+	at org.cangnova.cangjie.frontend.pipeline.PipelinePhase.phaseBody(PipelinePhase.kt:55)
+	at org.cangnova.cangjie.frontend.pipeline.PipelinePhase.phaseBody(PipelinePhase.kt:42)
+	at org.cangnova.cangjie.phaser.NamedCompilerPhase.invoke(NamedCompilerPhase.kt:67)
+	at org.cangnova.cangjie.frontend.pipeline.CompoundPipelinePhase.invoke(FrontendPipelineComposition.kt:56)
+	at org.cangnova.cangjie.frontend.pipeline.CompoundPipelinePhase.invoke(FrontendPipelineComposition.kt:41)
+	at org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest$ReportingPipeline$createCompoundPhase$1.invoke(CfirDiagnosticReportingLifecycleTest.kt:561)
+	at org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest$ReportingPipeline$createCompoundPhase$1.invoke(CfirDiagnosticReportingLifecycleTest.kt:555)
+	at org.cangnova.cangjie.phaser.CompilerPhaseKt.invokeToplevel(CompilerPhase.kt:25)
+	at org.cangnova.cangjie.frontend.pipeline.AbstractFrontendPipeline.runPhasedPipeline(AbstractFrontendPipeline.kt:351)
+	at org.cangnova.cangjie.frontend.pipeline.AbstractFrontendPipeline.executeWithArtifact(AbstractFrontendPipeline.kt:136)
+	at org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest$FrontendRun.execute(CfirDiagnosticReportingLifecycleTest.kt:513)
+	at org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest.syntaxFailureKeepsAlreadyPublishedParserWarningAndErrorsExactlyOnce$lambda$7(CfirDiagnosticReportingLifecycleTest.kt:78)
+	at org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest.withFrontend(CfirDiagnosticReportingLifecycleTest.kt:423)
+	at org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest.syntaxFailureKeepsAlreadyPublishedParserWarningAndErrorsExactlyOnce(CfirDiagnosticReportingLifecycleTest.kt:76)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$2$1.accept(ReferencePipeline.java:179)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.accept(ForEachOps.java:184)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.Spliterators$ArraySpliterator.forEachRemaining(Spliterators.java:1024)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:197)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.stream.ReferencePipeline$7$1.accept(ReferencePipeline.java:276)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1708)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:509)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:499)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:151)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:174)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:234)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+</failure>
+  </testcase>
+  <testcase name="captured CRLF UTF8 input, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="6.638"/>
+  <testcase name="captured CRLF UTF8 input, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="6.562"/>
+  <testcase name="semantic warning, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="6.624"/>
+  <testcase name="semantic warning, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="6.476"/>
+  <testcase name="early full report, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="6.478"/>
+  <testcase name="early full report, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="6.475"/>
+  <testcase name="same configuration new source invocation, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="13.565"/>
+  <testcase name="same configuration new source invocation, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="13.464"/>
+  <testcase name="cross file inheritance note anchor, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="6.685"/>
+  <testcase name="cross file inheritance note anchor, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="6.717"/>
+  <testcase name="parser warning success, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="6.8"/>
+  <testcase name="parser warning success, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="6.569"/>
+  <testcase name="deleted physical input, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="6.82"/>
+  <testcase name="deleted physical input, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="6.443"/>
+  <testcase name="semantic errors, lightTree=false" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="6.599"/>
+  <testcase name="semantic errors, lightTree=true" classname="org.cangnova.cangjie.frontend.pipeline.CfirDiagnosticReportingLifecycleTest" time="6.522"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
