@@ -100,6 +100,7 @@ class CfirTypeDeserializer(
             val reference = (typeIndex + 1).toUInt()
             val root = CjoSourceContentRoot.TypeMetadata(reference)
             context.completedMetadataType(reference)?.let { return@read it }
+            context.preparedMetadataType(reference)?.let { return@read it }
             val selection = context.metadataDemand(root)
             // root 类型命中不代表完整需求已完成；只有全部真实 D/T 均已发表才是纯 metadata 读取。
             context.typeCache[typeIndex]

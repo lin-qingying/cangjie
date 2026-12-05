@@ -6,9 +6,18 @@
 
 package org.cangnova.cangjie.cfir.serialization.cjo
 
-import org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeserializationMode
-import org.cangnova.cangjie.test.cjoFixtureModuleDataProvider
-import PackageFormat.*
+import PackageFormat.AnnoKind
+import PackageFormat.DeclKind
+import PackageFormat.ExprInfo
+import PackageFormat.ExprKind
+import PackageFormat.FuncInfo
+import PackageFormat.LitConstKind
+import PackageFormat.OverflowPolicy
+import PackageFormat.Package
+import PackageFormat.PatternKind
+import PackageFormat.ReferenceInfo
+import PackageFormat.StringKind
+import PackageFormat.TypeKind
 import com.google.flatbuffers.Table
 import org.cangnova.cangjie.LanguageVersionSettingsImpl
 import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
@@ -20,33 +29,41 @@ import org.cangnova.cangjie.cfir.declarations.*
 import org.cangnova.cangjie.cfir.expressions.*
 import org.cangnova.cangjie.cfir.patterns.CfirPattern
 import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
-import org.cangnova.cangjie.cfir.resolve.providers.CfirExtendProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirExportAnalysisSettings
+import org.cangnova.cangjie.cfir.resolve.providers.CfirExtendProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirLibrarySessionProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
 import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
 import org.cangnova.cangjie.cfir.serialization.deserialize.CfirBodyDeserializer
 import org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext
-import org.cangnova.cangjie.cfir.serialization.deserialize.CjoSourceContentRoot
-import org.cangnova.cangjie.cfir.serialization.deserialize.CjoSourceExpressionSlotKind
-import org.cangnova.cangjie.cfir.serialization.deserialize.CjoSourceOwningParent
 import org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializedSourceGraph
 import org.cangnova.cangjie.cfir.serialization.deserialize.CfirSourceGraphLoader
+import org.cangnova.cangjie.cfir.serialization.deserialize.CfirTypeDeserializer
+import org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeserializationMode
+import org.cangnova.cangjie.cfir.serialization.deserialize.CjoSourceContentRoot
+import org.cangnova.cangjie.cfir.serialization.deserialize.CjoSourceExpressionSlotKind
+import org.cangnova.cangjie.cfir.serialization.deserialize.CjoSourceOwnershipPlan
+import org.cangnova.cangjie.cfir.serialization.deserialize.CjoSourceOwningParent
 import org.cangnova.cangjie.cfir.serialization.provider.CfirDeserializedSymbolProvider
 import org.cangnova.cangjie.cfir.serialization.provider.CfirExtendProviderComposer
 import org.cangnova.cangjie.cfir.session.*
-import org.cangnova.cangjie.cfir.source.*
-import org.cangnova.cangjie.cfir.symbols.ConeClassLikeLookupTagWithFixedSymbol
+import org.cangnova.cangjie.cfir.source.CfirSourceExpressionIdentity
+import org.cangnova.cangjie.cfir.source.CfirSourceExpressionPayload
+import org.cangnova.cangjie.cfir.source.CfirSourceExpressionRecord
+import org.cangnova.cangjie.cfir.source.CfirSourceReferenceTarget
+import org.cangnova.cangjie.cfir.source.CfirSourceStringKind
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirDummyCompilerLazyDeclarationResolver
 import org.cangnova.cangjie.cfir.symbols.CfirLazyDeclarationResolver
+import org.cangnova.cangjie.cfir.symbols.ConeClassLikeLookupTagWithFixedSymbol
 import org.cangnova.cangjie.cfir.types.*
 import org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid
 import org.cangnova.cangjie.metadata.model.Attribute
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.platform.CangJiePlatforms
 import org.cangnova.cangjie.source.CjBinarySourceElement
+import org.cangnova.cangjie.test.cjoFixtureModuleDataProvider
 import org.junit.jupiter.api.io.TempDir
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -166,15 +183,209 @@ class CjoBodyDeserializerIntegrationTest {
     }
 
     @Test
-    fun defaultOwningBlockMaterializesLocalInitializerAndNestedFunctionsForPrimitiveAndFourStringKinds(@TempDir root: Path) =
-        checkOwningBlocks(root, annotation = false)
+    fun defaultOwningBlockMaterializesLocalInitializerAndNestedFunctionsForPrimitiveAndFourStringKinds(
+        @TempDir root: Path,
+    ) = checkOwningBlocks(root, annotation = false)
 
     @Test
-    fun annotationOwningBlockMaterializesLocalInitializerAndNestedFunctionsForPrimitiveAndFourStringKinds(@TempDir root: Path) =
-        checkOwningBlocks(root, annotation = true)
+    fun annotationOwningBlockMaterializesLocalInitializerAndNestedFunctionsForPrimitiveAndFourStringKinds(
+        @TempDir root: Path,
+    ) = checkOwningBlocks(root, annotation = true)
+
+    /** 原 owningSeed 的 e1 默认值包含两层 lambda；目录发现使同 root 的旧 WORK/public proof 失效。 */
+    @Test
+    fun actualLambdaHeaderDiscoveryInvalidatesAndRevalidatesMetadataBindings(
+        @TempDir root: Path,
+    ) {
+        val context = fixture(root, owningSeed(annotation = false)).context
+        val loader = CfirSourceGraphLoader(context)
+        // 只读取具名函数 metadata header，不通过 normal 默认值读取提前发现 lambda。
+        val function = assertIs<CfirNamedFunction>(loader.headerDeclaration(0))
+        assertNull(function.body)
+        assertNull(function.valueParameters.single().defaultValue)
+        assertSame(function, context.completedMetadataDeclaration(1u))
+        assertNull(context.completedMetadataType(3u))
+        assertFalse(context.sourceHeaderRegistry.functionByLambda.containsKey(4u))
+        lateinit var metadataType: ConeFunctionType
+        var finalGeneration = context.metadataGeneration
+
+        context.materialization.read {
+            metadataType = assertIs<ConeFunctionType>(CfirTypeDeserializer(context).deserializeType(2))
+            assertSame(metadataType, context.preparedMetadataType(3u))
+            assertNull(context.completedMetadataType(3u))
+            val rootDemand = context.metadataDemand(CjoSourceContentRoot.TypeMetadata(3u))
+            val beforeBodyGeneration = context.metadataGeneration
+            loader.discoverFunctionHeaders(function)
+            assertTrue(context.metadataGeneration > beforeBodyGeneration, "原 named e14 保存槽的实际发现必须推进目录代次")
+            assertNull(context.preparedMetadataType(3u))
+            assertNull(context.completedMetadataDeclaration(1u), "旧 publication proof 也必须按目录代次失效")
+            assertSame(metadataType, CfirTypeDeserializer(context).deserializeType(2))
+            assertSame(metadataType, context.preparedMetadataType(3u))
+
+            val beforeLambdaGeneration = context.metadataGeneration
+            val beforeLambdaRegistry = context.sourceHeaderRegistry
+            // 原 lambda 在 ParameterDefault(d2) 的 e1 内；发现只沿此真实保存槽，不绑定或发布普通正文。
+            discoverOwningSeedLambdaHeaders(context)
+            val discoveredRegistry = context.sourceHeaderRegistry
+            assertNotSame(beforeLambdaRegistry, discoveredRegistry)
+            assertTrue(context.metadataGeneration > beforeLambdaGeneration)
+            assertTrue(discoveredRegistry.functionByLambda.containsKey(4u))
+            assertTrue(discoveredRegistry.functionByLambda.containsKey(6u))
+            assertTrue(discoveredRegistry.declarations.containsKey(5u), "原 outer lambda 的 inner 参数必须进入真实 header 目录")
+            assertNull(context.preparedMetadataType(3u))
+            assertNull(context.materialization.completedMetadataWork(context, CjoSourceContentRoot.TypeMetadata(3u)))
+            assertNull(context.completedMetadataType(3u))
+            assertNull(context.completedMetadataDeclaration(1u))
+            val newDemand = context.metadataDemand(CjoSourceContentRoot.TypeMetadata(3u))
+            assertEquals(rootDemand.roots, newDemand.roots)
+            assertEquals(rootDemand.types.keys, newDemand.types.keys)
+            assertEquals(
+                rootDemand.borrowedContexts.declarations.keys,
+                newDemand.borrowedContexts.declarations.keys,
+                "root 闭包未变化仍必须拒绝旧代 WORK，不能只检查需求内容",
+            )
+            assertSame(metadataType, CfirTypeDeserializer(context).deserializeType(2))
+            assertSame(metadataType, context.preparedMetadataType(3u))
+            assertSame(function, loader.headerDeclaration(0))
+            assertSame(function, context.preparedMetadataDeclaration(1u))
+            assertNull(context.completedMetadataDeclaration(1u), "新代 proof 必须等待共同 publication")
+            assertNull(context.completedMetadataType(3u))
+            finalGeneration = context.metadataGeneration
+            assertNull(function.body)
+            assertNull(function.valueParameters.single().defaultValue)
+            assertFalse(context.declCache.containsKey(4), "发现 lambda header 不能发布其参数")
+            val pending = assertNotNull(generationField(context, "pendingGraph"))
+            assertSame(metadataType, generationMap(pending, "types")[2])
+            assertSame(function, generationMap(pending, "declarations")[0])
+            val snapshots = context.sourceMetadataSnapshots
+            val publications = generationList(context.materialization, "metadataPublications").toList()
+            assertSame(metadataType, CfirTypeDeserializer(context).deserializeType(2))
+            assertSame(function, loader.headerDeclaration(0))
+            assertSame(pending, generationField(context, "pendingGraph"))
+            assertSame(snapshots, context.sourceMetadataSnapshots)
+            val repeatedPublications = generationList(context.materialization, "metadataPublications")
+            assertEquals(publications.size, repeatedPublications.size)
+            publications.forEachIndexed { index, publication -> assertSame(publication, repeatedPublications[index]) }
+        }
+
+        assertEquals(finalGeneration, context.metadataGeneration)
+        assertSame(metadataType, context.completedMetadataType(3u))
+        assertSame(function, context.completedMetadataDeclaration(1u))
+        assertSame(metadataType, context.typeCache[2])
+        assertSame(function, context.declCache[0])
+        assertNull(function.body)
+        assertNull(function.valueParameters.single().defaultValue)
+        assertTrue(generationMap(context.materialization, "completedMetadataWork").isEmpty())
+        context.materialization.read {
+            assertNull(context.preparedMetadataType(3u))
+            assertNull(context.preparedMetadataDeclaration(1u))
+            assertSame(metadataType, CfirTypeDeserializer(context).deserializeType(2))
+            assertSame(function, loader.headerDeclaration(0))
+        }
+    }
+
+    /** 真实 lambda 目录增长后 WORK 失败恢复旧代/public proof；同 fixture 再发现可重新验证。 */
+    @Test
+    fun actualLambdaHeaderDiscoveryRollbackRestoresGenerationBeforeRetry(
+        @TempDir root: Path,
+    ) {
+        val context = fixture(root, owningSeed(annotation = false)).context
+        val loader = CfirSourceGraphLoader(context)
+        val function = assertIs<CfirNamedFunction>(loader.headerDeclaration(0))
+        val oldGeneration = context.metadataGeneration
+        val oldRegistry = context.sourceHeaderRegistry
+        val oldDeclarations = context.declCache
+        val oldTypes = context.typeCache
+        val oldSnapshots = context.sourceMetadataSnapshots
+        assertSame(function, context.completedMetadataDeclaration(1u))
+        val failure = IllegalStateException("actual lambda discovery WORK failure")
+        var rollbackObserved = false
+        val thrown =
+            assertFailsWith<IllegalStateException> {
+                context.materialization.read {
+                    val type = CfirTypeDeserializer(context).deserializeType(2)
+                    assertSame(type, context.preparedMetadataType(3u))
+                    discoverOwningSeedLambdaHeaders(context)
+                    assertTrue(context.metadataGeneration > oldGeneration)
+                    assertNull(context.preparedMetadataType(3u))
+                    assertNull(context.completedMetadataDeclaration(1u))
+                    context.materialization.onCompletion(publish = {}, fail = { cause ->
+                        rollbackObserved = true
+                        assertSame(failure, cause)
+                        assertTrue(generationMap(context.materialization, "completedMetadataWork").isEmpty())
+                        assertFailsWith<IllegalStateException> { context.preparedMetadataType(3u) }
+                    })
+                    throw failure
+                }
+            }
+        assertSame(failure, thrown)
+        assertTrue(rollbackObserved)
+        assertTrue(thrown.suppressed.isEmpty())
+        assertEquals(oldGeneration, context.metadataGeneration)
+        assertSame(oldRegistry, context.sourceHeaderRegistry)
+        assertSame(oldDeclarations, context.declCache)
+        assertSame(oldTypes, context.typeCache)
+        assertSame(oldSnapshots, context.sourceMetadataSnapshots)
+        assertSame(function, context.completedMetadataDeclaration(1u))
+        assertNull(context.completedMetadataType(3u))
+        assertFalse(context.sourceHeaderRegistry.functionByLambda.containsKey(4u))
+        assertTrue(generationMap(context.materialization, "completedMetadataWork").isEmpty())
+
+        lateinit var recoveredType: ConeFunctionType
+        context.materialization.read {
+            recoveredType = assertIs<ConeFunctionType>(CfirTypeDeserializer(context).deserializeType(2))
+            assertSame(recoveredType, context.preparedMetadataType(3u))
+            discoverOwningSeedLambdaHeaders(context)
+            assertNull(context.preparedMetadataType(3u))
+            assertNull(context.completedMetadataDeclaration(1u))
+            assertSame(recoveredType, CfirTypeDeserializer(context).deserializeType(2))
+            assertSame(function, loader.headerDeclaration(0))
+            assertSame(recoveredType, context.preparedMetadataType(3u))
+            assertSame(function, context.preparedMetadataDeclaration(1u))
+        }
+        assertTrue(context.metadataGeneration > oldGeneration)
+        assertTrue(context.sourceHeaderRegistry.functionByLambda.containsKey(4u))
+        assertSame(recoveredType, context.completedMetadataType(3u))
+        assertSame(function, context.completedMetadataDeclaration(1u))
+        assertNull(function.body)
+        assertNull(function.valueParameters.single().defaultValue)
+        assertTrue(generationMap(context.materialization, "completedMetadataWork").isEmpty())
+    }
+
+    /** 消费 owningSeed 原 d2/default/e1 保存槽，实际 planner 发现两层 F；不改 wire、不发布正文。 */
+    private fun discoverOwningSeedLambdaHeaders(context: CfirDeserializationContext) {
+        context.materialize {
+            val headers = context.sourceHeaderRegistry
+            val discovered = CjoSourceOwnershipPlan.discover(headers, listOf(CjoSourceContentRoot.ParameterDefault(2u)))
+            context.registerDiscoveredHeaders(discovered)
+        }
+    }
+
+    /** 只读实际完成代/提交记录，生产不添加计数器或测试观察入口。 */
+    private fun generationField(
+        owner: Any,
+        name: String,
+    ): Any? =
+        owner.javaClass
+            .getDeclaredField(name)
+            .apply { isAccessible = true }
+            .get(owner)
+
+    private fun generationMap(
+        owner: Any,
+        name: String,
+    ): Map<*, *> = assertIs<Map<*, *>>(generationField(owner, name))
+
+    private fun generationList(
+        owner: Any,
+        name: String,
+    ): List<*> = assertIs<List<*>>(generationField(owner, name))
 
     /** 先验证 primitive 的原根身份，再用正式 core 引用逐个覆盖四 StringKind。 */
-    private fun checkOwningBlocks(root: Path, annotation: Boolean) {
+    private fun checkOwningBlocks(
+        root: Path,
+        annotation: Boolean,
+    ) {
         checkOwningBlock(fixture(root.resolve("primitive"), owningSeed(annotation)), annotation, null)
         val core = officialCore()
         for ((wireKind, semanticKind) in listOf(

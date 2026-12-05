@@ -170,7 +170,7 @@ internal class CfirSourceGraphLoader(private val context: CfirDeserializationCon
     /** 普通 type-first 复用同一 owning barrier，完成整份 metadata 需求，不选择任何内容槽。 */
     internal fun prepareMetadataHeaders(selection: CjoSourceContentSelection) {
         check(context.currentSourceSelection === selection)
-        OwnedDeclarations(selection.registeredHeaders).prepare(selection)
+        OwnedDeclarations(selection.registeredHeaders).prepareHeaders(selection)
     }
 
     /** 原FullId的metadata入口只绑定本次冻结header域；普通default/annotation由独立内容请求完成。 */
@@ -178,9 +178,14 @@ internal class CfirSourceGraphLoader(private val context: CfirDeserializationCon
         context.materialization.read {
             val reference = (index + 1).toUInt()
             val activeSelection = context.currentSourceSelection
-            if (activeSelection == null) {
+            if (activeSelection != null) {
+                // 活动域允许与 canonical declaration 相同的真实身份重入，不代表 header 或内容已经完成。
+                context.requireSourceDeclaration(index)
+                context.declarations[index]?.let { return@read it }
+            } else {
                 // 热 metadata 请求复用自身已验证的绑定；内容域中的读取仍按当前 selection 验证。
                 context.completedMetadataDeclaration(reference)?.let { return@read it }
+                context.preparedMetadataDeclaration(reference)?.let { return@read it }
             }
             val selection = activeSelection ?: context.metadataDemand(CjoSourceContentRoot.DeclarationHeader(reference))
             check(reference in selection.borrowedContexts.declarations)
@@ -201,7 +206,8 @@ internal class CfirSourceGraphLoader(private val context: CfirDeserializationCon
                     context.registerSourceSelection(selection)
                     context.withSourceSelection(selection) {
                         val owned = OwnedDeclarations(selection.registeredHeaders)
-                        owned.prepare(selection).declarations.getValue(reference)
+                        owned.prepareHeaders(selection)
+                        owned.declaration(reference)
                     }
                 }
             if (activeSelection ==
@@ -246,6 +252,12 @@ internal class CfirSourceGraphLoader(private val context: CfirDeserializationCon
         private lateinit var selection: CjoSourceContentSelection
 
         fun prepare(selected: CjoSourceContentSelection): CfirBoundSourceContexts {
+            prepareHeaders(selected)
+            return boundContexts()
+        }
+
+        /** header 消费只生产实际身份和 F header，不构造 decoder 独占的各请求映射副本。 */
+        fun prepareHeaders(selected: CjoSourceContentSelection) {
             selection = selected
             check(selected.registeredHeaders === plan)
             selected.borrowedContexts.declarations.keys.forEach(::bindDeclaration)
@@ -267,6 +279,20 @@ internal class CfirSourceGraphLoader(private val context: CfirDeserializationCon
                     check((declaration as CfirPropertyAccessor).propertySymbol === declaration(owner).symbol)
                 }
             }
+            selected.borrowedContexts.functions.values.forEach { entry ->
+                val function = function(entry.identity)
+                context.sourceMetadataSnapshots.functionContext(
+                    function,
+                    declarationContext(entry.lexicalScope.declarationContext),
+                    entry.lexicalScope.function?.let(::function),
+                )
+                header(function, entry.body)
+            }
+        }
+
+        /** canonical decoder 才需要本 selection 的精确 d/F/owner 映射；不得缓存或借用另一请求的键域。 */
+        private fun boundContexts(): CfirBoundSourceContexts {
+            val selected = selection
             val boundDeclarations =
                 selected.borrowedContexts.declarations.keys
                     .associateWith(::declaration)

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.cjo.CjoBodyDeserializerIntegrationTest" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-12-05T04:28:12.963Z" hostname="LIN" time="0.659">
+  <properties/>
+  <testcase name="headerFirstExplicitBodyPreservesFunctionParameterAndReturnTarget(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoBodyDeserializerIntegrationTest" time="0.042"/>
+  <testcase name="cyclicSchemaMapBindingsKeepTheirOwningSelection(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoBodyDeserializerIntegrationTest" time="0.014"/>
+  <testcase name="actualLambdaHeaderDiscoveryInvalidatesAndRevalidatesMetadataBindings(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoBodyDeserializerIntegrationTest" time="0.012"/>
+  <testcase name="coldStandaloneMatchCase(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoBodyDeserializerIntegrationTest" time="0.013"/>
+  <testcase name="nonzeroMalformedBodyPreservesCompletedHeaderAndRetriesInFreshContexts(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoBodyDeserializerIntegrationTest" time="0.02"/>
+  <testcase name="coldStandaloneBreak(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoBodyDeserializerIntegrationTest" time="0.014"/>
+  <testcase name="warmStandaloneMappedReference(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoBodyDeserializerIntegrationTest" time="0.01"/>
+  <testcase name="warmStandaloneBreak(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoBodyDeserializerIntegrationTest" time="0.01"/>
+  <testcase name="repeatedPartialHeaderFullCompletedRecordsAndPatterns(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoBodyDeserializerIntegrationTest" time="0.015"/>
+  <testcase name="annotationOwningBlockMaterializesLocalInitializerAndNestedFunctionsForPrimitiveAndFourStringKinds(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoBodyDeserializerIntegrationTest" time="0.21"/>
+  <testcase name="defaultOwningBlockMaterializesLocalInitializerAndNestedFunctionsForPrimitiveAndFourStringKinds(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoBodyDeserializerIntegrationTest" time="0.236"/>
+  <testcase name="actualLambdaHeaderDiscoveryRollbackRestoresGenerationBeforeRetry(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoBodyDeserializerIntegrationTest" time="0.013"/>
+  <testcase name="coldStandaloneMappedReference(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoBodyDeserializerIntegrationTest" time="0.016"/>
+  <testcase name="repeatedOrdinaryAndFullSourceGraphEntriesKeepExpressionPatternOriginsAndControlTargets(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoBodyDeserializerIntegrationTest" time="0.028"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

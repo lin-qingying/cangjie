@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest" tests="24" skipped="0" failures="2" errors="0" timestamp="2026-12-05T04:07:47.919Z" hostname="LIN" time="0.699">
+  <properties/>
+  <testcase name="ordinaryMetadataBindingProofDoesNotAuthorizeADifferentSourceScope(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest" time="0.025"/>
+  <testcase name="workFailureRejectsPreparedReadsDuringRollbackAndAllowsANewRetry(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest" time="0.03">
+    <failure message="org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeclarationDeserializationException: Invalid CJO declaration std.core[4] (FULL)" type="org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeclarationDeserializationException">org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeclarationDeserializationException: Invalid CJO declaration std.core[4] (FULL)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext.recordWireFailure$cfir_serialization(CfirDeserializationContext.kt:1178)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext.recordWireHeader$lambda$112(CfirDeserializationContext.kt:1161)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeclarationMaterialization.read(CjoDeclarationMaterialization.kt:162)
+	at org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest.workFailureRejectsPreparedReadsDuringRollbackAndAllowsANewRetry(CjoDeclarationCompletionLifecycleTest.kt:529)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: java.lang.IllegalStateException: real completed metadata WORK failure
+	at org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest.workFailureRejectsPreparedReadsDuringRollbackAndAllowsANewRetry(CjoDeclarationCompletionLifecycleTest.kt:522)
+	... 3 more
+</failure>
+  </testcase>
+  <testcase name="defaultLiteralCompletesNewClassifierAndGenericHeadersBeforeTheArgumentView(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest" time="0.066"/>
+  <testcase name="lateMetadataPublicationFailureRollsBackOnlyTheNewBindingProofs(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest" time="0.021"/>
+  <testcase name="emptyWireAnnotationHeaderCompletesActualDefaultsOnItsFirstNormalRequest(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest" time="0.049"/>
+  <testcase name="completedSourceSnapshotRejectsForeignOwnerAndDeclarationCopy(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest" time="0.029"/>
+  <testcase name="exportPreparationCompletesNormalHeaderBeforeReadOnlyCapture(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest" time="0.047"/>
+  <testcase name="failedSharedMetadataWorkIsClearedBeforeARealRetry(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest" time="0.024"/>
+  <testcase name="captureDomainValidationRejectsOriginalOwnerHeaderCompletionBeforeMaterialization(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest" time="0.017"/>
+  <testcase name="externalOriginAliasVariantKeepsPublishedMarkerButCannotEnterSuccessfulHistory(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest" time="0.014"/>
+  <testcase name="rollbackRethrowingTheOriginalFailureStillRestoresAllParticipants()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest" time="0.006"/>
+  <testcase name="repeatedMetadataRootsReusePreparedBindingsWithinTheFirstSharedRead(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest" time="0.047"/>
+  <testcase name="activeSelectionChecksBoundShellAuthorityBeforeAnyCompletionProof(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest" time="0.035">
+    <failure message="org.opentest4j.AssertionFailedError: Expected value to be of type &lt;org.cangnova.cangjie.cfir.declarations.CfirStruct&gt;, actual &lt;null&gt;." type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError: Expected value to be of type &lt;org.cangnova.cangjie.cfir.declarations.CfirStruct&gt;, actual &lt;null&gt;.
+	at org.junit.jupiter.api.AssertionUtils.fail(AssertionUtils.java:38)
+	at org.junit.jupiter.api.Assertions.fail(Assertions.java:138)
+	at kotlin.test.junit5.JUnit5Asserter.fail(JUnitSupport.kt:56)
+	at kotlin.test.Asserter.assertTrue(Assertions.kt:694)
+	at kotlin.test.junit5.JUnit5Asserter.assertTrue(JUnitSupport.kt:30)
+	at kotlin.test.AssertionsKt__AssertionsKt.assertIsOfType(Assertions.kt:122)
+	at kotlin.test.AssertionsKt.assertIsOfType(Unknown Source)
+	at org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest.activeSelectionChecksBoundShellAuthorityBeforeAnyCompletionProof$lambda$19(CjoDeclarationCompletionLifecycleTest.kt:326)
+	at org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest.fixture$lambda$145(CjoDeclarationCompletionLifecycleTest.kt:1950)
+	at org.cangnova.cangjie.cfir.serialization.provider.CjoDeserializationBinding.getPackageContext$cfir_serialization(CjoDeserializationBinding.kt:152)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext.packageContextOrNull$cfir_serialization(CfirDeserializationContext.kt:201)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdResolver.loadImportedPackage(CjoFullIdResolver.kt:195)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdResolver.resolve(CjoFullIdResolver.kt:82)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirTypeDeserializer.nominalSymbol-i8woANY(CfirTypeDeserializer.kt:261)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirTypeDeserializer.convertClassType(CfirTypeDeserializer.kt:224)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirTypeDeserializer.convertSemaTy(CfirTypeDeserializer.kt:179)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirTypeDeserializer.deserializeType$lambda$3(CfirTypeDeserializer.kt:79)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext.materialize$lambda$90(CfirDeserializationContext.kt:796)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeclarationMaterialization.read(CjoDeclarationMaterialization.kt:138)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext.materialize$cfir_serialization(CfirDeserializationContext.kt:767)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirTypeDeserializer.deserializeType(CfirTypeDeserializer.kt:71)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirTypeDeserializer.deserializeTypeFromField-WZ4Q5Ns(CfirTypeDeserializer.kt:152)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeclDeserializer.buildTypeRef-WZ4Q5Ns(CfirDeclDeserializer.kt:1573)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeclDeserializer.deserializeInheritedTypes(CfirDeclDeserializer.kt:1741)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeclDeserializer.convertStruct(CfirDeclDeserializer.kt:2026)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeclDeserializer.convertDecl(CfirDeclDeserializer.kt:844)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeclDeserializer.deserializeDecl$lambda$62(CfirDeclDeserializer.kt:563)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext.materialize$lambda$90(CfirDeserializationContext.kt:796)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeclarationMaterialization.read(CjoDeclarationMaterialization.kt:138)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext.materialize$cfir_serialization(CfirDeserializationContext.kt:767)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeclDeserializer.deserializeDecl(CfirDeclDeserializer.kt:548)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeclDeserializer.deserializeSourceDeclaration$lambda$41(CfirDeclDeserializer.kt:441)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext.materialize$lambda$90(CfirDeserializationContext.kt:796)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeclarationMaterialization.read(CjoDeclarationMaterialization.kt:138)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext.materialize$cfir_serialization(CfirDeserializationContext.kt:767)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeclDeserializer.deserializeSourceDeclaration$cfir_serialization(CfirDeclDeserializer.kt:435)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirSourceGraphLoader$OwnedDeclarations.bindDeclaration-WZ4Q5Ns(CfirSourceGraphLoader.kt:363)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirSourceGraphLoader$OwnedDeclarations.prepareHeaders(CfirSourceGraphLoader.kt:263)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirSourceGraphLoader.prepareMetadataHeaders$cfir_serialization(CfirSourceGraphLoader.kt:173)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirTypeDeserializer.deserializeOrdinaryType$lambda$13$lambda$12$lambda$11(CfirTypeDeserializer.kt:125)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext.withSourceSelection$cfir_serialization(CfirDeserializationContext.kt:1243)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirTypeDeserializer.deserializeOrdinaryType$lambda$13$lambda$12(CfirTypeDeserializer.kt:123)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext.materialize$lambda$90(CfirDeserializationContext.kt:796)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeclarationMaterialization.read(CjoDeclarationMaterialization.kt:138)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext.materialize$cfir_serialization(CfirDeserializationContext.kt:767)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirTypeDeserializer.deserializeOrdinaryType$lambda$13(CfirTypeDeserializer.kt:121)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeclarationMaterialization.read(CjoDeclarationMaterialization.kt:138)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirTypeDeserializer.deserializeOrdinaryType(CfirTypeDeserializer.kt:90)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirTypeDeserializer.deserializeType(CfirTypeDeserializer.kt:70)
+	at org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest.activeSelectionChecksBoundShellAuthorityBeforeAnyCompletionProof$lambda$21(CjoDeclarationCompletionLifecycleTest.kt:363)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeclarationMaterialization.read(CjoDeclarationMaterialization.kt:141)
+	at org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest.activeSelectionChecksBoundShellAuthorityBeforeAnyCompletionProof(CjoDeclarationCompletionLifecycleTest.kt:362)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+</failure>
+  </testcase>
+  <testcase name="annotationDiscoveredOwnerPublishesCollectedEmptyDependenciesOnItsFirstCompletion(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest" time="0.068"/>
+  <testcase name="completedPublicationAssemblyPreservesIndependentOwnedDefaultGraph(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest" time="0.019"/>
+  <testcase name="successfulSourceGraphHistoryRetainsEveryGenerationAndItsOriginalProducts(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest" time="0.018"/>
+  <testcase name="failingOriginalProviderInitializerRootDoesNotPublishGraphOrChangeOldPublication(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest" time="0.014"/>
+  <testcase name="aNewSharedReadUsesPublishedProofWithoutInheritingCompletedWork(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest" time="0.025"/>
+  <testcase name="ownedHeaderReadinessRejectsUnselectedAnnotationsOnTheActualDeclaration(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest" time="0.023"/>
+  <testcase name="borrowedInitializerCompletionInvalidatesTheOriginalPreparedCapture(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest" time="0.023"/>
+  <testcase name="completedSourceSnapshotReadsUnderOriginalFenceWithoutMaterializationOrTokenRefresh(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest" time="0.01"/>
+  <testcase name="emptyPublishedSourceGraphProtectsOriginalContextInIndependentWorkAndAnalysisConsumers(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest" time="0.013"/>
+  <testcase name="lastAnnotationLiteralDrainsTypeHeadersBeforeBindingExplicitAndDefaultArguments(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest" time="0.03"/>
+  <testcase name="failingDefaultCompletionAndRetryPreservePreviouslyCompletedCacheAndFields(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoDeclarationCompletionLifecycleTest" time="0.031"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

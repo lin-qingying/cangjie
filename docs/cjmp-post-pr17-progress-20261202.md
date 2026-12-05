@@ -1,5 +1,13 @@
 # PR #17 合并后的 CJMP 进度核对（2026-12-02）
 
+## 2026-12-05 CJO 共同事务内 metadata 准备
+
+- 活动SOURCE域先核验当前D权限，再读取实际已绑定身份；普通metadata根只在包工作真正排空后于同一WORK复用。header准备保留D/F/T、外部引用、参数/helper/accessor、词法context和FuncBody header生产，decoder请求映射独立构造。
+- metadata目录代次随完成图提交/回滚，WORK与published proof均按代次检查；失配重新生成并实际准备单root。publication不补物化或给旧证据盖新代，替换proof失败恢复原条目。回滚开始先封锁并清空WORK。
+- 回调保存所属包根的真实完成事实：已经完成根的联合晚失败仅撤销本轮成功记录，真实wire/constant/lambda失败仍保留失败归属。原FullId负例保持官方wire和失败注入，并核验撤销后同context真实重试的新符号与跨包身份。
+- 前端集中88/88通过（parent36、receiver28、diagnostic24）。serialization R4完整602项中596通过、1旧FullId断言失败、5条件skip；lifecycle24/24与lambda/body14/14通过，修订后的FullId整类R5全部通过，Gradle退出码0、3m50。窗口不重复合并计数。KtLint489个PR Kotlin文件改动行0 findings，生成目录内容diff为0。[独立窗口与原始证据](../validation/cjmp-resume-20261205/metadata-work/README.md)。
+- 本切片不关闭原70项、P0–P10或SOURCE S0–S7。下一活动项继续class初始化链、forward DAG及正式SOURCE消费余额；PR保持Draft，LSP暂停、后端实施跳过。
+
 ## 2026-12-05 统一诊断发布与调用来源
 
 - 对照固定 Kotlin 的 CLI finally/reportByFile 路径，在 `compiler/frontend` 增加共享诊断报告器。每次调用的 collector、捕获来源和发布状态独立；调用者提供的 collector 仅聚合实际最终报告，不参与本轮判错或来源定位。
