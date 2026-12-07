@@ -18,6 +18,16 @@ abstract class TypeCheckers {
     open val typeRefCheckers: Set<CfirTypeRefChecker> = emptySet()
     open val resolvedTypeRefCheckers: Set<CfirResolvedTypeRefChecker> = emptySet()
 
-    @CheckersComponentInternal internal val allTypeRefCheckers: Array<CfirTypeRefChecker> by lazy { typeRefCheckers.toTypedArray() }
-    @CheckersComponentInternal internal val allResolvedTypeRefCheckers: Array<CfirResolvedTypeRefChecker> by lazy { (resolvedTypeRefCheckers + typeRefCheckers).toTypedArray() as Array<CfirResolvedTypeRefChecker> }
+    @CheckersComponentInternal
+    internal val allTypeRefCheckers: Array<CfirTypeRefChecker> by lazy {
+        typeRefCheckers.toTypedArray()
+    }
+
+    @CheckersComponentInternal
+    internal val allResolvedTypeRefCheckers: Array<CfirResolvedTypeRefChecker> by lazy {
+        (
+            resolvedTypeRefCheckers +
+                typeRefCheckers
+        ).toTypedArray() as Array<CfirResolvedTypeRefChecker>
+    }
 }

@@ -38,6 +38,7 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
                 original.status.accept(collector, Unit)
                 original.valueParameters.forEach { it.accept(collector, Unit) }
             }
+
             is CfirClass -> {
                 context.annotations(original).forEach { it.accept(collector, Unit) }
                 original.typeParameters.forEach { it.accept(collector, Unit) }
@@ -45,6 +46,7 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
                 original.superTypeRefs.forEach { it.accept(collector, Unit) }
                 original.declarations.forEach { it.accept(collector, Unit) }
             }
+
             is CfirInterface -> {
                 context.annotations(original).forEach { it.accept(collector, Unit) }
                 original.typeParameters.forEach { it.accept(collector, Unit) }
@@ -52,6 +54,7 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
                 original.superTypeRefs.forEach { it.accept(collector, Unit) }
                 original.declarations.forEach { it.accept(collector, Unit) }
             }
+
             is CfirStruct -> {
                 context.annotations(original).forEach { it.accept(collector, Unit) }
                 original.typeParameters.forEach { it.accept(collector, Unit) }
@@ -59,6 +62,7 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
                 original.superTypeRefs.forEach { it.accept(collector, Unit) }
                 original.declarations.forEach { it.accept(collector, Unit) }
             }
+
             is CfirEnum -> {
                 context.annotations(original).forEach { it.accept(collector, Unit) }
                 original.typeParameters.forEach { it.accept(collector, Unit) }
@@ -66,6 +70,7 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
                 original.superTypeRefs.forEach { it.accept(collector, Unit) }
                 original.declarations.forEach { it.accept(collector, Unit) }
             }
+
             is CfirNamedFunction -> {
                 context.annotations(original).forEach { it.accept(collector, Unit) }
                 original.returnTypeRef.accept(collector, Unit)
@@ -74,6 +79,7 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
                 original.valueParameters.forEach { it.accept(collector, Unit) }
                 original.typeParameters.forEach { it.accept(collector, Unit) }
             }
+
             is CfirMainFunction -> {
                 context.annotations(original).forEach { it.accept(collector, Unit) }
                 original.returnTypeRef.accept(collector, Unit)
@@ -82,6 +88,7 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
                 original.valueParameters.forEach { it.accept(collector, Unit) }
                 original.typeParameters.forEach { it.accept(collector, Unit) }
             }
+
             is CfirMacroDeclaration -> {
                 context.annotations(original).forEach { it.accept(collector, Unit) }
                 original.returnTypeRef.accept(collector, Unit)
@@ -90,6 +97,7 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
                 original.valueParameters.forEach { it.accept(collector, Unit) }
                 original.typeParameters.forEach { it.accept(collector, Unit) }
             }
+
             is CfirFinalizer -> {
                 context.annotations(original).forEach { it.accept(collector, Unit) }
                 original.returnTypeRef.accept(collector, Unit)
@@ -98,6 +106,7 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
                 original.valueParameters.forEach { it.accept(collector, Unit) }
                 original.typeParameters.forEach { it.accept(collector, Unit) }
             }
+
             is CfirConstructor -> {
                 context.annotations(original).forEach { it.accept(collector, Unit) }
                 original.typeParameters.forEach { it.accept(collector, Unit) }
@@ -106,6 +115,7 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
                 original.status.accept(collector, Unit)
                 original.valueParameters.forEach { it.accept(collector, Unit) }
             }
+
             is CfirPropertyAccessor -> {
                 context.annotations(original).forEach { it.accept(collector, Unit) }
                 original.returnTypeRef.accept(collector, Unit)
@@ -114,6 +124,7 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
                 original.valueParameters.forEach { it.accept(collector, Unit) }
                 original.typeParameters.forEach { it.accept(collector, Unit) }
             }
+
             is CfirFieldVariable -> {
                 context.annotations(original).forEach { it.accept(collector, Unit) }
                 original.status.accept(collector, Unit)
@@ -121,6 +132,7 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
                 original.typeParameters.forEach { it.accept(collector, Unit) }
                 original.returnTypeRef.accept(collector, Unit)
             }
+
             is CfirResourceVariable -> {
                 context.annotations(original).forEach { it.accept(collector, Unit) }
                 original.status.accept(collector, Unit)
@@ -128,6 +140,7 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
                 original.typeParameters.forEach { it.accept(collector, Unit) }
                 original.returnTypeRef.accept(collector, Unit)
             }
+
             is CfirPatternVariable -> {
                 context.annotations(original).forEach { it.accept(collector, Unit) }
                 original.status.accept(collector, Unit)
@@ -136,6 +149,7 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
                 original.returnTypeRef.accept(collector, Unit)
                 original.pattern.accept(collector, Unit)
             }
+
             is CfirPatternBindingVariable -> {
                 context.annotations(original).forEach { it.accept(collector, Unit) }
                 original.status.accept(collector, Unit)
@@ -143,6 +157,7 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
                 context.initializer(original)?.accept(collector, Unit)
                 original.returnTypeRef.accept(collector, Unit)
             }
+
             is CfirValueParameter -> {
                 context.annotations(original).forEach { it.accept(collector, Unit) }
                 context.initializer(original)?.accept(collector, Unit)
@@ -151,6 +166,7 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
                 original.returnTypeRef.accept(collector, Unit)
                 context.defaultValue(original)?.accept(collector, Unit)
             }
+
             is CfirErrorFunction -> {
                 context.annotations(original).forEach { it.accept(collector, Unit) }
                 original.typeParameters.forEach { it.accept(collector, Unit) }
@@ -159,6 +175,7 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
                 original.status.accept(collector, Unit)
                 original.valueParameters.forEach { it.accept(collector, Unit) }
             }
+
             is CfirAnonymousFunction -> {
                 context.annotations(original).forEach { it.accept(collector, Unit) }
                 original.returnTypeRef.accept(collector, Unit)
@@ -168,6 +185,7 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
                 original.typeParameters.forEach { it.accept(collector, Unit) }
                 original.typeRef.accept(collector, Unit)
             }
+
             is CfirEnumConstructor -> {
                 context.annotations(original).forEach { it.accept(collector, Unit) }
                 original.typeParameters.forEach { it.accept(collector, Unit) }
@@ -176,12 +194,14 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
                 context.body(original)?.accept(collector, Unit)
                 original.status.accept(collector, Unit)
             }
+
             is CfirTypeAlias -> {
                 context.annotations(original).forEach { it.accept(collector, Unit) }
                 original.typeParameters.forEach { it.accept(collector, Unit) }
                 original.status.accept(collector, Unit)
                 original.expandedTypeRef.accept(collector, Unit)
             }
+
             is CfirProperty -> {
                 context.annotations(original).forEach { it.accept(collector, Unit) }
                 original.typeParameters.forEach { it.accept(collector, Unit) }
@@ -190,12 +210,14 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
                 original.getter?.accept(collector, Unit)
                 original.setter?.accept(collector, Unit)
             }
+
             is CfirErrorNamedValue -> {
                 context.annotations(original).forEach { it.accept(collector, Unit) }
                 original.typeParameters.forEach { it.accept(collector, Unit) }
                 original.status.accept(collector, Unit)
                 original.returnTypeRef.accept(collector, Unit)
             }
+
             is CfirExtend -> {
                 context.annotations(original).forEach { it.accept(collector, Unit) }
                 original.typeParameters.forEach { it.accept(collector, Unit) }
@@ -204,6 +226,7 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
                 original.superTypeRefs.forEach { it.accept(collector, Unit) }
                 original.declarations.forEach { it.accept(collector, Unit) }
             }
+
             is CfirFile -> {
                 context.annotations(original).forEach { it.accept(collector, Unit) }
                 original.featuresDirective?.accept(collector, Unit)
@@ -211,20 +234,25 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
                 original.imports.forEach { it.accept(collector, Unit) }
                 original.declarations.forEach { it.accept(collector, Unit) }
             }
+
             is CfirCodeFragment -> {
                 context.annotations(original).forEach { it.accept(collector, Unit) }
                 original.block.accept(collector, Unit)
             }
+
             is CfirInvalidDeclaration -> {
                 context.annotations(original).forEach { it.accept(collector, Unit) }
             }
+
             is CfirMacroExpansionDeclaration -> {
                 context.annotations(original).forEach { it.accept(collector, Unit) }
             }
+
             is CfirTypeParameter -> {
                 context.annotations(original).forEach { it.accept(collector, Unit) }
                 original.bounds.forEach { it.accept(collector, Unit) }
             }
+
             else -> original.acceptSourceChildren(collector, Unit)
         }
     }
@@ -752,6 +780,7 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
         copied.replaceStatus(context.copyOwned(original.status))
         copied.replaceValueParameters(original.valueParameters.map { context.copyOwned(it) }.toMutableList())
             }
+
             is CfirPrimaryConstructor -> {
         copied.replaceAnnotations(context.annotations(original).map { context.copyOwned(it) }.toMutableOrEmpty())
         copied.typeParameters.clear()

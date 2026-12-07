@@ -201,10 +201,21 @@ internal class StubBasedCfirExtendBuilder(
                 )
             }
 
-            is ConeTupleType -> ConeTupleType(elementTypes.map { it.normalizeForStubSession() }, attributes)
-            is ConeVArrayType -> ConeVArrayType(elementType.normalizeForStubSession(), size, attributes)
-            is ConePointerType -> ConePointerType(pointeeType.normalizeForStubSession(), attributes)
-            else -> this
+            is ConeTupleType -> {
+                ConeTupleType(elementTypes.map { it.normalizeForStubSession() }, attributes)
+            }
+
+            is ConeVArrayType -> {
+                ConeVArrayType(elementType.normalizeForStubSession(), size, attributes)
+            }
+
+            is ConePointerType -> {
+                ConePointerType(pointeeType.normalizeForStubSession(), attributes)
+            }
+
+            else -> {
+                this
+            }
         }
 
     private fun List<ConeTypeProjection>.normalizeProjections(): List<ConeTypeProjection> {

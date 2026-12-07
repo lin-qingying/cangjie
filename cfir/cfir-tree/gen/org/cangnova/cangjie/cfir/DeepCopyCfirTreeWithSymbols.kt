@@ -4536,5 +4536,8 @@ class DeepCopyCfirTreeWithSymbols(
         source.source?.let { context.collectOwnedMetadata(CfirRawCopyMetadataKind.SOURCE, it, ::scanOwned) }
     }
 
-    override fun visitElement(element: CfirElement, data: Nothing?): CfirElement = copyElement(element)
+    override fun visitElement(
+        element: CfirElement,
+        data: Nothing?,
+    ): CfirElement = copyElement(element)
 }

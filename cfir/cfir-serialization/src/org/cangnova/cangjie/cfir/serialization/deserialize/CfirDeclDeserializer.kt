@@ -541,8 +541,9 @@ class CfirDeclDeserializer private constructor(
         ownerDeclarationIndex: Int,
         declarationIndex: Int,
     ): CfirDeclaration? = context.materialize {
-        val owner = deserializeDecl(ownerDeclarationIndex, parameterDefaults = null) as? CfirClassDeclaration
-            ?: return@materialize null
+        val owner =
+            deserializeDecl(ownerDeclarationIndex, parameterDefaults = null) as? CfirClassDeclaration
+                ?: return@materialize null
         check(owner.declarations.any { context.declarations[declarationIndex] === it }) {
             "FullId target index $declarationIndex is not a direct member of owner index $ownerDeclarationIndex"
         }

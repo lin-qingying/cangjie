@@ -142,7 +142,10 @@ abstract class CfirLazyDeclarationResolver : CfirSessionComponent {
     /**
      * 将类声明及其 callable 成员懒解析到 [toPhase]。
      */
-    abstract fun lazyResolveToPhaseWithCallableMembers(clazz: CfirClassDeclaration, toPhase: CfirResolvePhase)
+    abstract fun lazyResolveToPhaseWithCallableMembers(
+        clazz: CfirClassDeclaration,
+        toPhase: CfirResolvePhase,
+    )
 
     /** 保障 owner 和全部父类型成员的阶段，不能把 class 自身阶段当作整个层次的完成产品。 */
     abstract fun lazyResolveToPhaseWithCallableMembersInSupertypes(
@@ -226,7 +229,10 @@ object CfirDummyCompilerLazyDeclarationResolver : CfirLazyDeclarationResolver() 
     /**
      * 批处理模式中 callable 成员已由外层 phase runner 处理。
      */
-    override fun lazyResolveToPhaseWithCallableMembers(clazz: CfirClassDeclaration, toPhase: CfirResolvePhase) {}
+    override fun lazyResolveToPhaseWithCallableMembers(
+        clazz: CfirClassDeclaration,
+        toPhase: CfirResolvePhase,
+    ) {}
 
     /** 批处理模式的父层次产品由统一阶段遍历完成，不进行独立惰性遍历。 */
     override fun lazyResolveToPhaseWithCallableMembersInSupertypes(

@@ -177,32 +177,45 @@ class Generator(
                     println()
                 }
 
+                var firstAllChecker = true
                 for ((kClass, alias) in configuration.aliases) {
-                    print("$CHECKERS_COMPONENT_INTERNAL_ANNOTATION internal val ${alias.component1().allFieldName}: ${alias.component1().arrayType} by lazy { ")
-                    val parents = configuration.parentsMap.getValue(kClass)
-                    if (parents.isNotEmpty()) {
-                        print('(')
+                    if (!firstAllChecker) {
+                        println()
                     }
-                    print(alias.component1().fieldName)
-                    for (parent in parents) {
-                        val parentAlias = configuration.aliases.getValue(parent)
-                        print(" + ${parentAlias.component1().fieldName}")
+                    firstAllChecker = false
+                    println(CHECKERS_COMPONENT_INTERNAL_ANNOTATION)
+                    println("internal val ${alias.component1().allFieldName}: ${alias.component1().arrayType} by lazy {")
+                    withIndent {
+                        val parents = configuration.parentsMap.getValue(kClass)
+                        val terms =
+                            buildList {
+                                add(alias.component1().fieldName)
+                                for (parent in parents) {
+                                    val parentAlias = configuration.aliases.getValue(parent)
+                                    add(parentAlias.component1().fieldName)
+                                }
+                            }
+                        if (parents.isEmpty()) {
+                            println("${terms.single()}.toTypedArray()")
+                        } else {
+                            // Checker base classes are declared as invariant.
+                            // However, they only accept their generic type as input, so it is safe
+                            // to cast `CfirChecker<Base>` to `CfirChecker<Specific>`
+                            // because calling `fun check(Base)` with an argument of type `Specific` is safe.
+                            println("(")
+                            withIndent {
+                                println("${terms.first()} +")
+                                withIndent {
+                                    for (index in 1 until terms.size) {
+                                        val suffix = if (index < terms.lastIndex) " +" else ""
+                                        println("${terms[index]}$suffix")
+                                    }
+                                }
+                            }
+                            println(").toTypedArray() as ${alias.component1().arrayType}")
+                        }
                     }
-                    if (parents.isNotEmpty()) {
-                        print(')')
-                    }
-                    print(".toTypedArray()")
-                    if (parents.isNotEmpty()) {
-                        // Checker base classes are declared as invariant.
-                        // However, they only accept their generic type as input, so it is safe
-                        // to cast `CfirChecker<Base>` to `CfirChecker<Specific>`
-                        // because calling `fun check(Base)` with an argument of type `Specific` is safe.
-                        // The cast wouldn't be necessary if the checker base classes were declared as `class CfirChecker<in T>'.
-                        // However, we specifically don't want to do that to prevent us from accidentally adding generic checkers to
-                        // sets of more specific checkers in the `*Checkers` implementations.
-                        print(" as ${alias.component1().arrayType}")
-                    }
-                    println(" }")
+                    println("}")
                 }
             }
             println("}")

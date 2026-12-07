@@ -6,6 +6,7 @@ import json
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 
@@ -91,39 +92,44 @@ def main() -> int:
 
     for start in range(0, len(files), BATCH_SIZE):
         batch = files[start : start + BATCH_SIZE]
+        with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as temp_file:
+            json_path = Path(temp_file.name)
         try:
-            result = subprocess.run(
-                [str(ktlint), "--reporter=json", *batch],
-                cwd=repo_root,
-                text=True,
-                capture_output=True,
-                errors="replace",
-                check=False,
-            )
-        except OSError as error:
-            tool_errors.append(f"batch {start}: could not run ktlint: {error}")
-            continue
-
-        if result.returncode not in (0, 1):
-            tool_errors.append(
-                f"batch {start}: ktlint exited with status {result.returncode}: {result.stderr.strip()}"
-            )
-            continue
-
-        stdout = result.stdout.strip()
-        if not stdout:
-            if result.returncode == 1:
-                tool_errors.append(
-                    f"batch {start}: ktlint returned 1 without JSON output: {result.stderr.strip()}"
+            try:
+                result = subprocess.run(
+                    [str(ktlint), f"--reporter=json,output={json_path}", *batch],
+                    cwd=repo_root,
+                    text=True,
+                    capture_output=True,
+                    errors="replace",
+                    check=False,
                 )
-            continue
+            except OSError as error:
+                tool_errors.append(f"batch {start}: could not run ktlint: {error}")
+                continue
 
-        try:
-            entries = json.loads(stdout)
-        except json.JSONDecodeError as error:
-            tool_errors.append(f"batch {start}: invalid ktlint JSON output: {error}")
-            report_lines.append(stdout + "\n" + result.stderr)
-            continue
+            if result.returncode not in (0, 1):
+                tool_errors.append(
+                    f"batch {start}: ktlint exited with status {result.returncode}: {result.stderr.strip()}"
+                )
+                continue
+
+            raw_json = json_path.read_text(encoding="utf-8", errors="replace").strip() if json_path.exists() else ""
+            if not raw_json:
+                if result.returncode == 1:
+                    tool_errors.append(
+                        f"batch {start}: ktlint returned 1 without JSON output: {(result.stdout + result.stderr).strip()}"
+                    )
+                continue
+
+            try:
+                entries = json.loads(raw_json)
+            except json.JSONDecodeError as error:
+                tool_errors.append(f"batch {start}: invalid ktlint JSON output: {error}")
+                report_lines.append(raw_json + "\n" + result.stderr)
+                continue
+        finally:
+            json_path.unlink(missing_ok=True)
 
         expected_paths = {normalized_path(path, repo_root) for path in batch}
         for entry in entries:

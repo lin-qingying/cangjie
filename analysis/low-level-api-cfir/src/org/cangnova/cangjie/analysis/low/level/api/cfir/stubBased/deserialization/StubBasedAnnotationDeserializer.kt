@@ -160,7 +160,9 @@ internal class StubBasedAnnotationDeserializer(private val session: CfirSession)
                 }
             }
         }
-        val classSymbol = session.symbolProvider.getClassLikeSymbolByClassId(classId) as? org.cangnova.cangjie.cfir.symbols.CfirClassDeclarationSymbol<*>
+        val classSymbol =
+            session.symbolProvider.getClassLikeSymbolByClassId(classId) as?
+                org.cangnova.cangjie.cfir.symbols.CfirClassDeclarationSymbol<*>
 
         val result = buildAnnotationCall {
             this.source = source

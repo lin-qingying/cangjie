@@ -948,7 +948,11 @@ object CfirPropertySemanticsChecker : CfirPropertyChecker(MppCheckerKind.Common)
 
         val superDecls = ownerDecl.superTypeRefs.mapNotNull { ref ->
             val type = (ref as? CfirResolvedTypeRef)?.coneType as? org.cangnova.cangjie.cfir.types.ConeClassLikeType
-            type?.let { context.session.symbolProvider.getClassLikeSymbolByClassId(it.classId)?.cfir as? CfirClassDeclaration }
+            type?.let {
+                context.session.symbolProvider
+                    .getClassLikeSymbolByClassId(it.classId)
+                    ?.cfir as? CfirClassDeclaration
+            }
         }
 
         for (superDecl in superDecls) {
@@ -982,7 +986,11 @@ object CfirPropertySemanticsChecker : CfirPropertyChecker(MppCheckerKind.Common)
 
         val superDecls = ownerDecl.superTypeRefs.mapNotNull { ref ->
             val type = (ref as? CfirResolvedTypeRef)?.coneType as? org.cangnova.cangjie.cfir.types.ConeClassLikeType
-            type?.let { context.session.symbolProvider.getClassLikeSymbolByClassId(it.classId)?.cfir as? CfirClassDeclaration }
+            type?.let {
+                context.session.symbolProvider
+                    .getClassLikeSymbolByClassId(it.classId)
+                    ?.cfir as? CfirClassDeclaration
+            }
         }
 
         val subIsMutable = property.status.isMut

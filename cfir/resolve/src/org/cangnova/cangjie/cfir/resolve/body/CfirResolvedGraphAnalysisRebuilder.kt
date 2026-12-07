@@ -227,7 +227,10 @@ object CfirResolvedGraphAnalysisRebuilder : CfirOwnedGraphAnalysisRebuilder {
                     element.getter?.let(::visit)
                     element.setter?.let(::visit)
                 }
-                is CfirClassDeclaration -> element.declarations.forEach(::visit)
+
+                is CfirClassDeclaration -> {
+                    element.declarations.forEach(::visit)
+                }
                 is CfirExtend -> element.declarations.forEach(::visit)
                 is CfirExpression -> visitExpression(element)
                 is CfirPattern -> visitPattern(element)

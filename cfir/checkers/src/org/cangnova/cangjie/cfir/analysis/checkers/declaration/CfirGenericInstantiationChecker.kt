@@ -245,7 +245,12 @@ private class GenericInstantiationAnalyzer(
             if (!origin.isTopLevel || Path.of(origin.packagePath).toAbsolutePath().normalize() !in paths) continue
             val receiver = owner.extendedTypeRef.coneTypeOrNull ?: continue
             if (receiver.containsErrorType()) continue
-            val target = receiver.fullyExpandedTypeUsingAbbreviation(session).toOwningClassLikeSymbol(session)?.cfir as? CfirClassDeclaration ?: continue
+            val target =
+                receiver
+                    .fullyExpandedTypeUsingAbbreviation(session)
+                    .toOwningClassLikeSymbol(session)
+                    ?.cfir as? CfirClassDeclaration
+                    ?: continue
             val owners = session.instantiationExtendOwners(target.instantiatedDirectExtends(receiver))
             if (owners.none { it === owner }) continue
             context(checkerContext, reporter) { CfirInheritanceDeepChecker.checkExtend(owner) }
@@ -495,17 +500,22 @@ private class GenericInstantiationAnalyzer(
         }
 
         private fun CfirElement.genericOwnerContextOrNull(): GenericOwnerContext? = when (this) {
-            is CfirClassDeclaration -> GenericOwnerContext(
-                superTypeRefs = superTypeRefs,
-                typeParameterSymbols = typeParameters.mapTo(linkedSetOf()) { it.symbol },
-                isTypeAlias = false,
-            )
+            is CfirClassDeclaration -> {
+                GenericOwnerContext(
+                    superTypeRefs = superTypeRefs,
+                    typeParameterSymbols = typeParameters.mapTo(linkedSetOf()) { it.symbol },
+                    isTypeAlias = false,
+                )
+            }
+
             // alias 保留自身泛型完整性检查，不借用展开目标的继承边。
-            is CfirTypeAlias -> GenericOwnerContext(
-                superTypeRefs = emptyList(),
-                typeParameterSymbols = typeParameters.mapTo(linkedSetOf()) { it.symbol },
-                isTypeAlias = true,
-            )
+            is CfirTypeAlias -> {
+                GenericOwnerContext(
+                    superTypeRefs = emptyList(),
+                    typeParameterSymbols = typeParameters.mapTo(linkedSetOf()) { it.symbol },
+                    isTypeAlias = true,
+                )
+            }
             is CfirExtend -> GenericOwnerContext(
                 superTypeRefs = superTypeRefs,
                 typeParameterSymbols = typeParameters.mapTo(linkedSetOf()) { it.symbol },
@@ -1080,7 +1090,8 @@ private class GenericInstantiationAnalyzer(
             // 保留 extend 目标类型的真实声明。未配对 common extend 的固定 CJO 目标
             // 与触发实例化的 specific 声明可以同名，但属于不同的父图。
             val ownerClass = ownerType.fullyExpandedTypeUsingAbbreviation(session)
-                .toOwningClassLikeSymbol(session)?.cfir as? CfirClassDeclaration ?: continue
+                .toOwningClassLikeSymbol(session)
+                ?.cfir as? CfirClassDeclaration ?: continue
             val ownerScope = ownerClass.instantiatedUseSiteMemberScopes(
                 instantiatedType = ownerType, scopeOwner = scopeOwner,
             )?.substituted ?: continue

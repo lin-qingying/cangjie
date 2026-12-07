@@ -59,7 +59,9 @@ class CjoManager(
     )
 
     /** 源码包的独立输入结果；不把 SOURCE 相对的诊断写入普通包加载缓存。 */
-    class CommonPartLoadResult(inputs: List<CommonPartInputResult>) {
+    class CommonPartLoadResult(
+        inputs: List<CommonPartInputResult>,
+    ) {
         val inputs: List<CommonPartInputResult> = Collections.unmodifiableList(ArrayList(inputs))
         val packages: List<CjoLoadedPackage> =
             Collections.unmodifiableList(this.inputs.mapNotNull { it.packageSnapshot })
@@ -67,7 +69,11 @@ class CjoManager(
             Collections.unmodifiableList(this.inputs.flatMap { it.diagnostics })
     }
 
-    private data class CommonPartInputKey(val packageName: String, val paths: List<Path>)
+    private data class CommonPartInputKey(
+        val packageName: String,
+        val paths: List<Path>,
+    )
+
     private val commonPartInputs = HashMap<CommonPartInputKey, CommonPartLoadResult>()
 
     /**
@@ -75,30 +81,38 @@ class CjoManager(
      * 失败不搜索普通库；版本不同的共享消费端在外层按自己的策略检查这些实际 header。
      */
     @Synchronized
-    fun preloadCommonPart(fullPkgName: String, selectedPaths: List<Path>): CommonPartLoadResult {
+    fun preloadCommonPart(
+        fullPkgName: String,
+        selectedPaths: List<Path>,
+    ): CommonPartLoadResult {
         val paths = selectedPaths.map { it.toAbsolutePath().normalize() }
         check(paths.all(::isExplicitCommonPartPath)) { "Common preload requires this manager's registered input paths" }
         val key = CommonPartInputKey(fullPkgName, paths)
         commonPartInputs[key]?.let { return it }
-        val inputs = paths.map { path ->
-            if (!path.toFile().isFile || !path.toFile().canRead()) {
-                CommonPartInputResult(
-                    path, null, null,
-                    listOf(CfirCjmpLoadDiagnostic.InputFileInvalid(fullPkgName, path.toString())),
-                )
-            } else {
-                val snapshot = loadExplicitSnapshot(path)
-                // 此缓存只依赖实际输入与源码包；消费版本由具体消费端独立判断。
-                val diagnostics = listOfNotNull(
-                    CjmpCommonPartLoadGate.checkPackageName(fullPkgName, snapshot.header.fullPkgName),
-                )
-                CommonPartInputResult(
-                    path, snapshot.header,
-                    snapshot.takeIf { diagnostics.isEmpty() }?.let(::publishSnapshot),
-                    diagnostics,
-                )
+        val inputs =
+            paths.map { path ->
+                if (!path.toFile().isFile || !path.toFile().canRead()) {
+                    CommonPartInputResult(
+                        path,
+                        null,
+                        null,
+                        listOf(CfirCjmpLoadDiagnostic.InputFileInvalid(fullPkgName, path.toString())),
+                    )
+                } else {
+                    val snapshot = loadExplicitSnapshot(path)
+                    // 此缓存只依赖实际输入与源码包；消费版本由具体消费端独立判断。
+                    val diagnostics =
+                        listOfNotNull(
+                            CjmpCommonPartLoadGate.checkPackageName(fullPkgName, snapshot.header.fullPkgName),
+                        )
+                    CommonPartInputResult(
+                        path,
+                        snapshot.header,
+                        snapshot.takeIf { diagnostics.isEmpty() }?.let(::publishSnapshot),
+                        diagnostics,
+                    )
+                }
             }
-        }
         return CommonPartLoadResult(inputs).also { commonPartInputs[key] = it }
     }
 
@@ -216,10 +230,11 @@ class CjoManager(
     }
 
     private fun snapshotDiagnostics(fullPkgName: String, snapshot: Snapshot): List<CfirCjmpLoadDiagnostic> = buildList {
-        val versionProblem = when (val policy = formatVersionPolicy) {
-            null -> CjmpCommonPartLoadGate.checkFormatVersion(fullPkgName, snapshot.header.cjoVersion)
-            else -> policy.checkFormatVersion(fullPkgName, snapshot.header.cjoVersion)
-        }
+        val versionProblem =
+            when (val policy = formatVersionPolicy) {
+                null -> CjmpCommonPartLoadGate.checkFormatVersion(fullPkgName, snapshot.header.cjoVersion)
+                else -> policy.checkFormatVersion(fullPkgName, snapshot.header.cjoVersion)
+            }
         versionProblem?.let(::add)
         CjmpCommonPartLoadGate.checkPackageName(fullPkgName, snapshot.header.fullPkgName)?.let(::add)
     }

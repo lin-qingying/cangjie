@@ -27,7 +27,10 @@ internal abstract class CfirOwnedGraphCopyVisitor(protected val context: CfirOwn
         if (data) context.copyOwned(original) else cloneDeclarationStatus(original)
 
     /** 手写classifier维持实际concrete kind与symbol；借用classifier不因此进入拥有闭包。 */
-    override fun visitClassDeclaration(original: CfirClassDeclaration, data: Boolean): CfirElement {
+    override fun visitClassDeclaration(
+        original: CfirClassDeclaration,
+        data: Boolean,
+    ): CfirElement {
         if (!data) return when (original) {
             is CfirBuiltInDeclaration -> CfirBuiltInDeclaration(
                 moduleData = original.moduleData, symbol = context.remapSymbol(original.symbol),

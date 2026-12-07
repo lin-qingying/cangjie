@@ -43,11 +43,11 @@
 
 - [x] 将 `CfirForwardInitializationSourceLifecycleTest` 依赖的 21 个测试夹具从 `validation/` 迁入 `compiler/frontend/testData/forward-initialization/native/`。
 - [x] 清理 PR #20 与仓库中的 `validation/` 追踪产物、65 个过时 `docs/cjmp*` 过程条目（含 3 个证据目录），并将 `/validation/` 加入 `.gitignore`。
-- [ ] 修复 PR #20 真实阻碍合入的 CI 失败：
-  - 修复 `:code-insight:highlighting:compileKotlin` 编译失败；
-  - 修复本次 PR 改动 Kotlin 文件的 `ktlint` 违规；
-  - 排查并修复 PR #20 引入的真实前端 / middleware / `cjo-binary` / `pinned-1.1.3` 测试失败（已排除的后端与 CLI 写出失败不阻塞）。
-- [ ] 合入 PR #20，正式结束旧 70 项总账分支。
+- [x] 修复 PR #20 编译阻塞与 `ktlint`：
+  - 已修复 `:code-insight:highlighting`、`:lsp`、`:analysis:decompiled:decompiler-to-psi`、`:cfir:analysis-tests` 5 处编译错误（`CodeQL` 已转绿）；
+  - 已修复 `FrontendMacroConstructionExecutionTest`、`CjmpTwoPhaseCompilationTest`、`ArraySizeStubsLibraryExtendTest`、`AnalysisApiCfirDiagnosticsTest.decompiledLibraryAliasUseSites`（7 项 SDK 兼容/钉扎测试全部转绿）；
+  - 已清理全 PR 846 个变动 Kotlin 文件的改动行 `ktlint` 违规至 0，并修复 `check_ktlint_diff.py` 多行解析问题。
+- [ ] 待本轮 CI 终态后核对剩余非后端域测试（`frontend-syntax` / `frontend-support` / `middleware` / `sdk_required`），处理完真实回归后合入 `main`。
 
 #### 阶段二：剩余有界小任务（合入 PR #20 后逐项独立小 PR 推进）
 

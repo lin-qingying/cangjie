@@ -640,7 +640,10 @@ class CfirSourceGraph private constructor(
             })
         }
 
-        fun inheritedTypes(declaration: CfirClassDeclaration, refs: List<CfirTypeRef>) {
+        fun inheritedTypes(
+            declaration: CfirClassDeclaration,
+            refs: List<CfirTypeRef>,
+        ) {
             check(!finished && !inheritedTypeReferences.containsKey(declaration))
             inheritedTypeReferences[declaration] = frozenList(refs)
         }

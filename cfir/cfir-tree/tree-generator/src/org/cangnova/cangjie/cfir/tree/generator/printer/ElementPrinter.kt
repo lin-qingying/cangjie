@@ -68,10 +68,11 @@ internal class ElementPrinter(printer: ImportCollectingPrinter) : AbstractElemen
             val dataParameter = TypeVariable("D")
             printFunctionDeclaration(
                 name = "acceptSourceChildren",
-                parameters = listOf(
-                    FunctionParameter("visitor", cfirVisitorType.withArgs(resultParameter, dataParameter)),
-                    FunctionParameter("data", dataParameter),
-                ),
+                parameters =
+                    listOf(
+                        FunctionParameter("visitor", cfirVisitorType.withArgs(resultParameter, dataParameter)),
+                        FunctionParameter("data", dataParameter),
+                    ),
                 returnType = StandardTypes.unit,
                 typeParameters = listOf(resultParameter, dataParameter),
                 override = !isRootElement,

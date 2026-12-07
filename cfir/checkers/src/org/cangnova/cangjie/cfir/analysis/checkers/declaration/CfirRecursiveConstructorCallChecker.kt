@@ -325,8 +325,12 @@ private class RecursiveConstructorGraph(
      */
     private fun CfirConstructor.ownerClassLikeDeclarationOrNull(): CfirClassDeclaration? {
         val classId = symbol.callableId.classId ?: return null
-        return (context.session.cfirProvider.getCfirClassifierByFqName(classId)
-            ?: context.session.symbolProvider.getClassLikeSymbolByClassId(classId)?.cfir) as? CfirClassDeclaration
+        return (
+            context.session.cfirProvider.getCfirClassifierByFqName(classId)
+                ?: context.session.symbolProvider
+                    .getClassLikeSymbolByClassId(classId)
+                    ?.cfir
+        ) as? CfirClassDeclaration
     }
 
     /**
@@ -419,8 +423,12 @@ private fun CfirConstructor.implicitPrimaryConstructorOwner(context: CheckerCont
  */
 private fun CfirConstructor.ownerClassLikeDeclarationOrNull(context: CheckerContext): CfirClassDeclaration? {
     val classId = symbol.callableId.classId ?: return null
-    return (context.session.cfirProvider.getCfirClassifierByFqName(classId)
-        ?: context.session.symbolProvider.getClassLikeSymbolByClassId(classId)?.cfir) as? CfirClassDeclaration
+    return (
+        context.session.cfirProvider.getCfirClassifierByFqName(classId)
+            ?: context.session.symbolProvider
+                .getClassLikeSymbolByClassId(classId)
+                ?.cfir
+    ) as? CfirClassDeclaration
 }
 
 /**

@@ -47,7 +47,10 @@ private class LLCfirCjmpMatchingTargetResolver(target: LLCfirResolveTarget) : LL
     private var preparedStructureSnapshot: CfirCjmpStructureSnapshot? = null
 
     @Deprecated("Only called through withClassLike", level = DeprecationLevel.ERROR)
-    override fun withContainingClassLike(cfirClassLike: CfirClassDeclaration, action: () -> Unit) {
+    override fun withContainingClassLike(
+        cfirClassLike: CfirClassDeclaration,
+        action: () -> Unit,
+    ) {
         cfirClassLike.lazyResolveToPhase(resolverPhase.previous)
         performResolve(cfirClassLike)
         action()

@@ -121,6 +121,7 @@ private fun pruneNestedDeclarations(
             )
             declaration.body?.let { pruneBlock(it, context) }
         }
+
         is CfirClassDeclaration -> {
             (declaration.declarations as MutableList<CfirDeclaration>).removeIf { child ->
                 !keepDeclaration(child, context)

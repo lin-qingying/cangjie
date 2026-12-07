@@ -531,7 +531,9 @@ class CfirCallResolver(
         val annotationType = annotation.typeRef.coneTypeOrNull ?: return annotation
         val expandedType = annotationType.fullyExpandedType(session)
         val classId = expandedType.classId ?: return annotation
-        val annotationClass = session.symbolProvider.getClassLikeSymbolByClassId(classId) as? CfirClassDeclarationSymbol<*> ?: return annotation
+        val annotationClass =
+            session.symbolProvider.getClassLikeSymbolByClassId(classId) as? CfirClassDeclarationSymbol<*>
+                ?: return annotation
         annotationClass.lazyResolveToPhase(CfirResolvePhase.STATUS)
         annotation.replaceAnnotationClassId(classId)
         annotation.replaceConeTypeOrNull(annotationType)

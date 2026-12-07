@@ -58,7 +58,10 @@ private class LLCfirSuperTypeTargetResolver(
      * 进入外围 class-like 前确保该 class-like 已完成 SUPER_TYPES。
      */
     @Deprecated("Should never be called directly, only for override purposes, please use withClassLike", level = DeprecationLevel.ERROR)
-    override fun withContainingClassLike(cfirClassLike: CfirClassDeclaration, action: () -> Unit) {
+    override fun withContainingClassLike(
+        cfirClassLike: CfirClassDeclaration,
+        action: () -> Unit,
+    ) {
         if (cfirClassLike.resolvePhase < resolverPhase) {
             doResolveWithoutLock(cfirClassLike)
         }

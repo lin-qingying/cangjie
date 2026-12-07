@@ -210,8 +210,11 @@ object CfirConstructorDelegationChecker : CfirConstructorChecker(MppCheckerKind.
  */
 private fun CfirConstructor.implicitPrimaryConstructorOwner(context: CheckerContext): CfirClassDeclaration? {
     val classId = symbol.callableId.classId ?: return null
-    val owner = context.session.symbolProvider.getClassLikeSymbolByClassId(classId)?.cfir as? CfirClassDeclaration
-        ?: return null
+    val owner =
+        context.session.symbolProvider
+            .getClassLikeSymbolByClassId(classId)
+            ?.cfir as? CfirClassDeclaration
+            ?: return null
     val constructorSource = source ?: return null
     val ownerSource = owner.source ?: return null
     return owner.takeIf {
@@ -408,9 +411,7 @@ private fun org.cangnova.cangjie.cfir.expressions.CfirBlock.collectDelegationCal
  * 嵌套函数体里的委托调用不属于构造器的直接执行路径，不能改变这项判定。
  */
 context(context: CheckerContext)
-internal fun CfirConstructor.implicitSuperConstructorsOrNull(
-    owner: CfirClassDeclaration,
-): List<CfirConstructor>? {
+internal fun CfirConstructor.implicitSuperConstructorsOrNull(owner: CfirClassDeclaration): List<CfirConstructor>? {
     if (owner !is CfirClass) return null
 
     val firstStatementDelegation = body?.statements?.firstOrNull().asDelegationCallOrNull()
@@ -475,8 +476,12 @@ private fun ConeCangJieType.toResolvedSuperDeclaration(context: CheckerContext):
         else -> null
     } ?: return null
 
-    return (context.session.cfirProvider.getCfirClassifierByFqName(classId)
-        ?: context.session.symbolProvider.getClassLikeSymbolByClassId(classId)?.cfir) as? CfirClassDeclaration
+    return (
+        context.session.cfirProvider.getCfirClassifierByFqName(classId)
+            ?: context.session.symbolProvider
+                .getClassLikeSymbolByClassId(classId)
+                ?.cfir
+    ) as? CfirClassDeclaration
 }
 
 /**

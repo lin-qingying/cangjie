@@ -427,8 +427,10 @@ private class CfirInitializationFlowAnalyzer(
     }
 
     /** 字段初始状态与构造完成状态分开；计算期间不发布类级 INITIALIZED。 */
-    private fun analyzeInstanceInitializers(classLike: CfirClassDeclaration,
-        inheritedInitializedSymbols: Set<CfirBasedSymbol<*>>): InstanceInitializationAnalysis {
+    private fun analyzeInstanceInitializers(
+        classLike: CfirClassDeclaration,
+        inheritedInitializedSymbols: Set<CfirBasedSymbol<*>>,
+    ): InstanceInitializationAnalysis {
         // 接口与类型别名都不拥有实例存储；类型别名目标由原始 nominal owner 检查。
         val family = context.session.cjmpFamilyAggregate.matchingGroupFor(classLike)
         val rawDependencies = linkedMapOf<CfirBasedSymbol<*>, CjmpInitializationDependencies<CfirBasedSymbol<*>>>()
@@ -492,8 +494,11 @@ private class CfirInitializationFlowAnalyzer(
         return InstanceInitializationAnalysis(state, inheritedFields, orderedFields)
     }
 
-    private fun analyzeInstanceInitializerFields(classLike: CfirClassDeclaration,
-        fields: List<CfirFieldVariable>, initialState: InitializationState): InitializationState {
+    private fun analyzeInstanceInitializerFields(
+        classLike: CfirClassDeclaration,
+        fields: List<CfirFieldVariable>,
+        initialState: InitializationState,
+    ): InitializationState {
         var state = initialState
         for (field in fields) {
             if (state.terminated) break
@@ -526,8 +531,9 @@ private class CfirInitializationFlowAnalyzer(
             val inherited = owner.inheritedInstanceFieldInfos(context, linkedSetOf())
             val fields = (ownFields + inherited).distinctBy { it.symbol.initializationSymbol() }
             val graphOwner = owner as? CfirControlFlowGraphOwner
-            val headerOnly = owner is CfirInterface ||
-                owner.status.isCommon && !owner.status.isCommonWithDefault
+            val headerOnly =
+                owner is CfirInterface ||
+                    (owner.status.isCommon && !owner.status.isCommonWithDefault)
             if (owner.origin == CfirDeclarationOrigin.Library && graphOwner?.controlFlowGraphReference == null || headerOnly) {
                 val origin = if (headerOnly) CfirClassInitializationOrigin.NO_IMPLEMENTATION else CfirClassInitializationOrigin.IMPORTED_FIELDS
                 val states = fields.associate { field ->
@@ -558,8 +564,12 @@ private class CfirInitializationFlowAnalyzer(
 
             fun collect(constructor: CfirConstructor): CfirConstructorInitializationInfo {
                 completed[constructor.symbol]?.let { return it }
-                val physical = if (owner.declarations.any { it === constructor }) owner
-                    else checkNotNull(family.physicalOwnerFor(constructor) as? CfirClassDeclaration)
+                val physical =
+                    if (owner.declarations.any { it === constructor }) {
+                        owner
+                    } else {
+                        checkNotNull(family.physicalOwnerFor(constructor) as? CfirClassDeclaration)
+                    }
                 val receiver = physical.symbol
                 if (!active.add(constructor.symbol)) return CfirConstructorInitializationInfo(constructor,
                     CfirConstructorInitializationAvailability.DELEGATION_CYCLE, constructor.symbol,
@@ -3536,8 +3546,9 @@ private fun CfirClassDeclaration.instanceFieldInfos(
  * 但在 static 初始化路径中不会被标记为已初始化，用于统一报告 static
  * 初始化器读取实例存储成员的非法初始化语义。
  */
-private fun CfirClassDeclaration.staticInitializerFieldInfos(): List<TrackedVariableInfo> {
-    return CfirDeclaredValueMemberIndex(declarations).fields
+private fun CfirClassDeclaration.staticInitializerFieldInfos(): List<TrackedVariableInfo> =
+    CfirDeclaredValueMemberIndex(declarations)
+        .fields
         .filter { field -> this !is CfirInterface || field.status.isStatic }
         .map { field ->
             if (field.status.isStatic) {
@@ -3546,7 +3557,6 @@ private fun CfirClassDeclaration.staticInitializerFieldInfos(): List<TrackedVari
                 field.toTrackedInstanceFieldInfo(this@staticInitializerFieldInfos)
             }
         }
-}
 
 /**
  * 文件级 static/global 初始化声明。
@@ -3741,10 +3751,8 @@ private fun CfirPatternVariable.toStaticGlobalInitializerDeclaration(): StaticGl
 /**
  * 将 static init 转换成文件级 static/global 初始化声明条目。
  */
-private fun CfirConstructor.toStaticGlobalInitializerDeclaration(
-    owner: CfirClassDeclaration,
-): StaticGlobalInitializerDeclaration {
-    return StaticGlobalInitializerDeclaration(
+private fun CfirConstructor.toStaticGlobalInitializerDeclaration(owner: CfirClassDeclaration): StaticGlobalInitializerDeclaration =
+    StaticGlobalInitializerDeclaration(
         variables = emptyList(),
         initializer = null,
         body = body,
@@ -3752,7 +3760,6 @@ private fun CfirConstructor.toStaticGlobalInitializerDeclaration(
         nominalOwnerClassId = owner.symbol.classId,
         kind = StaticGlobalInitializerKind.STATIC_INIT,
     )
-}
 
 /**
  * 判断当前初始化声明和目标变量是否属于同一个 nominal owner。
@@ -3788,7 +3795,10 @@ private fun CfirClassDeclaration.actualInitializationMembers(context: CheckerCon
     return merged + declarations.filter { (it.exportFacts.isCompilerAdded || it.origin == CfirDeclarationOrigin.ImplicitDefault) && it.symbol !in symbols }
 }
 
-private fun CfirClassDeclaration.declaredInstanceFieldInfos(members: List<CfirDeclaration>, context: CheckerContext): List<TrackedVariableInfo> {
+private fun CfirClassDeclaration.declaredInstanceFieldInfos(
+    members: List<CfirDeclaration>,
+    context: CheckerContext,
+): List<TrackedVariableInfo> {
     // interface 中 let/var 字段是语法级非法声明；错误恢复节点不能进入实例字段初始化语义。
     if (this is CfirInterface) return emptyList()
 
@@ -3796,8 +3806,16 @@ private fun CfirClassDeclaration.declaredInstanceFieldInfos(members: List<CfirDe
         CfirDeclaredValueMemberIndex(members).fields
             .filter { field -> !field.status.isStatic }
             .mapTo(this) { field ->
-                val physical = if (this@declaredInstanceFieldInfos.declarations.any { it === field }) this@declaredInstanceFieldInfos
-                    else checkNotNull(context.session.cjmpFamilyAggregate.matchingGroupFor(this@declaredInstanceFieldInfos).physicalOwnerFor(field) as? CfirClassDeclaration)
+                val physical =
+                    if (this@declaredInstanceFieldInfos.declarations.any { it === field }) {
+                        this@declaredInstanceFieldInfos
+                    } else {
+                        checkNotNull(
+                            context.session.cjmpFamilyAggregate
+                                .matchingGroupFor(this@declaredInstanceFieldInfos)
+                                .physicalOwnerFor(field) as? CfirClassDeclaration,
+                        )
+                    }
                 field.toTrackedInstanceFieldInfo(physical)
             }
     }
@@ -3904,14 +3922,13 @@ private fun CfirClassDeclaration.primaryConstructorInitializedFieldsFor(construc
 /**
  * 枚举主构造器参数及其生成的字段。
  */
-private fun CfirClassDeclaration.primaryConstructorParametersWithFields(): Sequence<Pair<CfirValueParameter, CfirFieldVariable>> {
-    return declarations
+private fun CfirClassDeclaration.primaryConstructorParametersWithFields(): Sequence<Pair<CfirValueParameter, CfirFieldVariable>> =
+    declarations
         .asSequence()
         .filterIsInstance<CfirConstructor>()
         .filter(CfirConstructor::isPrimary)
         .flatMap { constructor -> constructor.valueParameters.asSequence() }
         .mapNotNull { parameter -> parameter.correspondingField?.let { field -> parameter to field } }
-}
 
 /**
  * 判断主构造成员字段名称是否唯一。

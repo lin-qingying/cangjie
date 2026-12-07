@@ -651,9 +651,7 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
      * 官方 `GetInheritedSuperMembers` 会把 super interface 的成员一并放入待实现集合。
      */
     context(context: CheckerContext)
-    private fun CfirTypeRef.collectInterfaceRequirementMemberInfos(
-        superDecl: CfirClassDeclaration,
-    ): List<InheritedMemberInfo> =
+    private fun CfirTypeRef.collectInterfaceRequirementMemberInfos(superDecl: CfirClassDeclaration): List<InheritedMemberInfo> =
         buildMap {
             val superScope = resolvedUseSiteMemberScope() ?: context.createUseSiteMemberScope(superDecl)
             for (info in superScope.collectInheritedMemberInfos(context)) {
@@ -688,7 +686,8 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
             if (type is ConeErrorType) continue
             val classId = (type as? ConeClassLikeType)?.classId ?: continue
             val superDecl = context.session.symbolProvider
-                .getClassLikeSymbolByClassId(classId)?.cfir as? CfirClassDeclaration ?: continue
+                .getClassLikeSymbolByClassId(classId)
+                ?.cfir as? CfirClassDeclaration ?: continue
             val superScope = context.createUseSiteMemberScope(superDecl)
             for (name in superScope.getCallableNames()) {
                 superScope.processCallablesByName(name) { symbol ->
@@ -1670,9 +1669,7 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
      * 接口中没有函数体或访问器体的默认成员在继承检查中等价于 abstract requirement。
      * 泛型代换生成的声明只保存签名，函数体和访问器体由原声明持有。
      */
-    private fun CfirCallableDeclaration.requiresInterfaceImplementation(
-        ownerDeclaration: CfirClassDeclaration?,
-    ): Boolean {
+    private fun CfirCallableDeclaration.requiresInterfaceImplementation(ownerDeclaration: CfirClassDeclaration?): Boolean {
         if (status.isAbstract) return true
         if (ownerDeclaration !is CfirInterface) return false
         return !unwrapSubstitutionOverrides().hasOwnBodyOrAccessorBody()

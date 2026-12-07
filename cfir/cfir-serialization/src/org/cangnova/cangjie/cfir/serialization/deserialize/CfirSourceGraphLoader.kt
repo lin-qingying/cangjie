@@ -67,24 +67,27 @@ internal class CfirSourceGraphLoader(private val context: CfirDeserializationCon
     /** 已冻结的真实内容请求，完成产品才进入目录。 */
     internal fun content(roots: List<CjoSourceContentRoot>): CfirDeserializedSourceGraph {
         val key = roots.toList()
-        val decoded = context.materialize {
-            context.bodyState.selectedGraphs[key] ?: run {
-                val selection = CjoSourceOwnershipPlan.request(context.sourceHeaderRegistry, key)
-                context.registerSourceSelection(selection)
-                context.withSourceSelection(selection) {
-                    val owned = OwnedDeclarations(selection.registeredHeaders)
-                    val bound = owned.prepare(selection)
-                    selection.borrowedBindings.forEach { binding ->
-                        check(context.bodyState.expressionSources.containsKey(binding.target)) {
-                            "Borrowed e ${binding.target} requires its explicitly completed owning product"
+        val decoded =
+            context.materialize {
+                context.bodyState.selectedGraphs[key] ?: run {
+                    val selection = CjoSourceOwnershipPlan.request(context.sourceHeaderRegistry, key)
+                    context.registerSourceSelection(selection)
+                    context.withSourceSelection(selection) {
+                        val owned = OwnedDeclarations(selection.registeredHeaders)
+                        val bound = owned.prepare(selection)
+                        selection.borrowedBindings.forEach { binding ->
+                            check(context.bodyState.expressionSources.containsKey(binding.target)) {
+                                "Borrowed e ${binding.target} requires its explicitly completed owning product"
+                            }
                         }
-                    }
-                    CfirCanonicalSourceDecoder(owned, context.sourceMetadataSnapshots).decode(selection, bound).also {
-                        context.bodyState.selectedGraphs[key] = it
+                        CfirCanonicalSourceDecoder(owned, context.sourceMetadataSnapshots)
+                            .decode(selection, bound)
+                            .also {
+                                context.bodyState.selectedGraphs[key] = it
+                            }
                     }
                 }
             }
-        }
         // 嵌套 producer 只使用自己的完整 decoder 产品；成功语义根才登记完成收据。
         if (context.inMaterialization) return decoded
         return checkNotNull(context.selectedSourceGraph(key))

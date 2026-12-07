@@ -92,8 +92,16 @@ class CfirExportTypeUseGraph private constructor(
                         }
                     } else if (data.valueParameters.isEmpty()) null else actualTypeNode(data.headerTypeRef)?.let(::selectReference)
                 }
-                val refs = if (declaration is CfirClassDeclaration && input.isSourceDeclaration(declaration) && input.hasCanonicalSourceOf(declaration))
-                    input.canonicalSourceGraphOf(declaration).inheritedTypeReferences.getValue(declaration) else data.superTypeReferences
+                val refs =
+                    if (
+                        declaration is CfirClassDeclaration &&
+                        input.isSourceDeclaration(declaration) &&
+                        input.hasCanonicalSourceOf(declaration)
+                    ) {
+                        input.canonicalSourceGraphOf(declaration).inheritedTypeReferences.getValue(declaration)
+                    } else {
+                        data.superTypeReferences
+                    }
                 inheritedTypes[declaration] = immutable(refs.map(::selectReference))
             }
             return CfirExportTypeUseGraph(immutable(references), immutable(declarations), immutable(aliasRightHandSides),

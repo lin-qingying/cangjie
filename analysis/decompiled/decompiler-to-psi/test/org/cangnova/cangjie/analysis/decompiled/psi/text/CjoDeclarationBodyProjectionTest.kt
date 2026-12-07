@@ -307,7 +307,8 @@ class CjoDeclarationBodyProjectionTest : AbstractCfirAnalysisResolveTest() {
         assertFalse(staticMethod.attributes.hasAttribute(Attribute.OPEN))
         val loaded = loadMetadata(metadata, cfirFile.moduleData)
         val decoded = CjoDeclarationLoader.loadDeclarations(loaded, cfirFile.moduleData)
-            .filterIsInstance<CfirClassDeclaration>().single()
+            .filterIsInstance<CfirClassDeclaration>()
+            .single()
         val decodedFunction = decoded.declarations.filterIsInstance<CfirNamedFunction>().single { it.name.asString() == "required" }
         val decodedProperty = decoded.declarations.filterIsInstance<CfirProperty>().single()
         for (member in listOf(decodedFunction, decodedProperty)) {
@@ -349,7 +350,8 @@ class CjoDeclarationBodyProjectionTest : AbstractCfirAnalysisResolveTest() {
         })
         val loaded = loadMetadata(mirrored, cfirFile.moduleData)
         val decoded = CjoDeclarationLoader.loadDeclarations(loaded, cfirFile.moduleData)
-            .filterIsInstance<CfirClassDeclaration>().single()
+            .filterIsInstance<CfirClassDeclaration>()
+            .single()
         assertTrue(decoded.serializedInteropFacts?.isJavaMirror == true)
         assertEquals(Modality.FINAL, decoded.declarations.filterIsInstance<CfirProperty>().single().status.modality)
         val text = buildDecompiledText(CjoFileStubBuilder.buildFileStub(loaded, cfirFile.moduleData))
@@ -361,7 +363,9 @@ class CjoDeclarationBodyProjectionTest : AbstractCfirAnalysisResolveTest() {
         val reparsed = assertNoBodyOrAbstractDiagnostics(parsed)
         assertEquals(
             Modality.FINAL,
-            reparsed.declarations.filterIsInstance<CfirClassDeclaration>().single()
+            reparsed.declarations
+                .filterIsInstance<CfirClassDeclaration>()
+                .single()
                 .declarations.filterIsInstance<CfirProperty>().single().status.modality,
         )
     }

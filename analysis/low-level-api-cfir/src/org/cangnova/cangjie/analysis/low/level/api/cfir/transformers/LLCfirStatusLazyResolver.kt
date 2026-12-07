@@ -212,7 +212,10 @@ private class LLCfirStatusTargetResolver(
      * 进入 class-like 容器时确保其 STATUS 已解析，并在 transformer 中登记当前 class。
      */
     @Deprecated("Should never be called directly, only for override purposes, please use withClassLike", level = DeprecationLevel.ERROR)
-    override fun withContainingClassLike(cfirClassLike: CfirClassDeclaration, action: () -> Unit) {
+    override fun withContainingClassLike(
+        cfirClassLike: CfirClassDeclaration,
+        action: () -> Unit,
+    ) {
         doResolveWithoutLock(cfirClassLike)
         transformer.storeClass(cfirClassLike) {
             action()

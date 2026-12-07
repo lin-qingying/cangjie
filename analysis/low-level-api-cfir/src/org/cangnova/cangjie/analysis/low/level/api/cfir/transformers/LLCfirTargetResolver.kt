@@ -108,9 +108,8 @@ internal sealed class LLCfirTargetResolver(
      * 对于非法源码或文件级错误恢复产物，constructor 可能并不真正位于 class-like 内。
      * 此时不能把 file 误当成 class-like 并强行报框架错误，而应仅在确有外围容器时建立该依赖。
      */
-    fun containingClassLikeOrNull(): CfirClassDeclaration? {
-        return containingDeclarations.lastOrNull { it is CfirClassDeclaration } as? CfirClassDeclaration
-    }
+    fun containingClassLikeOrNull(): CfirClassDeclaration? =
+        containingDeclarations.lastOrNull { it is CfirClassDeclaration } as? CfirClassDeclaration
 
     /**
      * 在 [declaration] 作为当前外围声明的上下文中执行 [action]。
@@ -193,7 +192,10 @@ internal sealed class LLCfirTargetResolver(
      * 在 class-like 容器上下文中执行 [action]，供阶段子类覆写。
      */
     @Deprecated("Should never be called directly, only for override purposes, please use withClassLike", level = DeprecationLevel.ERROR)
-    protected open fun withContainingClassLike(cfirClassLike: CfirClassDeclaration, action: () -> Unit) {
+    protected open fun withContainingClassLike(
+        cfirClassLike: CfirClassDeclaration,
+        action: () -> Unit,
+    ) {
         action()
     }
 
@@ -208,7 +210,10 @@ internal sealed class LLCfirTargetResolver(
     /**
      * 以 [cfirClassLike] 作为当前 class-like 容器访问解析目标。
      */
-    final override fun withClassLike(cfirClassLike: CfirClassDeclaration, action: () -> Unit) {
+    final override fun withClassLike(
+        cfirClassLike: CfirClassDeclaration,
+        action: () -> Unit,
+    ) {
         withContainingDeclaration(cfirClassLike) {
             @Suppress("DEPRECATION_ERROR")
             withContainingClassLike(cfirClassLike, action)

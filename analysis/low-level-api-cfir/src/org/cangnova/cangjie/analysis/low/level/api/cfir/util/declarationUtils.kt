@@ -386,7 +386,9 @@ internal val PsiFile.baseDanglingFileContextFile: PsiFile?
  */
 fun findStringPlusSymbol(session: CfirSession): CfirNamedFunctionSymbol? {
     val stringClassId = ClassId.topLevel(StandardNames.FqNames.stringFqName)
-    return (session.symbolProvider.getClassLikeSymbolByClassId(stringClassId)?.cfir as? CfirClassDeclaration)?.declarations?.singleOrNull {
-        it is CfirNamedFunction && it.name == OperatorNameConventions.PLUS
-    }?.symbol as? CfirNamedFunctionSymbol
+    return (session.symbolProvider.getClassLikeSymbolByClassId(stringClassId)?.cfir as? CfirClassDeclaration)
+        ?.declarations
+        ?.singleOrNull {
+            it is CfirNamedFunction && it.name == OperatorNameConventions.PLUS
+        }?.symbol as? CfirNamedFunctionSymbol
 }

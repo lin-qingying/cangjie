@@ -449,7 +449,9 @@ object CfirExportAnalysisInputPreparation {
                 } }
                 if (pendingDeclarations.isNotEmpty() || pendingTypes.isNotEmpty()) continue
                 implemented.clear()
-                orderedDeclarations.toList().filter { it is CfirClassDeclaration || it is CfirExtend }
+                orderedDeclarations
+                    .toList()
+                    .filter { it is CfirClassDeclaration || it is CfirExtend }
                     .forEach(::interfaceImplementations)
                 if (pendingDeclarations.isNotEmpty() || pendingTypes.isNotEmpty()) continue
                 // 复合类型依赖也属于生产工作集；发现新 header 后继续排空，freeze 不展开类型。
@@ -553,7 +555,10 @@ object CfirExportAnalysisInputPreparation {
                 (declaration.bounds + declaration.explicitUpperBounds).forEach { element(it, declaration) }
             }
             when (declaration) {
-                is CfirTypeAlias -> declaration.typeParameters.forEach(::reference)
+                is CfirTypeAlias -> {
+                    declaration.typeParameters.forEach(::reference)
+                }
+
                 is CfirClassDeclaration -> {
                     declaration.typeParameters.filterIsInstance<CfirTypeParameter>().forEach(::reference)
                     declaration.superTypeRefs.forEach { element(it, declaration) }
@@ -603,6 +608,7 @@ object CfirExportAnalysisInputPreparation {
             when (declaration) {
                 is CfirFunction -> declaration.valueParameters.forEach(::reference)
                 is CfirEnumConstructor -> declaration.valueParameters.forEach(::reference)
+
                 is CfirClassDeclaration -> {
                     declaration.superTypeRefs.forEach { element(it, declaration) }
                     declaration.declarations.forEach(::reference)
@@ -726,22 +732,39 @@ object CfirExportAnalysisInputPreparation {
             }.flatMap { if (it is CfirPatternVariable) it.pattern.bindingVariables() else listOf(it) }
             when (owner) {
                 is CfirInterface -> body.filterIsInstance<CfirFunction>().filter { it.status.isDefault }.forEach(::add)
-                is CfirClassDeclaration -> if (owner.superTypeRefs.isNotEmpty()) {
-                    val session = owner.moduleData.session
-                    val scope = owner.unsubstitutedScope(session, scopeSessions.getOrPut(session) { ScopeSession() }, false, CfirResolvePhase.BODY_RESOLVE)
-                    body.forEach { member ->
-                        when (member) {
-                            is CfirNamedFunction -> scope.processOverriddenFunctions(member.symbol) { parent ->
-                                reference(parent.cfir.unwrapSubstitutionOverrides())
-                                if (parent.getContainingClass()?.cfir is CfirInterface) add(member)
-                                ProcessorAction.NEXT
+
+                is CfirClassDeclaration -> {
+                    if (owner.superTypeRefs.isNotEmpty()) {
+                        val session = owner.moduleData.session
+                        val scope =
+                            owner.unsubstitutedScope(
+                                session,
+                                scopeSessions.getOrPut(session) { ScopeSession() },
+                                false,
+                                CfirResolvePhase.BODY_RESOLVE,
+                            )
+                        body.forEach { member ->
+                            when (member) {
+                                is CfirNamedFunction -> {
+                                    scope.processOverriddenFunctions(member.symbol) { parent ->
+                                        reference(parent.cfir.unwrapSubstitutionOverrides())
+                                        if (parent.getContainingClass()?.cfir is CfirInterface) add(member)
+                                        ProcessorAction.NEXT
+                                    }
+                                }
+
+                                is CfirProperty -> {
+                                    scope.processOverriddenProperties(member.symbol) { parent ->
+                                        reference(parent.cfir.unwrapSubstitutionOverrides())
+                                        if (parent.getContainingClass()?.cfir is CfirInterface) add(member)
+                                        ProcessorAction.NEXT
+                                    }
+                                }
+
+                                else -> {
+                                    Unit
+                                }
                             }
-                            is CfirProperty -> scope.processOverriddenProperties(member.symbol) { parent ->
-                                reference(parent.cfir.unwrapSubstitutionOverrides())
-                                if (parent.getContainingClass()?.cfir is CfirInterface) add(member)
-                                ProcessorAction.NEXT
-                            }
-                            else -> Unit
                         }
                     }
                 }

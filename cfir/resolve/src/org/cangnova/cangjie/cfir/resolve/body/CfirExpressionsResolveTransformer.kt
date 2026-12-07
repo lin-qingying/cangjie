@@ -2490,8 +2490,10 @@ open class CfirExpressionsResolveTransformer(
             else -> null
         } ?: return null
 
-        return (session.cfirProvider.getCfirClassifierByFqName(classId)
-            ?: session.symbolProvider.getClassLikeSymbolByClassId(classId)?.cfir) as? CfirClassDeclaration
+        return (
+            session.cfirProvider.getCfirClassifierByFqName(classId)
+                ?: session.symbolProvider.getClassLikeSymbolByClassId(classId)?.cfir
+        ) as? CfirClassDeclaration
     }
 
     /** 为构造器委托目标解析展开 typealias。 */
@@ -7533,9 +7535,7 @@ open class CfirExpressionsResolveTransformer(
      * 普通 class 没有显式 concrete 父类时，官方前置检查会补 `std.core.Object`。
      * body resolve 的 `super` receiver 候选需要与类型系统和 member scope 共享同一层继承语义。
      */
-    private fun List<ConeCangJieType>.withImplicitClassObjectSuperReceiverType(
-        owner: CfirClassDeclaration,
-    ): List<ConeCangJieType> {
+    private fun List<ConeCangJieType>.withImplicitClassObjectSuperReceiverType(owner: CfirClassDeclaration): List<ConeCangJieType> {
         if (owner !is CfirClass) return this
         if (owner.symbol.classId == StdlibClassIds.Object) return this
         if (any { candidate -> candidate.isConcreteSuperclassCandidate() }) return this
@@ -7545,11 +7545,12 @@ open class CfirExpressionsResolveTransformer(
     }
 
     /** 判断类型是否可作为当前 owner 的 `super` receiver 类型。 */
-    private fun ConeCangJieType.isDirectSuperReceiverTypeFor(owner: CfirClassDeclaration): Boolean = when (owner) {
-        is CfirClass -> this is ConeClassLikeType && !isInterface
-        is CfirInterface -> this is ConeClassLikeType && isInterface
-        else -> false
-    }
+    private fun ConeCangJieType.isDirectSuperReceiverTypeFor(owner: CfirClassDeclaration): Boolean =
+        when (owner) {
+            is CfirClass -> this is ConeClassLikeType && !isInterface
+            is CfirInterface -> this is ConeClassLikeType && isInterface
+            else -> false
+        }
 
     /** 判断类型是否占用 class 的 concrete 父类槽位。 */
     private fun ConeCangJieType.isConcreteSuperclassCandidate(): Boolean =

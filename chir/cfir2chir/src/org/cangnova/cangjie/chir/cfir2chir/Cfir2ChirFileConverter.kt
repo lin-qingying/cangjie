@@ -116,8 +116,11 @@ internal class Cfir2ChirFileConverter(
             }
             is CfirVariable -> registerVariableHeader(declaration)
             is CfirCodeFragment -> Unit
-            is CfirClassDeclaration -> declaration.declarations.forEach { member ->
-                registerDeclarationHeaders(member, declaration.symbol)
+
+            is CfirClassDeclaration -> {
+                declaration.declarations.forEach { member ->
+                    registerDeclarationHeaders(member, declaration.symbol)
+                }
             }
             is CfirExtend -> declaration.declarations.forEach { member ->
                 registerDeclarationHeaders(member, declaration.symbol)

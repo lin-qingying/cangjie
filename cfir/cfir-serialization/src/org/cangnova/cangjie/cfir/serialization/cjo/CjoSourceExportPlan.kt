@@ -370,6 +370,7 @@ internal class CjoSourceExportPlan private constructor(
                     saveType(analysis.typeUseGraph().aliasRightHandSide(declaration), declaration)
                     saveGeneric(declaration, stage)
                 }
+
                 is CfirClassDeclaration, is CfirExtend -> {
                     analysis.typeUseGraph().superTypes(declaration).forEach { saveType(it, declaration) }
                     bodyMembers(declaration).forEach { saveDeclaration(it, stage) }

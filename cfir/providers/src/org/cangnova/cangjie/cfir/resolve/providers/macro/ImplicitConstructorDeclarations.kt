@@ -72,7 +72,10 @@ fun finalizeImplicitConstructorDeclarations(file: CfirFile, annotationMetadata: 
  * 显式 primary 的语法位置不在这里改变，其 Native 输出顺序归保存计划。
  * construction owner 必须在成员/字段快照封闭及 provider 注册之前调用。
  */
-internal fun appendPreparedConstructor(owner: CfirClassDeclaration, constructor: CfirConstructor) {
+internal fun appendPreparedConstructor(
+    owner: CfirClassDeclaration,
+    constructor: CfirConstructor,
+) {
     val members = owner.declarations as MutableList<CfirDeclaration>
     val index = members.indexOfFirst { it === constructor }
     check(index >= 0 && members.count { it === constructor } == 1) { "Prepared constructor must have one nominal owner" }

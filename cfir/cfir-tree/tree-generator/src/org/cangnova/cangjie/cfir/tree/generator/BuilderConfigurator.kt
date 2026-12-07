@@ -61,7 +61,14 @@ class BuilderConfigurator(model: Model) : AbstractBuilderConfigurator<Element, I
             parents += annotationContainerBuilder
             // 源码名义节点拥有 CfirTypeParameter，内建节点持有 CfirTypeParameterRef；
             // MutableList 不协变，类型参数仍由实际节点的 builder 以真实元素类型暴露。
-            fields from classDeclarationBase without listOf("symbol", "resolvePhase", "resolveState", "controlFlowGraphReference", "typeParameters")
+            fields from classDeclarationBase without
+                listOf(
+                    "symbol",
+                    "resolvePhase",
+                    "resolveState",
+                    "controlFlowGraphReference",
+                    "typeParameters",
+                )
             isSealed = true
         }
         classDeclarationBuilder.fields += typeParametersOwner["typeParameters"].copy()

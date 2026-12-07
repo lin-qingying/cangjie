@@ -43,16 +43,12 @@ class CfirLazyBlockImpl @CfirImplementationDetail constructor(
     override fun <D> transformAnnotations(
         transformer: CfirTransformer<D>,
         data: D,
-    ): CfirLazyBlockImpl {
-        return this
-    }
+    ): CfirLazyBlockImpl = this
 
     override fun <D> transformStatements(
         transformer: CfirTransformer<D>,
         data: D,
-    ): CfirLazyBlockImpl {
-        return this
-    }
+    ): CfirLazyBlockImpl = this
 
     override fun <D> transformOtherChildren(
         transformer: CfirTransformer<D>,

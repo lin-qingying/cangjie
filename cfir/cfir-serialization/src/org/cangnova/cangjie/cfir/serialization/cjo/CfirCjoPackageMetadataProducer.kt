@@ -339,11 +339,16 @@ object CfirCjoPackageMetadataProducer {
                     addAll(declaration.typeParameters.filterIsInstance<CfirTypeParameter>())
                     addAll(declaration.declarations.filterNot { it is CfirConstructor && it.isPrimary })
                 }
+
                 is CfirClassDeclaration -> {
                     addAll(declaration.typeParameters.filterIsInstance<CfirTypeParameter>())
                     addAll(declaration.declarations)
                 }
-                is CfirTypeAlias -> addAll(declaration.typeParameters)
+
+                is CfirTypeAlias -> {
+                    addAll(declaration.typeParameters)
+                }
+
                 is CfirExtend -> {
                     addAll(declaration.typeParameters)
                     addAll(declaration.declarations)

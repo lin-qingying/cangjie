@@ -327,7 +327,10 @@ open class CfirDeclarationsResolveTransformer(
      * interface/struct/enum 共享该入口：建立 class scope，执行声明内容解析，
      * 恢复 tower data context，并把声明推进到 BODY_RESOLVE。
      */
-    private fun <T : CfirClassDeclaration> transformOtherClassLikeDeclaration(classLike: T, data: ResolutionMode): T {
+    private fun <T : CfirClassDeclaration> transformOtherClassLikeDeclaration(
+        classLike: T,
+        data: ResolutionMode,
+    ): T {
         val savedContext = context.towerDataContext
 
         val resolveContent = { transformDeclarationContent(classLike, data) as T }
@@ -442,7 +445,10 @@ protected open fun transformFunctionContent(
      */
     private val completedClassBodies = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<CfirClassDeclaration, Boolean>())
 
-    private fun recordCompletedClassBody(original: CfirClassDeclaration, result: CfirClassDeclaration) {
+    private fun recordCompletedClassBody(
+        original: CfirClassDeclaration,
+        result: CfirClassDeclaration,
+    ) {
         if (transformer.transformerPhase != CfirResolvePhase.BODY_RESOLVE || transformer.implicitTypeOnly) return
         if (context.hasActiveOverloadByLambdaCandidateAnalysis() || context.inferenceSession !== CfirInferenceSession.DEFAULT) return
         check(original.symbol === result.symbol && result.symbol.cfir === result)
@@ -452,26 +458,44 @@ protected open fun transformFunctionContent(
         publishCompletedBodyRootPhases(result)
     }
 
-    private fun CfirClassDeclaration.hasCompletedClassContent(): Boolean = declarations.all { member ->
-        when (member) {
-            is CfirFunctionBodyOwner -> member.returnTypeRef.coneTypeOrNull.isCompleteBodyPhaseType() &&
-                member.valueParameters.all { parameter ->
-                    parameter.returnTypeRef.coneTypeOrNull.isCompleteBodyPhaseType() &&
-                        (parameter.defaultValue == null || parameter.hasCompletedDefaultForPhasePublication())
-                } &&
-                (member.body == null || member.hasCompletedBodyForPhasePublication())
-            is CfirVariable -> member.returnTypeRef.coneTypeOrNull.isCompleteBodyPhaseType() &&
-                (member.initializer == null || member.initializer?.coneTypeOrNull.isCompleteBodyPhaseType())
-            is CfirProperty -> member.returnTypeRef.coneTypeOrNull.isCompleteBodyPhaseType() &&
-                listOfNotNull(member.getter, member.setter).all { accessor ->
-                    accessor.returnTypeRef.coneTypeOrNull.isCompleteBodyPhaseType() &&
-                        (accessor.body == null || accessor.hasCompletedBodyForPhasePublication())
+    private fun CfirClassDeclaration.hasCompletedClassContent(): Boolean =
+        declarations.all { member ->
+            when (member) {
+                is CfirFunctionBodyOwner -> {
+                    member.returnTypeRef.coneTypeOrNull.isCompleteBodyPhaseType() &&
+                        member.valueParameters.all { parameter ->
+                            parameter.returnTypeRef.coneTypeOrNull.isCompleteBodyPhaseType() &&
+                                (parameter.defaultValue == null || parameter.hasCompletedDefaultForPhasePublication())
+                        } &&
+                        (member.body == null || member.hasCompletedBodyForPhasePublication())
                 }
-            is CfirTypeAlias -> member.expandedTypeRef.coneTypeOrNull.isCompleteBodyPhaseType()
-            is CfirClassDeclaration -> member in completedClassBodies || member.resolvePhase >= CfirResolvePhase.BODY_RESOLVE
-            else -> true
+
+                is CfirVariable -> {
+                    member.returnTypeRef.coneTypeOrNull.isCompleteBodyPhaseType() &&
+                        (member.initializer == null || member.initializer?.coneTypeOrNull.isCompleteBodyPhaseType())
+                }
+
+                is CfirProperty -> {
+                    member.returnTypeRef.coneTypeOrNull.isCompleteBodyPhaseType() &&
+                        listOfNotNull(member.getter, member.setter).all { accessor ->
+                            accessor.returnTypeRef.coneTypeOrNull.isCompleteBodyPhaseType() &&
+                                (accessor.body == null || accessor.hasCompletedBodyForPhasePublication())
+                        }
+                }
+
+                is CfirTypeAlias -> {
+                    member.expandedTypeRef.coneTypeOrNull.isCompleteBodyPhaseType()
+                }
+
+                is CfirClassDeclaration -> {
+                    member in completedClassBodies || member.resolvePhase >= CfirResolvePhase.BODY_RESOLVE
+                }
+
+                else -> {
+                    true
+                }
+            }
         }
-    }
 
     /** 字段/模式初值、constructor、code fragment 同样在实际根提交后封闭其嵌套函数阶段。 */
     private fun publishCompletedBodyRootPhases(root: CfirElement, completedRootGraph: ControlFlowGraph? = null) {

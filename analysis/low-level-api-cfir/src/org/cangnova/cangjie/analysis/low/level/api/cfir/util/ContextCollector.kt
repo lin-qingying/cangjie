@@ -444,30 +444,31 @@ private class ContextCollectorVisitor(
     /**
      * 处理 class-like 声明的头部和 body 上下文。
      */
-    private fun handleClassLikeDeclaration(declaration: CfirClassDeclaration) = withProcessor(declaration) {
-        dumpContext(declaration, ContextKind.SELF)
-        processAnnotations(declaration)
+    private fun handleClassLikeDeclaration(declaration: CfirClassDeclaration) =
+        withProcessor(declaration) {
+            dumpContext(declaration, ContextKind.SELF)
+            processAnnotations(declaration)
 
-        context.withContainingClass(declaration) {
-            context.withContainer(declaration) {
-                context.withTypeParametersOf(declaration) {
-                    processList(declaration.typeParameters)
-                    processList(declaration.superTypeRefs)
+            context.withContainingClass(declaration) {
+                context.withContainer(declaration) {
+                    context.withTypeParametersOf(declaration) {
+                        processList(declaration.typeParameters)
+                        processList(declaration.superTypeRefs)
+                    }
                 }
-            }
 
-            onActive {
-                declaration.lazyResolveToPhase(CfirResolvePhase.STATUS)
-                val holder = getSessionHolder(declaration)
-                context.forRegularClassBody(declaration, holder) {
-                    dumpContext(declaration, ContextKind.BODY)
-                    withInterceptor {
-                        processChildren(declaration)
+                onActive {
+                    declaration.lazyResolveToPhase(CfirResolvePhase.STATUS)
+                    val holder = getSessionHolder(declaration)
+                    context.forRegularClassBody(declaration, holder) {
+                        dumpContext(declaration, ContextKind.BODY)
+                        withInterceptor {
+                            processChildren(declaration)
+                        }
                     }
                 }
             }
         }
-    }
 
     /**
      * 访问 extend 声明并收集其扩展类型、父类型和成员上下文。

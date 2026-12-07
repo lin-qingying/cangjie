@@ -671,7 +671,8 @@ internal class CfirExportAnalysisInputSnapshot private constructor(
                 else -> emptyList()
             }.mapNotNull { it.coneTypeOrNull }
             val bounds = (declaration as? CfirTypeParameter)?.bounds.orEmpty().mapNotNull { it.coneTypeOrNull }
-            val initializationOwner = if (declaration is CfirFieldVariable && !declaration.status.isStatic) owner as? CfirClassDeclaration else null
+            val initializationOwner =
+                if (declaration is CfirFieldVariable && !declaration.status.isStatic) owner as? CfirClassDeclaration else null
             val initializationInfo = initializationOwner?.classInitializationInfo(initializationOwner.moduleData.session)
             // Header 来源事实与当前 logical owner 的完成初始化结果分别冻结。
             // 已材料化 CJO 字段不能通过普通 setter 改写；specific 输出使用实际 owner 产品。
@@ -727,8 +728,10 @@ internal class CfirExportAnalysisInputSnapshot private constructor(
             declarations.getValue(declaration).desugaredDefaultSource?.let { pendingDeclarations.add(it) }
             (superTypes + bounds).forEach { addType(it, declaration.moduleData.session) }
             when (declaration) {
-                is CfirTypeAlias ->
+                is CfirTypeAlias -> {
                     declaration.typeParameters.forEach { captureDeclaration(it, declaration, file) }
+                }
+
                 is CfirClassDeclaration, is CfirExtend -> {
                     val body = freeze(members(declaration).flatMap(::projectPattern))
                     memberBodies[declaration] = body

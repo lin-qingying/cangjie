@@ -57,7 +57,9 @@ internal class CfirExportDeclarationTypeInput private constructor(
                 }
                 parameters.forEach { add(it.returnTypeRef) }
                 when (declaration) {
-                    is CfirClassDeclaration -> addAll(declaration.superTypeRefs)
+                    is CfirClassDeclaration -> {
+                        addAll(declaration.superTypeRefs)
+                    }
                     is CfirExtend -> addAll(declaration.superTypeRefs)
                     is CfirTypeParameter -> {
                         addAll(declaration.bounds)

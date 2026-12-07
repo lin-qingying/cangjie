@@ -21,7 +21,36 @@ import org.cangnova.cangjie.cfir.expressions.*
 import org.cangnova.cangjie.cfir.realPsi
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhase
-import org.cangnova.cangjie.psi.*
+import org.cangnova.cangjie.psi.CjAnnotation
+import org.cangnova.cangjie.psi.CjArrayAccessExpression
+import org.cangnova.cangjie.psi.CjBinaryExpression
+import org.cangnova.cangjie.psi.CjBlockExpression
+import org.cangnova.cangjie.psi.CjCallElement
+import org.cangnova.cangjie.psi.CjCallExpression
+import org.cangnova.cangjie.psi.CjConstructorCalleeExpression
+import org.cangnova.cangjie.psi.CjContainerNode
+import org.cangnova.cangjie.psi.CjDeclaration
+import org.cangnova.cangjie.psi.CjDotQualifiedExpression
+import org.cangnova.cangjie.psi.CjElement
+import org.cangnova.cangjie.psi.CjExpressionWithLabel
+import org.cangnova.cangjie.psi.CjFile
+import org.cangnova.cangjie.psi.CjImportDirective
+import org.cangnova.cangjie.psi.CjOperationReferenceExpression
+import org.cangnova.cangjie.psi.CjOptionType
+import org.cangnova.cangjie.psi.CjPackageDirective
+import org.cangnova.cangjie.psi.CjParameter
+import org.cangnova.cangjie.psi.CjParenthesizedExpression
+import org.cangnova.cangjie.psi.CjPrefixExpression
+import org.cangnova.cangjie.psi.CjQualifiedExpression
+import org.cangnova.cangjie.psi.CjRangeExpression
+import org.cangnova.cangjie.psi.CjSafeQualifiedExpression
+import org.cangnova.cangjie.psi.CjSuperExpression
+import org.cangnova.cangjie.psi.CjSuperTypeCallEntry
+import org.cangnova.cangjie.psi.CjThisExpression
+import org.cangnova.cangjie.psi.CjTypeReference
+import org.cangnova.cangjie.psi.CjUserType
+import org.cangnova.cangjie.psi.CjValueArgument
+import org.cangnova.cangjie.psi.CjValueArgumentName
 import org.cangnova.cangjie.source.CjFakeSourceElementKind
 
 /**

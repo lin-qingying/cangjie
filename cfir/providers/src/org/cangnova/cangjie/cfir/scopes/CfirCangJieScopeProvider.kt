@@ -263,7 +263,11 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
         val canonicalTypeAwareProvider: CfirTypeAwareSupertypeProvider?,
         val canonicalTypeAwareStamp: CfirTypeAwareSupertypeInputStamp?,
     )
-    private data class DeclaredSlot(val symbol: CfirClassDeclarationSymbol<*>, val view: CfirCjmpMemberScopeView)
+
+    private data class DeclaredSlot(
+        val symbol: CfirClassDeclarationSymbol<*>,
+        val view: CfirCjmpMemberScopeView,
+    )
     private data class DeclaredInputSignature(
         val slot: DeclaredSlot,
         val snapshot: CfirCjmpMemberSnapshot?,
@@ -724,8 +728,14 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
         return descriptors.mapNotNull { descriptor ->
             val parentType = descriptor.type
             val classId = parentType.classIdOrPrimitiveClassId ?: return@mapNotNull null
-            val symbol = (if (parentType is ConeLookupTagBasedType) parentType.lookupTag.toSymbol(sources.session, sources.symbols)
-                else sources.symbols.getClassLikeSymbolByClassId(classId)) as? CfirClassDeclarationSymbol<*> ?: return@mapNotNull null
+            val symbol =
+                (
+                    if (parentType is ConeLookupTagBasedType) {
+                        parentType.lookupTag.toSymbol(sources.session, sources.symbols)
+                    } else {
+                        sources.symbols.getClassLikeSymbolByClassId(classId)
+                    }
+                ) as? CfirClassDeclarationSymbol<*> ?: return@mapNotNull null
             check(!supertypePath.contains(symbol)) {
                 "Completed ordinary parent input contains an unmarked nominal reference cycle"
             }
@@ -1487,8 +1497,14 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
         val nextTypePath = typePath + request.ownerType
         val classId = request.ownerType.classIdOrPrimitiveClassId
         if (classId != null) {
-            val symbol = (if (request.ownerType is ConeLookupTagBasedType) request.ownerType.lookupTag.toSymbol(session, sources.symbols)
-                else sources.symbols.getClassLikeSymbolByClassId(classId)) as? CfirClassDeclarationSymbol<*> ?: return null
+            val symbol =
+                (
+                    if (request.ownerType is ConeLookupTagBasedType) {
+                        request.ownerType.lookupTag.toSymbol(session, sources.symbols)
+                    } else {
+                        sources.symbols.getClassLikeSymbolByClassId(classId)
+                    }
+                ) as? CfirClassDeclarationSymbol<*> ?: return null
             val product = getClassSubstitutionScope(
                 session, scopeSession,
                 prepareRaw = {
@@ -1657,8 +1673,9 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
                 .getCompletedSupertypeProduct(typeAlias.symbol)).superTypeRefs.single() else typeAlias.expandedTypeRef
             val expanded = sourceRef.coneTypeOrNull?.fullyExpandedType(useSiteSession, sources.symbols, aliasExpansion) as? ConeLookupTagBasedType
                 ?: return CfirTypeScope.Empty
-            val expandedSymbol = expanded.lookupTag.toSymbol(useSiteSession, sources.symbols) as? CfirClassDeclarationSymbol<*>
-                ?: return CfirTypeScope.Empty
+            val expandedSymbol =
+                expanded.lookupTag.toSymbol(useSiteSession, sources.symbols) as? CfirClassDeclarationSymbol<*>
+                    ?: return CfirTypeScope.Empty
             val partition = partition(scopeSession, sources)
             refreshPartition(scopeSession, sources, partition)
             val aliasInput = sourceRef to expanded
@@ -1714,8 +1731,8 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
         classSymbol: CfirClassDeclarationSymbol<*>,
         useSiteSession: CfirSession,
         scopeSession: ScopeSession,
-    ): CfirTypeScope {
-        return getUseSiteMemberScope(
+    ): CfirTypeScope =
+        getUseSiteMemberScope(
             useSiteSession = useSiteSession,
             classSymbol = classSymbol,
             scopeSession = scopeSession,
@@ -1726,7 +1743,6 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
             memberScopeView = CfirCjmpMemberScopeView.RAW,
             memberRequiredPhase = CfirResolvePhase.STATUS,
         )
-    }
 
     /**
      * 返回包成员 scope。

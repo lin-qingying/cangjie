@@ -512,7 +512,10 @@ class BodyResolveContext(
      * 对齐 Kotlin `withContainerRegularClass`：regular class 既要入容器栈，也要更新当前 containing class。
      */
     @OptIn(PrivateForInline::class)
-    private inline fun <T> withContainerRegularClass(declaration: CfirClassDeclaration, f: () -> T): T {
+    private inline fun <T> withContainerRegularClass(
+        declaration: CfirClassDeclaration,
+        f: () -> T,
+    ): T {
         val oldContainingRegularClass = containingRegularClass
         containers.addLast(declaration)
         containingRegularClass = declaration
@@ -525,7 +528,10 @@ class BodyResolveContext(
     }
 
     /** 在 containing class 栈中临时压入 [declaration] 并执行 [f]。 */
-    inline fun <T> withContainingClass(declaration: CfirClassDeclaration, f: () -> T): T {
+    inline fun <T> withContainingClass(
+        declaration: CfirClassDeclaration,
+        f: () -> T,
+    ): T {
         containingClassDeclarations.addLast(declaration)
         return try {
             f()

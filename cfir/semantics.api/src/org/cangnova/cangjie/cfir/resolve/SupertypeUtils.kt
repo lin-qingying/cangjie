@@ -29,11 +29,17 @@ import org.cangnova.cangjie.cfir.types.*
  * typealias 的展开仍由其声明所属的正常 SUPER_TYPES 产品提供。
  */
 abstract class SupertypeSupplier {
-    abstract fun forClass(firClass: CfirClassDeclaration, useSiteSession: CfirSession): List<ConeCangJieType>
+    abstract fun forClass(
+        firClass: CfirClassDeclaration,
+        useSiteSession: CfirSession,
+    ): List<ConeCangJieType>
     abstract fun expansionForTypeAlias(typeAlias: CfirTypeAlias, useSiteSession: CfirSession): ConeCangJieType?
 
     object Default : SupertypeSupplier() {
-        override fun forClass(firClass: CfirClassDeclaration, useSiteSession: CfirSession): List<ConeCangJieType> {
+        override fun forClass(
+            firClass: CfirClassDeclaration,
+            useSiteSession: CfirSession,
+        ): List<ConeCangJieType> {
             // 仓颉 class/struct/interface/enum 只能定义在包顶层，均由正常 SUPER_TYPES 产品提供父类型。
             firClass.lazyResolveToPhase(CfirResolvePhase.SUPER_TYPES)
             return firClass.superTypeRefs.mapNotNull { it.coneTypeOrNull }
@@ -193,10 +199,14 @@ inline fun CfirClassLikeSymbol<*>.forEachSupertypeWithInheritor(
                     ?: return@act emptyList()
                 return@act listOf(expansion to currentSubstitutor)
             }
-            val superClassTypes = supertypeSupplier.forClass((next as CfirClassDeclarationSymbol<*>).cfir, useSiteSession).mapNotNull { type ->
-                type.computePartialExpansion(useSiteSession, supertypeSupplier)
-                    .takeIf { lookupInterfaces || it.isClassBasedType(useSiteSession) }
-            }
+            val superClassTypes =
+                supertypeSupplier
+                    .forClass((next as CfirClassDeclarationSymbol<*>).cfir, useSiteSession)
+                    .mapNotNull { type ->
+                        type
+                            .computePartialExpansion(useSiteSession, supertypeSupplier)
+                            .takeIf { lookupInterfaces || it.isClassBasedType(useSiteSession) }
+                    }
             superClassTypes.forEach { onSupertypeAndInheritor(currentSubstitutor.substituteOrSelf(it), next) }
             if (!deep) return@act emptyList()
             superClassTypes.mapNotNull { type ->

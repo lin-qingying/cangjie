@@ -284,7 +284,10 @@ open class SupertypeComputationSession {
      * 当前声明使用尚未写回 AST 的计算产品；会话外声明使用已完成的 resolved 引用。
      */
     val supertypesSupplier: SupertypeSupplier = object : SupertypeSupplier() {
-        override fun forClass(firClass: CfirClassDeclaration, useSiteSession: CfirSession): List<ConeCangJieType> {
+        override fun forClass(
+            firClass: CfirClassDeclaration,
+            useSiteSession: CfirSession,
+        ): List<ConeCangJieType> {
             val typeRefsFromSession = (getSupertypesComputationStatus(firClass) as? SupertypeComputationStatus.Computed)?.supertypeRefs
             val typeRefsToReturn = typeRefsFromSession ?: getResolvedSuperTypeRefsForOutOfSessionDeclaration(firClass, useSiteSession)
             return typeRefsToReturn.mapNotNull { it.coneTypeOrNull }
@@ -352,7 +355,10 @@ open class SupertypeComputationSession {
         val status = computationStatus[classLikeDeclaration]
         if (status is SupertypeComputationStatus.Computed) return status.supertypeRefs
         if (classLikeDeclaration is CfirTypeAlias) {
-            return listOfNotNull(resolvedExpandedTypeRefs[classLikeDeclaration] ?: classLikeDeclaration.expandedTypeRef as? CfirResolvedTypeRef)
+            return listOfNotNull(
+                resolvedExpandedTypeRefs[classLikeDeclaration]
+                    ?: classLikeDeclaration.expandedTypeRef as? CfirResolvedTypeRef,
+            )
         }
         return (classLikeDeclaration as CfirClassDeclaration).superTypeRefs.filterIsInstance<CfirResolvedTypeRef>()
     }
