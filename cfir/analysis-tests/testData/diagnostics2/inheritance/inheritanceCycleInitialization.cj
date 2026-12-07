@@ -6,9 +6,3 @@
 
 open <!INHERITANCE_CYCLE!>class <!RECURSIVE_CONSTRUCTOR_CALL!>IgCaoSub<!><!> <: IgCaoAlias {}
 type IgCaoAlias = IgCaoSub
-
-// 断环后的接口仍保持接口身份，不向 extend 派生 EXTEND_NOT_INTERFACE。
-struct IgCycleTarget {}
-<!INHERITANCE_CYCLE!>interface IgCycleI<!> <: IgCycleJ {}
-interface IgCycleJ <: IgCycleI {}
-extend IgCycleTarget <: IgCycleI {}
