@@ -9,7 +9,7 @@ import org.cangnova.cangjie.analysis.api.components.CaDiagnosticCheckerFilter
 import org.cangnova.cangjie.analysis.api.diagnostics.CaDiagnosticWithPsi
 import org.cangnova.cangjie.analysis.api.standalone.cfir.test.configurators.CaCfirStandaloneAnalysisApiTestConfigurator
 import org.cangnova.cangjie.analysis.api.symbols.CaCallableSymbol
-import org.cangnova.cangjie.analysis.api.symbols.CaClassLikeSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaClassSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaConstructorSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaLocalVariableSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaNamedFunctionSymbol
@@ -21,6 +21,8 @@ import org.cangnova.cangjie.analysis.api.types.CaErrorType
 import org.cangnova.cangjie.analysis.api.types.CaType
 import org.cangnova.cangjie.analysis.api.types.CaUsualClassType
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getOrBuildCfir
+import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getModule
+import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirResolvableModuleSession
 import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExecutionTest
 import org.cangnova.cangjie.analysis.test.framework.services.expressionMarkerProvider
 import org.cangnova.cangjie.cfir.declarations.CfirResourceVariable
@@ -181,6 +183,7 @@ class ResourceDependencySemanticsTest : AbstractAnalysisApiExecutionTest(
     }
 
     /** 所有资源保持独立的局部变量符号及同一正式 CFIR 节点，公共类型须与 CFIR 最终类型一致。 */
+    @Suppress("INVISIBLE_MEMBER", "INVISIBLE_REFERENCE")
     private fun CaCfirSession.readResources(fixture: Fixture, vararg names: String): Map<String, ResourceBinding> {
         assertEquals(names.toList(), fixture.resources.map { it.name })
         val bindings = names.associateWith { name ->
@@ -191,7 +194,15 @@ class ResourceDependencySemanticsTest : AbstractAnalysisApiExecutionTest(
             assertNull(symbol.callableId)
             assertTrue(symbol.isLet)
             val node = assertInstanceOf(CfirResourceVariable::class.java, psi.getOrBuildCfir(resolutionFacade))
-            assertSame(psi, node.source!!.psi)
+            val moduleSession =
+                assertInstanceOf(
+                    LLCfirResolvableModuleSession::class.java,
+                    resolutionFacade.getSessionFor(resolutionFacade.getModule(psi)),
+                )
+            val cache = moduleSession.moduleComponents.cache
+            val source = requireNotNull(node.source)
+            assertSame(requireNotNull(cache.compilationElement(psi)), source.psi, "CFIR 必须锚定当前实际 compilation target。")
+            assertSame(psi, requireNotNull(cache.originalSource(source)).psi, "公开来源映射必须保留原展示 PSI 的精确身份。")
             assertSame(node.symbol, cfirSymbol(symbol))
             assertEquals(node.symbol.resolvedReturnType, (symbol.returnType as CaCfirType).coneType)
             assertSame(node, psi.getOrBuildCfir(resolutionFacade))
@@ -241,7 +252,7 @@ class ResourceDependencySemanticsTest : AbstractAnalysisApiExecutionTest(
 
     /** 独立构造位置必须取得 Res 自身作用域中的同一个构造器，而不是仅返回同名 class。 */
     private fun CaCfirSession.assertConstructorReferences(fixture: Fixture, vararg markers: String) {
-        val owner = assertInstanceOf(CaClassLikeSymbol::class.java, fixture.classDeclaration.symbol)
+        val owner = assertInstanceOf(CaClassSymbol::class.java, fixture.classDeclaration.symbol)
         val constructor = owner.declaredMemberScope.constructors.single()
         assertInstanceOf(CaConstructorSymbol::class.java, constructor)
         assertEquals(fixture.resClassName, constructor.containingClassId!!.asSingleFqName().asString())

@@ -517,6 +517,7 @@ class CfirTypeResolverImpl(
                         typeRef = typeRef,
                         name = lastQualifier.name,
                         isMacroOnly = !simpleNameLookup.hasNonMacroBinding,
+                        configuration = configuration,
                     ),
                 )
             }
@@ -546,6 +547,7 @@ class CfirTypeResolverImpl(
                         typeRef = typeRef,
                         name = lastQualifier.name,
                         isMacroOnly = callables.all { callable -> callable.isMacroLikeName(session) },
+                        configuration = configuration,
                     )
                 }
                 QualifiedClassLikeResolution(classId, null, diagnostic)
@@ -675,8 +677,9 @@ class CfirTypeResolverImpl(
             .filterNot { it is CfirEnumConstructorSymbol }
         if (callables.isNotEmpty()) {
             // 宏注解继续交由宏名解析路径处理；普通 callable 在类型位置报告 not-a-type。
-            val annotationMacroName = typeRef.isAnnotationTypeReference() &&
-                callables.all { callable -> callable.isMacroLikeName(session) }
+            val annotationMacroName =
+                configuration.annotationTypeRef === typeRef &&
+                    callables.all { callable -> callable.isMacroLikeName(session) }
             if (annotationMacroName) {
                 return QualifiedClassLikeResolution(
                     classId = null,
@@ -827,15 +830,6 @@ class CfirTypeResolverImpl(
     }
 
     /**
-     * 判断类型引用是否位于注解名位置。
-     */
-    private fun CfirUserTypeRef.isAnnotationTypeReference(): Boolean {
-        val parent = source?.psi?.parent
-        return parent is org.cangnova.cangjie.psi.CjAnnotation ||
-            parent is org.cangnova.cangjie.psi.CjMacroExpression
-    }
-
-    /**
      * 类型位置上的名称已解析到 callable 时的诊断。
      *
      * 官方把注解名（`@Name`）当作宏调用目标：只有宏名（宏声明或宏包中的 callable）在注解
@@ -846,9 +840,10 @@ class CfirTypeResolverImpl(
         typeRef: CfirUserTypeRef,
         name: Name,
         isMacroOnly: Boolean,
+        configuration: TypeResolutionConfiguration,
     ): ConeDiagnostic {
         val diagnostic = ConeNotATypeError(name)
-        return if (isMacroOnly && typeRef.isAnnotationTypeReference()) {
+        return if (isMacroOnly && configuration.annotationTypeRef === typeRef) {
             ConeUnreportedDuplicateDiagnostic(diagnostic)
         } else {
             diagnostic

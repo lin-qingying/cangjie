@@ -70,15 +70,42 @@ class CjoDeclarationMaterialization {
 
     private val metadataPublications = mutableListOf<MetadataPublication>()
     private val metadataPublicationKeys = java.util.IdentityHashMap<Any, MutableMap<Any, MetadataPublication>>()
-    private val metadataCompletionKeys = java.util.IdentityHashMap<Any, MutableSet<Any>>()
+    private val metadataCompletions =
+        java.util.IdentityHashMap<CfirDeserializationContext, MutableMap<CjoSourceContentRoot, () -> Unit>>()
 
-    private class CompletedMetadataWork(
-        val generation: Long,
-        val binding: CjoMetadataBinding,
+    /**
+     * 同一 context 的工作表贯穿共同 WORK；完成语义根后仍保留，固定点后才冻结一次。
+     * 冻结图、成功缓存与 metadata proof 分阶段发布，不能把可变工作表当作完成快照。
+     */
+    private class PackageCompletion(
+        val completeWork: () -> Unit,
+        val freeze: () -> Unit,
+        val publish: () -> Unit,
+        val fail: (Throwable) -> Unit,
+        val release: () -> Unit,
     )
 
-    private val completedMetadataWork =
-        java.util.IdentityHashMap<CfirDeserializationContext, MutableMap<CjoSourceContentRoot, CompletedMetadataWork>>()
+    private val packageCompletions = LinkedHashMap<CfirDeserializationContext, PackageCompletion>()
+
+    /** WORK 根收据与已发表目录证明各有来源，不能互相冒充完成的工作产品。 */
+    private sealed class CompletedMetadataRoot(
+        val generation: Long,
+        val binding: CjoMetadataBinding,
+    ) {
+        class Work(
+            generation: Long,
+            binding: CjoMetadataBinding,
+        ) : CompletedMetadataRoot(generation, binding)
+
+        class Published(
+            generation: Long,
+            binding: CjoMetadataBinding,
+        ) : CompletedMetadataRoot(generation, binding)
+    }
+
+    private val completedMetadataRoots =
+        java.util.IdentityHashMap<CfirDeserializationContext, MutableMap<CjoSourceContentRoot, CompletedMetadataRoot>>()
+    private var freezingStarted = false
     private var publicationStarted = false
     private var rollingBack = false
 
@@ -88,7 +115,17 @@ class CjoDeclarationMaterialization {
         root: CjoSourceContentRoot,
     ): CjoMetadataBinding? {
         requireWorkPhase()
-        val completed = completedMetadataWork[owner]?.get(root) ?: return null
+        val completed = completedMetadataRoots[owner]?.get(root) as? CompletedMetadataRoot.Work ?: return null
+        return completed.binding.takeIf { completed.generation == owner.metadataGeneration }
+    }
+
+    /** 同次读取可复用已验证的发表目录绑定；目录增长后必须先重新验证，不能提前公开长期 proof。 */
+    internal fun completedPublishedMetadata(
+        owner: CfirDeserializationContext,
+        root: CjoSourceContentRoot,
+    ): CjoMetadataBinding? {
+        requireWorkPhase()
+        val completed = completedMetadataRoots[owner]?.get(root) as? CompletedMetadataRoot.Published ?: return null
         return completed.binding.takeIf { completed.generation == owner.metadataGeneration }
     }
 
@@ -100,7 +137,7 @@ class CjoDeclarationMaterialization {
     ) {
         requireWorkPhase()
         check(!owner.inMaterialization)
-        val roots = completedMetadataWork.getOrPut(owner) { HashMap() }
+        val roots = completedMetadataRoots.getOrPut(owner) { HashMap() }
         val previous = roots[root]
         check(
             previous == null ||
@@ -114,8 +151,35 @@ class CjoDeclarationMaterialization {
                     }
                 },
         ) { "A completed metadata root cannot acquire a different binding in the same transaction" }
-        if (previous == null || previous.generation != owner.metadataGeneration) {
-            roots[root] = CompletedMetadataWork(owner.metadataGeneration, binding)
+        if (previous !is CompletedMetadataRoot.Work || previous.generation != owner.metadataGeneration) {
+            roots[root] = CompletedMetadataRoot.Work(owner.metadataGeneration, binding)
+        }
+    }
+
+    /** 当前已发表的完整目录可以产生 proof；该登记不会创建 WORK 或赋予未发表根的读取权限。 */
+    internal fun rememberCompletedPublishedMetadata(
+        owner: CfirDeserializationContext,
+        root: CjoSourceContentRoot,
+        binding: CjoMetadataBinding,
+    ) {
+        requireWorkPhase()
+        check(!owner.inMaterialization)
+        val roots = completedMetadataRoots.getOrPut(owner) { HashMap() }
+        val previous = roots[root]
+        check(
+            previous == null ||
+                when (binding) {
+                    is CjoMetadataBinding.Declaration -> {
+                        previous.binding is CjoMetadataBinding.Declaration && previous.binding.value === binding.value
+                    }
+
+                    is CjoMetadataBinding.Type -> {
+                        previous.binding is CjoMetadataBinding.Type && previous.binding.value === binding.value
+                    }
+                },
+        ) { "A completed published metadata root cannot acquire a different canonical binding" }
+        if (previous !is CompletedMetadataRoot.Published || previous.generation != owner.metadataGeneration) {
+            roots[root] = CompletedMetadataRoot.Published(owner.metadataGeneration, binding)
         }
     }
 
@@ -128,9 +192,52 @@ class CjoDeclarationMaterialization {
 
     /** 共同工作期结束后不能再追加绑定或提交工作，避免边发布边扩张依赖图。 */
     internal fun requireWorkPhase() {
-        check(lock.isHeldByCurrentThread && active && !publicationStarted && !rollingBack) {
+        check(lock.isHeldByCurrentThread && active && !freezingStarted && !publicationStarted && !rollingBack) {
             "CJO publication cannot register or materialize new metadata work"
         }
+    }
+
+    /** context 仅在第一次建立本轮工作表时登记；不同 mode/module/snapshot 的 context 不合并。 */
+    internal fun onPackageCompletion(
+        owner: CfirDeserializationContext,
+        completeWork: () -> Unit,
+        freeze: () -> Unit,
+        publish: () -> Unit,
+        fail: (Throwable) -> Unit,
+        release: () -> Unit,
+    ) {
+        requireWorkPhase()
+        check(owner !in packageCompletions) { "A CJO context can only create one workspace in a shared read" }
+        packageCompletions[owner] = PackageCompletion(completeWork, freeze, publish, fail, release)
+    }
+
+    /** 目录增长后必须重新运行实际根验证；旧 receipt 不能直接改盖最终 generation。 */
+    private fun hasIncompleteMetadataRoots(): Boolean =
+        metadataCompletions.any { (owner, roots) ->
+            roots.keys.any { root ->
+                completedMetadataRoots[owner]?.get(root)?.generation != owner.metadataGeneration
+            }
+        }
+
+    private fun completeWork() {
+        var packageCount: Int
+        do {
+            while (postComputations.isNotEmpty()) postComputations.removeFirst().invoke()
+            packageCount = packageCompletions.size
+            packageCompletions.values.toList().forEach { it.completeWork() }
+            // 验证可登记真实新依赖；本次遍历使用紧凑 root/action 目录，不捕获旧 selection。
+            val roots =
+                metadataCompletions.flatMap { (owner, actions) ->
+                    actions.map { (root, action) -> Triple(owner, root, action) }
+                }
+            roots.forEach { (owner, root, action) ->
+                if (completedMetadataRoots[owner]?.get(root)?.generation != owner.metadataGeneration) action()
+            }
+        } while (
+            postComputations.isNotEmpty() ||
+            packageCompletions.size != packageCount ||
+            hasIncompleteMetadataRoots()
+        )
     }
 
     fun <T> read(action: () -> T): T =
@@ -139,8 +246,12 @@ class CjoDeclarationMaterialization {
             active = true
             try {
                 val value = action()
-                while (postComputations.isNotEmpty()) postComputations.removeFirst().invoke()
+                completeWork()
+                freezingStarted = true
+                packageCompletions.values.forEach { it.freeze() }
                 publicationStarted = true
+                // 包图先全部公开，随后成功缓存才能向消费端暴露真实声明。
+                packageCompletions.values.forEach { it.publish() }
                 publications.forEach { it() }
                 // 所有包的实际 d/t 已共同发布后，才可记录元数据热查询证明。
                 metadataPublications.forEach { it.publish() }
@@ -148,11 +259,18 @@ class CjoDeclarationMaterialization {
             } catch (failure: Throwable) {
                 // 回滚期间不能读取或登记 WORK 资格；先撤销临时工作，再恢复各包的完成代。
                 rollingBack = true
-                completedMetadataWork.clear()
+                completedMetadataRoots.clear()
                 // 先撤销本轮新增 proof；一个回滚回调失败也不能阻止其余包和缓存恢复。
                 metadataPublications.asReversed().forEach { publication ->
                     try {
                         publication.rollback()
+                    } catch (rollbackFailure: Throwable) {
+                        if (rollbackFailure !== failure) failure.addSuppressed(rollbackFailure)
+                    }
+                }
+                packageCompletions.values.toList().asReversed().forEach { completion ->
+                    try {
+                        completion.fail(failure)
                     } catch (rollbackFailure: Throwable) {
                         if (rollbackFailure !== failure) failure.addSuppressed(rollbackFailure)
                     }
@@ -171,8 +289,14 @@ class CjoDeclarationMaterialization {
                 failures.clear()
                 metadataPublications.clear()
                 metadataPublicationKeys.clear()
-                metadataCompletionKeys.clear()
-                completedMetadataWork.clear()
+                metadataCompletions.clear()
+                completedMetadataRoots.clear()
+                packageCompletions.values
+                    .toList()
+                    .asReversed()
+                    .forEach { it.release() }
+                packageCompletions.clear()
+                freezingStarted = false
                 publicationStarted = false
                 rollingBack = false
                 active = false
@@ -186,14 +310,12 @@ class CjoDeclarationMaterialization {
 
     /** 包工作中的根证明在其完成之后重新验证；只排队实际 context/root，不持有旧 selection。 */
     internal fun completeMetadataRoot(
-        owner: Any,
-        root: Any,
+        owner: CfirDeserializationContext,
+        root: CjoSourceContentRoot,
         action: () -> Unit,
     ) {
         requireWorkPhase()
-        if (metadataCompletionKeys.getOrPut(owner) { HashSet() }.add(root)) {
-            postComputations.addLast(action)
-        }
+        metadataCompletions.getOrPut(owner) { LinkedHashMap() }.putIfAbsent(root, action)
     }
 
     fun onCompletion(

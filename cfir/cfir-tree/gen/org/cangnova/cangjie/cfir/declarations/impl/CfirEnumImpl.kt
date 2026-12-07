@@ -117,31 +117,46 @@ class CfirEnumImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirEnumImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirEnumImpl {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformTypeParameters(transformer: CfirTransformer<D>, data: D): CfirEnumImpl {
+    override fun <D> transformTypeParameters(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirEnumImpl {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         typeParameters.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformStatus(transformer: CfirTransformer<D>, data: D): CfirEnumImpl {
+    override fun <D> transformStatus(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirEnumImpl {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         status = status.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformSuperTypeRefs(transformer: CfirTransformer<D>, data: D): CfirEnumImpl {
+    override fun <D> transformSuperTypeRefs(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirEnumImpl {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         superTypeRefs.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformDeclarations(transformer: CfirTransformer<D>, data: D): CfirEnumImpl {
+    override fun <D> transformDeclarations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirEnumImpl {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         declarations.transformInplace(transformer, data)
         return this

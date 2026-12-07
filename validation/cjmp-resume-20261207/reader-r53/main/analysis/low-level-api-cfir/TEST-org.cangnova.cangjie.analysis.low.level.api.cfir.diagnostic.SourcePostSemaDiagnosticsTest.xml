@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" tests="25" skipped="0" failures="1" errors="0" timestamp="2026-12-06T23:47:08.560Z" hostname="LIN" time="642.983">
+  <properties/>
+  <testcase name="functionNameAsType(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="20.482"/>
+  <testcase name="useCrossFileConstant(CjFile, TestServices)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="22.131"/>
+  <testcase name="functionTypeAliasCall(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="20.105"/>
+  <testcase name="constantPattern(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="21.508"/>
+  <testcase name="matchPatternBindingComparison(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="20.36"/>
+  <testcase name="useCrossFileEnumConstructor(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="20.62"/>
+  <testcase name="matchedCrossFileFunctionTypeAlias(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="21.295"/>
+  <testcase name="macroAnnotationType(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="20.94"/>
+  <testcase name="enumConstructor(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="22.703"/>
+  <testcase name="matchedFunctionTypeAliasFromMap(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="20.967"/>
+  <testcase name="privateMemberAccess(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="20.581"/>
+  <testcase name="patternBindingComparison(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="20.646"/>
+  <testcase name="repeatEmptyArrayLiteral(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="25.263"/>
+  <testcase name="enumEntryShadowedByTypeName(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="24.894"/>
+  <testcase name="patternBindingInClassMember(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="23.46"/>
+  <testcase name="patternBindingImplicitType(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="0.035"/>
+  <testcase name="libraryMemberOverloadCall(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="77.734">
+    <failure message="org.opentest4j.AssertionFailedError: Diagnostic collection isolated 1 exception(s):&#10;java.lang.OutOfMemoryError: Java heap space&#13;&#10; ==&gt; expected: &lt;true&gt; but was: &lt;false&gt;" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError: Diagnostic collection isolated 1 exception(s):
+java.lang.OutOfMemoryError: Java heap space
+ ==&gt; expected: &lt;true&gt; but was: &lt;false&gt;
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+	at org.junit.jupiter.api.AssertTrue.failNotTrue(AssertTrue.java:63)
+	at org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:36)
+	at org.junit.jupiter.api.Assertions.assertTrue(Assertions.java:214)
+	at org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest.collectDiagnostics(SourcePostSemaDiagnosticsTest.kt:449)
+	at org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest.assertNoDiagnostics(SourcePostSemaDiagnosticsTest.kt:415)
+	at org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest.libraryMemberOverloadCall(SourcePostSemaDiagnosticsTest.kt:160)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+</failure>
+  </testcase>
+  <testcase name="topLevelPatternVariable(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="22.183"/>
+  <testcase name="typeAliasesAreBodyLeaves(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="22.551"/>
+  <testcase name="laterSemanticError(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="29.497"/>
+  <testcase name="synchronizedLockFromSiblingImport(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="64.72"/>
+  <testcase name="nominalDeclarationsAndAliases(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="24.55"/>
+  <testcase name="useCrossFileLet(CjFile, TestServices)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="30.973"/>
+  <testcase name="matchedFunctionTypeAliasCall(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="21.859"/>
+  <testcase name="recursiveConstructorLazySuperConstructor(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="22.925"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[WARN: The diagnostic collector has been interrupted by an exception. The result may be incomplete
+java.lang.OutOfMemoryError: Java heap space
+]]></system-err>
+</testsuite>

@@ -6,7 +6,6 @@ import org.cangnova.cangjie.cfir.serialization.provider.CjoDeserializedSymbolLoo
 import org.cangnova.cangjie.cfir.session.CfirCjmpLoadDiagnostic
 import org.cangnova.cangjie.name.FqName
 import java.nio.ByteBuffer
-import java.nio.file.Paths
 import java.nio.file.Path
 import java.util.Collections
 import java.util.WeakHashMap
@@ -51,12 +50,64 @@ class CjoManager(
     /** 显式来源可先在名称枚举中读取。包名和版本门通过后才发布为正式来源。 */
     private val explicitSnapshotCandidates = HashMap<Path, Snapshot>()
 
+    /** 每个显式输入的实际 header 与准入事实；错误包名不被包装成已加载包。 */
+    data class CommonPartInputResult(
+        val sourcePath: Path,
+        val header: CjoPackageHeader?,
+        val packageSnapshot: CjoLoadedPackage?,
+        val diagnostics: List<CfirCjmpLoadDiagnostic>,
+    )
+
+    /** 源码包的独立输入结果；不把 SOURCE 相对的诊断写入普通包加载缓存。 */
+    class CommonPartLoadResult(inputs: List<CommonPartInputResult>) {
+        val inputs: List<CommonPartInputResult> = Collections.unmodifiableList(ArrayList(inputs))
+        val packages: List<CjoLoadedPackage> =
+            Collections.unmodifiableList(this.inputs.mapNotNull { it.packageSnapshot })
+        val diagnostics: List<CfirCjmpLoadDiagnostic> =
+            Collections.unmodifiableList(this.inputs.flatMap { it.diagnostics })
+    }
+
+    private data class CommonPartInputKey(val packageName: String, val paths: List<Path>)
+    private val commonPartInputs = HashMap<CommonPartInputKey, CommonPartLoadResult>()
+
+    /**
+     * 只预加载当前源码包实际选择的 common 输入。所有路径独立检查，不按文件名猜包，
+     * 失败不搜索普通库；版本不同的共享消费端在外层按自己的策略检查这些实际 header。
+     */
+    @Synchronized
+    fun preloadCommonPart(fullPkgName: String, selectedPaths: List<Path>): CommonPartLoadResult {
+        val paths = selectedPaths.map { it.toAbsolutePath().normalize() }
+        check(paths.all(::isExplicitCommonPartPath)) { "Common preload requires this manager's registered input paths" }
+        val key = CommonPartInputKey(fullPkgName, paths)
+        commonPartInputs[key]?.let { return it }
+        val inputs = paths.map { path ->
+            if (!path.toFile().isFile || !path.toFile().canRead()) {
+                CommonPartInputResult(
+                    path, null, null,
+                    listOf(CfirCjmpLoadDiagnostic.InputFileInvalid(fullPkgName, path.toString())),
+                )
+            } else {
+                val snapshot = loadExplicitSnapshot(path)
+                // 此缓存只依赖实际输入与源码包；消费版本由具体消费端独立判断。
+                val diagnostics = listOfNotNull(
+                    CjmpCommonPartLoadGate.checkPackageName(fullPkgName, snapshot.header.fullPkgName),
+                )
+                CommonPartInputResult(
+                    path, snapshot.header,
+                    snapshot.takeIf { diagnostics.isEmpty() }?.let(::publishSnapshot),
+                    diagnostics,
+                )
+            }
+        }
+        return CommonPartLoadResult(inputs).also { commonPartInputs[key] = it }
+    }
+
     internal fun loadedSnapshotIdentity(header: CjoPackageHeader, path: Path?): CjoLoadedPackage? =
         path?.let(::loadedPackageSnapshot)?.takeIf { it.header === header }
 
     /** 仅核已发布的同次读取及其实际发行池；不重新读取或按字节/名称匹配来源。 */
     internal fun ownsPool(snapshot: CjoLoadedPackage, pkg: Package): Boolean {
-        val published = snapshotsByPath[snapshot.sourcePath.toAbsolutePath().normalize()]
+        val published = snapshotsByPath[snapshot.sourcePath]
         return published != null && published === snapshot && published.ownsPool(pkg)
     }
 
@@ -117,29 +168,12 @@ class CjoManager(
     @Synchronized
     fun loadPackageSnapshots(fullPkgName: String): List<CjoLoadedPackage> {
         snapshotsByPackage[fullPkgName]?.let { return it }
-        val unavailableExplicitPath = explicitCommonPartPaths.firstOrNull {
-            !it.toFile().isFile || !it.toFile().canRead()
-        }
-        if (unavailableExplicitPath != null) {
-            loadDiagnostics.merge(
-                fullPkgName,
-                listOf(
-                    CfirCjmpLoadDiagnostic.InputFileInvalid(
-                        requestedPackageName = fullPkgName,
-                        path = unavailableExplicitPath.toString(),
-                    ),
-                ),
-            ) { previous, current -> previous + current }
-            snapshotsByPackage[fullPkgName] = emptyList()
-            return emptyList()
-        }
         var hasExplicitCandidate = false
         val explicit = buildList {
             for (path in explicitCommonPartPaths) {
-                if (!path.toFile().isFile) continue
+                if (!path.toFile().isFile || !path.toFile().canRead()) continue
                 val snapshot = loadExplicitSnapshot(path)
-                val expectedRelativePath = Paths.get(CjoConstants.packageNameToPath(fullPkgName))
-                if (snapshot.header.fullPkgName != fullPkgName && !path.endsWith(expectedRelativePath)) continue
+                if (snapshot.header.fullPkgName != fullPkgName) continue
                 hasExplicitCandidate = true
                 validateSnapshot(fullPkgName, snapshot)?.let(::add)
             }
@@ -182,10 +216,9 @@ class CjoManager(
     }
 
     private fun snapshotDiagnostics(fullPkgName: String, snapshot: Snapshot): List<CfirCjmpLoadDiagnostic> = buildList {
-        val versionProblem = when {
-            formatVersionPolicy == null -> CjmpCommonPartLoadGate.checkFormatVersion(fullPkgName, snapshot.header.cjoVersion)
-            isExplicitCommonPartPath(snapshot.sourcePath) -> formatVersionPolicy.checkCommonPart(fullPkgName, snapshot.header.cjoVersion)
-            else -> null
+        val versionProblem = when (val policy = formatVersionPolicy) {
+            null -> CjmpCommonPartLoadGate.checkFormatVersion(fullPkgName, snapshot.header.cjoVersion)
+            else -> policy.checkFormatVersion(fullPkgName, snapshot.header.cjoVersion)
         }
         versionProblem?.let(::add)
         CjmpCommonPartLoadGate.checkPackageName(fullPkgName, snapshot.header.fullPkgName)?.let(::add)
@@ -208,7 +241,7 @@ class CjoManager(
         buildSet {
             searchPath.getAvailablePackageNames().mapTo(this, ::FqName)
             for (path in explicitCommonPartPaths) {
-                if (!path.toFile().isFile) continue
+                if (!path.toFile().isFile || !path.toFile().canRead()) continue
                 val snapshot = loadExplicitSnapshot(path)
                 snapshot.header.fullPkgName.takeIf(String::isNotBlank)?.let { add(FqName(it)) }
             }

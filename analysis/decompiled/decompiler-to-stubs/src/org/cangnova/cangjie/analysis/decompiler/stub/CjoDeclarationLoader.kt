@@ -42,6 +42,6 @@ object CjoDeclarationLoader {
             loadedPackage.header.topLevelNameToIndices.values.forEach(::addAll)
             addAll(loadedPackage.header.topLevelExtendIndices)
         }.distinct().sorted()
-        return declarationIndices.mapNotNull(declDeserializer::deserializeDecl)
+        return declDeserializer.deserializeDecls(declarationIndices)
     }
 }

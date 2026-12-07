@@ -38,12 +38,18 @@ class CfirParenthesizedTypeRefImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirParenthesizedTypeRefImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirParenthesizedTypeRefImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformInnerTypeRef(transformer: CfirTransformer<D>, data: D): CfirParenthesizedTypeRefImpl {
+    override fun <D> transformInnerTypeRef(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirParenthesizedTypeRefImpl {
         innerTypeRef = innerTypeRef.transform(transformer, data)
         return this
     }

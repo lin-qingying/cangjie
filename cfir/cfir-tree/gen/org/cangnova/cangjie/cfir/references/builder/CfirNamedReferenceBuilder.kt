@@ -23,13 +23,11 @@ class CfirNamedReferenceBuilder {
     lateinit var name: Name
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirNamedReference {
-        return CfirNamedReferenceImpl(
+    fun build(): CfirNamedReference =
+        CfirNamedReferenceImpl(
             source,
             name,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -41,7 +39,10 @@ inline fun buildNamedReference(init: CfirNamedReferenceBuilder.() -> Unit): Cfir
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildNamedReferenceCopy(original: CfirNamedReference, init: CfirNamedReferenceBuilder.() -> Unit): CfirNamedReference {
+inline fun buildNamedReferenceCopy(
+    original: CfirNamedReference,
+    init: CfirNamedReferenceBuilder.() -> Unit,
+): CfirNamedReference {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

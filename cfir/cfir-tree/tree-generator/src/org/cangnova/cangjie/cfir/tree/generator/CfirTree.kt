@@ -162,7 +162,8 @@ object CfirTree : AbstractCfirTreeBuilder() {
     /**
      * class-like 符号基类类型引用。
      */
-    val classLikeSymbolType = type("symbols", "CfirClassLikeSymbol").withArgs(TreeTypeRef.Star)
+    val classLikeSymbolType = type("symbols", "CfirClassLikeSymbol")
+    val classDeclarationSymbolType = type("symbols", "CfirClassDeclarationSymbol")
 //    val cfirClassifierSymbolWithClassId = type("symbols", "CfirClassifierSymbolWithClassId").withArgs(TreeTypeRef.Star)
 /**
  * CFIR 作用域 provider 类型引用。
@@ -629,19 +630,33 @@ val cfirScopeProviderType = type("scopes", "CfirScopeProvider")
      */
     val classLikeDeclaration: Element by sealedElement(Declaration, name = "ClassLikeDeclaration") {
         parent(memberDeclaration)
-        +declaredSymbol(classLikeSymbolType)
+        +declaredSymbol(classLikeSymbolType.withArgs(classLikeDeclaration))
         +field("deprecationsProvider", deprecationsProviderType, withReplace = true) {
             isMutable = true
             publishedContentKind = Field.PublishedContentKind.DEPRECATIONS
             defaultValueInBuilder = "UnresolvedDeprecationProvider"
             arbitraryImportables += unresolvedDeprecationsProviderType
         }
-        +FieldSets.declarations
         +field("name", nameType)
 
-        +listField("superTypeRefs", typeRef, withTransform = true)
         +field("scopeProvider", cfirScopeProviderType)
 
+    }
+
+    /**
+     * 名义类型的类体抽象层，对位 Kotlin FirClass。
+     *
+     * 仓颉 class、interface、struct、enum 是四种独立语法节点，共同承担
+     * Kotlin FirRegularClass 的声明角色；只有这一层拥有成员、父类型和 CFG。
+     * typealias 保留 classifier 身份，不拥有展开目标的类体。
+     */
+    val classDeclarationBase: Element by sealedElement(Declaration, name = "ClassDeclaration") {
+        parent(classLikeDeclaration)
+        parent(controlFlowGraphOwner)
+        customParentInVisitor = classLikeDeclaration
+        +declaredSymbol(classDeclarationSymbolType.withArgs(classDeclarationBase))
+        +listField("superTypeRefs", typeRef, withTransform = true)
+        +FieldSets.declarations
     }
 
     /**
@@ -683,10 +698,9 @@ val cfirScopeProviderType = type("scopes", "CfirScopeProvider")
      * 这里的成员列表只描述当前 class 的直接成员，不承载额外的类型声明层级。
      */
     val classDeclaration: Element by element(Declaration, name = "Class") {
-        parent(classLikeDeclaration)
-        parent(controlFlowGraphOwner)
+        parent(classDeclarationBase)
         parent(typeParametersOwner)
-        // 多父节点且不指定 visitor 父：默认 visitor 不把 class 转发到 class-like，沿用既有分派。
+        customParentInVisitor = classDeclarationBase
         +FieldSets.typeParameters
         +field("status", declarationStatus, withReplace = true, withTransform = true)
         +declaredSymbol(classSymbolType)
@@ -709,9 +723,9 @@ val cfirScopeProviderType = type("scopes", "CfirScopeProvider")
      * 否则 visitor/transformer/renderer 会把同一成员遍历多次，破坏整棵 CFIR 树的单一子节点语义。
      */
     val interfaceDeclaration: Element by element(Declaration, name = "Interface") {
-        parent(classLikeDeclaration)
-        parent(controlFlowGraphOwner)
+        parent(classDeclarationBase)
         parent(typeParametersOwner)
+        customParentInVisitor = classDeclarationBase
         +FieldSets.typeParameters
         +field("status", declarationStatus, withReplace = true, withTransform = true)
         +declaredSymbol(interfaceSymbolType)
@@ -727,9 +741,9 @@ val cfirScopeProviderType = type("scopes", "CfirScopeProvider")
      * 与 class 的区别体现在类型系统的值语义处理上。
      */
     val structDeclaration: Element by element(Declaration, name = "Struct") {
-        parent(classLikeDeclaration)
-        parent(controlFlowGraphOwner)
+        parent(classDeclarationBase)
         parent(typeParametersOwner)
+        customParentInVisitor = classDeclarationBase
         +FieldSets.typeParameters
         +field("status", declarationStatus, withReplace = true, withTransform = true)
         +declaredSymbol(structSymbolType)
@@ -746,9 +760,9 @@ val cfirScopeProviderType = type("scopes", "CfirScopeProvider")
      * isNonExhaustive 保存 enum body 中的 `...`，作为 match 穷尽性判断的声明级语义。
      */
     val enumDeclaration: Element by element(Declaration, name = "Enum") {
-        parent(classLikeDeclaration)
-        parent(controlFlowGraphOwner)
+        parent(classDeclarationBase)
         parent(typeParametersOwner)
+        customParentInVisitor = classDeclarationBase
         +FieldSets.typeParameters
         +field("status", declarationStatus, withReplace = true, withTransform = true)
         +declaredSymbol(enumSymbolType)
@@ -1453,7 +1467,7 @@ val cfirScopeProviderType = type("scopes", "CfirScopeProvider")
         customParentInVisitor = expression
         +field("packageFqName", fqNameType)
         +field("relativeClassFqName", fqNameType, nullable = true)
-        +referencedSymbol("qualifierSymbol", classLikeSymbolType, nullable = true)
+        +referencedSymbol("qualifierSymbol", classLikeSymbolType.withArgs(TreeTypeRef.Star), nullable = true)
         +field("explicitParent", resolvedQualifier, nullable = true, withTransform = true, withReplace = true)
         +listField("nonFatalDiagnostics", coneDiagnosticType, useMutableOrEmpty = true, withReplace = true, isChild = false)
         +FieldSets.typeArguments { withReplace = true; withTransform = true }

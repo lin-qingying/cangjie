@@ -1,0 +1,60 @@
+1996:
+2026-12-06 01:49:18
+Full thread dump OpenJDK 64-Bit Server VM (21.0.10+7-LTS mixed mode, sharing):
+
+Threads class SMR info:
+_java_thread_list=0x000001de7b61e490, length=24, elements={
+0x000001de12b08550, 0x000001de307472d0, 0x000001de30747f30, 0x000001de3074c2b0,
+0x000001de30751100, 0x000001de3074f9c0, 0x000001de3075d2c0, 0x000001de3076c100,
+0x000001de30832060, 0x000001de3075cc30, 0x000001de3075f390, 0x000001de3075fa20,
+0x000001de307600b0, 0x000001de3075dfe0, 0x000001de3075ed00, 0x000001de77822110,
+0x000001de778234c0, 0x000001de77ccf380, 0x000001de7b6ed840, 0x000001de7be9eae0,
+0x000001de7623d2e0, 0x000001de7623e080, 0x000001de768b7470, 0x000001de768b5930
+}
+
+"Test worker" #1 [27488] prio=5 os_prio=0 cpu=573937.50ms elapsed=596.92s tid=0x000001de12b08550 nid=27488 runnable  [0x00000042801f6000]
+   java.lang.Thread.State: RUNNABLE
+	at java.util.Collections$UnmodifiableMap.get(java.base@21.0.10/Collections.java:1657)
+	at kotlin.collections.MapsKt__MapWithDefaultKt.getOrImplicitDefaultNullable(MapWithDefault.kt:112)
+	at kotlin.collections.MapsKt__MapsKt.getValue(Maps.kt:370)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CjoSourceContentRequestKt.sourceContentSelection(CjoSourceContentRequest.kt:494)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CjoSourceOwnershipPlan$Companion.request(CjoSourceOwnershipPlan.kt:534)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext.metadataDemand$cfir_serialization(CfirDeserializationContext.kt:453)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext.rememberCompletedMetadataDemand$lambda$19(CfirDeserializationContext.kt:334)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext$$Lambda/0x000001de3266cdc8.invoke(Unknown Source)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeclarationMaterialization.read(CjoDeclarationMaterialization.kt:142)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext.materialize$cfir_serialization(CfirDeserializationContext.kt:774)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeclDeserializer.deserializeDecl(CfirDeclDeserializer.kt:218)
+	at org.cangnova.cangjie.analysis.decompiler.stub.CjoDeclarationLoader.loadDeclarations(CjoDeclarationLoader.kt:45)
+	at org.cangnova.cangjie.analysis.decompiler.stub.CjoFileStubBuilder.buildFileStub(CjoFileStubBuilder.kt:28)
+	at org.cangnova.cangjie.analysis.decompiler.stub.file.CangJieMetadataStubBuilder.buildFileStub(CangJieMetadataStubBuilder.kt:82)
+	at org.cangnova.cangjie.analysis.decompiler.stub.file.CjoStubBuilder.buildStubTree(CjoStubBuilder.kt:27)
+	at org.cangnova.cangjie.analysis.decompiled.psi.CangJieBinaryFileStubBuilder.buildStubTree(CangJieBuiltInMetadataStubBuilder.kt:89)
+	at com.intellij.psi.stubs.StubTreeBuilder.lambda$buildStubTree$0(StubTreeBuilder.java:123)
+	at com.intellij.psi.stubs.StubTreeBuilder$$Lambda/0x000001de32626df0.compute(Unknown Source)
+	at com.intellij.psi.stubs.StubTreeBuilder.handleStubBuilderException(StubTreeBuilder.java:100)
+	at com.intellij.psi.stubs.StubTreeBuilder.buildStubTree(StubTreeBuilder.java:123)
+	- locked <0x00000000e46b5148> (a com.intellij.util.indexing.FileContentImpl)
+	at com.intellij.psi.stubs.StubTreeBuilder.buildStubTree(StubTreeBuilder.java:93)
+	at com.intellij.psi.stubs.CoreStubTreeLoader.build(CoreStubTreeLoader.java:34)
+	at com.intellij.psi.stubs.CoreStubTreeLoader.readOrBuild(CoreStubTreeLoader.java:25)
+	at com.intellij.psi.impl.source.PsiFileImpl.getStubTreeOrFileElement(PsiFileImpl.java:737)
+	at com.intellij.psi.impl.source.PsiFileImpl.getGreenStubTree(PsiFileImpl.java:655)
+	at com.intellij.psi.impl.source.PsiFileImpl.getGreenStub(PsiFileImpl.java:644)
+	at org.cangnova.cangjie.psi.CjCommonFile.getGreenStub(CjFile.kt:113)
+	at org.cangnova.cangjie.psi.CjCommonFile.getDeclarations(CjFile.kt:365)
+	at org.cangnova.cangjie.analysis.api.platform.declarations.CangJieFileBasedDeclarationProvider$topLevelDeclarations$1.invokeSuspend(CangJieFileBasedDeclarationProvider.kt:96)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlin.sequences.SequenceBuilderIterator.hasNext(SequenceBuilder.kt:129)
+	at org.cangnova.cangjie.analysis.api.platform.declarations.CangJieFileBasedDeclarationProvider.getTopLevelCangJieClassLikeDeclarationNamesInPackage(CangJieFileBasedDeclarationProvider.kt:401)
+	at org.cangnova.cangjie.analysis.api.platform.declarations.CangJieCompositeDeclarationProvider.getTopLevelCangJieClassLikeDeclarationNamesInPackage(CangJieCompositeDeclarationProvider.kt:56)
+	at org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.LLCfirCangJieSymbolNamesProvider.getTopLevelClassifierNamesInPackage(LLCfirCangJieSymbolNamesProvider.kt:49)
+	at org.cangnova.cangjie.cfir.resolve.providers.CfirDelegatingCachedSymbolNamesProvider.computeTopLevelClassifierNames(CfirCachedSymbolNamesProvider.kt:164)
+	at org.cangnova.cangjie.cfir.resolve.providers.CfirCachedSymbolNamesProvider$topLevelClassifierNamesByPackage$1$1.invoke(CfirCachedSymbolNamesProvider.kt:64)
+	at org.cangnova.cangjie.cfir.resolve.providers.CfirCachedSymbolNamesProvider$topLevelClassifierNamesByPackage$1$1.invoke(CfirCachedSymbolNamesProvider.kt:63)
+	at org.cangnova.cangjie.analysis.low.level.api.cfir.caches.CfirThreadSafeCache.getValue(CfirThreadSafeCache.kt:31)
+	at org.cangnova.cangjie.cfir.resolve.providers.CfirCachedSymbolNamesProvider.getTopLevelClassifierNamesInPackageSkippingPackageCheck(CfirCachedSymbolNamesProvider.kt:285)
+	at org.cangnova.cangjie.cfir.resolve.providers.CfirCachedSymbolNamesProvider.getTopLevelClassifierNamesInPackage(CfirCachedSymbolNamesProvider.kt:107)
+	at org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolNamesProvider.mayHaveTopLevelClassifier(CfirSymbolNamesProvider.kt:69)
+	at org.cangnova.cangjie.cfir.resolve.providers.CfirLazySymbolNamesProvider.mayHaveTopLevelClassifier(CfirLazySymbolNamesProvider.kt:54)
+	at org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.LLCangJieStubBasedLibrarySymbolProvider.getClassLikeSymbolByClassId(LLCangJieStubBasedLibrarySymbolProvider.kt:549)

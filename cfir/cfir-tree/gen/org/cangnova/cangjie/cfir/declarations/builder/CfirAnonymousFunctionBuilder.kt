@@ -60,8 +60,8 @@ class CfirAnonymousFunctionBuilder : CfirFunctionBuilder {
     var matchingParameterFunctionType: ConeCangJieType? = null
 
     @OptIn(CfirImplementationDetail::class)
-    override fun build(): CfirAnonymousFunction {
-        return CfirAnonymousFunctionImpl(
+    override fun build(): CfirAnonymousFunction =
+        CfirAnonymousFunctionImpl(
             source,
             moduleData,
             resolvePhase,
@@ -84,9 +84,6 @@ class CfirAnonymousFunctionBuilder : CfirFunctionBuilder {
             typeRef,
             matchingParameterFunctionType,
         )
-    }
-
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -98,7 +95,10 @@ inline fun buildAnonymousFunction(init: CfirAnonymousFunctionBuilder.() -> Unit)
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildAnonymousFunctionCopy(original: CfirAnonymousFunction, init: CfirAnonymousFunctionBuilder.() -> Unit): CfirAnonymousFunction {
+inline fun buildAnonymousFunctionCopy(
+    original: CfirAnonymousFunction,
+    init: CfirAnonymousFunctionBuilder.() -> Unit,
+): CfirAnonymousFunction {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

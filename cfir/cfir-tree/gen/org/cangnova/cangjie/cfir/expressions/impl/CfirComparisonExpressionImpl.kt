@@ -45,17 +45,26 @@ class CfirComparisonExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirComparisonExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirComparisonExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformLeft(transformer: CfirTransformer<D>, data: D): CfirComparisonExpressionImpl {
+    override fun <D> transformLeft(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirComparisonExpressionImpl {
         left = left.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformRight(transformer: CfirTransformer<D>, data: D): CfirComparisonExpressionImpl {
+    override fun <D> transformRight(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirComparisonExpressionImpl {
         right = right.transform(transformer, data)
         return this
     }

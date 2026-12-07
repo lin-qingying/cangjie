@@ -54,8 +54,8 @@ class CfirConstructorBuilder : CfirFunctionBuilder {
     lateinit var symbol: CfirConstructorSymbol
 
     @OptIn(CfirImplementationDetail::class)
-    override fun build(): CfirConstructor {
-        return CfirConstructorImpl(
+    override fun build(): CfirConstructor =
+        CfirConstructorImpl(
             source,
             moduleData,
             resolvePhase,
@@ -74,9 +74,6 @@ class CfirConstructorBuilder : CfirFunctionBuilder {
             hasVariableLenArg,
             symbol,
         )
-    }
-
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -88,7 +85,10 @@ inline fun buildConstructor(init: CfirConstructorBuilder.() -> Unit): CfirConstr
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildConstructorCopy(original: CfirConstructor, init: CfirConstructorBuilder.() -> Unit): CfirConstructor {
+inline fun buildConstructorCopy(
+    original: CfirConstructor,
+    init: CfirConstructorBuilder.() -> Unit,
+): CfirConstructor {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

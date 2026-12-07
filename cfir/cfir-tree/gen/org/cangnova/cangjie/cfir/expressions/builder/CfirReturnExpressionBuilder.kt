@@ -34,8 +34,8 @@ class CfirReturnExpressionBuilder {
     lateinit var result: CfirExpression
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirReturnExpression {
-        return CfirReturnExpressionImpl(
+    fun build(): CfirReturnExpression =
+        CfirReturnExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -44,8 +44,6 @@ class CfirReturnExpressionBuilder {
             target,
             result,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -57,7 +55,10 @@ inline fun buildReturnExpression(init: CfirReturnExpressionBuilder.() -> Unit): 
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildReturnExpressionCopy(original: CfirReturnExpression, init: CfirReturnExpressionBuilder.() -> Unit): CfirReturnExpression {
+inline fun buildReturnExpressionCopy(
+    original: CfirReturnExpression,
+    init: CfirReturnExpressionBuilder.() -> Unit,
+): CfirReturnExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

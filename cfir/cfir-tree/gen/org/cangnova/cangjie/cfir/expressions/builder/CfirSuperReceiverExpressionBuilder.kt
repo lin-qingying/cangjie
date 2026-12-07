@@ -34,8 +34,8 @@ class CfirSuperReceiverExpressionBuilder {
     val typeArguments: MutableList<CfirTypeRef> = mutableListOf()
     lateinit var calleeReference: CfirSuperReference
 
-    fun build(): CfirSuperReceiverExpression {
-        return CfirSuperReceiverExpressionImpl(
+    fun build(): CfirSuperReceiverExpression =
+        CfirSuperReceiverExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -46,8 +46,6 @@ class CfirSuperReceiverExpressionBuilder {
             typeArguments.toMutableOrEmpty(),
             calleeReference,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)

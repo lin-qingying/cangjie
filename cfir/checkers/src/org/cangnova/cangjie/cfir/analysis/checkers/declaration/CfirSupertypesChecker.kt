@@ -8,6 +8,7 @@ import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
 import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirClassKind
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirBuiltInDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirEnum
 import org.cangnova.cangjie.cfir.declarations.CfirInterface
@@ -48,12 +49,12 @@ import org.cangnova.cangjie.source.CjSourceElement
  *
  * 该检查器覆盖重复父类型、接口继承非接口、多个具体父类型以及继承 final concrete 类型等规则。
  */
-object CfirSupertypesChecker : CfirClassLikeChecker(MppCheckerKind.Platform) {
+object CfirSupertypesChecker : CfirClassChecker(MppCheckerKind.Platform) {
     /**
      * 检查 class-like 声明的所有直接父类型规则。
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    override fun check(declaration: CfirClassLikeDeclaration) {
+    override fun check(declaration: CfirClassDeclaration) {
         checkDuplicateSupertypes(declaration)
         when (declaration) {
             is CfirInterface -> checkInterfaceSupertypes(declaration)
@@ -68,7 +69,7 @@ object CfirSupertypesChecker : CfirClassLikeChecker(MppCheckerKind.Platform) {
      * 检查重复父类型，优先处理泛型实例化父接口重复。
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    private fun checkDuplicateSupertypes(declaration: CfirClassLikeDeclaration) {
+    private fun checkDuplicateSupertypes(declaration: CfirClassDeclaration) {
         if (checkInstantiatedDuplicateSuperInterfaces(declaration)) return
         checkDirectDuplicateSupertypes(declaration)
     }
@@ -77,7 +78,7 @@ object CfirSupertypesChecker : CfirClassLikeChecker(MppCheckerKind.Platform) {
      * 检查直接写出的重复父类型。
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    private fun checkDirectDuplicateSupertypes(declaration: CfirClassLikeDeclaration) {
+    private fun checkDirectDuplicateSupertypes(declaration: CfirClassDeclaration) {
         val firstByKey = linkedMapOf<ConeCangJieType, ConcreteSupertype>()
         val reportedKeys = linkedSetOf<ConeCangJieType>()
 
@@ -99,7 +100,7 @@ object CfirSupertypesChecker : CfirClassLikeChecker(MppCheckerKind.Platform) {
      * 检查实例化后的父接口是否重复。
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    private fun checkInstantiatedDuplicateSuperInterfaces(declaration: CfirClassLikeDeclaration): Boolean {
+    private fun checkInstantiatedDuplicateSuperInterfaces(declaration: CfirClassDeclaration): Boolean {
         val duplicatedInterface = declaration.findInstantiatedDuplicateSuperInterface(
             substitutor = ConeSubstitutor.Empty,
             passedDeclarations = linkedSetOf(),
@@ -172,7 +173,7 @@ object CfirSupertypesChecker : CfirClassLikeChecker(MppCheckerKind.Platform) {
      * 这能区分“第二个父 class”和“父 class 放在接口之后”两类诊断。
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    private fun checkConcreteSupertypeRules(declaration: CfirClassLikeDeclaration) {
+    private fun checkConcreteSupertypeRules(declaration: CfirClassDeclaration) {
         val ownerKey = declaration.classLikeIdentityKey()
         var hasConcreteSuperClass = false
         var superClassLikeCount = 0

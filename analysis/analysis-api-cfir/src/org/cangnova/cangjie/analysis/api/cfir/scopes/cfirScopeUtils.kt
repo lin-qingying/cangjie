@@ -11,40 +11,48 @@ import org.cangnova.cangjie.cfir.scopes.CfirTypeParameterScope
 import org.cangnova.cangjie.cfir.symbols.CfirEnumConstructorSymbol
 import org.cangnova.cangjie.name.Name
 
-
 /**
  * 从 CFIR scope 中按名称集合收集公开 callable 符号。
  */
 internal fun CfirScope.getCallableSymbols(
     callableNames: Collection<Name>,
-    builder: CaSymbolByCfirBuilder
-): Sequence<CaCallableSymbol> = sequence {
-    callableNames.forEach { name ->
-        yieldList {
-            // 与 body lookup 共用完整 callable 入口，包含字段与 enum 构造项，不重复拼接分类通道。
-            processCallablesByName(name) { cfirSymbol ->
-                add(builder.callableBuilder.buildCallableSymbol(cfirSymbol))
+    builder: CaSymbolByCfirBuilder,
+): Sequence<CaCallableSymbol> =
+    sequence {
+        callableNames.forEach { name ->
+            yieldList {
+                // 与 body lookup 共用完整 callable 入口，包含字段与 enum 构造项，不重复拼接分类通道。
+                processCallablesByName(name) { cfirSymbol ->
+                    add(builder.callableBuilder.buildCallableSymbol(cfirSymbol))
+                }
             }
         }
     }
-}
 
 /**
  * 从 CFIR scope 中按名称集合收集公开 callable 签名。
  */
 internal fun CfirScope.getCallableSignatures(
     callableNames: Collection<Name>,
-    builder: CaSymbolByCfirBuilder
-): Sequence<CaCallableSignature<*>> = getCallableSymbols(callableNames, builder).map { symbol ->
-    with(builder.analysisSession) {
-        symbol.asSignature()
+    builder: CaSymbolByCfirBuilder,
+): Sequence<CaCallableSignature<*>> =
+    sequence {
+        callableNames.forEach { name ->
+            yieldList {
+                processCallablesByName(name) { cfirSymbol ->
+                    add(builder.callableBuilder.buildCallableSignature(cfirSymbol))
+                }
+            }
+        }
     }
-}
 
 /**
  * 从 CFIR scope 中按 class-like 名称集合收集公开 classifier 符号。
  */
-internal fun CfirScope.getClassifierSymbols(classLikeNames: Collection<Name>, builder: CaSymbolByCfirBuilder): Sequence<CaClassifierSymbol> =
+internal fun CfirScope.getClassifierSymbols(
+    classLikeNames: Collection<Name>,
+    builder: CaSymbolByCfirBuilder,
+): Sequence<CaClassifierSymbol> =
     sequence {
         classLikeNames.forEach { name ->
             yieldList {

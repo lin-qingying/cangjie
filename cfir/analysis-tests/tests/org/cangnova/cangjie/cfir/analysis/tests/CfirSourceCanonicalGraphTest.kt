@@ -7,6 +7,7 @@ import org.cangnova.cangjie.cfir.containingClassLookupTag
 import org.cangnova.cangjie.cfir.declarations.CfirAnonymousFunction
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClass
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
@@ -466,9 +467,10 @@ private class CanonicalGraphAssertions(
             }
         reference(returned(body(postfix), postfix).value, local)
 
-        val counter = file.declarations.filterIsInstance<CfirClassLikeDeclaration>().single { it.name.asString() == "Counter" }
+        val counter = file.declarations.filterIsInstance<CfirClassDeclaration>().single { it.name.asString() == "Counter" }
         val counterPlus = counter.declarations.filterIsInstance<CfirNamedFunction>().single { it.name == OperatorNameConventions.PLUS }
         val string = checkNotNull(session.symbolProvider.getClassLikeSymbolByClassId(StdlibClassIds.String)).cfir
+        check(string is CfirClassDeclaration) { "std.core.String must own its operator declarations" }
         val stringPlus =
             string.declarations.filterIsInstance<CfirNamedFunction>().single {
                 it.name == OperatorNameConventions.PLUS &&

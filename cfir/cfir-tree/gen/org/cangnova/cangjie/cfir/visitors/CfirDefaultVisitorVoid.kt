@@ -11,16 +11,20 @@ import org.cangnova.cangjie.cfir.CfirIterationOwner
 import org.cangnova.cangjie.cfir.CfirTargetElement
 import org.cangnova.cangjie.cfir.declarations.CfirAnonymousFunction
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClass
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirCodeFragment
 import org.cangnova.cangjie.cfir.declarations.CfirConstructedClassTypeParameterRef
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
+import org.cangnova.cangjie.cfir.declarations.CfirEnum
 import org.cangnova.cangjie.cfir.declarations.CfirEnumConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirErrorPrimaryConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
 import org.cangnova.cangjie.cfir.declarations.CfirFinalizer
 import org.cangnova.cangjie.cfir.declarations.CfirFunction
+import org.cangnova.cangjie.cfir.declarations.CfirInterface
 import org.cangnova.cangjie.cfir.declarations.CfirInvalidDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirMacroDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirMacroExpansionDeclaration
@@ -33,6 +37,7 @@ import org.cangnova.cangjie.cfir.declarations.CfirPropertyAccessor
 import org.cangnova.cangjie.cfir.declarations.CfirResolvedDeclarationStatus
 import org.cangnova.cangjie.cfir.declarations.CfirResolvedImport
 import org.cangnova.cangjie.cfir.declarations.CfirResourceVariable
+import org.cangnova.cangjie.cfir.declarations.CfirStruct
 import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
 import org.cangnova.cangjie.cfir.declarations.CfirTypeParametersOwner
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotation
@@ -179,8 +184,28 @@ abstract class CfirDefaultVisitorVoid : CfirVisitorVoid() {
         visitMemberDeclaration(classLikeDeclaration)
     }
 
+    override fun visitClassDeclaration(classDeclaration: CfirClassDeclaration) {
+        visitClassLikeDeclaration(classDeclaration)
+    }
+
     override fun visitCodeFragment(codeFragment: CfirCodeFragment) {
         visitDeclaration(codeFragment)
+    }
+
+    override fun visitClass(klass: CfirClass) {
+        visitClassDeclaration(klass)
+    }
+
+    override fun visitInterface(`interface`: CfirInterface) {
+        visitClassDeclaration(`interface`)
+    }
+
+    override fun visitStruct(struct: CfirStruct) {
+        visitClassDeclaration(struct)
+    }
+
+    override fun visitEnum(enum: CfirEnum) {
+        visitClassDeclaration(enum)
     }
 
     override fun visitEnumConstructor(enumConstructor: CfirEnumConstructor) {

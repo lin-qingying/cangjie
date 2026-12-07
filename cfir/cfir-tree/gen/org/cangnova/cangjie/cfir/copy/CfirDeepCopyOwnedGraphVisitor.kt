@@ -38,6 +38,34 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
                 original.status.accept(collector, Unit)
                 original.valueParameters.forEach { it.accept(collector, Unit) }
             }
+            is CfirClass -> {
+                context.annotations(original).forEach { it.accept(collector, Unit) }
+                original.typeParameters.forEach { it.accept(collector, Unit) }
+                original.status.accept(collector, Unit)
+                original.superTypeRefs.forEach { it.accept(collector, Unit) }
+                original.declarations.forEach { it.accept(collector, Unit) }
+            }
+            is CfirInterface -> {
+                context.annotations(original).forEach { it.accept(collector, Unit) }
+                original.typeParameters.forEach { it.accept(collector, Unit) }
+                original.status.accept(collector, Unit)
+                original.superTypeRefs.forEach { it.accept(collector, Unit) }
+                original.declarations.forEach { it.accept(collector, Unit) }
+            }
+            is CfirStruct -> {
+                context.annotations(original).forEach { it.accept(collector, Unit) }
+                original.typeParameters.forEach { it.accept(collector, Unit) }
+                original.status.accept(collector, Unit)
+                original.superTypeRefs.forEach { it.accept(collector, Unit) }
+                original.declarations.forEach { it.accept(collector, Unit) }
+            }
+            is CfirEnum -> {
+                context.annotations(original).forEach { it.accept(collector, Unit) }
+                original.typeParameters.forEach { it.accept(collector, Unit) }
+                original.status.accept(collector, Unit)
+                original.superTypeRefs.forEach { it.accept(collector, Unit) }
+                original.declarations.forEach { it.accept(collector, Unit) }
+            }
             is CfirNamedFunction -> {
                 context.annotations(original).forEach { it.accept(collector, Unit) }
                 original.returnTypeRef.accept(collector, Unit)
@@ -140,34 +168,6 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
                 original.typeParameters.forEach { it.accept(collector, Unit) }
                 original.typeRef.accept(collector, Unit)
             }
-            is CfirClass -> {
-                context.annotations(original).forEach { it.accept(collector, Unit) }
-                original.typeParameters.forEach { it.accept(collector, Unit) }
-                original.status.accept(collector, Unit)
-                original.superTypeRefs.forEach { it.accept(collector, Unit) }
-                original.declarations.forEach { it.accept(collector, Unit) }
-            }
-            is CfirInterface -> {
-                context.annotations(original).forEach { it.accept(collector, Unit) }
-                original.typeParameters.forEach { it.accept(collector, Unit) }
-                original.status.accept(collector, Unit)
-                original.superTypeRefs.forEach { it.accept(collector, Unit) }
-                original.declarations.forEach { it.accept(collector, Unit) }
-            }
-            is CfirStruct -> {
-                context.annotations(original).forEach { it.accept(collector, Unit) }
-                original.typeParameters.forEach { it.accept(collector, Unit) }
-                original.status.accept(collector, Unit)
-                original.superTypeRefs.forEach { it.accept(collector, Unit) }
-                original.declarations.forEach { it.accept(collector, Unit) }
-            }
-            is CfirEnum -> {
-                context.annotations(original).forEach { it.accept(collector, Unit) }
-                original.typeParameters.forEach { it.accept(collector, Unit) }
-                original.status.accept(collector, Unit)
-                original.superTypeRefs.forEach { it.accept(collector, Unit) }
-                original.declarations.forEach { it.accept(collector, Unit) }
-            }
             is CfirEnumConstructor -> {
                 context.annotations(original).forEach { it.accept(collector, Unit) }
                 original.typeParameters.forEach { it.accept(collector, Unit) }
@@ -178,8 +178,6 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
             }
             is CfirTypeAlias -> {
                 context.annotations(original).forEach { it.accept(collector, Unit) }
-                original.declarations.forEach { it.accept(collector, Unit) }
-                original.superTypeRefs.forEach { it.accept(collector, Unit) }
                 original.typeParameters.forEach { it.accept(collector, Unit) }
                 original.status.accept(collector, Unit)
                 original.expandedTypeRef.accept(collector, Unit)
@@ -563,8 +561,6 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
             origin = original.origin,
             attributes = context.copyAttributes(original.attributes),
             deprecationsProvider = UnresolvedDeprecationProvider,
-            declarations = original.declarations.toMutableList(),
-            superTypeRefs = original.superTypeRefs.toMutableList(),
             scopeProvider = original.scopeProvider,
             typeParameters = original.typeParameters.toMutableList(),
             symbol = context.remapSymbol(original.symbol),
@@ -574,10 +570,6 @@ internal class CfirDeepCopyOwnedGraphVisitor(context: CfirOwnedGraphCopyContext)
         )
         val copied = context.copyOwned(original) as CfirTypeAliasImpl
         copied.replaceAnnotations(context.annotations(original).map { context.copyOwned(it) }.toMutableOrEmpty())
-        copied.declarations.clear()
-        copied.declarations.addAll(original.declarations.map { context.copyOwned(it) }.toMutableList())
-        copied.superTypeRefs.clear()
-        copied.superTypeRefs.addAll(original.superTypeRefs.map { context.copyOwned(it) }.toMutableList())
         copied.typeParameters.clear()
         copied.typeParameters.addAll(original.typeParameters.map { context.copyOwned(it) }.toMutableList())
         copied.replaceStatus(context.copyOwned(original.status))

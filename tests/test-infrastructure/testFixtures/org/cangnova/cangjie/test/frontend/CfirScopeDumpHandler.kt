@@ -2,6 +2,7 @@ package org.cangnova.cangjie.test.frontend
 
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClass
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.resolvePhase
@@ -17,16 +18,15 @@ import org.cangnova.cangjie.cfir.declarations.CfirStruct
 import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
 import org.cangnova.cangjie.cfir.declarations.CfirFunction
 import org.cangnova.cangjie.cfir.renderer.CfirRenderer
+import org.cangnova.cangjie.cfir.resolve.defaultType
 import org.cangnova.cangjie.cfir.resolve.providers.getContainingFile
 import org.cangnova.cangjie.cfir.scopes.CfirPackageScope
 import org.cangnova.cangjie.cfir.scopes.CfirTypeScope
+import org.cangnova.cangjie.cfir.scopes.unsubstitutedScope
 import org.cangnova.cangjie.cfir.scopes.impl.CfirCjmpMemberScopeView
-import org.cangnova.cangjie.cfir.scopes.impl.CfirClassMemberScopeKind
+import org.cangnova.cangjie.cfir.scopes.impl.CfirClassUseSiteMemberScope
 import org.cangnova.cangjie.cfir.session.ProcessorAction
 import org.cangnova.cangjie.cfir.session.cangjieScopeProvider
-import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
-import org.cangnova.cangjie.cfir.session.directSupertypeProviderOrNull
-import org.cangnova.cangjie.cfir.session.extendProvider
 import org.cangnova.cangjie.cfir.session.lazyDeclarationResolver
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
@@ -233,26 +233,26 @@ class CfirScopeDumpHandler(testServices: TestServices) : CfirAnalysisHandler(tes
         // scope dump 只请求前端已经执行过的成员阶段，不推进仅运行到 TYPES 的 fixture。
         val memberRequiredPhase = CfirResolvePhase.STATUS.takeIf { classLike.resolvePhase >= it }
         return when (classLike) {
-            is CfirClass -> outputPart.session.cangjieScopeProvider.getUseSiteMemberScope(
-                classLike,
-                outputPart.session,
-                outputPart.scopeSession,
-                memberRequiredPhase,
-            )
-            else -> {
-                val symbol = classLike.symbol as? CfirClassLikeSymbol<*>
-                    ?: return CfirTypeScope.Empty
-                outputPart.session.cangjieScopeProvider.getUseSiteMemberScope(
-                    useSiteSession = outputPart.session,
-                    scopeSession = outputPart.scopeSession,
-                    classSymbol = symbol,
-                    symbolProvider = outputPart.session.symbolProvider,
-                    extendProvider = outputPart.session.extendProvider,
-                    directSupertypeProvider = outputPart.session.directSupertypeProviderOrNull,
-                    scopeKind = CfirClassMemberScopeKind.USE_SITE,
-                    memberScopeView = CfirCjmpMemberScopeView.RAW,
+            is CfirClassDeclaration -> {
+                classLike.unsubstitutedScope(
+                    outputPart.session,
+                    outputPart.scopeSession,
+                    withForcedTypeCalculator = false,
                     memberRequiredPhase = memberRequiredPhase,
                 )
+            }
+
+            // alias 的 header 身份保留自身，成员视图由正式类型 scope 完成展开和实参替换。
+            is CfirTypeAlias -> {
+                checkNotNull(
+                    CfirClassUseSiteMemberScope.createForUseSiteType(
+                        session = outputPart.session,
+                        ownerType = classLike.defaultType(),
+                        scopeSession = outputPart.scopeSession,
+                        memberScopeView = CfirCjmpMemberScopeView.RAW,
+                        memberRequiredPhase = memberRequiredPhase,
+                    ),
+                ) { "No expanded member scope for typealias ${classLike.symbol.classId}" }
             }
         }
     }

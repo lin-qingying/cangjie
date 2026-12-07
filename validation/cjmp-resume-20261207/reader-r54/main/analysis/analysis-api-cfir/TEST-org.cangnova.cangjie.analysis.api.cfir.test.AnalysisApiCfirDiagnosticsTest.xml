@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.analysis.api.cfir.test.AnalysisApiCfirDiagnosticsTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-07T00:30:26.909Z" hostname="LIN" time="25.52">
+  <properties/>
+  <testcase name="extendCheckSequencePeerNote(CjFile)" classname="org.cangnova.cangjie.analysis.api.cfir.test.AnalysisApiCfirDiagnosticsTest" time="22.582"/>
+  <testcase name="collectCjmpLoadDiagnostics(CjFile)" classname="org.cangnova.cangjie.analysis.api.cfir.test.AnalysisApiCfirDiagnosticsTest" time="2.842"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[WARN: Attempt to load key 'psi.sleep.in.validity.check' for not yet loaded registry
+WARN: Attempt to load key 'cangjie.analysis.lowMemoryCacheCleanup' for not yet loaded registry
+WARN: Attempt to load key 'cangjie.analysis.statistics' for not yet loaded registry
+WARN: Attempt to load key 'psi.track.invalidation' for not yet loaded registry
+WARN: Attempt to load key 'psi.incremental.reparse.depth.limit' for not yet loaded registry
+WARN: Attempt to load key 'kotlin.parallel.resolve.under.global.lock' for not yet loaded registry
+WARN: Attempt to load key 'platform.random.idempotence.check.rate' for not yet loaded registry
+WARN: Attempt to load key 'kotlin.analysis.partialBodyAnalysis' for not yet loaded registry
+]]></system-err>
+</testsuite>

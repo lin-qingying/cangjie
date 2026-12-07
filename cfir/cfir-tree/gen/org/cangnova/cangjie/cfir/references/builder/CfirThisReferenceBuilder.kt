@@ -26,15 +26,13 @@ class CfirThisReferenceBuilder {
     var diagnostic: ConeDiagnostic? = null
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirThisReference {
-        return CfirThisReferenceImpl(
+    fun build(): CfirThisReference =
+        CfirThisReferenceImpl(
             source,
             boundSymbol,
             isImplicit,
             diagnostic,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -46,7 +44,10 @@ inline fun buildThisReference(init: CfirThisReferenceBuilder.() -> Unit): CfirTh
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildThisReferenceCopy(original: CfirThisReference, init: CfirThisReferenceBuilder.() -> Unit): CfirThisReference {
+inline fun buildThisReferenceCopy(
+    original: CfirThisReference,
+    init: CfirThisReferenceBuilder.() -> Unit,
+): CfirThisReference {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

@@ -36,8 +36,8 @@ class CfirSubscriptExpressionBuilder {
     var resolvedSetCall: CfirFunctionCall? = null
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirSubscriptExpression {
-        return CfirSubscriptExpressionImpl(
+    fun build(): CfirSubscriptExpression =
+        CfirSubscriptExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -49,8 +49,6 @@ class CfirSubscriptExpressionBuilder {
             resolvedGetCall,
             resolvedSetCall,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -62,7 +60,10 @@ inline fun buildSubscriptExpression(init: CfirSubscriptExpressionBuilder.() -> U
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildSubscriptExpressionCopy(original: CfirSubscriptExpression, init: CfirSubscriptExpressionBuilder.() -> Unit): CfirSubscriptExpression {
+inline fun buildSubscriptExpressionCopy(
+    original: CfirSubscriptExpression,
+    init: CfirSubscriptExpressionBuilder.() -> Unit,
+): CfirSubscriptExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

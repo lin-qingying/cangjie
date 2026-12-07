@@ -2,8 +2,8 @@ package org.cangnova.cangjie.analysis.api.cfir.symbols
 
 import com.intellij.openapi.progress.ProgressManager
 import org.cangnova.cangjie.analysis.api.cfir.CaCfirSession
-import org.cangnova.cangjie.analysis.api.cfir.restoreCurrentCompiledPsi
 import org.cangnova.cangjie.analysis.api.cfir.components.CaCfirSessionComponent
+import org.cangnova.cangjie.analysis.api.cfir.restoreCurrentCompiledPsi
 import org.cangnova.cangjie.analysis.api.impl.base.components.CaBaseSymbolProvider
 import org.cangnova.cangjie.analysis.api.impl.base.components.withPsiValidityAssertion
 import org.cangnova.cangjie.analysis.api.lifetime.withValidityAssertion
@@ -34,13 +34,15 @@ import org.cangnova.cangjie.analysis.api.symbols.CaTypeParameterSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaVariableSymbol
 import org.cangnova.cangjie.analysis.api.symbols.markers.CaDeclarationContainerSymbol
 import org.cangnova.cangjie.analysis.api.types.CaType
+import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getOrBuildCfir
 import org.cangnova.cangjie.analysis.low.level.api.cfir.util.errorWithCfirSpecificEntries
 import org.cangnova.cangjie.cfir.declarations.CfirBuiltInTypeKind
+import org.cangnova.cangjie.cfir.declarations.CfirPatternBindingVariable
 import org.cangnova.cangjie.cfir.resolve.fullyExpandedType
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolNamesProvider
+import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.session.extendProviderOrNull
 import org.cangnova.cangjie.cfir.session.services.CfirExtendTargetKey
-import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.symbols.CfirClassSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirTypeAliasSymbol
 import org.cangnova.cangjie.cfir.types.ConePrimitiveType
@@ -51,8 +53,8 @@ import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.psi.CjBindingPattern
 import org.cangnova.cangjie.psi.CjConstructor
-import org.cangnova.cangjie.psi.CjEnumConstructor
 import org.cangnova.cangjie.psi.CjElement
+import org.cangnova.cangjie.psi.CjEnumConstructor
 import org.cangnova.cangjie.psi.CjExtend
 import org.cangnova.cangjie.psi.CjFieldVariable
 import org.cangnova.cangjie.psi.CjFile
@@ -61,8 +63,6 @@ import org.cangnova.cangjie.psi.CjFunctionLiteral
 import org.cangnova.cangjie.psi.CjMacroDeclaration
 import org.cangnova.cangjie.psi.CjNamedFunction
 import org.cangnova.cangjie.psi.CjNamedPattern
-import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getOrBuildCfir
-import org.cangnova.cangjie.cfir.declarations.CfirPatternBindingVariable
 import org.cangnova.cangjie.psi.CjParameter
 import org.cangnova.cangjie.psi.CjPatternVariable
 import org.cangnova.cangjie.psi.CjProperty
@@ -458,7 +458,7 @@ internal class CaCfirSymbolProvider(
         // 枚举构造器是枚举的成员：索引只记名字，这里按 ClassId 定位所属枚举再取其成员，
         // 因此同名不同 payload 个数的构造器会各自保留。
         CaSymbolIndexEntryKind.ENUM_CONSTRUCTOR -> {
-            val owner = entry.ownerClassId?.let(::getClassLikeSymbol) ?: return emptyList()
+            val owner = entry.ownerClassId?.let(::getClassLikeSymbol) as? CaClassSymbol ?: return emptyList()
             with(analysisSession) {
                 owner.declaredMemberScope.callables(listOf(entry.name))
                     .filterIsInstance<CaEnumConstructorSymbol>()

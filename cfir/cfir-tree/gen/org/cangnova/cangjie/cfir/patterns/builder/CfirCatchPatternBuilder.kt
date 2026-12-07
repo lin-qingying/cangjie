@@ -30,8 +30,8 @@ class CfirCatchPatternBuilder {
     val typeRefs: MutableList<CfirTypeRef> = mutableListOf()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirCatchPattern {
-        return CfirCatchPatternImpl(
+    fun build(): CfirCatchPattern =
+        CfirCatchPatternImpl(
             source,
             semanticTypeRef,
             constantValues,
@@ -39,8 +39,6 @@ class CfirCatchPatternBuilder {
             nestedPattern,
             typeRefs,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -52,7 +50,10 @@ inline fun buildCatchPattern(init: CfirCatchPatternBuilder.() -> Unit): CfirCatc
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildCatchPatternCopy(original: CfirCatchPattern, init: CfirCatchPatternBuilder.() -> Unit): CfirCatchPattern {
+inline fun buildCatchPatternCopy(
+    original: CfirCatchPattern,
+    init: CfirCatchPatternBuilder.() -> Unit,
+): CfirCatchPattern {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

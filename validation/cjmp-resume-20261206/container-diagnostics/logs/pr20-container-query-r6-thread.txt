@@ -1,0 +1,37 @@
+19052:
+2026-12-06 03:25:50
+Full thread dump OpenJDK 64-Bit Server VM (21.0.10+7-LTS mixed mode, sharing):
+
+Threads class SMR info:
+_java_thread_list=0x000001a81ef19020, length=21, elements={
+0x000001a7b6b94d70, 0x000001a7d48f9c00, 0x000001a7d48fe440, 0x000001a7d48feff0,
+0x000001a7d48ff660, 0x000001a7d49043d0, 0x000001a7d490cf70, 0x000001a7d4925c10,
+0x000001a7d492f2b0, 0x000001a7d4c69ee0, 0x000001a81a03a170, 0x000001a81aeb8630,
+0x000001a81abfe300, 0x000001a81b1031d0, 0x000001a81a4fe8e0, 0x000001a81a4fef50,
+0x000001a81ccedff0, 0x000001a81d734430, 0x000001a823976140, 0x000001a8239788a0,
+0x000001a823975420
+}
+
+"Test worker" #1 [30316] prio=5 os_prio=0 cpu=1802656.25ms elapsed=2521.42s tid=0x000001a7b6b94d70 nid=30316 runnable  [0x0000005b0e3f8000]
+   java.lang.Thread.State: RUNNABLE
+	at sun.nio.fs.WindowsPath.elementAsString(java.base@21.0.10/WindowsPath.java:681)
+	at sun.nio.fs.WindowsPath.normalize(java.base@21.0.10/WindowsPath.java:512)
+	at sun.nio.fs.WindowsPath.normalize(java.base@21.0.10/WindowsPath.java:42)
+	at org.cangnova.cangjie.cfir.serialization.cjo.CjoManager.loadedPackageSnapshot(CjoManager.kt:109)
+	at org.cangnova.cangjie.cfir.serialization.cjo.CjoManager.loadedSnapshotIdentity$cfir_serialization(CjoManager.kt:55)
+	at org.cangnova.cangjie.cfir.serialization.provider.CjoDeserializationBinding.publishedSnapshot$cfir_serialization(CjoDeserializationBinding.kt:101)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext.requireAuthority$cfir_serialization(CfirDeserializationContext.kt:168)
+	at org.cangnova.cangjie.cfir.serialization.provider.CjoDeserializedSymbolLookupHolder.canonical$cfir_serialization(CjoDeserializedSymbolLookupHolder.kt:73)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext.canonical$cfir_serialization(CfirDeserializationContext.kt:1101)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirTypeDeserializer.<init>(CfirTypeDeserializer.kt:57)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext.createTypeDeserializer$cfir_serialization(CfirDeserializationContext.kt:1505)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirSourceGraphLoader.<init>(CfirSourceGraphLoader.kt:28)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirSourceGraphLoader.<init>(CfirSourceGraphLoader.kt:25)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeclDeserializer.deserializeCanonicalDeclaration$cfir_serialization(CfirDeclDeserializer.kt:405)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext.materializeExternalDeclaration$cfir_serialization(CfirDeserializationContext.kt:1534)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirSourceGraphLoader$OwnedDeclarations.bindTargetHeader(CfirSourceGraphLoader.kt:336)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirSourceGraphLoader$OwnedDeclarations.prepareHeaders(CfirSourceGraphLoader.kt:266)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirSourceGraphLoader.prepareMetadataHeaders$cfir_serialization(CfirSourceGraphLoader.kt:173)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext.rememberCompletedMetadataDemand$lambda$19$lambda$18$lambda$17(CfirDeserializationContext.kt:338)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext$$Lambda/0x000001a7d667b418.invoke(Unknown Source)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext.withSourceSelection$cfir_serialization(CfirDeserializationContext.kt:1260)

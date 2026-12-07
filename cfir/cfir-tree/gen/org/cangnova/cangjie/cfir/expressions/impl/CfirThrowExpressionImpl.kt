@@ -40,12 +40,18 @@ class CfirThrowExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirThrowExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirThrowExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformException(transformer: CfirTransformer<D>, data: D): CfirThrowExpressionImpl {
+    override fun <D> transformException(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirThrowExpressionImpl {
         exception = exception.transform(transformer, data)
         return this
     }

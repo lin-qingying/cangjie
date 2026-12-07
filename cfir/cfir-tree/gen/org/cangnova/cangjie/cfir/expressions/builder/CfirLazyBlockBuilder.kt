@@ -23,13 +23,11 @@ class CfirLazyBlockBuilder {
     var overflowStrategy: CangjieOverflowStrategy? = null
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirLazyBlock {
-        return CfirLazyBlockImpl(
+    fun build(): CfirLazyBlock =
+        CfirLazyBlockImpl(
             mappedExpression,
             overflowStrategy,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)

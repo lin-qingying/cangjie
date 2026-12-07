@@ -33,8 +33,8 @@ class CfirResolvedSpawnExpressionBuilder {
     lateinit var future: CfirFieldVariable
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirResolvedSpawnExpression {
-        return CfirResolvedSpawnExpressionImpl(
+    fun build(): CfirResolvedSpawnExpression =
+        CfirResolvedSpawnExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -43,8 +43,6 @@ class CfirResolvedSpawnExpressionBuilder {
             argument,
             future,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -56,7 +54,10 @@ inline fun buildResolvedSpawnExpression(init: CfirResolvedSpawnExpressionBuilder
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildResolvedSpawnExpressionCopy(original: CfirResolvedSpawnExpression, init: CfirResolvedSpawnExpressionBuilder.() -> Unit): CfirResolvedSpawnExpression {
+inline fun buildResolvedSpawnExpressionCopy(
+    original: CfirResolvedSpawnExpression,
+    init: CfirResolvedSpawnExpressionBuilder.() -> Unit,
+): CfirResolvedSpawnExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

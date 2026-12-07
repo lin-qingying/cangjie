@@ -73,17 +73,26 @@ internal class CfirAnnotationCallImpl(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirAnnotationCallImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirAnnotationCallImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformTypeRef(transformer: CfirTransformer<D>, data: D): CfirAnnotationCallImpl {
+    override fun <D> transformTypeRef(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirAnnotationCallImpl {
         typeRef = typeRef.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformCalleeReference(transformer: CfirTransformer<D>, data: D): CfirAnnotationCallImpl {
+    override fun <D> transformCalleeReference(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirAnnotationCallImpl {
         calleeReference = calleeReference.transform(transformer, data)
         return this
     }

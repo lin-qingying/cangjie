@@ -84,13 +84,19 @@ class CfirTypeParameterImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirTypeParameterImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirTypeParameterImpl {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformBounds(transformer: CfirTransformer<D>, data: D): CfirTypeParameterImpl {
+    override fun <D> transformBounds(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirTypeParameterImpl {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         bounds.transformInplace(transformer, data)
         return this

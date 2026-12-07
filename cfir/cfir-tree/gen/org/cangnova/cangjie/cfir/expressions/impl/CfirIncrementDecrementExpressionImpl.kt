@@ -45,12 +45,18 @@ internal class CfirIncrementDecrementExpressionImpl(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirIncrementDecrementExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirIncrementDecrementExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformExpression(transformer: CfirTransformer<D>, data: D): CfirIncrementDecrementExpressionImpl {
+    override fun <D> transformExpression(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirIncrementDecrementExpressionImpl {
         expression = expression.transform(transformer, data)
         return this
     }

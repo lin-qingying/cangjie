@@ -33,8 +33,8 @@ class CfirSynchronizedExpressionBuilder {
     lateinit var body: CfirBlock
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirSynchronizedExpression {
-        return CfirSynchronizedExpressionImpl(
+    fun build(): CfirSynchronizedExpression =
+        CfirSynchronizedExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -43,8 +43,6 @@ class CfirSynchronizedExpressionBuilder {
             monitor,
             body,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -56,7 +54,10 @@ inline fun buildSynchronizedExpression(init: CfirSynchronizedExpressionBuilder.(
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildSynchronizedExpressionCopy(original: CfirSynchronizedExpression, init: CfirSynchronizedExpressionBuilder.() -> Unit): CfirSynchronizedExpression {
+inline fun buildSynchronizedExpressionCopy(
+    original: CfirSynchronizedExpression,
+    init: CfirSynchronizedExpressionBuilder.() -> Unit,
+): CfirSynchronizedExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

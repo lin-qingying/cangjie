@@ -222,7 +222,11 @@ class CjoUnifiedSourceReviewBoundaryTest :
     private fun checkAttributeProjection(fixture: Fixture) {
         val common = fixture.classifier("CommonBox")
         val specific = fixture.classifier("SpecificBox")
-        fun member(owner: CfirClassLikeDeclaration, name: String): PackageFormat.Decl {
+
+        fun member(
+            owner: CfirClassDeclaration,
+            name: String,
+        ): PackageFormat.Decl {
             val declaration = owner.declarations.filterIsInstance<CfirFieldVariable>().single { it.name.asString() == name }
             return kotlin.test.assertNotNull(fixture.wire.allDecls(kotlin.test.assertNotNull(declaration.cjoDeclarationOrigin).declarationIndex))
         }
@@ -1077,8 +1081,17 @@ class CjoUnifiedSourceReviewBoundaryTest :
         fun variable(name: String): CfirPatternVariable = assertIs<CfirPatternVariable>(binding(name).patternTreeOwner)
         private fun callable(name: String): CfirDeclaration = provider.getTopLevelCallableSymbols(
             FqName(metadata.fullPackageName), Name.identifier(name)).single().cfir
-        fun classifier(name: String): CfirClassLikeDeclaration = kotlin.test.assertNotNull(provider.getClassLikeSymbolByClassId(
-            ClassId.topLevel(FqName("${metadata.fullPackageName}.$name")))).cfir
+
+        fun classifier(name: String): CfirClassDeclaration =
+            assertIs<CfirClassDeclaration>(
+                kotlin.test
+                    .assertNotNull(
+                        provider.getClassLikeSymbolByClassId(
+                            ClassId.topLevel(FqName("${metadata.fullPackageName}.$name")),
+                        ),
+                    ).cfir,
+            )
+
         fun graph(): CfirSourceGraph = kotlin.test.assertNotNull(provider.packageSourceGraphOf(roots.first()))
         fun variableInfo(name: String): VarInfo = assertIs<VarInfo>(wire.allDecls(
             kotlin.test.assertNotNull(variable(name).cjoDeclarationOrigin).declarationIndex)!!.info(VarInfo()))
@@ -1128,7 +1141,7 @@ class CjoUnifiedSourceReviewBoundaryTest :
 
     /** family 仅使用已绑定对象；enum 的 FuncInfo/VarInfo 不按参数数目改写。 */
     private fun family(input: Fixture, actualSession: CfirSession, suppressed: Set<CfirBasedSymbol<*>> = emptySet()): CfirCjmpFamilySnapshot {
-        val nominals = input.roots.filterIsInstance<CfirClassLikeDeclaration>()
+        val nominals = input.roots.filterIsInstance<CfirClassLikeDeclaration>().map { assertIs<CfirClassDeclaration>(it) }
         val containers: List<CjmpMergeContainer<CfirBasedSymbol<*>, CfirTypeParameterSymbol>> = nominals.map { owner ->
             CjmpMergeContainer(owner.symbol, owner.name.asString(), when (owner) {
                 is CfirClass -> CjmpContainerKind.CLASS

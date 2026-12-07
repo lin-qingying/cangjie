@@ -25,14 +25,12 @@ class CfirResolvedNamedReferenceBuilder {
     lateinit var resolvedSymbol: CfirBasedSymbol<*>
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirResolvedNamedReference {
-        return CfirResolvedNamedReferenceImpl(
+    fun build(): CfirResolvedNamedReference =
+        CfirResolvedNamedReferenceImpl(
             source,
             name,
             resolvedSymbol,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -44,7 +42,10 @@ inline fun buildResolvedNamedReference(init: CfirResolvedNamedReferenceBuilder.(
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildResolvedNamedReferenceCopy(original: CfirResolvedNamedReference, init: CfirResolvedNamedReferenceBuilder.() -> Unit): CfirResolvedNamedReference {
+inline fun buildResolvedNamedReferenceCopy(
+    original: CfirResolvedNamedReference,
+    init: CfirResolvedNamedReferenceBuilder.() -> Unit,
+): CfirResolvedNamedReference {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

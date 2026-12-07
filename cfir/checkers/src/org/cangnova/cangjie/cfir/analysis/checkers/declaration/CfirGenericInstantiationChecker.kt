@@ -14,6 +14,7 @@ import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
 import org.cangnova.cangjie.cfir.calls.resolvedQualifierClassifier
 import org.cangnova.cangjie.cfir.diagnostics.SourceElementPositioningStrategies
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirMemberDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
@@ -244,7 +245,7 @@ private class GenericInstantiationAnalyzer(
             if (!origin.isTopLevel || Path.of(origin.packagePath).toAbsolutePath().normalize() !in paths) continue
             val receiver = owner.extendedTypeRef.coneTypeOrNull ?: continue
             if (receiver.containsErrorType()) continue
-            val target = receiver.fullyExpandedTypeUsingAbbreviation(session).toOwningClassLikeSymbol(session)?.cfir ?: continue
+            val target = receiver.fullyExpandedTypeUsingAbbreviation(session).toOwningClassLikeSymbol(session)?.cfir as? CfirClassDeclaration ?: continue
             val owners = session.instantiationExtendOwners(target.instantiatedDirectExtends(receiver))
             if (owners.none { it === owner }) continue
             context(checkerContext, reporter) { CfirInheritanceDeepChecker.checkExtend(owner) }
@@ -336,7 +337,7 @@ private class GenericInstantiationAnalyzer(
             reportInfiniteInstantiation(instantiationContext?.source ?: memberInstantiationContext?.source)
             return
         }
-        if (targetDeclaration is CfirClassLikeDeclaration) {
+        if (targetDeclaration is CfirClassDeclaration) {
             if (trigger.checkDuplicateSupertypes) {
                 checkInstantiatedDuplicateSupertypes(
                     declaration = targetDeclaration,
@@ -494,10 +495,16 @@ private class GenericInstantiationAnalyzer(
         }
 
         private fun CfirElement.genericOwnerContextOrNull(): GenericOwnerContext? = when (this) {
-            is CfirClassLikeDeclaration -> GenericOwnerContext(
+            is CfirClassDeclaration -> GenericOwnerContext(
                 superTypeRefs = superTypeRefs,
                 typeParameterSymbols = typeParameters.mapTo(linkedSetOf()) { it.symbol },
-                isTypeAlias = this is CfirTypeAlias,
+                isTypeAlias = false,
+            )
+            // alias 保留自身泛型完整性检查，不借用展开目标的继承边。
+            is CfirTypeAlias -> GenericOwnerContext(
+                superTypeRefs = emptyList(),
+                typeParameterSymbols = typeParameters.mapTo(linkedSetOf()) { it.symbol },
+                isTypeAlias = true,
             )
             is CfirExtend -> GenericOwnerContext(
                 superTypeRefs = superTypeRefs,
@@ -911,7 +918,7 @@ private class GenericInstantiationAnalyzer(
      * 检查实例化后的成员函数签名是否产生冲突。
      */
     private fun checkInstantiatedMemberSignatures(
-        declaration: CfirClassLikeDeclaration,
+        declaration: CfirClassDeclaration,
         substitutions: Map<CfirTypeParameterSymbol, ConeCangJieType>,
         triggerSource: CjSourceElement?,
         ownMemberConflictSource: CjSourceElement?,
@@ -932,7 +939,7 @@ private class GenericInstantiationAnalyzer(
      * 诊断归属实例化触发引用。
      */
     private fun checkInstantiatedDuplicateSupertypes(
-        declaration: CfirClassLikeDeclaration,
+        declaration: CfirClassDeclaration,
         substitutions: Map<CfirTypeParameterSymbol, ConeCangJieType>,
         triggerSource: CjSourceElement?,
         checkExtendInterfaces: Boolean,
@@ -1051,7 +1058,7 @@ private class GenericInstantiationAnalyzer(
     }
 
     /** 未实例化成员表与最终类型代换分离；每个 nominal/extend owner 独立消费真实表。 */
-    private fun CfirClassLikeDeclaration.collectInstantiatedMemberSignatureGroups(
+    private fun CfirClassDeclaration.collectInstantiatedMemberSignatureGroups(
         substitutions: Map<CfirTypeParameterSymbol, ConeCangJieType>,
     ): List<Map<Name, List<InstantiatedMemberSignature>>> {
         val substitutor = substitutions.toConeSubstitutor()
@@ -1073,7 +1080,7 @@ private class GenericInstantiationAnalyzer(
             // 保留 extend 目标类型的真实声明。未配对 common extend 的固定 CJO 目标
             // 与触发实例化的 specific 声明可以同名，但属于不同的父图。
             val ownerClass = ownerType.fullyExpandedTypeUsingAbbreviation(session)
-                .toOwningClassLikeSymbol(session)?.cfir ?: continue
+                .toOwningClassLikeSymbol(session)?.cfir as? CfirClassDeclaration ?: continue
             val ownerScope = ownerClass.instantiatedUseSiteMemberScopes(
                 instantiatedType = ownerType, scopeOwner = scopeOwner,
             )?.substituted ?: continue
@@ -1087,7 +1094,7 @@ private class GenericInstantiationAnalyzer(
     }
 
     /** 官方 `GetVisibleExtendsForInstantiation`：只为当前可见且泛型约束适用的 direct extend 建 owner 组。 */
-    private fun CfirClassLikeDeclaration.instantiatedDirectExtends(
+    private fun CfirClassDeclaration.instantiatedDirectExtends(
         instantiatedType: ConeCangJieType,
     ): List<CfirExtend> {
         val classLikeSymbol = symbol as? CfirClassLikeSymbol<*> ?: return emptyList()
@@ -1173,13 +1180,13 @@ private class GenericInstantiationAnalyzer(
     }
 
     /** scope 构建仍由 providers 负责，输入域明确选择未导出过滤的实例化视图。 */
-    private fun CfirClassLikeDeclaration.instantiatedUseSiteMemberScopes(
+    private fun CfirClassDeclaration.instantiatedUseSiteMemberScopes(
         session: CfirSession = checkerContext.session,
         instantiatedType: ConeCangJieType,
         inheritanceProvenanceType: ConeCangJieType = instantiatedType,
         scopeOwner: CfirMemberScopeOwner,
     ): CfirCangJieScopeProvider.GenericInstantiationMemberScopes? {
-        val classLike = symbol as CfirClassLikeSymbol<*>
+        val classLike = symbol
         return session.cangjieScopeProvider.getGenericInstantiationMemberScopes(
             classSymbol = classLike, useSiteSession = session, scopeSession = checkerContext.scopeSession,
             instantiatedType = instantiatedType, inheritanceProvenanceType = inheritanceProvenanceType,

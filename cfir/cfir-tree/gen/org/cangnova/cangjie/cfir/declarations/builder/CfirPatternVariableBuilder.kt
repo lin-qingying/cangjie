@@ -55,8 +55,8 @@ class CfirPatternVariableBuilder {
     lateinit var pattern: CfirPattern
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirPatternVariable {
-        return CfirPatternVariableImpl(
+    fun build(): CfirPatternVariable =
+        CfirPatternVariableImpl(
             source,
             moduleData,
             resolvePhase,
@@ -76,8 +76,6 @@ class CfirPatternVariableBuilder {
             returnTypeRef,
             pattern,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -89,7 +87,10 @@ inline fun buildPatternVariable(init: CfirPatternVariableBuilder.() -> Unit): Cf
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildPatternVariableCopy(original: CfirPatternVariable, init: CfirPatternVariableBuilder.() -> Unit): CfirPatternVariable {
+inline fun buildPatternVariableCopy(
+    original: CfirPatternVariable,
+    init: CfirPatternVariableBuilder.() -> Unit,
+): CfirPatternVariable {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

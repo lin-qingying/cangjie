@@ -29,16 +29,14 @@ class CfirParenthesizedTypeRefBuilder {
     lateinit var innerTypeRef: CfirTypeRef
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirParenthesizedTypeRef {
-        return CfirParenthesizedTypeRefImpl(
+    fun build(): CfirParenthesizedTypeRef =
+        CfirParenthesizedTypeRefImpl(
             source,
             annotations.toMutableOrEmpty(),
             customRenderer,
             typeUseOrigin,
             innerTypeRef,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -50,7 +48,10 @@ inline fun buildParenthesizedTypeRef(init: CfirParenthesizedTypeRefBuilder.() ->
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildParenthesizedTypeRefCopy(original: CfirParenthesizedTypeRef, init: CfirParenthesizedTypeRefBuilder.() -> Unit): CfirParenthesizedTypeRef {
+inline fun buildParenthesizedTypeRefCopy(
+    original: CfirParenthesizedTypeRef,
+    init: CfirParenthesizedTypeRefBuilder.() -> Unit,
+): CfirParenthesizedTypeRef {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

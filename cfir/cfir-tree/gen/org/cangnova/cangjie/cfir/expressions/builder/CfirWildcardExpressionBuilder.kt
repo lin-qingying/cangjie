@@ -30,16 +30,14 @@ class CfirWildcardExpressionBuilder {
     var overflowStrategy: CangjieOverflowStrategy? = null
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirWildcardExpression {
-        return CfirWildcardExpressionImpl(
+    fun build(): CfirWildcardExpression =
+        CfirWildcardExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
             mappedExpression,
             overflowStrategy,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -51,7 +49,10 @@ inline fun buildWildcardExpression(init: CfirWildcardExpressionBuilder.() -> Uni
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildWildcardExpressionCopy(original: CfirWildcardExpression, init: CfirWildcardExpressionBuilder.() -> Unit = {}): CfirWildcardExpression {
+inline fun buildWildcardExpressionCopy(
+    original: CfirWildcardExpression,
+    init: CfirWildcardExpressionBuilder.() -> Unit = {},
+): CfirWildcardExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

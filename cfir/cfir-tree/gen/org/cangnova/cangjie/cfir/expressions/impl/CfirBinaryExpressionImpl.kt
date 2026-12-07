@@ -45,17 +45,26 @@ class CfirBinaryExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirBinaryExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirBinaryExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformLeft(transformer: CfirTransformer<D>, data: D): CfirBinaryExpressionImpl {
+    override fun <D> transformLeft(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirBinaryExpressionImpl {
         left = left.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformRight(transformer: CfirTransformer<D>, data: D): CfirBinaryExpressionImpl {
+    override fun <D> transformRight(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirBinaryExpressionImpl {
         right = right.transform(transformer, data)
         return this
     }

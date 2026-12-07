@@ -10,13 +10,9 @@ import org.cangnova.cangjie.analysis.api.types.CaType
 /**
  * 具体类型的作用域查询协议。
  *
- * 与 [CaScopeProvider.scope] 的分工是**替换与否**：
- * - [CaScopeProvider.scope] 把类型还原成 class-like 声明后取未替换视图——成员签名里仍是声明自身的类型参数；
- * - [typeScope] 保留实际类型实参——`Box<Int64>` 的成员签名是 `Int64`，`Box<String>` 的是 `String`。
- *
- * 仓颉偏差（记录在案）：Kotlin 复用同一名字 `KaType.scope: KaTypeScope?`；
- * 仓颉的 `CaType.scope: CaScope?` 已有既有调用方，按「先增加新入口、旧入口保持不动」的策略
- * 新入口取名 [typeScope]，旧入口的迁移另案。
+ * [CaScopeProvider.scope] 提供符号查询，[typeScope] 提供同一实际接收者作用域的应用签名查询。
+ * 两种视图都使用完整类型实参；`Box<Int64>` 的应用签名包含 `Int64`。
+ * [declarationScope] 将已经持有的类型作用域投影成符号视图，不重新选择其 owner。
  *
  * 对齐 Kotlin Analysis API 的 `KaScopeProvider.scope` / `KaTypeScope.declarationScope`。
  */
@@ -32,9 +28,8 @@ interface CaTypeScopeProvider : CaLifetimeOwner {
     val CaType.typeScope: CaTypeScope?
 
     /**
-     * 该类型作用域对应的**声明**视图：不替换类型参数，保留原声明身份。
-     *
-     * 需要「这条替换后的成员是哪个声明」时走这里做对照；只关心签名时不要用它。
+     * 当前类型作用域的声明符号视图，复用同一底层作用域和它的成员关系。
+     * 符号身份由符号构建器处理，不能通过重新构造未替换 scope 推断。
      */
     val CaTypeScope.declarationScope: CaScope
 }

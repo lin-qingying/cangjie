@@ -20,7 +20,9 @@ import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
 
 @CfirBuilderDsl
-interface CfirAbstractFunctionCallBuilder : CfirQualifiedAccessExpressionBuilder, CfirCallBuilder {
+interface CfirAbstractFunctionCallBuilder :
+    CfirQualifiedAccessExpressionBuilder,
+    CfirCallBuilder {
     abstract override var source: CjSourceElement?
     abstract override val annotations: MutableList<CfirAnnotation>
     abstract override var coneTypeOrNull: ConeCangJieType?

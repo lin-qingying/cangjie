@@ -31,8 +31,8 @@ class CfirUnsafeExpressionBuilder {
     lateinit var body: CfirExpression
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirUnsafeExpression {
-        return CfirUnsafeExpressionImpl(
+    fun build(): CfirUnsafeExpression =
+        CfirUnsafeExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -40,8 +40,6 @@ class CfirUnsafeExpressionBuilder {
             overflowStrategy,
             body,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -53,7 +51,10 @@ inline fun buildUnsafeExpression(init: CfirUnsafeExpressionBuilder.() -> Unit): 
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildUnsafeExpressionCopy(original: CfirUnsafeExpression, init: CfirUnsafeExpressionBuilder.() -> Unit): CfirUnsafeExpression {
+inline fun buildUnsafeExpressionCopy(
+    original: CfirUnsafeExpression,
+    init: CfirUnsafeExpressionBuilder.() -> Unit,
+): CfirUnsafeExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

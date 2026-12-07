@@ -75,22 +75,34 @@ class CfirMatchBranchImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirMatchBranchImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirMatchBranchImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformPattern(transformer: CfirTransformer<D>, data: D): CfirMatchBranchImpl {
+    override fun <D> transformPattern(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirMatchBranchImpl {
         pattern = pattern.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformGuard(transformer: CfirTransformer<D>, data: D): CfirMatchBranchImpl {
+    override fun <D> transformGuard(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirMatchBranchImpl {
         guard = guard?.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformBody(transformer: CfirTransformer<D>, data: D): CfirMatchBranchImpl {
+    override fun <D> transformBody(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirMatchBranchImpl {
         body = body.transform(transformer, data)
         return this
     }

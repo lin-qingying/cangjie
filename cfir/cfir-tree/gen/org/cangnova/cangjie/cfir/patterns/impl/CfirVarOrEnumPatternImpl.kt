@@ -65,12 +65,18 @@ internal class CfirVarOrEnumPatternImpl(
         return this
     }
 
-    override fun <D> transformSemanticTypeRef(transformer: CfirTransformer<D>, data: D): CfirVarOrEnumPatternImpl {
+    override fun <D> transformSemanticTypeRef(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirVarOrEnumPatternImpl {
         semanticTypeRef = semanticTypeRef?.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformBindingVariable(transformer: CfirTransformer<D>, data: D): CfirVarOrEnumPatternImpl {
+    override fun <D> transformBindingVariable(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirVarOrEnumPatternImpl {
         val owner = patternTreeOwner
         val previousTree = owner?.let { org.cangnova.cangjie.cfir.patterns.capturePatternTree(it.patternTreeRoot()) }
         try {

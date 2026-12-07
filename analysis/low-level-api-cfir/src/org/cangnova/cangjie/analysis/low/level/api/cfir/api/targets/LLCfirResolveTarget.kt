@@ -11,6 +11,7 @@ import org.cangnova.cangjie.cfir.CfirElementWithResolveState
 import org.cangnova.cangjie.cfir.psi
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
@@ -34,10 +35,10 @@ internal sealed class LLCfirResolveTarget(val designation: CfirDesignation) {
     val cfirFile: CfirFile? get() = designation.fileOrNull
 
     /**
-     * The list of [CfirFile] and [CfirClassLikeDeclaration] which are
+     * The list of [CfirFile] and [CfirClassDeclaration] which are
      * the required to go from file to target declarations in the top-down order.
      *
-     * If resolve target is [CfirFile] or [CfirClassLikeDeclaration] itself, it's not included into the [path].
+     * If resolve target is [CfirFile] or [CfirClassDeclaration] itself, it's not included into the [path].
      */
     val path: List<CfirDeclaration> get() = designation.path
 
@@ -76,7 +77,9 @@ internal sealed class LLCfirResolveTarget(val designation: CfirDesignation) {
     ) {
         if (pathIterator.hasNext()) {
             when (val declaration = pathIterator.next()) {
-                is CfirClassLikeDeclaration -> visitor.withClassLike(declaration) { goToTarget(pathIterator, visitor) }
+                is CfirClassDeclaration -> {
+                    visitor.withClassLike(declaration) { goToTarget(pathIterator, visitor) }
+                }
                 is CfirExtend -> visitor.withExtend(declaration) { goToTarget(pathIterator, visitor) }
                 is CfirFile -> visitor.withFile(declaration) { goToTarget(pathIterator, visitor) }
                 else -> errorWithCfirSpecificEntries(

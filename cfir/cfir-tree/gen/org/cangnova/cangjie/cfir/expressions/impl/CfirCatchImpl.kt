@@ -72,17 +72,26 @@ class CfirCatchImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirCatchImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirCatchImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformPattern(transformer: CfirTransformer<D>, data: D): CfirCatchImpl {
+    override fun <D> transformPattern(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirCatchImpl {
         pattern = pattern.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformBody(transformer: CfirTransformer<D>, data: D): CfirCatchImpl {
+    override fun <D> transformBody(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirCatchImpl {
         body = body.transform(transformer, data)
         return this
     }

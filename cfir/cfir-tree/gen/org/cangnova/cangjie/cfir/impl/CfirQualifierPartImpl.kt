@@ -35,7 +35,10 @@ class CfirQualifierPartImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformTypeArguments(transformer: CfirTransformer<D>, data: D): CfirQualifierPartImpl {
+    override fun <D> transformTypeArguments(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirQualifierPartImpl {
         typeArguments.transformInplace(transformer, data)
         return this
     }

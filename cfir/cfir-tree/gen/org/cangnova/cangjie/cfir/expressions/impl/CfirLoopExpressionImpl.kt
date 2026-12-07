@@ -45,17 +45,26 @@ class CfirLoopExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirLoopExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirLoopExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformCondition(transformer: CfirTransformer<D>, data: D): CfirLoopExpressionImpl {
+    override fun <D> transformCondition(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirLoopExpressionImpl {
         condition = condition.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformBody(transformer: CfirTransformer<D>, data: D): CfirLoopExpressionImpl {
+    override fun <D> transformBody(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirLoopExpressionImpl {
         body = body.transform(transformer, data)
         return this
     }

@@ -35,8 +35,8 @@ class CfirLiteralExpressionBuilder {
     var stringKind: CfirSourceStringKind = CfirSourceStringKind.NORMAL
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirLiteralExpression {
-        return CfirLiteralExpressionImpl(
+    fun build(): CfirLiteralExpression =
+        CfirLiteralExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -46,8 +46,6 @@ class CfirLiteralExpressionBuilder {
             value,
             stringKind,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -59,7 +57,10 @@ inline fun buildLiteralExpression(init: CfirLiteralExpressionBuilder.() -> Unit)
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildLiteralExpressionCopy(original: CfirLiteralExpression, init: CfirLiteralExpressionBuilder.() -> Unit): CfirLiteralExpression {
+inline fun buildLiteralExpressionCopy(
+    original: CfirLiteralExpression,
+    init: CfirLiteralExpressionBuilder.() -> Unit,
+): CfirLiteralExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

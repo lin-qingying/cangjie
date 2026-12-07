@@ -30,8 +30,8 @@ class CfirFunctionTypeRefBuilder {
     lateinit var returnTypeRef: CfirTypeRef
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirFunctionTypeRef {
-        return CfirFunctionTypeRefImpl(
+    fun build(): CfirFunctionTypeRef =
+        CfirFunctionTypeRefImpl(
             source,
             annotations.toMutableOrEmpty(),
             customRenderer,
@@ -39,8 +39,6 @@ class CfirFunctionTypeRefBuilder {
             parameterTypeRefs,
             returnTypeRef,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -52,7 +50,10 @@ inline fun buildFunctionTypeRef(init: CfirFunctionTypeRefBuilder.() -> Unit): Cf
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildFunctionTypeRefCopy(original: CfirFunctionTypeRef, init: CfirFunctionTypeRefBuilder.() -> Unit): CfirFunctionTypeRef {
+inline fun buildFunctionTypeRefCopy(
+    original: CfirFunctionTypeRef,
+    init: CfirFunctionTypeRefBuilder.() -> Unit,
+): CfirFunctionTypeRef {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

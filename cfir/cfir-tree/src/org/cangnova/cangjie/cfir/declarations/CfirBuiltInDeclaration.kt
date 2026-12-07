@@ -103,7 +103,19 @@ class CfirBuiltInDeclaration(
      * 内建类型父类型引用，按官方语义恒为空。
      */
     override var superTypeRefs: MutableList<CfirTypeRef> = mutableListOf(),
-) : CfirClassLikeDeclaration() {
+) : CfirClassDeclaration() {
+    /** 注入的内建声明共享类体拥有协议，初始状态没有源码初始化器 CFG。 */
+    override var controlFlowGraphReference: org.cangnova.cangjie.cfir.references.CfirControlFlowGraphReference? = null
+
+    override fun replaceControlFlowGraphReference(
+        newControlFlowGraphReference: org.cangnova.cangjie.cfir.references.CfirControlFlowGraphReference?,
+    ) {
+        check(contentSource === org.cangnova.cangjie.cfir.CfirContentSource.Owned) {
+            "Published builtin graph requires an owned graph before replacement"
+        }
+        controlFlowGraphReference = newControlFlowGraphReference
+    }
+
     override var deprecationsProvider: DeprecationsProvider = deprecationsProvider
         get() = when (val selectedSource = contentSource) {
             org.cangnova.cangjie.cfir.CfirContentSource.Owned -> field
@@ -146,9 +158,11 @@ class CfirBuiltInDeclaration(
      */
     override fun <R, D> acceptChildren(visitor: CfirVisitor<R, D>, data: D) {
         annotations.forEach { it.accept(visitor, data) }
+        controlFlowGraphReference?.accept(visitor, data)
         typeParameters.forEach { it.accept(visitor, data) }
-        declarations.forEach { it.accept(visitor, data) }
+        status.accept(visitor, data)
         superTypeRefs.forEach { it.accept(visitor, data) }
+        declarations.forEach { it.accept(visitor, data) }
     }
 
     /**
@@ -223,10 +237,11 @@ class CfirBuiltInDeclaration(
     override fun <D> transformChildren(transformer: CfirTransformer<D>, data: D): CfirBuiltInDeclaration {
         check(contentSource === org.cangnova.cangjie.cfir.CfirContentSource.Owned) { "Published builtin children require an owned graph before transformation" }
         transformAnnotations(transformer, data)
+        controlFlowGraphReference = controlFlowGraphReference?.transform(transformer, data)
         transformTypeParameters(transformer, data)
         transformStatus(transformer, data)
-        transformDeclarations(transformer, data)
         transformSuperTypeRefs(transformer, data)
+        transformDeclarations(transformer, data)
         return this
     }
 }

@@ -40,15 +40,24 @@ class CfirLazyBlockImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirLazyBlockImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirLazyBlockImpl {
         return this
     }
 
-    override fun <D> transformStatements(transformer: CfirTransformer<D>, data: D): CfirLazyBlockImpl {
+    override fun <D> transformStatements(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirLazyBlockImpl {
         return this
     }
 
-    override fun <D> transformOtherChildren(transformer: CfirTransformer<D>, data: D): CfirLazyBlockImpl {
+    override fun <D> transformOtherChildren(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirLazyBlockImpl {
         mappedExpression = mappedExpression?.transform(transformer, data)
         return this
     }

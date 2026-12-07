@@ -34,23 +34,33 @@ sealed class CfirDeclaration :
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */
     @CfirImplementationDetail
-    override fun <R, D> acceptSourceChildren(visitor: CfirVisitor<R, D>, data: D) {
+    override fun <R, D> acceptSourceChildren(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ) {
         annotations.forEach { it.accept(visitor, data) }
     }
 
-    override fun <R, D> accept(visitor: CfirVisitor<R, D>, data: D): R =
-        visitor.visitDeclaration(this, data)
+    override fun <R, D> accept(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitDeclaration(this, data)
 
     @Suppress("UNCHECKED_CAST")
-    override fun <E : CfirElement, D> transform(transformer: CfirTransformer<D>, data: D): E =
-        transformer.transformDeclaration(this, data) as E
+    override fun <E : CfirElement, D> transform(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): E = transformer.transformDeclaration(this, data) as E
 
     @CfirImplementationDetail
     abstract override fun replaceSource(newSource: CjSourceElement?)
 
     abstract override fun replaceAnnotations(newAnnotations: List<CfirAnnotation>)
 
-    abstract override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirDeclaration
+    abstract override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirDeclaration
 
     override fun toString(): String = CfirRenderer.withReadability().renderElementAsString(this)
 

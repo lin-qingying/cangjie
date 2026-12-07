@@ -467,9 +467,13 @@ internal class LLCangJieSourceSymbolProvider(
             val cfirFile = moduleComponents.cfirFileBuilder.buildRawCfirFileWithCaching(enumDeclaration.containingCjFile)
             val cfirEnum = CfirElementFinder.findDeclaration(cfirFile, enumDeclaration) as? CfirEnum
                 ?: return@mapNotNull null
+            val targetConstructor =
+                checkNotNull(moduleComponents.cache.compilationElement(constructor)) {
+                    "An indexed enum constructor must identify its current compilation syntax."
+                }
             cfirEnum.declarations
                 .filterIsInstance<CfirEnumConstructor>()
-                .firstOrNull { enumConstructor -> enumConstructor.realPsi === constructor }
+                .firstOrNull { enumConstructor -> enumConstructor.realPsi === targetConstructor }
                 ?.symbol
         }
     }

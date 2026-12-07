@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.resolve.body.CfirResolvedGraphAnalysisRebuilderTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-06T23:39:05.228Z" hostname="LIN" time="0.28">
+  <properties/>
+  <testcase name="simpleResolvedFunctionRebuildPublishesFreshOwnedAnalysisReadiness()" classname="org.cangnova.cangjie.cfir.resolve.body.CfirResolvedGraphAnalysisRebuilderTest" time="0.226"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

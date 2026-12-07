@@ -42,7 +42,10 @@ class CfirWildcardPatternImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformSemanticTypeRef(transformer: CfirTransformer<D>, data: D): CfirWildcardPatternImpl {
+    override fun <D> transformSemanticTypeRef(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirWildcardPatternImpl {
         semanticTypeRef = semanticTypeRef?.transform(transformer, data)
         return this
     }

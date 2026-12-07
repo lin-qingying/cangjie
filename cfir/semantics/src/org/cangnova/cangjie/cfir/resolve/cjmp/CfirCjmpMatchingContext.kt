@@ -17,6 +17,7 @@ import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirInterface
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirEnum
 import org.cangnova.cangjie.cfir.declarations.CfirEnumConstructor
@@ -327,7 +328,7 @@ class CfirCjmpMatchingContext(
 
     // 官方 nominal 均比较接口集合，只有 class 另比较超类；非法继承目标不进入这个语义集合。
     override fun superTypes(declaration: CfirBasedSymbol<*>): List<ConeCangJieType> {
-        val owner = declaration.declaration() as CfirClassLikeDeclaration
+        val owner = declaration.declaration() as CfirClassDeclaration
         return buildList {
             var hasSuperclass = false
             for (typeRef in owner.superTypeRefs) {

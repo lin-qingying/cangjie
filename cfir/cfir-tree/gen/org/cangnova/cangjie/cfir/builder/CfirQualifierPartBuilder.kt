@@ -27,15 +27,13 @@ class CfirQualifierPartBuilder {
     val typeArguments: MutableList<CfirTypeRef> = mutableListOf()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirQualifierPart {
-        return CfirQualifierPartImpl(
+    fun build(): CfirQualifierPart =
+        CfirQualifierPartImpl(
             source,
             name,
             typeUseOrigin,
             typeArguments.toMutableOrEmpty(),
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -47,7 +45,10 @@ inline fun buildQualifierPart(init: CfirQualifierPartBuilder.() -> Unit): CfirQu
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildQualifierPartCopy(original: CfirQualifierPart, init: CfirQualifierPartBuilder.() -> Unit): CfirQualifierPart {
+inline fun buildQualifierPartCopy(
+    original: CfirQualifierPart,
+    init: CfirQualifierPartBuilder.() -> Unit,
+): CfirQualifierPart {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

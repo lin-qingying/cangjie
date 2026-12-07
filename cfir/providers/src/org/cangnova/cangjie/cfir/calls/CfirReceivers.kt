@@ -537,7 +537,7 @@ private fun collectTypeScopes(
             // 同一个泛型声明的不同实例拥有不同的成员签名，不能只按 ClassId 去重。
             // 以完整 Cone 类型作为访问键，同时仍可阻断真正相同类型形成的递归父类型环。
             if (!visitedTypes.add(type)) return
-            val symbol = session.symbolProvider.getClassLikeSymbolByClassId(classId) ?: return
+            val symbol = session.symbolProvider.getClassLikeSymbolByClassId(classId) as? CfirClassDeclarationSymbol<*> ?: return
             val declaration = symbol.cfir
             /*
              * 内建声明（CPointer / CString / VArray / CFunc）在符号层是合成 class-like，

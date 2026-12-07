@@ -455,12 +455,10 @@ fun ImportCollectingPrinter.printAcceptMethod(
         returnType = resultTP,
         typeParameters = listOf(resultTP, dataTP),
         override = !element.isRootElement,
+        allParametersOnSeparateLines = true,
     )
     if (hasImplementation) {
-        println(" =")
-        withIndent {
-            print(visitorParameter.name, ".", element.visitFunctionName, "(this, ", dataParameter.name, ")")
-        }
+        print(" = ", visitorParameter.name, ".", element.visitFunctionName, "(this, ", dataParameter.name, ")")
     }
     println()
 }
@@ -514,12 +512,10 @@ fun ImportCollectingPrinter.printTransformMethod(
         returnType = returnType,
         typeParameters = listOfNotNull(returnType as? TypeVariable, dataTP),
         override = !element.isRootElement,
+        allParametersOnSeparateLines = true,
     )
     if (implementation != null) {
-        println(" =")
-        withIndent {
-            print(implementation, " as ", returnType.render())
-        }
+        print(" = ", implementation, " as ", returnType.render())
     }
     println()
 }

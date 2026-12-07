@@ -10,6 +10,7 @@ import org.cangnova.cangjie.cfir.session.directSupertypeProviderOrNull
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
 import org.cangnova.cangjie.cfir.symbols.CfirTypeParameterSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirTypeAliasSymbol
 import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterType
 import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhase
 import org.cangnova.cangjie.cfir.resolve.substitution.ConeSubstitutor
@@ -61,18 +62,6 @@ fun CfirTypeAlias.expandedConeTypeWithEnsuredPhase(): ConeCangJieType? {
  * @see fullyExpandedType (the first function in the file)
  * @return the expanded type or the same instance if top-level constructor is not expandable type alias
  */
-fun ConeClassifierType.fullyExpandedType(
-    useSiteSession: CfirSession,
-    symbolProvider: CfirSymbolProvider = useSiteSession.symbolProvider,
-    expandedConeType: (CfirTypeAlias) -> ConeCangJieType? = CfirTypeAlias::expandedConeTypeWithEnsuredPhase,
-): ConeClassifierType {
-    return (this as ConeCangJieType).fullyExpandedType(useSiteSession, symbolProvider, expandedConeType) as? ConeClassifierType ?: this
-}
-
-/**
- * @see fullyExpandedType (the first function in the file)
- * @return the expanded type or the same instance if top-level constructor is not expandable type alias
- */
 fun ConeCangJieType.fullyExpandedType(
     useSiteSession: CfirSession,
     symbolProvider: CfirSymbolProvider = useSiteSession.symbolProvider,
@@ -86,8 +75,8 @@ fun ConeCangJieType.fullyExpandedType(
 /**
  * 使用 alias 声明 RHS 与 abbreviation 实参完整展开类型树中的所有 typealias。
  *
- * 普通 [fullyExpandedType] 会优先读取 [ConeTypeAliasType.expandedType]。该字段在 use-site
- * 解析期间可能已携带调用点类型参数，而 abbreviation 才保存源码写下的真实 alias 实参。
+ * use-site 的类型头与 [ConeTypeAliasType.expandedType] 可能已携带调用点类型参数，
+ * abbreviation 才保存源码写下的真实 alias 实参。
  * extend 索引、适用性匹配和重复接口等声明级语义必须以 alias 声明自身 RHS 为模板，
  * 再代入 abbreviation 实参，不能消费 use-site 展开缓存。
  */
@@ -96,21 +85,28 @@ fun ConeCangJieType.fullyExpandedTypeUsingAbbreviation(
     symbolProvider: CfirSymbolProvider = useSiteSession.symbolProvider,
     expandedConeType: (CfirTypeAlias) -> ConeCangJieType? = CfirTypeAlias::expandedConeTypeWithEnsuredPhase,
 ): ConeCangJieType {
-    val expandingAliases = linkedSetOf<org.cangnova.cangjie.name.ClassId>()
+    val expandingAliases = linkedSetOf<CfirTypeAliasSymbol>()
     val substitutor = object : AbstractConeSubstitutor(useSiteSession.typeContext) {
         override fun substituteType(type: ConeCangJieType): ConeCangJieType? {
-            val aliasType = type as? ConeTypeAliasType
-                ?: type.abbreviatedType as? ConeTypeAliasType
-                ?: return null
-            if (!expandingAliases.add(aliasType.classId)) return null
+            val abbreviation = type.abbreviatedType
+            val aliasType = abbreviation ?: type
+            val aliasDeclaration =
+                when (aliasType) {
+                    is ConeClassifierType -> aliasType.lookupTag.toSymbol(useSiteSession, symbolProvider)?.cfir as? CfirTypeAlias
+                    is ConeTypeAliasType -> symbolProvider.getClassLikeSymbolByClassId(aliasType.classId)?.cfir as? CfirTypeAlias
+                    else -> null
+                }
+            if (aliasDeclaration == null) {
+                // 未发布的 alias 保留原语法类型，普通类型才继续递归；旧 carrier 不是来源产品。
+                return if (abbreviation != null || aliasType is ConeTypeAliasType) aliasType else null
+            }
+            // CJO alias 的 fixed tag 也是原声明身份；不能重新按同名 ClassId 选择另一个模块的 alias。
+            if (!expandingAliases.add(aliasDeclaration.symbol)) return null
 
             return try {
-                val aliasDeclaration = symbolProvider
-                    .getClassLikeSymbolByClassId(aliasType.classId)
-                    ?.cfir as? CfirTypeAlias
                 // 来源或 Supplier 未发布产品时保留 alias，包括属性中的原始 alias。
                 // 不能让节点携带的旧展开值恢复另一个来源的语义类型。
-                val declaredExpandedType = aliasDeclaration?.let(expandedConeType) ?: return aliasType
+                val declaredExpandedType = expandedConeType(aliasDeclaration) ?: return aliasType
                 val appliedExpandedType = aliasDeclaration
                     .createParametersSubstitutor(aliasType, useSiteSession)
                     .substituteOrSelf(declaredExpandedType)
@@ -119,7 +115,7 @@ fun ConeCangJieType.fullyExpandedTypeUsingAbbreviation(
                     .withoutAbbreviation()
                 substituteOrNull(expandedType) ?: expandedType
             } finally {
-                expandingAliases.remove(aliasType.classId)
+                expandingAliases.remove(aliasDeclaration.symbol)
             }
         }
     }

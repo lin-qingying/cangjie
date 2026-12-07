@@ -7,14 +7,17 @@ import org.cangnova.cangjie.analysis.api.cfir.diagnostics.CaCfirDiagnostic
 import org.cangnova.cangjie.analysis.api.components.CaDiagnosticCheckerFilter
 import org.cangnova.cangjie.analysis.api.diagnostics.CaDiagnosticWithPsi
 import org.cangnova.cangjie.analysis.api.diagnostics.CaSeverity
-import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExecutionTest
-import org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics.DiagnosticCollectionFailures
 import org.cangnova.cangjie.analysis.api.standalone.cfir.test.configurators.CaCfirStandaloneAnalysisApiTestConfigurator
-import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirSession
+import org.cangnova.cangjie.analysis.api.symbols.CaClassKind
+import org.cangnova.cangjie.analysis.api.symbols.CaClassSymbol
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getOrBuildCfirFile
+import org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics.DiagnosticCollectionFailures
+import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirSession
+import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExecutionTest
 import org.cangnova.cangjie.cfir.common.CfirBinaryDependenciesModuleData
 import org.cangnova.cangjie.cfir.resolve.providers.CfirCompositeSymbolProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
+import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
 import org.cangnova.cangjie.cfir.serialization.CjoConstants
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoFormatVersionPolicy
@@ -25,20 +28,18 @@ import org.cangnova.cangjie.cfir.serialization.cjo.CjoSearchPath
 import org.cangnova.cangjie.cfir.serialization.provider.CfirDeserializedSymbolProvider
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.session.registerCliCompilerAndCommonComponents
-import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjNamedFunction
-import org.junit.jupiter.api.Assertions.assertFalse
+import org.cangnova.cangjie.psi.CjSimpleNameExpression
+import org.cangnova.cangjie.test.cjoFixtureModuleDataProvider
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.cangnova.cangjie.analysis.api.symbols.CaClassSymbol
-import org.cangnova.cangjie.analysis.api.symbols.CaClassKind
-import org.cangnova.cangjie.psi.CjSimpleNameExpression
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
 
@@ -112,43 +113,50 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
                 ),
             )
 
-            val diagnostics = analyzeForTest(mainFile) {
-                val analysisSession = this as CaCfirSession
-                val cfirFile = mainFile.getOrBuildCfirFile(analysisSession.resolutionFacade)
-                val sourceSession = cfirFile.moduleData.session as LLCfirSession
-                val previousProvider = sourceSession.symbolProvider
+            val diagnostics =
+                analyzeForTest(mainFile) {
+                    val analysisSession = this as CaCfirSession
+                    val cfirFile = mainFile.getOrBuildCfirFile(analysisSession.resolutionFacade)
+                    val sourceSession = cfirFile.moduleData.session as LLCfirSession
+                    val previousProvider = sourceSession.symbolProvider
 
-                val librarySession = object : CfirSession(CfirSession.Kind.Library) {}.also {
-                    it.registerCliCompilerAndCommonComponents(LanguageVersionSettingsImpl.DEFAULT)
+                    val librarySession =
+                        object : CfirSession(CfirSession.Kind.Library) {}.also {
+                            it.registerCliCompilerAndCommonComponents(LanguageVersionSettingsImpl.DEFAULT)
+                        }
+                    val libraryModule =
+                        CfirBinaryDependenciesModuleData(Name.special("<cjmp-load-diagnostic-library>"))
+                            .apply { bindSession(librarySession) }
+                    val libraryProvider =
+                        CfirDeserializedSymbolProvider(
+                            session = librarySession,
+                            cjoManager =
+                                CjoManager(
+                                    CjoSearchPath { moduleName ->
+                                        if (moduleName == "CANGJIE_LIBRARY") libraryRoot.toString() else null
+                                    },
+                                    CjoFormatVersionPolicy.Compilation(LanguageVersionSettingsImpl.DEFAULT),
+                                ),
+                            cangjieScopeProvider = CfirCangJieScopeProvider(),
+                            libraryModuleData = libraryModule,
+                            moduleDataProvider = cjoFixtureModuleDataProvider(libraryModule, setOf(cjoPath)),
+                        )
+
+                    libraryProvider.getClassLikeSymbolsByClassId(
+                        ClassId(requestedPackage, Name.identifier("Unavailable")),
+                    )
+                    sourceSession.register(
+                        CfirSymbolProvider::class,
+                        CfirCompositeSymbolProvider(sourceSession, listOf(previousProvider, libraryProvider)),
+                    )
+
+                    mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.ONLY_COMMON_CHECKERS)
                 }
-                val libraryModule = CfirBinaryDependenciesModuleData(Name.special("<cjmp-load-diagnostic-library>"))
-                    .apply { bindSession(librarySession) }
-                val libraryProvider = CfirDeserializedSymbolProvider(
-                    session = librarySession,
-                    cjoManager = CjoManager(
-                        CjoSearchPath { moduleName ->
-                            if (moduleName == "CANGJIE_LIBRARY") libraryRoot.toString() else null
-                        },
-                        CjoFormatVersionPolicy.Compilation(LanguageVersionSettingsImpl.DEFAULT),
-                    ),
-                    cangjieScopeProvider = CfirCangJieScopeProvider(),
-                    libraryModuleData = libraryModule,
-                )
 
-                libraryProvider.getClassLikeSymbolsByClassId(
-                    ClassId(requestedPackage, Name.identifier("Unavailable")),
-                )
-                sourceSession.register(
-                    CfirSymbolProvider::class,
-                    CfirCompositeSymbolProvider(sourceSession, listOf(previousProvider, libraryProvider)),
-                )
-
-                mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.ONLY_COMMON_CHECKERS)
-            }
-
-            val loadDiagnostic = diagnostics.singleOrNull {
-                it.factoryName == "CJMP_COMMON_CJO_PACKAGE_MISMATCH"
-            } ?: error("Expected CJMP load diagnostic, got ${diagnostics.map { it.factoryName }}")
+            val loadDiagnostic =
+                diagnostics.singleOrNull {
+                    it.factoryName == "CJMP_COMMON_CJO_PACKAGE_MISMATCH"
+                } ?: error("Expected CJMP load diagnostic, got ${diagnostics.map { it.factoryName }}")
             assertTrue(loadDiagnostic is CaCfirDiagnostic.CjmpCommonCjoPackageMismatch)
             val typedLoadDiagnostic = loadDiagnostic as CaCfirDiagnostic.CjmpCommonCjoPackageMismatch
             assertEquals(CaSeverity.ERROR, loadDiagnostic.severity)
@@ -412,10 +420,12 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
     @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun decompiledLibraryAliasExtendMembers(mainFile: CjFile) {
-        val diagnostics = analyzeForTest(mainFile) {
-            mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
-                .map { diagnostic -> "${diagnostic.factoryName}@${diagnostic.psi.textRange}" }
-        }
+        val diagnostics =
+            analyzeForTest(mainFile) {
+                mainFile
+                    .collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
+                    .map { diagnostic -> "${diagnostic.factoryName}@${diagnostic.psi.textRange}: ${diagnostic.defaultMessage}" }
+            }
         assertTrue(
             diagnostics.isEmpty(),
             "decompiled 库签名中的别名与 extend 成员不应产生诊断：\n" +

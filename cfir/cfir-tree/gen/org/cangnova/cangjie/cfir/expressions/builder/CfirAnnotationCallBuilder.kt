@@ -57,8 +57,8 @@ class CfirAnnotationCallBuilder {
     var annotationResolveState: CfirAnnotationResolveState = CfirAnnotationResolveState.UNRESOLVED
     lateinit var containingDeclarationSymbol: CfirBasedSymbol<*>
 
-    fun build(): CfirAnnotationCall {
-        return CfirAnnotationCallImpl(
+    fun build(): CfirAnnotationCall =
+        CfirAnnotationCallImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -81,8 +81,6 @@ class CfirAnnotationCallBuilder {
             annotationResolveState,
             containingDeclarationSymbol,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -94,7 +92,10 @@ inline fun buildAnnotationCall(init: CfirAnnotationCallBuilder.() -> Unit): Cfir
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildAnnotationCallCopy(original: CfirAnnotationCall, init: CfirAnnotationCallBuilder.() -> Unit): CfirAnnotationCall {
+inline fun buildAnnotationCallCopy(
+    original: CfirAnnotationCall,
+    init: CfirAnnotationCallBuilder.() -> Unit,
+): CfirAnnotationCall {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

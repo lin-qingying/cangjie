@@ -777,7 +777,7 @@ class CjoUnifiedSourceEncoderTest : CjParsingTestCase("", "cj", CangJieFileType.
 
     /** 仅装配已加载的真实 family 身份与成员事实；不执行匹配猜测，不改声明 status/IMPORTED。 */
     private fun family(packageName: String, roots: List<CfirDeclaration>, actualSession: CfirSession): CfirCjmpFamilySnapshot {
-        val nominals = roots.filterIsInstance<CfirClassLikeDeclaration>()
+        val nominals = roots.filterIsInstance<CfirClassLikeDeclaration>().map { assertIs<CfirClassDeclaration>(it) }
         val containers: List<CjmpMergeContainer<CfirBasedSymbol<*>, CfirTypeParameterSymbol>> = nominals.map { owner ->
             CjmpMergeContainer(
                 owner.symbol, owner.name.asString(), when (owner) {

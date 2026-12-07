@@ -44,17 +44,26 @@ class CfirNativeConditionMatchCaseImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirNativeConditionMatchCaseImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeConditionMatchCaseImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformCondition(transformer: CfirTransformer<D>, data: D): CfirNativeConditionMatchCaseImpl {
+    override fun <D> transformCondition(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeConditionMatchCaseImpl {
         condition = condition.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformBody(transformer: CfirTransformer<D>, data: D): CfirNativeConditionMatchCaseImpl {
+    override fun <D> transformBody(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeConditionMatchCaseImpl {
         body = body.transform(transformer, data)
         return this
     }

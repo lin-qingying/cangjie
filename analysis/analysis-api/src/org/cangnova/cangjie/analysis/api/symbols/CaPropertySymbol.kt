@@ -1,8 +1,7 @@
 package org.cangnova.cangjie.analysis.api.symbols
 
-import org.cangnova.cangjie.analysis.api.symbols.pointers.CaSymbolPointer
-import org.cangnova.cangjie.analysis.api.symbols.markers.CaDeclarationContainerSymbol
 import org.cangnova.cangjie.analysis.api.symbols.markers.CaTypeParameterOwnerSymbol
+import org.cangnova.cangjie.analysis.api.symbols.pointers.CaSymbolPointer
 
 /**
  * 仓颉属性符号。
@@ -13,7 +12,9 @@ import org.cangnova.cangjie.analysis.api.symbols.markers.CaTypeParameterOwnerSym
  * 仓颉当前公开语义只有一条属性族，不再额外发明“仅为后端继承服务”的桥接叶子。
  * 因此这里直接作为可继承的公共属性叶子，供后端实现模块落具体实现。
  */
-abstract class CaPropertySymbol : CaVariableSymbol(), CaTypeParameterOwnerSymbol, CaDeclarationContainerSymbol {
+abstract class CaPropertySymbol :
+    CaVariableSymbol(),
+    CaTypeParameterOwnerSymbol {
     /**
      * 属性符号在公共层即收窄为 property pointer。
      *
@@ -25,7 +26,7 @@ abstract class CaPropertySymbol : CaVariableSymbol(), CaTypeParameterOwnerSymbol
     /**
      * 是否为静态属性。
      */
-    abstract  val isStatic: Boolean
+    abstract val isStatic: Boolean
 
     /**
      * 是否为编译期常量属性。
@@ -42,12 +43,12 @@ abstract class CaPropertySymbol : CaVariableSymbol(), CaTypeParameterOwnerSymbol
     /**
      * 是否为 `override` 声明，重写父类型的同名属性。
      */
-    abstract   val isOverride: Boolean
+    abstract val isOverride: Boolean
 
     /**
      * 是否为 `unsafe` 属性。
      */
-    abstract  val isUnsafe: Boolean
+    abstract val isUnsafe: Boolean
 
     /**
      * 是否为 `foreign` 属性。
@@ -57,10 +58,10 @@ abstract class CaPropertySymbol : CaVariableSymbol(), CaTypeParameterOwnerSymbol
     /**
      * getter 子符号；只读属性可能在某些场景下为 `null`，依实现而定。
      */
-    abstract   val getter: CaPropertyGetterSymbol?
+    abstract val getter: CaPropertyGetterSymbol?
 
     /**
      * setter 子符号；只读属性为 `null`。
      */
-    abstract   val setter: CaPropertySetterSymbol?
+    abstract val setter: CaPropertySetterSymbol?
 }

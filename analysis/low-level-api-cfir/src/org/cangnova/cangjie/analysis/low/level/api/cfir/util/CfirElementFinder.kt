@@ -380,7 +380,7 @@ private sealed class CfirFileStructureNode(val element: CfirDeclaration) {
                 elements = convertDeclarations(element.declarations),
             )
 
-            is CfirClassLikeDeclaration -> Container(
+            is CfirClassDeclaration -> Container(
                 element = element,
                 elements = convertDeclarations(element.declarations),
             )

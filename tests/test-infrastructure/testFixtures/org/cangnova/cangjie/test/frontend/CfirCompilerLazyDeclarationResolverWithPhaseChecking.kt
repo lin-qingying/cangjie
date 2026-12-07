@@ -1,7 +1,7 @@
 package org.cangnova.cangjie.test.frontend
 
 import org.cangnova.cangjie.cfir.CfirElementWithResolveState
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.isItAllowedToCallLazyResolveTo
 import org.cangnova.cangjie.cfir.declarations.resolvePhase
@@ -38,13 +38,16 @@ class CfirCompilerLazyDeclarationResolverWithPhaseChecking : CfirLazyDeclaration
     /**
      * 执行 `lazyResolveToPhaseWithCallableMembers` 对应的CFIR 前端测试流程，维持测试框架的阶段契约。
      */
-    override fun lazyResolveToPhaseWithCallableMembers(clazz: CfirClassLikeDeclaration, toPhase: CfirResolvePhase) {
+    override fun lazyResolveToPhaseWithCallableMembers(
+        clazz: CfirClassDeclaration,
+        toPhase: CfirResolvePhase,
+    ) {
         checkIfCanLazyResolveToPhase(toPhase, clazz.resolvePhase)
     }
 
     /** 层次请求沿用编译器测试的同一阶段检查，不把 scope 产品请求当作已完成的阶段。 */
     override fun lazyResolveToPhaseWithCallableMembersInSupertypes(
-        clazz: CfirClassLikeDeclaration,
+        clazz: CfirClassDeclaration,
         useSiteSession: CfirSession,
         toPhase: CfirResolvePhase,
     ) {

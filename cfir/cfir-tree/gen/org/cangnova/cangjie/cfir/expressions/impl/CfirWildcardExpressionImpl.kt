@@ -37,7 +37,10 @@ class CfirWildcardExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirWildcardExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirWildcardExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }

@@ -4,26 +4,26 @@ package org.cangnova.cangjie.analysis.low.level.api.cfir.lazy.resolve
 
 import org.cangnova.cangjie.analysis.low.level.api.cfir.LLCfirModuleResolveComponents
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.targets.LLCfirResolveTarget
+import org.cangnova.cangjie.analysis.low.level.api.cfir.element.builder.getNonLocalContainingOrThisDeclaration
 import org.cangnova.cangjie.analysis.low.level.api.cfir.projectStructure.llCfirModuleData
 import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.llCfirSession
 import org.cangnova.cangjie.analysis.low.level.api.cfir.transformers.LLCfirLazyResolverRunner
 import org.cangnova.cangjie.analysis.low.level.api.cfir.transformers.PartialBodyAnalysisSuspendedException
 import org.cangnova.cangjie.analysis.low.level.api.cfir.util.LLFlightRecorder
+import org.cangnova.cangjie.analysis.low.level.api.cfir.util.checkAnalysisReadiness
 import org.cangnova.cangjie.analysis.low.level.api.cfir.util.checkCanceled
 import org.cangnova.cangjie.analysis.low.level.api.cfir.util.checkPhase
 import org.cangnova.cangjie.analysis.low.level.api.cfir.util.getContainingFile
-import org.cangnova.cangjie.analysis.low.level.api.cfir.element.builder.getNonLocalContainingOrThisDeclaration
-import org.cangnova.cangjie.analysis.low.level.api.cfir.util.checkAnalysisReadiness
-import org.cangnova.cangjie.cfir.CfirElementWithResolveState
 import org.cangnova.cangjie.cfir.CfirElement
-import org.cangnova.cangjie.cfir.psi
+import org.cangnova.cangjie.cfir.CfirElementWithResolveState
 import org.cangnova.cangjie.cfir.declarations.*
-import org.cangnova.cangjie.cfir.session.diagnosticReporter
-import org.cangnova.cangjie.cfir.session.importBindingStore
-import org.cangnova.cangjie.cfir.session.resolvePhaseTimingObserverOrNull
+import org.cangnova.cangjie.cfir.psi
 import org.cangnova.cangjie.cfir.resolve.transformers.CfirImportResolveTransformer
 import org.cangnova.cangjie.cfir.resolve.transformers.CfirResolvePhaseWork
 import org.cangnova.cangjie.cfir.resolve.transformers.measurePhase
+import org.cangnova.cangjie.cfir.session.diagnosticReporter
+import org.cangnova.cangjie.cfir.session.importBindingStore
+import org.cangnova.cangjie.cfir.session.resolvePhaseTimingObserverOrNull
 import org.cangnova.cangjie.cfir.visitors.transformSingle
 import org.cangnova.cangjie.utils.exceptions.rethrowExceptionWithDetails
 import org.cangnova.cangjie.utils.exceptions.withCfirEntry
@@ -37,7 +37,9 @@ import org.cangnova.cangjie.utils.exceptions.withCfirEntry
  * @see org.cangnova.cangjie.cfir.symbols.lazyResolveToPhase
  * @see LLCfirLazyResolverRunner
  */
-internal class LLCfirModuleLazyDeclarationResolver(val moduleComponents: LLCfirModuleResolveComponents) {
+internal class LLCfirModuleLazyDeclarationResolver(
+    val moduleComponents: LLCfirModuleResolveComponents,
+) {
     /**
      * Lazily resolves the [target] to a given [toPhase].
      *
@@ -45,7 +47,10 @@ internal class LLCfirModuleLazyDeclarationResolver(val moduleComponents: LLCfirM
      *
      * Resolution is performed under the lock specific to each declaration that is going to be resolved.
      */
-    fun lazyResolve(target: CfirElementWithResolveState, toPhase: CfirResolvePhase) {
+    fun lazyResolve(
+        target: CfirElementWithResolveState,
+        toPhase: CfirResolvePhase,
+    ) {
         // helper 是参数 metadata 的拥有声明；通过原 owner 的锁和正常重建入口解析。
         (target as? CfirNamedFunction)?.defaultParameterHelperInfo?.let { info ->
             lazyResolve(info.owner, toPhase)
@@ -56,9 +61,10 @@ internal class LLCfirModuleLazyDeclarationResolver(val moduleComponents: LLCfirM
         if (target is CfirPatternBindingVariable && !target.isLocal &&
             toPhase.publishesCjmpPatternBindings(target.moduleData.session)
         ) {
-            val owner = checkNotNull(target.patternTreeOwner as? CfirPatternVariable) {
-                "CJMP matching requires the original declaration pattern owner."
-            }
+            val owner =
+                checkNotNull(target.patternTreeOwner as? CfirPatternVariable) {
+                    "CJMP matching requires the original declaration pattern owner."
+                }
             lazyResolve(owner, toPhase)
             target.checkPhase(toPhase)
             return
@@ -80,12 +86,20 @@ internal class LLCfirModuleLazyDeclarationResolver(val moduleComponents: LLCfirM
             return
         }
 
-        val expressionHost: CfirElement? = when {
-            target is CfirPatternBindingVariable && target.isLocal ->
-                checkNotNull(target.patternTreeOwner as? CfirElement) { "Local pattern binding has no host" }
-            target is org.cangnova.cangjie.cfir.declarations.CfirResourceVariable -> target
-            else -> null
-        }
+        val expressionHost: CfirElement? =
+            when {
+                target is CfirPatternBindingVariable && target.isLocal -> {
+                    checkNotNull(target.patternTreeOwner as? CfirElement) { "Local pattern binding has no host" }
+                }
+
+                target is org.cangnova.cangjie.cfir.declarations.CfirResourceVariable -> {
+                    target
+                }
+
+                else -> {
+                    null
+                }
+            }
         if (expressionHost != null && toPhase >= CfirResolvePhase.IMPLICIT_TYPES) {
             // 外部 leaf 查询才提升宿主；正文内部的返回类型计算继续当前推断，不重入正文。
             val host = expressionHost
@@ -97,15 +111,21 @@ internal class LLCfirModuleLazyDeclarationResolver(val moduleComponents: LLCfirM
             } else {
                 val sourceFile = checkNotNull(host.psi?.containingFile as? org.cangnova.cangjie.psi.CjFile)
                 val cfirFile = moduleComponents.cfirFileBuilder.buildRawCfirFileWithCaching(sourceFile)
-                val container = if (sourceFile is org.cangnova.cangjie.psi.CjCodeFragment) {
-                    cfirFile.declarations.filterIsInstance<CfirCodeFragment>().single()
-                } else {
-                    val containerPsi = checkNotNull(host.psi?.getNonLocalContainingOrThisDeclaration())
-                    checkNotNull(org.cangnova.cangjie.analysis.low.level.api.cfir.util.CfirElementFinder.findDeclaration(cfirFile, containerPsi))
-                }
+                val container =
+                    if (sourceFile is org.cangnova.cangjie.psi.CjCodeFragment) {
+                        cfirFile.declarations.filterIsInstance<CfirCodeFragment>().single()
+                    } else {
+                        val containerPsi = checkNotNull(host.psi?.getNonLocalContainingOrThisDeclaration())
+                        checkNotNull(
+                            org.cangnova.cangjie.analysis.low.level.api.cfir.util.CfirElementFinder
+                                .findDeclaration(cfirFile, containerPsi),
+                        )
+                    }
                 lazyResolve(container, CfirResolvePhase.BODY_RESOLVE)
             }
-            org.cangnova.cangjie.analysis.low.level.api.cfir.util.checkReturnTypeRefIsResolved(target as org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration)
+            org.cangnova.cangjie.analysis.low.level.api.cfir.util.checkReturnTypeRefIsResolved(
+                target as org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration,
+            )
             target.checkPhase(toPhase)
             return
         }
@@ -120,7 +140,10 @@ internal class LLCfirModuleLazyDeclarationResolver(val moduleComponents: LLCfirM
      *
      * Resolution is performed under the lock specific to each declaration that is going to be resolved.
      */
-    fun lazyResolveWithCallableMembers(target: CfirClassLikeDeclaration, toPhase: CfirResolvePhase) {
+    fun lazyResolveWithCallableMembers(
+        target: CfirClassDeclaration,
+        toPhase: CfirResolvePhase,
+    ) {
         if (
             target.resolvePhase >= toPhase &&
             target.declarations.all { it !is CfirCallableDeclaration || it.resolvePhase >= toPhase } &&
@@ -140,7 +163,10 @@ internal class LLCfirModuleLazyDeclarationResolver(val moduleComponents: LLCfirM
      *
      * Resolution is performed under the lock specific to each declaration that is going to be resolved.
      */
-    fun lazyResolveRecursively(target: CfirElementWithResolveState, toPhase: CfirResolvePhase) {
+    fun lazyResolveRecursively(
+        target: CfirElementWithResolveState,
+        toPhase: CfirResolvePhase,
+    ) {
         lazyResolve(target, toPhase, LLCfirResolveDesignationCollector::getDesignationToResolveRecursively)
     }
 
@@ -169,7 +195,6 @@ internal class LLCfirModuleLazyDeclarationResolver(val moduleComponents: LLCfirM
             handleExceptionFromResolve(e, targetElement, fromPhase, toPhase)
         }
     }
-
 
     /**
      * Lazily resolves all the declarations which are specified for resolve by [target]
@@ -203,7 +228,8 @@ internal class LLCfirModuleLazyDeclarationResolver(val moduleComponents: LLCfirM
         val containingCfirFile = target.getContainingFile() ?: return
         if (
             checkAnalysisReadiness(target, containingDeclarations = null, CfirResolvePhase.IMPORTS) &&
-            containingCfirFile.moduleData.session.importBindingStore.getBindings(containingCfirFile) != null
+            containingCfirFile.moduleData.session.importBindingStore
+                .getBindings(containingCfirFile) != null
         ) {
             return
         }
@@ -213,7 +239,8 @@ internal class LLCfirModuleLazyDeclarationResolver(val moduleComponents: LLCfirM
     /** Phase readiness is declaration-local, while import bindings are stored per CFIR file object and session. */
     private fun CfirElementWithResolveState.hasImportBindingsForContainingFile(): Boolean {
         val file = (this as? CfirFile) ?: getContainingFile() ?: return true
-        return file.moduleData.session.importBindingStore.getBindings(file) != null
+        return file.moduleData.session.importBindingStore
+            .getBindings(file) != null
     }
 
     /**
@@ -253,7 +280,10 @@ internal class LLCfirModuleLazyDeclarationResolver(val moduleComponents: LLCfirM
      *
      * 起始阶段取所有目标声明当前阶段的最小值，保证同一个 designation 中阶段较低的声明不会被跳过。
      */
-    private fun lazyResolveTargets(target: LLCfirResolveTarget, toPhase: CfirResolvePhase) {
+    private fun lazyResolveTargets(
+        target: LLCfirResolveTarget,
+        toPhase: CfirResolvePhase,
+    ) {
         var currentPhase = getMinResolvePhase(target).coerceAtLeast(CfirResolvePhase.IMPORTS)
         if (checkAnalysisReadiness(target.target, target.path, toPhase, currentPhase)) return
 

@@ -38,12 +38,18 @@ internal class CfirOptionTypeRefImpl(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirOptionTypeRefImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirOptionTypeRefImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformComponentTypeRef(transformer: CfirTransformer<D>, data: D): CfirOptionTypeRefImpl {
+    override fun <D> transformComponentTypeRef(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirOptionTypeRefImpl {
         componentTypeRef = componentTypeRef.transform(transformer, data)
         return this
     }

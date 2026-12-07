@@ -39,19 +39,26 @@ abstract class CfirMatchBranch :
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */
     @CfirImplementationDetail
-    override fun <R, D> acceptSourceChildren(visitor: CfirVisitor<R, D>, data: D) {
+    override fun <R, D> acceptSourceChildren(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ) {
         annotations.forEach { it.accept(visitor, data) }
         pattern.accept(visitor, data)
         guard?.accept(visitor, data)
         body.accept(visitor, data)
     }
 
-    override fun <R, D> accept(visitor: CfirVisitor<R, D>, data: D): R =
-        visitor.visitMatchBranch(this, data)
+    override fun <R, D> accept(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitMatchBranch(this, data)
 
     @Suppress("UNCHECKED_CAST")
-    override fun <E : CfirElement, D> transform(transformer: CfirTransformer<D>, data: D): E =
-        transformer.transformMatchBranch(this, data) as E
+    override fun <E : CfirElement, D> transform(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): E = transformer.transformMatchBranch(this, data) as E
 
     @CfirImplementationDetail
     abstract override fun replaceSource(newSource: CjSourceElement?)
@@ -66,11 +73,23 @@ abstract class CfirMatchBranch :
 
     abstract fun replacePattern(newPattern: CfirPattern)
 
-    abstract override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirMatchBranch
+    abstract override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirMatchBranch
 
-    abstract fun <D> transformPattern(transformer: CfirTransformer<D>, data: D): CfirMatchBranch
+    abstract fun <D> transformPattern(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirMatchBranch
 
-    abstract fun <D> transformGuard(transformer: CfirTransformer<D>, data: D): CfirMatchBranch
+    abstract fun <D> transformGuard(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirMatchBranch
 
-    abstract fun <D> transformBody(transformer: CfirTransformer<D>, data: D): CfirMatchBranch
+    abstract fun <D> transformBody(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirMatchBranch
 }

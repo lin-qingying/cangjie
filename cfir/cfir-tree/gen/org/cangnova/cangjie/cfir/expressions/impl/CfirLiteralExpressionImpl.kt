@@ -42,7 +42,10 @@ class CfirLiteralExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirLiteralExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirLiteralExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }

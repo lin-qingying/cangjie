@@ -43,8 +43,8 @@ class CfirResolvedQualifierBuilder {
     lateinit var referenceName: Name
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirResolvedQualifier {
-        return CfirResolvedQualifierImpl(
+    fun build(): CfirResolvedQualifier =
+        CfirResolvedQualifierImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -59,8 +59,6 @@ class CfirResolvedQualifierBuilder {
             organizationName,
             referenceName,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -72,7 +70,10 @@ inline fun buildResolvedQualifier(init: CfirResolvedQualifierBuilder.() -> Unit)
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildResolvedQualifierCopy(original: CfirResolvedQualifier, init: CfirResolvedQualifierBuilder.() -> Unit): CfirResolvedQualifier {
+inline fun buildResolvedQualifierCopy(
+    original: CfirResolvedQualifier,
+    init: CfirResolvedQualifierBuilder.() -> Unit,
+): CfirResolvedQualifier {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

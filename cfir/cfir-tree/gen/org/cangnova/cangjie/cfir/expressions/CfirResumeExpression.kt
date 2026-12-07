@@ -27,18 +27,25 @@ abstract class CfirResumeExpression : CfirExpression() {
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */
     @CfirImplementationDetail
-    override fun <R, D> acceptSourceChildren(visitor: CfirVisitor<R, D>, data: D) {
+    override fun <R, D> acceptSourceChildren(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ) {
         annotations.forEach { it.accept(visitor, data) }
         withExpression?.accept(visitor, data)
         throwingExpression?.accept(visitor, data)
     }
 
-    override fun <R, D> accept(visitor: CfirVisitor<R, D>, data: D): R =
-        visitor.visitResumeExpression(this, data)
+    override fun <R, D> accept(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitResumeExpression(this, data)
 
     @Suppress("UNCHECKED_CAST")
-    override fun <E : CfirElement, D> transform(transformer: CfirTransformer<D>, data: D): E =
-        transformer.transformResumeExpression(this, data) as E
+    override fun <E : CfirElement, D> transform(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): E = transformer.transformResumeExpression(this, data) as E
 
     @CfirImplementationDetail
     abstract override fun replaceSource(newSource: CjSourceElement?)
@@ -51,9 +58,18 @@ abstract class CfirResumeExpression : CfirExpression() {
 
     abstract override fun replaceOverflowStrategy(newOverflowStrategy: CangjieOverflowStrategy?)
 
-    abstract override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirResumeExpression
+    abstract override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirResumeExpression
 
-    abstract fun <D> transformWithExpression(transformer: CfirTransformer<D>, data: D): CfirResumeExpression
+    abstract fun <D> transformWithExpression(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirResumeExpression
 
-    abstract fun <D> transformThrowingExpression(transformer: CfirTransformer<D>, data: D): CfirResumeExpression
+    abstract fun <D> transformThrowingExpression(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirResumeExpression
 }

@@ -57,8 +57,8 @@ class CfirNamedFunctionBuilder : CfirFunctionBuilder {
     var isMut: Boolean by kotlin.properties.Delegates.notNull<Boolean>()
 
     @OptIn(CfirImplementationDetail::class)
-    override fun build(): CfirNamedFunction {
-        return CfirNamedFunctionImpl(
+    override fun build(): CfirNamedFunction =
+        CfirNamedFunctionImpl(
             source,
             moduleData,
             resolvePhase,
@@ -79,9 +79,6 @@ class CfirNamedFunctionBuilder : CfirFunctionBuilder {
             name,
             isMut,
         )
-    }
-
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -93,7 +90,10 @@ inline fun buildNamedFunction(init: CfirNamedFunctionBuilder.() -> Unit): CfirNa
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildNamedFunctionCopy(original: CfirNamedFunction, init: CfirNamedFunctionBuilder.() -> Unit): CfirNamedFunction {
+inline fun buildNamedFunctionCopy(
+    original: CfirNamedFunction,
+    init: CfirNamedFunctionBuilder.() -> Unit,
+): CfirNamedFunction {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

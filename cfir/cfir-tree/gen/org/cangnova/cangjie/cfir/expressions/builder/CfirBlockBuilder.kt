@@ -33,8 +33,8 @@ class CfirBlockBuilder {
     var isUnsafe: Boolean = false
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirBlock {
-        return CfirBlockImpl(
+    fun build(): CfirBlock =
+        CfirBlockImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -43,8 +43,6 @@ class CfirBlockBuilder {
             statements,
             isUnsafe,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -56,7 +54,10 @@ inline fun buildBlock(init: CfirBlockBuilder.() -> Unit = {}): CfirBlock {
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildBlockCopy(original: CfirBlock, init: CfirBlockBuilder.() -> Unit = {}): CfirBlock {
+inline fun buildBlockCopy(
+    original: CfirBlock,
+    init: CfirBlockBuilder.() -> Unit = {},
+): CfirBlock {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

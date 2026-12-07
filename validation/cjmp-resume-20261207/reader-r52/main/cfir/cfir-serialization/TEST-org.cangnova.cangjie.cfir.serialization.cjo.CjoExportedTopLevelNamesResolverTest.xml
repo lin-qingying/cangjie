@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.cjo.CjoExportedTopLevelNamesResolverTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-06T21:53:23.199Z" hostname="LIN" time="0.02">
+  <properties/>
+  <testcase name="resolver keeps physical declarations and follows public import reexports()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoExportedTopLevelNamesResolverTest" time="0.019"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

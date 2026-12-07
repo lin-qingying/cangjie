@@ -63,12 +63,18 @@ class CfirTuplePatternImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformSemanticTypeRef(transformer: CfirTransformer<D>, data: D): CfirTuplePatternImpl {
+    override fun <D> transformSemanticTypeRef(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirTuplePatternImpl {
         semanticTypeRef = semanticTypeRef?.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformElements(transformer: CfirTransformer<D>, data: D): CfirTuplePatternImpl {
+    override fun <D> transformElements(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirTuplePatternImpl {
         val owner = patternTreeOwner
         val previousTree = owner?.let { org.cangnova.cangjie.cfir.patterns.capturePatternTree(it.patternTreeRoot()) }
         try {

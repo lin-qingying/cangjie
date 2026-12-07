@@ -37,8 +37,8 @@ class CfirMatchExpressionBuilder {
     var exhaustiveness: CfirMatchExhaustivenessStatus = CfirMatchExhaustivenessStatus.Unknown
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirMatchExpression {
-        return CfirMatchExpressionImpl(
+    fun build(): CfirMatchExpression =
+        CfirMatchExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -49,8 +49,6 @@ class CfirMatchExpressionBuilder {
             branches,
             exhaustiveness,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -62,7 +60,10 @@ inline fun buildMatchExpression(init: CfirMatchExpressionBuilder.() -> Unit = {}
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildMatchExpressionCopy(original: CfirMatchExpression, init: CfirMatchExpressionBuilder.() -> Unit = {}): CfirMatchExpression {
+inline fun buildMatchExpressionCopy(
+    original: CfirMatchExpression,
+    init: CfirMatchExpressionBuilder.() -> Unit = {},
+): CfirMatchExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

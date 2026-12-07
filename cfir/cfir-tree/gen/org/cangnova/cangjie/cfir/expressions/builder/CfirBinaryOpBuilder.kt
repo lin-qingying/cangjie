@@ -34,8 +34,8 @@ class CfirBinaryOpBuilder {
     lateinit var right: CfirExpression
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirBinaryOp {
-        return CfirBinaryOpImpl(
+    fun build(): CfirBinaryOp =
+        CfirBinaryOpImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -45,8 +45,6 @@ class CfirBinaryOpBuilder {
             left,
             right,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -58,7 +56,10 @@ inline fun buildBinaryOp(init: CfirBinaryOpBuilder.() -> Unit): CfirBinaryOp {
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildBinaryOpCopy(original: CfirBinaryOp, init: CfirBinaryOpBuilder.() -> Unit): CfirBinaryOp {
+inline fun buildBinaryOpCopy(
+    original: CfirBinaryOp,
+    init: CfirBinaryOpBuilder.() -> Unit,
+): CfirBinaryOp {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

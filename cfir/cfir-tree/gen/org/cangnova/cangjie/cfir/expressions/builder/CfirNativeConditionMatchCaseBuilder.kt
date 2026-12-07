@@ -33,8 +33,8 @@ class CfirNativeConditionMatchCaseBuilder {
     lateinit var body: CfirBlock
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirNativeConditionMatchCase {
-        return CfirNativeConditionMatchCaseImpl(
+    fun build(): CfirNativeConditionMatchCase =
+        CfirNativeConditionMatchCaseImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -43,8 +43,6 @@ class CfirNativeConditionMatchCaseBuilder {
             condition,
             body,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -56,7 +54,10 @@ inline fun buildNativeConditionMatchCase(init: CfirNativeConditionMatchCaseBuild
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildNativeConditionMatchCaseCopy(original: CfirNativeConditionMatchCase, init: CfirNativeConditionMatchCaseBuilder.() -> Unit): CfirNativeConditionMatchCase {
+inline fun buildNativeConditionMatchCaseCopy(
+    original: CfirNativeConditionMatchCase,
+    init: CfirNativeConditionMatchCaseBuilder.() -> Unit,
+): CfirNativeConditionMatchCase {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

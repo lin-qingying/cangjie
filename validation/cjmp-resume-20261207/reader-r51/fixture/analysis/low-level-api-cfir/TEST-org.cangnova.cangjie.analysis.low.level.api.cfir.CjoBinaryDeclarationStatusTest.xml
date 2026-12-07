@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.analysis.low.level.api.cfir.CjoBinaryDeclarationStatusTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-06T21:27:20.614Z" hostname="LIN" time="24.977">
+  <properties/>
+  <testcase name="missingMetadataHeaderFailsWithoutPublishingADefaultStatus()" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.CjoBinaryDeclarationStatusTest" time="3.944"/>
+  <testcase name="actualSdkPropertyAndAccessorsKeepTheirOwnWireStatuses()" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.CjoBinaryDeclarationStatusTest" time="17.583"/>
+  <testcase name="actualSdkSetterParameterKeepsItsWireNameAndOwner()" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.CjoBinaryDeclarationStatusTest" time="0.829"/>
+  <testcase name="actualSdkParentStatusSurvivesSubstitutionAndSecondCopy()" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.CjoBinaryDeclarationStatusTest" time="1.859"/>
+  <testcase name="actualSdkAbstractPropertyRestoresItsAccessorWithoutASyntaxBody()" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.CjoBinaryDeclarationStatusTest" time="0.674"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[WARN: Attempt to load key 'psi.sleep.in.validity.check' for not yet loaded registry
+WARN: Attempt to load key 'ide.hide.excluded.files' for not yet loaded registry
+WARN: Attempt to load key 'cangjie.analysis.statistics' for not yet loaded registry
+WARN: Attempt to load key 'psi.track.invalidation' for not yet loaded registry
+WARN: Attempt to load key 'psi.incremental.reparse.depth.limit' for not yet loaded registry
+WARN: Attempt to load key 'platform.random.idempotence.check.rate' for not yet loaded registry
+WARN: Attempt to load key 'ast.loading.filter' for not yet loaded registry
+]]></system-err>
+</testsuite>

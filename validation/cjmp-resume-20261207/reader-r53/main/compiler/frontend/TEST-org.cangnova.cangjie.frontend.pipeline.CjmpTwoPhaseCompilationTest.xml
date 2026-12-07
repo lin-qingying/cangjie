@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" tests="23" skipped="0" failures="0" errors="0" timestamp="2026-12-06T23:42:37.783Z" hostname="LIN" time="169.078">
+  <properties/>
+  <testcase name="common part without serialized options warns but continues through the pipeline()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="9.096"/>
+  <testcase name="specific feature set is collected from raw CFIR in both frontend modes()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="12.895"/>
+  <testcase name="annotation mismatch retains both sides and the common CJO declaration location()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="21.788"/>
+  <testcase name="specific secondary constructor conflicts with unmarked common primary constructor()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="11.445"/>
+  <testcase name="modern reader validates every selected CJO parent without requiring CHIR input()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="0.008"/>
+  <testcase name="specific variable redeclaration is anchored at common property in cjo()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="10.267"/>
+  <testcase name="unmatched deserialized common declaration is reported at its common source position()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="7.926"/>
+  <testcase name="legacy positional chir input activates driver specific mode()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="0.003"/>
+  <testcase name="ordinary classpath CJMP packages do not run common-part load gates()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="17.12"/>
+  <testcase name="legacy protocol rejects its selected missing last CJO while discarding the earlier valid path()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="0.005"/>
+  <testcase name="common part with a different package is rejected through the pipeline()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="6.83"/>
+  <testcase name="common part compile-option mismatch is rejected through the pipeline()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="6.534"/>
+  <testcase name="unsupported common cjo version is rejected through the pipeline()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="4.125"/>
+  <testcase name="legacy version preloads only the last common cjo and pairs it through the dependency graph()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="10.559"/>
+  <testcase name="legacy protocol validates only its selected last CJO input()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="0.005"/>
+  <testcase name="invalid common input protocols retain their own diagnostics before file readability checks()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="0.004"/>
+  <testcase name="common cjo parent directory is not an ordinary library search root()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="12.403"/>
+  <testcase name="unmarked common member overload conflict retains cjo peer note()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="10.749"/>
+  <testcase name="common part feature mismatch is rejected through the pipeline()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="6.358"/>
+  <testcase name="legacy language version shares its last cjo input with session settings()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="0.004"/>
+  <testcase name="multiple implementations of deserialized common declaration use structured diagnostic()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="4.953"/>
+  <testcase name="specific features stay scoped to their source package()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="9.893"/>
+  <testcase name="alpha nineteen common cjo keeps the legacy features and options loading behavior()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="6.071"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[WARN: Attempt to load key 'ide.hide.excluded.files' for not yet loaded registry
+WARN: Attempt to load key 'psi.sleep.in.validity.check' for not yet loaded registry
+WARN: Attempt to load key 'ast.loading.filter' for not yet loaded registry
+WARN: Attempt to load key 'psi.track.invalidation' for not yet loaded registry
+WARN: Attempt to load key 'psi.incremental.reparse.depth.limit' for not yet loaded registry
+]]></system-err>
+</testsuite>

@@ -39,8 +39,8 @@ class CfirCodeFragmentBuilder {
     lateinit var block: CfirBlock
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirCodeFragment {
-        return CfirCodeFragmentImpl(
+    fun build(): CfirCodeFragment =
+        CfirCodeFragmentImpl(
             source,
             moduleData,
             resolvePhase,
@@ -51,8 +51,6 @@ class CfirCodeFragmentBuilder {
             symbol,
             block,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -64,7 +62,10 @@ inline fun buildCodeFragment(init: CfirCodeFragmentBuilder.() -> Unit): CfirCode
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildCodeFragmentCopy(original: CfirCodeFragment, init: CfirCodeFragmentBuilder.() -> Unit): CfirCodeFragment {
+inline fun buildCodeFragmentCopy(
+    original: CfirCodeFragment,
+    init: CfirCodeFragmentBuilder.() -> Unit,
+): CfirCodeFragment {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

@@ -129,7 +129,7 @@ class CfirClassUseSiteMemberScope internal constructor(
     /**
      * 被查询成员的 class-like symbol。
      */
-    private val classSymbol: CfirClassLikeSymbol<*>,
+    private val classSymbol: CfirClassDeclarationSymbol<*>,
     /** 当前查找与全部父 scope 共用的缓存会话。 */
     private val scopeSession: ScopeSession,
     /**

@@ -42,12 +42,18 @@ class CfirFunctionArgumentImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirFunctionArgumentImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirFunctionArgumentImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformValue(transformer: CfirTransformer<D>, data: D): CfirFunctionArgumentImpl {
+    override fun <D> transformValue(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirFunctionArgumentImpl {
         value = value?.transform(transformer, data)
         return this
     }

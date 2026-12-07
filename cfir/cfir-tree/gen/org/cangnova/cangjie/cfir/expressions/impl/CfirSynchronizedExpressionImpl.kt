@@ -44,17 +44,26 @@ class CfirSynchronizedExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirSynchronizedExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirSynchronizedExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformMonitor(transformer: CfirTransformer<D>, data: D): CfirSynchronizedExpressionImpl {
+    override fun <D> transformMonitor(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirSynchronizedExpressionImpl {
         monitor = monitor.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformBody(transformer: CfirTransformer<D>, data: D): CfirSynchronizedExpressionImpl {
+    override fun <D> transformBody(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirSynchronizedExpressionImpl {
         body = body.transform(transformer, data)
         return this
     }

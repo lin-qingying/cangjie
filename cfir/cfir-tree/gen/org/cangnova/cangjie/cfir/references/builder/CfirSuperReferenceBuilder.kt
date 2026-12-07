@@ -21,13 +21,11 @@ class CfirSuperReferenceBuilder {
     var source: CjSourceElement? = null
     lateinit var superTypeRef: CfirTypeRef
 
-    fun build(): CfirSuperReference {
-        return CfirSuperReferenceImpl(
+    fun build(): CfirSuperReference =
+        CfirSuperReferenceImpl(
             source,
             superTypeRef,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)

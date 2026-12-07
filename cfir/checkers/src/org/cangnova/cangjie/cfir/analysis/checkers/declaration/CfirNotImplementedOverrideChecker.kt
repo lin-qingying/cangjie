@@ -30,6 +30,7 @@ import org.cangnova.cangjie.cfir.analysis.checkers.context.accessContext
 import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
 import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirEnum
 import org.cangnova.cangjie.cfir.declarations.CfirInterface
 import org.cangnova.cangjie.cfir.declarations.CfirStruct
@@ -68,14 +69,14 @@ import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
  *
  * 注意：extend 引入的接口不影响本体的抽象成员实现义务，因此这里使用仅基于本体继承关系的 scope。
  */
-object CfirNotImplementedOverrideChecker : CfirClassLikeChecker(MppCheckerKind.Platform) {
+object CfirNotImplementedOverrideChecker : CfirClassChecker(MppCheckerKind.Platform) {
     override val requiresImplementation: Boolean get() = true
 
     /**
      * 检查 class/struct/enum 是否仍有未实现的 inherited abstract member。
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    override fun check(declaration: CfirClassLikeDeclaration) {
+    override fun check(declaration: CfirClassDeclaration) {
         if (declaration !is CfirClass && declaration !is CfirStruct && declaration !is CfirEnum) return
         if (declaration.status.isAbstract || declaration.status.isSealed) return
         if (declaration.resolvedInteropInfoOrNull()?.cjmp?.isObjCMapping == true &&
@@ -123,8 +124,8 @@ object CfirNotImplementedOverrideChecker : CfirClassLikeChecker(MppCheckerKind.P
      * - 直接父类型仍取自源码声明的 `superTypeRefs`，因此 extend 引入的父接口不构成本体义务。
      */
     context(context: CheckerContext)
-    private fun createOwnMemberScope(declaration: CfirClassLikeDeclaration): CfirTypeScope {
-        val classLikeSymbol = declaration.symbol as? CfirClassLikeSymbol<*> ?: return CfirTypeScope.Empty
+    private fun createOwnMemberScope(declaration: CfirClassDeclaration): CfirTypeScope {
+        val classLikeSymbol = declaration.symbol
         return context.session.cangjieScopeProvider.getUseSiteMemberScope(
             scopeSession = context.scopeSession,
             useSiteSession = context.session,

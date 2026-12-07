@@ -6,6 +6,7 @@ import org.cangnova.cangjie.cfir.analysis.checkers.context.CheckerContext
 import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
 import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirEnum
 import org.cangnova.cangjie.cfir.declarations.CfirInterface
 import org.cangnova.cangjie.cfir.declarations.CfirStruct
@@ -32,9 +33,9 @@ import org.cangnova.cangjie.name.Name
  * - 基本类型不能作为 @Java 泛型的类型参数
  * - @Java 泛型上界必须是 @Java 类型
  *
- * 注册为 classLikeCheckers
+ * 注册为 classCheckers，只检查真实名义声明。
  */
-object CfirGenericJavaInteropChecker : CfirClassLikeChecker(MppCheckerKind.Common) {
+object CfirGenericJavaInteropChecker : CfirClassChecker(MppCheckerKind.Common) {
     /**
      * Java 互操作注解名。
      */
@@ -42,7 +43,7 @@ object CfirGenericJavaInteropChecker : CfirClassLikeChecker(MppCheckerKind.Commo
      * 检查带 `@Java` 的 class-like 声明的泛型互操作约束。
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    override fun check(declaration: CfirClassLikeDeclaration) {
+    override fun check(declaration: CfirClassDeclaration) {
         if (!declaration.hasSupportedBuiltinAnnotation(
                 context.languageVersionSettings,
                 BuiltInAnnotationKind.JAVA,
@@ -70,7 +71,7 @@ object CfirGenericJavaInteropChecker : CfirClassLikeChecker(MppCheckerKind.Commo
      * 对齐 C++ DiagKind::sema_generic_static_access
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    private fun checkStaticMembersNotDependOnGenericParams(declaration: CfirClassLikeDeclaration) {
+    private fun checkStaticMembersNotDependOnGenericParams(declaration: CfirClassDeclaration) {
         val typeParamNames = declaration.typeParametersList().map { it.name }.toSet()
         if (typeParamNames.isEmpty()) return
 

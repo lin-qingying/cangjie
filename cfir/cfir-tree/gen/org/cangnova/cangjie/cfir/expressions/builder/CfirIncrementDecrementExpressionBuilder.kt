@@ -34,8 +34,8 @@ class CfirIncrementDecrementExpressionBuilder {
     var operationSource: CjSourceElement? = null
     var resolvedAssignment: CfirExpression? = null
 
-    fun build(): CfirIncrementDecrementExpression {
-        return CfirIncrementDecrementExpressionImpl(
+    fun build(): CfirIncrementDecrementExpression =
+        CfirIncrementDecrementExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -47,8 +47,6 @@ class CfirIncrementDecrementExpressionBuilder {
             operationSource,
             resolvedAssignment,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)

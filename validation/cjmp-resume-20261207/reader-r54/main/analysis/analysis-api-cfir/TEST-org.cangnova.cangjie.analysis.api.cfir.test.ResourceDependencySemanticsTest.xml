@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.analysis.api.cfir.test.ResourceDependencySemanticsTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-07T00:30:56.503Z" hostname="LIN" time="9.428">
+  <properties/>
+  <testcase name="selfShadow(CjFile, TestServices)" classname="org.cangnova.cangjie.analysis.api.cfir.test.ResourceDependencySemanticsTest" time="2.515"/>
+  <testcase name="memberForwardAnchor(CjFile, TestServices)" classname="org.cangnova.cangjie.analysis.api.cfir.test.ResourceDependencySemanticsTest" time="2.66"/>
+  <testcase name="memberCycleUnanchored(CjFile, TestServices)" classname="org.cangnova.cangjie.analysis.api.cfir.test.ResourceDependencySemanticsTest" time="2.122"/>
+  <testcase name="memberCycleAnnotated(CjFile, TestServices)" classname="org.cangnova.cangjie.analysis.api.cfir.test.ResourceDependencySemanticsTest" time="2.129"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

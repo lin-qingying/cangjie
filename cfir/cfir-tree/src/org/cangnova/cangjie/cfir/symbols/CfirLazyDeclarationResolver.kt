@@ -1,7 +1,7 @@
 package org.cangnova.cangjie.cfir.symbols
 
 import org.cangnova.cangjie.cfir.CfirElementWithResolveState
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.session.CfirSession
@@ -38,12 +38,12 @@ fun CfirElementWithResolveState.lazyResolveToPhase(toPhase: CfirResolvePhase) {
 /**
  * 将类声明及其 callable 成员一起懒解析到指定阶段。
  */
-fun CfirClassLikeDeclaration.lazyResolveToPhaseWithCallableMembers(toPhase: CfirResolvePhase) {
+fun CfirClassDeclaration.lazyResolveToPhaseWithCallableMembers(toPhase: CfirResolvePhase) {
     invokeLazyResolveToPhase(toPhase, CfirLazyDeclarationResolver::lazyResolveToPhaseWithCallableMembers)
 }
 
 /** 已构建 scope 提升成员要求时，对 owner 和全部父类型的 callable 产品一起完成阶段。 */
-fun CfirClassLikeDeclaration.lazyResolveToPhaseWithCallableMembersInSupertypes(
+fun CfirClassDeclaration.lazyResolveToPhaseWithCallableMembersInSupertypes(
     useSiteSession: CfirSession,
     toPhase: CfirResolvePhase,
 ) {
@@ -85,9 +85,9 @@ private fun CfirElementWithResolveState.invokeLazyResolveToPhase(
 /**
  * 通过类声明所属 session 的 resolver 执行类专用懒解析。
  */
-private fun CfirClassLikeDeclaration.invokeLazyResolveToPhase(
+private fun CfirClassDeclaration.invokeLazyResolveToPhase(
     toPhase: CfirResolvePhase,
-    resolver: CfirLazyDeclarationResolver.(CfirClassLikeDeclaration, CfirResolvePhase) -> Unit,
+    resolver: CfirLazyDeclarationResolver.(CfirClassDeclaration, CfirResolvePhase) -> Unit,
 ) {
     lazyDeclarationResolver.resolver(this, toPhase)
 }
@@ -142,11 +142,11 @@ abstract class CfirLazyDeclarationResolver : CfirSessionComponent {
     /**
      * 将类声明及其 callable 成员懒解析到 [toPhase]。
      */
-    abstract fun lazyResolveToPhaseWithCallableMembers(clazz: CfirClassLikeDeclaration, toPhase: CfirResolvePhase)
+    abstract fun lazyResolveToPhaseWithCallableMembers(clazz: CfirClassDeclaration, toPhase: CfirResolvePhase)
 
     /** 保障 owner 和全部父类型成员的阶段，不能把 class 自身阶段当作整个层次的完成产品。 */
     abstract fun lazyResolveToPhaseWithCallableMembersInSupertypes(
-        clazz: CfirClassLikeDeclaration,
+        clazz: CfirClassDeclaration,
         useSiteSession: CfirSession,
         toPhase: CfirResolvePhase,
     )
@@ -226,11 +226,11 @@ object CfirDummyCompilerLazyDeclarationResolver : CfirLazyDeclarationResolver() 
     /**
      * 批处理模式中 callable 成员已由外层 phase runner 处理。
      */
-    override fun lazyResolveToPhaseWithCallableMembers(clazz: CfirClassLikeDeclaration, toPhase: CfirResolvePhase) {}
+    override fun lazyResolveToPhaseWithCallableMembers(clazz: CfirClassDeclaration, toPhase: CfirResolvePhase) {}
 
     /** 批处理模式的父层次产品由统一阶段遍历完成，不进行独立惰性遍历。 */
     override fun lazyResolveToPhaseWithCallableMembersInSupertypes(
-        clazz: CfirClassLikeDeclaration,
+        clazz: CfirClassDeclaration,
         useSiteSession: CfirSession,
         toPhase: CfirResolvePhase,
     ) {}

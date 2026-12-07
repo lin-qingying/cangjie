@@ -566,7 +566,9 @@ class CfirExtendMemberScope internal constructor(
             invisible.removeAbstractMembers()
             visible.addAll(scopeInput.nominalInheritanceMembers)
             val initialVisible = visible.snapshot()
-            val requirements = mappedInterfaceMembers(scopeInput.inheritedInterfaces.getValue(owner), owner)
+            // 自身 peer 是按原声明结构准备的检查域；published 接口表只授予 use-site 成员可用性。
+            val ownInterfaces = scopeInput.peerInheritedInterfaces.getValue(owner to owner)
+            val requirements = mappedInterfaceMembers(ownInterfaces, owner)
             val own = scopeInput.peerOwners.getValue(owner to owner)
             val steps = ArrayList<CfirDeclarationInheritanceStep>()
             for (member in ownerInput.members) {
@@ -579,9 +581,10 @@ class CfirExtendMemberScope internal constructor(
                     invisible.snapshot().filter { it.name == child.name })
                 visible.update(child)
             }
-            val sources = scopeInput.inheritedInterfaces.getValue(owner).flatMap { input ->
-                input.inheritanceMembers.map { it to input.sourceTypeRef }
-            }
+            val sources =
+                ownInterfaces.flatMap { input ->
+                    input.inheritanceMembers.map { it to input.sourceTypeRef }
+                }
             val final = CfirDeclarationInheritanceTableBuilder(session, owner, relatedExtends)
             final.addAll(requirements)
             final.addAll(visible.snapshot())

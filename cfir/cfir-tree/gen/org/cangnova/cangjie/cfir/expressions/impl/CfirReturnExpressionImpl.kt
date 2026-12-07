@@ -43,17 +43,26 @@ class CfirReturnExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirReturnExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirReturnExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformResult(transformer: CfirTransformer<D>, data: D): CfirReturnExpressionImpl {
+    override fun <D> transformResult(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirReturnExpressionImpl {
         result = result.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformOtherChildren(transformer: CfirTransformer<D>, data: D): CfirReturnExpressionImpl {
+    override fun <D> transformOtherChildren(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirReturnExpressionImpl {
         transformAnnotations(transformer, data)
         mappedExpression = mappedExpression?.transform(transformer, data)
         return this

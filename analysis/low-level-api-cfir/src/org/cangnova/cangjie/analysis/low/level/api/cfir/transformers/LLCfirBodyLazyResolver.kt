@@ -701,7 +701,7 @@ private class LLCfirBodyTargetResolver(target: LLCfirResolveTarget) : LLCfirAbst
                 // resolve class CFG graph here, to do this we need to have property & init blocks resoled
                 resolveMembersForControlFlowGraph(
                     declarationWithMembers = target,
-                    withDeclaration = this::withClass,
+                    withDeclaration = this::withClassLike,
                     declarationsProvider = CfirClass::declarations,
                     isUsedInControlFlowBuilder = CfirDeclaration::isUsedInClassControlFlowGraphBuilder,
                 )

@@ -46,12 +46,12 @@ import org.cangnova.cangjie.name.ClassId
  * - 只有环内全部节点都是 struct 时报告，enum 只参与遍历不触发递归值类型诊断；
  * - class、interface、ref enum 等引用语义类型不会构成值类型递归。
  */
-object CfirValueTypeRecursiveChecker : CfirClassLikeChecker(MppCheckerKind.Common) {
+object CfirValueTypeRecursiveChecker : CfirClassChecker(MppCheckerKind.Common) {
     /**
      * 检查当前值类型声明是否参与递归值类型环。
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    override fun check(declaration: CfirClassLikeDeclaration) {
+    override fun check(declaration: CfirClassDeclaration) {
         if (!declaration.isValueTypeDeclaration()) return
         val cycle = declaration.recursiveValueTypeCycleOrNull() ?: return
         if (!cycle.hasOnlyStructDeclarations()) return

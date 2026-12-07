@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.analysis.api.cfir.test.TypeScopeExecutionTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-06T18:50:55.849Z" hostname="LIN" time="3.952">
+  <properties/>
+  <testcase name="typeScopePrimitiveDeclarationScope(CjFile)" classname="org.cangnova.cangjie.analysis.api.cfir.test.TypeScopeExecutionTest" time="1.997"/>
+  <testcase name="typeScopeSubstitution(CjFile)" classname="org.cangnova.cangjie.analysis.api.cfir.test.TypeScopeExecutionTest" time="1.954"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

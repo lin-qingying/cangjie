@@ -30,8 +30,8 @@ class CfirEnumPatternBuilder {
     val arguments: MutableList<CfirPattern> = mutableListOf()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirEnumPattern {
-        return CfirEnumPatternImpl(
+    fun build(): CfirEnumPattern =
+        CfirEnumPatternImpl(
             source,
             semanticTypeRef,
             constantValues,
@@ -39,8 +39,6 @@ class CfirEnumPatternBuilder {
             constructor,
             arguments,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -52,7 +50,10 @@ inline fun buildEnumPattern(init: CfirEnumPatternBuilder.() -> Unit): CfirEnumPa
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildEnumPatternCopy(original: CfirEnumPattern, init: CfirEnumPatternBuilder.() -> Unit): CfirEnumPattern {
+inline fun buildEnumPatternCopy(
+    original: CfirEnumPattern,
+    init: CfirEnumPatternBuilder.() -> Unit,
+): CfirEnumPattern {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

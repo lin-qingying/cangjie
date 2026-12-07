@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.CfirCjmpLoadDiagnosticsTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-07T00:31:26.204Z" hostname="LIN" time="25.663">
+  <properties/>
+  <testcase name="rejectedBinaryPackageIsReportedAtImport(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.CfirCjmpLoadDiagnosticsTest" time="25.662"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[WARN: Attempt to load key 'kotlin.parallel.resolve.under.global.lock' for not yet loaded registry
+WARN: Attempt to load key 'kotlin.analysis.partialBodyAnalysis' for not yet loaded registry
+WARN: Attempt to load key 'kotlin.analysis.ll.locking.interval' for not yet loaded registry
+]]></system-err>
+</testsuite>

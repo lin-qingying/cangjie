@@ -32,8 +32,8 @@ class CfirHandleClauseBuilder {
     lateinit var commandPattern: CfirCommandTypePattern
     lateinit var body: CfirBlock
 
-    fun build(): CfirHandleClause {
-        return CfirHandleClauseImpl(
+    fun build(): CfirHandleClause =
+        CfirHandleClauseImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -42,8 +42,6 @@ class CfirHandleClauseBuilder {
             commandPattern,
             body,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -55,7 +53,10 @@ inline fun buildHandleClause(init: CfirHandleClauseBuilder.() -> Unit): CfirHand
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildHandleClauseCopy(original: CfirHandleClause, init: CfirHandleClauseBuilder.() -> Unit): CfirHandleClause {
+inline fun buildHandleClauseCopy(
+    original: CfirHandleClause,
+    init: CfirHandleClauseBuilder.() -> Unit,
+): CfirHandleClause {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

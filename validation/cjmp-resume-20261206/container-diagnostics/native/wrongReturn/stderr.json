@@ -1,0 +1,91 @@
+{
+    "Diags":[
+            {
+                "DiagKind": "sema_undeclared_type_name",
+                "Severity": "error",
+                "WarnGroup": "none",
+                "DiagCategory": "sema",
+                "Message": "undeclared type name 'MissingBound'",
+                "Location": {
+                    "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\analysis\\low-level-api-cfir\\testData\\diagnostics\\containerQuery\\wrongReturn.cj",
+                    "Line": 9,
+                    "Column": 52
+                },
+                "MainHint": {
+                    "Content": "",
+                    "Range": {
+                        "Begin": {
+                            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\analysis\\low-level-api-cfir\\testData\\diagnostics\\containerQuery\\wrongReturn.cj",
+                            "Line": 9,
+                            "Column": 52
+                        },
+                        "End": {
+                            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\analysis\\low-level-api-cfir\\testData\\diagnostics\\containerQuery\\wrongReturn.cj",
+                            "Line": 9,
+                            "Column": 53
+                        }
+                    }
+                },
+                "OtherHints": [],
+                "Notes": [],
+                "Helps": []
+            },
+            {
+                "DiagKind": "sema_return_type_incompatible",
+                "Severity": "error",
+                "WarnGroup": "none",
+                "DiagCategory": "sema",
+                "Message": "return type of 'value' is not identical or not a subtype of the overridden/redefined/implement function",
+                "Location": {
+                    "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\analysis\\low-level-api-cfir\\testData\\diagnostics\\containerQuery\\wrongReturn.cj",
+                    "Line": 10,
+                    "Column": 17
+                },
+                "MainHint": {
+                    "Content": "",
+                    "Range": {
+                        "Begin": {
+                            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\analysis\\low-level-api-cfir\\testData\\diagnostics\\containerQuery\\wrongReturn.cj",
+                            "Line": 10,
+                            "Column": 17
+                        },
+                        "End": {
+                            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\analysis\\low-level-api-cfir\\testData\\diagnostics\\containerQuery\\wrongReturn.cj",
+                            "Line": 10,
+                            "Column": 22
+                        }
+                    }
+                },
+                "OtherHints": [],
+                "Notes": [
+                    {
+                        "Message": "'Bool' is not a subtype of 'Int64'",
+                        "MainHint": {
+                            "Content": "",
+                            "Range": {
+                                "Begin": {
+                                    "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\analysis\\low-level-api-cfir\\testData\\diagnostics\\containerQuery\\wrongReturn.cj",
+                                    "Line": 4,
+                                    "Column": 10
+                                },
+                                "End": {
+                                    "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\analysis\\low-level-api-cfir\\testData\\diagnostics\\containerQuery\\wrongReturn.cj",
+                                    "Line": 4,
+                                    "Column": 15
+                                }
+                            }
+                        },
+                        "OtherHints": [],
+                        "Help": null
+                    }
+                ],
+                "Helps": []
+            }
+    ],
+    "Num":{
+        "Errors": 2,
+        "PrintedErrors": 2,
+        "Warnings": 0,
+        "PrintedWarnings": 0
+    }
+}

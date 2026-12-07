@@ -704,7 +704,8 @@ class CfirFakeOverrideGeneratorTest {
             name = symbol.classId.shortClassName
             declarations += plainConstructor
         }
-        private val declarations = mutableListOf<CfirClassLikeSymbol<*>>(owner.symbol, enum.symbol, plain.symbol)
+        private val nominalOwners = listOf<CfirClassDeclarationSymbol<*>>(owner.symbol, enum.symbol, plain.symbol)
+        private val declarations = nominalOwners.toMutableList<CfirClassLikeSymbol<*>>()
         private val supertypeProducts = mutableMapOf<CfirClassLikeSymbol<*>, CfirCompletedSupertypeProduct>()
         init {
             session.register(CfirLazyDeclarationResolver::class, CfirDummyCompilerLazyDeclarationResolver)
@@ -717,7 +718,7 @@ class CfirFakeOverrideGeneratorTest {
             val provider = DeclarationProvider(session, declarations)
             session.register(CfirSymbolProvider::class, provider)
             session.register(CfirProvider::class, CfirLibrarySessionProvider(provider))
-            declarations.forEach { symbol ->
+            nominalOwners.forEach { symbol ->
                 check(symbol.cfir.superTypeRefs.isEmpty())
                 supertypeProducts[symbol] = CfirCompletedSupertypeProduct(symbol, emptyList(), emptyList(), emptyList(), false)
             }

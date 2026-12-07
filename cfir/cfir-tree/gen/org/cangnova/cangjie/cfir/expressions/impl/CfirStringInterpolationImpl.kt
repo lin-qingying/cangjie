@@ -40,12 +40,18 @@ class CfirStringInterpolationImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirStringInterpolationImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirStringInterpolationImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformParts(transformer: CfirTransformer<D>, data: D): CfirStringInterpolationImpl {
+    override fun <D> transformParts(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirStringInterpolationImpl {
         parts.transformInplace(transformer, data)
         return this
     }

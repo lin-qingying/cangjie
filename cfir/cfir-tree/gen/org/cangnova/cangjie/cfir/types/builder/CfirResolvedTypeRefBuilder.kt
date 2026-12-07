@@ -31,8 +31,8 @@ class CfirResolvedTypeRefBuilder {
     var delegatedTypeRef: CfirTypeRef? = null
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirResolvedTypeRef {
-        return CfirResolvedTypeRefImpl(
+    fun build(): CfirResolvedTypeRef =
+        CfirResolvedTypeRefImpl(
             source,
             annotations.toMutableOrEmpty(),
             customRenderer,
@@ -40,8 +40,6 @@ class CfirResolvedTypeRefBuilder {
             coneType,
             delegatedTypeRef,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -53,7 +51,10 @@ inline fun buildResolvedTypeRef(init: CfirResolvedTypeRefBuilder.() -> Unit): Cf
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildResolvedTypeRefCopy(original: CfirResolvedTypeRef, init: CfirResolvedTypeRefBuilder.() -> Unit): CfirResolvedTypeRef {
+inline fun buildResolvedTypeRefCopy(
+    original: CfirResolvedTypeRef,
+    init: CfirResolvedTypeRefBuilder.() -> Unit,
+): CfirResolvedTypeRef {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

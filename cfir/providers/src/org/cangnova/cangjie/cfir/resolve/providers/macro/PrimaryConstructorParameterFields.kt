@@ -36,7 +36,7 @@ fun materializePrimaryConstructorParameterFields(file: CfirFile, annotationMetad
     }
 }
 
-private fun materializeFields(owner: CfirClassLikeDeclaration, metadata: CfirAnnotationMetadataBuilder) {
+private fun materializeFields(owner: CfirClassDeclaration, metadata: CfirAnnotationMetadataBuilder) {
     val primary = owner.declarations.filterIsInstance<CfirConstructor>().firstOrNull { it.isDeclaredPrimary }
     owner.primaryConstructorFields?.let { previous ->
         checkMaterializedFields(owner, primary, previous)
@@ -130,7 +130,7 @@ internal fun CfirFile.checkPrimaryConstructorParameterFieldsMaterialized() {
     }
 }
 
-private fun checkMaterializedFields(owner: CfirClassLikeDeclaration, primary: CfirConstructor?, previous: PrimaryConstructorFields) {
+private fun checkMaterializedFields(owner: CfirClassDeclaration, primary: CfirConstructor?, previous: PrimaryConstructorFields) {
     check(primary != null) { "Declared primary constructor was removed after field materialization." }
     check(previous.primary === primary && previous.parameters.size == primary.valueParameters.size &&
         previous.parameters.zip(primary.valueParameters).all { (old, current) -> old === current } &&
@@ -160,5 +160,5 @@ private class PrimaryConstructorFields(
 )
 
 private object PrimaryConstructorFieldsKey : CfirDeclarationDataKey()
-private var CfirClassLikeDeclaration.primaryConstructorFields: PrimaryConstructorFields? by
+private var CfirClassDeclaration.primaryConstructorFields: PrimaryConstructorFields? by
     CfirDeclarationDataRegistry.data(PrimaryConstructorFieldsKey)

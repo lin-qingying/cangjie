@@ -57,7 +57,7 @@ internal class CfirSourceGraphLoader(private val context: CfirDeserializationCon
 
     /** 一个保存槽请求只消费自身下行与已完成借用记录；缺产品不扩张拥有域。 */
     internal fun discoverFunctionHeaders(function: org.cangnova.cangjie.cfir.declarations.CfirFunction) = context.materialize {
-        check(context.isPublishedDeclaration(function))
+        check(context.isCompletedDeclaration(function))
         val registry = CjoSourceOwnershipPlan.discover(context.sourceHeaderRegistry,
             listOf(CjoSourceContentRoot.FunctionBody(context.sourceFunctionIdentity(function))))
         // 这里只登记原owning槽证明，不绑定local symbols、不创建canonical/ordinary正文产品。
@@ -67,23 +67,26 @@ internal class CfirSourceGraphLoader(private val context: CfirDeserializationCon
     /** 已冻结的真实内容请求，完成产品才进入目录。 */
     internal fun content(roots: List<CjoSourceContentRoot>): CfirDeserializedSourceGraph {
         val key = roots.toList()
-        context.materialize {
-            if (context.bodyState.selectedGraphs.containsKey(key)) return@materialize
-            val selection = CjoSourceOwnershipPlan.request(context.sourceHeaderRegistry, key)
-            context.registerSourceSelection(selection)
-            context.withSourceSelection(selection) {
-                val owned = OwnedDeclarations(selection.registeredHeaders)
-                val bound = owned.prepare(selection)
-                selection.borrowedBindings.forEach { binding ->
-                    check(context.bodyState.expressionSources.containsKey(binding.target)) {
-                        "Borrowed e ${binding.target} requires its explicitly completed owning product"
+        val decoded = context.materialize {
+            context.bodyState.selectedGraphs[key] ?: run {
+                val selection = CjoSourceOwnershipPlan.request(context.sourceHeaderRegistry, key)
+                context.registerSourceSelection(selection)
+                context.withSourceSelection(selection) {
+                    val owned = OwnedDeclarations(selection.registeredHeaders)
+                    val bound = owned.prepare(selection)
+                    selection.borrowedBindings.forEach { binding ->
+                        check(context.bodyState.expressionSources.containsKey(binding.target)) {
+                            "Borrowed e ${binding.target} requires its explicitly completed owning product"
+                        }
                     }
-                }
-                CfirCanonicalSourceDecoder(owned, context.sourceMetadataSnapshots).decode(selection, bound).also {
-                    context.bodyState.selectedGraphs[key] = it
+                    CfirCanonicalSourceDecoder(owned, context.sourceMetadataSnapshots).decode(selection, bound).also {
+                        context.bodyState.selectedGraphs[key] = it
+                    }
                 }
             }
         }
+        // 嵌套 producer 只使用自己的完整 decoder 产品；成功语义根才登记完成收据。
+        if (context.inMaterialization) return decoded
         return checkNotNull(context.selectedSourceGraph(key))
     }
 

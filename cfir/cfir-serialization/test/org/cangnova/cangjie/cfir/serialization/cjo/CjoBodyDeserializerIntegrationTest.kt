@@ -35,6 +35,7 @@ import org.cangnova.cangjie.cfir.resolve.providers.CfirLibrarySessionProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
 import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
+import org.cangnova.cangjie.cfir.serialization.deserialize.CfirBodyDeserializationSnapshot
 import org.cangnova.cangjie.cfir.serialization.deserialize.CfirBodyDeserializer
 import org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext
 import org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializedSourceGraph
@@ -92,7 +93,7 @@ class CjoBodyDeserializerIntegrationTest {
         val function = fixture.function()
         val frozen = HeaderSnapshot(function)
         assertNull(function.body)
-        assertTrue(fixture.context.completedSourceHeaders.getValue(function).bodyAvailable)
+        assertTrue(assertNotNull(fixture.context.completedSourceHeader(function)).bodyAvailable)
         val parameter = function.valueParameters.single()
         assertSame(parameter, fixture.declaration(1))
         assertSame(function.symbol, parameter.containingDeclarationSymbol)
@@ -137,8 +138,10 @@ class CjoBodyDeserializerIntegrationTest {
         val oldDeclarations = broken.context.declCache
         val oldTypes = broken.context.typeCache
         val oldConstraints = broken.context.genericConstraints
-        val oldHeaders = broken.context.completedSourceHeaders
-        val oldGraph = broken.context.completedHeaderSourceGraph
+        // 整代身份同时覆盖 header 表与尚未装载的 header graph；查询不生产额外内容。
+        val oldPublication = broken.context.sourceGraphPublicationOwner.currentPublicationIdentity()
+        val oldContent = broken.context.publishedContentSource.snapshot()
+        val oldHeader = assertNotNull(broken.context.completedSourceHeader(oldFunction))
         assertFalse(oldDeclarations.containsKey(2), "正文请求前局部声明尚未完成")
         val wireFunction = assertIs<FuncInfo>(broken.context.pkg.allDecls(0)!!.info(FuncInfo()))
         assertEquals(1u, assertNotNull(wireFunction.funcBody).body)
@@ -149,8 +152,9 @@ class CjoBodyDeserializerIntegrationTest {
             assertSame(oldDeclarations, broken.context.declCache)
             assertSame(oldTypes, broken.context.typeCache)
             assertSame(oldConstraints, broken.context.genericConstraints)
-            assertSame(oldHeaders, broken.context.completedSourceHeaders)
-            assertSame(oldGraph, broken.context.completedHeaderSourceGraph)
+            assertSame(oldPublication, broken.context.sourceGraphPublicationOwner.currentPublicationIdentity())
+            assertSame(oldContent, broken.context.publishedContentSource.snapshot())
+            assertSame(oldHeader, broken.context.completedSourceHeader(oldFunction))
             assertNull(broken.context.completedSourceGraph)
             assertFalse(broken.context.declCache.containsKey(2), "失败的新局部声明不得泄露")
             frozen.assertUnchanged()
@@ -174,11 +178,14 @@ class CjoBodyDeserializerIntegrationTest {
             assertSame(parameter, fresh.declaration(1))
             assertSame(function, returned.target.labeledElement)
             assertEquals(1, ordinaryElements(function).count { it === body })
-            fresh.context.materialize { assertEquals(listOf(function), fresh.context.bodyState.bodies.keys.toList()) }
+            val content = assertIs<CfirBodyDeserializationSnapshot>(fresh.context.publishedContentSource.snapshot())
+            assertEquals(listOf(function), content.bodies.keys.toList())
         }
         assertFailsWith<IllegalStateException> { broken.context.createDeclDeserializer().deserializeFunctionBody(0) }
         assertSame(oldDeclarations, broken.context.declCache)
-        assertSame(oldGraph, broken.context.completedHeaderSourceGraph)
+        assertSame(oldPublication, broken.context.sourceGraphPublicationOwner.currentPublicationIdentity())
+        assertSame(oldContent, broken.context.publishedContentSource.snapshot())
+        assertSame(oldHeader, broken.context.completedSourceHeader(oldFunction))
         frozen.assertUnchanged()
     }
 
@@ -254,14 +261,18 @@ class CjoBodyDeserializerIntegrationTest {
             assertNull(function.body)
             assertNull(function.valueParameters.single().defaultValue)
             assertFalse(context.declCache.containsKey(4), "发现 lambda header 不能发布其参数")
-            val pending = assertNotNull(generationField(context, "pendingGraph"))
-            assertSame(metadataType, generationMap(pending, "types")[2])
-            assertSame(function, generationMap(pending, "declarations")[0])
+            val workingTypes = context.types
+            val workingDeclarations = context.declarations
+            val workingBodies = context.bodyState
+            assertSame(metadataType, workingTypes[2])
+            assertSame(function, workingDeclarations[0])
             val snapshots = context.sourceMetadataSnapshots
             val publications = generationList(context.materialization, "metadataPublications").toList()
             assertSame(metadataType, CfirTypeDeserializer(context).deserializeType(2))
             assertSame(function, loader.headerDeclaration(0))
-            assertSame(pending, generationField(context, "pendingGraph"))
+            assertSame(workingTypes, context.types)
+            assertSame(workingDeclarations, context.declarations)
+            assertSame(workingBodies, context.bodyState)
             assertSame(snapshots, context.sourceMetadataSnapshots)
             val repeatedPublications = generationList(context.materialization, "metadataPublications")
             assertEquals(publications.size, repeatedPublications.size)
@@ -275,13 +286,75 @@ class CjoBodyDeserializerIntegrationTest {
         assertSame(function, context.declCache[0])
         assertNull(function.body)
         assertNull(function.valueParameters.single().defaultValue)
-        assertTrue(generationMap(context.materialization, "completedMetadataWork").isEmpty())
+        assertTrue(generationMap(context.materialization, "completedMetadataRoots").isEmpty())
         context.materialization.read {
             assertNull(context.preparedMetadataType(3u))
             assertNull(context.preparedMetadataDeclaration(1u))
             assertSame(metadataType, CfirTypeDeserializer(context).deserializeType(2))
             assertSame(function, loader.headerDeclaration(0))
         }
+    }
+
+    /** 后置请求发现真实 lambda 目录后，最终固定点自行重验已读根，调用方不再次触发该类型请求。 */
+    @Test
+    fun postComputedLambdaDiscoveryRevalidatesTheEarlierMetadataRootBeforePublication(
+        @TempDir root: Path,
+    ) {
+        val context = fixture(root, owningSeed(annotation = false)).context
+        val loader = CfirSourceGraphLoader(context)
+        val function = assertIs<CfirNamedFunction>(loader.headerDeclaration(0))
+        val oldDeclarations = context.declCache
+        val oldTypes = context.typeCache
+        val oldContent = context.publishedContentSource.snapshot()
+        assertFalse(context.sourceHeaderRegistry.functionByLambda.containsKey(4u))
+        lateinit var metadataType: ConeFunctionType
+        var discoveredGeneration = context.metadataGeneration
+        var postComputed = false
+
+        context.materialization.read {
+            metadataType = assertIs<ConeFunctionType>(CfirTypeDeserializer(context).deserializeType(2))
+            assertSame(metadataType, context.preparedMetadataType(3u))
+            val earlierGeneration = context.metadataGeneration
+            context.materialization.postCompute {
+                postComputed = true
+                discoverOwningSeedLambdaHeaders(context)
+                val workingTypes = context.types
+                val workingDeclarations = context.declarations
+                val workingBodies = context.bodyState
+                discoveredGeneration = context.metadataGeneration
+                assertTrue(discoveredGeneration > earlierGeneration)
+                assertTrue(context.sourceHeaderRegistry.functionByLambda.containsKey(4u))
+                assertTrue(context.sourceHeaderRegistry.functionByLambda.containsKey(6u))
+                assertNull(context.preparedMetadataType(3u), "旧 metadata 根收据不能直接改盖新目录代次。")
+                assertNull(context.completedMetadataType(3u), "最终固定点完成前不能发布新证明。")
+                assertSame(oldDeclarations, context.declCache)
+                assertSame(oldTypes, context.typeCache)
+                assertSame(oldContent, context.publishedContentSource.snapshot())
+                // 自动固定点重验已结束，WORK 尚未释放；不得为观察提前 fork 或再次请求类型。
+                context.materialization.onCompletion(
+                    publish = {
+                        assertSame(workingTypes, context.types)
+                        assertSame(workingDeclarations, context.declarations)
+                        assertSame(workingBodies, context.bodyState)
+                    },
+                    fail = {},
+                )
+            }
+            assertFalse(postComputed, "后置工作由共同读取的完成阶段驱动。")
+            assertSame(oldDeclarations, context.declCache)
+            assertSame(oldTypes, context.typeCache)
+            assertSame(oldContent, context.publishedContentSource.snapshot())
+        }
+
+        assertTrue(postComputed)
+        assertTrue(context.metadataGeneration >= discoveredGeneration)
+        assertSame(metadataType, context.completedMetadataType(3u), "必须以最终目录代次验证并发布原类型绑定。")
+        assertSame(metadataType, context.typeCache[2])
+        assertSame(function, context.declCache[0])
+        assertNull(function.body)
+        assertNull(function.valueParameters.single().defaultValue)
+        assertFalse(context.declCache.containsKey(4), "发现 lambda 目录不能冒充其普通参数内容已物化。")
+        assertTrue(generationMap(context.materialization, "completedMetadataRoots").isEmpty())
     }
 
     /** 真实 lambda 目录增长后 WORK 失败恢复旧代/public proof；同 fixture 再发现可重新验证。 */
@@ -312,7 +385,7 @@ class CjoBodyDeserializerIntegrationTest {
                     context.materialization.onCompletion(publish = {}, fail = { cause ->
                         rollbackObserved = true
                         assertSame(failure, cause)
-                        assertTrue(generationMap(context.materialization, "completedMetadataWork").isEmpty())
+                        assertTrue(generationMap(context.materialization, "completedMetadataRoots").isEmpty())
                         assertFailsWith<IllegalStateException> { context.preparedMetadataType(3u) }
                     })
                     throw failure
@@ -329,7 +402,7 @@ class CjoBodyDeserializerIntegrationTest {
         assertSame(function, context.completedMetadataDeclaration(1u))
         assertNull(context.completedMetadataType(3u))
         assertFalse(context.sourceHeaderRegistry.functionByLambda.containsKey(4u))
-        assertTrue(generationMap(context.materialization, "completedMetadataWork").isEmpty())
+        assertTrue(generationMap(context.materialization, "completedMetadataRoots").isEmpty())
 
         lateinit var recoveredType: ConeFunctionType
         context.materialization.read {
@@ -349,7 +422,7 @@ class CjoBodyDeserializerIntegrationTest {
         assertSame(function, context.completedMetadataDeclaration(1u))
         assertNull(function.body)
         assertNull(function.valueParameters.single().defaultValue)
-        assertTrue(generationMap(context.materialization, "completedMetadataWork").isEmpty())
+        assertTrue(generationMap(context.materialization, "completedMetadataRoots").isEmpty())
     }
 
     /** 消费 owningSeed 原 d2/default/e1 保存槽，实际 planner 发现两层 F；不改 wire、不发布正文。 */
@@ -458,7 +531,7 @@ class CjoBodyDeserializerIntegrationTest {
         for (owned in listOf(initializer, lambdaBody, nestedBody)) assertEquals(1, elements.count { it === owned })
 
         CfirSourceGraphLoader(fixture.context).loadHeaders()
-        val source = assertNotNull(fixture.context.completedHeaderSourceGraph)
+        val source = fixture.completedHeaderSource(function)
         val graph = source.graph
         val rootIdentity = if (annotation) graph.annotations.getValue(function).single().arguments.single().expression
             else graph.defaults.getValue(parameter)
@@ -480,7 +553,7 @@ class CjoBodyDeserializerIntegrationTest {
                 else parameter.defaultValue)
             assertSame(lambdaBody, lambda.body)
             assertSame(nestedBody, nested.body)
-            assertSame(rootIdentity, assertNotNull(fixture.context.completedHeaderSourceGraph).graph.expressionOf(block))
+            assertSame(rootIdentity, fixture.completedHeaderSource(function).graph.expressionOf(block))
             header.assertUnchanged()
         }
     }
@@ -669,7 +742,7 @@ class CjoBodyDeserializerIntegrationTest {
         val fixture = fixture(root, controlSeed())
         val function = fixture.function()
         assertNull(function.body)
-        assertTrue(fixture.context.completedSourceHeaders.getValue(function).bodyAvailable)
+        assertTrue(assertNotNull(fixture.context.completedSourceHeader(function)).bodyAvailable)
         val header = HeaderSnapshot(function)
         val loader = CfirSourceGraphLoader(fixture.context)
         prepareCaseSelector(fixture, loader, function)
@@ -724,7 +797,7 @@ class CjoBodyDeserializerIntegrationTest {
         val function = fixture.function()
         val loader = CfirSourceGraphLoader(fixture.context)
         loader.loadHeaders()
-        val firstHeader = assertNotNull(fixture.context.completedHeaderSourceGraph)
+        val firstHeader = fixture.completedHeaderSource(function)
         val defaultRecord = firstHeader.graph.expression(firstHeader.expressionReferences.getValue(15u))
         prepareCaseSelector(fixture, loader, function)
         val firstPartial = loader.expression(9u)
@@ -746,7 +819,7 @@ class CjoBodyDeserializerIntegrationTest {
             val partial = loader.expression(9u)
             val defaultPartial = loader.expression(15u)
             loader.loadHeaders()
-            val currentHeader = assertNotNull(fixture.context.completedHeaderSourceGraph)
+            val currentHeader = fixture.completedHeaderSource(function)
             val currentFull = fixture.fullSourceGraph()
             assertEquals(setOf(9u, 13u, 14u), partial.expressionReferences.keys)
             assertEquals(3, partial.expressionReferences.size)
@@ -794,7 +867,7 @@ class CjoBodyDeserializerIntegrationTest {
         assertEquals(1u, fixture.context.sourceHeaderRegistry.functions.getValue(functionIdentity).body.body)
         loader.content(listOf(CjoSourceContentRoot.DeclarationHeader(1u)))
         assertNull(function.body)
-        assertTrue(fixture.context.completedSourceHeaders.getValue(function).bodyAvailable)
+        assertTrue(assertNotNull(fixture.context.completedSourceHeader(function)).bodyAvailable)
         val header = HeaderSnapshot(function)
         fixture.context.materialize {
             assertFalse(fixture.context.bodyState.records.containsKey(2u))
@@ -803,7 +876,7 @@ class CjoBodyDeserializerIntegrationTest {
 
         // 显式 canonical F.body discovery 只登记保存槽与 record，不发布普通 F.body。
         val discovery = loader.content(listOf(CjoSourceContentRoot.FunctionBody(functionIdentity)))
-        assertTrue(fixture.context.isPublishedDeclaration(function))
+        assertSame(function, fixture.context.publishedDeclarationRoot(function))
         assertSame(discovery.expressionReferences.getValue(1u), discovery.graph.functionBodies.getValue(function))
         assertNull(function.body)
         fixture.context.materialize {
@@ -893,7 +966,7 @@ class CjoBodyDeserializerIntegrationTest {
         assertEquals(1u, fixture.context.sourceHeaderRegistry.functions.getValue(functionIdentity).body.body)
         loader.content(listOf(CjoSourceContentRoot.DeclarationHeader(1u)))
         assertNull(function.body)
-        assertTrue(fixture.context.completedSourceHeaders.getValue(function).bodyAvailable)
+        assertTrue(assertNotNull(fixture.context.completedSourceHeader(function)).bodyAvailable)
         val header = HeaderSnapshot(function)
         fixture.context.materialize {
             assertFalse(fixture.context.bodyState.records.containsKey(4u))
@@ -902,7 +975,7 @@ class CjoBodyDeserializerIntegrationTest {
 
         // 显式 canonical F.body discovery 只登记保存槽与 record，不发布普通 F.body。
         val discovery = loader.content(listOf(CjoSourceContentRoot.FunctionBody(functionIdentity)))
-        assertTrue(fixture.context.isPublishedDeclaration(function))
+        assertSame(function, fixture.context.publishedDeclarationRoot(function))
         assertSame(discovery.expressionReferences.getValue(1u), discovery.graph.functionBodies.getValue(function))
         assertNull(function.body)
         fixture.context.materialize {
@@ -1014,7 +1087,7 @@ class CjoBodyDeserializerIntegrationTest {
         assertEquals(1u, fixture.context.sourceHeaderRegistry.functions.getValue(functionIdentity).body.body)
         loader.content(listOf(CjoSourceContentRoot.DeclarationHeader(1u)))
         assertNull(function.body)
-        assertTrue(fixture.context.completedSourceHeaders.getValue(function).bodyAvailable)
+        assertTrue(assertNotNull(fixture.context.completedSourceHeader(function)).bodyAvailable)
         val header = HeaderSnapshot(function)
         fixture.context.materialize {
             assertFalse(fixture.context.bodyState.records.containsKey(2u))
@@ -1025,7 +1098,7 @@ class CjoBodyDeserializerIntegrationTest {
         // 合法借用环直接完成；StackOverflow/递归重入异常均使本正例失败，不捕获或改写预期。
         // 显式 canonical F.body discovery 只登记保存槽与 record，不发布普通 F.body。
         val discovery = loader.content(listOf(CjoSourceContentRoot.FunctionBody(functionIdentity)))
-        assertTrue(fixture.context.isPublishedDeclaration(function))
+        assertSame(function, fixture.context.publishedDeclarationRoot(function))
         assertSame(discovery.expressionReferences.getValue(1u), discovery.graph.functionBodies.getValue(function))
         assertNull(function.body)
         fixture.context.materialize {
@@ -1203,6 +1276,15 @@ class CjoBodyDeserializerIntegrationTest {
         fun declaration(index: Int): CfirDeclaration = assertNotNull(context.createDeclDeserializer().deserializeDecl(index))
         fun function(): CfirNamedFunction = assertIs<CfirNamedFunction>(declaration(0))
         fun fullSourceGraph(): CfirDeserializedSourceGraph = CfirSourceGraphLoader(context).load()
+
+        /** 只读同代已发布的 header 选择，保留 decoder 原 expressionReferences 与冻结 record 身份。 */
+        fun completedHeaderSource(function: CfirNamedFunction): CfirDeserializedSourceGraph {
+            val exported = assertNotNull(provider.completedSourceExportSnapshotOf(function, includeContent = false))
+            val content = assertIs<CfirBodyDeserializationSnapshot>(context.publishedContentSource.snapshot())
+            val source = content.selectedGraphs.values.single { it.graph === exported.graph }
+            context.sourceGraphPublicationOwner.requirePublicationUnchanged(exported.publicationIdentity)
+            return source
+        }
     }
 
     /** 使用正式 Manager snapshot；每次调用重建库图，所有跨包类型仍交给正式 provider。 */

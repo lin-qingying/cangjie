@@ -30,8 +30,8 @@ class CfirCommandTypePatternBuilder {
     val typeRefs: MutableList<CfirTypeRef> = mutableListOf()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirCommandTypePattern {
-        return CfirCommandTypePatternImpl(
+    fun build(): CfirCommandTypePattern =
+        CfirCommandTypePatternImpl(
             source,
             semanticTypeRef,
             constantValues,
@@ -39,8 +39,6 @@ class CfirCommandTypePatternBuilder {
             nestedPattern,
             typeRefs,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -52,7 +50,10 @@ inline fun buildCommandTypePattern(init: CfirCommandTypePatternBuilder.() -> Uni
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildCommandTypePatternCopy(original: CfirCommandTypePattern, init: CfirCommandTypePatternBuilder.() -> Unit): CfirCommandTypePattern {
+inline fun buildCommandTypePatternCopy(
+    original: CfirCommandTypePattern,
+    init: CfirCommandTypePatternBuilder.() -> Unit,
+): CfirCommandTypePattern {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

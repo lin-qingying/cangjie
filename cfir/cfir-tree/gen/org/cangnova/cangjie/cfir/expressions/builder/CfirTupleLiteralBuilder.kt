@@ -31,8 +31,8 @@ class CfirTupleLiteralBuilder {
     val elements: MutableList<CfirExpression> = mutableListOf()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirTupleLiteral {
-        return CfirTupleLiteralImpl(
+    fun build(): CfirTupleLiteral =
+        CfirTupleLiteralImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -40,8 +40,6 @@ class CfirTupleLiteralBuilder {
             overflowStrategy,
             elements,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -53,7 +51,10 @@ inline fun buildTupleLiteral(init: CfirTupleLiteralBuilder.() -> Unit = {}): Cfi
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildTupleLiteralCopy(original: CfirTupleLiteral, init: CfirTupleLiteralBuilder.() -> Unit = {}): CfirTupleLiteral {
+inline fun buildTupleLiteralCopy(
+    original: CfirTupleLiteral,
+    init: CfirTupleLiteralBuilder.() -> Unit = {},
+): CfirTupleLiteral {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

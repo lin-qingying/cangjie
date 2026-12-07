@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" tests="33" skipped="0" failures="0" errors="0" timestamp="2026-12-06T21:15:58.462Z" hostname="LIN" time="0.198">
+  <properties/>
+  <testcase name="forInJumpCopiesRebindOwnedTargetsAndKeepExternalLoopBorrowed()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.015"/>
+  <testcase name="memberParameterAssociationsBorrowWithoutExpandingTheOwnedDomain()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.011"/>
+  <testcase name="constantGraphPreservesAliasesCyclesAndRemapsFieldAndConstructorSymbols()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.024"/>
+  <testcase name="functionReturnLoopAndPatternBindingsAreFreshAndExternalReferencesStayExternal()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.016"/>
+  <testcase name="initializationDependenciesPreserveCollectedStateAndRebindOnlyOwnedSymbols()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.005"/>
+  <testcase name="detachedBodyRequiresExplicitTargetWhenItsExternalOwnerIsRebound()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.001"/>
+  <testcase name="helperOwnedByAttributeIsCopiedIncludingCycleBackToParameter()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.004"/>
+  <testcase name="throwingDiscoveryScopeRemapperDoesNotPublishCopyOrMutateOriginal()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.007"/>
+  <testcase name="explicitExternalLoopTargetUsesItsDeclaredLoopOwner()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.001"/>
+  <testcase name="constantFieldRebindingCannotCollapseDistinctStorageSlots()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.001"/>
+  <testcase name="groupedRootsReuseSuppliedOwnedTypeParameterAndShareAliases()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.007"/>
+  <testcase name="ownedTypeParameterRemapsEverySmartcastTypeSlot()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.003"/>
+  <testcase name="savedArrayPointerAndSpawnShareArgumentsAndFutureInitializerAcrossRoots()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.013"/>
+  <testcase name="patternBindingCopiesOwnedInitializerAndRebuildsWholeValueView()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.004"/>
+  <testcase name="symbolRebindingsRejectWrongKindsDuplicateOwnersAndBoundDestinations()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.002"/>
+  <testcase name="resolvedArgumentMappingKeepsUnmappedItemsAndOriginalListAliases()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.004"/>
+  <testcase name="callableDiscoveryRebindsForwardPropertyReceiverAndExtendAfterDeclarationBinding()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.011"/>
+  <testcase name="cVariadicArgumentCopyKeepsAllSlotsAndRebindsSharedExtraReferences()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.005"/>
+  <testcase name="savedForInCopiesPatternGuardAndNonEmptyBodyWithoutRawLoopRoles()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.007"/>
+  <testcase name="externalSymbolDestinationCannotLeakAnOwnedInputDeclaration()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.001"/>
+  <testcase name="cVariadicArgumentsTransformOnceAndRestoreTheCompleteRoleProduct()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.005"/>
+  <testcase name="savedArrayInitializerRebindsOwnedFunctionAndKeepsExternalFunctionBorrowed()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.003"/>
+  <testcase name="explicitTypeRemapperCoversExpressionAndDelegatedResolvedTypeRoots()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.001"/>
+  <testcase name="explicitInternalTargetsAreDeferredAndBoundToCopiedOwners()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.001"/>
+  <testcase name="borrowedConstructorRebindingMustKeepItsConcreteKind()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.004"/>
+  <testcase name="nestedLambdaOwnsItsReturnTargetAndRebindsCapturedParameter()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.002"/>
+  <testcase name="savedCallsShareOwnedBasesAndArgumentValuesAcrossRoots()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.004"/>
+  <testcase name="nonEmptyVArrayConstantKeepsStorageShapeAndRemapsElementTypes()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.002"/>
+  <testcase name="tuplePatternCopyRebindsMultipleBindingsAndTheirReferences()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.003"/>
+  <testcase name="immutableEmptySingletonsKeepConcreteIdentity()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.001"/>
+  <testcase name="savedRoleAnnotationListsCopyOwnedChildrenAndIsolateMutations()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.008"/>
+  <testcase name="savedLeafExpressionsPreserveConcreteKindsAndPresentOrAbsentTypes()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.0"/>
+  <testcase name="rawThisAndInaccessibleReceiversKeepKindsAndNullableBinding()" classname="org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

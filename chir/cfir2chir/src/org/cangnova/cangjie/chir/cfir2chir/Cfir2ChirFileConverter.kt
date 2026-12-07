@@ -22,6 +22,7 @@ import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.value.ChirLocalValue
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirCodeFragment
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration as CfirDeclaration
@@ -115,7 +116,7 @@ internal class Cfir2ChirFileConverter(
             }
             is CfirVariable -> registerVariableHeader(declaration)
             is CfirCodeFragment -> Unit
-            is CfirClassLikeDeclaration -> declaration.declarations.forEach { member ->
+            is CfirClassDeclaration -> declaration.declarations.forEach { member ->
                 registerDeclarationHeaders(member, declaration.symbol)
             }
             is CfirExtend -> declaration.declarations.forEach { member ->

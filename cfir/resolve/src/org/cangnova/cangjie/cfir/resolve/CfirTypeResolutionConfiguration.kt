@@ -26,6 +26,7 @@ package org.cangnova.cangjie.cfir.resolve
 
 import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirTypeParameter
@@ -33,6 +34,7 @@ import org.cangnova.cangjie.cfir.diagnostics.DiagnosticKind
 import org.cangnova.cangjie.cfir.scopes.CfirScope
 import org.cangnova.cangjie.cfir.scopes.impl.CfirClassDeclaredMemberScope
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
+import org.cangnova.cangjie.cfir.types.CfirTypeRef
 
 /**
  * `This` 类型解析语境。
@@ -73,7 +75,7 @@ data class TypeResolutionConfiguration(
      *
      * 类型解析需要该链路识别嵌套类、`This` 语境以及类级类型参数的可见范围。
      */
-    val containingClassDeclarations: List<CfirClass> = emptyList(),
+    val containingClassDeclarations: List<CfirClassDeclaration> = emptyList(),
     /**
      * 当前可用的 `This` 类型语境；为 `null` 表示当前位置没有可绑定的类型接收者。
      */
@@ -94,6 +96,8 @@ data class TypeResolutionConfiguration(
      * 当前作用域额外暴露的类型参数索引，键为源码名称。
      */
     val scopeTypeParameters: Map<String, CfirTypeParameter> = emptyMap(),
+    /** 当前注解名槽的实际类型引用；子类型实参与其他类型位置不继承宏名资格。 */
+    val annotationTypeRef: CfirTypeRef? = null,
 ) {
     /**
      * 切换类型解析的使用点文件。
@@ -128,7 +132,7 @@ data class TypeResolutionConfiguration(
     /**
      * 替换当前类型位置的外层类声明链。
      */
-    fun withContainingClassDeclarations(classes: List<CfirClass>): TypeResolutionConfiguration {
+    fun withContainingClassDeclarations(classes: List<CfirClassDeclaration>): TypeResolutionConfiguration {
         if (containingClassDeclarations === classes) return this
         return copy(containingClassDeclarations = classes)
     }
@@ -162,9 +166,7 @@ data class TypeResolutionConfiguration(
      *
      * [containingClasses] 由内到外排列。
      */
-    fun withEnclosingClassBodyScopes(
-        containingClasses: List<CfirClassLikeDeclaration>,
-    ): TypeResolutionConfiguration {
+    fun withEnclosingClassBodyScopes(containingClasses: List<CfirClassDeclaration>): TypeResolutionConfiguration {
         if (containingClasses.isEmpty()) return this
         val bodyScopes = containingClasses.map { CfirClassDeclaredMemberScope(it.symbol) }
         return withScopes(bodyScopes + scopes.toList())

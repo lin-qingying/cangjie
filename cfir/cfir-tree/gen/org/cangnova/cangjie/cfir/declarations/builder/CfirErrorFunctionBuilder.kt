@@ -50,8 +50,8 @@ class CfirErrorFunctionBuilder {
     lateinit var diagnostic: ConeDiagnostic
     lateinit var symbol: CfirErrorFunctionSymbol
 
-    fun build(): CfirErrorFunction {
-        return CfirErrorFunctionImpl(
+    fun build(): CfirErrorFunction =
+        CfirErrorFunctionImpl(
             source,
             moduleData,
             resolvePhase,
@@ -69,8 +69,6 @@ class CfirErrorFunctionBuilder {
             diagnostic,
             symbol,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)

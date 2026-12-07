@@ -2,9 +2,8 @@ package org.cangnova.cangjie.analysis.api.cfir.components
 
 import com.intellij.psi.PsiElement
 import org.cangnova.cangjie.analysis.api.cfir.CaCfirSession
-import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirSymbol
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirPatternBindingSymbol
-import org.cangnova.cangjie.cfir.declarations.CfirPatternVariable
+import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirSymbol
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirTypeParameterSymbol
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirValueParameterSymbol
 import org.cangnova.cangjie.analysis.api.cfir.symbols.publicSymbolCacheKeyOrNull
@@ -13,17 +12,17 @@ import org.cangnova.cangjie.analysis.api.impl.base.components.CaBaseSessionCompo
 import org.cangnova.cangjie.analysis.api.lifetime.withValidityAssertion
 import org.cangnova.cangjie.analysis.api.projectStructure.CaDanglingFileModule
 import org.cangnova.cangjie.analysis.api.projectStructure.CaDanglingFileResolutionMode
-import org.cangnova.cangjie.analysis.api.symbols.CaFieldSymbol
-import org.cangnova.cangjie.analysis.api.symbols.CaCallableSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaAnonymousFunctionSymbol
-import org.cangnova.cangjie.analysis.api.symbols.CaClassSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaCallableSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaClassLikeSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaClassSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaDeclarationSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaFieldSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaFileSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaLocalVariableSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaPackageSymbol
-import org.cangnova.cangjie.analysis.api.symbols.CaPropertySymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaPropertyAccessorSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaPropertySymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaSymbolOrigin
 import org.cangnova.cangjie.analysis.api.symbols.CaValueParameterSymbol
@@ -31,26 +30,28 @@ import org.cangnova.cangjie.analysis.api.symbols.isTopLevel
 import org.cangnova.cangjie.analysis.api.symbols.symbol
 import org.cangnova.cangjie.analysis.low.level.api.cfir.projectStructure.llCfirModuleData
 import org.cangnova.cangjie.analysis.low.level.api.cfir.util.originalDeclaration
+import org.cangnova.cangjie.cfir.correspondingField
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
+import org.cangnova.cangjie.cfir.declarations.CfirPatternVariable
 import org.cangnova.cangjie.cfir.declarations.CfirProperty
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
-import org.cangnova.cangjie.cfir.correspondingField
-import org.cangnova.cangjie.cfir.scopes.impl.CfirClassMemberScopeKind
-import org.cangnova.cangjie.cfir.resolve.getContainingClassSymbol
 import org.cangnova.cangjie.cfir.resolve.CfirTypeResolutionConfiguration
 import org.cangnova.cangjie.cfir.resolve.SupertypeSupplier
+import org.cangnova.cangjie.cfir.resolve.getContainingClassSymbol
+import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
+import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.scopes.CfirTypeScope
+import org.cangnova.cangjie.cfir.scopes.impl.CfirClassMemberScopeKind
 import org.cangnova.cangjie.cfir.scopes.impl.CfirClassSubstitutionScope
 import org.cangnova.cangjie.cfir.scopes.processOverriddenFunctions
 import org.cangnova.cangjie.cfir.scopes.processOverriddenProperties
 import org.cangnova.cangjie.cfir.scopes.unsubstitutedScope
 import org.cangnova.cangjie.cfir.session.ProcessorAction
-import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
+import org.cangnova.cangjie.cfir.session.cangjieScopeProvider
 import org.cangnova.cangjie.cfir.session.directSupertypeProviderOrNull
-import org.cangnova.cangjie.cfir.session.extendProvider
 import org.cangnova.cangjie.cfir.session.extendIndexStore
-import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
+import org.cangnova.cangjie.cfir.session.extendProvider
 import org.cangnova.cangjie.cfir.session.typeResolver
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirFunctionSymbol
@@ -60,13 +61,13 @@ import org.cangnova.cangjie.cfir.types.classIdOrPrimitiveClassId
 import org.cangnova.cangjie.cfir.types.coneTypeOrNull
 import org.cangnova.cangjie.cfir.unwrapFakeOverridesOrDelegated
 import org.cangnova.cangjie.cfir.unwrapSubstitutionOverrides
+import org.cangnova.cangjie.psi.CjBindingPattern
 import org.cangnova.cangjie.psi.CjCodeFragment
 import org.cangnova.cangjie.psi.CjDeclaration
 import org.cangnova.cangjie.psi.CjElement
 import org.cangnova.cangjie.psi.CjModifierList
 import org.cangnova.cangjie.psi.CjParameter
 import org.cangnova.cangjie.psi.CjPrimaryConstructor
-import org.cangnova.cangjie.psi.CjBindingPattern
 import org.cangnova.cangjie.psi.CjTypeStatement
 import org.cangnova.cangjie.psi.psiUtil.parentOfType
 import org.cangnova.cangjie.psi.psiUtil.parents
@@ -76,7 +77,6 @@ import org.cangnova.cangjie.source.CjSourceElement
 import org.cangnova.cangjie.source.psi
 import org.cangnova.cangjie.utils.exceptions.errorWithAttachment
 import org.cangnova.cangjie.utils.exceptions.withPsiEntry
-import org.cangnova.cangjie.cfir.session.cangjieScopeProvider
 
 /**
  * 符号关系组件。
@@ -549,11 +549,15 @@ internal class CaCfirSymbolRelationProvider(
             return targetUseSiteMemberScope(extend)
         }
 
-        val ownerClassId = originalSymbol.callableId.classId
-            ?: cfirSession.cfirProvider.getContainingClass(originalSymbol)?.classId
-            ?: return null
-        val ownerClass = cfirSession.symbolProvider.getClassLikeSymbolByClassId(ownerClassId)
-            ?: return null
+        val ownerClassId =
+            originalSymbol.callableId.classId
+                ?: cfirSession.cfirProvider.getContainingClass(originalSymbol)?.classId
+                ?: return null
+        val ownerClass =
+            cfirSession.symbolProvider.getClassLikeSymbolByClassId(
+                ownerClassId,
+            ) as? org.cangnova.cangjie.cfir.symbols.CfirClassDeclarationSymbol<*>
+                ?: return null
         return ownerClass.cfir.unsubstitutedScope(
             cfirSession,
             getScopeSessionFor(cfirSession),
@@ -582,20 +586,12 @@ internal class CaCfirSymbolRelationProvider(
                 resolveDeprecations = false,
                 supertypeSupplier = SupertypeSupplier.Default,
             ).type
-        val targetClassId = extendedType.classIdOrPrimitiveClassId ?: return null
-        val targetSymbol = cfirSession.symbolProvider.getClassLikeSymbolByClassId(targetClassId) ?: return null
-        val rawScope = cfirSession.cangjieScopeProvider.getUseSiteMemberScope(
-            scopeSession = getScopeSessionFor(cfirSession),
-            useSiteSession = cfirSession,
-            classSymbol = targetSymbol,
-            symbolProvider = cfirSession.symbolProvider,
-            extendProvider = cfirSession.extendProvider,
-            directSupertypeProvider = cfirSession.directSupertypeProviderOrNull,
+        return org.cangnova.cangjie.cfir.scopes.impl.CfirClassUseSiteMemberScope.createForUseSiteType(
+            session = cfirSession,
             ownerType = extendedType,
-            scopeKind = CfirClassMemberScopeKind.USE_SITE,
+            scopeSession = getScopeSessionFor(cfirSession),
             memberRequiredPhase = CfirResolvePhase.STATUS,
         )
-        return CfirClassSubstitutionScope(cfirSession, rawScope, extendedType)
     }
 
     /**

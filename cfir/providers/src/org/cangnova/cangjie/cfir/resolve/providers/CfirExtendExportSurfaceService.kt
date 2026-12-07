@@ -161,7 +161,7 @@ class CfirExtendExportSurfaceService(
         val memberSignature = member.overrideSignatureKey()
         val memberStatic = member.isStaticMemberForOverride()
         val result = mutableListOf<CfirExtendInterfaceRequirement>()
-        CfirClassDeclaredMemberScope(interfaceSymbol).processCallablesByName(member.name) { requirement ->
+        CfirClassDeclaredMemberScope(interfaceDeclaration.symbol).processCallablesByName(member.name) { requirement ->
             if (requirement.isStaticMemberForOverride() != memberStatic) return@processCallablesByName
             if (requirement.overrideSignatureKey(ownerSubstitutor) != memberSignature) return@processCallablesByName
             result += CfirExtendInterfaceRequirement(interfaceId, this, requirement)

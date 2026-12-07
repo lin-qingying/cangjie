@@ -47,17 +47,26 @@ class CfirCallExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirCallExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirCallExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformBase(transformer: CfirTransformer<D>, data: D): CfirCallExpressionImpl {
+    override fun <D> transformBase(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirCallExpressionImpl {
         base = base.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformArguments(transformer: CfirTransformer<D>, data: D): CfirCallExpressionImpl {
+    override fun <D> transformArguments(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirCallExpressionImpl {
         arguments.transformInplace(transformer, data)
         return this
     }

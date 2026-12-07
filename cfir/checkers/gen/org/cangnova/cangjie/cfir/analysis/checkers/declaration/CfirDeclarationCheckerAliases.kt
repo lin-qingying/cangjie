@@ -9,6 +9,7 @@ package org.cangnova.cangjie.cfir.analysis.checkers.declaration
 
 import org.cangnova.cangjie.cfir.declarations.CfirAnonymousFunction
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
@@ -36,6 +37,7 @@ typealias CfirEnumConstructorChecker = CfirDeclarationChecker<CfirEnumConstructo
 typealias CfirSimpleFunctionChecker = CfirDeclarationChecker<CfirNamedFunction>
 typealias CfirPropertyChecker = CfirDeclarationChecker<CfirProperty>
 typealias CfirClassLikeChecker = CfirDeclarationChecker<CfirClassLikeDeclaration>
+typealias CfirClassChecker = CfirDeclarationChecker<CfirClassDeclaration>
 typealias CfirAnonymousFunctionChecker = CfirDeclarationChecker<CfirAnonymousFunction>
 typealias CfirPropertyAccessorChecker = CfirDeclarationChecker<CfirPropertyAccessor>
 typealias CfirConstructorChecker = CfirDeclarationChecker<CfirConstructor>

@@ -44,17 +44,26 @@ class CfirNativeMatchExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirNativeMatchExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeMatchExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformSelector(transformer: CfirTransformer<D>, data: D): CfirNativeMatchExpressionImpl {
+    override fun <D> transformSelector(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeMatchExpressionImpl {
         selector = selector.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformCases(transformer: CfirTransformer<D>, data: D): CfirNativeMatchExpressionImpl {
+    override fun <D> transformCases(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeMatchExpressionImpl {
         cases.transformInplace(transformer, data)
         return this
     }

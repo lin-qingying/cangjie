@@ -23,9 +23,9 @@
 
 package org.cangnova.cangjie.cfir.scopes.impl
 
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
-import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirClassDeclarationSymbol
 
 /**
  * 已匹配 specific nominal 的声明成员视图。
@@ -40,8 +40,8 @@ import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
  * @param declarations provider 完成的 merged 与 generated 成员输入，包含后置实例默认构造器。
  */
 internal class CfirCjmpMergedDeclaredMemberScope(
-    classSymbol: CfirClassLikeSymbol<*>,
-    declaration: CfirClassLikeDeclaration,
+    classSymbol: CfirClassDeclarationSymbol<*>,
+    declaration: CfirClassDeclaration,
     declarations: List<CfirDeclaration>,
 ) : CfirClassDeclaredMemberScope(
     classSymbol = classSymbol,

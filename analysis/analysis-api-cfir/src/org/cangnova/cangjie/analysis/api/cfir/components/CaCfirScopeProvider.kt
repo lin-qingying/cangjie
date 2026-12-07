@@ -1,5 +1,6 @@
 package org.cangnova.cangjie.analysis.api.cfir.components
 
+import com.intellij.psi.util.PsiTreeUtil
 import org.cangnova.cangjie.analysis.api.CaExperimentalApi
 import org.cangnova.cangjie.analysis.api.CaPlatformInterface
 import org.cangnova.cangjie.analysis.api.cfir.*
@@ -15,7 +16,6 @@ import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirClassSymbol
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirExtendSymbol
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirFileSymbol
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirPackageSymbol
-import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirSymbol
 import org.cangnova.cangjie.analysis.api.components.CaMemberScopeQuery
 import org.cangnova.cangjie.analysis.api.components.CaMemberScopeQueryData
 import org.cangnova.cangjie.analysis.api.components.CaScopeContext
@@ -25,7 +25,6 @@ import org.cangnova.cangjie.analysis.api.components.CaTypeAccessKind
 import org.cangnova.cangjie.analysis.api.impl.base.components.CaBaseSessionComponent
 import org.cangnova.cangjie.analysis.api.lifetime.withValidityAssertion
 import org.cangnova.cangjie.analysis.api.scopes.CaScope
-import org.cangnova.cangjie.analysis.api.symbols.CaClassLikeSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaClassSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaPackageSymbol
 import org.cangnova.cangjie.analysis.api.symbols.markers.CaDeclarationContainerSymbol
@@ -34,22 +33,21 @@ import org.cangnova.cangjie.cfir.CfirImplementationDetail
 import org.cangnova.cangjie.cfir.ScopeSession
 import org.cangnova.cangjie.cfir.calls.typeToScope
 import org.cangnova.cangjie.cfir.declarations.CfirClass
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
-import org.cangnova.cangjie.cfir.scopes.unsubstitutedScope
+import org.cangnova.cangjie.cfir.scopes.CfirContainingNamesAwareScope
 import org.cangnova.cangjie.cfir.scopes.CfirTypeScope
 import org.cangnova.cangjie.cfir.scopes.impl.CfirClassDeclaredMemberScope
 import org.cangnova.cangjie.cfir.scopes.impl.CfirClassMemberScopeKind
 import org.cangnova.cangjie.cfir.scopes.impl.CfirClassStaticScope
-import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
+import org.cangnova.cangjie.cfir.scopes.unsubstitutedScope
 import org.cangnova.cangjie.cfir.session.cangjieScopeProvider
 import org.cangnova.cangjie.name.FqName
-import org.cangnova.cangjie.psi.CjElement
-import org.cangnova.cangjie.psi.CjSimpleNameExpression
-import org.cangnova.cangjie.psi.CjCodeFragment
 import org.cangnova.cangjie.psi.CjBlockCodeFragment
-import com.intellij.psi.util.PsiTreeUtil
+import org.cangnova.cangjie.psi.CjCodeFragment
+import org.cangnova.cangjie.psi.CjElement
 import org.cangnova.cangjie.psi.CjFile
+import org.cangnova.cangjie.psi.CjSimpleNameExpression
 
 /**
  * 作用域组件。
@@ -74,13 +72,19 @@ internal class CaCfirScopeProvider(
     /**
      * 将公开声明容器符号还原为可用于底层作用域查询的 CFIR class-like 声明。
      */
-    private fun CaDeclarationContainerSymbol.getCfirForScope(): CfirClassLikeDeclaration = when (this) {
-        is CaCfirClassSymbol -> cfirSymbol.cfir
-        else -> error(
-            "`${this::class.qualifiedName}` needs to be specially handled by the scope provider or is an unknown" +
-                    " ${CaDeclarationContainerSymbol::class.simpleName} implementation."
-        )
-    }
+    private fun CaDeclarationContainerSymbol.getCfirForScope(): CfirClassDeclaration =
+        when (this) {
+            is CaCfirClassSymbol -> {
+                cfirSymbol.cfir
+            }
+
+            else -> {
+                error(
+                    "`${this::class.qualifiedName}` needs to be specially handled by the scope provider or is an unknown" +
+                        " ${CaDeclarationContainerSymbol::class.simpleName} implementation.",
+                )
+            }
+        }
 
     /**
      * 返回声明容器的可见成员作用域。
@@ -125,69 +129,37 @@ internal class CaCfirScopeProvider(
      * 返回声明容器显式声明成员的组合视图。
      */
     override val CaDeclarationContainerSymbol.combinedDeclaredMemberScope: CaScope
-        get() = withValidityAssertion {
-            when (this@combinedDeclaredMemberScope) {
-                is CaClassLikeSymbol -> {
-                    val classSymbol = requireClassLikeSymbol(this@combinedDeclaredMemberScope)
-                    // 符号不可恢复时返回空作用域（借用 KaFirEmptyScope 的类型；Kotlin 不用它表达符号缺失），
-                    // 让「暂时看不到成员」保持可消费，而不是把缺失变成异常。
-                    val cfirClassSymbol = classSymbol.cfirSymbolOrNull as? CfirClassLikeSymbol<*>
-                        ?: return@withValidityAssertion CaCfirEmptyScope(analysisSession.token)
-                    CaCfirDeclaredMemberScope(
-                        CfirClassDeclaredMemberScope(cfirClassSymbol),
-                        analysisSession.cfirSymbolBuilder,
-                    )
-                }
-                else -> error("当前仅 class-like 声明容器支持 combinedDeclaredMemberScope：${this@combinedDeclaredMemberScope::class.simpleName}")
+        get() =
+            withValidityAssertion {
+                CaCfirDeclaredMemberScope(
+                    getDeclaredCfirScope(),
+                    analysisSession.cfirSymbolBuilder,
+                )
             }
-        }
 
     /**
      * 返回 class-like 符号直接声明的成员作用域。
      */
-    override val CaClassLikeSymbol.declaredMemberScope: CaScope
-        get() = withValidityAssertion {
-            val classSymbol = requireClassLikeSymbol(this@declaredMemberScope)
-            // 这里保持 fail-fast（不用空作用域降级）：`declaredMemberScope` 的语义是「成员集合」，
-            // 返回空作用域等于断言「这个类型没有成员」，会把「暂时未知」渲染成确定结论。
-            // Kotlin 在同一位置也没有降级分支（`KaFirScopeProvider.kt:98-135` 直接 `firSymbol.fir`），
-            // 其 `KaFirEmptyScope` 只用于「作用域对象缺席」。
-            CaCfirDeclaredMemberScope(
-                CfirClassDeclaredMemberScope(classSymbol.cfirSymbol),
-                analysisSession.cfirSymbolBuilder,
-            )
-        }
+    override val CaDeclarationContainerSymbol.declaredMemberScope: CaScope
+        get() =
+            withValidityAssertion {
+                CaCfirDeclaredMemberScope(
+                    getDeclaredCfirScope(),
+                    analysisSession.cfirSymbolBuilder,
+                )
+            }
 
     /**
      * 返回 extend 声明直接贡献的成员作用域。
      */
     override val org.cangnova.cangjie.analysis.api.symbols.CaExtendSymbol.declaredMemberScope: CaScope
-        get() = withValidityAssertion {
-            val extendSymbol = this@declaredMemberScope as? CaCfirExtendSymbol
-                ?: error("Only CFIR extend symbols can expose declared-member scope: ${this@declaredMemberScope::class.simpleName}")
-            val cfirExtend = extendSymbol.cfirSymbolOrNull?.cfir
-                ?: return@withValidityAssertion CaCfirEmptyScope(analysisSession.token)
-            CaCfirDeclaredMemberScope(
-                CfirSingleExtendDeclaredMemberScope(cfirExtend),
-                analysisSession.cfirSymbolBuilder,
-            )
-        }
-
-    /**
-     * 返回 class-like 符号包含继承成员在内的成员作用域。
-     */
-    override val CaClassLikeSymbol.memberScope: CaScope
-        get() = withValidityAssertion {
-            val classSymbol = requireClassLikeSymbol(this@memberScope)
-            // 同 `declaredMemberScope`：成员集合不能用空作用域表达「未知」。
-            val cfirScope = classSymbol.cfirSymbol.cfir.unsubstitutedScope(
-                analysisSession.cfirSession,
-                getScopeSession(),
-                withForcedTypeCalculator = false,
-                memberRequiredPhase = CfirResolvePhase.STATUS,
-            )
-            CaCfirDelegatingNamesAwareScope(cfirScope, analysisSession.cfirSymbolBuilder)
-        }
+        get() =
+            withValidityAssertion {
+                CaCfirDeclaredMemberScope(
+                    getDeclaredCfirScope(),
+                    analysisSession.cfirSymbolBuilder,
+                )
+            }
 
     /**
      * 返回类型对应 class-like 声明的成员作用域。
@@ -370,25 +342,26 @@ internal class CaCfirScopeProvider(
     /**
      * 按来源过滤合成单一作用域视图，保持上下文优先级顺序。
      */
-    override fun CaScopeContext.compositeScope(filter: (CaScopeKind) -> Boolean): CaScope = withValidityAssertion {
-        val delegates = scopes.map { it.scope }.filter { scope ->
-            scopes.firstOrNull { it.scope === scope }?.let { filter(it.kind) } ?: true
+    override fun CaScopeContext.compositeScope(filter: (CaScopeKind) -> Boolean): CaScope =
+        withValidityAssertion {
+            val delegates =
+                scopes.map { it.scope }.filter { scope ->
+                    scopes.firstOrNull { it.scope === scope }?.let { filter(it.kind) } ?: true
+                }
+            when {
+                delegates.isEmpty() -> error("Composite scope requires at least one scope matching the filter")
+                delegates.size == 1 -> delegates.single()
+                else -> CaCfirCompositeScope(delegates, { first, second -> with(analysisSession) { first.isEquivalentTo(second) } })
+            }
         }
-        when {
-            delegates.isEmpty() -> error("Composite scope requires at least one scope matching the filter")
-            delegates.size == 1 -> delegates.single()
-            else -> CaCfirCompositeScope(delegates, { first, second -> with(analysisSession) { first.isEquivalentTo(second) } })
+
+    /** 声明成员按真实 owner 取得；符号恢复失败由符号合同报告，不能伪装成没有成员。 */
+    private fun CaDeclarationContainerSymbol.getDeclaredCfirScope(): CfirContainingNamesAwareScope =
+        when (this) {
+            is CaCfirClassSymbol -> CfirClassDeclaredMemberScope(cfirSymbol)
+            is CaCfirExtendSymbol -> CfirSingleExtendDeclaredMemberScope(cfirSymbol.cfir)
+            else -> error("Unsupported declaration container for declared-member scope: ${this::class.simpleName}")
         }
-    }
-
-    /**
-     * 校验公开 class-like 符号确实由 CFIR 符号承载。
-     */
-    private fun requireClassLikeSymbol(symbol: CaClassLikeSymbol): CaCfirSymbol<CfirClassLikeSymbol<*>> {
-        return symbol as? CaCfirSymbol<CfirClassLikeSymbol<*>>
-            ?: error("仅 CFIR class-like 符号支持成员作用域查询：${symbol::class.simpleName}")
-    }
-
 }
 
 /**
@@ -398,8 +371,7 @@ internal fun CaCfirSession.declarationSiteMemberScope(symbol: CaClassSymbol): Ca
     val classSymbol = symbol as? CaCfirClassSymbol
         ?: error("仅 CFIR class symbol 支持声明站点成员作用域：${symbol::class.simpleName}")
     val lowLevelSession = cfirSession
-    val cfirClassSymbol = classSymbol.cfirSymbolOrNull as? CfirClassLikeSymbol<*>
-        ?: return@withValidityAssertion CaCfirEmptyScope(token)
+    val cfirClassSymbol = classSymbol.cfirSymbol
     val cfirScope = lowLevelSession.cangjieScopeProvider.getDeclarationSiteMemberScope(cfirClassSymbol, lowLevelSession, resolutionFacade.getScopeSessionFor(lowLevelSession))
     CaCfirDelegatingNamesAwareScope(cfirScope, cfirSymbolBuilder)
 }

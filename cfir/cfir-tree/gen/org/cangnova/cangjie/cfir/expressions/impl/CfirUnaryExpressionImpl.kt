@@ -42,12 +42,18 @@ class CfirUnaryExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirUnaryExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirUnaryExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformOperand(transformer: CfirTransformer<D>, data: D): CfirUnaryExpressionImpl {
+    override fun <D> transformOperand(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirUnaryExpressionImpl {
         operand = operand.transform(transformer, data)
         return this
     }

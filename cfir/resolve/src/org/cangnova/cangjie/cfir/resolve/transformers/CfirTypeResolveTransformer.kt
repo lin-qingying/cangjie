@@ -132,7 +132,11 @@ class CfirTypeResolveTransformer(
             return annotationCall
         }
         annotationCall.replaceAnnotationKind(null)
-        val transformed = annotationCall.transformTypeRef(this, data)
+        val transformed =
+            annotationCall.transformTypeRef(
+                this,
+                data.copy(annotationTypeRef = annotationCall.typeRef),
+            )
         val classId = transformed.typeRef.coneTypeOrNull?.classId
         transformed.replaceAnnotationClassId(classId)
         if (transformed.resolvePlatformAnnotationIdentity()) return transformed
@@ -195,7 +199,7 @@ class CfirTypeResolveTransformer(
             declaration.transformExpandedTypeRef(this, nestedConfiguration)
         }
 
-        val nestedDeclarations = (declaration as? CfirClassLikeDeclaration)?.declarations.orEmpty()
+        val nestedDeclarations = (declaration as? CfirClassDeclaration)?.declarations.orEmpty()
         for (nestedDeclaration in nestedDeclarations) {
             preResolveTypeParameterBounds(nestedDeclaration, nestedConfiguration)
         }
@@ -264,7 +268,7 @@ class CfirTypeResolveTransformer(
      * 解析通用 class-like 声明头。
      */
     private fun transformClassLikeHeader(
-        declaration: CfirClassLikeDeclaration,
+        declaration: CfirClassDeclaration,
         data: CfirTypeResolutionConfiguration,
     ) {
         val configuration = data
@@ -802,7 +806,7 @@ class CfirTypeResolveTransformer(
             containingDeclarations.dropLast(1)
         } else containingDeclarations
         configuration = configuration.withEnclosingClassBodyScopes(
-            bodyOwners.filterIsInstance<CfirClassLikeDeclaration>().filterNot { it is CfirTypeAlias }.asReversed(),
+            bodyOwners.filterIsInstance<CfirClassDeclaration>().asReversed(),
         )
         // extend 自身类型参数的上界先于 extended type 解析，不能提前使用其 This 语境。
         val isExtendHeaderParameter = target is CfirTypeParameter && containingDeclarations.lastOrNull() === owner

@@ -6,6 +6,8 @@ import com.intellij.psi.PsiElement
 import org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.combined.LLCombinedCangJieSymbolProvider
 import org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders.combined.LLCombinedPackageDelegationSymbolProvider
 import org.cangnova.cangjie.cfir.declarations.CfirFile
+import org.cangnova.cangjie.cfir.common.moduleData
+import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirResolvableModuleSession
 import org.cangnova.cangjie.cfir.psi
 import org.cangnova.cangjie.cfir.resolve.providers.CfirCompositeSymbolProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolNamesProvider
@@ -13,13 +15,24 @@ import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
 import org.cangnova.cangjie.name.ClassId
+import org.cangnova.cangjie.psi.CjFile
 
 /**
  * 判断当前 [CfirBasedSymbol] 的 CFIR 来源 PSI 是否为 [element]。
  *
  * 该扩展为符号提供器内部的 PSI 比较提供统一入口，避免各实现重复书写来源比较逻辑。
  */
-internal fun CfirBasedSymbol<*>.hasPsi(element: PsiElement): Boolean = cfir.psi == element
+internal fun CfirBasedSymbol<*>.hasPsi(element: PsiElement): Boolean {
+    val declarationPsi = cfir.psi ?: return false
+    val ownerSession = cfir.moduleData.session
+    val file = declarationPsi.containingFile
+    // 源码缓存键保持 original；匹配使用实际 session 当前产品中的 target。库 PSI 保持原声明模型。
+    return if (ownerSession is LLCfirResolvableModuleSession && file is CjFile && !file.isCompiled) {
+        declarationPsi === ownerSession.moduleComponents.cache.compilationElement(element)
+    } else {
+        declarationPsi === element
+    }
+}
 
 /**
  * 返回 [classId] 对应且来源 PSI 匹配 [declaration] 的 class-like 符号。

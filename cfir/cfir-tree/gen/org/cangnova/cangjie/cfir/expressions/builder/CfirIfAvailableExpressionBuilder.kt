@@ -37,8 +37,8 @@ class CfirIfAvailableExpressionBuilder {
     lateinit var elseBranch: CfirExpression
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirIfAvailableExpression {
-        return CfirIfAvailableExpressionImpl(
+    fun build(): CfirIfAvailableExpression =
+        CfirIfAvailableExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -51,8 +51,6 @@ class CfirIfAvailableExpressionBuilder {
             thenBranch,
             elseBranch,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -64,7 +62,10 @@ inline fun buildIfAvailableExpression(init: CfirIfAvailableExpressionBuilder.() 
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildIfAvailableExpressionCopy(original: CfirIfAvailableExpression, init: CfirIfAvailableExpressionBuilder.() -> Unit): CfirIfAvailableExpression {
+inline fun buildIfAvailableExpressionCopy(
+    original: CfirIfAvailableExpression,
+    init: CfirIfAvailableExpressionBuilder.() -> Unit,
+): CfirIfAvailableExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

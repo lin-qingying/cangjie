@@ -81,27 +81,42 @@ class CfirForInExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirForInExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirForInExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformPattern(transformer: CfirTransformer<D>, data: D): CfirForInExpressionImpl {
+    override fun <D> transformPattern(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirForInExpressionImpl {
         pattern = pattern.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformIterable(transformer: CfirTransformer<D>, data: D): CfirForInExpressionImpl {
+    override fun <D> transformIterable(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirForInExpressionImpl {
         iterable = iterable.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformPatternGuard(transformer: CfirTransformer<D>, data: D): CfirForInExpressionImpl {
+    override fun <D> transformPatternGuard(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirForInExpressionImpl {
         patternGuard = patternGuard?.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformBody(transformer: CfirTransformer<D>, data: D): CfirForInExpressionImpl {
+    override fun <D> transformBody(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirForInExpressionImpl {
         body = body.transform(transformer, data)
         return this
     }

@@ -32,12 +32,18 @@ class CfirNativeCatchImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformPattern(transformer: CfirTransformer<D>, data: D): CfirNativeCatchImpl {
+    override fun <D> transformPattern(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeCatchImpl {
         pattern = pattern.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformBody(transformer: CfirTransformer<D>, data: D): CfirNativeCatchImpl {
+    override fun <D> transformBody(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeCatchImpl {
         body = body.transform(transformer, data)
         return this
     }

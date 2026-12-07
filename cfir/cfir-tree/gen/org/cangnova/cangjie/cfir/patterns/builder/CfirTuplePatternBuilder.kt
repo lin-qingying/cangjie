@@ -29,16 +29,14 @@ class CfirTuplePatternBuilder {
     val elements: MutableList<CfirPattern> = mutableListOf()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirTuplePattern {
-        return CfirTuplePatternImpl(
+    fun build(): CfirTuplePattern =
+        CfirTuplePatternImpl(
             source,
             semanticTypeRef,
             constantValues,
             contextExpression,
             elements,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -50,7 +48,10 @@ inline fun buildTuplePattern(init: CfirTuplePatternBuilder.() -> Unit = {}): Cfi
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildTuplePatternCopy(original: CfirTuplePattern, init: CfirTuplePatternBuilder.() -> Unit = {}): CfirTuplePattern {
+inline fun buildTuplePatternCopy(
+    original: CfirTuplePattern,
+    init: CfirTuplePatternBuilder.() -> Unit = {},
+): CfirTuplePattern {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" tests="2" skipped="0" failures="1" errors="0" timestamp="2026-12-05T20:09:30.443Z" hostname="LIN" time="112.568">
+  <properties/>
+  <testcase name="useCrossFileEnumConstructor(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="61.192"/>
+  <testcase name="macroAnnotationType(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="51.329">
+    <failure message="org.opentest4j.AssertionFailedError: Expected no diagnostics but got: CFIR_NOT_A_TYPE@(108,116), CFIR_NOT_A_TYPE@(70,74) ==&gt; expected: &lt;true&gt; but was: &lt;false&gt;" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError: Expected no diagnostics but got: CFIR_NOT_A_TYPE@(108,116), CFIR_NOT_A_TYPE@(70,74) ==&gt; expected: &lt;true&gt; but was: &lt;false&gt;
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+	at org.junit.jupiter.api.AssertTrue.failNotTrue(AssertTrue.java:63)
+	at org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:36)
+	at org.junit.jupiter.api.Assertions.assertTrue(Assertions.java:214)
+	at org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest.assertNoDiagnostics(SourcePostSemaDiagnosticsTest.kt:280)
+	at org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest.macroAnnotationType(SourcePostSemaDiagnosticsTest.kt:247)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+</failure>
+  </testcase>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[WARN: Attempt to load key 'psi.sleep.in.validity.check' for not yet loaded registry
+WARN: Attempt to load key 'cangjie.analysis.statistics' for not yet loaded registry
+WARN: Attempt to load key 'psi.track.invalidation' for not yet loaded registry
+WARN: Attempt to load key 'psi.incremental.reparse.depth.limit' for not yet loaded registry
+WARN: Attempt to load key 'ide.hide.excluded.files' for not yet loaded registry
+WARN: Attempt to load key 'kotlin.parallel.resolve.under.global.lock' for not yet loaded registry
+WARN: Attempt to load key 'platform.random.idempotence.check.rate' for not yet loaded registry
+WARN: Attempt to load key 'kotlin.analysis.partialBodyAnalysis' for not yet loaded registry
+WARN: Attempt to load key 'ast.loading.filter' for not yet loaded registry
+WARN: Attempt to load key 'kotlin.analysis.ll.locking.interval' for not yet loaded registry
+]]></system-err>
+</testsuite>

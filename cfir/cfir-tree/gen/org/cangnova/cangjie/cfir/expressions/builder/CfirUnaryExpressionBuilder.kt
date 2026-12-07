@@ -33,8 +33,8 @@ class CfirUnaryExpressionBuilder {
     lateinit var operation: CfirSourceOperator
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirUnaryExpression {
-        return CfirUnaryExpressionImpl(
+    fun build(): CfirUnaryExpression =
+        CfirUnaryExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -43,8 +43,6 @@ class CfirUnaryExpressionBuilder {
             operand,
             operation,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -56,7 +54,10 @@ inline fun buildUnaryExpression(init: CfirUnaryExpressionBuilder.() -> Unit): Cf
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildUnaryExpressionCopy(original: CfirUnaryExpression, init: CfirUnaryExpressionBuilder.() -> Unit): CfirUnaryExpression {
+inline fun buildUnaryExpressionCopy(
+    original: CfirUnaryExpression,
+    init: CfirUnaryExpressionBuilder.() -> Unit,
+): CfirUnaryExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

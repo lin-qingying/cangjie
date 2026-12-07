@@ -22,14 +22,12 @@ class CfirFeaturesDirectiveBuilder {
     val annotations: MutableList<CfirAnnotation> = mutableListOf()
     val featureIds: MutableList<String> = mutableListOf()
 
-    fun build(): CfirFeaturesDirective {
-        return CfirFeaturesDirectiveImpl(
+    fun build(): CfirFeaturesDirective =
+        CfirFeaturesDirectiveImpl(
             source,
             annotations.toMutableOrEmpty(),
             featureIds,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)

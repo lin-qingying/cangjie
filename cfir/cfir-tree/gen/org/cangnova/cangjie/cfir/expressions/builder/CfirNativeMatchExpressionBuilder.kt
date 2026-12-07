@@ -33,8 +33,8 @@ class CfirNativeMatchExpressionBuilder {
     val cases: MutableList<CfirNativeMatchCase> = mutableListOf()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirNativeMatchExpression {
-        return CfirNativeMatchExpressionImpl(
+    fun build(): CfirNativeMatchExpression =
+        CfirNativeMatchExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -43,8 +43,6 @@ class CfirNativeMatchExpressionBuilder {
             selector,
             cases,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -56,7 +54,10 @@ inline fun buildNativeMatchExpression(init: CfirNativeMatchExpressionBuilder.() 
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildNativeMatchExpressionCopy(original: CfirNativeMatchExpression, init: CfirNativeMatchExpressionBuilder.() -> Unit): CfirNativeMatchExpression {
+inline fun buildNativeMatchExpressionCopy(
+    original: CfirNativeMatchExpression,
+    init: CfirNativeMatchExpressionBuilder.() -> Unit,
+): CfirNativeMatchExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

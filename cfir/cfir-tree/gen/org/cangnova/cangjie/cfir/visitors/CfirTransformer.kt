@@ -16,6 +16,7 @@ import org.cangnova.cangjie.cfir.CfirTargetElement
 import org.cangnova.cangjie.cfir.declarations.CfirAnonymousFunction
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClass
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirCodeFragment
 import org.cangnova.cangjie.cfir.declarations.CfirConstructedClassTypeParameterRef
@@ -346,6 +347,14 @@ abstract class CfirTransformer<in D> : CfirVisitor<CfirElement, D>() {
 
     final override fun visitClassLikeDeclaration(classLikeDeclaration: CfirClassLikeDeclaration, data: D): CfirClassLikeDeclaration {
         return transformClassLikeDeclaration(classLikeDeclaration, data)
+    }
+
+    open fun transformClassDeclaration(classDeclaration: CfirClassDeclaration, data: D): CfirClassDeclaration {
+        return transformElement(classDeclaration, data)
+    }
+
+    final override fun visitClassDeclaration(classDeclaration: CfirClassDeclaration, data: D): CfirClassDeclaration {
+        return transformClassDeclaration(classDeclaration, data)
     }
 
     open fun transformFile(file: CfirFile, data: D): CfirFile {

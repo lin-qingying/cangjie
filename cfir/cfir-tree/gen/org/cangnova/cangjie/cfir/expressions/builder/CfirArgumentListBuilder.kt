@@ -21,13 +21,11 @@ class CfirArgumentListBuilder {
     var source: CjSourceElement? = null
     val arguments: MutableList<CfirExpression> = mutableListOf()
 
-    fun build(): CfirArgumentList {
-        return CfirArgumentListImpl(
+    fun build(): CfirArgumentList =
+        CfirArgumentListImpl(
             source,
             arguments,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -39,7 +37,10 @@ inline fun buildArgumentList(init: CfirArgumentListBuilder.() -> Unit = {}): Cfi
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildArgumentListCopy(original: CfirArgumentList, init: CfirArgumentListBuilder.() -> Unit = {}): CfirArgumentList {
+inline fun buildArgumentListCopy(
+    original: CfirArgumentList,
+    init: CfirArgumentListBuilder.() -> Unit = {},
+): CfirArgumentList {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

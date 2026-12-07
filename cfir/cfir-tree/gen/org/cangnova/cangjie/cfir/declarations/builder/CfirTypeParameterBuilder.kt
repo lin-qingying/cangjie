@@ -43,8 +43,8 @@ class CfirTypeParameterBuilder {
     val bounds: MutableList<CfirTypeRef> = mutableListOf()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirTypeParameter {
-        return CfirTypeParameterImpl(
+    fun build(): CfirTypeParameter =
+        CfirTypeParameterImpl(
             source,
             moduleData,
             resolvePhase,
@@ -57,8 +57,6 @@ class CfirTypeParameterBuilder {
             name,
             bounds,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -70,7 +68,10 @@ inline fun buildTypeParameter(init: CfirTypeParameterBuilder.() -> Unit): CfirTy
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildTypeParameterCopy(original: CfirTypeParameter, init: CfirTypeParameterBuilder.() -> Unit): CfirTypeParameter {
+inline fun buildTypeParameterCopy(
+    original: CfirTypeParameter,
+    init: CfirTypeParameterBuilder.() -> Unit,
+): CfirTypeParameter {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

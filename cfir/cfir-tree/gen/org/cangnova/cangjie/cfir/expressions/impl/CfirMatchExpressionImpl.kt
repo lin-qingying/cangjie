@@ -50,22 +50,34 @@ class CfirMatchExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirMatchExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirMatchExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformCalleeReference(transformer: CfirTransformer<D>, data: D): CfirMatchExpressionImpl {
+    override fun <D> transformCalleeReference(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirMatchExpressionImpl {
         calleeReference = calleeReference.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformSubject(transformer: CfirTransformer<D>, data: D): CfirMatchExpressionImpl {
+    override fun <D> transformSubject(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirMatchExpressionImpl {
         subject = subject?.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformBranches(transformer: CfirTransformer<D>, data: D): CfirMatchExpressionImpl {
+    override fun <D> transformBranches(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirMatchExpressionImpl {
         branches.transformInplace(transformer, data)
         return this
     }

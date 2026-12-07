@@ -28,14 +28,42 @@ import org.cangnova.cangjie.cfir.resolve.body.CfirDataFlowAnalyzer
 import org.cangnova.cangjie.cfir.resolve.body.CfirDataFlowAnalyzerContext
 import org.cangnova.cangjie.cfir.resolve.body.CfirResolvedGraphAnalysisRebuilder
 import org.cangnova.cangjie.cfir.resolve.body.SnapshotCfirMapper
+import org.cangnova.cangjie.cfir.resolve.dfa.CfirControlFlowGraphReferenceImpl
+import org.cangnova.cangjie.cfir.resolve.dfa.CfirResolvedGraphOwnerContext
 import org.cangnova.cangjie.cfir.resolve.dfa.Flow
 import org.cangnova.cangjie.cfir.resolve.dfa.FlowPath
-import org.cangnova.cangjie.cfir.resolve.dfa.CfirControlFlowGraphReferenceImpl
 import org.cangnova.cangjie.cfir.resolve.dfa.LogicSystem
 import org.cangnova.cangjie.cfir.resolve.dfa.PersistentFlow
 import org.cangnova.cangjie.cfir.resolve.dfa.RealVariable
-import org.cangnova.cangjie.cfir.resolve.dfa.CfirResolvedGraphOwnerContext
-import org.cangnova.cangjie.cfir.resolve.dfa.cfg.*
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.AnonymousFunctionCaptureNode
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.AnonymousFunctionExpressionNode
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.CFGNode
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.CallExpressionNode
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.CfgInternals
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.ControlFlowGraph
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.DataFlowAnalysisState
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.EdgeLabel
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.EnterOptionalChainNode
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.ExceptionTransferNode
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.ExitOptionalChainNode
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.FinallyBlockEnterNode
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.FinallyBlockExitNode
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.ForInLoopIteratorCheckNode
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.FunctionCallArgumentsExitNode
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.FunctionCallEnterNode
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.FunctionCallExitNode
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.IfBranchResultEnterNode
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.IfExitNode
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.LoopExitNode
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.NormalPath
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.PostponedLambdaExitNode
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.QualifiedAccessNode
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.SplitPostponedLambdasNode
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.TryExpressionExitNode
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.UncaughtExceptionPath
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.VariableAssignmentNode
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.VariableDeclarationExitNode
+import org.cangnova.cangjie.cfir.resolve.dfa.cfg.WrappedExpressionNode
 import org.cangnova.cangjie.cfir.resolve.providers.CfirExportSourcePayload
 import org.cangnova.cangjie.cfir.resolve.providers.captureExportSourcePayload
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
@@ -1146,7 +1174,7 @@ class CfirDataFlowPositionLifecycleTest : SessionHolder {
             }
             // 所有状态准备都发生在第一次公开 DFA 事件之前；不在重建失败断言中补 header。
             val statusResolver = CfirStatusResolver(session, scopeSession)
-            var containingClass: CfirClassLikeDeclaration? = null
+            var containingClass: CfirClassDeclaration? = null
             val statusVisitor = object : org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid() {
                 override fun visitElement(element: CfirElement) {
                     if (element is CfirMemberDeclaration) {
@@ -1154,7 +1182,7 @@ class CfirDataFlowPositionLifecycleTest : SessionHolder {
                             element is CfirCallableDeclaration && element.isLocal))
                     }
                     val previous = containingClass
-                    if (element is CfirClassLikeDeclaration) containingClass = element
+                    if (element is CfirClassDeclaration) containingClass = element
                     try { element.acceptChildren(this) } finally { containingClass = previous }
                 }
             }

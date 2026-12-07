@@ -1,14 +1,8 @@
 package org.cangnova.cangjie.cfir.analysis.tests
 
-import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
-
-import org.junit.jupiter.api.AfterEach
-import org.cangnova.cangjie.cfir.analysis.checkers.MppCheckerKind
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Assumptions.assumeTrue
-import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Test
+import org.cangnova.cangjie.LanguageVersionSettingsImpl
 import org.cangnova.cangjie.cfir.ScopeSession
+import org.cangnova.cangjie.cfir.analysis.checkers.MppCheckerKind
 import org.cangnova.cangjie.cfir.common.CfirBinaryDependenciesModuleData
 import org.cangnova.cangjie.cfir.diagnostics.CjDiagnostic
 import org.cangnova.cangjie.cfir.diagnostics.DiagnosticContext
@@ -21,6 +15,8 @@ import org.cangnova.cangjie.cfir.resolve.providers.CfirExtendProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirLibrarySessionProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
+import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
+import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoManager
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoSearchPath
@@ -28,13 +24,18 @@ import org.cangnova.cangjie.cfir.serialization.provider.CfirDeserializedSymbolPr
 import org.cangnova.cangjie.cfir.serialization.provider.CfirExtendProviderComposer
 import org.cangnova.cangjie.cfir.session.CfirApiLevelProvider
 import org.cangnova.cangjie.cfir.session.CfirImplicitSystemAnnotationsProvider
-import org.cangnova.cangjie.cfir.session.ConfiguredCfirImplicitSystemAnnotationsProvider
 import org.cangnova.cangjie.cfir.session.CfirSession
-import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
+import org.cangnova.cangjie.cfir.session.ConfiguredCfirImplicitSystemAnnotationsProvider
 import org.cangnova.cangjie.cfir.session.registerCliCompilerAndCommonComponents
-import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.name.FqName
-import org.cangnova.cangjie.LanguageVersionSettingsImpl
+import org.cangnova.cangjie.name.Name
+import org.cangnova.cangjie.test.cjoFixtureModuleDataProvider
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assumptions.assumeTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import java.nio.file.Path
 
 /**
  * 引用点 availability 诊断的端到端验收（P4 收尾项 2）。
@@ -106,6 +107,7 @@ class CjdSidecarAvailabilityDiagnosticTest : AbstractCfirAnalysisResolveTest() {
             cjoManager,
             CfirCangJieScopeProvider(),
             libraryModule,
+            moduleDataProvider = cjoFixtureModuleDataProvider(libraryModule, setOf(Path.of(directory))),
         )
         // 库会话必须**自注册**符号 provider 及配套 provider 壳：反序列化 provider 在解析跨包引用时
         // 会查询 `session.symbolProvider` / `session.cfirProvider`，而那个 session 是它自己的库会话。

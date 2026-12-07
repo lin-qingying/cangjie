@@ -30,16 +30,14 @@ class CfirExpressionStubBuilder : CfirAnnotationContainerBuilder {
     var overflowStrategy: CangjieOverflowStrategy? = null
 
     @OptIn(CfirImplementationDetail::class)
-    override fun build(): CfirExpression {
-        return CfirExpressionStub(
+    override fun build(): CfirExpression =
+        CfirExpressionStub(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
             mappedExpression,
             overflowStrategy,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)

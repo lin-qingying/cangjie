@@ -33,8 +33,8 @@ class CfirAugmentedAssignmentBuilder {
     lateinit var leftArgument: CfirExpression
     lateinit var rightArgument: CfirExpression
 
-    fun build(): CfirAugmentedAssignment {
-        return CfirAugmentedAssignmentImpl(
+    fun build(): CfirAugmentedAssignment =
+        CfirAugmentedAssignmentImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -45,8 +45,6 @@ class CfirAugmentedAssignmentBuilder {
             leftArgument,
             rightArgument,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)

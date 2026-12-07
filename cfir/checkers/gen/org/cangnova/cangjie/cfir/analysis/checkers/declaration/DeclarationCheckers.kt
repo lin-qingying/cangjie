@@ -23,6 +23,7 @@ abstract class DeclarationCheckers {
     open val simpleFunctionCheckers: Set<CfirSimpleFunctionChecker> = emptySet()
     open val propertyCheckers: Set<CfirPropertyChecker> = emptySet()
     open val classLikeCheckers: Set<CfirClassLikeChecker> = emptySet()
+    open val classCheckers: Set<CfirClassChecker> = emptySet()
     open val anonymousFunctionCheckers: Set<CfirAnonymousFunctionChecker> = emptySet()
     open val propertyAccessorCheckers: Set<CfirPropertyAccessorChecker> = emptySet()
     open val constructorCheckers: Set<CfirConstructorChecker> = emptySet()
@@ -44,6 +45,7 @@ abstract class DeclarationCheckers {
     @CheckersComponentInternal internal val allSimpleFunctionCheckers: Array<CfirSimpleFunctionChecker> by lazy { (simpleFunctionCheckers + functionCheckers + callableDeclarationCheckers + memberDeclarationCheckers + basicDeclarationCheckers).toTypedArray() as Array<CfirSimpleFunctionChecker> }
     @CheckersComponentInternal internal val allPropertyCheckers: Array<CfirPropertyChecker> by lazy { (propertyCheckers + callableDeclarationCheckers + memberDeclarationCheckers + basicDeclarationCheckers).toTypedArray() as Array<CfirPropertyChecker> }
     @CheckersComponentInternal internal val allClassLikeCheckers: Array<CfirClassLikeChecker> by lazy { (classLikeCheckers + memberDeclarationCheckers + basicDeclarationCheckers).toTypedArray() as Array<CfirClassLikeChecker> }
+    @CheckersComponentInternal internal val allClassCheckers: Array<CfirClassChecker> by lazy { (classCheckers + classLikeCheckers + memberDeclarationCheckers + basicDeclarationCheckers).toTypedArray() as Array<CfirClassChecker> }
     @CheckersComponentInternal internal val allAnonymousFunctionCheckers: Array<CfirAnonymousFunctionChecker> by lazy { (anonymousFunctionCheckers + functionCheckers + callableDeclarationCheckers + memberDeclarationCheckers + basicDeclarationCheckers).toTypedArray() as Array<CfirAnonymousFunctionChecker> }
     @CheckersComponentInternal internal val allPropertyAccessorCheckers: Array<CfirPropertyAccessorChecker> by lazy { (propertyAccessorCheckers + functionCheckers + callableDeclarationCheckers + memberDeclarationCheckers + basicDeclarationCheckers).toTypedArray() as Array<CfirPropertyAccessorChecker> }
     @CheckersComponentInternal internal val allConstructorCheckers: Array<CfirConstructorChecker> by lazy { (constructorCheckers + functionCheckers + callableDeclarationCheckers + memberDeclarationCheckers + basicDeclarationCheckers).toTypedArray() as Array<CfirConstructorChecker> }

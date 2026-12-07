@@ -23,14 +23,12 @@ class CfirNamedReferenceWithCandidateBaseBuilder {
     lateinit var name: Name
     lateinit var candidateSymbol: CfirBasedSymbol<*>
 
-    fun build(): CfirNamedReferenceWithCandidateBase {
-        return CfirNamedReferenceWithCandidateBaseImpl(
+    fun build(): CfirNamedReferenceWithCandidateBase =
+        CfirNamedReferenceWithCandidateBaseImpl(
             source,
             name,
             candidateSymbol,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)

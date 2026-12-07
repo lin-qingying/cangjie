@@ -303,23 +303,24 @@ fun CompilerConfiguration.configureCjmpCommonPartInputs(
         languageVersionSettings = languageVersionSettings,
         consumer = consumer,
     )
-    val unsupportedChirOption = protocolResolution is CjmpCommonPartInputResolution.Invalid &&
-            protocolResolution.kind == CjmpCommonPartInputErrorKind.COMMON_CHIR_NOT_SUPPORTED
-    val invalidPath = if (unsupportedChirOption) {
-        null
-    } else {
-        (commonPartCjoPaths.asSequence() + commonPartChirPaths.asSequence())
-            .firstOrNull { path -> !File(path).isFile || !File(path).canRead() }
-    }
-    val resolution = if (invalidPath != null) {
-        CjmpCommonPartInputResolution.Invalid(
-            kind = CjmpCommonPartInputErrorKind.COMMON_PART_INPUT_FILE_INVALID,
-            commonCjoCount = commonPartCjoPaths.size,
-            commonChirCount = commonPartChirPaths.size,
-            inputPath = invalidPath,
-        )
-    } else {
-        protocolResolution
+    val resolution = when (protocolResolution) {
+        is CjmpCommonPartInputResolution.Invalid -> protocolResolution
+        is CjmpCommonPartInputResolution.Valid -> {
+            // 旧协议只选择最后一个 CJO；丢弃的 argv 路径不能重新成为实际加载输入。
+            val inputs = protocolResolution.inputs
+            val invalidPath = (inputs.commonPartCjoPaths.asSequence() + inputs.commonPartChirPaths.asSequence())
+                .firstOrNull { path -> !File(path).isFile || !File(path).canRead() }
+            if (invalidPath == null) {
+                protocolResolution
+            } else {
+                CjmpCommonPartInputResolution.Invalid(
+                    kind = CjmpCommonPartInputErrorKind.COMMON_PART_INPUT_FILE_INVALID,
+                    commonCjoCount = inputs.commonPartCjoPaths.size,
+                    commonChirCount = inputs.commonPartChirPaths.size,
+                    inputPath = invalidPath,
+                )
+            }
+        }
     }
     put(CfirFrontendConfigurationKeys.CJMP_COMMON_PART_INPUT_RESOLUTION, resolution)
     return resolution

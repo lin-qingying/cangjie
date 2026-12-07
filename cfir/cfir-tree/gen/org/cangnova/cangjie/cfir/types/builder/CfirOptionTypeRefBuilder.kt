@@ -27,15 +27,14 @@ class CfirOptionTypeRefBuilder {
     lateinit var source: CjSourceElement
     lateinit var componentTypeRef: CfirTypeRef
 
-    fun build(): CfirOptionTypeRef {
-        return CfirOptionTypeRefImpl(
+    fun build(): CfirOptionTypeRef =
+        CfirOptionTypeRefImpl(
             annotations.toMutableOrEmpty(),
             customRenderer,
             typeUseOrigin,
             source,
             componentTypeRef,
         )
-    }
 }
 
 @OptIn(ExperimentalContracts::class)

@@ -30,8 +30,8 @@ class CfirResumeExpressionBuilder {
     var withExpression: CfirExpression? = null
     var throwingExpression: CfirExpression? = null
 
-    fun build(): CfirResumeExpression {
-        return CfirResumeExpressionImpl(
+    fun build(): CfirResumeExpression =
+        CfirResumeExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -40,8 +40,6 @@ class CfirResumeExpressionBuilder {
             withExpression,
             throwingExpression,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)

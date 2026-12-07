@@ -8,8 +8,11 @@ package org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.vfs.StandardFileSystems
 import com.intellij.psi.PsiManager
+import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getOrBuildCfirFile
+import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getResolutionFacade
 import org.cangnova.cangjie.analysis.low.level.api.cfir.projectStructure.moduleData
 import org.cangnova.cangjie.analysis.low.level.api.cfir.projectStructure.LLCfirModuleData
+import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirResolvableModuleSession
 import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirSessionCache
 import org.cangnova.cangjie.cfir.deserialization.cjmpModuleDataProvider
 import org.cangnova.cangjie.analysis.api.cfir.test.configurators.CaCfirConfiguredAnalysisApiTestConfigurator
@@ -52,6 +55,7 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirSession
 import org.cangnova.cangjie.platform.CangJiePlatforms
 import org.cangnova.cangjie.platform.TargetPlatform
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -150,7 +154,18 @@ class CfirCjmpLlBinaryModuleGraphTest : AbstractAnalysisApiExecutionTest(
                     val specific = cache.getSession(specificSourceModule)
                     val common = cache.getSession(commonLibraryModule, preferBinary = true)
                     val regular = cache.getSession(regularLibraryModule, preferBinary = true)
-                    val diagnostics = specific.symbolProvider.getCjmpLoadDiagnostics(packageName, specific)
+                    val sourceFile = mainFile.getOrBuildCfirFile(specificSourceModule.getResolutionFacade(mainFile.project))
+                    assertSame(specific, sourceFile.moduleData.session, "SOURCE 共门必须使用实际源码模块的 session。")
+                    assertEquals(packageName, sourceFile.packageDirective.packageFqName)
+                    val diagnostics =
+                        specific.symbolProvider.getCjmpCommonPartDiagnostics(
+                            sourceFile.packageDirective.packageFqName,
+                            specific,
+                            sourceFile.featuresDirective
+                                ?.featureIds
+                                .orEmpty()
+                                .toSet(),
+                        )
                     val commonFunctions = common.symbolProvider
                         .getTopLevelFunctionSymbols(packageName, Name.identifier("commonValue"))
                     val function = specific.symbolProvider
@@ -235,7 +250,11 @@ class CfirCjmpLlBinaryModuleGraphTest : AbstractAnalysisApiExecutionTest(
                 assertTrue(
                     session.languageVersionSettings.supportsCjmpFeature(CjmpLanguageFeature.CjoFormatVersionCompatibility),
                 )
-                session.symbolProvider.getCjmpLoadDiagnostics(packageName, session)
+                val fileCache = (session as LLCfirResolvableModuleSession).moduleComponents.cache
+                assertNull(fileCache.getCachedCfirFile(mainFile), "格式查询前不构建该新消费者的 SOURCE。")
+                session.symbolProvider.getCjmpLoadDiagnostics(packageName, session).also {
+                    assertNull(fileCache.getCachedCfirFile(mainFile), "generic 格式查询不能为了 options/features 构建 SOURCE。")
+                }
             }
             assertTrue(
                 formatCheckingDiagnostics.any { it.kind == CfirCjmpLoadDiagnosticKind.CJO_VERSION },

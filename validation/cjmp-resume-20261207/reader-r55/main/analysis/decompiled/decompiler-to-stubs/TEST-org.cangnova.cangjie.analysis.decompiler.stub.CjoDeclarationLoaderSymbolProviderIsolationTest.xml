@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.analysis.decompiler.stub.CjoDeclarationLoaderSymbolProviderIsolationTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-07T00:51:37.700Z" hostname="LIN" time="3.394">
+  <properties/>
+  <testcase name="testDeserializationNeverUsesSessionSymbolProvider()" classname="org.cangnova.cangjie.analysis.decompiler.stub.CjoDeclarationLoaderSymbolProviderIsolationTest" time="3.329"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[WARN: Attempt to load key 'psi.track.invalidation' for not yet loaded registry
+]]></system-err>
+</testsuite>

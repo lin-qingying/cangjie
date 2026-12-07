@@ -27,16 +27,14 @@ class CfirOrPatternBuilder {
     var contextExpression: CfirExpression? = null
     val alternatives: MutableList<CfirPattern> = mutableListOf()
 
-    fun build(): CfirOrPattern {
-        return CfirOrPatternImpl(
+    fun build(): CfirOrPattern =
+        CfirOrPatternImpl(
             source,
             semanticTypeRef,
             constantValues,
             contextExpression,
             alternatives,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)

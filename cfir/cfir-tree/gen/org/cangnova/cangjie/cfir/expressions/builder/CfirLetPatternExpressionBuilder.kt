@@ -33,8 +33,8 @@ class CfirLetPatternExpressionBuilder {
     lateinit var pattern: CfirPattern
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirLetPatternExpression {
-        return CfirLetPatternExpressionImpl(
+    fun build(): CfirLetPatternExpression =
+        CfirLetPatternExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -43,8 +43,6 @@ class CfirLetPatternExpressionBuilder {
             initializer,
             pattern,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -56,7 +54,10 @@ inline fun buildLetPatternExpression(init: CfirLetPatternExpressionBuilder.() ->
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildLetPatternExpressionCopy(original: CfirLetPatternExpression, init: CfirLetPatternExpressionBuilder.() -> Unit): CfirLetPatternExpression {
+inline fun buildLetPatternExpressionCopy(
+    original: CfirLetPatternExpression,
+    init: CfirLetPatternExpressionBuilder.() -> Unit,
+): CfirLetPatternExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

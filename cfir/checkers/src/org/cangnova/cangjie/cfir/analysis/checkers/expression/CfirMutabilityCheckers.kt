@@ -34,7 +34,7 @@ import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
 import org.cangnova.cangjie.cfir.calls.isResolvedTypeQualifier
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirClass
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
@@ -59,7 +59,7 @@ import org.cangnova.cangjie.cfir.scopes.impl.CfirClassSubstitutionScope
 import org.cangnova.cangjie.cfir.session.directSupertypeProviderOrNull
 import org.cangnova.cangjie.cfir.session.extendProvider
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
-import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirClassDeclarationSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirExtendSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirFieldVariableSymbol
@@ -361,7 +361,7 @@ private data class StructMutationRoot(
 
 /** struct 嵌套函数捕获检查所需的最外层成员函数。 */
 private data class StructCaptureContext(
-    val owner: CfirClassLikeDeclaration,
+    val owner: CfirClassDeclaration,
     val outerFunction: CfirFunction,
 )
 
@@ -453,7 +453,7 @@ private fun CheckerContext.currentInstanceFieldCaptureContext(field: CfirFieldVa
  * 捕获规则需要同时保留 struct 与 class 的声明身份：struct 构造器始终禁止捕获，
  * class 只有 open/abstract 构造器禁止捕获；普通 final class 的构造器捕获仍然合法。
  */
-private fun CheckerContext.currentInstanceFieldCaptureOwnerAndIndex(): Pair<CfirClassLikeDeclaration, Int>? {
+private fun CheckerContext.currentInstanceFieldCaptureOwnerAndIndex(): Pair<CfirClassDeclaration, Int>? {
     for (index in containingDeclarations.indices.reversed()) {
         when (val symbol = containingDeclarations[index]) {
             is CfirStructSymbol -> return symbol.cfir to index
@@ -756,7 +756,7 @@ context(context: CheckerContext)
 private fun ConeCangJieType.useSiteMemberScopeForInvalidStructUpperBoundOrNull(): CfirTypeScope? {
     val expandedType = fullyExpandedType(context.session)
     if (expandedType !is ConeStructType) return null
-    val classSymbol = expandedType.toSymbol(context.session) as? CfirClassLikeSymbol<*> ?: return null
+    val classSymbol = expandedType.toSymbol(context.session) as? CfirClassDeclarationSymbol<*> ?: return null
     if (!classSymbol.isBound) return null
     classSymbol.lazyResolveToPhase(CfirResolvePhase.TYPES)
 

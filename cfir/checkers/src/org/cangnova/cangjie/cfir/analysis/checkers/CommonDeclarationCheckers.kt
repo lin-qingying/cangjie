@@ -37,7 +37,6 @@ object CommonDeclarationCheckers : DeclarationCheckers() {
             CfirCAnnotationChecker,
             CfirForeignVariableChecker,
             CfirDeprecatedAnnotationChecker,
-            CfirFunctionGroupPreCheckChecker,
             CfirConflictsDeclarationChecker,
             CfirModifierChecker,
             CfirCjmpFeatureSupportChecker,
@@ -106,8 +105,9 @@ object CommonDeclarationCheckers : DeclarationCheckers() {
         )
 
     /** 对文件级结构、导入、泛型实例化和入口约束执行的 checker 集合。 */
-        override val fileCheckers: Set<CfirFileChecker>
+    override val fileCheckers: Set<CfirFileChecker>
         get() = setOf(
+            CfirFileFunctionGroupPreCheckChecker,
             CfirConditionalCompilationChecker,
             CfirImportsChecker,
             CfirFeaturesDirectiveChecker,
@@ -137,6 +137,7 @@ object CommonDeclarationCheckers : DeclarationCheckers() {
     /** 对 `extend` 声明的目标合法性、继承关系、泛型和附加限制执行的 checker 集合。 */
     override val extendCheckers: Set<CfirExtendChecker>
         get() = setOf(
+            CfirExtendFunctionGroupPreCheckChecker,
             CfirExtendTargetLegalityChecker,
             CfirExtendInterfaceKindChecker,
             CfirExtendThreadContextChecker,
@@ -179,31 +180,38 @@ object CommonDeclarationCheckers : DeclarationCheckers() {
             CfirTypeAliasUnusedTypeParameterChecker,
         )
 
-    /** 对 class-like 声明的继承、覆盖、注解、互操作和值类型规则执行的 checker 集合。 */
+    /** classifier 自身的检查包含 typealias，不要求类体、成员或继承图。 */
     override val classLikeCheckers: Set<org.cangnova.cangjie.cfir.analysis.checkers.declaration.CfirClassLikeChecker>
         get() = setOf(
-            CfirAnnotationDeclarationChecker,
-            CfirClassLikeInitializationChecker,
-            CfirInteropAnnotationChecker,
-            CfirSupertypesChecker,
-            CfirOverrideChecker,
-            CfirNotImplementedOverrideChecker,
-            CfirClassStructSemanticsChecker,
-            CfirOpenMemberChecker,
-            CfirRecursiveConstructorCallChecker,
-            CfirValueTypeRecursiveChecker,
-            CfirConstDeclarationChecker,
-            CfirInheritanceDeepChecker,
-            CfirDeprecatedClassLikeChecker,
-            CfirCommonSpecificChecker,
-            CfirMockSemanticsChecker,
-            CfirGenericJavaInteropChecker,
-            CfirInheritanceThreadContextChecker,
-            CfirCJMappingChecker,
-            CfirObjCCJMappingChecker,
-            org.cangnova.cangjie.cfir.analysis.checkers.declaration.CfirAnnotationArgNumberClassChecker,
-            CfirCStructFieldChecker,
+            CfirAnnotationArgNumberClassChecker,
         )
+
+    /** class/struct/interface/enum 的名义类检查，对应 Kotlin class checker 分组。 */
+    override val classCheckers: Set<CfirClassChecker>
+        get() =
+            setOf(
+                CfirClassFunctionGroupPreCheckChecker,
+                CfirAnnotationDeclarationChecker,
+                CfirClassLikeInitializationChecker,
+                CfirInteropAnnotationChecker,
+                CfirSupertypesChecker,
+                CfirOverrideChecker,
+                CfirNotImplementedOverrideChecker,
+                CfirClassStructSemanticsChecker,
+                CfirOpenMemberChecker,
+                CfirRecursiveConstructorCallChecker,
+                CfirValueTypeRecursiveChecker,
+                CfirConstDeclarationChecker,
+                CfirInheritanceDeepChecker,
+                CfirDeprecatedClassLikeChecker,
+                CfirCommonSpecificChecker,
+                CfirMockSemanticsChecker,
+                CfirGenericJavaInteropChecker,
+                CfirInheritanceThreadContextChecker,
+                CfirCJMappingChecker,
+                CfirObjCCJMappingChecker,
+                CfirCStructFieldChecker,
+            )
 
     /** 对属性声明语义执行的 checker 集合。 */
     override val propertyCheckers: Set<CfirPropertyChecker>

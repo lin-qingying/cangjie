@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest" tests="3" skipped="0" failures="3" errors="0" timestamp="2026-12-06T20:39:00.588Z" hostname="LIN" time="0.037">
+  <properties/>
+  <testcase name="serializedCompiledOperatorStubsReadCanonicalNamesWithoutAst()" classname="org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest" time="0.029">
+    <failure message="java.lang.NullPointerException: Cannot invoke &quot;com.intellij.openapi.application.Application.getService(java.lang.Class)&quot; because the return value of &quot;com.intellij.openapi.application.ApplicationManager.getApplication()&quot; is null" type="java.lang.NullPointerException">java.lang.NullPointerException: Cannot invoke &quot;com.intellij.openapi.application.Application.getService(java.lang.Class)&quot; because the return value of &quot;com.intellij.openapi.application.ApplicationManager.getApplication()&quot; is null
+	at com.intellij.psi.stubs.StubElementRegistryService$Companion.getInstance(StubElementRegistryService.kt:31)
+	at com.intellij.psi.stubs.StubElementRegistryService.getInstance(StubElementRegistryService.kt)
+	at com.intellij.psi.stubs.StubBase.getPsi(StubBase.java:100)
+	at org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest.assertNames(CompiledOperatorNameStubTest.kt:151)
+	at org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest.serializedCompiledOperatorStubsReadCanonicalNamesWithoutAst$lambda$2(CompiledOperatorNameStubTest.kt:67)
+	at com.intellij.util.AstLoadingFilter.disallowTreeLoading(AstLoadingFilter.java:129)
+	at com.intellij.util.AstLoadingFilter.disallowTreeLoading(AstLoadingFilter.java:118)
+	at org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest.serializedCompiledOperatorStubsReadCanonicalNamesWithoutAst(CompiledOperatorNameStubTest.kt:67)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+</failure>
+  </testcase>
+  <testcase name="compiledOperatorStubsReadCanonicalNamesWithoutAst()" classname="org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest" time="0.003">
+    <failure message="java.lang.NullPointerException: Cannot invoke &quot;com.intellij.openapi.application.Application.getService(java.lang.Class)&quot; because the return value of &quot;com.intellij.openapi.application.ApplicationManager.getApplication()&quot; is null" type="java.lang.NullPointerException">java.lang.NullPointerException: Cannot invoke &quot;com.intellij.openapi.application.Application.getService(java.lang.Class)&quot; because the return value of &quot;com.intellij.openapi.application.ApplicationManager.getApplication()&quot; is null
+	at com.intellij.psi.stubs.StubElementRegistryService$Companion.getInstance(StubElementRegistryService.kt:31)
+	at com.intellij.psi.stubs.StubElementRegistryService.getInstance(StubElementRegistryService.kt)
+	at com.intellij.psi.stubs.StubBase.getPsi(StubBase.java:100)
+	at org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest.assertNames(CompiledOperatorNameStubTest.kt:151)
+	at org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest.compiledOperatorStubsReadCanonicalNamesWithoutAst$lambda$0(CompiledOperatorNameStubTest.kt:53)
+	at com.intellij.util.AstLoadingFilter.disallowTreeLoading(AstLoadingFilter.java:129)
+	at com.intellij.util.AstLoadingFilter.disallowTreeLoading(AstLoadingFilter.java:118)
+	at org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest.compiledOperatorStubsReadCanonicalNamesWithoutAst(CompiledOperatorNameStubTest.kt:53)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+</failure>
+  </testcase>
+  <testcase name="copiedCompiledOperatorStubsReadCanonicalNamesWithoutAst()" classname="org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest" time="0.005">
+    <failure message="java.lang.NullPointerException: Cannot invoke &quot;com.intellij.openapi.application.Application.getService(java.lang.Class)&quot; because the return value of &quot;com.intellij.openapi.application.ApplicationManager.getApplication()&quot; is null" type="java.lang.NullPointerException">java.lang.NullPointerException: Cannot invoke &quot;com.intellij.openapi.application.Application.getService(java.lang.Class)&quot; because the return value of &quot;com.intellij.openapi.application.ApplicationManager.getApplication()&quot; is null
+	at com.intellij.psi.stubs.StubElementRegistryService$Companion.getInstance(StubElementRegistryService.kt:31)
+	at com.intellij.psi.stubs.StubElementRegistryService.getInstance(StubElementRegistryService.kt)
+	at com.intellij.psi.stubs.StubBase.getPsi(StubBase.java:100)
+	at org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest.assertNames(CompiledOperatorNameStubTest.kt:151)
+	at org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest.copiedCompiledOperatorStubsReadCanonicalNamesWithoutAst$lambda$1(CompiledOperatorNameStubTest.kt:60)
+	at com.intellij.util.AstLoadingFilter.disallowTreeLoading(AstLoadingFilter.java:129)
+	at com.intellij.util.AstLoadingFilter.disallowTreeLoading(AstLoadingFilter.java:118)
+	at org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest.copiedCompiledOperatorStubsReadCanonicalNamesWithoutAst(CompiledOperatorNameStubTest.kt:60)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+</failure>
+  </testcase>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

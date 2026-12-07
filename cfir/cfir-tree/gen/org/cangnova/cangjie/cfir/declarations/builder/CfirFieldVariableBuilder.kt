@@ -55,8 +55,8 @@ class CfirFieldVariableBuilder {
     lateinit var name: Name
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirFieldVariable {
-        return CfirFieldVariableImpl(
+    fun build(): CfirFieldVariable =
+        CfirFieldVariableImpl(
             source,
             moduleData,
             resolvePhase,
@@ -76,8 +76,6 @@ class CfirFieldVariableBuilder {
             returnTypeRef,
             name,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -89,7 +87,10 @@ inline fun buildFieldVariable(init: CfirFieldVariableBuilder.() -> Unit): CfirFi
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildFieldVariableCopy(original: CfirFieldVariable, init: CfirFieldVariableBuilder.() -> Unit): CfirFieldVariable {
+inline fun buildFieldVariableCopy(
+    original: CfirFieldVariable,
+    init: CfirFieldVariableBuilder.() -> Unit,
+): CfirFieldVariable {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

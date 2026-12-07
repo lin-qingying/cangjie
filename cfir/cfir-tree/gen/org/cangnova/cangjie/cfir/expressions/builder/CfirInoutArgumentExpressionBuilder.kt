@@ -31,8 +31,8 @@ class CfirInoutArgumentExpressionBuilder {
     lateinit var expression: CfirExpression
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirInoutArgumentExpression {
-        return CfirInoutArgumentExpressionImpl(
+    fun build(): CfirInoutArgumentExpression =
+        CfirInoutArgumentExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -40,8 +40,6 @@ class CfirInoutArgumentExpressionBuilder {
             overflowStrategy,
             expression,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -53,7 +51,10 @@ inline fun buildInoutArgumentExpression(init: CfirInoutArgumentExpressionBuilder
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildInoutArgumentExpressionCopy(original: CfirInoutArgumentExpression, init: CfirInoutArgumentExpressionBuilder.() -> Unit): CfirInoutArgumentExpression {
+inline fun buildInoutArgumentExpressionCopy(
+    original: CfirInoutArgumentExpression,
+    init: CfirInoutArgumentExpressionBuilder.() -> Unit,
+): CfirInoutArgumentExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

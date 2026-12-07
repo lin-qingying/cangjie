@@ -395,7 +395,7 @@ object CfirGeneralSemanticsChecker : CfirFileChecker(MppCheckerKind.Common) {
             }
         }
 
-        if (declaration is CfirClassLikeDeclaration) {
+        if (declaration is CfirClassDeclaration) {
             for (member in declaration.declarations) {
                 checkNonPrivateDeclarationAccessLevelValidity(member, effectiveVisibility)
             }
@@ -504,7 +504,7 @@ object CfirGeneralSemanticsChecker : CfirFileChecker(MppCheckerKind.Common) {
  * - CSTRUCT_CANNOT_IMPL_INTERFACES: @C struct 不能实现接口
  * - EXPORT_SAME_PRIVATE_DECL: 同名 private 导出限制
  */
-object CfirClassStructSemanticsChecker : CfirClassLikeChecker(MppCheckerKind.Common) {
+object CfirClassStructSemanticsChecker : CfirClassChecker(MppCheckerKind.Common) {
     /**
      * C 互操作结构体注解名称。
      */
@@ -514,7 +514,7 @@ object CfirClassStructSemanticsChecker : CfirClassLikeChecker(MppCheckerKind.Com
      * 对 class/struct/enum/interface 执行通用类型声明语义检查。
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    override fun check(declaration: CfirClassLikeDeclaration) {
+    override fun check(declaration: CfirClassDeclaration) {
         if (declaration is CfirClass) {
             checkSealedOnlyOnAbstract(declaration)
             CfirStaticGenericDependencySemantics.check(declaration)
@@ -638,7 +638,7 @@ object CfirExtendStaticGenericDependencyChecker : CfirExtendChecker(MppCheckerKi
 private object CfirStaticGenericDependencySemantics {
     /** 检查 class-like static 成员是否依赖所属 class-like 的类型参数。 */
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    fun check(classLike: CfirClassLikeDeclaration) {
+    fun check(classLike: CfirClassDeclaration) {
         checkStaticMembers(
             declarations = classLike.declarations,
             ownerTypeParameters = classLike.staticGenericDependencyParameters(),
@@ -944,11 +944,11 @@ object CfirPropertySemanticsChecker : CfirPropertyChecker(MppCheckerKind.Common)
 
         val ownerClassId = property.symbol.callableId.classId ?: return
         val ownerSymbol = context.session.symbolProvider.getClassLikeSymbolByClassId(ownerClassId) ?: return
-        val ownerDecl = ownerSymbol.cfir as? CfirClassLikeDeclaration ?: return
+        val ownerDecl = ownerSymbol.cfir as? CfirClassDeclaration ?: return
 
         val superDecls = ownerDecl.superTypeRefs.mapNotNull { ref ->
             val type = (ref as? CfirResolvedTypeRef)?.coneType as? org.cangnova.cangjie.cfir.types.ConeClassLikeType
-            type?.let { context.session.symbolProvider.getClassLikeSymbolByClassId(it.classId)?.cfir as? CfirClassLikeDeclaration }
+            type?.let { context.session.symbolProvider.getClassLikeSymbolByClassId(it.classId)?.cfir as? CfirClassDeclaration }
         }
 
         for (superDecl in superDecls) {
@@ -978,11 +978,11 @@ object CfirPropertySemanticsChecker : CfirPropertyChecker(MppCheckerKind.Common)
 
         val ownerClassId = property.symbol.callableId.classId ?: return
         val ownerSymbol = context.session.symbolProvider.getClassLikeSymbolByClassId(ownerClassId) ?: return
-        val ownerDecl = ownerSymbol.cfir as? CfirClassLikeDeclaration ?: return
+        val ownerDecl = ownerSymbol.cfir as? CfirClassDeclaration ?: return
 
         val superDecls = ownerDecl.superTypeRefs.mapNotNull { ref ->
             val type = (ref as? CfirResolvedTypeRef)?.coneType as? org.cangnova.cangjie.cfir.types.ConeClassLikeType
-            type?.let { context.session.symbolProvider.getClassLikeSymbolByClassId(it.classId)?.cfir as? CfirClassLikeDeclaration }
+            type?.let { context.session.symbolProvider.getClassLikeSymbolByClassId(it.classId)?.cfir as? CfirClassDeclaration }
         }
 
         val subIsMutable = property.status.isMut

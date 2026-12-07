@@ -73,7 +73,10 @@ internal open class LLCfirDiagnosticVisitor(
     /**
      * 对 code fragment 补充其上下文声明链，保证 checker context 与宿主声明一致。
      */
-    override fun visitCodeFragment(codeFragment: CfirCodeFragment, data: Nothing?) {
+    override fun visitCodeFragment(
+        codeFragment: CfirCodeFragment,
+        data: Nothing?,
+    ) {
         val cjCodeFragment = codeFragment.psi as CjCodeFragment
 
         val contextElement = cjCodeFragment.context
@@ -95,11 +98,13 @@ internal open class LLCfirDiagnosticVisitor(
             // Register containing declarations of a context element.
             // 符号不可恢复的祖先声明跳过：诊断要能为其余祖先继续收集，
             // 不能因为一个库符号缺失让整份文件的诊断变成空。
-            contextElement.parentsOfType<CjDeclaration>().toList().asReversed()
+            contextElement
+                .parentsOfType<CjDeclaration>()
+                .toList()
+                .asReversed()
                 .mapNotNull { declaration: CjDeclaration ->
                     declaration.resolveToCfirSymbolOrUnresolved(resolutionFacade).valueOrNull?.cfir
-                }
-                .run(::process)
+                }.run(::process)
 
             return
         }
@@ -126,14 +131,15 @@ internal open class LLCfirDiagnosticVisitor(
      * accessible children. For example, a file checker can report a diagnostic on a top-level class, but not its member function.
      */
     private fun commitPendingDiagnosticsOnNestedDeclarations(element: CfirElement) {
-        val declarationContainer = when (element) {
-            // 仓颉的 class/struct/interface/enum 对应 Kotlin 的同一 regular-class 容器协议。
-            is CfirFile, is CfirClassLikeDeclaration, is CfirExtend -> element
-            else -> return
-        }
+        val declarationContainer: CfirDeclaration =
+            when (element) {
+                // 仓颉的 class/struct/interface/enum 对应 Kotlin 的同一 regular-class 容器协议。
+                is CfirFile, is CfirClassDeclaration, is CfirExtend -> element
 
-        @Suppress("USELESS_CAST")
-        (declarationContainer as CfirDeclaration).forEachDeclaration { declaration ->
+                else -> return
+            }
+
+        declarationContainer.forEachDeclaration { declaration ->
             withAnnotationContainer(declaration) {
                 declaration.accept(components.reportCommitter, context)
             }
@@ -156,16 +162,17 @@ internal open class LLCfirDiagnosticVisitor(
          * [DiagnosticCollectionFailures]，测试与真实项目报告必须显式断言其数量为 0，
          * 因此异常不会被静默忽略。
          */
-        inline fun <T> suppressAndLogExceptions(block: () -> T): T? = try {
-            block()
-        } catch (e: Throwable) {
-            if (shouldIjPlatformExceptionBeRethrown(e)) {
-                throw e
-            }
+        inline fun <T> suppressAndLogExceptions(block: () -> T): T? =
+            try {
+                block()
+            } catch (e: Throwable) {
+                if (shouldIjPlatformExceptionBeRethrown(e)) {
+                    throw e
+                }
 
-            DiagnosticCollectionFailures.record(e)
-            thisLogger().warn("The diagnostic collector has been interrupted by an exception. The result may be incomplete", e)
-            null
-        }
+                DiagnosticCollectionFailures.record(e)
+                thisLogger().warn("The diagnostic collector has been interrupted by an exception. The result may be incomplete", e)
+                null
+            }
     }
 }

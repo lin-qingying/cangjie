@@ -18,8 +18,6 @@ import org.cangnova.cangjie.cfir.extensions.CfirExtensionRegistrar
 import org.cangnova.cangjie.cfir.pipeline.*
 import org.cangnova.cangjie.cfir.resolve.providers.macro.*
 import org.cangnova.cangjie.cfir.session.CfirSession
-import org.cangnova.cangjie.cfir.session.CfirCjmpSettingsComponent
-import org.cangnova.cangjie.cfir.session.cjmpSettings
 import org.cangnova.cangjie.cfir.declarations.cjoDeclarationOrigin
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.parsingSourceContext
@@ -139,7 +137,6 @@ object CfirFrontendPipelinePhase : PipelinePhase<ConfigurationPipelineArtifact, 
         val parserFiles = sessionPreResults.flatMap { it.pre.files.map { file -> file.cfirFile } }
         val syntaxPublication = collectParsingDiagnosticPublication(parserFiles, configuration.parsingDiagnosticSettings)
         val syntaxListener = configuration.messageCollector.toCangJieParsingErrorListener()
-        installCjmpPackageFeatures(sessionPreResults)
 
         // 先保留 WARNING：后续宏 token 重解析仍可能产生 LEX ERROR，必须在整个单元收口后统一发布。
         if (syntaxPublication.diagnostics.any { it.isError }) {
@@ -216,29 +213,6 @@ object CfirFrontendPipelinePhase : PipelinePhase<ConfigurationPipelineArtifact, 
             environment = environment,
             sourceFiles = sources.allSources,
         )
-    }
-
-    /** 在 raw CFIR 归一化边界按包收集 features，并发布给实际持有 CJO provider 的库会话。 */
-    private fun installCjmpPackageFeatures(results: List<SessionPreMacroResult>) {
-        for ((librarySession, moduleResults) in results.groupBy { it.librarySession }) {
-            val mutableFeaturesByPackage = mutableMapOf<String, MutableSet<String>>()
-            for (result in moduleResults) {
-                for (file in result.pre.files) {
-                    val cfirFile = file.cfirFile
-                    val packageName = cfirFile.packageDirective.packageFqName.asString()
-                    mutableFeaturesByPackage.getOrPut(packageName) { linkedSetOf() }
-                        .addAll(cfirFile.featuresDirective?.featureIds.orEmpty())
-                }
-            }
-            val featuresByPackage = mutableFeaturesByPackage.mapValues { (_, features) -> features.toSet() }
-            val settingsSessions: List<CfirSession> = (moduleResults.map { it.session } + listOf(librarySession)).distinct()
-            for (session in settingsSessions) {
-                session.register(
-                    CfirCjmpSettingsComponent::class,
-                    session.cjmpSettings.withPackageFeatures(featuresByPackage),
-                )
-            }
-        }
     }
 
     /**

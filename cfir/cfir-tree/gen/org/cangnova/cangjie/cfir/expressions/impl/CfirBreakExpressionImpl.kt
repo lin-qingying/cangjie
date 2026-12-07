@@ -40,7 +40,10 @@ class CfirBreakExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirBreakExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirBreakExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }

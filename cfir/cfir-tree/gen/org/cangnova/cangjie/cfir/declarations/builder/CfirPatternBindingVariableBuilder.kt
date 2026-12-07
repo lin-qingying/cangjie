@@ -55,8 +55,8 @@ class CfirPatternBindingVariableBuilder {
     lateinit var name: Name
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirPatternBindingVariable {
-        return CfirPatternBindingVariableImpl(
+    fun build(): CfirPatternBindingVariable =
+        CfirPatternBindingVariableImpl(
             source,
             moduleData,
             resolvePhase,
@@ -76,8 +76,6 @@ class CfirPatternBindingVariableBuilder {
             returnTypeRef,
             name,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -89,7 +87,10 @@ inline fun buildPatternBindingVariable(init: CfirPatternBindingVariableBuilder.(
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildPatternBindingVariableCopy(original: CfirPatternBindingVariable, init: CfirPatternBindingVariableBuilder.() -> Unit): CfirPatternBindingVariable {
+inline fun buildPatternBindingVariableCopy(
+    original: CfirPatternBindingVariable,
+    init: CfirPatternBindingVariableBuilder.() -> Unit,
+): CfirPatternBindingVariable {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

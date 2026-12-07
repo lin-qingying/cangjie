@@ -33,7 +33,10 @@ abstract class CfirQualifiedAccessExpression :
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */
     @CfirImplementationDetail
-    override fun <R, D> acceptSourceChildren(visitor: CfirVisitor<R, D>, data: D) {
+    override fun <R, D> acceptSourceChildren(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ) {
         annotations.forEach { it.accept(visitor, data) }
         calleeReference.accept(visitor, data)
         dispatchReceiver?.accept(visitor, data)
@@ -41,12 +44,16 @@ abstract class CfirQualifiedAccessExpression :
         typeArguments.forEach { it.accept(visitor, data) }
     }
 
-    override fun <R, D> accept(visitor: CfirVisitor<R, D>, data: D): R =
-        visitor.visitQualifiedAccessExpression(this, data)
+    override fun <R, D> accept(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitQualifiedAccessExpression(this, data)
 
     @Suppress("UNCHECKED_CAST")
-    override fun <E : CfirElement, D> transform(transformer: CfirTransformer<D>, data: D): E =
-        transformer.transformQualifiedAccessExpression(this, data) as E
+    override fun <E : CfirElement, D> transform(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): E = transformer.transformQualifiedAccessExpression(this, data) as E
 
     @CfirImplementationDetail
     abstract override fun replaceSource(newSource: CjSourceElement?)
@@ -67,11 +74,23 @@ abstract class CfirQualifiedAccessExpression :
 
     abstract fun replaceTypeArguments(newTypeArguments: List<CfirTypeRef>)
 
-    abstract override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirQualifiedAccessExpression
+    abstract override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirQualifiedAccessExpression
 
-    abstract override fun <D> transformCalleeReference(transformer: CfirTransformer<D>, data: D): CfirQualifiedAccessExpression
+    abstract override fun <D> transformCalleeReference(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirQualifiedAccessExpression
 
-    abstract fun <D> transformExplicitReceiver(transformer: CfirTransformer<D>, data: D): CfirQualifiedAccessExpression
+    abstract fun <D> transformExplicitReceiver(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirQualifiedAccessExpression
 
-    abstract fun <D> transformTypeArguments(transformer: CfirTransformer<D>, data: D): CfirQualifiedAccessExpression
+    abstract fun <D> transformTypeArguments(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirQualifiedAccessExpression
 }

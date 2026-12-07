@@ -25,15 +25,13 @@ class CfirResolvedErrorReferenceBuilder {
     lateinit var resolvedSymbol: CfirBasedSymbol<*>
     lateinit var diagnostic: ConeDiagnostic
 
-    fun build(): CfirResolvedErrorReference {
-        return CfirResolvedErrorReferenceImpl(
+    fun build(): CfirResolvedErrorReference =
+        CfirResolvedErrorReferenceImpl(
             source,
             name,
             resolvedSymbol,
             diagnostic,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)

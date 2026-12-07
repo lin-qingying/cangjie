@@ -1,6 +1,7 @@
 package org.cangnova.cangjie.cfir.serialization.cjo
 
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirFunction
 import org.cangnova.cangjie.cfir.declarations.CfirVariable
@@ -89,7 +90,7 @@ internal class CjoCoreDefinitionPreparation(
         fun visit(declaration: CfirDeclaration) {
             if (!visited.add(declaration)) return
             when (declaration) {
-                is CfirClassLikeDeclaration -> declaration.declarations.forEach(::visit)
+                is CfirClassDeclaration -> declaration.declarations.forEach(::visit)
                 is CfirFunction -> if (declaration.status.isConst) {
                     result += CjoDefinitionContentRequirement(declaration, CjoDefinitionContentSlot.FUNCTION_BODY)
                 }

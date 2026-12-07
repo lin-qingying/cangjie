@@ -54,17 +54,26 @@ class CfirResolvedQualifierImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirResolvedQualifierImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirResolvedQualifierImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformExplicitParent(transformer: CfirTransformer<D>, data: D): CfirResolvedQualifierImpl {
+    override fun <D> transformExplicitParent(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirResolvedQualifierImpl {
         explicitParent = explicitParent?.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformTypeArguments(transformer: CfirTransformer<D>, data: D): CfirResolvedQualifierImpl {
+    override fun <D> transformTypeArguments(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirResolvedQualifierImpl {
         typeArguments.transformInplace(transformer, data)
         return this
     }

@@ -71,17 +71,26 @@ class CfirLetPatternExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirLetPatternExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirLetPatternExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformInitializer(transformer: CfirTransformer<D>, data: D): CfirLetPatternExpressionImpl {
+    override fun <D> transformInitializer(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirLetPatternExpressionImpl {
         initializer = initializer.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformPattern(transformer: CfirTransformer<D>, data: D): CfirLetPatternExpressionImpl {
+    override fun <D> transformPattern(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirLetPatternExpressionImpl {
         pattern = pattern.transform(transformer, data)
         return this
     }

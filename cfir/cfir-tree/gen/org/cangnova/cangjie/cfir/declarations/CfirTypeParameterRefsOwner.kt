@@ -20,19 +20,29 @@ sealed interface CfirTypeParameterRefsOwner : CfirElement {
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */
     @CfirImplementationDetail
-    override fun <R, D> acceptSourceChildren(visitor: CfirVisitor<R, D>, data: D) {
+    override fun <R, D> acceptSourceChildren(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ) {
         typeParameters.forEach { it.accept(visitor, data) }
     }
 
-    override fun <R, D> accept(visitor: CfirVisitor<R, D>, data: D): R =
-        visitor.visitTypeParameterRefsOwner(this, data)
+    override fun <R, D> accept(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitTypeParameterRefsOwner(this, data)
 
     @Suppress("UNCHECKED_CAST")
-    override fun <E : CfirElement, D> transform(transformer: CfirTransformer<D>, data: D): E =
-        transformer.transformTypeParameterRefsOwner(this, data) as E
+    override fun <E : CfirElement, D> transform(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): E = transformer.transformTypeParameterRefsOwner(this, data) as E
 
     @CfirImplementationDetail
     override fun replaceSource(newSource: CjSourceElement?)
 
-    fun <D> transformTypeParameters(transformer: CfirTransformer<D>, data: D): CfirTypeParameterRefsOwner
+    fun <D> transformTypeParameters(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirTypeParameterRefsOwner
 }

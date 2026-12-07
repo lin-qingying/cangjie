@@ -11,6 +11,7 @@ import org.cangnova.cangjie.cfir.builder.PsiRawCfirBuilder
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.publishParsingDiagnostics
 import org.cangnova.cangjie.cfir.resolve.providers.macro.CfirAnnotationMetadataBuilder
+import org.cangnova.cangjie.cfir.resolve.providers.preloadCjmpCommonPartInputs
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroSurface
 import org.cangnova.cangjie.cfir.resolve.providers.macro.PreMacroCfirFile
 import org.cangnova.cangjie.cfir.resolve.providers.macro.materializePrimaryConstructorParameterFields
@@ -70,7 +71,7 @@ internal class LLCfirFileBuilder(val moduleComponents: LLCfirModuleResolveCompon
                 }
             }
             generation
-        }
+        }.also { it.preloadCjmpCommonPartInputs() }
     }
 
     /** 解析入口先选择实际发布的语义文件；普通 raw 入口仍独立管理各自的来源代次。 */

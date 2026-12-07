@@ -32,8 +32,8 @@ class CfirPointerExpressionBuilder {
     var argument: CfirFunctionArgument? = null
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirPointerExpression {
-        return CfirPointerExpressionImpl(
+    fun build(): CfirPointerExpression =
+        CfirPointerExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -41,8 +41,6 @@ class CfirPointerExpressionBuilder {
             overflowStrategy,
             argument,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -54,7 +52,10 @@ inline fun buildPointerExpression(init: CfirPointerExpressionBuilder.() -> Unit 
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildPointerExpressionCopy(original: CfirPointerExpression, init: CfirPointerExpressionBuilder.() -> Unit = {}): CfirPointerExpression {
+inline fun buildPointerExpressionCopy(
+    original: CfirPointerExpression,
+    init: CfirPointerExpressionBuilder.() -> Unit = {},
+): CfirPointerExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

@@ -12,6 +12,7 @@ import org.cangnova.cangjie.cfir.declarations.CfirBuiltInTypeKind
 import org.cangnova.cangjie.cfir.declarations.CfirTypeParameter
 import org.cangnova.cangjie.cfir.symbols.CfirBuiltInTypeSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPrimitiveTypeSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirClassDeclarationSymbol
 import org.cangnova.cangjie.cfir.symbols.constructType
 import org.cangnova.cangjie.cfir.types.ConeClassLikeType
 import org.cangnova.cangjie.cfir.types.ConeErrorType
@@ -193,6 +194,7 @@ class CfirBuiltinSymbolProviderTest {
         val provider = CfirBuiltinSymbolProvider(session, moduleData)
         val primitiveClassId = ClassId(StandardNames.BASIC_PACKAGE_FQ_NAME, Name.identifier("Int64"))
         val symbol = provider.getClassLikeSymbolByClassId(primitiveClassId) ?: error("missing builtin Int64 symbol")
+        check(symbol is CfirClassDeclarationSymbol<*>) { "builtin Int64 must own its declared members" }
         val scope = CfirClassDeclaredMemberScope(symbol)
         val functions = mutableListOf<org.cangnova.cangjie.cfir.symbols.CfirFunctionSymbol<*>>()
 

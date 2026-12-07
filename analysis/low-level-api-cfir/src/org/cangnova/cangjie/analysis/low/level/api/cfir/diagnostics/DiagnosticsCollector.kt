@@ -8,7 +8,6 @@ package org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics
 import com.intellij.util.containers.ContainerUtil
 import org.cangnova.cangjie.analysis.low.level.api.cfir.LLCfirModuleResolveComponents
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.DiagnosticCheckerFilter
-import org.cangnova.cangjie.analysis.low.level.api.cfir.file.builder.ModuleFileCache
 import org.cangnova.cangjie.analysis.low.level.api.cfir.file.structure.FileStructureCache
 import org.cangnova.cangjie.cfir.diagnostics.CjPsiDiagnostic
 import org.cangnova.cangjie.cfir.analysis.checkers.MppCheckerKind
@@ -40,9 +39,7 @@ internal class DiagnosticsCollector(
         platformCheckerComponents: LLCfirModuleResolveComponents? = null,
     ): List<CjPsiDiagnostic> {
         val fileStructure = fileStructureCache.getFileStructure(element.containingCjFile)
-        val structureElement = fileStructure.getStructureElementFor(element)
-        val diagnostics = structureElement.diagnostics
-        return diagnostics.diagnosticsFor(filter, element, platformCheckerComponents)
+        return fileStructure.directDiagnostics(element, filter, platformCheckerComponents).toList()
     }
 
     /**

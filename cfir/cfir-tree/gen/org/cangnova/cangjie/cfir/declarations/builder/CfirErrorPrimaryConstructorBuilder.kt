@@ -54,8 +54,8 @@ class CfirErrorPrimaryConstructorBuilder {
     var isPrimary: Boolean by kotlin.properties.Delegates.notNull<Boolean>()
     lateinit var diagnostic: ConeDiagnostic
 
-    fun build(): CfirErrorPrimaryConstructor {
-        return CfirErrorPrimaryConstructorImpl(
+    fun build(): CfirErrorPrimaryConstructor =
+        CfirErrorPrimaryConstructorImpl(
             source,
             moduleData,
             resolvePhase,
@@ -76,8 +76,6 @@ class CfirErrorPrimaryConstructorBuilder {
             isPrimary,
             diagnostic,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)

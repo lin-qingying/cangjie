@@ -48,17 +48,26 @@ class CfirConstPatternImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformSemanticTypeRef(transformer: CfirTransformer<D>, data: D): CfirConstPatternImpl {
+    override fun <D> transformSemanticTypeRef(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirConstPatternImpl {
         semanticTypeRef = semanticTypeRef?.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformExpression(transformer: CfirTransformer<D>, data: D): CfirConstPatternImpl {
+    override fun <D> transformExpression(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirConstPatternImpl {
         expression = expression.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformOperatorCall(transformer: CfirTransformer<D>, data: D): CfirConstPatternImpl {
+    override fun <D> transformOperatorCall(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirConstPatternImpl {
         operatorCall = operatorCall?.transform(transformer, data)
         return this
     }

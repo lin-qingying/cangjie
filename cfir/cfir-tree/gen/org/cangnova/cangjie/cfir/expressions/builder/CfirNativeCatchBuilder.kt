@@ -25,14 +25,12 @@ class CfirNativeCatchBuilder {
     lateinit var body: CfirBlock
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirNativeCatch {
-        return CfirNativeCatchImpl(
+    fun build(): CfirNativeCatch =
+        CfirNativeCatchImpl(
             source,
             pattern,
             body,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -44,7 +42,10 @@ inline fun buildNativeCatch(init: CfirNativeCatchBuilder.() -> Unit): CfirNative
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildNativeCatchCopy(original: CfirNativeCatch, init: CfirNativeCatchBuilder.() -> Unit): CfirNativeCatch {
+inline fun buildNativeCatchCopy(
+    original: CfirNativeCatch,
+    init: CfirNativeCatchBuilder.() -> Unit,
+): CfirNativeCatch {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

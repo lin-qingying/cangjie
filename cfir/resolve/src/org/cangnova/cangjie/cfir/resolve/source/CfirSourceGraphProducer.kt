@@ -86,7 +86,7 @@ object CfirSourceGraphProducer {
                 }
             }
             family?.packageDeclarationsForExport()?.forEach { root ->
-                if (root is CfirClassLikeDeclaration || root is CfirExtend) family.membersFor(root).forEach { member ->
+                if (root is CfirClassDeclaration || root is CfirExtend) family.membersFor(root).forEach { member ->
                     if (member.cjoDeclarationOrigin == null && !declarationContexts.containsKey(member)) {
                         indexDeclaration(member, root, sourceFile(root))
                     }
@@ -151,7 +151,7 @@ object CfirSourceGraphProducer {
                 builder.declarationOwner(declaration, owningDeclaration)
             }
             declarationContexts[declaration] = CfirSourceDeclarationContext(owner ?: declaration, file)
-            if (declaration is CfirClassLikeDeclaration) {
+            if (declaration is CfirClassDeclaration) {
                 if (declaration is CfirClass && declaration.symbol.classId != StdlibClassIds.Object &&
                     declaration.symbol.classId != StdlibClassIds.Any
                 ) {
@@ -966,7 +966,7 @@ object CfirSourceGraphProducer {
             check(stringType.classId == StdlibClassIds.String)
             val session = owner.moduleData.session
             val symbol =
-                stringType.toSymbol(session) as? CfirClassLikeSymbol<*>
+                stringType.toSymbol(session) as? CfirClassDeclarationSymbol<*>
                     ?: error("SOURCE String has no actual class declaration")
             val property =
                 symbol.cfir.declarations
@@ -1004,7 +1004,7 @@ object CfirSourceGraphProducer {
             check(stringType.classId == StdlibClassIds.String)
             val session = owner.moduleData.session
             val symbol =
-                stringType.toSymbol(session) as? CfirClassLikeSymbol<*>
+                stringType.toSymbol(session) as? CfirClassDeclarationSymbol<*>
                     ?: error("SOURCE String has no actual class declaration")
             val function =
                 symbol.cfir.declarations
@@ -1040,7 +1040,7 @@ object CfirSourceGraphProducer {
         fun member(type: ConeCangJieType, name: Name, parameterCount: Int, owner: CfirDeclaration,
             argumentTypes: List<ConeCangJieType>): CfirNamedFunction {
             val session = owner.moduleData.session
-            val symbol = type.toSymbol(session) as? CfirClassLikeSymbol<*> ?: error("SOURCE member has no actual receiver declaration")
+            val symbol = type.toSymbol(session) as? CfirClassDeclarationSymbol<*> ?: error("SOURCE member has no actual receiver declaration")
             val scope = session.cangjieScopeProvider.getUseSiteMemberScope(classSymbol = symbol, useSiteSession = session,
                 scopeSession = scopeSessions.getOrPut(session) { ScopeSession() }, ownerType = type, dispatchReceiverType = type,
                 scopeKind = CfirClassMemberScopeKind.USE_SITE, memberRequiredPhase = CfirResolvePhase.STATUS)
@@ -1056,7 +1056,7 @@ object CfirSourceGraphProducer {
         fun constructor(type: ConeCangJieType, parameterCount: Int, owner: CfirDeclaration,
             accepts: (CfirConstructor) -> Boolean = { true }): CfirConstructor {
             val session = owner.moduleData.session
-            val symbol = type.toSymbol(session) as? CfirClassLikeSymbol<*> ?: error("SOURCE constructor has no actual class declaration")
+            val symbol = type.toSymbol(session) as? CfirClassDeclarationSymbol<*> ?: error("SOURCE constructor has no actual class declaration")
             val scope = session.cangjieScopeProvider.getUseSiteMemberScope(classSymbol = symbol, useSiteSession = session,
                 scopeSession = scopeSessions.getOrPut(session) { ScopeSession() }, ownerType = type, dispatchReceiverType = type,
                 scopeKind = CfirClassMemberScopeKind.USE_SITE, memberRequiredPhase = CfirResolvePhase.STATUS)

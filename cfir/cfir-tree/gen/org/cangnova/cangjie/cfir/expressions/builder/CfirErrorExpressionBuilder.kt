@@ -33,8 +33,8 @@ class CfirErrorExpressionBuilder {
     var nonExpressionElement: CfirElement? = null
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirErrorExpression {
-        return CfirErrorExpressionImpl(
+    fun build(): CfirErrorExpression =
+        CfirErrorExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             mappedExpression,
@@ -43,8 +43,6 @@ class CfirErrorExpressionBuilder {
             expression,
             nonExpressionElement,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -56,7 +54,10 @@ inline fun buildErrorExpression(init: CfirErrorExpressionBuilder.() -> Unit): Cf
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildErrorExpressionCopy(original: CfirErrorExpression, init: CfirErrorExpressionBuilder.() -> Unit): CfirErrorExpression {
+inline fun buildErrorExpressionCopy(
+    original: CfirErrorExpression,
+    init: CfirErrorExpressionBuilder.() -> Unit,
+): CfirErrorExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

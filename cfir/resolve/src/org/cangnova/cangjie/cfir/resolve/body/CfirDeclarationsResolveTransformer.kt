@@ -113,7 +113,7 @@ open class CfirDeclarationsResolveTransformer(
         (data as? ResolutionMode.WithStatus)?.status ?: declarationStatus
 
     private fun CfirDeclaration.resolveStatus(
-        containingClass: CfirClassLikeDeclaration? = null,
+        containingClass: CfirClassDeclaration? = null,
         containingProperty: CfirProperty? = null,
     ): CfirDeclarationStatus = statusResolver.resolveStatus(
         this, containingClass, containingProperty,
@@ -327,16 +327,14 @@ open class CfirDeclarationsResolveTransformer(
      * interface/struct/enum 共享该入口：建立 class scope，执行声明内容解析，
      * 恢复 tower data context，并把声明推进到 BODY_RESOLVE。
      */
-    private fun <T : CfirClassLikeDeclaration> transformOtherClassLikeDeclaration(classLike: T, data: ResolutionMode): T {
+    private fun <T : CfirClassDeclaration> transformOtherClassLikeDeclaration(classLike: T, data: ResolutionMode): T {
         val savedContext = context.towerDataContext
 
-        val resolveContent = {
-            context.withContainer(classLike) {
-                transformDeclarationContent(classLike, data) as T
-            }
-        }
+        val resolveContent = { transformDeclarationContent(classLike, data) as T }
 
-        context.withScopesForClass(classLike, components, resolveContent)
+        context.withContainingClass(classLike) {
+            context.forRegularClassBody(classLike, components, resolveContent)
+        }
 
         context.replaceTowerDataContext(savedContext)
         recordCompletedClassBody(classLike, classLike)
@@ -442,9 +440,9 @@ protected open fun transformFunctionContent(
      * 只有 dedicated whole-class action 成功返回才登记完成事件。
      * designation 的外壳穿行不调用该入口；class CFG 是否保留不决定 BODY 是否完成。
      */
-    private val completedClassBodies = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<CfirClassLikeDeclaration, Boolean>())
+    private val completedClassBodies = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<CfirClassDeclaration, Boolean>())
 
-    private fun recordCompletedClassBody(original: CfirClassLikeDeclaration, result: CfirClassLikeDeclaration) {
+    private fun recordCompletedClassBody(original: CfirClassDeclaration, result: CfirClassDeclaration) {
         if (transformer.transformerPhase != CfirResolvePhase.BODY_RESOLVE || transformer.implicitTypeOnly) return
         if (context.hasActiveOverloadByLambdaCandidateAnalysis() || context.inferenceSession !== CfirInferenceSession.DEFAULT) return
         check(original.symbol === result.symbol && result.symbol.cfir === result)
@@ -454,7 +452,7 @@ protected open fun transformFunctionContent(
         publishCompletedBodyRootPhases(result)
     }
 
-    private fun CfirClassLikeDeclaration.hasCompletedClassContent(): Boolean = declarations.all { member ->
+    private fun CfirClassDeclaration.hasCompletedClassContent(): Boolean = declarations.all { member ->
         when (member) {
             is CfirFunctionBodyOwner -> member.returnTypeRef.coneTypeOrNull.isCompleteBodyPhaseType() &&
                 member.valueParameters.all { parameter ->
@@ -470,7 +468,7 @@ protected open fun transformFunctionContent(
                         (accessor.body == null || accessor.hasCompletedBodyForPhasePublication())
                 }
             is CfirTypeAlias -> member.expandedTypeRef.coneTypeOrNull.isCompleteBodyPhaseType()
-            is CfirClassLikeDeclaration -> member in completedClassBodies || member.resolvePhase >= CfirResolvePhase.BODY_RESOLVE
+            is CfirClassDeclaration -> member in completedClassBodies || member.resolvePhase >= CfirResolvePhase.BODY_RESOLVE
             else -> true
         }
     }
@@ -481,7 +479,7 @@ protected open fun transformFunctionContent(
         if (context.hasActiveOverloadByLambdaCandidateAnalysis() || context.inferenceSession !== CfirInferenceSession.DEFAULT) return
         if (context.hasActiveBodyOwnerOutside(root) || context.containers.any { it is CfirFunctionBodyOwner && it !== root }) return
         when (root) {
-            is CfirClassLikeDeclaration -> if (root !in completedClassBodies || !root.hasCompletedClassContent()) return
+            is CfirClassDeclaration -> if (root !in completedClassBodies || !root.hasCompletedClassContent()) return
             is CfirFunctionBodyOwner -> if (!root.hasCompletedBodyForPhasePublication()) return
             is CfirValueParameter -> if (!root.hasCompletedDefaultForPhasePublication()) return
             is CfirVariable -> if (!root.returnTypeRef.coneTypeOrNull.isCompleteBodyPhaseType() ||
@@ -494,14 +492,14 @@ protected open fun transformFunctionContent(
         }
         val seen = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<CfirElement, Boolean>())
         val completedFunctions = mutableListOf<CfirFunctionBodyOwner>()
-        val completedClasses = mutableListOf<CfirClassLikeDeclaration>()
+        val completedClasses = mutableListOf<CfirClassDeclaration>()
         val completedVariables = mutableListOf<CfirVariable>()
         var completedClassDepth = 0
         root.accept(object : CfirVisitorVoid() {
             override fun visitElement(element: CfirElement) {
                 if (element is org.cangnova.cangjie.cfir.references.CfirControlFlowGraphReference || !seen.add(element)) return
                 when (element) {
-                    is CfirClassLikeDeclaration -> {
+                    is CfirClassDeclaration -> {
                         if (element !in completedClassBodies || !element.hasCompletedClassContent()) return
                         completedClasses += element
                         completedClassDepth++
@@ -2015,7 +2013,7 @@ protected open fun transformFunctionContent(
      *
      * class/interface/struct/enum 分别生成对应 Cone 类型，类型实参使用 owner 自身声明的类型参数。
      */
-    private fun buildConstructedTypeForClass(klass: CfirClassLikeDeclaration): ConeCangJieType {
+    private fun buildConstructedTypeForClass(klass: CfirClassDeclaration): ConeCangJieType {
         val classId = resolveClassId(klass)
             ?: return ConeErrorType(ConeSimpleDiagnostic("cannot resolve class id for constructor owner"))
         val typeArguments = klass.typeParameters.map { parameter ->

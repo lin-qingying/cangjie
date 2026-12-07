@@ -34,8 +34,8 @@ class CfirMacroExpansionDeclarationBuilder {
     lateinit var origin: CfirDeclarationOrigin
     lateinit var attributes: CfirDeclarationAttributes
 
-    fun build(): CfirMacroExpansionDeclaration {
-        return CfirMacroExpansionDeclarationImpl(
+    fun build(): CfirMacroExpansionDeclaration =
+        CfirMacroExpansionDeclarationImpl(
             source,
             moduleData,
             resolvePhase,
@@ -45,8 +45,6 @@ class CfirMacroExpansionDeclarationBuilder {
             origin,
             attributes,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)

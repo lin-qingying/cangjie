@@ -34,8 +34,8 @@ class CfirLoopExpressionBuilder {
     var isDoWhile: Boolean by kotlin.properties.Delegates.notNull<Boolean>()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirLoopExpression {
-        return CfirLoopExpressionImpl(
+    fun build(): CfirLoopExpression =
+        CfirLoopExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -45,8 +45,6 @@ class CfirLoopExpressionBuilder {
             body,
             isDoWhile,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -58,7 +56,10 @@ inline fun buildLoopExpression(init: CfirLoopExpressionBuilder.() -> Unit): Cfir
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildLoopExpressionCopy(original: CfirLoopExpression, init: CfirLoopExpressionBuilder.() -> Unit): CfirLoopExpression {
+inline fun buildLoopExpressionCopy(
+    original: CfirLoopExpression,
+    init: CfirLoopExpressionBuilder.() -> Unit,
+): CfirLoopExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

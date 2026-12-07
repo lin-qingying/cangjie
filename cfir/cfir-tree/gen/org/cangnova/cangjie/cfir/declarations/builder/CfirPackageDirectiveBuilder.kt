@@ -26,15 +26,13 @@ class CfirPackageDirectiveBuilder {
     var isMacroPackage: Boolean = false
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirPackageDirective {
-        return CfirPackageDirectiveImpl(
+    fun build(): CfirPackageDirective =
+        CfirPackageDirectiveImpl(
             source,
             packageFqName,
             organizationName,
             isMacroPackage,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -46,7 +44,10 @@ inline fun buildPackageDirective(init: CfirPackageDirectiveBuilder.() -> Unit): 
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildPackageDirectiveCopy(original: CfirPackageDirective, init: CfirPackageDirectiveBuilder.() -> Unit): CfirPackageDirective {
+inline fun buildPackageDirectiveCopy(
+    original: CfirPackageDirective,
+    init: CfirPackageDirectiveBuilder.() -> Unit,
+): CfirPackageDirective {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

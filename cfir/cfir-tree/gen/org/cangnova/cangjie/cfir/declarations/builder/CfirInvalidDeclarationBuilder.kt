@@ -38,8 +38,8 @@ class CfirInvalidDeclarationBuilder {
     lateinit var reason: String
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirInvalidDeclaration {
-        return CfirInvalidDeclarationImpl(
+    fun build(): CfirInvalidDeclaration =
+        CfirInvalidDeclarationImpl(
             source,
             moduleData,
             resolvePhase,
@@ -50,8 +50,6 @@ class CfirInvalidDeclarationBuilder {
             attributes,
             reason,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -63,7 +61,10 @@ inline fun buildInvalidDeclaration(init: CfirInvalidDeclarationBuilder.() -> Uni
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildInvalidDeclarationCopy(original: CfirInvalidDeclaration, init: CfirInvalidDeclarationBuilder.() -> Unit): CfirInvalidDeclaration {
+inline fun buildInvalidDeclarationCopy(
+    original: CfirInvalidDeclaration,
+    init: CfirInvalidDeclarationBuilder.() -> Unit,
+): CfirInvalidDeclaration {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

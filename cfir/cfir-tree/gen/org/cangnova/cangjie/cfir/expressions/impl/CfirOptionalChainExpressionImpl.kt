@@ -40,12 +40,18 @@ internal class CfirOptionalChainExpressionImpl(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirOptionalChainExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirOptionalChainExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformExpression(transformer: CfirTransformer<D>, data: D): CfirOptionalChainExpressionImpl {
+    override fun <D> transformExpression(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirOptionalChainExpressionImpl {
         expression = expression.transform(transformer, data)
         return this
     }

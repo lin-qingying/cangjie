@@ -7,6 +7,7 @@ import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirEnum
 import org.cangnova.cangjie.cfir.declarations.CfirInterface
 import org.cangnova.cangjie.cfir.declarations.CfirStruct
@@ -125,7 +126,7 @@ object CfirDeprecatedDeclarationChecker : CfirCallableDeclarationChecker(MppChec
     private fun findOverriddenDeclaration(declaration: CfirCallableDeclaration): CfirDeclaration? {
         val ownerClassId = (declaration.symbol as? CfirCallableSymbol<*>)?.callableId?.classId ?: return null
         val ownerSymbol = context.session.symbolProvider.getClassLikeSymbolByClassId(ownerClassId) ?: return null
-        val ownerDecl = ownerSymbol.cfir as? org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration ?: return null
+        val ownerDecl = ownerSymbol.cfir as? CfirClassDeclaration ?: return null
         val declName = when (declaration) {
             is CfirNamedFunction -> declaration.name
             is CfirProperty -> declaration.name
@@ -134,7 +135,7 @@ object CfirDeprecatedDeclarationChecker : CfirCallableDeclarationChecker(MppChec
         for (superRef in ownerDecl.superTypeRefs) {
             val t = (superRef as? CfirResolvedTypeRef)?.coneType as? ConeClassLikeType ?: continue
             val sd = context.session.symbolProvider.getClassLikeSymbolByClassId(t.classId)?.cfir
-                as? org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration ?: continue
+                as? CfirClassDeclaration ?: continue
             val match = sd.declarations.firstOrNull { m ->
                 when (declaration) {
                     is CfirNamedFunction -> m is CfirNamedFunction && m.name == declName
@@ -172,9 +173,9 @@ object CfirDeprecatedDeclarationChecker : CfirCallableDeclarationChecker(MppChec
  * 弃用 class-like 的直接子声明（不含自身注解）按父级严格度报
  * DEPRECATION_OVERRIDE_ERROR / _WARNING；子声明带非 strict 注解时报 DEPRECATION_WEAKENING。
  */
-object CfirDeprecatedClassLikeChecker : CfirClassLikeChecker(MppCheckerKind.Common) {
+object CfirDeprecatedClassLikeChecker : CfirClassChecker(MppCheckerKind.Common) {
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    override fun check(declaration: CfirClassLikeDeclaration) {
+    override fun check(declaration: CfirClassDeclaration) {
         val parent = declaration.deprecatedClassLikeSupertype() ?: return
         val parentIsStrict = parent.isDeprecatedErrorLevel()
         val declName = declaration.name
@@ -204,11 +205,11 @@ object CfirDeprecatedClassLikeChecker : CfirClassLikeChecker(MppCheckerKind.Comm
 
     /** 找出第一个带 `@Deprecated` 的父 class-like 声明。 */
     context(context: CheckerContext)
-    private fun CfirClassLikeDeclaration.deprecatedClassLikeSupertype(): CfirClassLikeDeclaration? {
+    private fun CfirClassDeclaration.deprecatedClassLikeSupertype(): CfirClassDeclaration? {
         for (superTypeRef in superTypeRefs) {
             val coneType = (superTypeRef as? CfirResolvedTypeRef)?.coneType as? ConeClassLikeType ?: continue
             val superDecl = context.session.symbolProvider.getClassLikeSymbolByClassId(coneType.classId)?.cfir
-                as? CfirClassLikeDeclaration ?: continue
+                as? CfirClassDeclaration ?: continue
             if (superDecl.hasBuiltinAnnotation(BuiltInAnnotationKind.DEPRECATED)) return superDecl
         }
         return null

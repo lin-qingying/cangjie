@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.analysis.low.level.api.cfir.CjoImportedModuleIdentityTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-06T23:46:32.179Z" hostname="LIN" time="3.953">
+  <properties/>
+  <testcase name="cjoImportedModuleIdentity(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.CjoImportedModuleIdentityTest" time="3.904"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[WARN: Attempt to load key 'psi.sleep.in.validity.check' for not yet loaded registry
+WARN: Attempt to load key 'ide.hide.excluded.files' for not yet loaded registry
+WARN: Attempt to load key 'cangjie.analysis.statistics' for not yet loaded registry
+WARN: Attempt to load key 'platform.random.idempotence.check.rate' for not yet loaded registry
+WARN: Attempt to load key 'psi.track.invalidation' for not yet loaded registry
+]]></system-err>
+</testsuite>

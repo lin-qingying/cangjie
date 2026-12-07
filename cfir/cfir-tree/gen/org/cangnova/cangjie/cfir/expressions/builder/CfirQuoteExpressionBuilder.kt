@@ -32,8 +32,8 @@ class CfirQuoteExpressionBuilder {
     val interpolations: MutableList<CfirExpression> = mutableListOf()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirQuoteExpression {
-        return CfirQuoteExpressionImpl(
+    fun build(): CfirQuoteExpression =
+        CfirQuoteExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -42,8 +42,6 @@ class CfirQuoteExpressionBuilder {
             rawText,
             interpolations,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -55,7 +53,10 @@ inline fun buildQuoteExpression(init: CfirQuoteExpressionBuilder.() -> Unit): Cf
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildQuoteExpressionCopy(original: CfirQuoteExpression, init: CfirQuoteExpressionBuilder.() -> Unit): CfirQuoteExpression {
+inline fun buildQuoteExpressionCopy(
+    original: CfirQuoteExpression,
+    init: CfirQuoteExpressionBuilder.() -> Unit,
+): CfirQuoteExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

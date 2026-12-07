@@ -22,13 +22,11 @@ class CfirErrorReferenceBuilder {
     lateinit var reason: String
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirErrorReference {
-        return CfirErrorReferenceImpl(
+    fun build(): CfirErrorReference =
+        CfirErrorReferenceImpl(
             source,
             reason,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -40,7 +38,10 @@ inline fun buildErrorReference(init: CfirErrorReferenceBuilder.() -> Unit): Cfir
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildErrorReferenceCopy(original: CfirErrorReference, init: CfirErrorReferenceBuilder.() -> Unit): CfirErrorReference {
+inline fun buildErrorReferenceCopy(
+    original: CfirErrorReference,
+    init: CfirErrorReferenceBuilder.() -> Unit,
+): CfirErrorReference {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

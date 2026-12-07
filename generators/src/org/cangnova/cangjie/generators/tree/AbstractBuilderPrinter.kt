@@ -109,8 +109,17 @@ abstract class AbstractBuilderPrinter<Element, Implementation, ElementField>(
                 }
             }
             print(builder.render())
-            if (builder.parents.isNotEmpty()) {
-                print(builder.parents.joinToString(separator = ", ", prefix = " : ") { it.render() })
+            if (builder.parents.size == 1) {
+                print(" : ", builder.parents.single().render())
+            } else if (builder.parents.isNotEmpty()) {
+                print(" :")
+                withIndent {
+                    builder.parents.forEachIndexed { index, parent ->
+                        println()
+                        print(parent.render())
+                        if (index != builder.parents.lastIndex) print(",")
+                    }
+                }
             }
             var hasRequiredFields = false
             printBlock {
@@ -120,7 +129,6 @@ abstract class AbstractBuilderPrinter<Element, Implementation, ElementField>(
                     needNewLine = newLine
                     hasRequiredFields = hasRequiredFields || requiredFields
                 }
-                val hasBackingFields = builder.allFields.any { it.nullable }
                 if (needNewLine) {
                     println()
                 }
@@ -136,8 +144,9 @@ abstract class AbstractBuilderPrinter<Element, Implementation, ElementField>(
                 }
                 print("fun build(): ", buildType)
                 if (builder is LeafBuilder<*, *, *>) {
-                    printBlock {
-                        println("return ${builder.implementation.render()}(")
+                    println(" =")
+                    withIndent {
+                        println(builder.implementation.render(), "(")
                         withIndent {
                             for (field in builder.allFields) {
                                 if (field.invisibleField) continue
@@ -147,17 +156,15 @@ abstract class AbstractBuilderPrinter<Element, Implementation, ElementField>(
                         }
                         println(")")
                     }
-                    if (hasBackingFields) {
-                        println()
-                    }
                 } else {
                     println()
                 }
 
                 if (builder is LeafBuilder<*, *, *>) {
-                    if (builder.uselessFields.isNotEmpty()) {
+                    val renderedUselessFields = builder.uselessFields.filterNot { it.invisibleField }
+                    if (renderedUselessFields.isNotEmpty()) {
                         println()
-                        builder.uselessFields.forEachIndexed { index, field ->
+                        renderedUselessFields.forEachIndexed { index, field ->
                             if (index > 0) {
                                 println()
                             }
@@ -402,6 +409,7 @@ abstract class AbstractBuilderPrinter<Element, Implementation, ElementField>(
             returnType = builder.implementation.element,
             typeParameters = builder.implementation.element.params,
             isInline = true,
+            allParametersOnSeparateLines = true,
         ) {
             print("contract")
             printBlock {

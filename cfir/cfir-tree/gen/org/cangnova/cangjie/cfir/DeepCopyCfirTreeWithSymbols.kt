@@ -1045,8 +1045,6 @@ class DeepCopyCfirTreeWithSymbols(
             origin = context.origin(source.origin),
             attributes = context.attributes(source.attributes),
             deprecationsProvider = context.deprecationsProvider(source.deprecationsProvider),
-            declarations = source.declarations.mapTo(mutableListOf()) { value -> context.state.copyOwned(value) },
-            superTypeRefs = source.superTypeRefs.mapTo(mutableListOf()) { value -> context.state.copyOwned(value) },
             scopeProvider = context.scopeProvider(source.scopeProvider),
             typeParameters = source.typeParameters.mapTo(mutableListOf()) { value -> context.state.copyOwned(value) },
             symbol = context.state.declaredSymbol(source.symbol),
@@ -1069,12 +1067,6 @@ class DeepCopyCfirTreeWithSymbols(
         context.collectOwnedMetadata(CfirRawCopyMetadataKind.ORIGIN, source.origin, ::scanOwned)
         context.collectOwnedMetadata(CfirRawCopyMetadataKind.ATTRIBUTES, source.attributes, ::scanOwned)
         context.collectOwnedMetadata(CfirRawCopyMetadataKind.DEPRECATIONS, source.deprecationsProvider, ::scanOwned)
-        source.declarations.forEach { value ->
-            scanOwned(value)
-        }
-        source.superTypeRefs.forEach { value ->
-            scanOwned(value)
-        }
         context.collectOwnedMetadata(CfirRawCopyMetadataKind.SCOPE_PROVIDER, source.scopeProvider, ::scanOwned)
         source.typeParameters.forEach { value ->
             scanOwned(value)

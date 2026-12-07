@@ -29,8 +29,8 @@ class CfirVarOrEnumPatternBuilder {
     lateinit var name: Name
     var bindingVariable: CfirPatternBindingVariable? = null
 
-    fun build(): CfirVarOrEnumPattern {
-        return CfirVarOrEnumPatternImpl(
+    fun build(): CfirVarOrEnumPattern =
+        CfirVarOrEnumPatternImpl(
             source,
             semanticTypeRef,
             constantValues,
@@ -38,8 +38,6 @@ class CfirVarOrEnumPatternBuilder {
             name,
             bindingVariable,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -51,7 +49,10 @@ inline fun buildVarOrEnumPattern(init: CfirVarOrEnumPatternBuilder.() -> Unit): 
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildVarOrEnumPatternCopy(original: CfirVarOrEnumPattern, init: CfirVarOrEnumPatternBuilder.() -> Unit): CfirVarOrEnumPattern {
+inline fun buildVarOrEnumPatternCopy(
+    original: CfirVarOrEnumPattern,
+    init: CfirVarOrEnumPatternBuilder.() -> Unit,
+): CfirVarOrEnumPattern {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

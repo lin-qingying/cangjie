@@ -135,19 +135,19 @@ class DeclarationCheckersDiagnosticComponent(
     }
 
     override fun visitClass(klass: CfirClass, data: CheckerContext) {
-        checkers.allClassLikeCheckers.check(klass, data)
+        checkers.allClassCheckers.check(klass, data)
     }
 
     override fun visitInterface(`interface`: CfirInterface, data: CheckerContext) {
-        checkers.allClassLikeCheckers.check(`interface`, data)
+        checkers.allClassCheckers.check(`interface`, data)
     }
 
     override fun visitStruct(struct: CfirStruct, data: CheckerContext) {
-        checkers.allClassLikeCheckers.check(struct, data)
+        checkers.allClassCheckers.check(struct, data)
     }
 
     override fun visitEnum(enum: CfirEnum, data: CheckerContext) {
-        checkers.allClassLikeCheckers.check(enum, data)
+        checkers.allClassCheckers.check(enum, data)
     }
 
     private inline fun <reified E : CfirDeclaration> Array<CfirDeclarationChecker<E>>.check(

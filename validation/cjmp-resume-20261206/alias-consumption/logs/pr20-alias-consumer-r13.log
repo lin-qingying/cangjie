@@ -1,0 +1,1215 @@
+[GradleQueue] exec: cmd.exe /s /c "C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\gradlew.bat :cfir:resolve:test --tests *CfirTypeResolverTypeAliasExpansionTest* :analysis:analysis-api-cfir:test --tests *AnalysisApiLibraryPatternBindingTest* --tests *AnalysisApiCfirDiagnosticsTest.decompiled* --tests *AnalysisApiIdeDecompiledReferenceTest.decompiledLibraryAliasSignature --continue --console=plain"
+Reusing configuration cache.
+> Task :psi:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compiler:config:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :util:processResources NO-SOURCE
+> Task :util:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:cfir-cones:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :resolution.common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:cfir-common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :psi:processResources UP-TO-DATE
+> Task :cfir:cfir-tree:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :generators:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :common:diagnostics:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:cfir-tree:tree-generator:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :common:processResources NO-SOURCE
+> Task :resolution.common:processResources NO-SOURCE
+> Task :cfir:semantics.api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:providers:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:cfir-cones:processResources NO-SOURCE
+> Task :compiler:config:processResources NO-SOURCE
+> Task :dependencies:intellij-core:processResources NO-SOURCE
+> Task :cfir:resolve:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :generators:processResources NO-SOURCE
+> Task :cfir:cfir-tree:tree-generator:processResources NO-SOURCE
+> Task :cfir:cfir-tree:processResources NO-SOURCE
+> Task :cfir:cfir-common:processResources NO-SOURCE
+> Task :common:diagnostics:processResources NO-SOURCE
+> Task :dependencies:intellij-core:compileJava NO-SOURCE
+> Task :cfir:semantics:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:providers:processResources NO-SOURCE
+> Task :psi:generateCDocLexer UP-TO-DATE
+> Task :cfir:semantics:processResources NO-SOURCE
+> Task :flatbuffers-gen:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:semantics.api:processResources NO-SOURCE
+> Task :cfir:resolve:processResources NO-SOURCE
+> Task :cfir:checkers:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:cfir-serialization:processResources NO-SOURCE
+> Task :cfir:checkers:checkers-component-generator:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:diagnostic-renderers:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:checkers:processResources NO-SOURCE
+> Task :cfir:cfir-serialization:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :flatbuffers-gen:locateFlatc UP-TO-DATE
+> Task :compiler:compiler.version:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:raw-cfir:raw-cfir-common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:diagnostic-renderers:processResources NO-SOURCE
+> Task :psi:generateCangJieLexer UP-TO-DATE
+> Task :cfir:raw-cfir:raw-cfir-common:processResources NO-SOURCE
+> Task :cfir:raw-cfir:light-tree2cfir:processResources NO-SOURCE
+> Task :psi:generateLexers UP-TO-DATE
+> Task :compiler:compiler.version:processResources UP-TO-DATE
+> Task :cfir:entrypoint:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:raw-cfir:light-tree2cfir:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:checkers:checkers-component-generator:processResources NO-SOURCE
+> Task :cfir:raw-cfir:psi2cfir:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compiler:frontend:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :chir:cfir2chir:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compiler:compiler.version:compileKotlin NO-SOURCE
+> Task :compiler:arguments:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:raw-cfir:psi2cfir:processResources NO-SOURCE
+> Task :chir:cfir2chir:processResources NO-SOURCE
+> Task :flatbuffers-gen:generateOfficialChirV113ReflectionSchema UP-TO-DATE
+> Task :compiler:frontend-arguments-generator:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :flatbuffers-gen:generateKotlinFlatBuffers UP-TO-DATE
+> Task :chir:chir-tree:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:entrypoint:processResources NO-SOURCE
+> Task :compiler:phaser:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compiler:frontend-arguments-generator:processResources NO-SOURCE
+> Task :macro:macro-common:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :flatbuffers-gen:generateJavaFlatBuffersObjectApi UP-TO-DATE
+> Task :macro:macro-process:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :chir:chir-tree:processResources NO-SOURCE
+> Task :compiler:phaser:processResources NO-SOURCE
+> Task :compiler:jvm-codegen:processResources NO-SOURCE
+> Task :macro:macro-common:processResources NO-SOURCE
+> Task :compiler:frontend:processResources NO-SOURCE
+> Task :compiler:arguments:processResources NO-SOURCE
+> Task :tests:test-infrastructure:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :cfir:resolve:processTestResources NO-SOURCE
+> Task :compiler:compiler.version:compileJava UP-TO-DATE
+> Task :compiler:jvm-codegen:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :tests:test-infrastructure:processResources NO-SOURCE
+> Task :tests:test-infrastructure:processTestFixturesResources NO-SOURCE
+> Task :macro:macro-process:processResources NO-SOURCE
+> Task :analysis:analysis-api-cfir:analysis-api-cfir-generator:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:analysis-api-cfir:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :flatbuffers-gen:processResources UP-TO-DATE
+> Task :analysis:analysis-api-impl-base:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:analysis-api-platform-interface:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:analysis-internal-utils:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:cj-references:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:decompiled:decompiler-to-file-stubs:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:decompiled:decompiler-to-stubs:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:decompiled:decompiler-to-psi:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:decompiled:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dependencies:intellij-core:classes UP-TO-DATE
+> Task :analysis:light-declarations:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:stubs:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:symbol-light-declarations:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :compiler:compiler.version:classes UP-TO-DATE
+> Task :analysis:decompiled:light-declarations-for-decompiled:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:macro-expansion:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:analysis-api-standalone:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:analysis-test-framework:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:analysis-api-cfir:analysis-api-cfir-generator:processResources NO-SOURCE
+> Task :compiler:compiler.version:jar UP-TO-DATE
+> Task :analysis:analysis-api:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:cj-references:processResources UP-TO-DATE
+> Task :analysis:analysis-internal-utils:processResources NO-SOURCE
+> Task :analysis:decompiled:decompiler-to-stubs:processResources NO-SOURCE
+> Task :analysis:decompiled:decompiler-to-file-stubs:processResources NO-SOURCE
+> Task :analysis:analysis-api:processResources NO-SOURCE
+> Task :analysis:light-declarations:processResources NO-SOURCE
+> Task :analysis:low-level-api-cfir:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :flatbuffers-gen:compileKotlin UP-TO-DATE
+> Task :analysis:stubs:processResources UP-TO-DATE
+> Task :analysis:analysis-api-impl-base:processResources UP-TO-DATE
+> Task :analysis:symbol-light-declarations:processResources UP-TO-DATE
+> Task :analysis:analysis-test-framework:processResources NO-SOURCE
+> Task :analysis:low-level-api-cfir:processResources UP-TO-DATE
+> Task :analysis:macro-expansion:processResources UP-TO-DATE
+> Task :dependencies:intellij-core:jar UP-TO-DATE
+> Task :analysis:analysis-test-framework:compileKotlin NO-SOURCE
+> Task :analysis:decompiled:processResources UP-TO-DATE
+> Task :analysis:analysis-api-impl-base:processTestFixturesResources NO-SOURCE
+> Task :analysis:decompiled:decompiler-to-psi:processResources NO-SOURCE
+> Task :analysis:analysis-api-cfir:processTestFixturesResources NO-SOURCE
+> Task :analysis:analysis-api-platform-interface:processResources UP-TO-DATE
+> Task :analysis:analysis-test-framework:processTestFixturesResources NO-SOURCE
+> Task :analysis:analysis-test-framework:compileJava NO-SOURCE
+> Task :analysis:analysis-tools:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :analysis:analysis-tools:processResources NO-SOURCE
+> Task :analysis:analysis-api-cfir:koverFindJar UP-TO-DATE
+> Task :util:compileKotlin UP-TO-DATE
+> Task :analysis:analysis-api-standalone:processResources UP-TO-DATE
+> Task :analysis:analysis-api-cfir:processResources UP-TO-DATE
+> Task :analysis:decompiled:light-declarations-for-decompiled:processResources NO-SOURCE
+> Task :analysis:analysis-test-framework:classes UP-TO-DATE
+> Task :analysis:analysis-api-cfir:processTestResources NO-SOURCE
+> Task :analysis:analysis-api-standalone:processTestFixturesResources NO-SOURCE
+> Task :util:compileJava NO-SOURCE
+> Task :util:classes UP-TO-DATE
+> Task :flatbuffers-gen:compileJava UP-TO-DATE
+> Task :analysis:analysis-test-framework:jar UP-TO-DATE
+> Task :flatbuffers-gen:classes UP-TO-DATE
+> Task :util:jar UP-TO-DATE
+> Task :flatbuffers-gen:jar UP-TO-DATE
+> Task :chir:chir-tree:compileKotlin UP-TO-DATE
+> Task :chir:chir-tree:compileJava NO-SOURCE
+> Task :chir:chir-tree:classes UP-TO-DATE
+> Task :common:compileKotlin UP-TO-DATE
+> Task :common:compileJava NO-SOURCE
+> Task :chir:chir-tree:jar UP-TO-DATE
+> Task :common:classes UP-TO-DATE
+> Task :common:jar UP-TO-DATE
+> Task :compiler:jvm-codegen:compileKotlin UP-TO-DATE
+> Task :compiler:jvm-codegen:compileJava NO-SOURCE
+> Task :compiler:jvm-codegen:classes UP-TO-DATE
+> Task :compiler:jvm-codegen:jar UP-TO-DATE
+> Task :generators:compileKotlin UP-TO-DATE
+> Task :generators:compileJava NO-SOURCE
+> Task :generators:classes UP-TO-DATE
+> Task :resolution.common:compileKotlin UP-TO-DATE
+> Task :compiler:arguments:compileKotlin UP-TO-DATE
+> Task :compiler:arguments:compileJava NO-SOURCE
+> Task :compiler:arguments:classes UP-TO-DATE
+> Task :resolution.common:compileJava UP-TO-DATE
+> Task :resolution.common:classes UP-TO-DATE
+> Task :resolution.common:jar UP-TO-DATE
+> Task :compiler:frontend-arguments-generator:compileKotlin UP-TO-DATE
+> Task :compiler:frontend-arguments-generator:compileJava NO-SOURCE
+> Task :compiler:frontend:generateFrontendArguments UP-TO-DATE
+> Task :psi:compileKotlin UP-TO-DATE
+> Task :psi:compileJava UP-TO-DATE
+> Task :psi:classes UP-TO-DATE
+> Task :psi:jar UP-TO-DATE
+> Task :common:diagnostics:compileKotlin UP-TO-DATE
+> Task :common:diagnostics:compileJava NO-SOURCE
+> Task :common:diagnostics:classes UP-TO-DATE
+> Task :common:diagnostics:jar UP-TO-DATE
+> Task :tests:test-infrastructure:compileKotlin UP-TO-DATE
+> Task :tests:test-infrastructure:compileJava NO-SOURCE
+> Task :tests:test-infrastructure:classes UP-TO-DATE
+> Task :tests:test-infrastructure:jar UP-TO-DATE
+> Task :compiler:config:compileKotlin UP-TO-DATE
+> Task :compiler:config:compileJava NO-SOURCE
+> Task :compiler:config:classes UP-TO-DATE
+> Task :compiler:config:jar UP-TO-DATE
+> Task :compiler:phaser:compileKotlin UP-TO-DATE
+> Task :compiler:phaser:compileJava NO-SOURCE
+> Task :compiler:phaser:classes UP-TO-DATE
+> Task :compiler:phaser:jar UP-TO-DATE
+> Task :cfir:cfir-common:compileKotlin UP-TO-DATE
+> Task :cfir:cfir-common:compileJava NO-SOURCE
+> Task :cfir:cfir-common:classes UP-TO-DATE
+> Task :cfir:cfir-common:jar UP-TO-DATE
+> Task :cfir:cfir-cones:compileKotlin UP-TO-DATE
+> Task :cfir:cfir-cones:compileJava NO-SOURCE
+> Task :cfir:cfir-cones:classes UP-TO-DATE
+> Task :cfir:cfir-cones:jar UP-TO-DATE
+> Task :cfir:cfir-tree:tree-generator:compileKotlin UP-TO-DATE
+> Task :cfir:cfir-tree:tree-generator:compileJava NO-SOURCE
+> Task :cfir:cfir-tree:tree-generator:classes UP-TO-DATE
+> Task :analysis:analysis-api:compileKotlin UP-TO-DATE
+> Task :analysis:analysis-api:compileJava NO-SOURCE
+> Task :analysis:analysis-api:classes UP-TO-DATE
+> Task :cfir:cfir-tree:generateTree UP-TO-DATE
+> Task :analysis:analysis-api-platform-interface:compileKotlin UP-TO-DATE
+> Task :analysis:analysis-api-platform-interface:compileJava NO-SOURCE
+> Task :analysis:analysis-api-platform-interface:classes UP-TO-DATE
+> Task :cfir:cfir-tree:compileKotlin UP-TO-DATE
+> Task :cfir:cfir-tree:compileJava NO-SOURCE
+> Task :cfir:cfir-tree:classes UP-TO-DATE
+> Task :cfir:cfir-tree:jar UP-TO-DATE
+> Task :analysis:analysis-internal-utils:compileKotlin UP-TO-DATE
+> Task :analysis:analysis-internal-utils:compileJava NO-SOURCE
+> Task :analysis:analysis-internal-utils:classes UP-TO-DATE
+> Task :chir:cfir2chir:compileKotlin UP-TO-DATE
+> Task :chir:cfir2chir:compileJava NO-SOURCE
+> Task :chir:cfir2chir:classes UP-TO-DATE
+> Task :chir:cfir2chir:jar UP-TO-DATE
+> Task :cfir:checkers:checkers-component-generator:compileKotlin UP-TO-DATE
+> Task :cfir:semantics.api:compileKotlin UP-TO-DATE
+> Task :cfir:checkers:checkers-component-generator:compileJava NO-SOURCE
+> Task :cfir:semantics.api:compileJava NO-SOURCE
+> Task :cfir:checkers:checkers-component-generator:classes UP-TO-DATE
+> Task :cfir:semantics.api:classes UP-TO-DATE
+> Task :cfir:diagnostic-renderers:compileKotlin UP-TO-DATE
+> Task :cfir:semantics.api:jar UP-TO-DATE
+> Task :cfir:checkers:generateCheckersComponents UP-TO-DATE
+> Task :analysis:light-declarations:compileKotlin UP-TO-DATE
+> Task :cfir:diagnostic-renderers:compileJava NO-SOURCE
+> Task :analysis:cj-references:compileKotlin UP-TO-DATE
+> Task :cfir:diagnostic-renderers:classes UP-TO-DATE
+> Task :cfir:diagnostic-renderers:jar UP-TO-DATE
+> Task :analysis:cj-references:compileJava NO-SOURCE
+> Task :analysis:light-declarations:compileJava NO-SOURCE
+> Task :analysis:cj-references:classes UP-TO-DATE
+> Task :analysis:light-declarations:classes UP-TO-DATE
+> Task :analysis:stubs:compileKotlin UP-TO-DATE
+> Task :analysis:stubs:compileJava NO-SOURCE
+> Task :analysis:stubs:classes UP-TO-DATE
+> Task :analysis:analysis-api-cfir:analysis-api-cfir-generator:compileKotlin UP-TO-DATE
+> Task :analysis:analysis-api-cfir:analysis-api-cfir-generator:compileJava NO-SOURCE
+> Task :analysis:analysis-api-cfir:generateDiagnostics UP-TO-DATE
+> Task :cfir:providers:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/providers/src/org/cangnova/cangjie/cfir/scopes/impl/CfirClassUseSiteMemberScope.kt:1029:59 Condition is always 'true'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/providers/src/org/cangnova/cangjie/cfir/scopes/impl/CfirClassUseSiteMemberScope.kt:1057:62 Condition is always 'true'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/providers/src/org/cangnova/cangjie/cfir/scopes/impl/CfirExtendMemberScope.kt:293:129 Check for instance is always 'true'.
+
+> Task :cfir:providers:compileJava NO-SOURCE
+> Task :cfir:providers:classes UP-TO-DATE
+> Task :cfir:providers:jar
+
+> Task :macro:macro-common:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :macro:macro-common:compileJava NO-SOURCE
+> Task :macro:macro-common:classes UP-TO-DATE
+> Task :macro:macro-common:jar UP-TO-DATE
+
+> Task :cfir:raw-cfir:raw-cfir-common:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :cfir:raw-cfir:raw-cfir-common:compileJava NO-SOURCE
+> Task :cfir:raw-cfir:raw-cfir-common:classes UP-TO-DATE
+> Task :cfir:raw-cfir:raw-cfir-common:jar UP-TO-DATE
+> Task :cfir:semantics:compileKotlin
+
+> Task :macro:macro-process:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :macro:macro-process:compileJava NO-SOURCE
+> Task :macro:macro-process:classes UP-TO-DATE
+> Task :macro:macro-process:jar UP-TO-DATE
+
+> Task :cfir:semantics:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/semantics/src/org/cangnova/cangjie/cfir/resolve/match/CfirTypePatternMatching.kt:58:46 Check for instance is always 'true'.
+
+> Task :cfir:semantics:compileJava NO-SOURCE
+> Task :cfir:semantics:classes UP-TO-DATE
+> Task :cfir:semantics:jar UP-TO-DATE
+> Task :cfir:checkers:compileKotlin
+> Task :cfir:cfir-serialization:compileKotlin
+> Task :cfir:raw-cfir:light-tree2cfir:compileKotlin
+> Task :cfir:resolve:compileKotlin
+> Task :cfir:raw-cfir:psi2cfir:compileKotlin
+
+> Task :cfir:raw-cfir:light-tree2cfir:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :cfir:raw-cfir:light-tree2cfir:compileJava NO-SOURCE
+> Task :cfir:raw-cfir:light-tree2cfir:classes UP-TO-DATE
+> Task :cfir:raw-cfir:light-tree2cfir:jar UP-TO-DATE
+
+> Task :cfir:raw-cfir:psi2cfir:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :cfir:raw-cfir:psi2cfir:compileJava NO-SOURCE
+> Task :cfir:raw-cfir:psi2cfir:classes UP-TO-DATE
+> Task :cfir:raw-cfir:psi2cfir:jar UP-TO-DATE
+
+> Task :cfir:checkers:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/checkers/src/org/cangnova/cangjie/cfir/analysis/checkers/declaration/CfirInheritanceDeepChecker.kt:1140:80 Condition is always 'true'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/checkers/src/org/cangnova/cangjie/cfir/analysis/checkers/declaration/CfirInheritanceDeepChecker.kt:1140:103 Condition is always 'true'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/checkers/src/org/cangnova/cangjie/cfir/analysis/checkers/declaration/CfirInheritanceDeepChecker.kt:1196:63 Condition is always 'true'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/checkers/src/org/cangnova/cangjie/cfir/analysis/checkers/declaration/CfirInheritanceDeepChecker.kt:1196:86 Condition is always 'true'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/checkers/src/org/cangnova/cangjie/cfir/analysis/checkers/declaration/CfirInheritanceDeepChecker.kt:1208:17 Condition is always 'true'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/checkers/src/org/cangnova/cangjie/cfir/analysis/checkers/declaration/CfirInheritanceDeepChecker.kt:1208:40 Condition is always 'true'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/checkers/src/org/cangnova/cangjie/cfir/analysis/checkers/declaration/CfirInheritanceDeepChecker.kt:1211:17 Condition is always 'true'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/checkers/src/org/cangnova/cangjie/cfir/analysis/checkers/declaration/CfirInheritanceDeepChecker.kt:1211:40 Condition is always 'true'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/checkers/src/org/cangnova/cangjie/cfir/analysis/checkers/declaration/CfirInheritanceDeepChecker.kt:1329:17 Condition is always 'false'.
+
+> Task :cfir:checkers:compileJava NO-SOURCE
+> Task :cfir:checkers:classes UP-TO-DATE
+> Task :cfir:checkers:jar UP-TO-DATE
+
+> Task :cfir:cfir-serialization:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/cfir-serialization/src/org/cangnova/cangjie/cfir/serialization/deserialize/CfirDeclDeserializer.kt:2904:65 Condition is always 'true'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/cfir-serialization/src/org/cangnova/cangjie/cfir/serialization/deserialize/CfirDeclDeserializer.kt:2938:65 Condition is always 'true'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/cfir-serialization/src/org/cangnova/cangjie/cfir/serialization/provider/CjoDeserializationBinding.kt:145:36 The corresponding parameter in the supertype 'CjoPackageContextProvider' is named 'packageName'. This may cause problems when calling this function with named arguments.
+
+> Task :cfir:cfir-serialization:compileJava NO-SOURCE
+> Task :cfir:cfir-serialization:classes UP-TO-DATE
+> Task :cfir:cfir-serialization:jar UP-TO-DATE
+
+> Task :analysis:decompiled:decompiler-to-stubs:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :analysis:decompiled:decompiler-to-stubs:compileJava NO-SOURCE
+> Task :analysis:decompiled:decompiler-to-stubs:classes UP-TO-DATE
+
+> Task :cfir:resolve:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/body/CfirCallResolver.kt:3230:42 Unchecked cast of 'Map<Candidate, ConeDiagnostic?>' to 'Map<AbstractCandidate, ConeDiagnostic?>'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/body/CfirDataFlowAnalyzer.kt:1468:67 Check for instance is always 'true'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/body/CfirDeclarationsResolveTransformer.kt:335:62 Unchecked cast of 'CfirDeclaration' to 'T (of fun <T : CfirClassLikeDeclaration> transformOtherClassLikeDeclaration)'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/body/CfirExpressionsResolveTransformer.kt:743:45 The corresponding parameter in the supertype 'CfirAbstractPhaseTransformer' is named 'resolvedQualifier'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/body/CfirExpressionsResolveTransformer.kt:1829:23 Check for instance is always 'true'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/body/CfirExpressionsResolveTransformer.kt:5399:20 Check for instance is always 'true'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/body/CfirResolvedGraphAnalysisRebuilder.kt:328:23 Check for instance is always 'true'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/body/CfirTowerDataContext.kt:483:13 Check for instance is always 'false'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/calls/stages/CfirCreateFreshTypeVariableSubstitutorStage.kt:679:13 Check for instance is always 'true'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/calls/stages/CfirCreateFreshTypeVariableSubstitutorStage.kt:680:13 'when' is exhaustive so 'else' is redundant here.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/calls/tower/TowerLevelHandler.kt:669:24 This extension is shadowed by a member: 'fun mayContainName(name: Name): Boolean' defined in 'org/cangnova/cangjie/cfir/scopes/CfirScope'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/dfa/CfirLocalVariableAssignmentAnalyzer.kt:835:54 The corresponding parameter in the supertype 'CfirVisitor' is named 'patternBindingVariable'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/dfa/CfirLocalVariableAssignmentAnalyzer.kt:839:45 The corresponding parameter in the supertype 'CfirVisitor' is named 'fieldVariable'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/dfa/CfirLocalVariableAssignmentAnalyzer.kt:843:46 The corresponding parameter in the supertype 'CfirVisitor' is named 'valueParameter'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/dfa/CfirLocalVariableAssignmentAnalyzer.kt:848:47 The corresponding parameter in the supertype 'CfirVisitor' is named 'patternVariable'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/dfa/CfirLocalVariableAssignmentAnalyzer.kt:871:51 The corresponding parameter in the supertype 'CfirVisitor' is named 'augmentedAssignment'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/dfa/CfirLocalVariableAssignmentAnalyzer.kt:880:60 The corresponding parameter in the supertype 'CfirVisitor' is named 'incrementDecrementExpression'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/inference/CfirCallCompletionResultsWriterTransformer.kt:968:21 Check for instance is always 'true'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/inference/CfirCallCompletionResultsWriterTransformer.kt:1178:9 The corresponding parameter in the supertype 'CfirAbstractTreeTransformer' is named 'incrementDecrementExpression'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/inference/CfirCallCompletionResultsWriterTransformer.kt:1187:9 The corresponding parameter in the supertype 'CfirAbstractTreeTransformer' is named 'subscriptExpression'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/inference/PostponedArgumentsAnalyzer.kt:131:21 Check for instance is always 'true'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/services/CfirTypeAwareSupertypeProviderImpl.kt:492:13 Check for instance is always 'true'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/services/CfirTypeAwareSupertypeProviderImpl.kt:493:13 'when' is exhaustive so 'else' is redundant here.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/services/CfirTypeAwareSupertypeProviderImpl.kt:553:13 Check for instance is always 'true'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/services/CfirTypeAwareSupertypeProviderImpl.kt:554:13 'when' is exhaustive so 'else' is redundant here.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/transformers/IntegerLiteralAndOperatorApproximationTransformer.kt:82:55 The corresponding parameter in the supertype 'CfirTransformer' is named 'anonymousFunctionExpression'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/transformers/IntegerLiteralAndOperatorApproximationTransformer.kt:90:40 The corresponding parameter in the supertype 'CfirTransformer' is named 'tupleLiteral'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/transformers/IntegerLiteralAndOperatorApproximationTransformer.kt:102:46 The corresponding parameter in the supertype 'CfirTransformer' is named 'optionalExpression'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/transformers/IntegerLiteralAndOperatorApproximationTransformer.kt:109:51 The corresponding parameter in the supertype 'CfirTransformer' is named 'optionalChainExpression'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/transformers/IntegerLiteralAndOperatorApproximationTransformer.kt:116:40 The corresponding parameter in the supertype 'CfirTransformer' is named 'arrayLiteral'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/transformers/IntegerLiteralAndOperatorApproximationTransformer.kt:129:44 The corresponding parameter in the supertype 'CfirTransformer' is named 'returnExpression'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/src/org/cangnova/cangjie/cfir/resolve/transformers/IntegerLiteralAndOperatorApproximationTransformer.kt:153:40 The corresponding parameter in the supertype 'CfirTransformer' is named 'functionCall'. This may cause problems when calling this function with named arguments.
+
+> Task :cfir:resolve:compileJava NO-SOURCE
+> Task :cfir:resolve:classes UP-TO-DATE
+> Task :cfir:resolve:jar UP-TO-DATE
+
+> Task :analysis:decompiled:decompiler-to-file-stubs:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :analysis:decompiled:decompiler-to-file-stubs:compileJava NO-SOURCE
+> Task :analysis:decompiled:decompiler-to-file-stubs:classes UP-TO-DATE
+
+> Task :cfir:entrypoint:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :cfir:entrypoint:compileJava NO-SOURCE
+> Task :cfir:entrypoint:classes UP-TO-DATE
+> Task :cfir:entrypoint:jar UP-TO-DATE
+
+> Task :analysis:decompiled:decompiler-to-psi:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :analysis:decompiled:decompiler-to-psi:compileJava NO-SOURCE
+> Task :analysis:decompiled:decompiler-to-psi:classes UP-TO-DATE
+> Task :analysis:decompiled:light-declarations-for-decompiled:compileKotlin NO-SOURCE
+> Task :analysis:decompiled:light-declarations-for-decompiled:compileJava NO-SOURCE
+> Task :analysis:decompiled:light-declarations-for-decompiled:classes UP-TO-DATE
+> Task :analysis:symbol-light-declarations:compileKotlin UP-TO-DATE
+> Task :analysis:symbol-light-declarations:compileJava NO-SOURCE
+> Task :analysis:symbol-light-declarations:classes UP-TO-DATE
+> Task :analysis:analysis-api-impl-base:compileKotlin UP-TO-DATE
+> Task :analysis:analysis-api-impl-base:compileJava NO-SOURCE
+> Task :analysis:analysis-api-impl-base:classes UP-TO-DATE
+> Task :analysis:analysis-api-impl-base:jar UP-TO-DATE
+> Task :analysis:analysis-api-standalone:compileKotlin UP-TO-DATE
+> Task :analysis:analysis-api-standalone:compileJava NO-SOURCE
+> Task :analysis:analysis-api-standalone:classes UP-TO-DATE
+> Task :analysis:analysis-api-standalone:jar UP-TO-DATE
+
+> Task :compiler:frontend:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :compiler:frontend:compileJava NO-SOURCE
+> Task :compiler:frontend:classes UP-TO-DATE
+> Task :compiler:frontend:jar UP-TO-DATE
+> Task :analysis:low-level-api-cfir:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+w: Opt-in requirement marker org.cangnova.cangjie.cfir.symbols.SymbolInternals is unresolved. Please make sure it's present in the module dependencies
+w: Opt-in requirement marker org.cangnova.cangjie.cfir.declarations.DirectDeclarationsAccess is unresolved. Please make sure it's present in the module dependencies
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/low-level-api-cfir/src/org/cangnova/cangjie/analysis/low/level/api/cfir/api/CfirDesignation.kt:302:52 Check for instance is always 'true'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/low-level-api-cfir/src/org/cangnova/cangjie/analysis/low/level/api/cfir/api/LowLevelCfirApiFacade.kt:70:11 This code uses error suppression for 'INVISIBLE_REFERENCE'. While it might compile and work, the compiler behavior is UNSPECIFIED and WILL NOT BE PRESERVED. Please report your use case to the Kotlin issue tracker instead: https://kotl.in/issue
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/low-level-api-cfir/src/org/cangnova/cangjie/analysis/low/level/api/cfir/api/LowLevelCfirApiFacade.kt:91:11 This code uses error suppression for 'INVISIBLE_REFERENCE'. While it might compile and work, the compiler behavior is UNSPECIFIED and WILL NOT BE PRESERVED. Please report your use case to the Kotlin issue tracker instead: https://kotl.in/issue
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/low-level-api-cfir/src/org/cangnova/cangjie/analysis/low/level/api/cfir/caches/ValueWithPostCompute.kt:67:66 'val id: Long' is deprecated. Deprecated in Java.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/low-level-api-cfir/src/org/cangnova/cangjie/analysis/low/level/api/cfir/caches/ValueWithPostCompute.kt:118:80 'val id: Long' is deprecated. Deprecated in Java.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/low-level-api-cfir/src/org/cangnova/cangjie/analysis/low/level/api/cfir/diagnostics/LLCfirDiagnosticReporter.kt:126:21 'when' is exhaustive so 'else' is redundant here.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/low-level-api-cfir/src/org/cangnova/cangjie/analysis/low/level/api/cfir/symbolProviders/LLCangJieSymbolProvider.kt:58:21 Condition is always 'true'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/low-level-api-cfir/src/org/cangnova/cangjie/analysis/low/level/api/cfir/symbolProviders/utils.kt:90:38 This extension is shadowed by a member: 'fun mayHaveTopLevelClassifier(classId: ClassId): Boolean' defined in 'org/cangnova/cangjie/cfir/resolve/providers/CfirSymbolNamesProvider'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/low-level-api-cfir/src/org/cangnova/cangjie/analysis/low/level/api/cfir/transformers/LLCfirCjmpMatchingLazyResolver.kt:57:39 The corresponding parameter in the supertype 'LLCfirTargetResolver' is named 'cfirExtend'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/low-level-api-cfir/src/org/cangnova/cangjie/analysis/low/level/api/cfir/util/LLCfirScopeSessionProvider.kt:87:54 'val id: Long' is deprecated. Deprecated in Java.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/low-level-api-cfir/src/org/cangnova/cangjie/analysis/low/level/api/cfir/util/LLCfirScopeSessionProvider.kt:107:54 'val id: Long' is deprecated. Deprecated in Java.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/low-level-api-cfir/src/org/cangnova/cangjie/analysis/low/level/api/cfir/util/declarationUtils.kt:87:25 'when' is exhaustive so 'else' is redundant here.
+
+> Task :analysis:low-level-api-cfir:compileJava NO-SOURCE
+> Task :analysis:low-level-api-cfir:classes UP-TO-DATE
+> Task :tests:test-infrastructure:compileTestFixturesKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/tests/test-infrastructure/testFixtures/org/cangnova/cangjie/test/config/BaseDiagnosticConfiguration.kt:153:1 Expected performance impact from inlining is insignificant. Inlining works best for functions with parameters of function types.
+
+> Task :tests:test-infrastructure:compileTestFixturesJava UP-TO-DATE
+> Task :tests:test-infrastructure:testFixturesClasses UP-TO-DATE
+> Task :tests:test-infrastructure:testFixturesJar UP-TO-DATE
+
+> Task :analysis:decompiled:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :analysis:decompiled:compileJava NO-SOURCE
+> Task :analysis:decompiled:classes UP-TO-DATE
+> Task :analysis:analysis-tools:compileKotlin UP-TO-DATE
+> Task :analysis:analysis-tools:compileJava NO-SOURCE
+> Task :analysis:analysis-tools:classes UP-TO-DATE
+
+> Task :analysis:macro-expansion:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :analysis:macro-expansion:compileJava NO-SOURCE
+> Task :analysis:macro-expansion:classes UP-TO-DATE
+> Task :cfir:resolve:compileTestKotlin
+> Task :analysis:analysis-api-cfir:compileKotlin
+
+> Task :cfir:resolve:compileTestKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/test/org/cangnova/cangjie/cfir/resolve/CfirTypeResolverTypeAliasExpansionTest.kt:101:21 Check for instance is always 'false'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/test/org/cangnova/cangjie/cfir/resolve/inference/CfirUnscopedCompletionReceiptTest.kt:1353:47 The corresponding parameter in the supertype 'ConeSubstitutor' is named 'type'. This may cause problems when calling this function with named arguments.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/test/org/cangnova/cangjie/cfir/resolve/transformers/CfirSupertypesPublicationTest.kt:495:15 This code uses error suppression for 'INVISIBLE_REFERENCE'. While it might compile and work, the compiler behavior is UNSPECIFIED and WILL NOT BE PRESERVED. Please report your use case to the Kotlin issue tracker instead: https://kotl.in/issue
+
+> Task :cfir:resolve:compileTestJava NO-SOURCE
+> Task :cfir:resolve:testClasses UP-TO-DATE
+
+> Task :cfir:resolve:test
+
+CfirTypeResolverTypeAliasExpansionTest > abbreviation expansion preserves missing selected products throughout the type tree() FAILED
+    org.opentest4j.AssertionFailedError at CfirTypeResolverTypeAliasExpansionTest.kt:203
+
+6 tests completed, 1 failed
+
+> Task :cfir:resolve:test FAILED
+
+> Task :analysis:analysis-api-cfir:compileKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/components/CaCfirScopeProvider.kt:388:23 Unchecked cast of 'CaClassLikeSymbol' to 'CaCfirSymbol<CfirClassLikeSymbol<*>>'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirClassLikeSymbols.kt:110:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirClassLikeSymbols.kt:125:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirClassLikeSymbols.kt:272:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirClassLikeSymbols.kt:287:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirExtendSymbol.kt:214:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirExtendSymbol.kt:229:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirFieldAndEnumSymbols.kt:138:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirFieldAndEnumSymbols.kt:153:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirFieldAndEnumSymbols.kt:301:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirFieldAndEnumSymbols.kt:316:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirLocalFunctionSymbols.kt:205:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirLocalFunctionSymbols.kt:217:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirLocalFunctionSymbols.kt:326:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirLocalFunctionSymbols.kt:338:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirLocalVariableSymbols.kt:106:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirLocalVariableSymbols.kt:118:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirLocalVariableSymbols.kt:244:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirLocalVariableSymbols.kt:256:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirNamedFunctionSymbols.kt:185:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirNamedFunctionSymbols.kt:203:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirNamedFunctionSymbols.kt:357:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirNamedFunctionSymbols.kt:372:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirNamedFunctionSymbols.kt:557:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirNamedFunctionSymbols.kt:579:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirPatternVariableSymbol.kt:58:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirPatternVariableSymbol.kt:64:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirPropertySymbols.kt:108:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirPropertySymbols.kt:123:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirPropertySymbols.kt:277:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirPropertySymbols.kt:292:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirPropertySymbols.kt:499:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirPropertySymbols.kt:517:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirPsiSymbol.kt:278:37 Projection is redundant: the corresponding type parameter of 'CaCfirPsiSymbol<out PsiElement, *>' has the same variance.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirPsiSymbol.kt:402:60 Projection is redundant: the corresponding type parameter of 'CaCfirPsiSymbol<out CjElement, *>' has the same variance.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirPsiSymbol.kt:412:45 Projection is redundant: the corresponding type parameter of 'CaCfirPsiSymbol<out CjElement, *>' has the same variance.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirPsiSymbol.kt:416:23 Unchecked cast of 'CaCfirPsiSymbol<out CjElement, *>' to 'S (of fun <S : CaSymbol> CaCfirPsiSymbol<out CjElement, *>.psiBasedSymbolPointerOfTypeIfSource)'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirTypeParameterSymbol.kt:82:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirTypeParameterSymbol.kt:94:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirValueParameterSymbol.kt:221:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/CaCfirValueParameterSymbol.kt:233:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/src/org/cangnova/cangjie/analysis/api/cfir/symbols/pointers/CaCfirCallableSymbolPointers.kt:97:43 The corresponding parameter in the supertype 'CaCfirCachedSymbolPointer' is named 'session'. This may cause problems when calling this function with named arguments.
+
+> Task :analysis:analysis-api-cfir:compileJava NO-SOURCE
+> Task :analysis:analysis-api-cfir:classes UP-TO-DATE
+> Task :analysis:analysis-api-cfir:jar UP-TO-DATE
+
+> Task :analysis:analysis-test-framework:compileTestFixturesKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :analysis:analysis-test-framework:compileTestFixturesJava NO-SOURCE
+
+> Task :analysis:analysis-api-impl-base:compileTestFixturesKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-impl-base/testFixtures/org/cangnova/cangjie/analysis/api/impl/base/test/cases/components/compileTimeConstantProvider/AbstractCompileTimeConstantEvaluatorTest.kt:88:13 'when' is exhaustive so 'else' is redundant here.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-impl-base/testFixtures/org/cangnova/cangjie/analysis/api/impl/base/test/cases/components/visibilityChecker/AbstractVisibilityCheckerTest.kt:66:72 'val isVisibilityExplicit: Boolean' is deprecated. Use visibilityExplicitness to distinguish implicit from unknown visibility.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-impl-base/testFixtures/org/cangnova/cangjie/analysis/api/impl/base/test/cases/projectStructure/AbstractModuleStructureTest.kt:169:39 'val file: CjFile' is deprecated. Use 'files' instead.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-impl-base/testFixtures/org/cangnova/cangjie/analysis/api/impl/base/test/cases/symbols/AbstractSymbolTest.kt:181:9 Check for instance is always 'false'.
+
+> Task :analysis:analysis-api-impl-base:compileTestFixturesJava NO-SOURCE
+
+> Task :analysis:analysis-api-cfir:compileTestFixturesKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :analysis:analysis-api-cfir:compileTestFixturesJava NO-SOURCE
+> Task :analysis:analysis-api-cfir:testFixturesClasses UP-TO-DATE
+> Task :analysis:analysis-api-cfir:testFixturesJar UP-TO-DATE
+
+> Task :analysis:analysis-api-cfir:generateTestGeneratorTests
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\sessions
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\symbols
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\types
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionInfoProvider
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\imports
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolDeclarationRenderer
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeCreator
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionTypeProvider
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\diagnosticProvider
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeDependentAnalysisSourceModuleDefaultTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeCreator\CfirIdeDependentAnalysisSourceModuleTypeCreatorTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\imports\CfirIdeNormalAnalysisLibraryBinaryModuleImportOptimizationPlanTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleHaveCommonSubtypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolDeclarationRenderer\CfirIdeNormalAnalysisLibraryBinaryModuleSymbolRenderingByReferenceTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\symbols\CfirIdeNormalAnalysisSourceModulePackageSymbolTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\types\CfirIdeDependentAnalysisCodeFragmentModuleTypePointerConsistencyTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeNormalAnalysisLibraryBinaryModuleCombinedDeclaredMemberScopeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeNormalAnalysisCodeFragmentModuleVarargArrayTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\types\CfirIdeNormalAnalysisSourceModuleTypePointerConsistencyTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeNormalAnalysisSourceModuleVarargArrayTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\sessions\CfirIdeNormalAnalysisLibraryBinaryModuleSymbolPointerRestoreTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\diagnosticProvider\CfirIdeNormalAnalysisCodeFragmentModuleElementDiagnosticsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\diagnosticProvider\CfirIdeDependentAnalysisSourceModuleCodeFragmentCollectDiagnosticsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionInfoProvider\CfirIdeDependentAnalysisSourceModuleExpressionInformationTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionTypeProvider\CfirIdeDependentAnalysisCodeFragmentModuleExpressionTypeTestGenerated.java
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolProvider
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\renderer
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeInfoProvider
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\sessions\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleSymbolPointerRestoreTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\types\CfirIdeDependentAnalysisSourceModuleTypePointerConsistencyTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\diagnosticProvider\CfirIdeDependentAnalysisCodeFragmentModuleElementDiagnosticsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolDeclarationRenderer\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleSymbolRenderingByReferenceTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolProvider\CfirIdeNormalAnalysisSourceModuleTopLevelSymbolProviderTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\imports\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleImportOptimizationPlanTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\renderer\CfirIdeNormalAnalysisSourceModuleRendererTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeInfoProvider\CfirIdeNormalAnalysisSourceModuleFunctionClassKindTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionTypeProvider\CfirIdeNormalAnalysisSourceModuleDeclarationReturnTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleCombinedDeclaredMemberScopeTestGenerated.java
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\references
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\types\CfirIdeNormalAnalysisLibraryBinaryModuleTypePointerConsistencyTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionInfoProvider\CfirIdeNormalAnalysisLibraryBinaryModuleExpressionInformationTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\imports\CfirIdeNormalAnalysisLibrarySourceModuleImportOptimizationPlanTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\sessions\CfirIdeNormalAnalysisLibrarySourceModuleSymbolPointerRestoreTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\renderer\CfirIdeDependentAnalysisSourceModuleRendererTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolProvider\CfirIdeDependentAnalysisSourceModuleTopLevelSymbolProviderTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeInfoProvider\CfirIdeDependentAnalysisSourceModuleFunctionClassKindTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\references\CfirIdeNormalAnalysisSourceModuleIsReferenceToTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeDependentAnalysisCodeFragmentModuleVarargArrayTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolDeclarationRenderer\CfirIdeNormalAnalysisLibrarySourceModuleSymbolRenderingByReferenceTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeNormalAnalysisLibrarySourceModuleHaveCommonSubtypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeDependentAnalysisSourceModuleVarargArrayTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeNormalAnalysisLibrarySourceModuleCombinedDeclaredMemberScopeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeNormalAnalysisLibraryBinaryModuleDefaultTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\sessions\CfirIdeNormalAnalysisCodeFragmentModuleSymbolPointerRestoreTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\imports\CfirIdeNormalAnalysisCodeFragmentModuleImportOptimizationPlanTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolProvider\CfirIdeNormalAnalysisLibraryBinaryModuleTopLevelSymbolProviderTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionTypeProvider\CfirIdeDependentAnalysisSourceModuleDeclarationReturnTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\types\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleTypePointerConsistencyTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionInfoProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleExpressionInformationTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeInfoProvider\CfirIdeNormalAnalysisLibraryBinaryModuleFunctionClassKindTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\renderer\CfirIdeNormalAnalysisLibraryBinaryModuleRendererTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolDeclarationRenderer\CfirIdeNormalAnalysisCodeFragmentModuleSymbolRenderingByReferenceTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\references\CfirIdeDependentAnalysisSourceModuleIsReferenceToTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeNormalAnalysisCodeFragmentModuleCombinedDeclaredMemberScopeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeNormalAnalysisCodeFragmentModuleHaveCommonSubtypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleDefaultTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeNormalAnalysisLibraryBinaryModuleVarargArrayTypeTestGenerated.java
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\annotations
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\sessions\CfirIdeDependentAnalysisCodeFragmentModuleSymbolPointerRestoreTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\imports\CfirIdeDependentAnalysisCodeFragmentModuleImportOptimizationPlanTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleTopLevelSymbolProviderTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\annotations\CfirIdeNormalAnalysisSourceModuleAnalysisApiAnnotationsOnTypesTestGenerated.java
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\restrictedAnalysis
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeInfoProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleFunctionClassKindTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\references\CfirIdeNormalAnalysisLibraryBinaryModuleIsReferenceToTestGenerated.java
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\resolver
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\types\CfirIdeNormalAnalysisLibrarySourceModuleTypePointerConsistencyTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\restrictedAnalysis\CfirIdeNormalAnalysisSourceModuleRestrictedAnalysisRejectionTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolDeclarationRenderer\CfirIdeDependentAnalysisCodeFragmentModuleSymbolRenderingByReferenceTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\renderer\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleRendererTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeDependentAnalysisCodeFragmentModuleHaveCommonSubtypeTestGenerated.java
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\references
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\resolver\CfirIdeNormalAnalysisSourceModuleResolveReferenceTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolProvider\CfirIdeNormalAnalysisLibrarySourceModuleTopLevelSymbolProviderTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeNormalAnalysisLibrarySourceModuleDefaultTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionInfoProvider\CfirIdeNormalAnalysisLibrarySourceModuleExpressionInformationTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\references\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleIsReferenceToTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeInfoProvider\CfirIdeNormalAnalysisLibrarySourceModuleFunctionClassKindTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\renderer\CfirIdeNormalAnalysisLibrarySourceModuleRendererTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleVarargArrayTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\references\CfirIdeNormalAnalysisSourceModuleReferenceShorteningPlanTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionTypeProvider\CfirIdeNormalAnalysisLibraryBinaryModuleDeclarationReturnTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\types\CfirIdeNormalAnalysisCodeFragmentModuleTypePointerConsistencyTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeNormalAnalysisSourceModuleTypeReferenceTestGenerated.java
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\dataFlowInfoProvider
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\resolver\CfirIdeNormalAnalysisLibrarySourceModuleResolveReferenceTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\types\CfirIdeNormalAnalysisSourceModuleAnalysisApiSubstitutorsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeInfoProvider\CfirIdeNormalAnalysisCodeFragmentModuleFunctionClassKindTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\diagnosticProvider\CfirIdeNormalAnalysisSourceModuleElementDiagnosticsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\dataFlowInfoProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleSmartCastInfoTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeNormalAnalysisLibrarySourceModuleVarargArrayTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeNormalAnalysisCodeFragmentModuleDefaultTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolProvider\CfirIdeNormalAnalysisCodeFragmentModuleTopLevelSymbolProviderTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionInfoProvider\CfirIdeNormalAnalysisCodeFragmentModuleExpressionInformationTestGenerated.java
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\substitutors
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeDependentAnalysisSourceModuleTypeReferenceTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionTypeProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleDeclarationReturnTypeTestGenerated.java
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\containingModuleProvider
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeInfoProvider\CfirIdeDependentAnalysisCodeFragmentModuleFunctionClassKindTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\substitutors\CfirIdeNormalAnalysisLibraryBinaryModuleSignatureSubstitutionTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\containingModuleProvider\CfirIdeNormalAnalysisLibrarySourceModuleGetModuleTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\diagnosticProvider\CfirIdeDependentAnalysisSourceModuleElementDiagnosticsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeDependentAnalysisCodeFragmentModuleDefaultTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolProvider\CfirIdeDependentAnalysisCodeFragmentModuleTopLevelSymbolProviderTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionTypeProvider\CfirIdeNormalAnalysisLibrarySourceModuleDeclarationReturnTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeNormalAnalysisLibraryBinaryModuleTypeReferenceTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionInfoProvider\CfirIdeDependentAnalysisCodeFragmentModuleExpressionInformationTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeInfoProvider\CfirIdeNormalAnalysisSourceModuleSuperTypesTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeInfoProvider\CfirIdeNormalAnalysisLibrarySourceModuleSuperTypesTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\diagnosticProvider\CfirIdeNormalAnalysisLibraryBinaryModuleElementDiagnosticsTestGenerated.java
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\containingDeclarationProvider
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\symbols\CfirIdeNormalAnalysisSourceModuleSymbolByPsiTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionTypeProvider\CfirIdeNormalAnalysisCodeFragmentModuleDeclarationReturnTypeTestGenerated.java
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\analysisScopeProvider
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\containingDeclarationProvider\CfirIdeNormalAnalysisLibraryBinaryModuleContainingDeclarationProviderByReferenceTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleTypeReferenceTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeInfoProvider\CfirIdeDependentAnalysisSourceModuleSuperTypesTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeInfoProvider\CfirIdeNormalAnalysisCodeFragmentModuleSuperTypesTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\analysisScopeProvider\CfirIdeNormalAnalysisSourceModuleCanBeAnalysedTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\diagnosticProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleElementDiagnosticsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionTypeProvider\CfirIdeDependentAnalysisCodeFragmentModuleDeclarationReturnTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\substitutors\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleSignatureSubstitutionTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\annotations\CfirIdeNormalAnalysisSourceModuleAnalysisApiAnnotationsOnDeclarationsWithMetaTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\restrictedAnalysis\CfirIdeDependentAnalysisSourceModuleRestrictedAnalysisRejectionTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\resolver\CfirIdeNormalAnalysisSourceModuleResolveCallByFileTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\references\CfirIdeNormalAnalysisLibraryBinaryModuleReferenceShorteningPlanTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\dataFlowInfoProvider\CfirIdeNormalAnalysisLibrarySourceModuleSmartCastInfoTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeInfoProvider\CfirIdeDependentAnalysisCodeFragmentModuleSuperTypesTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\diagnosticProvider\CfirIdeNormalAnalysisLibrarySourceModuleElementDiagnosticsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeNormalAnalysisLibrarySourceModuleTypeReferenceTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\symbols\CfirIdeNormalAnalysisSourceModuleSingleSymbolByPsiTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeInfoProvider\CfirIdeNormalAnalysisLibraryBinaryModuleSuperTypesTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeCreator\CfirIdeNormalAnalysisLibraryBinaryModuleTypeCreatorTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\containingModuleProvider\CfirIdeNormalAnalysisCodeFragmentModuleGetModuleTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\containingModuleProvider\CfirIdeNormalAnalysisSourceModuleGetModuleTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\restrictedAnalysis\CfirIdeNormalAnalysisLibraryBinaryModuleRestrictedAnalysisRejectionTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\containingDeclarationProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleContainingDeclarationProviderByReferenceTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\analysisScopeProvider\CfirIdeNormalAnalysisLibraryBinaryModuleCanBeAnalysedTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\symbols\CfirIdeNormalAnalysisSourceModuleSymbolRestoreFromDifferentModuleTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeNormalAnalysisLibrarySourceModuleFileScopeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\references\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleReferenceShorteningPlanTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\substitutors\CfirIdeNormalAnalysisLibrarySourceModuleSignatureSubstitutionTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeNormalAnalysisSourceModuleHaveCommonSubtypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeInfoProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleSuperTypesTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\resolver\CfirIdeNormalAnalysisSourceModuleResolveSymbolByFileTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\dataFlowInfoProvider\CfirIdeNormalAnalysisCodeFragmentModuleSmartCastInfoTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\sessions\CfirIdeNormalAnalysisSourceModuleSymbolPointerRestoreTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeNormalAnalysisCodeFragmentModuleTypeReferenceTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\restrictedAnalysis\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleRestrictedAnalysisRejectionTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\containingModuleProvider\CfirIdeDependentAnalysisCodeFragmentModuleGetModuleTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\containingModuleProvider\CfirIdeDependentAnalysisSourceModuleGetModuleTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\containingDeclarationProvider\CfirIdeNormalAnalysisLibrarySourceModuleContainingDeclarationProviderByReferenceTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\symbols\CfirIdeNormalAnalysisSourceModuleSymbolByFqNameTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\restrictedAnalysis\CfirIdeNormalAnalysisLibrarySourceModuleRestrictedAnalysisRejectionTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\references\CfirIdeNormalAnalysisLibrarySourceModuleReferenceShorteningPlanTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\symbols\CfirIdeNormalAnalysisSourceModuleSymbolByReferenceTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeDependentAnalysisSourceModuleTypeScopeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeNormalAnalysisCodeFragmentModuleFileScopeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\containingModuleProvider\CfirIdeNormalAnalysisLibraryBinaryModuleGetModuleTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\substitutors\CfirIdeNormalAnalysisCodeFragmentModuleSignatureSubstitutionTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\analysisScopeProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleCanBeAnalysedTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\sessions\CfirIdeDependentAnalysisSourceModuleSymbolPointerRestoreTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\dataFlowInfoProvider\CfirIdeDependentAnalysisCodeFragmentModuleSmartCastInfoTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\resolver\CfirIdeNormalAnalysisSourceModuleResolveReferenceByFileTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeDependentAnalysisSourceModuleHaveCommonSubtypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\containingDeclarationProvider\CfirIdeNormalAnalysisCodeFragmentModuleContainingDeclarationProviderByReferenceTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\restrictedAnalysis\CfirIdeNormalAnalysisCodeFragmentModuleRestrictedAnalysisRejectionTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\references\CfirIdeNormalAnalysisCodeFragmentModuleReferenceShorteningPlanTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeDependentAnalysisCodeFragmentModuleTypeReferenceTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolDeclarationRenderer\CfirIdeNormalAnalysisSourceModuleSymbolRenderingByReferenceTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeNormalAnalysisLibraryBinaryModuleTypeScopeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\containingModuleProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleGetModuleTestGenerated.java
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\compileTimeConstantProvider
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\substitutors\CfirIdeDependentAnalysisCodeFragmentModuleSignatureSubstitutionTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\restrictedAnalysis\CfirIdeDependentAnalysisCodeFragmentModuleRestrictedAnalysisRejectionTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\diagnosticProvider\CfirIdeNormalAnalysisSourceModuleCodeFragmentCollectDiagnosticsTestGenerated.java
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolRelationProvider
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\dataFlowInfoProvider\CfirIdeNormalAnalysisSourceModuleSmartCastInfoTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\analysisScopeProvider\CfirIdeNormalAnalysisLibrarySourceModuleCanBeAnalysedTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\references\CfirIdeNormalAnalysisSourceModuleReferenceShortenerTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\compileTimeConstantProvider\CfirIdeNormalAnalysisCodeFragmentModuleCompileTimeConstantEvaluatorTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolDeclarationRenderer\CfirIdeDependentAnalysisSourceModuleSymbolRenderingByReferenceTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolRelationProvider\CfirIdeNormalAnalysisLibraryBinaryModuleIsSubclassOfTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionTypeProvider\CfirIdeNormalAnalysisSourceModuleExpressionTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\containingDeclarationProvider\CfirIdeDependentAnalysisCodeFragmentModuleContainingDeclarationProviderByReferenceTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeNormalAnalysisLibraryBinaryModuleHaveCommonSubtypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\references\CfirIdeNormalAnalysisLibrarySourceModuleReferenceImportAliasTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleTypeScopeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeNormalAnalysisSourceModulePackageScopeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\imports\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleDefaultImportsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\annotations\CfirIdeNormalAnalysisSourceModuleAnalysisApiAnnotationsOnDeclarationsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\dataFlowInfoProvider\CfirIdeDependentAnalysisSourceModuleSmartCastInfoTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\references\CfirIdeNormalAnalysisLibraryBinaryModuleReferenceShortenerTestGenerated.java
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolInformationProvider
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeNormalAnalysisSourceModuleDefaultTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeCreator\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleTypeCreatorTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\analysisScopeProvider\CfirIdeNormalAnalysisCodeFragmentModuleCanBeAnalysedTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionTypeProvider\CfirIdeDependentAnalysisSourceModuleExpressionTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\compileTimeConstantProvider\CfirIdeDependentAnalysisCodeFragmentModuleCompileTimeConstantEvaluatorTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\references\CfirIdeNormalAnalysisLibrarySourceModuleIsReferenceToTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\renderer\CfirIdeNormalAnalysisCodeFragmentModuleRendererTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\references\CfirIdeNormalAnalysisCodeFragmentModuleReferenceImportAliasTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\dataFlowInfoProvider\CfirIdeNormalAnalysisLibraryBinaryModuleSmartCastInfoTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolInformationProvider\CfirIdeNormalAnalysisSourceModuleIsOperatorTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\annotations\CfirIdeNormalAnalysisSourceModuleAnalysisApiSpecificAnnotationOnDeclarationTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\imports\CfirIdeNormalAnalysisLibrarySourceModuleDefaultImportsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolRelationProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleIsSubclassOfTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeNormalAnalysisLibraryBinaryModulePackageScopeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeNormalAnalysisLibrarySourceModuleTypeScopeTestGenerated.java
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\usages
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\usages\CfirIdeNormalAnalysisCodeFragmentModuleFindUsagesTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\renderer\CfirIdeDependentAnalysisCodeFragmentModuleRendererTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\references\CfirIdeDependentAnalysisCodeFragmentModuleReferenceImportAliasTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolRelationProvider\CfirIdeNormalAnalysisLibrarySourceModuleIsSubclassOfTestGenerated.java
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeRelationChecker
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\imports\CfirIdeNormalAnalysisCodeFragmentModuleDefaultImportsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\diagnosticProvider\CfirIdeNormalAnalysisLibraryBinaryModuleDanglingFileCollectDiagnosticsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeNormalAnalysisCodeFragmentModuleTypeScopeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolInformationProvider\CfirIdeDependentAnalysisSourceModuleIsOperatorTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionTypeProvider\CfirIdeNormalAnalysisLibraryBinaryModuleExpressionTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\references\CfirIdeNormalAnalysisCodeFragmentModuleIsReferenceToTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\types\CfirIdeNormalAnalysisSourceModuleBuiltInTypeTestGenerated.java
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\docProvider
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeRelationChecker\CfirIdeNormalAnalysisSourceModuleTypeRelationTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\usages\CfirIdeDependentAnalysisCodeFragmentModuleFindUsagesTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\resolver\CfirIdeNormalAnalysisSourceModuleResolveSymbolsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolRelationProvider\CfirIdeNormalAnalysisCodeFragmentModuleIsSubclassOfTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\docProvider\CfirIdeNormalAnalysisSourceModuleCDocProviderTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionTypeProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleExpressionTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\diagnosticProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleDanglingFileCollectDiagnosticsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\references\CfirIdeDependentAnalysisCodeFragmentModuleIsReferenceToTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\imports\CfirIdeDependentAnalysisCodeFragmentModuleDefaultImportsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\types\CfirIdeNormalAnalysisSourceModuleAbbreviatedTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModulePackageScopeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeRelationChecker\CfirIdeDependentAnalysisSourceModuleTypeRelationTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeNormalAnalysisSourceModuleDeclaredMemberScopeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\docProvider\CfirIdeDependentAnalysisSourceModuleCDocProviderTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolRelationProvider\CfirIdeDependentAnalysisCodeFragmentModuleIsSubclassOfTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\imports\CfirIdeNormalAnalysisSourceModuleDefaultImportsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\annotations\CfirIdeNormalAnalysisSourceModuleAnnotationTargetTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolInformationProvider\CfirIdeNormalAnalysisLibraryBinaryModuleIsOperatorTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeDependentAnalysisCodeFragmentModuleTypeScopeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionTypeProvider\CfirIdeNormalAnalysisLibrarySourceModuleExpressionTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeNormalAnalysisSourceModuleFileScopeTestGenerated.java
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\visibilityChecker
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionTypeProvider\CfirIdeNormalAnalysisCodeFragmentModuleExpressionTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\docProvider\CfirIdeNormalAnalysisLibraryBinaryModuleCDocProviderTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeRelationChecker\CfirIdeNormalAnalysisLibraryBinaryModuleTypeRelationTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\imports\CfirIdeNormalAnalysisSourceModuleImportOptimizationPlanTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionInfoProvider\CfirIdeNormalAnalysisSourceModuleVariableAccessKindTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\types\CfirIdeNormalAnalysisLibraryBinaryModuleAbbreviatedTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\visibilityChecker\CfirIdeNormalAnalysisLibraryBinaryModuleVisibilityCheckerTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\diagnosticProvider\CfirIdeNormalAnalysisLibrarySourceModuleDanglingFileCollectDiagnosticsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolInformationProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleIsOperatorTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolRelationProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleOverriddenDeclarationProviderTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\docProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleCDocProviderTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeRelationChecker\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleTypeRelationTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeNormalAnalysisLibraryBinaryModuleDeclaredMemberScopeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeNormalAnalysisLibrarySourceModulePackageScopeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\types\CfirIdeNormalAnalysisSourceModuleTypeByDeclarationReturnTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\imports\CfirIdeDependentAnalysisSourceModuleDefaultImportsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeNormalAnalysisLibraryBinaryModuleFileScopeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolRelationProvider\CfirIdeNormalAnalysisLibrarySourceModuleOverriddenDeclarationProviderTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\docProvider\CfirIdeNormalAnalysisLibrarySourceModuleCDocProviderTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeNormalAnalysisCodeFragmentModulePackageScopeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolInformationProvider\CfirIdeNormalAnalysisLibrarySourceModuleIsOperatorTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\diagnosticProvider\CfirIdeNormalAnalysisCodeFragmentModuleDanglingFileCollectDiagnosticsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeCreator\CfirIdeNormalAnalysisLibrarySourceModuleTypeCreatorTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\visibilityChecker\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleVisibilityCheckerTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionInfoProvider\CfirIdeDependentAnalysisSourceModuleVariableAccessKindTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleDeclaredMemberScopeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\containingDeclarationProvider\CfirIdeNormalAnalysisSourceModuleContainingDeclarationProviderByReferenceTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\imports\CfirIdeNormalAnalysisLibraryBinaryModuleDefaultImportsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\imports\CfirIdeDependentAnalysisSourceModuleImportOptimizationPlanTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolRelationProvider\CfirIdeNormalAnalysisCodeFragmentModuleOverriddenDeclarationProviderTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\docProvider\CfirIdeNormalAnalysisCodeFragmentModuleCDocProviderTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\diagnosticProvider\CfirIdeDependentAnalysisCodeFragmentModuleDanglingFileCollectDiagnosticsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\compileTimeConstantProvider\CfirIdeNormalAnalysisSourceModuleCompileTimeConstantEvaluatorTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\restrictedAnalysis\CfirIdeDependentAnalysisCodeFragmentModuleRestrictedAnalysisExceptionWrappingTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionInfoProvider\CfirIdeNormalAnalysisLibraryBinaryModuleVariableAccessKindTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolInformationProvider\CfirIdeNormalAnalysisCodeFragmentModuleIsOperatorTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeNormalAnalysisSourceModuleTypeScopeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\docProvider\CfirIdeDependentAnalysisCodeFragmentModuleCDocProviderTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\resolver\CfirIdeNormalAnalysisSourceModuleResolveSymbolTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolRelationProvider\CfirIdeDependentAnalysisCodeFragmentModuleOverriddenDeclarationProviderTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionTypeProvider\CfirIdeNormalAnalysisCodeFragmentModuleExpectedExpressionTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleFileScopeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionTypeProvider\CfirIdeNormalAnalysisSourceModuleExpectedExpressionTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\containingDeclarationProvider\CfirIdeDependentAnalysisSourceModuleContainingDeclarationProviderByReferenceTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\visibilityChecker\CfirIdeNormalAnalysisLibrarySourceModuleVisibilityCheckerTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionInfoProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleVariableAccessKindTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeNormalAnalysisLibrarySourceModuleDeclaredMemberScopeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolInformationProvider\CfirIdeDependentAnalysisCodeFragmentModuleIsOperatorTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\resolver\CfirIdeNormalAnalysisLibrarySourceModuleResolveSymbolsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\dataFlowInfoProvider\CfirIdeNormalAnalysisSourceModuleDataFlowInfoTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\compileTimeConstantProvider\CfirIdeDependentAnalysisSourceModuleCompileTimeConstantEvaluatorTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\substitutors\CfirIdeNormalAnalysisSourceModuleSignatureSubstitutionTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\restrictedAnalysis\CfirIdeNormalAnalysisSourceModuleRestrictedAnalysisExceptionWrappingTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolRelationProvider\CfirIdeNormalAnalysisSourceModuleIsSubclassOfTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\resolver\CfirIdeNormalAnalysisLibrarySourceModuleResolveSymbolTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\visibilityChecker\CfirIdeNormalAnalysisCodeFragmentModuleVisibilityCheckerTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\restrictedAnalysis\CfirIdeDependentAnalysisSourceModuleRestrictedAnalysisExceptionWrappingTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\usages\CfirIdeNormalAnalysisSourceModuleFindUsagesTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionInfoProvider\CfirIdeNormalAnalysisLibrarySourceModuleVariableAccessKindTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeNormalAnalysisCodeFragmentModuleDeclaredMemberScopeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\compileTimeConstantProvider\CfirIdeNormalAnalysisLibraryBinaryModuleCompileTimeConstantEvaluatorTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\substitutors\CfirIdeDependentAnalysisSourceModuleSignatureSubstitutionTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\dataFlowInfoProvider\CfirIdeDependentAnalysisSourceModuleDataFlowInfoTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeNormalAnalysisSourceModuleMemberScopeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\visibilityChecker\CfirIdeDependentAnalysisCodeFragmentModuleVisibilityCheckerTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionTypeProvider\CfirIdeDependentAnalysisSourceModuleExpectedExpressionTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolRelationProvider\CfirIdeDependentAnalysisSourceModuleIsSubclassOfTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\resolver\CfirIdeNormalAnalysisSourceModuleResolveCallInfoTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\resolver\CfirIdeNormalAnalysisSourceModuleResolveCallTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\restrictedAnalysis\CfirIdeNormalAnalysisLibraryBinaryModuleRestrictedAnalysisExceptionWrappingTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeNormalAnalysisSourceModuleCombinedDeclaredMemberScopeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionTypeProvider\CfirIdeDependentAnalysisCodeFragmentModuleExpectedExpressionTypeTestGenerated.java
+Directory created: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\projectStructure
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionInfoProvider\CfirIdeNormalAnalysisCodeFragmentModuleVariableAccessKindTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\usages\CfirIdeDependentAnalysisSourceModuleFindUsagesTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\references\CfirIdeNormalAnalysisLibrarySourceModuleReferenceShortenerForWholeFileTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\projectStructure\CfirIdeNormalAnalysisLibraryBinaryModuleModuleStructureTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeNormalAnalysisLibraryBinaryModuleMemberScopeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\compileTimeConstantProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleCompileTimeConstantEvaluatorTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\resolver\CfirIdeNormalAnalysisLibrarySourceModuleResolveCallTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeCreator\CfirIdeNormalAnalysisCodeFragmentModuleTypeCreatorTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionInfoProvider\CfirIdeNormalAnalysisSourceModuleExpressionInformationTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\resolver\CfirIdeNormalAnalysisLibrarySourceModuleResolveCallInfoTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\dataFlowInfoProvider\CfirIdeNormalAnalysisLibraryBinaryModuleDataFlowInfoTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\references\CfirIdeNormalAnalysisCodeFragmentModuleReferenceShortenerForWholeFileTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionInfoProvider\CfirIdeDependentAnalysisCodeFragmentModuleVariableAccessKindTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\usages\CfirIdeNormalAnalysisLibraryBinaryModuleFindUsagesTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleMemberScopeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeNormalAnalysisLibrarySourceModuleTypeByTypeReferenceTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\restrictedAnalysis\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleRestrictedAnalysisExceptionWrappingTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionTypeProvider\CfirIdeNormalAnalysisLibraryBinaryModuleExpectedExpressionTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeRelationChecker\CfirIdeNormalAnalysisLibrarySourceModuleTypeRelationTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\diagnosticProvider\CfirIdeNormalAnalysisCodeFragmentModuleCollectDiagnosticsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\diagnosticProvider\CfirIdeNormalAnalysisSourceModuleCollectDiagnosticsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolRelationProvider\CfirIdeNormalAnalysisSourceModuleOverriddenDeclarationProviderTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\references\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleReferenceShortenerTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\references\CfirIdeNormalAnalysisSourceModuleReferenceImportAliasTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\usages\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleFindUsagesTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeNormalAnalysisLibrarySourceModuleMemberScopeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\restrictedAnalysis\CfirIdeNormalAnalysisLibrarySourceModuleRestrictedAnalysisExceptionWrappingTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\compileTimeConstantProvider\CfirIdeNormalAnalysisLibrarySourceModuleCompileTimeConstantEvaluatorTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\references\CfirIdeNormalAnalysisLibrarySourceModuleReferenceShortenerTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolRelationProvider\CfirIdeDependentAnalysisSourceModuleOverriddenDeclarationProviderTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\dataFlowInfoProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleDataFlowInfoTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\references\CfirIdeDependentAnalysisSourceModuleReferenceImportAliasTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeRelationChecker\CfirIdeNormalAnalysisCodeFragmentModuleTypeRelationTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeNormalAnalysisCodeFragmentModuleTypeByTypeReferenceTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\scopeProvider\CfirIdeNormalAnalysisCodeFragmentModuleMemberScopeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\usages\CfirIdeNormalAnalysisLibrarySourceModuleFindUsagesTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\references\CfirIdeNormalAnalysisCodeFragmentModuleReferenceShortenerTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\restrictedAnalysis\CfirIdeNormalAnalysisCodeFragmentModuleRestrictedAnalysisExceptionWrappingTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\projectStructure\CfirIdeNormalAnalysisLibrarySourceModuleModuleStructureTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\symbolRelationProvider\CfirIdeNormalAnalysisLibraryBinaryModuleOverriddenDeclarationProviderTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionTypeProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleExpectedExpressionTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\diagnosticProvider\CfirIdeDependentAnalysisCodeFragmentModuleCollectDiagnosticsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\diagnosticProvider\CfirIdeDependentAnalysisSourceModuleCollectDiagnosticsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\references\CfirIdeNormalAnalysisLibraryBinaryModuleReferenceImportAliasTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeRelationChecker\CfirIdeDependentAnalysisCodeFragmentModuleTypeRelationTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\dataFlowInfoProvider\CfirIdeNormalAnalysisLibrarySourceModuleDataFlowInfoTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\references\CfirIdeNormalAnalysisSourceModuleReferenceShortenerForWholeFileTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeDependentAnalysisCodeFragmentModuleTypeByTypeReferenceTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\references\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleReferenceImportAliasTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\references\CfirIdeNormalAnalysisLibraryBinaryModuleReferenceShortenerForWholeFileTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\diagnosticProvider\CfirIdeNormalAnalysisSourceModuleDanglingFileCollectDiagnosticsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeNormalAnalysisSourceModuleTypeByTypeReferenceTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\dataFlowInfoProvider\CfirIdeNormalAnalysisCodeFragmentModuleDataFlowInfoTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\expressionTypeProvider\CfirIdeNormalAnalysisLibrarySourceModuleExpectedExpressionTypeTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\diagnosticProvider\CfirIdeNormalAnalysisLibraryBinaryModuleCollectDiagnosticsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\visibilityChecker\CfirIdeNormalAnalysisSourceModuleVisibilityCheckerTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\references\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleReferenceShortenerForWholeFileTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeCreator\CfirIdeDependentAnalysisCodeFragmentModuleTypeCreatorTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeDependentAnalysisSourceModuleTypeByTypeReferenceTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\dataFlowInfoProvider\CfirIdeDependentAnalysisCodeFragmentModuleDataFlowInfoTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\diagnosticProvider\CfirIdeDependentAnalysisSourceModuleDanglingFileCollectDiagnosticsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\visibilityChecker\CfirIdeDependentAnalysisSourceModuleVisibilityCheckerTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\diagnosticProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleCollectDiagnosticsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\projectStructure\CfirIdeNormalAnalysisCodeFragmentModuleModuleStructureTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeNormalAnalysisLibraryBinaryModuleTypeByTypeReferenceTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\sessions\CfirIdeNormalAnalysisSourceModuleModuleStateModificationAnalysisSessionInvalidationTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\diagnosticProvider\CfirIdeNormalAnalysisLibrarySourceModuleCollectDiagnosticsTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeProvider\CfirIdeNormalAnalysisLibraryBinaryDecompiledModuleTypeByTypeReferenceTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\projectStructure\CfirIdeDependentAnalysisCodeFragmentModuleModuleStructureTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\sessions\CfirIdeNormalAnalysisSourceModuleModuleOutOfBlockModificationAnalysisSessionInvalidationTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\components\typeCreator\CfirIdeNormalAnalysisSourceModuleTypeCreatorTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\sessions\CfirIdeNormalAnalysisSourceModuleGlobalModuleStateModificationAnalysisSessionInvalidationTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\sessions\CfirIdeNormalAnalysisSourceModuleGlobalSourceModuleStateModificationAnalysisSessionInvalidationTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\sessions\CfirIdeNormalAnalysisSourceModuleGlobalSourceOutOfBlockModificationAnalysisSessionInvalidationTestGenerated.java
+File written: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\analysis\analysis-api-cfir\tests-gen\org\cangnova\cangjie\analysis\api\cfir\test\cases\generated\cases\sessions\CfirIdeNormalAnalysisSourceModuleCodeFragmentContextModificationAnalysisSessionInvalidationTestGenerated.java
+
+> Task :analysis:analysis-api-standalone:compileTestFixturesKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+
+> Task :analysis:analysis-api-standalone:compileTestFixturesJava NO-SOURCE
+
+> Task :analysis:analysis-api-cfir:compileTestKotlin
+w: ATTENTION!
+This build uses unsafe internal compiler arguments:
+
+-XXLanguage:+ExplicitBackingFields
+
+This mode is not recommended for production use,
+as no stability/compatibility guarantees are given on
+compiler or generated code. Use it at your own risk!
+
+w: Following manually enabled features will force generation of pre-release binaries: ExplicitBackingFields
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/test/org/cangnova/cangjie/analysis/api/cfir/test/AnalysisApiHostConfigurationTest.kt:66:13 Check for instance is always 'true'.
+w: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/analysis/analysis-api-cfir/test/org/cangnova/cangjie/analysis/api/cfir/test/EnumConstructorReferenceViewsTest.kt:116:51 The corresponding parameter in the supertype 'CfirVisitorVoid' is named 'matchExpression'. This may cause problems when calling this function with named arguments.
+
+> Task :analysis:analysis-api-cfir:compileTestJava UP-TO-DATE
+> Task :analysis:analysis-api-cfir:testClasses UP-TO-DATE
+> Task :analysis:analysis-api-cfir:test
+> Task :analysis:analysis-api-cfir:enhanceTestFailureReports
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':cfir:resolve:test'.
+> There were failing tests. See the report at: file:///C:/Users/lin17/.codex/worktrees/pr20-source-dec03/cangjie/cfir/resolve/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+
+BUILD FAILED in 11m 25s
+130 actionable tasks: 31 executed, 99 up-to-date
+Configuration cache entry reused.
+[GradleQueue] gradlew finished with exitCode=1

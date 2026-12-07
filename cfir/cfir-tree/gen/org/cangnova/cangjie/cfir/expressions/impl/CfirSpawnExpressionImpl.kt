@@ -44,17 +44,26 @@ class CfirSpawnExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirSpawnExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirSpawnExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformBody(transformer: CfirTransformer<D>, data: D): CfirSpawnExpressionImpl {
+    override fun <D> transformBody(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirSpawnExpressionImpl {
         body = body.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformThreadContextArgument(transformer: CfirTransformer<D>, data: D): CfirSpawnExpressionImpl {
+    override fun <D> transformThreadContextArgument(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirSpawnExpressionImpl {
         threadContextArgument = threadContextArgument?.transform(transformer, data)
         return this
     }

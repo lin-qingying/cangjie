@@ -41,12 +41,18 @@ class CfirPointerExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirPointerExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirPointerExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformArgument(transformer: CfirTransformer<D>, data: D): CfirPointerExpressionImpl {
+    override fun <D> transformArgument(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirPointerExpressionImpl {
         argument = argument?.transform(transformer, data)
         return this
     }

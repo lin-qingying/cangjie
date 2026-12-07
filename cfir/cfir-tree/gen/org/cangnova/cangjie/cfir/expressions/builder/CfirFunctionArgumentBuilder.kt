@@ -33,8 +33,8 @@ class CfirFunctionArgumentBuilder {
     var withInout: Boolean by kotlin.properties.Delegates.notNull<Boolean>()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirFunctionArgument {
-        return CfirFunctionArgumentImpl(
+    fun build(): CfirFunctionArgument =
+        CfirFunctionArgumentImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -44,8 +44,6 @@ class CfirFunctionArgumentBuilder {
             isDefaultValue,
             withInout,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -57,7 +55,10 @@ inline fun buildFunctionArgument(init: CfirFunctionArgumentBuilder.() -> Unit): 
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildFunctionArgumentCopy(original: CfirFunctionArgument, init: CfirFunctionArgumentBuilder.() -> Unit): CfirFunctionArgument {
+inline fun buildFunctionArgumentCopy(
+    original: CfirFunctionArgument,
+    init: CfirFunctionArgumentBuilder.() -> Unit,
+): CfirFunctionArgument {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

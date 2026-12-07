@@ -33,8 +33,8 @@ class CfirContinueExpressionBuilder {
     lateinit var target: CfirTarget<CfirIterationOwner>
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirContinueExpression {
-        return CfirContinueExpressionImpl(
+    fun build(): CfirContinueExpression =
+        CfirContinueExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -42,8 +42,6 @@ class CfirContinueExpressionBuilder {
             overflowStrategy,
             target,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -55,7 +53,10 @@ inline fun buildContinueExpression(init: CfirContinueExpressionBuilder.() -> Uni
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildContinueExpressionCopy(original: CfirContinueExpression, init: CfirContinueExpressionBuilder.() -> Unit): CfirContinueExpression {
+inline fun buildContinueExpressionCopy(
+    original: CfirContinueExpression,
+    init: CfirContinueExpressionBuilder.() -> Unit,
+): CfirContinueExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

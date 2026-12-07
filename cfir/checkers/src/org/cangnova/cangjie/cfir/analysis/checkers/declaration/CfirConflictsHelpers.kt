@@ -20,6 +20,7 @@ import org.cangnova.cangjie.cfir.analysis.checkers.context.CheckerContext
 import org.cangnova.cangjie.cfir.analysis.checkers.CjmpGate
 import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
@@ -244,7 +245,7 @@ internal class CfirDeclarationCollector<D : CfirBasedSymbol<*>>(
         collectInput(context.declarationPreCheckInputFor(file), reported)
     }
 
-    fun collectClassMembers(declaration: CfirClassLikeDeclaration) {
+    fun collectClassMembers(declaration: CfirClassDeclaration) {
         collectInput(context.declarationPreCheckInputFor(declaration), reported = null)
     }
 
@@ -329,25 +330,6 @@ private fun CfirClassLikeSymbol<*>.isVisibleInClass(classDeclaration: CfirClassL
 
     val currentClassId = (classDeclaration.symbol as? CfirClassLikeSymbol<*>)?.classId ?: return true
     return classId == currentClassId
-}
-
-/**
- * 收集 class-like 声明的构造器及其冲突表示文本。
- */
-private fun collectConstructorsForClassLike(classLikeSymbol: CfirClassLikeSymbol<*>): List<Pair<CfirConstructorSymbol, String>> {
-    if (!classLikeSymbol.isBound) return emptyList()
-    val declaration = classLikeSymbol.cfir
-    val constructors = mutableListOf<Pair<CfirConstructorSymbol, String>>()
-
-    declaration.declarations
-        .filterIsInstance<CfirConstructor>()
-        .forEach { constructor ->
-            val symbol = constructor.symbol
-            val representation = CfirRedeclarationPresenter.represent(symbol, classLikeSymbol) ?: return@forEach
-            constructors += symbol to representation
-        }
-
-    return constructors
 }
 
 /**

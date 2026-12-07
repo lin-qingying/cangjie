@@ -156,37 +156,55 @@ class CfirPatternVariableImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirPatternVariableImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirPatternVariableImpl {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformStatus(transformer: CfirTransformer<D>, data: D): CfirPatternVariableImpl {
+    override fun <D> transformStatus(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirPatternVariableImpl {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         status = status.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformInitializer(transformer: CfirTransformer<D>, data: D): CfirPatternVariableImpl {
+    override fun <D> transformInitializer(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirPatternVariableImpl {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         initializer = initializer?.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformTypeParameters(transformer: CfirTransformer<D>, data: D): CfirPatternVariableImpl {
+    override fun <D> transformTypeParameters(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirPatternVariableImpl {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         typeParameters.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformReturnTypeRef(transformer: CfirTransformer<D>, data: D): CfirPatternVariableImpl {
+    override fun <D> transformReturnTypeRef(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirPatternVariableImpl {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         returnTypeRef = returnTypeRef.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformPattern(transformer: CfirTransformer<D>, data: D): CfirPatternVariableImpl {
+    override fun <D> transformPattern(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirPatternVariableImpl {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         pattern = pattern.transform(transformer, data)
         return this

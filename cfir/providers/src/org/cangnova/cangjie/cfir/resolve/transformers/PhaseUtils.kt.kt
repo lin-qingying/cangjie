@@ -18,5 +18,5 @@ fun ConeCangJieType?.ensureResolvedTypeDeclaration(
     if (this !is ConeClassLikeType) return
 
     lookupTag.toSymbol(useSiteSession)?.lazyResolveToPhase(requiredPhase)
-    fullyExpandedType(useSiteSession).lookupTag.toSymbol(useSiteSession)?.lazyResolveToPhase(requiredPhase)
+    fullyExpandedType(useSiteSession).toSymbol(useSiteSession)?.lazyResolveToPhase(requiredPhase)
 }

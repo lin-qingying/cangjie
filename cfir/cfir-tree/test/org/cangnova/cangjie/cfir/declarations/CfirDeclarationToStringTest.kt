@@ -199,7 +199,7 @@ class CfirDeclarationToStringTest {
          * 类使用点 member scope 在本测试中为空。
          */
         override fun getUseSiteMemberScope(
-            klass: CfirClass,
+            klass: CfirClassDeclaration,
             useSiteSession: CfirSession,
             scopeSession: ScopeSession,
             memberRequiredPhase: org.cangnova.cangjie.cfir.declarations.CfirResolvePhase?,
@@ -218,7 +218,7 @@ class CfirDeclarationToStringTest {
          * 类声明点 member scope 在本测试中为空。
          */
         override fun getDeclarationSiteMemberScope(
-            klass: CfirClass,
+            klass: CfirClassDeclaration,
             useSiteSession: CfirSession,
             scopeSession: ScopeSession,
         ): CfirTypeScope = CfirTypeScope.Empty

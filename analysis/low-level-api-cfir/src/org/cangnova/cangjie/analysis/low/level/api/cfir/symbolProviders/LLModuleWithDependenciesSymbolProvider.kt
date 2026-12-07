@@ -5,6 +5,7 @@ package org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders
 import com.intellij.psi.PsiElement
 import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirSession
 import org.cangnova.cangjie.cfir.session.CfirSession
+import org.cangnova.cangjie.cfir.session.CfirCjmpCommonPartPreloadResult
 import org.cangnova.cangjie.cfir.session.CfirCjmpLoadDiagnostic
 import org.cangnova.cangjie.cfir.serialization.provider.AbstractCfirDeserializedSymbolProvider
 import org.cangnova.cangjie.cfir.resolve.providers.*
@@ -247,6 +248,23 @@ internal class LLModuleWithDependenciesSymbolProvider(
             .flatMap { it.getCjmpLoadDiagnostics(packageFqName, consumerSession) }
             .distinct()
 
+    override fun getCjmpCommonPartDiagnostics(
+        packageFqName: FqName,
+        consumerSession: CfirSession,
+        specificFeatures: Set<String>,
+    ): List<CfirCjmpLoadDiagnostic> =
+        (providers + dependencyProvider.providers)
+            .flatMap { it.getCjmpCommonPartDiagnostics(packageFqName, consumerSession, specificFeatures) }
+            .distinct()
+
+    override fun preloadCjmpCommonPart(
+        packageFqName: FqName,
+        consumerSession: CfirSession,
+    ): CfirCjmpCommonPartPreloadResult =
+        CfirCjmpCommonPartPreloadResult.combine(
+            (providers + dependencyProvider.providers).map { it.preloadCjmpCommonPart(packageFqName, consumerSession) },
+        )
+
     /**
      * 仅判断当前模块自身 [providers] 中是否存在 [fqName] 包。
      */
@@ -343,4 +361,17 @@ internal class LLDependenciesSymbolProvider(
         consumerSession: CfirSession,
     ): List<CfirCjmpLoadDiagnostic> =
         providers.flatMap { it.getCjmpLoadDiagnostics(packageFqName, consumerSession) }.distinct()
+
+    override fun getCjmpCommonPartDiagnostics(
+        packageFqName: FqName,
+        consumerSession: CfirSession,
+        specificFeatures: Set<String>,
+    ): List<CfirCjmpLoadDiagnostic> =
+        providers.flatMap { it.getCjmpCommonPartDiagnostics(packageFqName, consumerSession, specificFeatures) }.distinct()
+
+    override fun preloadCjmpCommonPart(
+        packageFqName: FqName,
+        consumerSession: CfirSession,
+    ): CfirCjmpCommonPartPreloadResult =
+        CfirCjmpCommonPartPreloadResult.combine(providers.map { it.preloadCjmpCommonPart(packageFqName, consumerSession) })
 }

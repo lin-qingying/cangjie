@@ -60,22 +60,34 @@ internal class CfirSuperReceiverExpressionImpl(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirSuperReceiverExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirSuperReceiverExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformExplicitReceiver(transformer: CfirTransformer<D>, data: D): CfirSuperReceiverExpressionImpl {
+    override fun <D> transformExplicitReceiver(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirSuperReceiverExpressionImpl {
         explicitReceiver = explicitReceiver?.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformTypeArguments(transformer: CfirTransformer<D>, data: D): CfirSuperReceiverExpressionImpl {
+    override fun <D> transformTypeArguments(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirSuperReceiverExpressionImpl {
         typeArguments.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformCalleeReference(transformer: CfirTransformer<D>, data: D): CfirSuperReceiverExpressionImpl {
+    override fun <D> transformCalleeReference(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirSuperReceiverExpressionImpl {
         calleeReference = calleeReference.transform(transformer, data)
         return this
     }

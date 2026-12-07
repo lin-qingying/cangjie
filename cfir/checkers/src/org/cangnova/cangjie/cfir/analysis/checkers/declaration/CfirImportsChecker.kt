@@ -297,7 +297,21 @@ object CfirImportsChecker : CfirFileChecker(MppCheckerKind.Common) {
         if (firstFileInModule != null && firstFileInModule !== declaration) return
 
         val source = declaration.packageDirective.source ?: declaration.source
-        context.session.symbolProvider.getCjmpLoadDiagnostics(packageFqName, context.session).forEach { diagnostic ->
+        val preload = context.session.symbolProvider.preloadCjmpCommonPart(packageFqName, context.session)
+        val commonDiagnostics =
+            context.session.symbolProvider.getCjmpCommonPartDiagnostics(
+                packageFqName,
+                context.session,
+                declaration.featuresDirective
+                    ?.featureIds
+                    .orEmpty()
+                    .toSet(),
+            )
+        (
+            preload.diagnostics +
+                context.session.symbolProvider.getCjmpLoadDiagnostics(packageFqName, context.session) +
+                commonDiagnostics
+        ).forEach { diagnostic ->
             if (reportedDiagnostics.add(diagnostic)) {
                 reportCjmpLoadDiagnostic(source, diagnostic)
             }

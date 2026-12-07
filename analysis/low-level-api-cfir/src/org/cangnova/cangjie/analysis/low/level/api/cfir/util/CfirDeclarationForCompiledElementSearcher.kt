@@ -111,7 +111,7 @@ internal class CfirDeclarationForCompiledElementSearcher(private val session: LL
     private fun findNonLocalField(field: CjFieldVariable): CfirResolution<CfirDeclaration> {
         val owner = checkNotNull(field.containingTypeStatement)
         return findNonLocalClassLikeDeclaration(owner).flatMap { declaration ->
-            val result = declaration.declarations.filterIsInstance<CfirFieldVariable>().singleOrNull { it.realPsi === field }
+            val result = (declaration as CfirClassDeclaration).declarations.filterIsInstance<CfirFieldVariable>().singleOrNull { it.realPsi === field }
                 ?: return@flatMap unresolved(UnresolvedReason.MISSING_DECLARATION, "No compiled field found", psi = field)
             CfirResolution.Resolved(result)
         }
@@ -120,7 +120,7 @@ internal class CfirDeclarationForCompiledElementSearcher(private val session: LL
     private fun findNonLocalEnumConstructor(constructor: CjEnumConstructor): CfirResolution<CfirDeclaration> {
         val owner = checkNotNull(constructor.parentEnum)
         return findNonLocalClassLikeDeclaration(owner).flatMap { declaration ->
-            val result = declaration.declarations.filterIsInstance<CfirEnumConstructor>().singleOrNull { it.realPsi === constructor }
+            val result = (declaration as CfirEnum).declarations.filterIsInstance<CfirEnumConstructor>().singleOrNull { it.realPsi === constructor }
                 ?: return@flatMap unresolved(UnresolvedReason.MISSING_DECLARATION, "No compiled enum constructor found", psi = constructor)
             CfirResolution.Resolved(result)
         }
@@ -177,7 +177,7 @@ internal class CfirDeclarationForCompiledElementSearcher(private val session: LL
         val ownerDeclarations = if (containingType is CjExtend) {
             findNonLocalExtendDeclaration(containingType).map { it.declarations }
         } else {
-            findNonLocalClassLikeDeclaration(containingType).map { it.declarations }
+            findNonLocalClassLikeDeclaration(containingType).map { (it as CfirClassDeclaration).declarations }
         }
 
         return ownerDeclarations.map { cfirDeclarations ->
@@ -350,7 +350,7 @@ internal class CfirDeclarationForCompiledElementSearcher(private val session: LL
         }
 
         return findNonLocalClassLikeDeclaration(containingClass).flatMap { containingCfirClass ->
-            val constructorCandidate = containingCfirClass.declarations
+            val constructorCandidate = (containingCfirClass as CfirClassDeclaration).declarations
                 .filterIsInstance<CfirConstructor>()
                 .singleOrNull { cfirElementByPsiElementChooser.isMatchingCallableDeclaration(declaration, it) }
                 ?: return@flatMap unresolved(

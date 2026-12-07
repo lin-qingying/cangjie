@@ -56,8 +56,8 @@ class CfirMacroDeclarationBuilder : CfirFunctionBuilder {
     lateinit var name: Name
 
     @OptIn(CfirImplementationDetail::class)
-    override fun build(): CfirMacroDeclaration {
-        return CfirMacroDeclarationImpl(
+    override fun build(): CfirMacroDeclaration =
+        CfirMacroDeclarationImpl(
             source,
             moduleData,
             resolvePhase,
@@ -77,9 +77,6 @@ class CfirMacroDeclarationBuilder : CfirFunctionBuilder {
             symbol,
             name,
         )
-    }
-
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -91,7 +88,10 @@ inline fun buildMacroDeclaration(init: CfirMacroDeclarationBuilder.() -> Unit): 
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildMacroDeclarationCopy(original: CfirMacroDeclaration, init: CfirMacroDeclarationBuilder.() -> Unit): CfirMacroDeclaration {
+inline fun buildMacroDeclarationCopy(
+    original: CfirMacroDeclaration,
+    init: CfirMacroDeclarationBuilder.() -> Unit,
+): CfirMacroDeclaration {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

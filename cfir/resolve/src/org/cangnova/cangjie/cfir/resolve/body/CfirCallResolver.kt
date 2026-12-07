@@ -531,7 +531,7 @@ class CfirCallResolver(
         val annotationType = annotation.typeRef.coneTypeOrNull ?: return annotation
         val expandedType = annotationType.fullyExpandedType(session)
         val classId = expandedType.classId ?: return annotation
-        val annotationClass = session.symbolProvider.getClassLikeSymbolByClassId(classId) ?: return annotation
+        val annotationClass = session.symbolProvider.getClassLikeSymbolByClassId(classId) as? CfirClassDeclarationSymbol<*> ?: return annotation
         annotationClass.lazyResolveToPhase(CfirResolvePhase.STATUS)
         annotation.replaceAnnotationClassId(classId)
         annotation.replaceConeTypeOrNull(annotationType)
@@ -673,7 +673,7 @@ class CfirCallResolver(
      */
     fun resolveDelegatingConstructorCallAndSelectCandidate(
         functionCall: CfirFunctionCall,
-        targetDeclaration: CfirClassLikeDeclaration,
+        targetDeclaration: CfirClassDeclaration,
         constructedTargetType: ConeCangJieType,
         resolutionMode: ResolutionMode,
     ): CfirFunctionCall {
@@ -682,7 +682,7 @@ class CfirCallResolver(
         val actualTarget = targetDeclaration.symbol.cfir
         val callInfo = createDelegatingConstructorCallInfo(functionCall, actualTarget, resolutionMode)
         val declaredMemberScope = session.cangjieScopeProvider.getUseSiteMemberScope(
-            classSymbol = actualTarget.symbol as CfirClassLikeSymbol<*>,
+            classSymbol = actualTarget.symbol,
             useSiteSession = session,
             scopeSession = components.scopeSession,
             ownerType = constructedTargetType,
@@ -3833,7 +3833,7 @@ class CfirCallResolver(
                 .getTypealiasConstructorScope(classifier.cfir, session, components.scopeSession)
         } else {
             val declaredMemberScope = session.cangjieScopeProvider.getUseSiteMemberScope(
-                classSymbol = actualClassifier,
+                classSymbol = actualClassifier as CfirClassDeclarationSymbol<*>,
                 useSiteSession = session,
                 scopeSession = components.scopeSession,
                 ownerType = constructedType,
@@ -4025,7 +4025,7 @@ class CfirCallResolver(
     /** 为委托构造调用创建只面向目标声明构造器集合的 [CallInfo]。 */
     private fun createDelegatingConstructorCallInfo(
         functionCall: CfirFunctionCall,
-        targetDeclaration: CfirClassLikeDeclaration,
+        targetDeclaration: CfirClassDeclaration,
         resolutionMode: ResolutionMode,
     ): CallInfo = CallInfo(
         callSite = functionCall,

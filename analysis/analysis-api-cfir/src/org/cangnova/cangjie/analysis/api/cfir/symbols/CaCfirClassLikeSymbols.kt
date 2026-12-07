@@ -1,10 +1,5 @@
 package org.cangnova.cangjie.analysis.api.cfir.symbols
 
-import org.cangnova.cangjie.analysis.low.level.api.cfir.projectStructure.llCfirModuleData
-
-import org.cangnova.cangjie.analysis.api.cfir.*
-
-import com.intellij.openapi.diagnostic.Logger
 import com.intellij.psi.PsiElement
 import org.cangnova.cangjie.analysis.api.annotations.CaAnnotationList
 import org.cangnova.cangjie.analysis.api.cfir.CaCfirSession
@@ -24,11 +19,12 @@ import org.cangnova.cangjie.analysis.api.symbols.markers.CaDeclarationContainerS
 import org.cangnova.cangjie.analysis.api.symbols.markers.CaTypeParameterOwnerSymbol
 import org.cangnova.cangjie.analysis.api.symbols.pointers.CaSymbolPointer
 import org.cangnova.cangjie.analysis.api.types.CaType
-import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
+import org.cangnova.cangjie.analysis.low.level.api.cfir.projectStructure.llCfirModuleData
 import org.cangnova.cangjie.cfir.declarations.CfirMemberDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
 import org.cangnova.cangjie.cfir.resolve.fullyExpandedType
-import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirClassDeclarationSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirInterfaceSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirTypeAliasSymbol
@@ -57,15 +53,15 @@ internal class CaCfirClassSymbol private constructor(
     /**
      * 延迟取得的底层 CFIR class-like 符号。
      */
-    override val lazyCfirSymbol: Lazy<CfirClassLikeSymbol<*>>,
+    override val lazyCfirSymbol: Lazy<CfirClassDeclarationSymbol<*>>,
 ) : CaClassSymbol,
-    CaCfirCjBasedSymbol<CjTypeStatement, CfirClassLikeSymbol<*>>,
+    CaCfirCjBasedSymbol<CjTypeStatement, CfirClassDeclarationSymbol<*>>,
     CaTypeParameterOwnerSymbol,
     CaDeclarationContainerSymbol {
     /**
      * class-like 底层 CFIR 符号。
      */
-    override val cfirSymbol: CfirClassLikeSymbol<*>
+    override val cfirSymbol: CfirClassDeclarationSymbol<*>
         get() = super<CaCfirCjBasedSymbol>.cfirSymbol
 
     constructor(declaration: CjTypeStatement, session: CaCfirSession) : this(
@@ -74,7 +70,7 @@ internal class CaCfirClassSymbol private constructor(
         lazyCfirSymbol = lazyCfirSymbol(declaration, session),
     )
 
-    constructor(symbol: CfirClassLikeSymbol<*>, session: CaCfirSession) : this(
+    constructor(symbol: CfirClassDeclarationSymbol<*>, session: CaCfirSession) : this(
         backingPsi = symbol.backingPsiIfApplicable as? CjTypeStatement,
         analysisSession = session,
         lazyCfirSymbol = lazyOf(symbol),
@@ -84,7 +80,7 @@ internal class CaCfirClassSymbol private constructor(
      * class-like CFIR member 状态。
      */
     private val status
-        get() = (cfirSymbol.cfir as? CfirMemberDeclaration)?.status
+        get() = cfirSymbol.cfir.status
 
     /**
      * class-like 公开注解列表。
@@ -102,7 +98,7 @@ internal class CaCfirClassSymbol private constructor(
      * class-like 可见性。
      */
     override val visibility: CaSymbolVisibility
-        get() = withValidityAssertion { status?.visibility?.asPublicVisibility() ?: CaSymbolVisibility.PUBLIC }
+        get() = withValidityAssertion { status.visibility.asPublicVisibility() }
 
     /**
      * class-like 可见性是否显式声明。
@@ -117,7 +113,7 @@ internal class CaCfirClassSymbol private constructor(
      * class-like modality。
      */
     override val modality: CaSymbolModality?
-        get() = withValidityAssertion { status?.modality?.asPublicModality() }
+        get() = withValidityAssertion { status.modality?.asPublicModality() }
 
     /**
      * class-like modality 是否显式声明。
@@ -144,9 +140,10 @@ internal class CaCfirClassSymbol private constructor(
      * class-like 类型参数列表。
      */
     override val typeParameters: List<CaTypeParameterSymbol>
-        get() = withValidityAssertion {
-            createCaTypeParameters() ?: cfirSymbol.createCjTypeParameters(builder)
-        }
+        get() =
+            withValidityAssertion {
+                createCaTypeParameters() ?: cfirSymbol.createCjTypeParameters(builder)
+            }
 
     /**
      * class-like 符号位置。
@@ -166,38 +163,45 @@ internal class CaCfirClassSymbol private constructor(
      * class-like 的公开类别；符号不可恢复或出现未分类形态时返回 `null`。
      */
     override val classKindOrNull: CaClassKind?
-        get() = withValidityAssertion {
-            when (val symbol = cfirSymbolOrNull) {
-                null -> null
-                is CfirClassSymbol -> CaClassKind.CLASS
-                is CfirInterfaceSymbol -> CaClassKind.INTERFACE
-                is org.cangnova.cangjie.cfir.symbols.CfirStructSymbol -> CaClassKind.STRUCT
-                is org.cangnova.cangjie.cfir.symbols.CfirEnumSymbol -> CaClassKind.ENUM
-                // primitive 的合成 class-like 是名称解析与 qualifier 查找的正常形态，
-                // 不是错误路径；Analysis 公开层必须能区分它而不是抛错。
-                is org.cangnova.cangjie.cfir.symbols.CfirPrimitiveTypeSymbol -> CaClassKind.PRIMITIVE
-                else -> null.also {
-                    // 未分类形态是缺陷而不是环境状态：留下可检索的日志，同时让展示层继续工作。
-                    LOG.warn("Unsupported class-like CFIR symbol: ${symbol::class.simpleName}, symbol=$symbol")
+        get() =
+            withValidityAssertion {
+                when (val symbol = cfirSymbolOrNull) {
+                    null -> null
+
+                    is CfirClassSymbol -> CaClassKind.CLASS
+
+                    is CfirInterfaceSymbol -> CaClassKind.INTERFACE
+
+                    is org.cangnova.cangjie.cfir.symbols.CfirStructSymbol -> CaClassKind.STRUCT
+
+                    is org.cangnova.cangjie.cfir.symbols.CfirEnumSymbol -> CaClassKind.ENUM
+
+                    // primitive 的合成 class-like 是名称解析与 qualifier 查找的正常形态，
+                    // 不是错误路径；Analysis 公开层必须能区分它而不是抛错。
+                    is org.cangnova.cangjie.cfir.symbols.CfirPrimitiveTypeSymbol -> CaClassKind.PRIMITIVE
+
+                    // BuiltInDecl 保留自己的内建种类，不被冒充为源码名义类型。
+                    is org.cangnova.cangjie.cfir.symbols.CfirBuiltInTypeSymbol -> null
                 }
             }
-        }
 
     /**
      * class-like 直接父类型列表。
      */
     override val superTypes: List<CaType>
-        get() = withValidityAssertion {
-            cfirSymbol.superTypesList(builder)
-        }
+        get() =
+            withValidityAssertion {
+                cfirSymbol.superTypesList(builder)
+            }
 
     /**
      * 创建可按 classId 恢复 class-like 符号的 pointer。
      */
-    override fun createPointer(): CaSymbolPointer<CaAnnotatedSymbol> = withValidityAssertion {
-        val stableClassId = classId ?: error("Class symbol `${name}` is missing ClassId")
-        CaCfirClassLikeSymbolPointer(CaCfirClassLikeSymbolCacheKey(stableClassId), CaAnnotatedSymbol::class.java)
-    }
+    override fun createPointer(): CaSymbolPointer<CaAnnotatedSymbol> =
+        withValidityAssertion {
+            val stableClassId = classId ?: error("Class symbol `$name` is missing ClassId")
+            CaCfirClassLikeSymbolPointer(CaCfirClassLikeSymbolCacheKey(stableClassId), CaAnnotatedSymbol::class.java)
+        }
 
     /** 对位 Kotlin KaFirNamedClassSymbolBase：不同构建入口仍按同一声明身份比较 nominal。 */
     override fun equals(other: Any?): Boolean = psiOrSymbolEquals(other)
@@ -306,9 +310,10 @@ internal class CaCfirTypeAliasSymbol private constructor(
      * typealias 类型参数列表。
      */
     override val typeParameters: List<CaTypeParameterSymbol>
-        get() = withValidityAssertion {
-            createCaTypeParameters() ?: cfirSymbol.createCjTypeParameters(builder)
-        }
+        get() =
+            withValidityAssertion {
+                createCaTypeParameters() ?: cfirSymbol.createCjTypeParameters(builder)
+            }
 
     /**
      * typealias 符号位置。
@@ -320,21 +325,25 @@ internal class CaCfirTypeAliasSymbol private constructor(
      * typealias 完全展开后的公开类型。
      */
     override val expandedType: CaType
-        get() = withValidityAssertion {
-            cfirSymbol.lazyResolveToPhase(CfirResolvePhase.SUPER_TYPES)
-            val expandedConeType = (cfirSymbol.cfir as CfirTypeAlias).expandedTypeRef.coneTypeOrNull
-                ?.fullyExpandedType(analysisSession.cfirSession)
-                ?: error("Cannot build expanded type for `${cfirSymbol.classId.asString()}`")
-            builder.typeBuilder.buildType(expandedConeType)
-        }
+        get() =
+            withValidityAssertion {
+                cfirSymbol.lazyResolveToPhase(CfirResolvePhase.SUPER_TYPES)
+                val expandedConeType =
+                    (cfirSymbol.cfir as CfirTypeAlias)
+                        .expandedTypeRef.coneTypeOrNull
+                        ?.fullyExpandedType(analysisSession.cfirSession)
+                        ?: error("Cannot build expanded type for `${cfirSymbol.classId.asString()}`")
+                builder.typeBuilder.buildType(expandedConeType)
+            }
 
     /**
      * 创建可按 classId 恢复 typealias 符号的 pointer。
      */
-    override fun createPointer(): CaSymbolPointer<CaAnnotatedSymbol> = withValidityAssertion {
-        val stableClassId = classId ?: error("Type-alias symbol `${name}` is missing ClassId")
-        CaCfirClassLikeSymbolPointer(CaCfirClassLikeSymbolCacheKey(stableClassId), CaAnnotatedSymbol::class.java)
-    }
+    override fun createPointer(): CaSymbolPointer<CaAnnotatedSymbol> =
+        withValidityAssertion {
+            val stableClassId = classId ?: error("Type-alias symbol `$name` is missing ClassId")
+            CaCfirClassLikeSymbolPointer(CaCfirClassLikeSymbolCacheKey(stableClassId), CaAnnotatedSymbol::class.java)
+        }
 
     /** typealias 与类符号共同遵循公开源对象身份契约。 */
     override fun equals(other: Any?): Boolean = psiOrSymbolEquals(other)
@@ -345,4 +354,3 @@ internal class CaCfirTypeAliasSymbol private constructor(
 /**
  * class-like 符号形态判定的日志对象。
  */
-private val LOG: Logger = Logger.getInstance("org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirClassLikeSymbols")

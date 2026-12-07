@@ -32,8 +32,8 @@ class CfirNamedArgumentExpressionBuilder {
     lateinit var argumentName: Name
     var nameSource: CjSourceElement? = null
 
-    fun build(): CfirNamedArgumentExpression {
-        return CfirNamedArgumentExpressionImpl(
+    fun build(): CfirNamedArgumentExpression =
+        CfirNamedArgumentExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -43,8 +43,6 @@ class CfirNamedArgumentExpressionBuilder {
             argumentName,
             nameSource,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)

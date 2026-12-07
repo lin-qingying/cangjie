@@ -6,8 +6,6 @@ import org.cangnova.cangjie.descriptors.Modality
 import org.cangnova.cangjie.generators.tree.printer.FunctionParameter
 import org.cangnova.cangjie.generators.tree.printer.ImportCollectingPrinter
 import org.cangnova.cangjie.generators.tree.printer.printFunctionDeclaration
-import org.cangnova.cangjie.generators.tree.printer.printFunctionWithBlockBody
-import org.cangnova.cangjie.generators.util.printBlock
 
 /**
  * 抽象 Transformer 打印器。
@@ -36,27 +34,28 @@ abstract class AbstractTransformerPrinter<Element : AbstractElement<Element, Fie
                     name = "transformElement",
                     parameters = listOf(
                         FunctionParameter(elementParameterName, elementTP),
-                        FunctionParameter("data", dataTypeVariable)
+                        FunctionParameter("data", dataTypeVariable),
                     ),
                     returnType = elementTP,
                     typeParameters = listOf(elementTP),
                     modality = Modality.ABSTRACT,
+                    allParametersOnSeparateLines = true,
                 )
                 println()
             } else {
                 val parentInVisitor = parentInVisitor(element) ?: return
-                printFunctionWithBlockBody(
+                printFunctionDeclaration(
                     name = "transform" + element.name,
                     parameters = listOf(
                         FunctionParameter(elementParameterName, element.withSelfArgs()),
-                        FunctionParameter("data", dataTypeVariable)
+                        FunctionParameter("data", dataTypeVariable),
                     ),
                     returnType = visitMethodReturnType(element),
                     typeParameters = element.params,
                     modality = Modality.OPEN,
-                ) {
-                    println("return transform", parentInVisitor.name, "(", elementParameterName, ", data)")
-                }
+                    allParametersOnSeparateLines = true,
+                )
+                println(" = transform", parentInVisitor.name, "(", elementParameterName, ", data)")
             }
             println()
             printVisitMethodDeclaration(
@@ -64,16 +63,7 @@ abstract class AbstractTransformerPrinter<Element : AbstractElement<Element, Fie
                 modality = Modality.FINAL,
                 override = true,
             )
-            printBlock {
-                println(
-                    "return transform",
-                    element.name,
-                    "(",
-                    element.visitorParameterName,
-                    ", ",
-                    "data)"
-                )
-            }
+            println(" = transform", element.name, "(", element.visitorParameterName, ", data)")
         }
     }
 }

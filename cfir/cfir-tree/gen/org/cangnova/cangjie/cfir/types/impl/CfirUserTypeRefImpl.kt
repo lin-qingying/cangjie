@@ -38,12 +38,18 @@ class CfirUserTypeRefImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirUserTypeRefImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirUserTypeRefImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformQualifier(transformer: CfirTransformer<D>, data: D): CfirUserTypeRefImpl {
+    override fun <D> transformQualifier(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirUserTypeRefImpl {
         qualifier.transformInplace(transformer, data)
         return this
     }

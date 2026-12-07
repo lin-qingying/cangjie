@@ -34,8 +34,8 @@ class CfirComparisonExpressionBuilder {
     lateinit var right: CfirExpression
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirComparisonExpression {
-        return CfirComparisonExpressionImpl(
+    fun build(): CfirComparisonExpression =
+        CfirComparisonExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -45,8 +45,6 @@ class CfirComparisonExpressionBuilder {
             left,
             right,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -58,7 +56,10 @@ inline fun buildComparisonExpression(init: CfirComparisonExpressionBuilder.() ->
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildComparisonExpressionCopy(original: CfirComparisonExpression, init: CfirComparisonExpressionBuilder.() -> Unit): CfirComparisonExpression {
+inline fun buildComparisonExpressionCopy(
+    original: CfirComparisonExpression,
+    init: CfirComparisonExpressionBuilder.() -> Unit,
+): CfirComparisonExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

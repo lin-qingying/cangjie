@@ -29,8 +29,8 @@ class CfirOptionalExpressionBuilder {
     var overflowStrategy: CangjieOverflowStrategy? = null
     lateinit var expression: CfirExpression
 
-    fun build(): CfirOptionalExpression {
-        return CfirOptionalExpressionImpl(
+    fun build(): CfirOptionalExpression =
+        CfirOptionalExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -38,8 +38,6 @@ class CfirOptionalExpressionBuilder {
             overflowStrategy,
             expression,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)

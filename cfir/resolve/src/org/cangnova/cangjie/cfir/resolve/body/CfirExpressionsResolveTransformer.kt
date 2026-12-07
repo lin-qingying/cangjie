@@ -160,7 +160,7 @@ open class CfirExpressionsResolveTransformer(
      * 后续必须基于该具体类型生成 substitution override，不能再退化为原始声明签名。
      */
     private data class DelegatingConstructorTarget(
-        val declaration: CfirClassLikeDeclaration,
+        val declaration: CfirClassDeclaration,
         val constructedType: ConeCangJieType,
     )
 
@@ -561,7 +561,7 @@ open class CfirExpressionsResolveTransformer(
             superReference.replaceSuperTypeRef(resolvedSuperTypeRef)
         }
 
-        val owner = implicitReceiver?.boundSymbol?.cfir as? CfirClassLikeDeclaration
+        val owner = implicitReceiver?.boundSymbol?.cfir as? CfirClassDeclaration
         val receiverType = when {
             owner == null -> errorType("`super` is only allowed inside class-like declarations")
             resolvedSuperTypeRef is CfirResolvedTypeRef -> resolveExplicitSuperReceiverType(owner, resolvedSuperTypeRef)
@@ -2368,7 +2368,7 @@ open class CfirExpressionsResolveTransformer(
         val containingConstructor = context.containers.lastOrNull() as? CfirConstructor
         val containingClass = context.containers
             .dropLast(1)
-            .lastOrNull { declaration -> declaration is CfirClassLikeDeclaration } as? CfirClassLikeDeclaration
+            .lastOrNull { declaration -> declaration is CfirClassDeclaration } as? CfirClassDeclaration
         val target = when (functionCall.origin) {
             CfirFunctionCallOrigin.ConstructorDelegationThis -> containingClass?.constructorDelegationSelfTargetOrNull()
             CfirFunctionCallOrigin.ConstructorDelegationSuper,
@@ -2452,7 +2452,7 @@ open class CfirExpressionsResolveTransformer(
      *
      * 自身类型参数仍作为类型实参保留，使同类构造器委托和父类构造器委托经过同一 substitution seam。
      */
-    private fun CfirClassLikeDeclaration.constructorDelegationSelfTargetOrNull(): DelegatingConstructorTarget? {
+    private fun CfirClassDeclaration.constructorDelegationSelfTargetOrNull(): DelegatingConstructorTarget? {
         val classSymbol = symbol as? CfirClassLikeSymbol<*> ?: return null
         val typeArguments = typeParameters.map { parameter ->
             ConeTypeParameterTypeImpl(parameter.symbol.toLookupTag())
@@ -2464,7 +2464,7 @@ open class CfirExpressionsResolveTransformer(
     }
 
     /** 返回 class-like 的第一个直接具体父类型及其声明。 */
-    private fun CfirClassLikeDeclaration.directConcreteSuperConstructorTargetOrNull(): DelegatingConstructorTarget? =
+    private fun CfirClassDeclaration.directConcreteSuperConstructorTargetOrNull(): DelegatingConstructorTarget? =
         superTypeRefs
             .mapNotNull { superTypeRef -> superTypeRef.toDelegatingConstructorTargetOrNull() }
             .firstOrNull { target -> target.declaration !is CfirInterface }
@@ -2479,7 +2479,7 @@ open class CfirExpressionsResolveTransformer(
     }
 
     /** 从 cone type 解析对应 class-like 声明。 */
-    private fun ConeCangJieType.toResolvedSuperDeclarationOrNull(): CfirClassLikeDeclaration? {
+    private fun ConeCangJieType.toResolvedSuperDeclarationOrNull(): CfirClassDeclaration? {
         val expanded = fullyExpandTypeAliasForConstructorDelegation()
         val classId = when (expanded) {
             is ConePrimitiveType -> expanded.kind.classId
@@ -2490,8 +2490,8 @@ open class CfirExpressionsResolveTransformer(
             else -> null
         } ?: return null
 
-        return session.cfirProvider.getCfirClassifierByFqName(classId)
-            ?: session.symbolProvider.getClassLikeSymbolByClassId(classId)?.cfir
+        return (session.cfirProvider.getCfirClassifierByFqName(classId)
+            ?: session.symbolProvider.getClassLikeSymbolByClassId(classId)?.cfir) as? CfirClassDeclaration
     }
 
     /** 为构造器委托目标解析展开 typealias。 */
@@ -5400,7 +5400,7 @@ open class CfirExpressionsResolveTransformer(
         }
 
         val classId = leftElement.classIdOrPrimitiveClassId ?: return true
-        val classSymbol = session.symbolProvider.getClassLikeSymbolByClassId(classId) ?: return true
+        val classSymbol = session.symbolProvider.getClassLikeSymbolByClassId(classId) as? CfirClassDeclarationSymbol<*> ?: return true
         val scope = session.cangjieScopeProvider.getUseSiteMemberScope(
             scopeSession = components.scopeSession,
             useSiteSession = session,
@@ -7483,7 +7483,7 @@ open class CfirExpressionsResolveTransformer(
      *
      * 合法性本身由 `CfirIllegalSuperReferenceChecker` 按官方规则统一报告。
      */
-    private fun resolveImplicitSuperReceiverType(owner: CfirClassLikeDeclaration): ConeCangJieType {
+    private fun resolveImplicitSuperReceiverType(owner: CfirClassDeclaration): ConeCangJieType {
         val directReceiverSuperTypes = owner.directSuperReceiverTypes()
         return when (directReceiverSuperTypes.size) {
             1 -> directReceiverSuperTypes.single()
@@ -7497,7 +7497,7 @@ open class CfirExpressionsResolveTransformer(
      * 即使语法层已经指定了目标类型，也必须严格受当前 owner 可绑定的直接父类型约束。
      */
     private fun resolveExplicitSuperReceiverType(
-        owner: CfirClassLikeDeclaration,
+        owner: CfirClassDeclaration,
         resolvedSuperTypeRef: CfirResolvedTypeRef,
     ): ConeCangJieType {
         val requestedType = resolvedSuperTypeRef.coneType
@@ -7520,7 +7520,7 @@ open class CfirExpressionsResolveTransformer(
      * `AddObjectSuperClass` 语义补入隐式 `Object` receiver。interface 分支只服务非法
      * `super` 后续成员解析恢复，因此只取直接父接口，合法性不在这里放行。
      */
-    private fun CfirClassLikeDeclaration.directSuperReceiverTypes(): List<ConeCangJieType> {
+    private fun CfirClassDeclaration.directSuperReceiverTypes(): List<ConeCangJieType> {
         val declaredReceiverTypes = superTypeRefs
             .mapNotNull { superTypeRef ->
                 superTypeRef.classifyDeclaredSupertype(session).scopeTraversalTypeOrNull()
@@ -7534,7 +7534,7 @@ open class CfirExpressionsResolveTransformer(
      * body resolve 的 `super` receiver 候选需要与类型系统和 member scope 共享同一层继承语义。
      */
     private fun List<ConeCangJieType>.withImplicitClassObjectSuperReceiverType(
-        owner: CfirClassLikeDeclaration,
+        owner: CfirClassDeclaration,
     ): List<ConeCangJieType> {
         if (owner !is CfirClass) return this
         if (owner.symbol.classId == StdlibClassIds.Object) return this
@@ -7545,7 +7545,7 @@ open class CfirExpressionsResolveTransformer(
     }
 
     /** 判断类型是否可作为当前 owner 的 `super` receiver 类型。 */
-    private fun ConeCangJieType.isDirectSuperReceiverTypeFor(owner: CfirClassLikeDeclaration): Boolean = when (owner) {
+    private fun ConeCangJieType.isDirectSuperReceiverTypeFor(owner: CfirClassDeclaration): Boolean = when (owner) {
         is CfirClass -> this is ConeClassLikeType && !isInterface
         is CfirInterface -> this is ConeClassLikeType && isInterface
         else -> false

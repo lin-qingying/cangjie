@@ -39,12 +39,18 @@ class CfirVArrayTypeRefImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirVArrayTypeRefImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirVArrayTypeRefImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformElementTypeRef(transformer: CfirTransformer<D>, data: D): CfirVArrayTypeRefImpl {
+    override fun <D> transformElementTypeRef(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirVArrayTypeRefImpl {
         elementTypeRef = elementTypeRef.transform(transformer, data)
         return this
     }

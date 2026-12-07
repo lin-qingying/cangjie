@@ -29,15 +29,14 @@ class CfirUserTypeRefBuilder {
     val qualifier: MutableList<CfirQualifierPart> = mutableListOf()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirUserTypeRef {
-        return CfirUserTypeRefImpl(
+    fun build(): CfirUserTypeRef =
+        CfirUserTypeRefImpl(
             annotations.toMutableOrEmpty(),
             customRenderer,
             typeUseOrigin,
             source,
             qualifier.toMutableOrEmpty(),
         )
-    }
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -49,7 +48,10 @@ inline fun buildUserTypeRef(init: CfirUserTypeRefBuilder.() -> Unit): CfirUserTy
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildUserTypeRefCopy(original: CfirUserTypeRef, init: CfirUserTypeRefBuilder.() -> Unit): CfirUserTypeRef {
+inline fun buildUserTypeRefCopy(
+    original: CfirUserTypeRef,
+    init: CfirUserTypeRefBuilder.() -> Unit,
+): CfirUserTypeRef {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

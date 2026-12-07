@@ -33,8 +33,8 @@ class CfirBreakExpressionBuilder {
     lateinit var target: CfirTarget<CfirIterationOwner>
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirBreakExpression {
-        return CfirBreakExpressionImpl(
+    fun build(): CfirBreakExpression =
+        CfirBreakExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -42,8 +42,6 @@ class CfirBreakExpressionBuilder {
             overflowStrategy,
             target,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -55,7 +53,10 @@ inline fun buildBreakExpression(init: CfirBreakExpressionBuilder.() -> Unit): Cf
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildBreakExpressionCopy(original: CfirBreakExpression, init: CfirBreakExpressionBuilder.() -> Unit): CfirBreakExpression {
+inline fun buildBreakExpressionCopy(
+    original: CfirBreakExpression,
+    init: CfirBreakExpressionBuilder.() -> Unit,
+): CfirBreakExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

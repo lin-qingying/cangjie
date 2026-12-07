@@ -953,7 +953,7 @@ class Cfir2ChirJvmPipelineTest {
          * use-site 成员 scope 查询在测试 fixture 中被禁止。
          */
         override fun getUseSiteMemberScope(
-            klass: org.cangnova.cangjie.cfir.declarations.CfirClass,
+            klass: org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration,
             useSiteSession: CfirSession,
             scopeSession: ScopeSession,
             memberRequiredPhase: CfirResolvePhase?,
@@ -972,7 +972,7 @@ class Cfir2ChirJvmPipelineTest {
          * declaration-site 成员 scope 查询在测试 fixture 中被禁止。
          */
         override fun getDeclarationSiteMemberScope(
-            klass: org.cangnova.cangjie.cfir.declarations.CfirClass,
+            klass: org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration,
             useSiteSession: CfirSession,
             scopeSession: ScopeSession,
         ): org.cangnova.cangjie.cfir.scopes.CfirTypeScope = error("scope provider must not be used by JVM pipeline tests")

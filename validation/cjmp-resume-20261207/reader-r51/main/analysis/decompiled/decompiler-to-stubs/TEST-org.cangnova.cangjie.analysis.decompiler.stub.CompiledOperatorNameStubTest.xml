@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest" tests="3" skipped="0" failures="3" errors="0" timestamp="2026-12-06T21:16:45.453Z" hostname="LIN" time="0.925">
+  <properties/>
+  <testcase name="serializedCompiledOperatorStubsReadCanonicalNamesWithoutAst()" classname="org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest" time="0.774">
+    <failure message="junit.framework.AssertionFailedError: expected:&lt;*operator_unaryPlus&gt; but was:&lt;plus&gt;" type="junit.framework.AssertionFailedError">junit.framework.AssertionFailedError: expected:&lt;*operator_unaryPlus&gt; but was:&lt;plus&gt;
+	at junit.framework.Assert.fail(Assert.java:57)
+	at junit.framework.Assert.failNotEquals(Assert.java:329)
+	at junit.framework.Assert.assertEquals(Assert.java:78)
+	at junit.framework.Assert.assertEquals(Assert.java:86)
+	at junit.framework.TestCase.assertEquals(TestCase.java:246)
+	at org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest.assertNames(CompiledOperatorNameStubTest.kt:178)
+	at org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest.serializedCompiledOperatorStubsReadCanonicalNamesWithoutAst$lambda$5$lambda$4(CompiledOperatorNameStubTest.kt:88)
+	at com.intellij.util.AstLoadingFilter.disallowTreeLoading(AstLoadingFilter.java:129)
+	at com.intellij.util.AstLoadingFilter.disallowTreeLoading(AstLoadingFilter.java:118)
+	at org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest.serializedCompiledOperatorStubsReadCanonicalNamesWithoutAst$lambda$5(CompiledOperatorNameStubTest.kt:88)
+	at org.cangnova.cangjie.CangJieCoreHeadlessApplication.runReadAction$lambda$0(CangJieHeadlessPlatformBootstrap.kt:429)
+	at com.intellij.platform.locking.impl.NestedLocksThreadingSupport.runReadAction(NestedLocksThreadingSupport.kt:856)
+	at org.cangnova.cangjie.CangJieCoreHeadlessApplication.runReadAction(CangJieHeadlessPlatformBootstrap.kt:429)
+	at org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest.serializedCompiledOperatorStubsReadCanonicalNamesWithoutAst(CompiledOperatorNameStubTest.kt:86)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+</failure>
+  </testcase>
+  <testcase name="compiledOperatorStubsReadCanonicalNamesWithoutAst()" classname="org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest" time="0.009">
+    <failure message="junit.framework.AssertionFailedError: expected:&lt;*operator_unaryPlus&gt; but was:&lt;plus&gt;" type="junit.framework.AssertionFailedError">junit.framework.AssertionFailedError: expected:&lt;*operator_unaryPlus&gt; but was:&lt;plus&gt;
+	at junit.framework.Assert.fail(Assert.java:57)
+	at junit.framework.Assert.failNotEquals(Assert.java:329)
+	at junit.framework.Assert.assertEquals(Assert.java:78)
+	at junit.framework.Assert.assertEquals(Assert.java:86)
+	at junit.framework.TestCase.assertEquals(TestCase.java:246)
+	at org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest.assertNames(CompiledOperatorNameStubTest.kt:178)
+	at org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest.compiledOperatorStubsReadCanonicalNamesWithoutAst$lambda$1$lambda$0(CompiledOperatorNameStubTest.kt:70)
+	at com.intellij.util.AstLoadingFilter.disallowTreeLoading(AstLoadingFilter.java:129)
+	at com.intellij.util.AstLoadingFilter.disallowTreeLoading(AstLoadingFilter.java:118)
+	at org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest.compiledOperatorStubsReadCanonicalNamesWithoutAst$lambda$1(CompiledOperatorNameStubTest.kt:70)
+	at org.cangnova.cangjie.CangJieCoreHeadlessApplication.runReadAction$lambda$0(CangJieHeadlessPlatformBootstrap.kt:429)
+	at com.intellij.platform.locking.impl.NestedLocksThreadingSupport.runReadAction(NestedLocksThreadingSupport.kt:856)
+	at org.cangnova.cangjie.CangJieCoreHeadlessApplication.runReadAction(CangJieHeadlessPlatformBootstrap.kt:429)
+	at org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest.compiledOperatorStubsReadCanonicalNamesWithoutAst(CompiledOperatorNameStubTest.kt:68)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+</failure>
+  </testcase>
+  <testcase name="copiedCompiledOperatorStubsReadCanonicalNamesWithoutAst()" classname="org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest" time="0.015">
+    <failure message="junit.framework.AssertionFailedError: expected:&lt;*operator_unaryPlus&gt; but was:&lt;plus&gt;" type="junit.framework.AssertionFailedError">junit.framework.AssertionFailedError: expected:&lt;*operator_unaryPlus&gt; but was:&lt;plus&gt;
+	at junit.framework.Assert.fail(Assert.java:57)
+	at junit.framework.Assert.failNotEquals(Assert.java:329)
+	at junit.framework.Assert.assertEquals(Assert.java:78)
+	at junit.framework.Assert.assertEquals(Assert.java:86)
+	at junit.framework.TestCase.assertEquals(TestCase.java:246)
+	at org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest.assertNames(CompiledOperatorNameStubTest.kt:178)
+	at org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest.copiedCompiledOperatorStubsReadCanonicalNamesWithoutAst$lambda$3$lambda$2(CompiledOperatorNameStubTest.kt:79)
+	at com.intellij.util.AstLoadingFilter.disallowTreeLoading(AstLoadingFilter.java:129)
+	at com.intellij.util.AstLoadingFilter.disallowTreeLoading(AstLoadingFilter.java:118)
+	at org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest.copiedCompiledOperatorStubsReadCanonicalNamesWithoutAst$lambda$3(CompiledOperatorNameStubTest.kt:79)
+	at org.cangnova.cangjie.CangJieCoreHeadlessApplication.runReadAction$lambda$0(CangJieHeadlessPlatformBootstrap.kt:429)
+	at com.intellij.platform.locking.impl.NestedLocksThreadingSupport.runReadAction(NestedLocksThreadingSupport.kt:856)
+	at org.cangnova.cangjie.CangJieCoreHeadlessApplication.runReadAction(CangJieHeadlessPlatformBootstrap.kt:429)
+	at org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest.copiedCompiledOperatorStubsReadCanonicalNamesWithoutAst(CompiledOperatorNameStubTest.kt:77)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+</failure>
+  </testcase>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[WARN: Attempt to load key 'psi.track.invalidation' for not yet loaded registry
+]]></system-err>
+</testsuite>

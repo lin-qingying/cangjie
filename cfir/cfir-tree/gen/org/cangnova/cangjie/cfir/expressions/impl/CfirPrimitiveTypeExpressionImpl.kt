@@ -37,7 +37,10 @@ class CfirPrimitiveTypeExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirPrimitiveTypeExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirPrimitiveTypeExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }

@@ -2,24 +2,27 @@ package org.cangnova.cangjie.analysis.api.cfir
 
 import com.intellij.openapi.project.Project
 import org.cangnova.cangjie.analysis.api.CaPlatformInterface
+import org.cangnova.cangjie.analysis.api.cfir.signatures.CaCfirEnumConstructorSignature
+import org.cangnova.cangjie.analysis.api.cfir.signatures.CaCfirFunctionSubstitutorBasedSignature
+import org.cangnova.cangjie.analysis.api.cfir.signatures.CaCfirVariableSubstitutorBasedSignature
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirAnonymousFunctionSymbol
-import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirPropertyAccessorKind
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirClassSymbol
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirConstructorSymbol
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirEnumConstructorSymbol
+import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirExtendSymbol
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirFieldSymbol
+import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirFileSymbol
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirFinalizerSymbol
+import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirLocalVariableSymbol
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirMacroSymbol
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirMainFunctionSymbol
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirNamedFunctionSymbol
+import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirPackageSymbol
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirPatternBindingSymbol
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirPatternVariableSymbol
+import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirPropertyAccessorKind
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirPropertyGetterSymbol
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirPropertySetterSymbol
-import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirExtendSymbol
-import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirFileSymbol
-import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirLocalVariableSymbol
-import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirPackageSymbol
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirPropertySymbol
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirTypeAliasSymbol
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirTypeParameterSymbol
@@ -42,12 +45,16 @@ import org.cangnova.cangjie.analysis.api.cfir.utils.asPublicTypeProjection
 import org.cangnova.cangjie.analysis.api.lifetime.CaLifetimeToken
 import org.cangnova.cangjie.analysis.api.platform.packages.CangJiePackageProvider
 import org.cangnova.cangjie.analysis.api.projectStructure.CaModule
+import org.cangnova.cangjie.analysis.api.signatures.CaCallableSignature
+import org.cangnova.cangjie.analysis.api.signatures.CaFunctionSignature
+import org.cangnova.cangjie.analysis.api.signatures.CaVariableSignature
 import org.cangnova.cangjie.analysis.api.symbols.CaCallableSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaClassLikeSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaClassSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaClassifierSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaConstructorSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaExtendSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaFieldSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaFileSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaFunctionSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaNamedFunctionSymbol
@@ -55,8 +62,8 @@ import org.cangnova.cangjie.analysis.api.symbols.CaPackageSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaPropertyAccessorSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaPropertySymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaSymbol
-import org.cangnova.cangjie.analysis.api.symbols.CaTypeParameterSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaTypeAliasSymbol
+import org.cangnova.cangjie.analysis.api.symbols.CaTypeParameterSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaValueParameterSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaVariableSymbol
 import org.cangnova.cangjie.analysis.api.types.CaSubstitutor
@@ -72,67 +79,68 @@ import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
 import org.cangnova.cangjie.cfir.diagnostic.ConeUnmatchedTypeArgumentsError
 import org.cangnova.cangjie.cfir.diagnostic.ConeUnresolvedError
+import org.cangnova.cangjie.cfir.expressions.CfirCatch
+import org.cangnova.cangjie.cfir.expressions.CfirHandleClause
 import org.cangnova.cangjie.cfir.expressions.withCfirSymbolEntry
 import org.cangnova.cangjie.cfir.originalForSubstitutionOverride
 import org.cangnova.cangjie.cfir.originalIfFakeOverride
+import org.cangnova.cangjie.cfir.resolve.fullyExpandedType
+import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
+import org.cangnova.cangjie.cfir.resolve.substitution.ConeSubstitutor
+import org.cangnova.cangjie.cfir.resolve.toSymbol
 import org.cangnova.cangjie.cfir.scopes.impl.typeAliasConstructorInfo
 import org.cangnova.cangjie.cfir.symbols.CfirAnonymousFunctionSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirClassDeclarationSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirClassifierSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirConstructorSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirEnumConstructorSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirExtendSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirFieldVariableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirFileSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirFinalizerSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirFunctionSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirMacroDeclarationSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirMainFunctionSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirNamedFunctionSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPatternBindingSymbol
-import org.cangnova.cangjie.cfir.symbols.CfirResourceVariableSymbol
-import org.cangnova.cangjie.cfir.expressions.CfirCatch
-import org.cangnova.cangjie.cfir.expressions.CfirHandleClause
 import org.cangnova.cangjie.cfir.symbols.CfirPatternVariableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPropertyAccessorSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPropertySymbol
-import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
-import org.cangnova.cangjie.cfir.symbols.CfirClassifierSymbol
-import org.cangnova.cangjie.cfir.symbols.CfirFunctionSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirResourceVariableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirTypeAliasSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirTypeParameterSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirValueParameterSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirVariableSymbol
 import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterLookupTag
 import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterType
-import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
+import org.cangnova.cangjie.cfir.symbols.constructClassType
+import org.cangnova.cangjie.cfir.symbols.toLookupTag
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
+import org.cangnova.cangjie.cfir.types.ConeAnyType
+import org.cangnova.cangjie.cfir.types.ConeCStringType
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
+import org.cangnova.cangjie.cfir.types.ConeClassLikeLookupTag
 import org.cangnova.cangjie.cfir.types.ConeClassLikeType
 import org.cangnova.cangjie.cfir.types.ConeEnumType
 import org.cangnova.cangjie.cfir.types.ConeErrorType
 import org.cangnova.cangjie.cfir.types.ConeFunctionType
 import org.cangnova.cangjie.cfir.types.ConeIntersectionType
+import org.cangnova.cangjie.cfir.types.ConePointerType
 import org.cangnova.cangjie.cfir.types.ConePrimitiveType
 import org.cangnova.cangjie.cfir.types.ConeQuestType
 import org.cangnova.cangjie.cfir.types.ConeStructType
 import org.cangnova.cangjie.cfir.types.ConeStubType
-import org.cangnova.cangjie.cfir.types.IdealTypeResolver
-import org.cangnova.cangjie.cfir.resolve.fullyExpandedType
-import org.cangnova.cangjie.cfir.resolve.substitution.ConeSubstitutor
-import org.cangnova.cangjie.cfir.resolve.toSymbol
-import org.cangnova.cangjie.cfir.symbols.constructClassType
-import org.cangnova.cangjie.cfir.symbols.toLookupTag
-import org.cangnova.cangjie.cfir.types.ConeAnyType
-import org.cangnova.cangjie.cfir.types.ConeCStringType
 import org.cangnova.cangjie.cfir.types.ConeTupleType
-import org.cangnova.cangjie.cfir.types.ConeClassLikeLookupTag
-import org.cangnova.cangjie.cfir.types.ConePointerType
 import org.cangnova.cangjie.cfir.types.ConeTypeAliasType
 import org.cangnova.cangjie.cfir.types.ConeTypeProjection
 import org.cangnova.cangjie.cfir.types.ConeUnionType
 import org.cangnova.cangjie.cfir.types.ConeVArrayType
+import org.cangnova.cangjie.cfir.types.IdealTypeResolver
 import org.cangnova.cangjie.cfir.types.StdlibClassIds
 import org.cangnova.cangjie.cfir.types.coneType
 import org.cangnova.cangjie.cfir.types.contains
@@ -281,8 +289,7 @@ companion object{
          */
         fun buildClassLikeSymbol(symbol: CfirClassLikeSymbol<*>): CaClassLikeSymbol = when (symbol) {
             is CfirTypeAliasSymbol -> CaCfirTypeAliasSymbol(symbol, analysisSession)
-            is CfirClassSymbol -> CaCfirClassSymbol(symbol, analysisSession)
-            else -> CaCfirClassSymbol(symbol, analysisSession)
+            is CfirClassDeclarationSymbol<*> -> CaCfirClassSymbol(symbol, analysisSession)
         }
 
         /**
@@ -419,11 +426,15 @@ companion object{
         /**
          * 构造公开函数签名。
          */
-        fun buildFunctionSignature(symbol: CfirFunctionSymbol<*>): org.cangnova.cangjie.analysis.api.signatures.CaFunctionSignature<org.cangnova.cangjie.analysis.api.symbols.CaFunctionSymbol> {
-            return with(analysisSession) {
-                functionBuilder.buildFunctionSymbol(symbol).asSignature()
+        fun buildFunctionSignature(symbol: CfirFunctionSymbol<*>): CaFunctionSignature<CaFunctionSymbol> =
+            when (symbol) {
+                is CfirNamedFunctionSymbol -> buildNamedFunctionSignature(symbol)
+                else -> CaCfirFunctionSubstitutorBasedSignature(token, symbol, this@CaSymbolByCfirBuilder)
             }
-        }
+
+        /** 应用签名读取 scope 的原始符号，公开声明符号由 signature.symbol 独立恢复。 */
+        fun buildNamedFunctionSignature(symbol: CfirNamedFunctionSymbol): CaFunctionSignature<CaNamedFunctionSymbol> =
+            CaCfirFunctionSubstitutorBasedSignature(token, symbol, this@CaSymbolByCfirBuilder)
     }
     /**
      * N.B. This functions lifts only a single layer of SUBSTITUTION_OVERRIDE at a time.
@@ -501,19 +512,36 @@ companion object{
          * 按 CFIR callable 符号实际类型构造公开变量类符号。
          */
         fun buildVariableSymbol(symbol: CfirCallableSymbol<*>): CaVariableSymbol = when (symbol) {
-            is CfirPropertySymbol -> CaCfirPropertySymbol(symbol, analysisSession)
-            is CfirFieldVariableSymbol -> CaCfirFieldSymbol(symbol, analysisSession)
+            is CfirPropertySymbol -> buildPropertySymbol(symbol)
+
+            is CfirFieldVariableSymbol -> buildFieldSymbol(symbol)
+
             is CfirPatternBindingSymbol -> when (symbol.cfir.patternTreeOwner) {
                 is CfirCatch, is CfirHandleClause -> buildLocalVariableSymbol(symbol)
                 else -> CaCfirPatternBindingSymbol(symbol, analysisSession)
             }
+
             is CfirResourceVariableSymbol -> buildLocalVariableSymbol(symbol)
+
             is CfirValueParameterSymbol -> buildValueParameterSymbol(symbol)
+
             else -> error("Unsupported variable public symbol mapping for `${symbol::class.simpleName}`")
         }
 
         private fun buildLocalVariableSymbol(symbol: CfirCallableSymbol<*>): CaVariableSymbol =
             CaCfirLocalVariableSymbol(symbol, analysisSession, analysisSession.token)
+
+        /** 对位 Kotlin property symbol builder，声明视图移除不改变原声明身份的替换层。 */
+        fun buildPropertySymbol(symbol: CfirPropertySymbol): CaPropertySymbol {
+            symbol.cfir.unwrapSubstitutionOverrideIfNeeded()?.let { return buildPropertySymbol(it.symbol) }
+            return CaCfirPropertySymbol(symbol, analysisSession)
+        }
+
+        /** 字段声明与应用字段签名分离，公开符号保持原声明。 */
+        fun buildFieldSymbol(symbol: CfirFieldVariableSymbol): CaFieldSymbol {
+            symbol.cfir.unwrapSubstitutionOverrideIfNeeded()?.let { return buildFieldSymbol(it.symbol) }
+            return CaCfirFieldSymbol(symbol, analysisSession)
+        }
 
         /**
          * 构造值参数符号，并在参数来自 substitution override 时映射回原始参数。
@@ -545,20 +573,17 @@ companion object{
         /**
          * 构造变量类符号签名。
          */
-        fun buildVariableLikeSignature(symbol: CfirVariableSymbol<*>): org.cangnova.cangjie.analysis.api.signatures.CaVariableSignature<org.cangnova.cangjie.analysis.api.symbols.CaVariableSymbol> {
-            return with(analysisSession) {
-                variableBuilder.buildVariableSymbol(symbol).asSignature()
-            }
-        }
+        fun buildVariableLikeSignature(symbol: CfirVariableSymbol<*>): CaVariableSignature<CaVariableSymbol> =
+            CaCfirVariableSubstitutorBasedSignature(token, symbol, this@CaSymbolByCfirBuilder)
 
         /**
          * 构造属性符号签名。
          */
-        fun buildVariableLikeSignature(symbol: CfirPropertySymbol): org.cangnova.cangjie.analysis.api.signatures.CaVariableSignature<org.cangnova.cangjie.analysis.api.symbols.CaVariableSymbol> {
-            return with(analysisSession) {
-                variableBuilder.buildVariableSymbol(symbol).asSignature()
-            }
-        }
+        fun buildVariableLikeSignature(symbol: CfirPropertySymbol): CaVariableSignature<CaVariableSymbol> = buildPropertySignature(symbol)
+
+        /** 属性应用签名直接保存 scope 返回的替换符号。 */
+        fun buildPropertySignature(symbol: CfirPropertySymbol): CaVariableSignature<CaPropertySymbol> =
+            CaCfirVariableSubstitutorBasedSignature(token, symbol, this@CaSymbolByCfirBuilder)
     }
 
     /**
@@ -575,6 +600,16 @@ companion object{
             is CfirVariableSymbol<*> -> variableBuilder.buildVariableSymbol(cfirSymbol)
             else -> throwUnexpectedElementError(cfirSymbol)
         }
+
+        /** 对位 Kotlin callable signature builder，不能先把应用符号还原成公开声明符号。 */
+        fun buildCallableSignature(cfirSymbol: CfirCallableSymbol<*>): CaCallableSignature<*> =
+            when (cfirSymbol) {
+                is CfirFunctionSymbol<*> -> functionBuilder.buildFunctionSignature(cfirSymbol)
+                is CfirEnumConstructorSymbol -> CaCfirEnumConstructorSignature(CaCfirEnumConstructorSymbol(cfirSymbol, analysisSession))
+                is CfirPropertySymbol -> variableBuilder.buildPropertySignature(cfirSymbol)
+                is CfirVariableSymbol<*> -> variableBuilder.buildVariableLikeSignature(cfirSymbol)
+                else -> throwUnexpectedElementError(cfirSymbol)
+            }
     }
 
     /**

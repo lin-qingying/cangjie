@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.cjo.CjoTypeGraphDeserializationTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-12-06T21:53:30.232Z" hostname="LIN" time="0.188">
+  <properties/>
+  <testcase name="exportPreparationClosesRecursiveGenericBoundBeforeReadOnlyCapture(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoTypeGraphDeserializationTest" time="0.018"/>
+  <testcase name="structuralCyclesRejectAndRollBackWithoutPublishingTypeParameters()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoTypeGraphDeserializationTest" time="0.013"/>
+  <testcase name="fBoundKeepsTheCanonicalParameterWhenTypeOrDeclarationIsRequestedFirst()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoTypeGraphDeserializationTest" time="0.006"/>
+  <testcase name="zeroTypeFieldsKeepStructuredErrorsInsteadOfBecomingUnit()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoTypeGraphDeserializationTest" time="0.008"/>
+  <testcase name="importedGenericReferencesUseTheProviderCanonicalOwnerInEitherOrder(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoTypeGraphDeserializationTest" time="0.029"/>
+  <testcase name="missingParameterTypeFieldUsesTheSameTableSemanticGenericEntry()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoTypeGraphDeserializationTest" time="0.004"/>
+  <testcase name="ownAndOuterHeaderParametersRemainDistinctInEitherLoadOrder()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoTypeGraphDeserializationTest" time="0.009"/>
+  <testcase name="explicitVArraySizeZeroPreservesTheNativeDimensionField()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoTypeGraphDeserializationTest" time="0.002"/>
+  <testcase name="aliasSelfRhsAndUseKeepOwnParameterIdentityInEitherLoadOrder()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoTypeGraphDeserializationTest" time="0.004"/>
+  <testcase name="exportPreparationClosesAliasAndParameterIdentitiesBeforeReadOnlyCapture(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoTypeGraphDeserializationTest" time="0.023"/>
+  <testcase name="providerPublishesTheCompleteOwnAndOuterHeader(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoTypeGraphDeserializationTest" time="0.009"/>
+  <testcase name="missingVArraySizeInfoRejectsWithoutPollutingCompletedCaches()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoTypeGraphDeserializationTest" time="0.001"/>
+  <testcase name="repeatedAndImplicitConstraintGroupsRemainIndependentOfSemanticBounds()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoTypeGraphDeserializationTest" time="0.003"/>
+  <testcase name="forwardParameterAndMutualNominalBoundsKeepBothBinders()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoTypeGraphDeserializationTest" time="0.006"/>
+  <testcase name="doubleParentFullIdSelectsOnlyTheReachableSnapshotAndRejectsAmbiguity(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoTypeGraphDeserializationTest" time="0.046"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

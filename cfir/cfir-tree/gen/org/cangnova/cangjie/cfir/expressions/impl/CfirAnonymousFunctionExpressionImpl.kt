@@ -41,11 +41,17 @@ class CfirAnonymousFunctionExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirAnonymousFunctionExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirAnonymousFunctionExpressionImpl {
         return this
     }
 
-    override fun <D> transformAnonymousFunction(transformer: CfirTransformer<D>, data: D): CfirAnonymousFunctionExpressionImpl {
+    override fun <D> transformAnonymousFunction(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirAnonymousFunctionExpressionImpl {
         anonymousFunction = anonymousFunction.transform(transformer, data)
         return this
     }

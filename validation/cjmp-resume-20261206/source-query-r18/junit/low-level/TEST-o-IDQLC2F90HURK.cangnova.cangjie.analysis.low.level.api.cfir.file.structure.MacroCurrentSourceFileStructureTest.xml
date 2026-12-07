@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.analysis.low.level.api.cfir.file.structure.MacroCurrentSourceFileStructureTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-06T04:17:05.777Z" hostname="LIN" time="351.989">
+  <properties/>
+  <testcase name="detachedMacroSlotsBelongToTheConstructionTree()" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.file.structure.MacroCurrentSourceFileStructureTest" time="149.342"/>
+  <testcase name="actualContextInputsMapToCanonicalFieldsAndAllDiagnosticStructures()" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.file.structure.MacroCurrentSourceFileStructureTest" time="195.89"/>
+  <testcase name="unrecordedConstructionTreeNeverBecomesTheSourceStructureDeclaration()" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.file.structure.MacroCurrentSourceFileStructureTest" time="6.637"/>
+  <testcase name="sameTextAndFunctionNameCannotRecoverADeclarationFromAnotherPsiTree()" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.file.structure.MacroCurrentSourceFileStructureTest" time="0.116"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

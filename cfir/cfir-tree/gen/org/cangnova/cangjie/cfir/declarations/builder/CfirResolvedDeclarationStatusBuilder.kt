@@ -49,8 +49,8 @@ class CfirResolvedDeclarationStatusBuilder {
     var isSealed: Boolean by kotlin.properties.Delegates.notNull<Boolean>()
     lateinit var modality: Modality
 
-    fun build(): CfirResolvedDeclarationStatus {
-        return CfirResolvedDeclarationStatusImpl(
+    fun build(): CfirResolvedDeclarationStatus =
+        CfirResolvedDeclarationStatusImpl(
             source,
             visibility,
             visibilityExplicitness,
@@ -79,8 +79,6 @@ class CfirResolvedDeclarationStatusBuilder {
             isSealed,
             modality,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)

@@ -23,7 +23,7 @@ class CfirPrimitiveTypeSymbol(
      * primitive 类型的语义种类。
      */
     val kind: PrimitiveTypeKind,
-) : CfirClassLikeSymbol<CfirPrimitiveTypeDeclaration>(classId) {
+) : CfirClassDeclarationSymbol<CfirPrimitiveTypeDeclaration>(classId) {
     /**
      * primitive 类型名称；绑定后以声明名为准，未绑定时从 class id 推导。
      */

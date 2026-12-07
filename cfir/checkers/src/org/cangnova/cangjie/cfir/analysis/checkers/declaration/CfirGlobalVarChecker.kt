@@ -6,7 +6,7 @@ import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
 import org.cangnova.cangjie.cfir.declarations.CfirAnonymousFunction
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClass
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
@@ -15,6 +15,7 @@ import org.cangnova.cangjie.cfir.declarations.CfirFunction
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
 import org.cangnova.cangjie.cfir.declarations.CfirPatternVariable
 import org.cangnova.cangjie.cfir.declarations.CfirPropertyAccessor
+import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.CfirStruct
 import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
 import org.cangnova.cangjie.cfir.declarations.CfirVariable
@@ -37,6 +38,7 @@ import org.cangnova.cangjie.cfir.patterns.bindingVariables
 import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
 import org.cangnova.cangjie.cfir.resolve.providers.getContainingClass
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
+import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhaseRecursively
 import org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.source.CjPsiSourceElement
@@ -85,6 +87,9 @@ internal class CfirGlobalVarChecker(
                 .getCfirFilesByPackage(file.packageDirective.packageFqName)
                 .sortedWith(compareBy({ it.sourceFile?.name ?: it.name }, { it.sourceFile?.path ?: it.name }))
         sourceFiles = files
+        // 官方 PostTypeCheck 的包图消费已完成的正文；LL provider 的包枚举只承诺 raw 文件。
+        // 在发现定义/读边前统一完成所有实际输入，不能把另一文件的 lazy initializer 当成无依赖。
+        files.forEach { it.lazyResolveToPhaseRecursively(CfirResolvePhase.BODY_RESOLVE) }
         for (source in files) source.declarations.forEach { collectDefinitions(source, it) }
         for (definition in definitions) {
             definition.order = nextOrder++
@@ -162,7 +167,7 @@ internal class CfirGlobalVarChecker(
             }
 
             is CfirClass, is CfirStruct -> {
-                val owner = declaration as CfirClassLikeDeclaration
+                val owner = declaration as CfirClassDeclaration
                 owner.declarations.filterIsInstance<CfirFieldVariable>().filter { it.status.isStatic }.forEach {
                     addDefinition(file, it, listOf(it))
                 }
@@ -211,7 +216,7 @@ internal class CfirGlobalVarChecker(
         constructor: CfirConstructor,
     ) {
         val body = constructor.body ?: return
-        val owner = constructor.symbol.getContainingClass()?.cfir as? CfirClassLikeDeclaration
+        val owner = constructor.symbol.getContainingClass()?.cfir as? CfirClassDeclaration
         val fields =
             owner
                 ?.declarations
@@ -284,7 +289,7 @@ internal class CfirGlobalVarChecker(
                     if (function is CfirConstructor && !function.status.isStatic) {
                         val owner = function.symbol.getContainingClass()?.cfir
                         if (owner is CfirClass || owner is CfirStruct) {
-                            (owner as CfirClassLikeDeclaration)
+                            (owner as CfirClassDeclaration)
                                 .declarations
                                 .filterIsInstance<CfirFieldVariable>()
                                 .filter { !it.status.isStatic }

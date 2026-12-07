@@ -27,7 +27,7 @@ internal abstract class CfirOwnedGraphCopyVisitor(protected val context: CfirOwn
         if (data) context.copyOwned(original) else cloneDeclarationStatus(original)
 
     /** 手写classifier维持实际concrete kind与symbol；借用classifier不因此进入拥有闭包。 */
-    override fun visitClassLikeDeclaration(original: CfirClassLikeDeclaration, data: Boolean): CfirElement {
+    override fun visitClassDeclaration(original: CfirClassDeclaration, data: Boolean): CfirElement {
         if (!data) return when (original) {
             is CfirBuiltInDeclaration -> CfirBuiltInDeclaration(
                 moduleData = original.moduleData, symbol = context.remapSymbol(original.symbol),
@@ -48,11 +48,13 @@ internal abstract class CfirOwnedGraphCopyVisitor(protected val context: CfirOwn
         copied.replaceStatus(context.copyOwned(original.status))
         when (copied) {
             is CfirBuiltInDeclaration -> {
+                check(original is CfirBuiltInDeclaration)
                 copied.typeParameters = original.typeParameters.map { context.copyOwned(it) }.toMutableList()
                 copied.declarations = original.declarations.map { context.copyOwned(it) }.toMutableList()
                 copied.superTypeRefs = original.superTypeRefs.map { context.copyOwned(it) }.toMutableList()
             }
             is CfirPrimitiveTypeDeclaration -> {
+                check(original is CfirPrimitiveTypeDeclaration)
                 copied.typeParameters = original.typeParameters.map { context.copyOwned(it) }.toMutableList()
                 copied.declarations = original.declarations.map { context.copyOwned(it) }.toMutableList()
                 copied.superTypeRefs = original.superTypeRefs.map { context.copyOwned(it) }.toMutableList()

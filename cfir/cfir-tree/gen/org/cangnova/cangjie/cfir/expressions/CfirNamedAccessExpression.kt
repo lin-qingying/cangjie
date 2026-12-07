@@ -33,7 +33,10 @@ abstract class CfirNamedAccessExpression : CfirQualifiedAccessExpression() {
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */
     @CfirImplementationDetail
-    override fun <R, D> acceptSourceChildren(visitor: CfirVisitor<R, D>, data: D) {
+    override fun <R, D> acceptSourceChildren(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ) {
         annotations.forEach { it.accept(visitor, data) }
         calleeReference.accept(visitor, data)
         dispatchReceiver?.accept(visitor, data)
@@ -43,12 +46,16 @@ abstract class CfirNamedAccessExpression : CfirQualifiedAccessExpression() {
         resolvedMultipleWrite?.accept(visitor, data)
     }
 
-    override fun <R, D> accept(visitor: CfirVisitor<R, D>, data: D): R =
-        visitor.visitNamedAccessExpression(this, data)
+    override fun <R, D> accept(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitNamedAccessExpression(this, data)
 
     @Suppress("UNCHECKED_CAST")
-    override fun <E : CfirElement, D> transform(transformer: CfirTransformer<D>, data: D): E =
-        transformer.transformNamedAccessExpression(this, data) as E
+    override fun <E : CfirElement, D> transform(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): E = transformer.transformNamedAccessExpression(this, data) as E
 
     @CfirImplementationDetail
     abstract override fun replaceSource(newSource: CjSourceElement?)
@@ -73,11 +80,23 @@ abstract class CfirNamedAccessExpression : CfirQualifiedAccessExpression() {
 
     abstract fun replaceResolvedMultipleWrite(newResolvedMultipleWrite: CfirAssignment?)
 
-    abstract override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirNamedAccessExpression
+    abstract override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNamedAccessExpression
 
-    abstract override fun <D> transformCalleeReference(transformer: CfirTransformer<D>, data: D): CfirNamedAccessExpression
+    abstract override fun <D> transformCalleeReference(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNamedAccessExpression
 
-    abstract override fun <D> transformTypeArguments(transformer: CfirTransformer<D>, data: D): CfirNamedAccessExpression
+    abstract override fun <D> transformTypeArguments(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNamedAccessExpression
 
-    abstract override fun <D> transformExplicitReceiver(transformer: CfirTransformer<D>, data: D): CfirNamedAccessExpression
+    abstract override fun <D> transformExplicitReceiver(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNamedAccessExpression
 }

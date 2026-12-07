@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" tests="25" skipped="0" failures="0" errors="0" timestamp="2026-12-06T20:40:41.866Z" hostname="LIN" time="511.665">
+  <properties/>
+  <testcase name="functionNameAsType(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="27.196"/>
+  <testcase name="useCrossFileConstant(CjFile, TestServices)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="19.738"/>
+  <testcase name="functionTypeAliasCall(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="19.889"/>
+  <testcase name="constantPattern(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="19.677"/>
+  <testcase name="matchPatternBindingComparison(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="19.222"/>
+  <testcase name="useCrossFileEnumConstructor(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="21.194"/>
+  <testcase name="matchedCrossFileFunctionTypeAlias(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="21.048"/>
+  <testcase name="macroAnnotationType(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="21.373"/>
+  <testcase name="enumConstructor(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="20.358"/>
+  <testcase name="matchedFunctionTypeAliasFromMap(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="20.466"/>
+  <testcase name="privateMemberAccess(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="20.585"/>
+  <testcase name="patternBindingComparison(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="19.302"/>
+  <testcase name="repeatEmptyArrayLiteral(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="26.11"/>
+  <testcase name="enumEntryShadowedByTypeName(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="20.795"/>
+  <testcase name="patternBindingInClassMember(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="22.169"/>
+  <testcase name="patternBindingImplicitType(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="0.061"/>
+  <testcase name="libraryMemberOverloadCall(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="25.254"/>
+  <testcase name="topLevelPatternVariable(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="21.166"/>
+  <testcase name="typeAliasesAreBodyLeaves(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="20.49"/>
+  <testcase name="laterSemanticError(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="19.875"/>
+  <testcase name="synchronizedLockFromSiblingImport(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="20.298"/>
+  <testcase name="nominalDeclarationsAndAliases(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="22.689"/>
+  <testcase name="useCrossFileLet(CjFile, TestServices)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="22.342"/>
+  <testcase name="matchedFunctionTypeAliasCall(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="19.813"/>
+  <testcase name="recursiveConstructorLazySuperConstructor(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.SourcePostSemaDiagnosticsTest" time="20.546"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[WARN: Attempt to load key 'kotlin.parallel.resolve.under.global.lock' for not yet loaded registry
+WARN: Attempt to load key 'kotlin.analysis.partialBodyAnalysis' for not yet loaded registry
+WARN: Attempt to load key 'kotlin.analysis.ll.locking.interval' for not yet loaded registry
+WARN: Attempt to load key 'ast.loading.filter' for not yet loaded registry
+]]></system-err>
+</testsuite>

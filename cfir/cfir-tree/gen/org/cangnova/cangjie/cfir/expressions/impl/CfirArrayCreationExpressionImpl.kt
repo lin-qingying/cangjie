@@ -44,12 +44,18 @@ class CfirArrayCreationExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirArrayCreationExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirArrayCreationExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformArguments(transformer: CfirTransformer<D>, data: D): CfirArrayCreationExpressionImpl {
+    override fun <D> transformArguments(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirArrayCreationExpressionImpl {
         arguments.transformInplace(transformer, data)
         return this
     }

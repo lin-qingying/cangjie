@@ -25,7 +25,9 @@ import org.cangnova.cangjie.cfir.types.ConeSimpleCangJieType
 import org.cangnova.cangjie.source.CjSourceElement
 
 @CfirBuilderDsl
-interface CfirFunctionBuilder : CfirDeclarationBuilder, CfirAnnotationContainerBuilder {
+interface CfirFunctionBuilder :
+    CfirDeclarationBuilder,
+    CfirAnnotationContainerBuilder {
     abstract override var source: CjSourceElement?
     abstract override var moduleData: CfirModuleData
     abstract override var resolvePhase: CfirResolvePhase

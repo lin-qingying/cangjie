@@ -1,0 +1,70 @@
+{
+    "Diags":[
+            {
+                "DiagKind": "sema_global_var_used_before_initialization",
+                "Severity": "error",
+                "WarnGroup": "none",
+                "DiagCategory": "sema",
+                "Message": "global/static variable 'second' is used before initialization during initializing 'first'",
+                "Location": {
+                    "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\analysis\\low-level-api-cfir\\testData\\diagnostics\\containerQuery\\functionReference.cj",
+                    "Line": 6,
+                    "Column": 12
+                },
+                "MainHint": {
+                    "Content": "",
+                    "Range": {
+                        "Begin": {
+                            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\analysis\\low-level-api-cfir\\testData\\diagnostics\\containerQuery\\functionReference.cj",
+                            "Line": 6,
+                            "Column": 12
+                        },
+                        "End": {
+                            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\analysis\\low-level-api-cfir\\testData\\diagnostics\\containerQuery\\functionReference.cj",
+                            "Line": 6,
+                            "Column": 13
+                        }
+                    }
+                },
+                "OtherHints": [],
+                "Notes": [],
+                "Helps": []
+            },
+            {
+                "DiagKind": "sema_global_var_used_before_initialization",
+                "Severity": "error",
+                "WarnGroup": "none",
+                "DiagCategory": "sema",
+                "Message": "global/static variable 'fourth' is used before initialization during initializing 'storedFunction'",
+                "Location": {
+                    "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\analysis\\low-level-api-cfir\\testData\\diagnostics\\containerQuery\\functionReference.cj",
+                    "Line": 11,
+                    "Column": 12
+                },
+                "MainHint": {
+                    "Content": "",
+                    "Range": {
+                        "Begin": {
+                            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\analysis\\low-level-api-cfir\\testData\\diagnostics\\containerQuery\\functionReference.cj",
+                            "Line": 11,
+                            "Column": 12
+                        },
+                        "End": {
+                            "File": "C:\\Users\\lin17\\.codex\\worktrees\\pr20-source-dec03\\cangjie\\analysis\\low-level-api-cfir\\testData\\diagnostics\\containerQuery\\functionReference.cj",
+                            "Line": 11,
+                            "Column": 13
+                        }
+                    }
+                },
+                "OtherHints": [],
+                "Notes": [],
+                "Helps": []
+            }
+    ],
+    "Num":{
+        "Errors": 2,
+        "PrintedErrors": 2,
+        "Warnings": 0,
+        "PrintedWarnings": 0
+    }
+}

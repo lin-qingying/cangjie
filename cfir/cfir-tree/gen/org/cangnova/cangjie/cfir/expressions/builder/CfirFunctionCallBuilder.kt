@@ -44,8 +44,8 @@ open class CfirFunctionCallBuilder : CfirAbstractFunctionCallBuilder {
     override var sourceCallHasSideEffect: Boolean = false
 
     @OptIn(CfirImplementationDetail::class)
-    override fun build(): CfirFunctionCall {
-        return CfirFunctionCallImpl(
+    override fun build(): CfirFunctionCall =
+        CfirFunctionCallImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -61,8 +61,6 @@ open class CfirFunctionCallBuilder : CfirAbstractFunctionCallBuilder {
             varraySizeLiteral,
             sourceCallHasSideEffect,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -74,7 +72,10 @@ inline fun buildFunctionCall(init: CfirFunctionCallBuilder.() -> Unit): CfirFunc
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildFunctionCallCopy(original: CfirFunctionCall, init: CfirFunctionCallBuilder.() -> Unit): CfirFunctionCall {
+inline fun buildFunctionCallCopy(
+    original: CfirFunctionCall,
+    init: CfirFunctionCallBuilder.() -> Unit,
+): CfirFunctionCall {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

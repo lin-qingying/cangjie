@@ -23,14 +23,12 @@ class CfirErrorNamedReferenceBuilder {
     lateinit var name: Name
     lateinit var diagnostic: ConeDiagnostic
 
-    fun build(): CfirErrorNamedReference {
-        return CfirErrorNamedReferenceImpl(
+    fun build(): CfirErrorNamedReference =
+        CfirErrorNamedReferenceImpl(
             source,
             name,
             diagnostic,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)

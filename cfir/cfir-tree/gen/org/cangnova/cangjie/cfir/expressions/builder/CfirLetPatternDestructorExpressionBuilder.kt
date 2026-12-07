@@ -33,8 +33,8 @@ class CfirLetPatternDestructorExpressionBuilder {
     val patterns: MutableList<CfirPattern> = mutableListOf()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirLetPatternDestructorExpression {
-        return CfirLetPatternDestructorExpressionImpl(
+    fun build(): CfirLetPatternDestructorExpression =
+        CfirLetPatternDestructorExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -43,8 +43,6 @@ class CfirLetPatternDestructorExpressionBuilder {
             initializer,
             patterns,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -56,7 +54,10 @@ inline fun buildLetPatternDestructorExpression(init: CfirLetPatternDestructorExp
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildLetPatternDestructorExpressionCopy(original: CfirLetPatternDestructorExpression, init: CfirLetPatternDestructorExpressionBuilder.() -> Unit): CfirLetPatternDestructorExpression {
+inline fun buildLetPatternDestructorExpressionCopy(
+    original: CfirLetPatternDestructorExpression,
+    init: CfirLetPatternDestructorExpressionBuilder.() -> Unit,
+): CfirLetPatternDestructorExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

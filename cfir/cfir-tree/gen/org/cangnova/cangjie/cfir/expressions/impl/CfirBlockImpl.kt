@@ -42,17 +42,26 @@ class CfirBlockImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirBlockImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirBlockImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformStatements(transformer: CfirTransformer<D>, data: D): CfirBlockImpl {
+    override fun <D> transformStatements(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirBlockImpl {
         statements.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformOtherChildren(transformer: CfirTransformer<D>, data: D): CfirBlockImpl {
+    override fun <D> transformOtherChildren(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirBlockImpl {
         transformAnnotations(transformer, data)
         mappedExpression = mappedExpression?.transform(transformer, data)
         return this

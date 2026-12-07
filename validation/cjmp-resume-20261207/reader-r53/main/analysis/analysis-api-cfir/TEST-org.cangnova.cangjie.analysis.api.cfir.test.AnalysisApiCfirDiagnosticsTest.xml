@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.analysis.api.cfir.test.AnalysisApiCfirDiagnosticsTest" tests="2" skipped="0" failures="1" errors="0" timestamp="2026-12-06T23:45:22.556Z" hostname="LIN" time="30.321">
+  <properties/>
+  <testcase name="extendCheckSequencePeerNote(CjFile)" classname="org.cangnova.cangjie.analysis.api.cfir.test.AnalysisApiCfirDiagnosticsTest" time="24.58">
+    <failure message="org.opentest4j.AssertionFailedError: expected: org.cangnova.cangjie.psi.CjFile@48dd09aa&lt;CangJie File: extendCheckSequencePeerNote.cj&gt; but was: org.cangnova.cangjie.psi.CjFile@51d8adff&lt;CangJie File: extendCheckSequencePeerNote.cj&gt;" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError: expected: org.cangnova.cangjie.psi.CjFile@48dd09aa&lt;CangJie File: extendCheckSequencePeerNote.cj&gt; but was: org.cangnova.cangjie.psi.CjFile@51d8adff&lt;CangJie File: extendCheckSequencePeerNote.cj&gt;
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+	at org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:182)
+	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:177)
+	at org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1145)
+	at org.cangnova.cangjie.analysis.api.cfir.test.AnalysisApiCfirDiagnosticsTest.extendCheckSequencePeerNote(AnalysisApiCfirDiagnosticsTest.kt:365)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+</failure>
+  </testcase>
+  <testcase name="collectCjmpLoadDiagnostics(CjFile)" classname="org.cangnova.cangjie.analysis.api.cfir.test.AnalysisApiCfirDiagnosticsTest" time="5.675"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[WARN: Attempt to load key 'psi.sleep.in.validity.check' for not yet loaded registry
+WARN: Attempt to load key 'cangjie.analysis.lowMemoryCacheCleanup' for not yet loaded registry
+WARN: Attempt to load key 'cangjie.analysis.statistics' for not yet loaded registry
+WARN: Attempt to load key 'psi.track.invalidation' for not yet loaded registry
+WARN: Attempt to load key 'psi.incremental.reparse.depth.limit' for not yet loaded registry
+WARN: Attempt to load key 'kotlin.parallel.resolve.under.global.lock' for not yet loaded registry
+WARN: Attempt to load key 'platform.random.idempotence.check.rate' for not yet loaded registry
+WARN: Attempt to load key 'kotlin.analysis.partialBodyAnalysis' for not yet loaded registry
+]]></system-err>
+</testsuite>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.deserialize.CjoConstInitializerAstTest" tests="21" skipped="0" failures="0" errors="0" timestamp="2026-12-06T21:53:30.421Z" hostname="LIN" time="1.207">
+  <properties/>
+  <testcase name="primitiveIdentitySharesOwnerAcrossModesWithoutSharingWireContexts()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoConstInitializerAstTest" time="0.08"/>
+  <testcase name="concurrentPrimitiveFacadesAndFactoryPublishOneSymbol()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoConstInitializerAstTest" time="0.044"/>
+  <testcase name="signatureOnlyColdLambdaParameterNeverReadsMalformedBody()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoConstInitializerAstTest" time="0.078"/>
+  <testcase name="signatureViewKeepsFactsWithoutForcingFullSourceAst()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoConstInitializerAstTest" time="0.055"/>
+  <testcase name="primitiveCallRejectsMissingTypeAndOmittedValueInsteadOfInventingTargets()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoConstInitializerAstTest" time="0.046"/>
+  <testcase name="sdkConstantsPreservePowerOperatorsAndTypedOperands()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoConstInitializerAstTest" time="0.093"/>
+  <testcase name="genericNonConstFieldKeepsItsLambdaAndActualParameterOwner()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoConstInitializerAstTest" time="0.055"/>
+  <testcase name="primitiveCallRejectsAConversionToBool()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoConstInitializerAstTest" time="0.03"/>
+  <testcase name="cyclicLambdaBodyFailsWithoutPublishingParameterOrFunction()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoConstInitializerAstTest" time="0.064"/>
+  <testcase name="sdkSignatureDefaultParameterFactDoesNotFabricateAUnitLiteral()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoConstInitializerAstTest" time="0.047"/>
+  <testcase name="primitiveCallLayoutUsesCanonicalBuiltinOwnerAndFormalConversion()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoConstInitializerAstTest" time="0.048"/>
+  <testcase name="constCallsMembersAndBranchesRetainSourceAstAndWireLeafIdentity()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoConstInitializerAstTest" time="0.098"/>
+  <testcase name="callableLookupDoesNotMaterializeUnrelatedClassifiersOrEnums()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoConstInitializerAstTest" time="0.012"/>
+  <testcase name="malformedWireRetainsFailureInsteadOfDroppingTheInitializer()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoConstInitializerAstTest" time="0.049"/>
+  <testcase name="sdkStringEmptyKeepsTheActualConstructorCallAndRecord()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoConstInitializerAstTest" time="0.059"/>
+  <testcase name="unaryPlusUsesItsUnaryOperatorIdentity()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoConstInitializerAstTest" time="0.008"/>
+  <testcase name="sdkBlockAndEmptyArrayPreserveTheirDistinctWireShapes()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoConstInitializerAstTest" time="0.039"/>
+  <testcase name="primitiveQualifierUsesTheActualSdkModuleAcrossManagers()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoConstInitializerAstTest" time="0.029"/>
+  <testcase name="coldLambdaParameterAndFieldFirstOrdersKeepOneCanonicalFunction()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoConstInitializerAstTest" time="0.176"/>
+  <testcase name="primitiveFactoryAndFacadeShareTheActualOwnerWithoutModuleComponent()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoConstInitializerAstTest" time="0.058"/>
+  <testcase name="primitiveOwnerIgnoresAnUnrelatedRegisteredLibraryModule()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoConstInitializerAstTest" time="0.027"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

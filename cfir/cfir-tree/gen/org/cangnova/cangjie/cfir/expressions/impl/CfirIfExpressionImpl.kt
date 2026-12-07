@@ -51,27 +51,42 @@ class CfirIfExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirIfExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirIfExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformCalleeReference(transformer: CfirTransformer<D>, data: D): CfirIfExpressionImpl {
+    override fun <D> transformCalleeReference(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirIfExpressionImpl {
         calleeReference = calleeReference.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformCondition(transformer: CfirTransformer<D>, data: D): CfirIfExpressionImpl {
+    override fun <D> transformCondition(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirIfExpressionImpl {
         condition = condition.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformThenBranch(transformer: CfirTransformer<D>, data: D): CfirIfExpressionImpl {
+    override fun <D> transformThenBranch(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirIfExpressionImpl {
         thenBranch = thenBranch.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformElseBranch(transformer: CfirTransformer<D>, data: D): CfirIfExpressionImpl {
+    override fun <D> transformElseBranch(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirIfExpressionImpl {
         elseBranch = elseBranch?.transform(transformer, data)
         return this
     }

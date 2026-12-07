@@ -40,8 +40,8 @@ class CfirNamedAccessExpressionBuilder {
     var resolvedMultipleWrite: CfirAssignment? = null
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirNamedAccessExpression {
-        return CfirNamedAccessExpressionImpl(
+    fun build(): CfirNamedAccessExpression =
+        CfirNamedAccessExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -54,8 +54,6 @@ class CfirNamedAccessExpressionBuilder {
             resolvedGetterCall,
             resolvedMultipleWrite,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -67,7 +65,10 @@ inline fun buildNamedAccessExpression(init: CfirNamedAccessExpressionBuilder.() 
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildNamedAccessExpressionCopy(original: CfirNamedAccessExpression, init: CfirNamedAccessExpressionBuilder.() -> Unit): CfirNamedAccessExpression {
+inline fun buildNamedAccessExpressionCopy(
+    original: CfirNamedAccessExpression,
+    init: CfirNamedAccessExpressionBuilder.() -> Unit,
+): CfirNamedAccessExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

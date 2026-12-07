@@ -54,8 +54,8 @@ class CfirMainFunctionBuilder : CfirFunctionBuilder {
     lateinit var symbol: CfirMainFunctionSymbol
 
     @OptIn(CfirImplementationDetail::class)
-    override fun build(): CfirMainFunction {
-        return CfirMainFunctionImpl(
+    override fun build(): CfirMainFunction =
+        CfirMainFunctionImpl(
             source,
             moduleData,
             resolvePhase,
@@ -74,9 +74,6 @@ class CfirMainFunctionBuilder : CfirFunctionBuilder {
             typeParameters,
             symbol,
         )
-    }
-
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -88,7 +85,10 @@ inline fun buildMainFunction(init: CfirMainFunctionBuilder.() -> Unit): CfirMain
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildMainFunctionCopy(original: CfirMainFunction, init: CfirMainFunctionBuilder.() -> Unit): CfirMainFunction {
+inline fun buildMainFunctionCopy(
+    original: CfirMainFunction,
+    init: CfirMainFunctionBuilder.() -> Unit,
+): CfirMainFunction {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

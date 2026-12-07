@@ -40,12 +40,12 @@ class CfirDeclarationPreCheckCandidateProviderImpl(private val session: CfirSess
         val snapshot = snapshotFor(owner, view)
         val scope = when (owner) {
             is CfirFile -> CfirDeclarationPreCheckScopeIdentity.Package(session, owner.packageDirective.packageFqName)
-            is CfirClassLikeDeclaration, is CfirExtend -> CfirDeclarationPreCheckScopeIdentity.Member(owner.symbol)
+            is CfirClassDeclaration, is CfirExtend -> CfirDeclarationPreCheckScopeIdentity.Member(owner.symbol)
             else -> error("Declaration PreCheck requires a file, nominal declaration or extend owner")
         }
         val declarations = when (owner) {
             is CfirFile -> packageDeclarations(owner)
-            is CfirClassLikeDeclaration -> snapshot?.mergedDeclarationsFor(owner) ?: owner.declarations
+            is CfirClassDeclaration -> snapshot?.mergedDeclarationsFor(owner) ?: owner.declarations
             is CfirExtend -> snapshot?.mergedDeclarationsFor(owner) ?: owner.declarations
             else -> error("Declaration PreCheck requires a declaration scope")
         }.distinctBy { it.symbol }

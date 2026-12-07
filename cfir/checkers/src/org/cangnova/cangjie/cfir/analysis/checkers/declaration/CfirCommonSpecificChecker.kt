@@ -12,6 +12,7 @@ import org.cangnova.cangjie.cfir.analysis.checkers.context.CheckerContext
 import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
 import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.cjmpMatchResultForSpecific
 import org.cangnova.cangjie.cfir.session.CfirCjmpDeclarationRole
 import org.cangnova.cangjie.cfir.declarations.cjmpValueParameters
@@ -88,17 +89,15 @@ import org.cangnova.cangjie.type.AbstractTypeChecker
  * 当编译 specific 模块时，对 specific 声明与 common 声明进行配对检查，
  * 验证类型、修饰符、注解、参数、超类型的一致性。
  *
- * 注册为 classLikeCheckers
+ * 注册为 classCheckers，只检查真实名义声明。
  */
-object CfirCommonSpecificChecker : CfirClassLikeChecker(MppCheckerKind.Common) {
+object CfirCommonSpecificChecker : CfirClassChecker(MppCheckerKind.Common) {
     /**
      * 分发 common/specific class 声明的匹配、约束和注解检查。
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    override fun check(declaration: CfirClassLikeDeclaration) {
-        // 覆盖面（G21）：class/struct/interface/enum 全量参与（官方 MatchNominativeDecl 面）；
-        // typealias 不参与 CJMP 配对（修饰符谓词已拒绝其携带 cjmp）。
-        if (declaration is CfirTypeAlias) return
+    override fun check(declaration: CfirClassDeclaration) {
+        // 名义类 checker 分派覆盖 class/struct/interface/enum（官方 MatchNominativeDecl 面）。
 
         // 版本门（D16 单入口）。
         if (!CjmpGate.isEnabled(context)) return
@@ -121,7 +120,7 @@ object CfirCommonSpecificChecker : CfirClassLikeChecker(MppCheckerKind.Common) {
      * - 非 specific 抽象成员不能在 specific 类中
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    private fun checkSpecificExtraConstraints(specificDecl: CfirClassLikeDeclaration) {
+    private fun checkSpecificExtraConstraints(specificDecl: CfirClassDeclaration) {
         // 官方判据（CheckCJMP.cpp:1310-1338 CheckAbstractClassMembers）：
         // specific **abstract class**（仅 CLASS_DECL）的成员不得为非 specific 的抽象成员；
         // 成员限 function/property，且跳过来自 common 部分的成员。
@@ -155,7 +154,7 @@ object CfirCommonSpecificChecker : CfirClassLikeChecker(MppCheckerKind.Common) {
      * 对齐 C++ DiagKind::sema_cjmp_abstract_class_member_has_no_explicit_modifier
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    private fun checkCJMPAbstractClassMembers(decl: CfirClassLikeDeclaration) {
+    private fun checkCJMPAbstractClassMembers(decl: CfirClassDeclaration) {
         val abstractClass = decl as? CfirClass ?: return
         if (!abstractClass.status.isAbstract) return
         if (!abstractClass.status.isCommon && !abstractClass.status.isSpecific) return
@@ -353,7 +352,7 @@ object CfirCommonPackageMainChecker : CfirFileChecker(MppCheckerKind.Common) {
         if (this is org.cangnova.cangjie.cfir.declarations.CfirMainFunction) return false
         if ((this as? CfirMemberDeclaration)?.status?.isCommon == true) return true
         val members = when (this) {
-            is CfirClassLikeDeclaration -> declarations
+            is CfirClassDeclaration -> declarations
             is CfirExtend -> declarations
             else -> return false
         }
@@ -364,14 +363,14 @@ object CfirCommonPackageMainChecker : CfirFileChecker(MppCheckerKind.Common) {
 /**
  * Mock 语义检查器（Mock 分组）
  *
- * 注册为 classLikeCheckers
+ * 注册为 classCheckers，只检查真实名义声明。
  */
-object CfirMockSemanticsChecker : CfirClassLikeChecker(MppCheckerKind.Common) {
+object CfirMockSemanticsChecker : CfirClassChecker(MppCheckerKind.Common) {
     /**
      * 检查 class-like 声明中 mock 相关静态成员限制。
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    override fun check(declaration: CfirClassLikeDeclaration) {
+    override fun check(declaration: CfirClassDeclaration) {
         // Mock 检查需要编译选项 API
         // 当 mock 功能启用时检查 static 声明约束
         for (member in declaration.declarations) {

@@ -1,5 +1,34 @@
 # PR #17 合并后的 CJMP 进度核对（2026-12-02）
 
+## 2026-12-07 P8 读取端编码后统一验证
+
+- 用户后续明确当前只推进读取现有 CJO。读取端缺陷修复和测试代码已统一完成并
+  冻结，进入 R48 编译/读取验证；完整 SOURCE 生成和写出不是本批次前置。
+  原 H1–H14 与写侧余额仍保留，不以读取批次关闭整个 P8。当前工作树仍为
+  `codex/pr20-source-dec03`，HEAD 为 `e7653116bb1830145b3304aa4e799ea7fc4dfe32`，
+  新修订尚未提交、推送。PR 保持 Draft，LSP 暂停，后端实施跳过。
+- 已完成 classifier/真实类体分层及消费者接线；Analysis API scope 的应用签名与
+  公开声明身份分离、签名文件/helper 归位、CJO WORK/收据/发布回滚、专用 common
+  预加载和 actual-consumer 门均已独立静态 ACCEPT。整个 P8 未宣告验收通过。
+- R46 的 LL 完整套件缺少终态结果；R47 在计算 Kotlin 编译输出 MD5 时遇到
+  系统资源错误，未进入目标单测。旧通过数不能计为最新源码的统一验收。
+- 原 70 项台账的观测基线仍为 2026-11-17，当前逐项重新核实。
+  实际编码与验证清单见 [P8 收口记录](cjmp-p8-coding-closure-20261207.md)。
+- R48 已结束：退出码 1，20 分 28 秒；生产源码编译通过，四个模块测试编译失败，
+  本轮 156 项中 16 项失败。已保存
+  [原始日志和本轮 XML](../validation/cjmp-resume-20261207/reader-r48/README.md)。
+  alias 检查分派、生成 symbol owner、宏注解位置及格式查询触发源码构建的修订已编码，
+  相关测试辅助和输入配置已同步；独立静态审查及相关改动行格式检查通过。
+  [R49 统一验证](../validation/cjmp-resume-20261207/reader-r49/README.md) 已结束：
+  另一处解析上下文漏传阻塞 resolve 编译，主矩阵与固定状态 profile 均退出 1；
+  新 checker dispatch XML 3 项通过。漏传已补齐，后续统一重跑 R50。
+  文档门 223 条违规与历史报告逐项一致，本轮未新增违规。
+  不使用 R48/R49 或旧 XML 证明后续修订已通过。
+- [R50](../validation/cjmp-resume-20261207/reader-r50/README.md) 生产代码编译通过，
+  主矩阵 172 项中 4 失败，固定 wire 状态 5 项通过；R48 的 LL、资源及固定状态失败已通过。
+  两个测试编译缺口和四个初始化失败已同步编码，等待 R51 统一复验；
+  原输入、完整 classifier/alias 覆盖、已发布图身份断言与无 AST 检查保持。
+
 ## 2026-12-05 前向初始化与包级 def-use 图
 
 - 新共享包图保持真实符号、独立根BFS、源码次序、同文件每def首G和跨文件首环；变量/赋值的纯lambda与参数/立即lambda按实际保存槽区分，内建/重载复合赋值沿正式运算事实处理。旧重复图与callable报告移出状态分析器，局部和实例确定赋值仍独立。
@@ -372,3 +401,13 @@ P1–P10 的条目归属与余额来自原前端子集台账；P0/P10 的前端�
 - 按大项统一验证 175 个记录：148 passed、0 failures/errors、27 alias 条件 skips。包括 cones 1、tree 54、resolve 1、serialization 23、analysis 实际执行 69；本 fixture 13 个方法在两个 parser 中均验收通过。KtLint 1.8.0 对 41 个修改文件新增行 0 findings。
 - [完整证据](../validation/cjmp-resume-20261203/s3-compound/README.md) 保存原始日志/JUnit、失败轮次、环境和哈希。未执行官方 SDK 编译，未证明实际运行求值次数；没有修改原诊断期望或手工修生成类。
 - 当前活动项转到正式 SOURCE→SAVE_CJO→普通/common/depends-on 消费矩阵，之后回到 S2 readiness/owned graph。完整 S3、SOURCE14、原 70 项仍 OPEN；0/70 完整关闭、17 明确未完成、53 待逐 item-key 复验保持。LSP 暂停、后端跳过，PR #20 保持 Draft。
+
+## 2026-12-06 当前接续：CJO alias 与 SOURCE 诊断查询
+
+- 接手 PR #20 的 `e7653116bb1830145b3304aa4e799ea7fc4dfe32`，继续工作树 `codex/pr20-source-dec03` 的未提交 SOURCE/LL/CJO/scope 修订。主工作区 `main` 的其它改动没有纳入本轮。LSP 暂停，后端跳过，PR 保持 Draft。
+- 统一 CJO fixed alias 的原声明 lookup、abbreviation 实参展开及任意 rigid 类型结果；移除会收窄回原 classifier 的展开重载，同步 preparator、type context、声明解析和上界检查。来源未发布时保留原 alias，不能使用旧 carrier 的类型。Kotlin 框架、官方语义及最终字段断言审查均已 ACCEPT。
+- R14 的 resolve/checkers/Analysis API 生产编译通过。R15 正式 SDK 1.1.3 消费 11/11，R17 的 alias/泛型约束/source supertype 合同 60/60，均无失败、错误或跳过；两个窗口使用同一生产源码，不能重复累计先前失败轮次的通过记录。7 个相关 Kotlin 文件改动行 KtLint 1.8.0 为 0 findings。
+- 失败过程、真实工作树源码字节 SHA、日志与 JUnit 在 [alias 接续证据](../validation/cjmp-resume-20261206/alias-consumption/README.md)；`manifest.json` 包含此前未提交修订在内的 26 个 Kotlin 文件和 19 份证据。未将未提交工作树测试称作基线 SHA 的干净 checkout 验证。
+- R18 当前复验 SOURCE container/post-sema 查询、源码 extend 依赖与宏来源；providers 的声明继承 19、provenance 15 已完成且无失败，LL 窗口尚未结束。实际日志为工作树 `.gradle/pr20-source-query-r18.log`。源码在此窗口冻结，结果结束后再修复剩余问题；尚未提交或推送。
+- R18 运行中的 LL 已出现 `matchedCrossFileFunctionTypeAlias` 与 `macroAnnotationType` 失败，异常链和当前 XML 待窗口结束后核对。不能用本轮 alias/AA 局部通过关闭统一 SOURCE 批次。
+- 这两组局部通过不关闭原 70 项、P0–P10 或 SOURCE S1–S7。后续继续未提交 SOURCE/LL 批次的完整验收，再推进原清单余额。

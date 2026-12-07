@@ -2,6 +2,7 @@ package org.cangnova.cangjie.cfir.resolve
 
 import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
 import org.cangnova.cangjie.cfir.declarations.isInReferenceCycle
@@ -14,6 +15,7 @@ import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.session.directSupertypeProviderOrNull
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirClassDeclarationSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassifierSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirTypeAliasSymbol
 import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterType
@@ -27,11 +29,11 @@ import org.cangnova.cangjie.cfir.types.*
  * typealias 的展开仍由其声明所属的正常 SUPER_TYPES 产品提供。
  */
 abstract class SupertypeSupplier {
-    abstract fun forClass(firClass: CfirClassLikeDeclaration, useSiteSession: CfirSession): List<ConeCangJieType>
+    abstract fun forClass(firClass: CfirClassDeclaration, useSiteSession: CfirSession): List<ConeCangJieType>
     abstract fun expansionForTypeAlias(typeAlias: CfirTypeAlias, useSiteSession: CfirSession): ConeCangJieType?
 
     object Default : SupertypeSupplier() {
-        override fun forClass(firClass: CfirClassLikeDeclaration, useSiteSession: CfirSession): List<ConeCangJieType> {
+        override fun forClass(firClass: CfirClassDeclaration, useSiteSession: CfirSession): List<ConeCangJieType> {
             // 仓颉 class/struct/interface/enum 只能定义在包顶层，均由正常 SUPER_TYPES 产品提供父类型。
             firClass.lazyResolveToPhase(CfirResolvePhase.SUPER_TYPES)
             return firClass.superTypeRefs.mapNotNull { it.coneTypeOrNull }
@@ -191,7 +193,7 @@ inline fun CfirClassLikeSymbol<*>.forEachSupertypeWithInheritor(
                     ?: return@act emptyList()
                 return@act listOf(expansion to currentSubstitutor)
             }
-            val superClassTypes = supertypeSupplier.forClass(next.cfir, useSiteSession).mapNotNull { type ->
+            val superClassTypes = supertypeSupplier.forClass((next as CfirClassDeclarationSymbol<*>).cfir, useSiteSession).mapNotNull { type ->
                 type.computePartialExpansion(useSiteSession, supertypeSupplier)
                     .takeIf { lookupInterfaces || it.isClassBasedType(useSiteSession) }
             }

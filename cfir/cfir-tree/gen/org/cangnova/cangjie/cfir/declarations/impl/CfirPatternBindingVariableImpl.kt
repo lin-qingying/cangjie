@@ -141,37 +141,55 @@ class CfirPatternBindingVariableImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirPatternBindingVariableImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirPatternBindingVariableImpl {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformStatus(transformer: CfirTransformer<D>, data: D): CfirPatternBindingVariableImpl {
+    override fun <D> transformStatus(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirPatternBindingVariableImpl {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         status = status.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformTypeParameters(transformer: CfirTransformer<D>, data: D): CfirPatternBindingVariableImpl {
+    override fun <D> transformTypeParameters(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirPatternBindingVariableImpl {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         typeParameters.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformInitializer(transformer: CfirTransformer<D>, data: D): CfirPatternBindingVariableImpl {
+    override fun <D> transformInitializer(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirPatternBindingVariableImpl {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         error("CfirPatternBindingVariable.initializer is derived from its owner and cannot be transformed independently.")
         return this
     }
 
-    override fun <D> transformOwnedInitializer(transformer: CfirTransformer<D>, data: D): CfirPatternBindingVariableImpl {
+    override fun <D> transformOwnedInitializer(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirPatternBindingVariableImpl {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         ownedInitializer = ownedInitializer?.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformReturnTypeRef(transformer: CfirTransformer<D>, data: D): CfirPatternBindingVariableImpl {
+    override fun <D> transformReturnTypeRef(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirPatternBindingVariableImpl {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         returnTypeRef = returnTypeRef.transform(transformer, data)
         return this

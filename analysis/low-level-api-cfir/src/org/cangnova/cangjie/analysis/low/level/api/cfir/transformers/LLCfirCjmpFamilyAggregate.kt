@@ -1,6 +1,6 @@
 package org.cangnova.cangjie.analysis.low.level.api.cfir.transformers
 
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirCjmpDeclarationMatchFacts
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
@@ -95,7 +95,7 @@ private fun resolveSpecificFinalMatchingDeclarations(declarations: Iterable<Cfir
             declaration.lazyResolveToPhase(CfirResolvePhase.CJMP_FINAL_MATCHING)
         }
         when (declaration) {
-            is CfirClassLikeDeclaration -> declaration.declarations.forEach(::resolveTree)
+            is CfirClassDeclaration -> declaration.declarations.forEach(::resolveTree)
             is CfirExtend -> declaration.declarations.forEach(::resolveTree)
             is CfirProperty -> listOfNotNull(declaration.getter, declaration.setter).forEach(::resolveTree)
             is CfirPatternVariable -> declaration.pattern.bindingVariables().forEach(::resolveTree)

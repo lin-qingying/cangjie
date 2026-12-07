@@ -6,7 +6,7 @@ import org.cangnova.cangjie.cfir.analysis.checkers.context.CheckerContext
 import org.cangnova.cangjie.cfir.analysis.checkers.context.findClosestDeclaration
 import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
 import org.cangnova.cangjie.cfir.declarations.CfirClass
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
 import org.cangnova.cangjie.cfir.declarations.CfirFunction
@@ -57,7 +57,7 @@ object CfirConstructorDelegationChecker : CfirConstructorChecker(MppCheckerKind.
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
     override fun check(declaration: CfirConstructor) {
-        val owner = context.findClosestDeclaration<CfirClassLikeDeclaration>() ?: return
+        val owner = context.findClosestDeclaration<CfirClassDeclaration>() ?: return
         val body = declaration.body
 
         declaration.checkMultiplePrimaryConstructors(owner)
@@ -155,7 +155,7 @@ object CfirConstructorDelegationChecker : CfirConstructorChecker(MppCheckerKind.
      * 第一个主构造器按源码偏移保留，后续主构造器报告 `MULTIPLE_PRIMARY_CONSTRUCTORS`。
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    private fun CfirConstructor.checkMultiplePrimaryConstructors(owner: CfirClassLikeDeclaration) {
+    private fun CfirConstructor.checkMultiplePrimaryConstructors(owner: CfirClassDeclaration) {
         if (!isPrimary || isImplicitPrimaryConstructor) return
         val primaryConstructors = owner.declarations
             .asSequence()
@@ -185,7 +185,7 @@ object CfirConstructorDelegationChecker : CfirConstructorChecker(MppCheckerKind.
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
     private fun checkImplicitSuperRequirement(
-        owner: CfirClassLikeDeclaration,
+        owner: CfirClassDeclaration,
         declaration: CfirConstructor,
     ) {
         val implicitSuperConstructors = declaration.implicitSuperConstructorsOrNull(owner) ?: return
@@ -208,9 +208,9 @@ object CfirConstructorDelegationChecker : CfirConstructorChecker(MppCheckerKind.
  * 官方对这种构造器的隐式 `super()` 诊断落在 owner 类型名，而不是父类型引用或
  * 合成构造器 source 内的最后一个标识符。
  */
-private fun CfirConstructor.implicitPrimaryConstructorOwner(context: CheckerContext): CfirClassLikeDeclaration? {
+private fun CfirConstructor.implicitPrimaryConstructorOwner(context: CheckerContext): CfirClassDeclaration? {
     val classId = symbol.callableId.classId ?: return null
-    val owner = context.session.symbolProvider.getClassLikeSymbolByClassId(classId)?.cfir as? CfirClassLikeDeclaration
+    val owner = context.session.symbolProvider.getClassLikeSymbolByClassId(classId)?.cfir as? CfirClassDeclaration
         ?: return null
     val constructorSource = source ?: return null
     val ownerSource = owner.source ?: return null
@@ -306,7 +306,7 @@ private data class ConstructorDelegationCall(
  * 检查器复用同一套 before-initialization 诊断逻辑。
  */
 context(context: CheckerContext, reporter: DiagnosticReporter)
-private fun ConstructorDelegationCall.checkArgumentMemberAccessBeforeInitialization(owner: CfirClassLikeDeclaration) {
+private fun ConstructorDelegationCall.checkArgumentMemberAccessBeforeInitialization(owner: CfirClassDeclaration) {
     val place = when (kind) {
         ConstructorDelegationCallKind.THIS -> ConstructorMemberAccessPlace.THIS_DELEGATION_ARGUMENT
         ConstructorDelegationCallKind.SUPER -> ConstructorMemberAccessPlace.SUPER_DELEGATION_ARGUMENT
@@ -409,7 +409,7 @@ private fun org.cangnova.cangjie.cfir.expressions.CfirBlock.collectDelegationCal
  */
 context(context: CheckerContext)
 internal fun CfirConstructor.implicitSuperConstructorsOrNull(
-    owner: CfirClassLikeDeclaration,
+    owner: CfirClassDeclaration,
 ): List<CfirConstructor>? {
     if (owner !is CfirClass) return null
 
@@ -444,9 +444,9 @@ internal fun CfirConstructor.requiredParameterCount(): Int =
  *
  * 接口父类型会被过滤；父类型分类统一决定合法父边和间接继承环是否进入构造器依赖。
  */
-internal fun CfirClassLikeDeclaration.directConcreteSuperDeclaration(
+internal fun CfirClassDeclaration.directConcreteSuperDeclaration(
     context: CheckerContext,
-): CfirClassLikeDeclaration? {
+): CfirClassDeclaration? {
     return superTypeRefs
         .mapNotNull { superTypeRef ->
             val dependencyType = superTypeRef
@@ -464,7 +464,7 @@ internal fun CfirClassLikeDeclaration.directConcreteSuperDeclaration(
  * 类型别名会先完全展开；解析优先使用 CFIR provider，缺失时再查询 symbol provider，
  * 覆盖源码声明与反序列化声明两类来源。
  */
-private fun ConeCangJieType.toResolvedSuperDeclaration(context: CheckerContext): CfirClassLikeDeclaration? {
+private fun ConeCangJieType.toResolvedSuperDeclaration(context: CheckerContext): CfirClassDeclaration? {
     val expanded = fullyExpandTypeAlias(context)
     val classId = when (expanded) {
         is ConePrimitiveType -> expanded.kind.classId
@@ -475,8 +475,8 @@ private fun ConeCangJieType.toResolvedSuperDeclaration(context: CheckerContext):
         else -> null
     } ?: return null
 
-    return context.session.cfirProvider.getCfirClassifierByFqName(classId)
-        ?: context.session.symbolProvider.getClassLikeSymbolByClassId(classId)?.cfir
+    return (context.session.cfirProvider.getCfirClassifierByFqName(classId)
+        ?: context.session.symbolProvider.getClassLikeSymbolByClassId(classId)?.cfir) as? CfirClassDeclaration
 }
 
 /**

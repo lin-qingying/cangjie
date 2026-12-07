@@ -57,8 +57,8 @@ class CfirPropertyAccessorBuilder : CfirFunctionBuilder {
     var isGetter: Boolean by kotlin.properties.Delegates.notNull<Boolean>()
 
     @OptIn(CfirImplementationDetail::class)
-    override fun build(): CfirPropertyAccessor {
-        return CfirPropertyAccessorImpl(
+    override fun build(): CfirPropertyAccessor =
+        CfirPropertyAccessorImpl(
             source,
             moduleData,
             resolvePhase,
@@ -79,9 +79,6 @@ class CfirPropertyAccessorBuilder : CfirFunctionBuilder {
             propertySymbol,
             isGetter,
         )
-    }
-
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -93,7 +90,10 @@ inline fun buildPropertyAccessor(init: CfirPropertyAccessorBuilder.() -> Unit): 
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildPropertyAccessorCopy(original: CfirPropertyAccessor, init: CfirPropertyAccessorBuilder.() -> Unit): CfirPropertyAccessor {
+inline fun buildPropertyAccessorCopy(
+    original: CfirPropertyAccessor,
+    init: CfirPropertyAccessorBuilder.() -> Unit,
+): CfirPropertyAccessor {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

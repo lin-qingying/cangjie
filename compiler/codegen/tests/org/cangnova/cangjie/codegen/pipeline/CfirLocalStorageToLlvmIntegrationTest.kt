@@ -5,6 +5,7 @@ import org.cangnova.cangjie.cfir.common.CfirModuleCapabilities
 import org.cangnova.cangjie.cfir.common.CfirModuleData
 import org.cangnova.cangjie.cfir.common.CfirPlatform
 import org.cangnova.cangjie.cfir.declarations.CfirClass
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclarationAttributes
 import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
 import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
@@ -834,7 +835,7 @@ class CfirLocalStorageToLlvmIntegrationTest {
 
     private object UNUSED_SCOPE_PROVIDER : CfirScopeProvider() {
         override fun getUseSiteMemberScope(
-            klass: CfirClass,
+            klass: CfirClassDeclaration,
             useSiteSession: CfirSession,
             scopeSession: ScopeSession,
             memberRequiredPhase: CfirResolvePhase?,
@@ -847,7 +848,7 @@ class CfirLocalStorageToLlvmIntegrationTest {
         ): CfirScope = error("codegen integration fixture does not resolve scopes")
 
         override fun getDeclarationSiteMemberScope(
-            klass: CfirClass,
+            klass: CfirClassDeclaration,
             useSiteSession: CfirSession,
             scopeSession: ScopeSession,
         ): CfirTypeScope = error("codegen integration fixture does not resolve scopes")

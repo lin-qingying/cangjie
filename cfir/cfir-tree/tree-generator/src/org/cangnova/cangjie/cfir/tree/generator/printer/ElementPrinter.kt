@@ -13,15 +13,19 @@ import org.cangnova.cangjie.cfir.tree.generator.util.replaceFunctionDeclaration
 import org.cangnova.cangjie.generators.tree.AbstractElementPrinter
 import org.cangnova.cangjie.generators.tree.AbstractFieldPrinter
 import org.cangnova.cangjie.generators.tree.ImplementationKind
+import org.cangnova.cangjie.generators.tree.StandardTypes
 import org.cangnova.cangjie.generators.tree.TypeRefWithNullability
 import org.cangnova.cangjie.generators.tree.TypeVariable
+import org.cangnova.cangjie.generators.tree.printer.FunctionParameter
 import org.cangnova.cangjie.generators.tree.printer.ImportCollectingPrinter
 import org.cangnova.cangjie.generators.tree.printer.printAcceptChildrenMethod
 import org.cangnova.cangjie.generators.tree.printer.printAcceptChildrenVoidMethod
 import org.cangnova.cangjie.generators.tree.printer.printAcceptMethod
 import org.cangnova.cangjie.generators.tree.printer.printAcceptVoidMethod
+import org.cangnova.cangjie.generators.tree.printer.printFunctionDeclaration
 import org.cangnova.cangjie.generators.tree.printer.printTransformChildrenMethod
 import org.cangnova.cangjie.generators.tree.printer.printTransformMethod
+import org.cangnova.cangjie.generators.tree.withArgs
 import org.cangnova.cangjie.utils.withIndent
 
 /**
@@ -60,7 +64,20 @@ internal class ElementPrinter(printer: ImportCollectingPrinter) : AbstractElemen
             println()
             println("/** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */")
             println("@", cfirImplementationDetailType.render())
-            println(if (isRootElement) "fun" else "override fun", " <R, D> acceptSourceChildren(visitor: ", cfirVisitorType.render(), "<R, D>, data: D) {")
+            val resultParameter = TypeVariable("R")
+            val dataParameter = TypeVariable("D")
+            printFunctionDeclaration(
+                name = "acceptSourceChildren",
+                parameters = listOf(
+                    FunctionParameter("visitor", cfirVisitorType.withArgs(resultParameter, dataParameter)),
+                    FunctionParameter("data", dataParameter),
+                ),
+                returnType = StandardTypes.unit,
+                typeParameters = listOf(resultParameter, dataParameter),
+                override = !isRootElement,
+                allParametersOnSeparateLines = true,
+            )
+            println(" {")
             withIndent {
                 for (field in allFields) {
                     val traversal = field.sourceTraversalKind ?: if (field.isChild && field.containsElement)

@@ -80,13 +80,19 @@ class CfirCodeFragmentImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirCodeFragmentImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirCodeFragmentImpl {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformBlock(transformer: CfirTransformer<D>, data: D): CfirCodeFragmentImpl {
+    override fun <D> transformBlock(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirCodeFragmentImpl {
         check(contentSource === CfirContentSource.Owned) { "Published Library children require an owned graph before transformation" }
         block = block.transform(transformer, data)
         return this

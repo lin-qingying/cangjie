@@ -477,14 +477,21 @@ class CfirDeclarationInheritanceSourceLifecycleTest {
             val symbol = queue[cursor++]
             val id = checkNotNull(ids[symbol])
             val declaration = if (symbol.isBound) symbol.cfir else null
+            val parentRefs =
+                when (declaration) {
+                    null -> null
+                    is CfirClassDeclaration -> declaration.superTypeRefs
+                    is CfirTypeAlias -> emptyList()
+                }
             nodes += linkedMapOf("node" to id, "symbolClass" to symbol.javaClass.name,
                 "classId" to symbol.classId.asSingleFqName().asString(),
                 "symbolIdentity" to System.identityHashCode(symbol), "isBound" to symbol.isBound,
                 "declaration" to if (declaration == null) mapOf("state" to "missing-unbound-declaration")
                     else observeBoundary { declarationBoundary(declaration) },
                 "parentRefsState" to if (declaration == null) "missing-unbound-declaration" else "observed",
-                "parentRefsCount" to declaration?.superTypeRefs?.size)
-            declaration?.superTypeRefs?.forEachIndexed { parentIndex, ref ->
+                "parentRefsCount" to parentRefs?.size,
+            )
+            parentRefs?.forEachIndexed { parentIndex, ref ->
                 val type = ref.coneTypeOrNull
                 val binding = if (type is ConeClassLikeType) existingBoundaryBinding(type) else null
                 edges += linkedMapOf("from" to id, "parentRefIndex" to parentIndex,
@@ -496,7 +503,9 @@ class CfirDeclarationInheritanceSourceLifecycleTest {
                         binding.symbol == null -> "missing-existing-parent-symbol"
                         else -> "existing-parent-symbol-binding"
                     },
-                    "binding" to binding?.details, "to" to binding?.symbol?.let(::register))
+                    "binding" to binding?.details,
+                    "to" to binding?.symbol?.let(::register),
+                )
             }
         }
         return boundaryJson(linkedMapOf(

@@ -33,8 +33,8 @@ class CfirSpawnExpressionBuilder {
     var threadContextArgument: CfirExpression? = null
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirSpawnExpression {
-        return CfirSpawnExpressionImpl(
+    fun build(): CfirSpawnExpression =
+        CfirSpawnExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -43,8 +43,6 @@ class CfirSpawnExpressionBuilder {
             body,
             threadContextArgument,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -56,7 +54,10 @@ inline fun buildSpawnExpression(init: CfirSpawnExpressionBuilder.() -> Unit): Cf
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildSpawnExpressionCopy(original: CfirSpawnExpression, init: CfirSpawnExpressionBuilder.() -> Unit): CfirSpawnExpression {
+inline fun buildSpawnExpressionCopy(
+    original: CfirSpawnExpression,
+    init: CfirSpawnExpressionBuilder.() -> Unit,
+): CfirSpawnExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

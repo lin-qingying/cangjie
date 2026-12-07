@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.deserialize.CjoPatternProjectionTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-06T21:53:34.894Z" hostname="LIN" time="0.019">
+  <properties/>
+  <testcase name="declarationRootsAndWireSymbols()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoPatternProjectionTest" time="0.019"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

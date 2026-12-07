@@ -52,17 +52,26 @@ class CfirAssignmentImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirAssignmentImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirAssignmentImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformLValue(transformer: CfirTransformer<D>, data: D): CfirAssignmentImpl {
+    override fun <D> transformLValue(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirAssignmentImpl {
         lValue = lValue.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformRValue(transformer: CfirTransformer<D>, data: D): CfirAssignmentImpl {
+    override fun <D> transformRValue(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirAssignmentImpl {
         rValue = rValue.transform(transformer, data)
         return this
     }

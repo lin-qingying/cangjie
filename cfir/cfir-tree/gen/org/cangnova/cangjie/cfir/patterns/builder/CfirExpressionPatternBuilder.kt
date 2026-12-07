@@ -26,16 +26,14 @@ class CfirExpressionPatternBuilder {
     var contextExpression: CfirExpression? = null
     lateinit var expression: CfirExpression
 
-    fun build(): CfirExpressionPattern {
-        return CfirExpressionPatternImpl(
+    fun build(): CfirExpressionPattern =
+        CfirExpressionPatternImpl(
             source,
             semanticTypeRef,
             constantValues,
             contextExpression,
             expression,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)

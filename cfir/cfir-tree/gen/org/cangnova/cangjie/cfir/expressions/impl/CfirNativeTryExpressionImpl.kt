@@ -52,27 +52,42 @@ class CfirNativeTryExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirNativeTryExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeTryExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformResources(transformer: CfirTransformer<D>, data: D): CfirNativeTryExpressionImpl {
+    override fun <D> transformResources(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeTryExpressionImpl {
         resources.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformTryBlock(transformer: CfirTransformer<D>, data: D): CfirNativeTryExpressionImpl {
+    override fun <D> transformTryBlock(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeTryExpressionImpl {
         tryBlock = tryBlock.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformCatches(transformer: CfirTransformer<D>, data: D): CfirNativeTryExpressionImpl {
+    override fun <D> transformCatches(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeTryExpressionImpl {
         catches.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformFinallyBlock(transformer: CfirTransformer<D>, data: D): CfirNativeTryExpressionImpl {
+    override fun <D> transformFinallyBlock(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeTryExpressionImpl {
         finallyBlock = finallyBlock?.transform(transformer, data)
         return this
     }

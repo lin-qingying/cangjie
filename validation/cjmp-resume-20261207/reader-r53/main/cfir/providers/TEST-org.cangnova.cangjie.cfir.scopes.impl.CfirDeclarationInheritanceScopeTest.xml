@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.scopes.impl.CfirDeclarationInheritanceScopeTest" tests="19" skipped="0" failures="0" errors="0" timestamp="2026-12-06T23:41:55.885Z" hostname="LIN" time="0.877">
+  <properties/>
+  <testcase name="compilerFieldLookupKeepsDifferentParameterPrivateParentOverload()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirDeclarationInheritanceScopeTest" time="0.138"/>
+  <testcase name="compatibleInvisiblePeerCannotImplementAnOwnInterfaceRequirement()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirDeclarationInheritanceScopeTest" time="0.15"/>
+  <testcase name="movedCommonInterfaceMemberKeepsBothOwnersThroughColdAndWarmParentProjection()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirDeclarationInheritanceScopeTest" time="0.133"/>
+  <testcase name="sourceAliasClosureUsesPublishedRhsAndKeepsEqualHeadersUntilPublicationChanges()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirDeclarationInheritanceScopeTest" time="0.02"/>
+  <testcase name="invisibleInterfaceDefaultIsMappedWhileAbstractPeerMemberIsRemoved()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirDeclarationInheritanceScopeTest" time="0.058"/>
+  <testcase name="compilerFieldLookupSourceGraphSelectsMoreSpecificInterfaceDefaultOverFirstParent()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirDeclarationInheritanceScopeTest" time="0.016"/>
+  <testcase name="invisiblePeerKeepsMappedParameterAndReturnWithoutCallingItsFunction()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirDeclarationInheritanceScopeTest" time="0.044"/>
+  <testcase name="compilerFieldLookupChildFunctionShadowsSameSignaturePrivateParent()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirDeclarationInheritanceScopeTest" time="0.008"/>
+  <testcase name="ownerReturnParameterBoundsStaySeparateFromFunctionOwnParameters()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirDeclarationInheritanceScopeTest" time="0.029"/>
+  <testcase name="nestedFunctionCollectionsRejectMutationAcrossBindCaptureAndPublishedTables()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirDeclarationInheritanceScopeTest" time="0.064"/>
+  <testcase name="compilerFieldLookupKeepsPrivateParentPropertyWithGetter()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirDeclarationInheritanceScopeTest" time="0.034"/>
+  <testcase name="returnParameterClosureMapsTransitiveOwnerBoundsWithoutAddingFunctionParameters()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirDeclarationInheritanceScopeTest" time="0.023"/>
+  <testcase name="freshCapturedHeadersAreValueEqualAndReuseThePublicScopeProduct()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirDeclarationInheritanceScopeTest" time="0.048"/>
+  <testcase name="invisiblePropertyKeepsMappedTypeAndMutabilityAsIndependentFacts()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirDeclarationInheritanceScopeTest" time="0.05"/>
+  <testcase name="nextOwnOverloadSeesPreviousOwnAndLeavesEarlierStepFrozen()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirDeclarationInheritanceScopeTest" time="0.012"/>
+  <testcase name="compilerFieldLookupKeepsInheritedPrivateHandleAcrossParentGraph()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirDeclarationInheritanceScopeTest" time="0.004"/>
+  <testcase name="movedCommonNominalMemberKeepsBothOwnersThroughColdAndWarmParentProjection()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirDeclarationInheritanceScopeTest" time="0.026"/>
+  <testcase name="compilerFieldLookupSelectsDirectExtendImplementationOfIntroducedAbstractHandle()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirDeclarationInheritanceScopeTest" time="0.005"/>
+  <testcase name="compilerFieldLookupFiltersDirectExtendForEachUseSiteFile()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirDeclarationInheritanceScopeTest" time="0.005"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

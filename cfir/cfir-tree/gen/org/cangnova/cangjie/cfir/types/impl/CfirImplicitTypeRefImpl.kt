@@ -35,7 +35,10 @@ class CfirImplicitTypeRefImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirImplicitTypeRefImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirImplicitTypeRefImpl {
         annotations.transformInplace(transformer, data)
         return this
     }

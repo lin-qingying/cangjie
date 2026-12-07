@@ -55,6 +55,16 @@ class BuilderConfigurator(model: Model) : AbstractBuilderConfigurator<Element, I
         val annotationContainerBuilder by builder {
             fields from annotationContainer without "source"
         }
+        // 对位 Kotlin FirClassBuilder：真实名义声明共同拥有类体，alias 不继承此 builder。
+        val classDeclarationBuilder by builder {
+            parents += declarationBuilder
+            parents += annotationContainerBuilder
+            // 源码名义节点拥有 CfirTypeParameter，内建节点持有 CfirTypeParameterRef；
+            // MutableList 不协变，类型参数仍由实际节点的 builder 以真实元素类型暴露。
+            fields from classDeclarationBase without listOf("symbol", "resolvePhase", "resolveState", "controlFlowGraphReference", "typeParameters")
+            isSealed = true
+        }
+        classDeclarationBuilder.fields += typeParametersOwner["typeParameters"].copy()
         // function 的共同 F 字段已由 FunctionBodyOwner 继承；enum 保持自己的 leaf builder 和 symbol 类型。
         val functionBuilder by builder {
             parents += declarationBuilder
@@ -64,6 +74,11 @@ class BuilderConfigurator(model: Model) : AbstractBuilderConfigurator<Element, I
         concreteElements().forEach { element ->
             builder(element) {
                 withCopy()
+            }
+        }
+        listOf(classDeclaration, interfaceDeclaration, structDeclaration, enumDeclaration).forEach { element ->
+            builder(element) {
+                parents += classDeclarationBuilder
             }
         }
         listOf(namedFunction, mainFunction, macroDeclaration, finalizer, anonymousFunction, propertyAccessor).forEach { element ->

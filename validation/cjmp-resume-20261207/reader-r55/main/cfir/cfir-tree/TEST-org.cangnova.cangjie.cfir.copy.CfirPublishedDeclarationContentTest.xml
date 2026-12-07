@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.copy.CfirPublishedDeclarationContentTest" tests="18" skipped="0" failures="0" errors="0" timestamp="2026-12-07T00:51:30.117Z" hostname="LIN" time="0.073">
+  <properties/>
+  <testcase name="resolvedGroupedCopyUsesCapturedGenerationForDefaultAnalysisReadiness()" classname="org.cangnova.cangjie.cfir.copy.CfirPublishedDeclarationContentTest" time="0.01"/>
+  <testcase name="completedAnnotationListCopiesInputAndRejectsIteratorAndSubListMutation()" classname="org.cangnova.cangjie.cfir.copy.CfirPublishedDeclarationContentTest" time="0.002"/>
+  <testcase name="completedInteropReturnedListsRejectMutationIncludingGeneratedIds()" classname="org.cangnova.cangjie.cfir.copy.CfirPublishedDeclarationContentTest" time="0.007"/>
+  <testcase name="twiceCopiedPublishedUnselectedRetainsMarkerAndUnresolvedDeprecations()" classname="org.cangnova.cangjie.cfir.copy.CfirPublishedDeclarationContentTest" time="0.007"/>
+  <testcase name="publishedSettersRejectReplacementAndClearingWithoutChangingCompletedContent()" classname="org.cangnova.cangjie.cfir.copy.CfirPublishedDeclarationContentTest" time="0.003"/>
+  <testcase name="ownedConstructorsAndSettersRetainOrdinaryMutableDeclarationContent()" classname="org.cangnova.cangjie.cfir.copy.CfirPublishedDeclarationContentTest" time="0.001"/>
+  <testcase name="replacingCompletedGenerationRetainsOldDefaultAndAnnotationIdentities()" classname="org.cangnova.cangjie.cfir.copy.CfirPublishedDeclarationContentTest" time="0.001"/>
+  <testcase name="copiedRawHeaderAndDerivedMetadataRemainDistinctAndCompleteCollectionsAreFrozen()" classname="org.cangnova.cangjie.cfir.copy.CfirPublishedDeclarationContentTest" time="0.005"/>
+  <testcase name="twiceCopiedNullRawHeaderRegistrationRejectsNonNullOverwrite()" classname="org.cangnova.cangjie.cfir.copy.CfirPublishedDeclarationContentTest" time="0.002"/>
+  <testcase name="groupedCopyCapturesOneGenerationForDefaultsAnnotationsAndInternalSymbols()" classname="org.cangnova.cangjie.cfir.copy.CfirPublishedDeclarationContentTest" time="0.002"/>
+  <testcase name="publishedParameterConstructorRejectsNonNullDefaultWithoutReadingSnapshot()" classname="org.cangnova.cangjie.cfir.copy.CfirPublishedDeclarationContentTest" time="0.001"/>
+  <testcase name="copiedNullRawHeaderRegistrationCannotBeReplacedByDerivedMetadata()" classname="org.cangnova.cangjie.cfir.copy.CfirPublishedDeclarationContentTest" time="0.002"/>
+  <testcase name="publishedChildTransformsRejectBeforeVisitingOrChangingDefaultsAnnotationsAndMapping()" classname="org.cangnova.cangjie.cfir.copy.CfirPublishedDeclarationContentTest" time="0.003"/>
+  <testcase name="twiceCopiedOwnedRawAndDerivedMetadataHaveIndependentContainersAndFacts()" classname="org.cangnova.cangjie.cfir.copy.CfirPublishedDeclarationContentTest" time="0.002"/>
+  <testcase name="completedInteropDefensivelyCopiesNonemptyJavaAndObjCGeneratedIds()" classname="org.cangnova.cangjie.cfir.copy.CfirPublishedDeclarationContentTest" time="0.002"/>
+  <testcase name="gettersObserveSnapshotsPassivelyAndDoNotInferCompletionFromEmptyAnnotations()" classname="org.cangnova.cangjie.cfir.copy.CfirPublishedDeclarationContentTest" time="0.001"/>
+  <testcase name="publishedDeclarationConstructorsRejectNonEmptyAnnotationsWithoutReadingSnapshot()" classname="org.cangnova.cangjie.cfir.copy.CfirPublishedDeclarationContentTest" time="0.003"/>
+  <testcase name="copiedUnselectedAnnotationsRemainUnresolvedAndRejectNormalCompletionAndAnalysis()" classname="org.cangnova.cangjie.cfir.copy.CfirPublishedDeclarationContentTest" time="0.005"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

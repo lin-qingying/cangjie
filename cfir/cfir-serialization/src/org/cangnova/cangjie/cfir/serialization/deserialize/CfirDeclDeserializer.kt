@@ -218,15 +218,21 @@ class CfirDeclDeserializer private constructor(
     fun deserializeDecl(declIndex: Int): CfirDeclaration? = context.materialize {
         if (declIndex !in 0 until context.pkg.allDeclsLength) return@materialize null
         context.headerRecordOrNull(declIndex) // 重复查询保留首次 wire failure 和真实索引。
-        check(!context.isNormalReferenceInitializerPending(declIndex)) {
-            "CJO declaration still has a pending normal initializer: $declIndex"
-        }
+        context.completeNormalReferenceInitializer(declIndex)
         val declaration = normalHeader(declIndex)
         ensureNormalHeaderFamily((declIndex + 1).toUInt(), loadFieldVariableInitializers)
         if (context.currentSourceSelection == null && loadFieldVariableInitializers) {
             lambdaOwner(declaration)?.let(::completeLambdaBody)
         }
         declaration
+    }
+
+    /** 按输入顺序读取真实声明列表；每个语义根独立完成，包工作集在同一共同读取中复用。 */
+    fun deserializeDecls(declarationIndices: List<Int>): List<CfirDeclaration> {
+        if (declarationIndices.isEmpty()) return emptyList()
+        return context.materialization.read {
+            declarationIndices.mapNotNull(::deserializeDecl)
+        }
     }
 
     fun deserializeSymbol(declIndex: Int): CfirBasedSymbol<*>? =
@@ -245,7 +251,7 @@ class CfirDeclDeserializer private constructor(
         }
         if (sourceSelection == null && loadFieldVariableInitializers && declaration is CfirPatternVariable &&
             context.pkg.allDecls(declIndex)?.kind == DeclKind.VarDecl && declaration.hasSerializedInitializer &&
-            context.publishedContentSource.snapshot().initializer(declaration) == null
+            context.completedInitializer(declaration) == null
         ) {
             context.enqueueNormalReferenceInitializer(declIndex) {
                 context.materialize {
@@ -286,7 +292,7 @@ class CfirDeclDeserializer private constructor(
 
     /** 正常header按真实owning槽选择自己的参数、TP、成员及helper；引用的classifier不获得内容授权。 */
     internal fun deserializeHeaderContents(declaration: CfirDeclaration) = context.materialize {
-        check(context.isPublishedDeclaration(declaration))
+        check(context.isCompletedDeclaration(declaration))
         withSourceDeclarationHeaders {
             val index = context.declarations.entries.singleOrNull { it.value === declaration }?.key
             if (index != null) ensureNormalHeaderFamily((index + 1).toUInt())
@@ -379,7 +385,7 @@ class CfirDeclDeserializer private constructor(
 
     /** 已发表的真实 F 可没有 d 下标（匿名函数）；请求仍由原包的配套正文 helper 完成。 */
     internal fun deserializeFunctionBody(function: CfirCallableDeclaration): CfirBlock? = context.materialize {
-        check((function is CfirFunction || function is CfirEnumConstructor) && context.isPublishedDeclaration(function))
+        check((function is CfirFunction || function is CfirEnumConstructor) && context.isCompletedDeclaration(function))
         bodyDeserializer.deserializeBody(function)
     }
 
@@ -506,7 +512,7 @@ class CfirDeclDeserializer private constructor(
         try {
             if (owner == null) return action()
             return withContainingDeclarationSymbol(owner.symbol) {
-                if (owner is CfirClassLikeDeclaration) {
+                if (owner is CfirClassDeclaration) {
                     val index = context.declarations.entries.single { it.value === owner }.key
                     val wire = checkNotNull(context.pkg.allDecls(index))
                     withClassLikeOwner(ClassLikeOwnerContext(owner.symbol.classId, owner.typeParameters,
@@ -535,7 +541,7 @@ class CfirDeclDeserializer private constructor(
         ownerDeclarationIndex: Int,
         declarationIndex: Int,
     ): CfirDeclaration? = context.materialize {
-        val owner = deserializeDecl(ownerDeclarationIndex, parameterDefaults = null) as? CfirClassLikeDeclaration
+        val owner = deserializeDecl(ownerDeclarationIndex, parameterDefaults = null) as? CfirClassDeclaration
             ?: return@materialize null
         check(owner.declarations.any { context.declarations[declarationIndex] === it }) {
             "FullId target index $declarationIndex is not a direct member of owner index $ownerDeclarationIndex"
@@ -2855,8 +2861,6 @@ class CfirDeclDeserializer private constructor(
             origin = CfirDeclarationOrigin.Library,
             attributes = CfirDeclarationAttributes.EMPTY,
             deprecationsProvider = UnresolvedDeprecationProvider,
-            declarations = mutableListOf(),
-            superTypeRefs = mutableListOf(),
             status = status,
             typeParameters = typeParams,
             name = name,

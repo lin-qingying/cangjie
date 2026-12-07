@@ -58,8 +58,8 @@ class CfirValueParameterBuilder {
     var defaultValue: CfirExpression? = null
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirValueParameter {
-        return CfirValueParameterImpl(
+    fun build(): CfirValueParameter =
+        CfirValueParameterImpl(
             source,
             moduleData,
             resolvePhase,
@@ -80,8 +80,6 @@ class CfirValueParameterBuilder {
             name,
             defaultValue,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -93,7 +91,10 @@ inline fun buildValueParameter(init: CfirValueParameterBuilder.() -> Unit): Cfir
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildValueParameterCopy(original: CfirValueParameter, init: CfirValueParameterBuilder.() -> Unit): CfirValueParameter {
+inline fun buildValueParameterCopy(
+    original: CfirValueParameter,
+    init: CfirValueParameterBuilder.() -> Unit,
+): CfirValueParameter {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

@@ -1,0 +1,13 @@
+R55 main LL worker PID: 25804
+Read-only command: C:/Users/lin17/.jdks/corretto-17.0.17/bin/jcmd.exe 25804 VM.flags
+Observed runtime flags:
+-XX:InitialHeapSize=255852544
+-XX:MaxHeapSize=536870912
+-XX:SoftMaxHeapSize=536870912
+-XX:+UseCompressedOops
+-XX:+UseG1GC
+-XX:+HeapDumpOnOutOfMemoryError
+-XX:HeapDumpPath=C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\validation\cjmp-resume-20261207\reader-r55/ll-reader.hprof
+
+The VM.flags output contained no FlightRecorder or StartFlightRecording option.
+This is the same 512 MiB heap limit as R54, with no continuous JFR recording.

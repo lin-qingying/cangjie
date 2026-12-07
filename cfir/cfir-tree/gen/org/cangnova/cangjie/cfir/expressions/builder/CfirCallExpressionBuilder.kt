@@ -36,8 +36,8 @@ class CfirCallExpressionBuilder {
     var hasSideEffect: Boolean by kotlin.properties.Delegates.notNull<Boolean>()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirCallExpression {
-        return CfirCallExpressionImpl(
+    fun build(): CfirCallExpression =
+        CfirCallExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -48,8 +48,6 @@ class CfirCallExpressionBuilder {
             callKind,
             hasSideEffect,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -61,7 +59,10 @@ inline fun buildCallExpression(init: CfirCallExpressionBuilder.() -> Unit): Cfir
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildCallExpressionCopy(original: CfirCallExpression, init: CfirCallExpressionBuilder.() -> Unit): CfirCallExpression {
+inline fun buildCallExpressionCopy(
+    original: CfirCallExpression,
+    init: CfirCallExpressionBuilder.() -> Unit,
+): CfirCallExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

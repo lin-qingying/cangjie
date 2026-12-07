@@ -39,9 +39,6 @@ public enum class CfirCjmpMode {
  * @property positionalChirInputs 旧版 driver 的 raw CHIR 位置输入（官方 `inputChirFiles`）；该输入本身也启用 specific 判据。
  * @property isChirOutput 当前调用是否为 CHIR 输出模式（官方 `IsCompilingCJMP()` 的 Common 判据）。
  * @property explicitMode 显式模式覆盖（测试指令 / IDE 模块 kind）；为 null 时由输入事实推导。
- * @property packageFeaturesByPackage 每个 specific 源包的 features 并集（官方
- *   `CollectFeaturesFromPackage`）；features 子集门按请求包名选取，避免同一编译模块内其他包的
- *   feature 泄漏到该加载门。
  * @property moduleDebug 写出/加载 common part cjo 时的 debug 选项（官方 `Option::debug`）。
  * @property moduleOptLevel 写出/加载 common part cjo 时的优化级别。
  */
@@ -54,8 +51,6 @@ public open class CfirCjmpSettingsComponent(
     val isChirOutput: Boolean = false,
     /** 显式模式覆盖；null 表示按官方谓词推导。 */
     val explicitMode: CfirCjmpMode? = null,
-    /** 每个源码包的 features 集合（官方 `File::GetFeatures()` 的包级并集）。 */
-    val packageFeaturesByPackage: Map<String, Set<String>> = emptyMap(),
     /** 写出/加载 common part cjo 时的 debug 选项（官方 `Option::debug`）。 */
     val moduleDebug: Boolean = false,
     /** 写出/加载 common part cjo 时的优化级别。 */
@@ -63,23 +58,6 @@ public open class CfirCjmpSettingsComponent(
 ) : CfirSessionComponent {
     public val positionalChirInputs: List<Path> =
         Collections.unmodifiableList(ArrayList(positionalChirInputs))
-
-    /**
-     * 用 raw CFIR 收集到的包级 features 替换配置阶段的值。
-     * PSI 与 LightTree 在此之前已归一化为同一套文件模型。
-     */
-    public fun withPackageFeatures(
-        packageFeaturesByPackage: Map<String, Set<String>>,
-    ): CfirCjmpSettingsComponent =
-        CfirCjmpSettingsComponent(
-            commonPartInputs = commonPartInputs,
-            positionalChirInputs = positionalChirInputs,
-            isChirOutput = isChirOutput,
-            explicitMode = explicitMode,
-            packageFeaturesByPackage = packageFeaturesByPackage.mapValues { (_, features) -> features.toSet() },
-            moduleDebug = moduleDebug,
-            moduleOptLevel = moduleOptLevel,
-        )
 
     /** 归一化 parent 的 `.cjo` 路径，供 explicit preload 与 depends-on 模块图共同消费。 */
     public val commonPartCjoPaths: List<String> get() = commonPartInputs.commonPartCjoPaths

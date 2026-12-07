@@ -16,7 +16,7 @@ import org.cangnova.cangjie.cfir.common.moduleData
 import org.cangnova.cangjie.cfir.declarations.CfirAnonymousFunction
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClass
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirConstructedClassTypeParameterRef
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirDeclarationOrigin
@@ -219,7 +219,7 @@ class CfirDeclarationOwnerTest : AbstractCfirAnalysisTestCase() {
                     .fir
                     .single()
                     .declarations
-                    .filterIsInstance<CfirClassLikeDeclaration>()
+                    .filterIsInstance<CfirClassDeclaration>()
             assertEquals(setOf("ClassOwner", "StructOwner", "EnumOwner"), sourceOwners.map { it.name.asString() }.toSet())
             for (sourceOwner in sourceOwners) {
                 val owner =
@@ -228,6 +228,7 @@ class CfirDeclarationOwnerTest : AbstractCfirAnalysisTestCase() {
                             ClassId(FqName("declaration_owner_cjo"), sourceOwner.name),
                         ),
                     ).cfir
+                check(owner is CfirClassDeclaration) { "A deserialized member owner must own its nominal body" }
                 assertEquals(CfirDeclarationOrigin.Library, owner.origin)
                 assertNotSame(sourceOwner.symbol, owner.symbol)
                 assertNotSame(consumerSession, owner.moduleData.session)
@@ -268,7 +269,7 @@ class CfirDeclarationOwnerTest : AbstractCfirAnalysisTestCase() {
 
     /** 预期 parent 来自刚反序列化的 nominal 树，读取方固定使用成员自己的 library session。 */
     private fun assertDeserializedMemberOwner(
-        owner: CfirClassLikeDeclaration,
+        owner: CfirClassDeclaration,
         member: CfirCallableDeclaration,
     ) {
         assertEquals(CfirDeclarationOrigin.Library, member.origin)
@@ -334,8 +335,8 @@ class CfirDeclarationOwnerTest : AbstractCfirAnalysisTestCase() {
         val secondFile = buildAndRegisterFile("owners", MEMBER_SOURCE, useLightTree)
         assertNotSame(firstFile.moduleData.session, secondFile.moduleData.session)
 
-        val firstOwners = firstFile.declarations.filterIsInstance<CfirClassLikeDeclaration>()
-        val secondOwners = secondFile.declarations.filterIsInstance<CfirClassLikeDeclaration>()
+        val firstOwners = firstFile.declarations.filterIsInstance<CfirClassDeclaration>()
+        val secondOwners = secondFile.declarations.filterIsInstance<CfirClassDeclaration>()
         assertEquals(4, firstOwners.size)
         assertEquals(4, secondOwners.size)
         for ((firstOwner, secondOwner) in firstOwners.zip(secondOwners)) {
@@ -344,7 +345,7 @@ class CfirDeclarationOwnerTest : AbstractCfirAnalysisTestCase() {
         }
 
         for (file in listOf(firstFile, secondFile)) {
-            val owners = file.declarations.filterIsInstance<CfirClassLikeDeclaration>()
+            val owners = file.declarations.filterIsInstance<CfirClassDeclaration>()
             assertEquals(1, owners.filterIsInstance<CfirClass>().size)
             assertEquals(1, owners.filterIsInstance<CfirStruct>().size)
             assertEquals(1, owners.filterIsInstance<CfirInterface>().size)
@@ -403,7 +404,7 @@ class CfirDeclarationOwnerTest : AbstractCfirAnalysisTestCase() {
 
     private fun assertMemberOwners(
         file: CfirFile,
-        owner: CfirClassLikeDeclaration,
+        owner: CfirClassDeclaration,
     ) {
         assertNull(
             owner.moduleData.session.cfirProvider
@@ -859,7 +860,7 @@ class CfirDeclarationOwnerTest : AbstractCfirAnalysisTestCase() {
         file: CfirFile,
         owner: CfirFunction,
         indices: List<Int>,
-        nominalOwner: CfirClassLikeDeclaration? = null,
+        nominalOwner: CfirClassDeclaration? = null,
         isStatic: Boolean = false,
     ): List<CfirNamedFunction> {
         val helpers =
@@ -933,7 +934,7 @@ class CfirDeclarationOwnerTest : AbstractCfirAnalysisTestCase() {
         file: CfirFile,
         owner: CfirFunction,
         helper: CfirNamedFunction,
-        nominalOwner: CfirClassLikeDeclaration? = null,
+        nominalOwner: CfirClassDeclaration? = null,
         isStatic: Boolean = false,
     ): CfirReturnExpression {
         assertEquals(CfirResolvePhase.BODY_RESOLVE, helper.resolvePhase)

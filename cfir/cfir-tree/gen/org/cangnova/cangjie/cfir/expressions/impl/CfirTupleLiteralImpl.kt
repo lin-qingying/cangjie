@@ -40,12 +40,18 @@ class CfirTupleLiteralImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirTupleLiteralImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirTupleLiteralImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformElements(transformer: CfirTransformer<D>, data: D): CfirTupleLiteralImpl {
+    override fun <D> transformElements(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirTupleLiteralImpl {
         elements.transformInplace(transformer, data)
         return this
     }

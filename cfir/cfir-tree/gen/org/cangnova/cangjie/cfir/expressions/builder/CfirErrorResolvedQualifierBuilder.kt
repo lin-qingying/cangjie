@@ -45,8 +45,8 @@ class CfirErrorResolvedQualifierBuilder {
     lateinit var diagnostic: ConeDiagnostic
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirErrorResolvedQualifier {
-        return CfirErrorResolvedQualifierImpl(
+    fun build(): CfirErrorResolvedQualifier =
+        CfirErrorResolvedQualifierImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -62,8 +62,6 @@ class CfirErrorResolvedQualifierBuilder {
             referenceName,
             diagnostic,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -75,7 +73,10 @@ inline fun buildErrorResolvedQualifier(init: CfirErrorResolvedQualifierBuilder.(
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildErrorResolvedQualifierCopy(original: CfirErrorResolvedQualifier, init: CfirErrorResolvedQualifierBuilder.() -> Unit): CfirErrorResolvedQualifier {
+inline fun buildErrorResolvedQualifierCopy(
+    original: CfirErrorResolvedQualifier,
+    init: CfirErrorResolvedQualifierBuilder.() -> Unit,
+): CfirErrorResolvedQualifier {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

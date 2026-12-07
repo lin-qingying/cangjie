@@ -46,17 +46,26 @@ class CfirTypeOperatorImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirTypeOperatorImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirTypeOperatorImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformArgument(transformer: CfirTransformer<D>, data: D): CfirTypeOperatorImpl {
+    override fun <D> transformArgument(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirTypeOperatorImpl {
         argument = argument.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformTypeRef(transformer: CfirTransformer<D>, data: D): CfirTypeOperatorImpl {
+    override fun <D> transformTypeRef(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirTypeOperatorImpl {
         typeRef = typeRef.transform(transformer, data)
         return this
     }

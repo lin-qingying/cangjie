@@ -1118,48 +1118,87 @@ class CfirDeclarationInheritanceScopeTest {
         fun boxParameterType(): ConeCangJieType = boxParameter.symbol.constructType()
 
         /** 明确装配完整 generic owner 和显式 init；角色由输入给出，匹配交给生产 runner。 */
-        fun projectionOwner(name: String, parameterName: String?, isInterface: Boolean,
-            commonRole: Boolean = false, specificRole: Boolean = false): CfirClassLikeDeclaration {
-            val symbol: CfirClassLikeSymbol<*> = if (isInterface) CfirInterfaceSymbol(classId(name)) else CfirClassSymbol(classId(name))
+        fun projectionOwner(
+            name: String,
+            parameterName: String?,
+            isInterface: Boolean,
+            commonRole: Boolean = false,
+            specificRole: Boolean = false,
+        ): CfirClassDeclaration {
+            val symbol: CfirClassDeclarationSymbol<*> =
+                if (isInterface) {
+                    CfirInterfaceSymbol(
+                        classId(name),
+                    )
+                } else {
+                    CfirClassSymbol(classId(name))
+                }
             val parameters = parameterName?.let { listOf(parameter(symbol, it)) }.orEmpty()
-            val owner = if (isInterface) interfaceDeclaration(name, symbol as CfirInterfaceSymbol, parameters)
-                else classDeclaration(name, symbol as CfirClassSymbol,
-                    listOf(ref(type(objectDeclaration), CfirTypeRefOrigin.COMPILER_ADDED)), parameters)
-            owner.replaceStatus(status(isOpen = true, commonRole = commonRole, specificRole = specificRole,
-                commonDefault = commonRole))
+            val owner =
+                if (isInterface) {
+                    interfaceDeclaration(name, symbol as CfirInterfaceSymbol, parameters)
+                } else {
+                    classDeclaration(
+                        name,
+                        symbol as CfirClassSymbol,
+                        listOf(ref(type(objectDeclaration), CfirTypeRefOrigin.COMPILER_ADDED)),
+                        parameters,
+                    )
+                }
+            owner.replaceStatus(
+                status(
+                    isOpen = true,
+                    commonRole = commonRole,
+                    specificRole = specificRole,
+                    commonDefault = commonRole,
+                ),
+            )
             if (!isInterface) {
                 val receiver = type(owner, *parameters.map { it.symbol.constructType() }.toTypedArray())
-                val constructor = buildConstructor {
-                    source = ModelSource("explicit-init:$name")
-                    moduleData = module
-                    resolvePhase = CfirResolvePhase.BODY_RESOLVE
-                    origin = CfirDeclarationOrigin.Source
-                    attributes = CfirDeclarationAttributes()
-                    deprecationsProvider = EmptyDeprecationsProvider
-                    status = status(commonRole = commonRole, specificRole = specificRole, commonDefault = commonRole)
-                    isLocal = false
-                    this.symbol = CfirConstructorSymbol(CallableId(owner.symbol.classId, Name.special("<init>")))
-                    dispatchReceiverType = receiver
-                    returnTypeRef = ref(receiver)
-                    body = block(ConePrimitiveType.UNIT)
-                }
+                val constructor =
+                    buildConstructor {
+                        source = ModelSource("explicit-init:$name")
+                        moduleData = module
+                        resolvePhase = CfirResolvePhase.BODY_RESOLVE
+                        origin = CfirDeclarationOrigin.Source
+                        attributes = CfirDeclarationAttributes()
+                        deprecationsProvider = EmptyDeprecationsProvider
+                        status = status(commonRole = commonRole, specificRole = specificRole, commonDefault = commonRole)
+                        isLocal = false
+                        this.symbol = CfirConstructorSymbol(CallableId(owner.symbol.classId, Name.special("<init>")))
+                        dispatchReceiverType = receiver
+                        returnTypeRef = ref(receiver)
+                        body = block(ConePrimitiveType.UNIT)
+                    }
                 (owner.declarations as MutableList<CfirDeclaration>).add(constructor)
             }
             return owner
         }
 
-        fun ownerIdentityFunction(owner: CfirClassLikeDeclaration, name: String, result: ConeCangJieType,
-            commonRole: Boolean = false): CfirNamedFunction = ownerFunction(owner, name, result, emptyList(), commonRole)
+        fun ownerIdentityFunction(
+            owner: CfirClassDeclaration,
+            name: String,
+            result: ConeCangJieType,
+            commonRole: Boolean = false,
+        ): CfirNamedFunction = ownerFunction(owner, name, result, emptyList(), commonRole)
 
-        fun aliasBoundFunction(owner: CfirClassLikeDeclaration, aliasType: ConeCangJieType): CfirNamedFunction {
+        fun aliasBoundFunction(
+            owner: CfirClassDeclaration,
+            aliasType: ConeCangJieType,
+        ): CfirNamedFunction {
             val symbol = CfirNamedFunctionSymbol(CallableId(owner.symbol.classId, Name.identifier("bounded")))
             val parameter = parameter(symbol, "V", listOf(aliasType))
             return ownerFunction(owner, "bounded", parameter.symbol.constructType(), listOf(parameter), false, symbol)
         }
 
-        private fun ownerFunction(owner: CfirClassLikeDeclaration, name: String, result: ConeCangJieType,
-            ownParameters: List<CfirTypeParameter>, commonRole: Boolean,
-            symbol: CfirNamedFunctionSymbol = CfirNamedFunctionSymbol(CallableId(owner.symbol.classId, Name.identifier(name)))): CfirNamedFunction {
+        private fun ownerFunction(
+            owner: CfirClassDeclaration,
+            name: String,
+            result: ConeCangJieType,
+            ownParameters: List<CfirTypeParameter>,
+            commonRole: Boolean,
+            symbol: CfirNamedFunctionSymbol = CfirNamedFunctionSymbol(CallableId(owner.symbol.classId, Name.identifier(name))),
+        ): CfirNamedFunction {
             val value = valueParameter("x", result, symbol)
             return buildNamedFunction {
                 source = ModelSource("owner-function:$name")
@@ -1178,36 +1217,61 @@ class CfirDeclarationInheritanceScopeTest {
                 returnTypeRef = ref(result)
                 typeParameters += ownParameters
                 valueParameters += value
-                body = block(result, buildNamedAccessExpression {
-                    source = ModelSource("owner-body:x")
-                    coneTypeOrNull = result
-                    calleeReference = buildResolvedNamedReference { this.name = value.name; resolvedSymbol = value.symbol }
-                })
+                body =
+                    block(
+                        result,
+                        buildNamedAccessExpression {
+                            source = ModelSource("owner-body:x")
+                            coneTypeOrNull = result
+                            calleeReference =
+                                buildResolvedNamedReference {
+                                    this.name = value.name
+                                    resolvedSymbol = value.symbol
+                                }
+                        },
+                    )
             }.also { it.hasGenericNode = ownParameters.isNotEmpty() }
         }
 
-        fun sourceAlias(name: String, rhs: ConeCangJieType): CfirTypeAlias = buildTypeAlias {
-            source = ModelSource("source-alias:$name")
-            moduleData = module
-            resolvePhase = CfirResolvePhase.BODY_RESOLVE
-            origin = CfirDeclarationOrigin.Source
-            attributes = CfirDeclarationAttributes()
-            status = status()
-            scopeProvider = scopes
-            symbol = CfirTypeAliasSymbol(classId(name))
-            this.name = Name.identifier(name)
-            expandedTypeRef = ref(rhs)
-        }.also { classifiers += it }
+        fun sourceAlias(
+            name: String,
+            rhs: ConeCangJieType,
+        ): CfirTypeAlias =
+            buildTypeAlias {
+                source = ModelSource("source-alias:$name")
+                moduleData = module
+                resolvePhase = CfirResolvePhase.BODY_RESOLVE
+                origin = CfirDeclarationOrigin.Source
+                attributes = CfirDeclarationAttributes()
+                status = status()
+                scopeProvider = scopes
+                symbol = CfirTypeAliasSymbol(classId(name))
+                this.name = Name.identifier(name)
+                expandedTypeRef = ref(rhs)
+            }.also { classifiers += it }
 
         fun publishAlias(alias: CfirTypeAlias) = graph.publishAlias(alias)
 
-        fun instantiationScopes(owner: CfirClassLikeDeclaration, receiver: ConeCangJieType, storage: ScopeSession):
-            CfirCangJieScopeProvider.GenericInstantiationMemberScopes = scopes.getGenericInstantiationMemberScopes(
-                owner.symbol, session, storage, receiver,
+        fun instantiationScopes(
+            owner: CfirClassDeclaration,
+            receiver: ConeCangJieType,
+            storage: ScopeSession,
+        ): CfirCangJieScopeProvider.GenericInstantiationMemberScopes =
+            scopes.getGenericInstantiationMemberScopes(
+                owner.symbol,
+                session,
+                storage,
+                receiver,
                 type(owner, *owner.typeParameters.map { it.symbol.constructType() }.toTypedArray()),
-                CfirMemberScopeOwner.DeclarationOnlyInstantiation, CfirCjmpMemberScopeView.CJMP_INSTANTIATION)
+                CfirMemberScopeOwner.DeclarationOnlyInstantiation,
+                CfirCjmpMemberScopeView.CJMP_INSTANTIATION,
+            )
 
-        data class Peer(val owner: CfirExtend, val parameter: CfirTypeParameter, val type: ConeClassLikeType)
+        data class Peer(
+            val owner: CfirExtend,
+            val parameter: CfirTypeParameter,
+            val type: ConeClassLikeType,
+        )
 
         fun genericPeer(): Peer {
             val symbol = CfirExtendSymbol()
@@ -1389,7 +1453,7 @@ class CfirDeclarationInheritanceScopeTest {
         fun property(
             name: String,
             result: ConeCangJieType,
-            owner: CfirClassLikeDeclaration,
+            owner: CfirClassDeclaration,
             isMut: Boolean,
         ): CfirProperty = property(name, result, owner.symbol, type(owner), isMut)
 
@@ -1542,7 +1606,7 @@ class CfirDeclarationInheritanceScopeTest {
             }
 
         fun compilerFieldScope(
-            owner: CfirClassLikeDeclaration,
+            owner: CfirClassDeclaration,
             storage: ScopeSession,
             receiver: ConeCangJieType = type(owner),
         ): CfirClassUseSiteMemberScope =
@@ -1597,7 +1661,7 @@ class CfirDeclarationInheritanceScopeTest {
             val callableFiles = buildMap<CfirCallableSymbol<*>, CfirFile> {
                 for (owner in file.declarations) {
                     val members = when (owner) {
-                        is CfirClassLikeDeclaration -> owner.declarations
+                        is CfirClassDeclaration -> owner.declarations
                         is CfirExtend -> owner.declarations
                         else -> emptyList()
                     }
@@ -1682,21 +1746,27 @@ class CfirDeclarationInheritanceScopeTest {
             private set
 
         fun publish(declarations: List<CfirClassLikeDeclaration>) {
-            products = declarations.associate { owner ->
-                if (owner is CfirTypeAlias) return@associate owner.symbol to aliasProduct(owner)
-                val edges = owner.superTypeRefs.map { sourceRef ->
-                    val ref = assertInstanceOf(CfirResolvedTypeRef::class.java, sourceRef)
-                    val type = assertInstanceOf(ConeClassLikeType::class.java, ref.coneType)
-                    val target = declarations.single { it.symbol.classId == type.lookupTag.classId }.symbol
-                    CfirSuperTypeGraphEdge(ref, ref.toString(), target)
+            products =
+                declarations.associate { owner ->
+                    val refs =
+                        when (owner) {
+                            is CfirTypeAlias -> return@associate owner.symbol to aliasProduct(owner)
+                            is CfirClassDeclaration -> owner.superTypeRefs
+                        }
+                    val edges =
+                        refs.map { sourceRef ->
+                            val ref = assertInstanceOf(CfirResolvedTypeRef::class.java, sourceRef)
+                            val type = assertInstanceOf(ConeClassLikeType::class.java, ref.coneType)
+                            val target = declarations.single { it.symbol.classId == type.lookupTag.classId }.symbol
+                            CfirSuperTypeGraphEdge(ref, ref.toString(), target)
+                        }
+                    owner.symbol to CfirCompletedSupertypeProduct(owner.symbol, refs, edges, emptyList(), false)
                 }
-                owner.symbol to CfirCompletedSupertypeProduct(owner.symbol, owner.superTypeRefs, edges, emptyList(), false)
-            }
             modificationCount++
         }
 
-        private fun aliasProduct(alias: CfirTypeAlias): CfirCompletedSupertypeProduct = CfirCompletedSupertypeProduct(
-            alias.symbol, listOf(alias.expandedTypeRef), emptyList(), emptyList(), false)
+        private fun aliasProduct(alias: CfirTypeAlias): CfirCompletedSupertypeProduct =
+            CfirCompletedSupertypeProduct(alias.symbol, listOf(alias.expandedTypeRef), emptyList(), emptyList(), false)
 
         fun publishAlias(alias: CfirTypeAlias) {
             check(alias.symbol in products)

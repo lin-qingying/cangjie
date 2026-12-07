@@ -47,8 +47,8 @@ class CfirErrorNamedValueBuilder {
     lateinit var name: Name
     lateinit var symbol: CfirErrorNamedValueSymbol
 
-    fun build(): CfirErrorNamedValue {
-        return CfirErrorNamedValueImpl(
+    fun build(): CfirErrorNamedValue =
+        CfirErrorNamedValueImpl(
             source,
             moduleData,
             resolvePhase,
@@ -64,8 +64,6 @@ class CfirErrorNamedValueBuilder {
             name,
             symbol,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)

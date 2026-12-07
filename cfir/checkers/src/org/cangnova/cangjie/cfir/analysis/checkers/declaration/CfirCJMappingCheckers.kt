@@ -9,6 +9,7 @@ import org.cangnova.cangjie.cfir.analysis.checkers.context.CheckerContext
 import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
 import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirEnum
 import org.cangnova.cangjie.cfir.declarations.CfirInterface
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
@@ -35,14 +36,14 @@ import org.cangnova.cangjie.source.toCjPsiSourceElement
  *
  * 对齐 C++ sema_cjmapping_* 系列
  *
- * 注册为 classLikeCheckers
+ * 注册为 classCheckers，只检查真实名义声明。
  */
-object CfirCJMappingChecker : CfirClassLikeChecker(MppCheckerKind.Common) {
+object CfirCJMappingChecker : CfirClassChecker(MppCheckerKind.Common) {
     /**
      * 检查由 Java 目标配置派生的 CJMapping 声明及其成员类型限制。
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    override fun check(declaration: CfirClassLikeDeclaration) {
+    override fun check(declaration: CfirClassDeclaration) {
         val mapping = declaration.resolvedInteropInfoOrNull()?.cjmp ?: return
         if (!mapping.isJavaMapping) return
 
@@ -109,14 +110,14 @@ object CfirCJMappingChecker : CfirClassLikeChecker(MppCheckerKind.Common) {
 /**
  * ObjC CJMapping 语义检查器
  *
- * 注册为 classLikeCheckers
+ * 注册为 classCheckers，只检查真实名义声明。
  */
-object CfirObjCCJMappingChecker : CfirClassLikeChecker(MppCheckerKind.Common) {
+object CfirObjCCJMappingChecker : CfirClassChecker(MppCheckerKind.Common) {
     /**
      * 检查由 Objective-C 目标配置派生的 CJMapping 声明是否包含非法继承或泛型参数。
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    override fun check(declaration: CfirClassLikeDeclaration) {
+    override fun check(declaration: CfirClassDeclaration) {
         val mapping = declaration.resolvedInteropInfoOrNull()?.cjmp ?: return
         if (!mapping.isObjCMapping) return
 

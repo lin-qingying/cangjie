@@ -29,16 +29,14 @@ class CfirTupleTypeRefBuilder {
     val elementTypeRefs: MutableList<CfirTypeRef> = mutableListOf()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirTupleTypeRef {
-        return CfirTupleTypeRefImpl(
+    fun build(): CfirTupleTypeRef =
+        CfirTupleTypeRefImpl(
             source,
             annotations.toMutableOrEmpty(),
             customRenderer,
             typeUseOrigin,
             elementTypeRefs,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -50,7 +48,10 @@ inline fun buildTupleTypeRef(init: CfirTupleTypeRefBuilder.() -> Unit = {}): Cfi
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildTupleTypeRefCopy(original: CfirTupleTypeRef, init: CfirTupleTypeRefBuilder.() -> Unit = {}): CfirTupleTypeRef {
+inline fun buildTupleTypeRefCopy(
+    original: CfirTupleTypeRef,
+    init: CfirTupleTypeRefBuilder.() -> Unit = {},
+): CfirTupleTypeRef {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

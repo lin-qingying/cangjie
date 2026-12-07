@@ -67,12 +67,18 @@ class CfirCatchPatternImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformSemanticTypeRef(transformer: CfirTransformer<D>, data: D): CfirCatchPatternImpl {
+    override fun <D> transformSemanticTypeRef(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirCatchPatternImpl {
         semanticTypeRef = semanticTypeRef?.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformNestedPattern(transformer: CfirTransformer<D>, data: D): CfirCatchPatternImpl {
+    override fun <D> transformNestedPattern(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirCatchPatternImpl {
         val owner = patternTreeOwner
         val previousTree = owner?.let { org.cangnova.cangjie.cfir.patterns.capturePatternTree(it.patternTreeRoot()) }
         try {
@@ -87,7 +93,10 @@ class CfirCatchPatternImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformTypeRefs(transformer: CfirTransformer<D>, data: D): CfirCatchPatternImpl {
+    override fun <D> transformTypeRefs(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirCatchPatternImpl {
         typeRefs.transformInplace(transformer, data)
         return this
     }

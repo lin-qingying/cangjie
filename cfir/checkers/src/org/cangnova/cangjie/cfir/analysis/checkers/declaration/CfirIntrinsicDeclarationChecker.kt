@@ -95,7 +95,7 @@ object CfirIntrinsicDuplicateChecker : CfirFileChecker(MppCheckerKind.Common) {
             }
 
             when (current) {
-                is org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration ->
+                is org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration ->
                     current.declarations.forEach(::visit)
                 is org.cangnova.cangjie.cfir.declarations.CfirExtend ->
                     current.declarations.forEach(::visit)

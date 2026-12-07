@@ -25,14 +25,12 @@ class CfirResolvedBuiltinOperatorReferenceBuilder {
     lateinit var signature: BuiltinPrimitiveOperatorSignature
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirResolvedBuiltinOperatorReference {
-        return CfirResolvedBuiltinOperatorReferenceImpl(
+    fun build(): CfirResolvedBuiltinOperatorReference =
+        CfirResolvedBuiltinOperatorReferenceImpl(
             source,
             name,
             signature,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -44,7 +42,10 @@ inline fun buildResolvedBuiltinOperatorReference(init: CfirResolvedBuiltinOperat
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildResolvedBuiltinOperatorReferenceCopy(original: CfirResolvedBuiltinOperatorReference, init: CfirResolvedBuiltinOperatorReferenceBuilder.() -> Unit): CfirResolvedBuiltinOperatorReference {
+inline fun buildResolvedBuiltinOperatorReferenceCopy(
+    original: CfirResolvedBuiltinOperatorReference,
+    init: CfirResolvedBuiltinOperatorReferenceBuilder.() -> Unit,
+): CfirResolvedBuiltinOperatorReference {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

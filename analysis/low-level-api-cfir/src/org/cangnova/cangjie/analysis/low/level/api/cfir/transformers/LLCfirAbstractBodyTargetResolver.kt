@@ -27,15 +27,17 @@ internal sealed class LLCfirAbstractBodyTargetResolver(
     /**
      * 隐式 body 解析计算会话，用于在返回类型推断和 body 解析之间传递递归检测状态。
      */
-    protected val llImplicitBodyResolveComputationSession: LLImplicitBodyResolveComputationSession = LLImplicitBodyResolveComputationSession(),
+    protected val llImplicitBodyResolveComputationSession: LLImplicitBodyResolveComputationSession =
+        LLImplicitBodyResolveComputationSession(),
 ) : LLCfirTargetResolver(resolveTarget, resolvePhase) {
     /**
      * 创建允许跳转到 LL 懒解析的返回类型计算器。
      */
-    protected fun createReturnTypeCalculator(): LLCfirReturnTypeCalculatorWithJump = LLCfirReturnTypeCalculatorWithJump(
-        resolveTargetScopeSession,
-        llImplicitBodyResolveComputationSession,
-    )
+    protected fun createReturnTypeCalculator(): LLCfirReturnTypeCalculatorWithJump =
+        LLCfirReturnTypeCalculatorWithJump(
+            resolveTargetScopeSession,
+            llImplicitBodyResolveComputationSession,
+        )
 
     /**
      * 当前 body 解析阶段使用的 CFIR transformer。
@@ -55,7 +57,10 @@ internal sealed class LLCfirAbstractBodyTargetResolver(
      * 在 [cfirFile] 文件上下文中执行 [action]。
      */
     @Deprecated("Should never be called directly, only for override purposes, please use withFile", level = DeprecationLevel.ERROR)
-    override fun withContainingFile(cfirFile: CfirFile, action: () -> Unit) {
+    override fun withContainingFile(
+        cfirFile: CfirFile,
+        action: () -> Unit,
+    ) {
         transformer.declarationsTransformer.withFile(cfirFile) {
             action()
             cfirFile
@@ -66,27 +71,14 @@ internal sealed class LLCfirAbstractBodyTargetResolver(
      * 在 [cfirClassLike] class-like 声明上下文和类作用域中执行 [action]。
      */
     @Deprecated("Should never be called directly, only for override purposes, please use withClassLike", level = DeprecationLevel.ERROR)
-    override fun withContainingClassLike(cfirClassLike: CfirClassLikeDeclaration, action: () -> Unit) {
+    override fun withContainingClassLike(
+        cfirClassLike: CfirClassDeclaration,
+        action: () -> Unit,
+    ) {
         val declarationsTransformer = transformer.declarationsTransformer
         val context = declarationsTransformer.context
-        val actionWithScopes = {
-            context.withScopesForClass(cfirClassLike, declarationsTransformer.components) {
-                /*
-                 * 类体解析的容器栈必须包含当前 class-like，与 eager 路径
-                 * `forRegularClassBody` 以及 ContextCollector 的 class-like body 入口保持一致。
-                 * 否则 components.containingDeclarations 只剩文件和函数，private/protected
-                 * 成员会被误判为跨类访问，private 成员也不再参与成员候选解析。
-                 */
-                context.withContainer(cfirClassLike) {
-                    action()
-                }
-            }
-        }
-
-        if (cfirClassLike is CfirClass) {
-            context.withContainingClass(cfirClassLike, actionWithScopes)
-        } else {
-            actionWithScopes()
+        context.withContainingClass(cfirClassLike) {
+            context.forRegularClassBody(cfirClassLike, declarationsTransformer.components, action)
         }
     }
 
@@ -97,7 +89,10 @@ internal sealed class LLCfirAbstractBodyTargetResolver(
      * 先进入 extend 的类型参数与隐式扩展接收者作用域（`this` 指向被扩展类型），再安装 extend 容器。
      */
     @Deprecated("Should never be called directly, only for override purposes, please use withExtend", level = DeprecationLevel.ERROR)
-    override fun withContainingExtend(cfirExtend: CfirExtend, action: () -> Unit) {
+    override fun withContainingExtend(
+        cfirExtend: CfirExtend,
+        action: () -> Unit,
+    ) {
         val declarationsTransformer = transformer.declarationsTransformer
         val context = declarationsTransformer.context
         context.withScopesForExtend(cfirExtend, declarationsTransformer.components) {
@@ -110,7 +105,10 @@ internal sealed class LLCfirAbstractBodyTargetResolver(
     /**
      * 使用 [keeper] 保存 [target] 当前状态，准备懒 body 后执行 raw 解析。
      */
-    protected fun <T : CfirElementWithResolveState> resolve(target: T, keeper: StateKeeper<T, CfirDesignation>) {
+    protected fun <T : CfirElementWithResolveState> resolve(
+        target: T,
+        keeper: StateKeeper<T, CfirDesignation>,
+    ) {
         val cfirDesignation = CfirDesignation(containingDeclarations, target)
         CfirLazyBodyPublications(target.moduleData.session).use { publications ->
             resolveWithKeeper(target, cfirDesignation, publications.withStateKeeper(keeper), {
@@ -127,5 +125,4 @@ internal sealed class LLCfirAbstractBodyTargetResolver(
     protected open fun rawResolve(target: CfirElementWithResolveState) {
         target.transformSingle(transformer, ResolutionMode.ContextIndependent)
     }
-
 }

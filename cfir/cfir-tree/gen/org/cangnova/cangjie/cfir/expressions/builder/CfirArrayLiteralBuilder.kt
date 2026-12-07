@@ -33,8 +33,8 @@ class CfirArrayLiteralBuilder {
     var initializerSymbol: CfirFunctionSymbol<*>? = null
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirArrayLiteral {
-        return CfirArrayLiteralImpl(
+    fun build(): CfirArrayLiteral =
+        CfirArrayLiteralImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -43,8 +43,6 @@ class CfirArrayLiteralBuilder {
             elements,
             initializerSymbol,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -56,7 +54,10 @@ inline fun buildArrayLiteral(init: CfirArrayLiteralBuilder.() -> Unit = {}): Cfi
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildArrayLiteralCopy(original: CfirArrayLiteral, init: CfirArrayLiteralBuilder.() -> Unit = {}): CfirArrayLiteral {
+inline fun buildArrayLiteralCopy(
+    original: CfirArrayLiteral,
+    init: CfirArrayLiteralBuilder.() -> Unit = {},
+): CfirArrayLiteral {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

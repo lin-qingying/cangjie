@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" tests="32" skipped="0" failures="1" errors="0" timestamp="2026-12-06T21:53:33.904Z" hostname="LIN" time="0.99">
+  <properties/>
+  <testcase name="failedCrossModuleTransactionDoesNotLeaveATypeCacheHitToAFailedRecord()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.04"/>
+  <testcase name="neighboringAndUnregisteredSourcesHaveNoOwner()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.01"/>
+  <testcase name="crossModuleReentryAndColdNamedReadShareOneCompletionTransaction()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.138"/>
+  <testcase name="coldGenericTypeBuildsTheActualOwnerAndFBoundInEachMode()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.04"/>
+  <testcase name="enumDisplayCanNameOneMemberWhileFullIdTargetsAnother()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.012"/>
+  <testcase name="importedAliasUsesExportIdAndTheNamedProvidersRecord()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.013"/>
+  <testcase name="currentConstRefAndNamedProviderShareTheWireLeaf()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.014"/>
+  <testcase name="missingTargetOwnerDoesNotUseTheConsumerDependencySnapshot()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.011"/>
+  <testcase name="importedModuleDataUsesTheTargetsExactSourcePath()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.011"/>
+  <testcase name="boundHeaderReentryDoesNotPublishAHalfCompletedDeclaration()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.013">
+    <failure message="org.opentest4j.AssertionFailedError: Expected an exception of class java.lang.IllegalStateException to be thrown, but was completed successfully." type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError: Expected an exception of class java.lang.IllegalStateException to be thrown, but was completed successfully.
+	at org.junit.jupiter.api.AssertionUtils.fail(AssertionUtils.java:38)
+	at org.junit.jupiter.api.Assertions.fail(Assertions.java:138)
+	at kotlin.test.junit5.JUnit5Asserter.fail(JUnitSupport.kt:56)
+	at kotlin.test.AssertionsKt__AssertionsImplKt.checkResultIsFailure(AssertionsImpl.kt:22)
+	at kotlin.test.AssertionsKt.checkResultIsFailure(Unknown Source)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest.boundHeaderReentryDoesNotPublishAHalfCompletedDeclaration$lambda$13$lambda$12$lambda$11(CjoFullIdWireSymbolTest.kt:164)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeclarationMaterialization.completeWork(CjoDeclarationMaterialization.kt:177)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeclarationMaterialization.read(CjoDeclarationMaterialization.kt:200)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest.boundHeaderReentryDoesNotPublishAHalfCompletedDeclaration$lambda$13(CjoFullIdWireSymbolTest.kt:155)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest.fixture(CjoFullIdWireSymbolTest.kt:777)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest.fixture$default(CjoFullIdWireSymbolTest.kt:765)
+	at org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest.boundHeaderReentryDoesNotPublishAHalfCompletedDeclaration(CjoFullIdWireSymbolTest.kt:151)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+</failure>
+  </testcase>
+  <testcase name="invalidFullIdRetainsFailureAndDoesNotPoisonTheSignatureView()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.01"/>
+  <testcase name="genericTypeCacheHitCannotEscapeAnActiveOwnerCompletion()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.115"/>
+  <testcase name="officialAnnotationAndMemberFamiliesUseExactRecordsWithoutAPsiProvider()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.058"/>
+  <testcase name="competingCanonicalLibraryRootsRejectAmbiguousOwnership()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.01"/>
+  <testcase name="enumColdMemberAndOwnerFirstOrdersUseTheSameCanonicalFamily()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.025"/>
+  <testcase name="coldFunctionGenericSignatureUsesOneDeclaredTypeParameter()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.012"/>
+  <testcase name="relativeLibraryRootOwnsAbsoluteAndRelativeSources()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.009"/>
+  <testcase name="currentDisplayTextDoesNotSelectTheTarget()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.012"/>
+  <testcase name="exactFileOwnerInsideLibraryRootIsIndependentOfRegistrationOrder()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.009"/>
+  <testcase name="throwingTypeVectorReadClearsTheRecursionGuardAndReleasesTheLock()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.011"/>
+  <testcase name="separateSdkManagerSuppliesTheActualAnnotationConstructorRecord()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.051"/>
+  <testcase name="registeredDirectoryOwnsItsActualPackageFiles()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.024"/>
+  <testcase name="coldCompositeTypeAndItsSelfBoundConvergeOnTheSameParameter()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.016"/>
+  <testcase name="importedGenericFullIdColdReadUsesTheExportedParameterRecord()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.015"/>
+  <testcase name="distinctManagersRouteImportedAliasToTheNamedTargetInBothOrdersAndModes()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.072"/>
+  <testcase name="missingTypeVectorClearsTheRecursionGuardOnEveryRead()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.01"/>
+  <testcase name="modulesDoNotShareWireSymbolsEvenForTheSameSnapshot()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.011"/>
+  <testcase name="separateLibraryGenericRoutePreservesOwnerFBoundAndMode()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.029"/>
+  <testcase name="genericTargetsRejectWrongFamiliesAndIdentifierAliases()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.014"/>
+  <testcase name="missingMetadataRouteCannotUseTheConsumerDependencyManager()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.016"/>
+  <testcase name="concurrentColdReadersWaitForCompletionAndShareOneRecord()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.126"/>
+  <testcase name="signaturesAndFullReadersAreIsolatedInBothOrdersAndAcrossImports()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest" time="0.021"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

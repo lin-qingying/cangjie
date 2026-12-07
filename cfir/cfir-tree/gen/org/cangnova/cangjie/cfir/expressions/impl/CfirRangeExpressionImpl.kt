@@ -47,22 +47,34 @@ class CfirRangeExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirRangeExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirRangeExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformStart(transformer: CfirTransformer<D>, data: D): CfirRangeExpressionImpl {
+    override fun <D> transformStart(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirRangeExpressionImpl {
         start = start.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformEnd(transformer: CfirTransformer<D>, data: D): CfirRangeExpressionImpl {
+    override fun <D> transformEnd(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirRangeExpressionImpl {
         end = end.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformStep(transformer: CfirTransformer<D>, data: D): CfirRangeExpressionImpl {
+    override fun <D> transformStep(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirRangeExpressionImpl {
         step = step?.transform(transformer, data)
         return this
     }

@@ -30,16 +30,14 @@ class CfirPrimitiveTypeExpressionBuilder {
     var overflowStrategy: CangjieOverflowStrategy? = null
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirPrimitiveTypeExpression {
-        return CfirPrimitiveTypeExpressionImpl(
+    fun build(): CfirPrimitiveTypeExpression =
+        CfirPrimitiveTypeExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
             mappedExpression,
             overflowStrategy,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -51,7 +49,10 @@ inline fun buildPrimitiveTypeExpression(init: CfirPrimitiveTypeExpressionBuilder
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildPrimitiveTypeExpressionCopy(original: CfirPrimitiveTypeExpression, init: CfirPrimitiveTypeExpressionBuilder.() -> Unit = {}): CfirPrimitiveTypeExpression {
+inline fun buildPrimitiveTypeExpressionCopy(
+    original: CfirPrimitiveTypeExpression,
+    init: CfirPrimitiveTypeExpressionBuilder.() -> Unit = {},
+): CfirPrimitiveTypeExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

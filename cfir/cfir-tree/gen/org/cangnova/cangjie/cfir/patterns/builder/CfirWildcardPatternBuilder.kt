@@ -27,15 +27,13 @@ class CfirWildcardPatternBuilder {
     var contextExpression: CfirExpression? = null
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirWildcardPattern {
-        return CfirWildcardPatternImpl(
+    fun build(): CfirWildcardPattern =
+        CfirWildcardPatternImpl(
             source,
             semanticTypeRef,
             constantValues,
             contextExpression,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -47,7 +45,10 @@ inline fun buildWildcardPattern(init: CfirWildcardPatternBuilder.() -> Unit = {}
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildWildcardPatternCopy(original: CfirWildcardPattern, init: CfirWildcardPatternBuilder.() -> Unit = {}): CfirWildcardPattern {
+inline fun buildWildcardPatternCopy(
+    original: CfirWildcardPattern,
+    init: CfirWildcardPatternBuilder.() -> Unit = {},
+): CfirWildcardPattern {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

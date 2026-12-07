@@ -30,8 +30,8 @@ class CfirVArrayTypeRefBuilder {
     lateinit var sizeLiteral: String
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirVArrayTypeRef {
-        return CfirVArrayTypeRefImpl(
+    fun build(): CfirVArrayTypeRef =
+        CfirVArrayTypeRefImpl(
             source,
             annotations.toMutableOrEmpty(),
             customRenderer,
@@ -39,8 +39,6 @@ class CfirVArrayTypeRefBuilder {
             elementTypeRef,
             sizeLiteral,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -52,7 +50,10 @@ inline fun buildVArrayTypeRef(init: CfirVArrayTypeRefBuilder.() -> Unit): CfirVA
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildVArrayTypeRefCopy(original: CfirVArrayTypeRef, init: CfirVArrayTypeRefBuilder.() -> Unit): CfirVArrayTypeRef {
+inline fun buildVArrayTypeRefCopy(
+    original: CfirVArrayTypeRef,
+    init: CfirVArrayTypeRefBuilder.() -> Unit,
+): CfirVArrayTypeRef {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

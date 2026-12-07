@@ -38,12 +38,18 @@ class CfirTupleTypeRefImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirTupleTypeRefImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirTupleTypeRefImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformElementTypeRefs(transformer: CfirTransformer<D>, data: D): CfirTupleTypeRefImpl {
+    override fun <D> transformElementTypeRefs(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirTupleTypeRefImpl {
         elementTypeRefs.transformInplace(transformer, data)
         return this
     }

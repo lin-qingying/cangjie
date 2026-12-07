@@ -41,8 +41,8 @@ class CfirAssignmentBuilder {
     var resolvedSetterCall: CfirFunctionCall? = null
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirAssignment {
-        return CfirAssignmentImpl(
+    fun build(): CfirAssignment =
+        CfirAssignmentImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -56,8 +56,6 @@ class CfirAssignmentBuilder {
             typeMismatchOutcome,
             resolvedSetterCall,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -69,7 +67,10 @@ inline fun buildAssignment(init: CfirAssignmentBuilder.() -> Unit): CfirAssignme
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildAssignmentCopy(original: CfirAssignment, init: CfirAssignmentBuilder.() -> Unit): CfirAssignment {
+inline fun buildAssignmentCopy(
+    original: CfirAssignment,
+    init: CfirAssignmentBuilder.() -> Unit,
+): CfirAssignment {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

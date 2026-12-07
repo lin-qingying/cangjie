@@ -34,8 +34,8 @@ class CfirTypePatternBuilder {
     var needRuntimeTypeCheck: Boolean by kotlin.properties.Delegates.notNull<Boolean>()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirTypePattern {
-        return CfirTypePatternImpl(
+    fun build(): CfirTypePattern =
+        CfirTypePatternImpl(
             source,
             semanticTypeRef,
             constantValues,
@@ -46,8 +46,6 @@ class CfirTypePatternBuilder {
             matchBeforeRuntime,
             needRuntimeTypeCheck,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -59,7 +57,10 @@ inline fun buildTypePattern(init: CfirTypePatternBuilder.() -> Unit): CfirTypePa
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildTypePatternCopy(original: CfirTypePattern, init: CfirTypePatternBuilder.() -> Unit): CfirTypePattern {
+inline fun buildTypePatternCopy(
+    original: CfirTypePattern,
+    init: CfirTypePatternBuilder.() -> Unit,
+): CfirTypePattern {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

@@ -2,6 +2,7 @@ package org.cangnova.cangjie.cfir.serialization.provider
 
 import org.cangnova.cangjie.cfir.common.CfirModuleData
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoManager
+import org.cangnova.cangjie.cfir.serialization.cjo.CjoLoadedPackage
 import org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext
 import org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeclarationMaterialization
 import org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeserializationMode
@@ -66,13 +67,32 @@ class CjoDeserializedSymbolLookupHolder(private val cjoManager: CjoManager) {
         }
     }
 
+    /** 实际 snapshot 已发布后先查已有 context，避免为每个声明重新发行 pool、构造上下文。 */
+    internal fun cachedContext(
+        binding: CjoDeserializationBinding,
+        moduleData: CfirModuleData,
+        snapshot: CjoLoadedPackage,
+        mode: CjoDeserializationMode,
+    ): CfirDeserializationContext? {
+        check(binding.dependencyManager === cjoManager && binding in bindings)
+        return contexts[ContextKey(binding, moduleData, snapshot, snapshot.sourcePath, mode)]?.also {
+            it.requireAuthority()
+        }
+    }
+
     internal fun canonical(context: CfirDeserializationContext): CfirDeserializationContext {
         check(context.binding.dependencyManager === cjoManager && context.binding in bindings) {
             "CJO canonical context requires its registered original producer"
         }
         context.requireAuthority()
-        val key = ContextKey(context.binding, context.moduleData, context.snapshotIdentity,
-            context.sourcePath?.toAbsolutePath()?.normalize(), context.mode)
+        val key =
+            ContextKey(
+                context.binding,
+                context.moduleData,
+                context.snapshotIdentity,
+                context.sourcePath,
+                context.mode,
+            )
         return checkNotNull(contexts.compute(key) { _, previous ->
             if (previous == null) context else {
                 previous.requireAuthority()

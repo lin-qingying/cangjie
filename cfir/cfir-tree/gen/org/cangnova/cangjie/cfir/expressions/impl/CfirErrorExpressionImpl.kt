@@ -49,7 +49,10 @@ class CfirErrorExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirErrorExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirErrorExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }

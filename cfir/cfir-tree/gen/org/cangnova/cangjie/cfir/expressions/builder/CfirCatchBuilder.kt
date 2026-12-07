@@ -34,8 +34,8 @@ class CfirCatchBuilder {
     lateinit var body: CfirBlock
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirCatch {
-        return CfirCatchImpl(
+    fun build(): CfirCatch =
+        CfirCatchImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -44,8 +44,6 @@ class CfirCatchBuilder {
             pattern,
             body,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -57,7 +55,10 @@ inline fun buildCatch(init: CfirCatchBuilder.() -> Unit): CfirCatch {
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildCatchCopy(original: CfirCatch, init: CfirCatchBuilder.() -> Unit): CfirCatch {
+inline fun buildCatchCopy(
+    original: CfirCatch,
+    init: CfirCatchBuilder.() -> Unit,
+): CfirCatch {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.provider.CjoImportTargetContractTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-06T21:53:35.718Z" hostname="LIN" time="0.051">
+  <properties/>
+  <testcase name="fullIdIndexAndSymbolStayInTheSameAcceptedTargetEvenIfTheRouterLaterOffersAnotherSource()" classname="org.cangnova.cangjie.cfir.serialization.provider.CjoImportTargetContractTest" time="0.014"/>
+  <testcase name="anotherGraphsTransactionIsRejectedBeforeTargetMaterialization()" classname="org.cangnova.cangjie.cfir.serialization.provider.CjoImportTargetContractTest" time="0.009"/>
+  <testcase name="wrongPackageHeaderCannotBeUsedWithTheRequestedImportIndex()" classname="org.cangnova.cangjie.cfir.serialization.provider.CjoImportTargetContractTest" time="0.007"/>
+  <testcase name="wrongTargetModeIsRejectedBeforeEnteringTheDeclarationPool()" classname="org.cangnova.cangjie.cfir.serialization.provider.CjoImportTargetContractTest" time="0.007"/>
+  <testcase name="validImportsShareOriginalNamedRecordsWithinEachModeAndKeepModesSeparate()" classname="org.cangnova.cangjie.cfir.serialization.provider.CjoImportTargetContractTest" time="0.013"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

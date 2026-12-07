@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.CfirCjmpLlBinaryModuleGraphTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-06T21:54:40.399Z" hostname="LIN" time="0.887">
+  <properties/>
+  <testcase name="specificSourceLoadsDependsOnCommonLibraryCjo(CjFile, CjTestModule)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostic.CfirCjmpLlBinaryModuleGraphTest" time="0.886"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

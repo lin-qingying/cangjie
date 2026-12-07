@@ -72,17 +72,26 @@ internal class CfirHandleClauseImpl(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirHandleClauseImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirHandleClauseImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformCommandPattern(transformer: CfirTransformer<D>, data: D): CfirHandleClauseImpl {
+    override fun <D> transformCommandPattern(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirHandleClauseImpl {
         commandPattern = commandPattern.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformBody(transformer: CfirTransformer<D>, data: D): CfirHandleClauseImpl {
+    override fun <D> transformBody(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirHandleClauseImpl {
         body = body.transform(transformer, data)
         return this
     }

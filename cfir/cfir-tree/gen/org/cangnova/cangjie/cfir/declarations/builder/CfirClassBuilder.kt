@@ -34,26 +34,26 @@ import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 
 @CfirBuilderDsl
-class CfirClassBuilder {
-    var source: CjSourceElement? = null
-    lateinit var moduleData: CfirModuleData
-    lateinit var resolvePhase: CfirResolvePhase
-    var contentSource: CfirContentSource = CfirContentSource.Owned
-    val annotations: MutableList<CfirAnnotation> = mutableListOf()
-    lateinit var origin: CfirDeclarationOrigin
-    lateinit var attributes: CfirDeclarationAttributes
-    var deprecationsProvider: DeprecationsProvider = UnresolvedDeprecationProvider
-    lateinit var scopeProvider: CfirScopeProvider
-    val typeParameters: MutableList<CfirTypeParameter> = mutableListOf()
-    lateinit var status: CfirDeclarationStatus
+class CfirClassBuilder : CfirClassDeclarationBuilder {
+    override var source: CjSourceElement? = null
+    override lateinit var moduleData: CfirModuleData
+    override lateinit var resolvePhase: CfirResolvePhase
+    override var contentSource: CfirContentSource = CfirContentSource.Owned
+    override val annotations: MutableList<CfirAnnotation> = mutableListOf()
+    override lateinit var origin: CfirDeclarationOrigin
+    override lateinit var attributes: CfirDeclarationAttributes
+    override var deprecationsProvider: DeprecationsProvider = UnresolvedDeprecationProvider
+    override lateinit var scopeProvider: CfirScopeProvider
+    override val typeParameters: MutableList<CfirTypeParameter> = mutableListOf()
+    override lateinit var status: CfirDeclarationStatus
     lateinit var symbol: CfirClassSymbol
-    val superTypeRefs: MutableList<CfirTypeRef> = mutableListOf()
-    val declarations: MutableList<CfirDeclaration> = mutableListOf()
-    lateinit var name: Name
+    override val superTypeRefs: MutableList<CfirTypeRef> = mutableListOf()
+    override val declarations: MutableList<CfirDeclaration> = mutableListOf()
+    override lateinit var name: Name
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirClass {
-        return CfirClassImpl(
+    override fun build(): CfirClass =
+        CfirClassImpl(
             source,
             moduleData,
             resolvePhase,
@@ -70,8 +70,6 @@ class CfirClassBuilder {
             declarations,
             name,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -83,7 +81,10 @@ inline fun buildClass(init: CfirClassBuilder.() -> Unit): CfirClass {
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildClassCopy(original: CfirClass, init: CfirClassBuilder.() -> Unit): CfirClass {
+inline fun buildClassCopy(
+    original: CfirClass,
+    init: CfirClassBuilder.() -> Unit,
+): CfirClass {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

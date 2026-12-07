@@ -27,7 +27,7 @@ enum class CfirNativeInitializationDiagnosticAvailability { COMPLETE, IMPORTED_F
 /** 字段义务属于当前 owner，或由已完成的实际父边界转交；不是 reporter 的错误去重表。 */
 class CfirNativeFieldInitializationObligation(
     val field: CfirFieldVariable,
-    val checkingOwner: CfirClassLikeDeclaration,
+    val checkingOwner: CfirClassDeclaration,
     val parentBoundary: CfirClassInitializationInfo?,
 )
 
@@ -119,7 +119,7 @@ class CfirConstructorInitializationInfo(
  * 数据按 checker 的实际会话保存，普通源/依赖会话不能混用同名 owner 的结果。
  */
 class CfirClassInitializationInfo(
-    val owner: CfirClassLikeDeclaration,
+    val owner: CfirClassDeclaration,
     val useSiteSession: CfirSession,
     val origin: CfirClassInitializationOrigin,
     members: List<CfirDeclaration>,
@@ -173,14 +173,14 @@ class CfirClassInitializationInfo(
 private fun freezeFields(values: Map<CfirBasedSymbol<*>, CfirFieldInitializationState>): Map<CfirBasedSymbol<*>, CfirFieldInitializationState> =
     Collections.unmodifiableMap(IdentityHashMap(values))
 
-private var CfirClassLikeDeclaration.classInitializationInfos: Map<CfirSession, CfirClassInitializationInfo>?
+private var CfirClassDeclaration.classInitializationInfos: Map<CfirSession, CfirClassInitializationInfo>?
     by CfirDeclarationDataRegistry.data(CfirClassInitializationInfoKey)
 
-fun CfirClassLikeDeclaration.classInitializationInfo(session: CfirSession): CfirClassInitializationInfo? =
+fun CfirClassDeclaration.classInitializationInfo(session: CfirSession): CfirClassInitializationInfo? =
     classInitializationInfos?.get(session)
 
 /** 调用方在实际 owner 的完成事务中发布；旧会话产品保留自己的身份和输入边界。 */
-fun CfirClassLikeDeclaration.publishClassInitializationInfo(info: CfirClassInitializationInfo) {
+fun CfirClassDeclaration.publishClassInitializationInfo(info: CfirClassInitializationInfo) {
     require(info.owner === this)
     synchronized(this) {
         classInitializationInfos = Collections.unmodifiableMap(IdentityHashMap<CfirSession, CfirClassInitializationInfo>().apply {

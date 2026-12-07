@@ -479,18 +479,25 @@ class CfirResourceTerminalWriterBindingTest {
         private var storageOwner: ConstraintSystemImpl
         var pcla: CfirPCLAInferenceSession? = null
             private set
-        val tryExpression = buildTryExpression {
-            resources += resource
-            tryBlock = buildBlock { coneTypeOrNull = ConePrimitiveType.UNIT }
-            coneTypeOrNull = ConePrimitiveType.UNIT
-        }
+        val tryExpression =
+            buildTryExpression {
+                resources += resource
+                tryBlock = buildBlock { coneTypeOrNull = ConePrimitiveType.UNIT }
+                coneTypeOrNull = ConePrimitiveType.UNIT
+            }
 
         init {
-            session.registerHierarchyProviders(listOf<CfirClassLikeDeclaration>(
-                ExtendTestFixtures.newInterface(session.moduleData, "Resource", StdlibClassIds.Resource),
-                ExtendTestFixtures.newClass(session.moduleData, "R", implementationId,
-                    superTypeRefs = listOf(resourceType.toCfirResolvedTypeRef())),
-            ))
+            session.registerHierarchyProviders(
+                listOf<CfirClassDeclaration>(
+                    ExtendTestFixtures.newInterface(session.moduleData, "Resource", StdlibClassIds.Resource),
+                    ExtendTestFixtures.newClass(
+                        session.moduleData,
+                        "R",
+                        implementationId,
+                        superTypeRefs = listOf(resourceType.toCfirResolvedTypeRef()),
+                    ),
+                ),
+            )
             context.file = CallResolutionTestFixtures.buildCallInfo(session, "make").containingFile
             transformer = CfirBodyResolveTransformer(session, ScopeSession(), outerBodyResolveContext = context)
             context.implicitTypeComputationScope = privateScope

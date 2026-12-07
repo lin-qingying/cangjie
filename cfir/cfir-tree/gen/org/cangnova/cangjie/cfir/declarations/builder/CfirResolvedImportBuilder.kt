@@ -25,14 +25,12 @@ class CfirResolvedImportBuilder {
     lateinit var packageFqName: FqName
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirResolvedImport {
-        return CfirResolvedImportImpl(
+    fun build(): CfirResolvedImport =
+        CfirResolvedImportImpl(
             condition,
             delegate,
             packageFqName,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -44,7 +42,10 @@ inline fun buildResolvedImport(init: CfirResolvedImportBuilder.() -> Unit): Cfir
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildResolvedImportCopy(original: CfirResolvedImport, init: CfirResolvedImportBuilder.() -> Unit): CfirResolvedImport {
+inline fun buildResolvedImportCopy(
+    original: CfirResolvedImport,
+    init: CfirResolvedImportBuilder.() -> Unit,
+): CfirResolvedImport {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

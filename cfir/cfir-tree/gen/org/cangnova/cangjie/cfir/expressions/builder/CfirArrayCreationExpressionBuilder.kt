@@ -35,8 +35,8 @@ class CfirArrayCreationExpressionBuilder {
     var isValueArray: Boolean by kotlin.properties.Delegates.notNull<Boolean>()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirArrayCreationExpression {
-        return CfirArrayCreationExpressionImpl(
+    fun build(): CfirArrayCreationExpression =
+        CfirArrayCreationExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -46,8 +46,6 @@ class CfirArrayCreationExpressionBuilder {
             initializerSymbol,
             isValueArray,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -59,7 +57,10 @@ inline fun buildArrayCreationExpression(init: CfirArrayCreationExpressionBuilder
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildArrayCreationExpressionCopy(original: CfirArrayCreationExpression, init: CfirArrayCreationExpressionBuilder.() -> Unit): CfirArrayCreationExpression {
+inline fun buildArrayCreationExpressionCopy(
+    original: CfirArrayCreationExpression,
+    init: CfirArrayCreationExpressionBuilder.() -> Unit,
+): CfirArrayCreationExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

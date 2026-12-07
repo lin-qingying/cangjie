@@ -9,6 +9,7 @@ import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolNamesProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
 import org.cangnova.cangjie.cfir.session.CfirCjmpLoadDiagnostic
 import org.cangnova.cangjie.cfir.session.CfirSession
+import org.cangnova.cangjie.cfir.session.CfirCjmpCommonPartPreloadResult
 import org.cangnova.cangjie.cfir.resolve.providers.CfirImportNamespace
 import org.cangnova.cangjie.cfir.resolve.providers.CfirImportNamespaceContext
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProviderInternals
@@ -102,6 +103,17 @@ class LLDanglingFileDependenciesSymbolProvider(private val delegate: CfirSymbolP
         packageFqName: FqName,
         consumerSession: CfirSession,
     ): List<CfirCjmpLoadDiagnostic> = delegate.getCjmpLoadDiagnostics(packageFqName, consumerSession)
+
+    override fun getCjmpCommonPartDiagnostics(
+        packageFqName: FqName,
+        consumerSession: CfirSession,
+        specificFeatures: Set<String>,
+    ): List<CfirCjmpLoadDiagnostic> = delegate.getCjmpCommonPartDiagnostics(packageFqName, consumerSession, specificFeatures)
+
+    override fun preloadCjmpCommonPart(
+        packageFqName: FqName,
+        consumerSession: CfirSession,
+    ): CfirCjmpCommonPartPreloadResult = delegate.preloadCjmpCommonPart(packageFqName, consumerSession)
 
     /**
      * 过滤顶层 callable 结果中的二进制库重复声明。

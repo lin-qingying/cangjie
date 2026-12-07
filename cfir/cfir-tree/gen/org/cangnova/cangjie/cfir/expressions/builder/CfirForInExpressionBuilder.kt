@@ -39,8 +39,8 @@ class CfirForInExpressionBuilder {
     lateinit var iterationKind: CfirSourceForInKind
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirForInExpression {
-        return CfirForInExpressionImpl(
+    fun build(): CfirForInExpression =
+        CfirForInExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -53,8 +53,6 @@ class CfirForInExpressionBuilder {
             body,
             iterationKind,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -66,7 +64,10 @@ inline fun buildForInExpression(init: CfirForInExpressionBuilder.() -> Unit): Cf
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildForInExpressionCopy(original: CfirForInExpression, init: CfirForInExpressionBuilder.() -> Unit): CfirForInExpression {
+inline fun buildForInExpressionCopy(
+    original: CfirForInExpression,
+    init: CfirForInExpressionBuilder.() -> Unit,
+): CfirForInExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

@@ -29,8 +29,8 @@ class CfirAnonymousFunctionExpressionBuilder {
     var supportMock: Boolean = false
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirAnonymousFunctionExpression {
-        return CfirAnonymousFunctionExpressionImpl(
+    fun build(): CfirAnonymousFunctionExpression =
+        CfirAnonymousFunctionExpressionImpl(
             source,
             mappedExpression,
             overflowStrategy,
@@ -38,8 +38,6 @@ class CfirAnonymousFunctionExpressionBuilder {
             isTrailingLambda,
             supportMock,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -51,7 +49,10 @@ inline fun buildAnonymousFunctionExpression(init: CfirAnonymousFunctionExpressio
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildAnonymousFunctionExpressionCopy(original: CfirAnonymousFunctionExpression, init: CfirAnonymousFunctionExpressionBuilder.() -> Unit): CfirAnonymousFunctionExpression {
+inline fun buildAnonymousFunctionExpressionCopy(
+    original: CfirAnonymousFunctionExpression,
+    init: CfirAnonymousFunctionExpressionBuilder.() -> Unit,
+): CfirAnonymousFunctionExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

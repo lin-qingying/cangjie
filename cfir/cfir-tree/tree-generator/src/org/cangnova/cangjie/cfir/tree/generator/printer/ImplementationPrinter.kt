@@ -338,6 +338,10 @@ internal class ImplementationPrinter(
                     println()
                     continue
                 }
+                if (implementation.allFields.none { it.name == "contentSource" } && !(field.isMutable && field.containsElement)) {
+                    println(" = this")
+                    continue
+                }
                 printBlock {
                     if (implementation.allFields.any { it.name == "contentSource" }) {
                         println("check(contentSource === CfirContentSource.Owned) { \"Published Library children require an owned graph before transformation\" }")

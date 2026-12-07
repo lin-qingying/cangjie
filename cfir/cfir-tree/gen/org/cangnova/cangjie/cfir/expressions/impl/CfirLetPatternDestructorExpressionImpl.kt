@@ -44,17 +44,26 @@ class CfirLetPatternDestructorExpressionImpl @CfirImplementationDetail construct
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirLetPatternDestructorExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirLetPatternDestructorExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformInitializer(transformer: CfirTransformer<D>, data: D): CfirLetPatternDestructorExpressionImpl {
+    override fun <D> transformInitializer(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirLetPatternDestructorExpressionImpl {
         initializer = initializer.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformPatterns(transformer: CfirTransformer<D>, data: D): CfirLetPatternDestructorExpressionImpl {
+    override fun <D> transformPatterns(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirLetPatternDestructorExpressionImpl {
         patterns.transformInplace(transformer, data)
         return this
     }

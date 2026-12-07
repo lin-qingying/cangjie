@@ -40,7 +40,10 @@ class CfirContinueExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirContinueExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirContinueExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }

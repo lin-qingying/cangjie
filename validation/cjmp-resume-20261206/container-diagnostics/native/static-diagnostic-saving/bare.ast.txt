@@ -1,0 +1,208 @@
+Package: bare {
+  noSubPkg: 0
+  File: bare.cj {
+    curFile: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\tmp\static-g-authority-20261206\bare.cj
+    position: (1, 1, 1) (1, 6, 2)
+    scopeName: "a"
+    ty: UnknownType
+    ptr: 0000015cf30e2cb0
+    fullPackageName: bare
+    attributes: []
+    // features nullptr
+    // package
+    PackageSpec: bare {
+      bare
+    }
+    ImportSpec: * {
+      prefixPaths: std.core
+      isDecl: 0
+    }
+    ClassDecl: Holder {
+      curFile: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\tmp\static-g-authority-20261206\bare.cj
+      position: (1, 3, 1) (1, 6, 2)
+      scopeName: "a_a"
+      ty: Class-Holder
+      ptr: 0000015cf3116c10
+      fullPackageName: bare
+      attributes: [GLOBAL, INITIALIZED, INTERNAL, INITIALIZATION_CHECKED, IS_CHECK_VISITED]
+      linkage: 1 , isConst: 0
+      annotations [
+      ]
+      inheritedTypes [
+        RefType: Object {
+          curFile: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\tmp\static-g-authority-20261206\bare.cj
+          position: (0, 0, 0) (0, 0, 0)
+          scopeName: ""
+          ty: Class-Object
+          ptr: 0000015cf7547cc0
+          fullPackageName: bare
+          attributes: [COMPILER_ADD]
+          // no type arguments
+          target mangledName: "_CNat6ObjectE"
+          targets [
+          ]
+        }
+      ]
+      ClassBody {
+        VarDecl: let first {
+          curFile: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\tmp\static-g-authority-20261206\bare.cj
+          position: (1, 4, 5) (1, 4, 44)
+          scopeName: "a0a0a"
+          ty: Int64
+          ptr: 0000015cf4281c40
+          fullPackageName: bare
+          attributes: [INITIALIZED, STATIC, PUBLIC, IN_CLASSLIKE, INITIALIZATION_CHECKED, IS_CHECK_VISITED]
+          linkage: 1 , isConst: 0
+          outerDecl ptr: 0000015cf3116c10
+          annotations [
+          ]
+          Modifiers: static public
+          // type
+          PrimitiveType: Int64 {
+            curFile: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\tmp\static-g-authority-20261206\bare.cj
+            position: (1, 4, 30) (1, 4, 35)
+            scopeName: "a0a0a"
+            ty: Int64
+            ptr: 0000015cf3189080
+            fullPackageName: bare
+            attributes: []
+          }
+          // initializer
+          RefExpr: second {
+            curFile: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\tmp\static-g-authority-20261206\bare.cj
+            position: (1, 4, 38) (1, 4, 44)
+            scopeName: "a0a0a"
+            ty: Int64
+            ptr: 0000015cf3189210
+            fullPackageName: bare
+            attributes: []
+            // no type arguments
+            target ptr: 0000015cf31896f0
+            targets [
+              target ptr: 0000015cf31896f0
+            ]
+          }
+          parentPattern: 0000000000000000
+        }
+        VarDecl: let second {
+          curFile: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\tmp\static-g-authority-20261206\bare.cj
+          position: (1, 5, 5) (1, 5, 40)
+          scopeName: "a0a0a"
+          ty: Int64
+          ptr: 0000015cf31896f0
+          fullPackageName: bare
+          attributes: [INITIALIZED, STATIC, PUBLIC, IN_CLASSLIKE, INITIALIZATION_CHECKED, IS_CHECK_VISITED]
+          linkage: 1 , isConst: 0
+          outerDecl ptr: 0000015cf3116c10
+          annotations [
+          ]
+          Modifiers: static public
+          // type
+          PrimitiveType: Int64 {
+            curFile: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\tmp\static-g-authority-20261206\bare.cj
+            position: (1, 5, 31) (1, 5, 36)
+            scopeName: "a0a0a"
+            ty: Int64
+            ptr: 0000015cf31899d0
+            fullPackageName: bare
+            attributes: []
+          }
+          // initializer
+          LitConstExpr: Integer "2" {
+            curFile: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\tmp\static-g-authority-20261206\bare.cj
+            position: (1, 5, 39) (1, 5, 40)
+            scopeName: "a0a0a"
+            ty: Int64
+            ptr: 0000015cf3189b60
+            fullPackageName: bare
+            attributes: []
+          }
+          parentPattern: 0000000000000000
+        }
+        FuncDecl: init (1, 0, 0) (1, 0, 0) {
+          curFile: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\tmp\static-g-authority-20261206\bare.cj
+          position: (1, 3, 7) (1, 3, 13)
+          scopeName: "a0a0a_a"
+          ty: () -> Class-Holder
+          ptr: 0000015cf7352ca0
+          fullPackageName: bare
+          attributes: [INITIALIZED, COMPILER_ADD, PUBLIC, IN_CLASSLIKE, CONSTRUCTOR, INITIALIZATION_CHECKED, IS_CHECK_VISITED, IMPLICIT_ADD]
+          linkage: 1 , isConst: 0
+          outerDecl ptr: 0000015cf3116c10
+          super: implicitSuper
+          annotations [
+          ]
+          FuncBody {
+            curFile: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\tmp\static-g-authority-20261206\bare.cj
+            position: (1, 3, 7) (1, 3, 13)
+            scopeName: "a0a0a0a_a"
+            ty: () -> Class-Holder
+            ptr: 0000015cf7336b00
+            fullPackageName: bare
+            attributes: [COMPILER_ADD]
+            FuncParamList {
+              // no Params
+            }
+            // return type
+            RefType:  {
+              curFile: not in file
+              position: (0, 0, 0) (0, 0, 0)
+              scopeName: ""
+              ty: Class-Holder
+              ptr: 0000015cf75458a0
+              fullPackageName is empty
+              attributes: [COMPILER_ADD, IS_CHECK_VISITED]
+              // no type arguments
+              targets [
+              ]
+            }
+            // body
+            Block: {
+              curFile: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\tmp\static-g-authority-20261206\bare.cj
+              position: (1, 0, 0) (1, 0, 0)
+              scopeName: ""
+              ty: Class-Object
+              ptr: 0000015cf73d9290
+              fullPackageName: bare
+              attributes: [COMPILER_ADD, INITIALIZATION_CHECKED]
+              CallExpr {
+                curFile: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\tmp\static-g-authority-20261206\bare.cj
+                position: (1, 3, 7) (1, 3, 13)
+                scopeName: "a0a0a0a0a"
+                ty: Class-Object
+                ptr: 0000015cf7082af0
+                fullPackageName: bare
+                attributes: [COMPILER_ADD, INITIALIZATION_CHECKED]
+                BaseFunc {
+                  RefExpr: super {
+                    curFile: C:\Users\lin17\.codex\worktrees\pr20-source-dec03\cangjie\tmp\static-g-authority-20261206\bare.cj
+                    position: (1, 3, 7) (1, 3, 13)
+                    scopeName: "a0a0a0a0a"
+                    ty: () -> Class-Object
+                    ptr: 0000015cf720cb40
+                    fullPackageName: bare
+                    attributes: [COMPILER_ADD]
+                    // no type arguments
+                    target ptr: 0000015cf6d76070
+                    targets [
+                    ]
+                  }
+                }
+                // no arguments
+                resolvedFunction ptr: 0000015cf6d76070
+              }
+            }
+          }
+        }
+      }
+    }
+    originalMacroCallNodes [
+    ]
+  }
+  genericInstantiatedDecls {
+  }
+  srcImportedNonGenericDecls {
+  }
+  inlineFuncDecls {
+  }
+}

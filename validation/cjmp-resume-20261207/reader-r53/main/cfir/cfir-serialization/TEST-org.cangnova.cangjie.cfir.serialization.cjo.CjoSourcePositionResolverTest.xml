@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourcePositionResolverTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-06T23:44:10.555Z" hostname="LIN" time="0.063">
+  <properties/>
+  <testcase name="absent positions and zero current file index do not acquire a source location()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourcePositionResolverTest" time="0.006"/>
+  <testcase name="invalid package and file indices including unsigned overflow remain unresolved()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourcePositionResolverTest" time="0.005"/>
+  <testcase name="blank metadata file paths do not produce invalid source locations()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourcePositionResolverTest" time="0.002"/>
+  <testcase name="current package positions use one based file indices()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourcePositionResolverTest" time="0.003"/>
+  <testcase name="declaration deserialization resolves each imported position while retaining its current CJO identity()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourcePositionResolverTest" time="0.013"/>
+  <testcase name="missing identifier package leaves the declaration anchor intact without creating a name anchor()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourcePositionResolverTest" time="0.009"/>
+  <testcase name="missing imported packages and invalid line or column do not use current package locations()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourcePositionResolverTest" time="0.003"/>
+  <testcase name="imported package and file indices have independent one based and zero based conventions()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourcePositionResolverTest" time="0.003"/>
+  <testcase name="unresolved declaration begin does not discard a valid end or imported identifier()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourcePositionResolverTest" time="0.011"/>
+  <testcase name="positions index allFiles directly instead of interpreting global FileInfo file ids()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourcePositionResolverTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

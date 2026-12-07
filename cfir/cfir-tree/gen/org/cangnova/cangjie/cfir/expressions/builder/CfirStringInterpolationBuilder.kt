@@ -31,8 +31,8 @@ class CfirStringInterpolationBuilder {
     val parts: MutableList<CfirExpression> = mutableListOf()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirStringInterpolation {
-        return CfirStringInterpolationImpl(
+    fun build(): CfirStringInterpolation =
+        CfirStringInterpolationImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -40,8 +40,6 @@ class CfirStringInterpolationBuilder {
             overflowStrategy,
             parts,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -53,7 +51,10 @@ inline fun buildStringInterpolation(init: CfirStringInterpolationBuilder.() -> U
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildStringInterpolationCopy(original: CfirStringInterpolation, init: CfirStringInterpolationBuilder.() -> Unit = {}): CfirStringInterpolation {
+inline fun buildStringInterpolationCopy(
+    original: CfirStringInterpolation,
+    init: CfirStringInterpolationBuilder.() -> Unit = {},
+): CfirStringInterpolation {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

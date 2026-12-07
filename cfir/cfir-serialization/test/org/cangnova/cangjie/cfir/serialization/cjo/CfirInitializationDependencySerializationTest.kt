@@ -721,8 +721,13 @@ class CfirInitializationDependencySerializationTest :
             ?: error("common CJO imported dependencies must be restored through the owning provider")
 
         assertEquals(listOf(externalValue.symbol), restored.declarations)
-        assertSame(externalValue, provider.getClassLikeSymbolByClassId(externalClassId)!!.cfir.declarations
-            .filterIsInstance<CfirFieldVariable>().single())
+        assertSame(
+            externalValue,
+            assertTrueClass(provider.getClassLikeSymbolByClassId(externalClassId)?.cfir)
+                .declarations
+                .filterIsInstance<CfirFieldVariable>()
+                .single(),
+        )
     }
 
     @Test

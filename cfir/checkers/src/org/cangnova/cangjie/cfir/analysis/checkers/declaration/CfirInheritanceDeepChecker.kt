@@ -103,9 +103,9 @@ import org.cangnova.cangjie.type.model.TypeConstructorMarker
  * - INHERIT_ABSTRACT_CLASS_STATIC_UNIMPLEMENT_FUNC: 抽象类 static 成员未实现
  * - INVALID_MEMBER_VISIBILITY_IN_CLASS: abstract/open 成员必须是 public 或 protected
  *
- * 注册为 classLikeCheckers
+ * 注册为 classCheckers，只检查真实名义声明的继承与成员。
  */
-object CfirInheritanceDeepChecker : CfirClassLikeChecker(MppCheckerKind.Common) {
+object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
     /**
      * 对 class-like 声明执行继承深层语义检查。
      *
@@ -114,7 +114,7 @@ object CfirInheritanceDeepChecker : CfirClassLikeChecker(MppCheckerKind.Common) 
      * 以及可继承成员可见性约束。
      */
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    override fun check(declaration: CfirClassLikeDeclaration) {
+    override fun check(declaration: CfirClassDeclaration) {
         if (declaration is CfirClass) {
             checkSealedInheritanceScope(declaration)
             checkAbstractClassStaticUnimplemented(declaration)
@@ -652,7 +652,7 @@ object CfirInheritanceDeepChecker : CfirClassLikeChecker(MppCheckerKind.Common) 
      */
     context(context: CheckerContext)
     private fun CfirTypeRef.collectInterfaceRequirementMemberInfos(
-        superDecl: CfirClassLikeDeclaration,
+        superDecl: CfirClassDeclaration,
     ): List<InheritedMemberInfo> =
         buildMap {
             val superScope = resolvedUseSiteMemberScope() ?: context.createUseSiteMemberScope(superDecl)
@@ -688,7 +688,7 @@ object CfirInheritanceDeepChecker : CfirClassLikeChecker(MppCheckerKind.Common) 
             if (type is ConeErrorType) continue
             val classId = (type as? ConeClassLikeType)?.classId ?: continue
             val superDecl = context.session.symbolProvider
-                .getClassLikeSymbolByClassId(classId)?.cfir as? CfirClassLikeDeclaration ?: continue
+                .getClassLikeSymbolByClassId(classId)?.cfir as? CfirClassDeclaration ?: continue
             val superScope = context.createUseSiteMemberScope(superDecl)
             for (name in superScope.getCallableNames()) {
                 superScope.processCallablesByName(name) { symbol ->
@@ -1331,7 +1331,7 @@ object CfirInheritanceDeepChecker : CfirClassLikeChecker(MppCheckerKind.Common) 
             if (superType.containsErrorType()) continue
             val superClassId = (superType as? ConeClassLikeType)?.classId ?: continue
             val superSymbol = context.session.symbolProvider.getClassLikeSymbolByClassId(superClassId) ?: continue
-            val superDecl = superSymbol.cfir as? CfirClassLikeDeclaration ?: continue
+            val superDecl = superSymbol.cfir as? CfirClassDeclaration ?: continue
             val superScope = inheritedSource.typeRef.resolvedUseSiteMemberScope(excludingExtend)
                 ?: context.createUseSiteMemberScope(superDecl)
 
@@ -1671,7 +1671,7 @@ object CfirInheritanceDeepChecker : CfirClassLikeChecker(MppCheckerKind.Common) 
      * 泛型代换生成的声明只保存签名，函数体和访问器体由原声明持有。
      */
     private fun CfirCallableDeclaration.requiresInterfaceImplementation(
-        ownerDeclaration: CfirClassLikeDeclaration?,
+        ownerDeclaration: CfirClassDeclaration?,
     ): Boolean {
         if (status.isAbstract) return true
         if (ownerDeclaration !is CfirInterface) return false
@@ -1881,7 +1881,7 @@ object CfirInheritanceDeepChecker : CfirClassLikeChecker(MppCheckerKind.Common) 
      */
     private fun InheritedMemberInfo.canNotOverride(
         superInfo: InheritedMemberInfo,
-        classDecl: CfirClassLikeDeclaration,
+        classDecl: CfirClassDeclaration,
         context: CheckerContext,
     ): Boolean {
         if (isRedef) return false
@@ -1904,7 +1904,7 @@ object CfirInheritanceDeepChecker : CfirClassLikeChecker(MppCheckerKind.Common) 
      */
     private fun InheritedMemberInfo.invalidAbstractOverrideInClass(
         superInfo: InheritedMemberInfo,
-        classDecl: CfirClassLikeDeclaration,
+        classDecl: CfirClassDeclaration,
         context: CheckerContext,
     ): Boolean {
         if (classDecl !is CfirClass) return false
@@ -2137,7 +2137,7 @@ object CfirInheritanceDeepChecker : CfirClassLikeChecker(MppCheckerKind.Common) 
     private fun ConeCangJieType.declaredNonInterfaceSupertypes(context: CheckerContext): List<ConeCangJieType> {
         val classId = classIdOrPrimitiveClassId ?: return emptyList()
         val symbol = context.session.symbolProvider.getClassLikeSymbolByClassId(classId) ?: return emptyList()
-        val declaration = symbol.cfir as? CfirClassLikeDeclaration ?: return emptyList()
+        val declaration = symbol.cfir as? CfirClassDeclaration ?: return emptyList()
         val substitutor = declaration.createDeclarationSubstitutor(this)
         return declaration.superTypeRefs.mapNotNull { superTypeRef ->
             val supertype = (superTypeRef as? CfirResolvedTypeRef)?.coneType ?: return@mapNotNull null
@@ -2158,7 +2158,7 @@ object CfirInheritanceDeepChecker : CfirClassLikeChecker(MppCheckerKind.Common) 
     /**
      * 构造 class-like 声明在自身类型参数空间中的 receiver 类型。
      */
-    private fun CfirClassLikeDeclaration.declarationSelfTypeOrNull(): ConeCangJieType? {
+    private fun CfirClassDeclaration.declarationSelfTypeOrNull(): ConeCangJieType? {
         val classLikeSymbol = symbol as? CfirClassLikeSymbol<*> ?: return null
         val typeArguments = typeParameters.map { typeParameter -> typeParameter.symbol.constructType() }
         return classLikeSymbol.constructType(typeArguments)
@@ -2167,7 +2167,7 @@ object CfirInheritanceDeepChecker : CfirClassLikeChecker(MppCheckerKind.Common) 
     /**
      * 根据 class-like 声明的类型形参和当前实际类型实参创建声明替换器。
      */
-    private fun CfirClassLikeDeclaration.createDeclarationSubstitutor(type: ConeCangJieType): ConeSubstitutor? {
+    private fun CfirClassDeclaration.createDeclarationSubstitutor(type: ConeCangJieType): ConeSubstitutor? {
         if (type !is ConeLookupTagBasedType) return null
         if (typeParameters.isEmpty()) return ConeSubstitutor.Empty
         if (typeParameters.size != type.typeArguments.size) return null
@@ -2574,7 +2574,7 @@ object CfirInheritanceDeepChecker : CfirClassLikeChecker(MppCheckerKind.Common) 
         /** 实际引入继承关系的声明名称或 extend 关键字。 */
         val nameSource: AbstractCjSourceElement?,
         /** class-like 主体；extend 主体为 null。 */
-        val classLikeDeclaration: CfirClassLikeDeclaration?,
+        val classLikeDeclaration: CfirClassDeclaration?,
     ) {
         /**
          * 当前主体是否来自 extend 声明。
@@ -2601,7 +2601,7 @@ object CfirInheritanceDeepChecker : CfirClassLikeChecker(MppCheckerKind.Common) 
     /**
      * 将 class-like 声明适配为继承成员一致性检查主体。
      */
-    private fun CfirClassLikeDeclaration.memberInheritanceSubject(): MemberInheritanceSubject =
+    private fun CfirClassDeclaration.memberInheritanceSubject(): MemberInheritanceSubject =
         MemberInheritanceSubject(
             declarations = declarations,
             inheritedSources = superTypeRefs.map {
@@ -2636,10 +2636,10 @@ object CfirInheritanceDeepChecker : CfirClassLikeChecker(MppCheckerKind.Common) 
      * 解析类型引用指向的 class-like 声明。
      */
     context(context: CheckerContext)
-    private fun CfirTypeRef.resolvedClassLikeDeclaration(): CfirClassLikeDeclaration? {
+    private fun CfirTypeRef.resolvedClassLikeDeclaration(): CfirClassDeclaration? {
         val classId = (this as? CfirResolvedTypeRef)?.coneType?.expandedClassIdOrPrimitiveClassId ?: return null
         val symbol = context.session.symbolProvider.getClassLikeSymbolByClassId(classId) ?: return null
-        return symbol.cfir as? CfirClassLikeDeclaration
+        return symbol.cfir as? CfirClassDeclaration
     }
 
     /**

@@ -37,8 +37,8 @@ class CfirNativeTryExpressionBuilder {
     var finallyBlock: CfirBlock? = null
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirNativeTryExpression {
-        return CfirNativeTryExpressionImpl(
+    fun build(): CfirNativeTryExpression =
+        CfirNativeTryExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -49,8 +49,6 @@ class CfirNativeTryExpressionBuilder {
             catches,
             finallyBlock,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -62,7 +60,10 @@ inline fun buildNativeTryExpression(init: CfirNativeTryExpressionBuilder.() -> U
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildNativeTryExpressionCopy(original: CfirNativeTryExpression, init: CfirNativeTryExpressionBuilder.() -> Unit): CfirNativeTryExpression {
+inline fun buildNativeTryExpressionCopy(
+    original: CfirNativeTryExpression,
+    init: CfirNativeTryExpressionBuilder.() -> Unit,
+): CfirNativeTryExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

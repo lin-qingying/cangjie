@@ -55,8 +55,8 @@ class CfirEnumConstructorBuilder {
     lateinit var name: Name
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirEnumConstructor {
-        return CfirEnumConstructorImpl(
+    fun build(): CfirEnumConstructor =
+        CfirEnumConstructorImpl(
             source,
             moduleData,
             resolvePhase,
@@ -75,8 +75,6 @@ class CfirEnumConstructorBuilder {
             status,
             name,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -88,7 +86,10 @@ inline fun buildEnumConstructor(init: CfirEnumConstructorBuilder.() -> Unit): Cf
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildEnumConstructorCopy(original: CfirEnumConstructor, init: CfirEnumConstructorBuilder.() -> Unit): CfirEnumConstructor {
+inline fun buildEnumConstructorCopy(
+    original: CfirEnumConstructor,
+    init: CfirEnumConstructorBuilder.() -> Unit,
+): CfirEnumConstructor {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

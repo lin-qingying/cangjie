@@ -8,6 +8,7 @@ import org.cangnova.cangjie.cfir.ScopeSession
 import org.cangnova.cangjie.LanguageVersionSettingsImpl
 import org.cangnova.cangjie.cfir.common.CfirModuleData
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclarationAttributes
@@ -957,8 +958,10 @@ class CfirAccessibilityCheckerExtendTest {
                         symbolProvider.register(declaration)
                         classifierFiles[declaration.symbol.classId] = file
                     }
-                    declaration.declarations.forEach { member ->
-                        recordDeclaration(member, file, declaration.symbol, isTopLevel = false)
+                    if (declaration is CfirClassDeclaration) {
+                        declaration.declarations.forEach { member ->
+                            recordDeclaration(member, file, declaration.symbol, isTopLevel = false)
+                        }
                     }
                 }
 

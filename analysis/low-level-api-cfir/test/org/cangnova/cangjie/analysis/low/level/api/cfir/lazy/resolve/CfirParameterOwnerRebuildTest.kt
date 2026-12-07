@@ -13,7 +13,7 @@ import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExec
 import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.declarations.CfirAnonymousFunction
 import org.cangnova.cangjie.cfir.declarations.CfirClass
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirFile
@@ -38,8 +38,8 @@ import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroParameterSignature
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroRawOwnerSnapshot
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroSurface
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroSurfaceExpr
-import org.cangnova.cangjie.cfir.session.cangjieScopeProvider
 import org.cangnova.cangjie.cfir.session.annotationMetadataRegistry
+import org.cangnova.cangjie.cfir.session.cangjieScopeProvider
 import org.cangnova.cangjie.cfir.session.rawMacroSurfaceUsageStoreOrNull
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
 import org.cangnova.cangjie.cfir.visitors.CfirDefaultVisitorVoid
@@ -308,7 +308,7 @@ class CfirParameterOwnerRebuildTest : AbstractAnalysisApiExecutionTest(
     private fun assertConstructor(mainFile: CjFile, isStruct: Boolean, isPrimary: Boolean) {
         val file = rawFile(mainFile)
         val sources = TargetSourceTestSupport(file, mainFile)
-        val owner = file.declarations.filterIsInstance<CfirClassLikeDeclaration>().single()
+        val owner = file.declarations.filterIsInstance<CfirClassDeclaration>().single()
         assertTrue(if (isStruct) owner is CfirStruct else owner is CfirClass)
         sources.assertTargetElement(mainFile.declarations.single(), owner.psi)
         val original = owner.declarations.filterIsInstance<CfirConstructor>().single { it.isPrimary == isPrimary }

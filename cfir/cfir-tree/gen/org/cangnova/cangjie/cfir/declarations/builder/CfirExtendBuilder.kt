@@ -46,8 +46,8 @@ class CfirExtendBuilder {
     val declarations: MutableList<CfirDeclaration> = mutableListOf()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirExtend {
-        return CfirExtendImpl(
+    fun build(): CfirExtend =
+        CfirExtendImpl(
             source,
             moduleData,
             resolvePhase,
@@ -62,8 +62,6 @@ class CfirExtendBuilder {
             superTypeRefs,
             declarations,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -75,7 +73,10 @@ inline fun buildExtend(init: CfirExtendBuilder.() -> Unit): CfirExtend {
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildExtendCopy(original: CfirExtend, init: CfirExtendBuilder.() -> Unit): CfirExtend {
+inline fun buildExtendCopy(
+    original: CfirExtend,
+    init: CfirExtendBuilder.() -> Unit,
+): CfirExtend {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

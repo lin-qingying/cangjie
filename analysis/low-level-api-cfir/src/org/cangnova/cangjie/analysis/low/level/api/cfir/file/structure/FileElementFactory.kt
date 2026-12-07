@@ -24,15 +24,15 @@ internal object FileElementFactory {
         moduleComponents: LLCfirModuleResolveComponents,
         additionalMappings: Map<org.cangnova.cangjie.psi.CjElement, org.cangnova.cangjie.cfir.CfirElement> = emptyMap(),
     ): FileStructureElement {
-        return when (cfirDeclaration) {
-            is CfirClassLikeDeclaration -> {
+        return when {
+            cfirDeclaration is CfirClassDeclaration -> {
                 cfirDeclaration.lazyResolveToPhase(CfirResolvePhase.BODY_RESOLVE.previous)
 
                 lazyResolveClassGeneratedMembersIfNeeded(cfirDeclaration)
                 ClassDeclarationStructureElement(cfirFile, cfirDeclaration, moduleComponents, additionalMappings)
             }
 
-            is CfirExtend -> {
+            cfirDeclaration is CfirExtend -> {
                 cfirDeclaration.lazyResolveToPhase(CfirResolvePhase.BODY_RESOLVE)
                 cfirDeclaration.declarations.forEach { declaration ->
                     declaration.lazyResolveToPhase(CfirResolvePhase.BODY_RESOLVE)
@@ -57,11 +57,10 @@ internal object FileElementFactory {
     }
 
     /**
-     * 只有 regular class 目前会在结构单元上挂 synthetic 成员。
-     * interface / 其他 class-like 共享同一 file-structure 路径，但不引入额外生成成员解析。
+     * 名义类体中实际归属本结构单元的生成成员共用解析目标。
+     * typealias 没有类体，也不会为 RHS 声明建立生成成员解析目标。
      */
-    private fun lazyResolveClassGeneratedMembersIfNeeded(cfirClassLike: CfirClassLikeDeclaration) {
-        val cfirClass = cfirClassLike as? CfirClass ?: return
+    private fun lazyResolveClassGeneratedMembersIfNeeded(cfirClass: CfirClassDeclaration) {
         val classMembersToResolve = cfirClass.declarations.filter(CfirDeclaration::isPartOfClassStructureElement)
 
         if (classMembersToResolve.isEmpty()) return

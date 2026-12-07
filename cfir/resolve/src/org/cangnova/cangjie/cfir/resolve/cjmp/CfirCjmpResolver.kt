@@ -26,6 +26,7 @@ import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirCjmpDeclarationMatchFacts
 import org.cangnova.cangjie.cfir.declarations.cjmpValueParameters
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirEnumConstructor
@@ -496,7 +497,7 @@ object CfirCjmpResolver {
 
         val specificContainer = specific.getContainingCjmpDeclaration()
         val declarations = when (specificContainer) {
-            is CfirClassLikeDeclaration -> specificContainer.declarations
+            is CfirClassDeclaration -> specificContainer.declarations
             is CfirExtend -> specificContainer.declarations
             else -> null
         }
@@ -670,7 +671,7 @@ object CfirCjmpResolver {
         commonContainers: List<CfirDeclaration>,
     ): List<CfirCallableDeclaration> = commonContainers.flatMap { commonContainer ->
         val commonDeclarations = when (commonContainer) {
-            is CfirClassLikeDeclaration -> commonContainer.declarations
+            is CfirClassDeclaration -> commonContainer.declarations
             is CfirExtend -> commonContainer.declarations
             else -> emptyList()
         }

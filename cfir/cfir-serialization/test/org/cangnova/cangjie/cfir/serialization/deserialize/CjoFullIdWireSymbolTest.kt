@@ -151,17 +151,44 @@ class CjoFullIdWireSymbolTest {
     fun boundHeaderReentryDoesNotPublishAHalfCompletedDeclaration() = fixture { f ->
         val context = f.context("wire.current")
         val reader = context.createDeclDeserializer()
+        val originalContent = context.publishedContentSource.snapshot()
+        lateinit var completedRoot: CfirPatternVariable
+        lateinit var completedInitializer: CfirNamedAccessExpression
         var checked = false
         val symbol = context.materialization.read {
             val header = assertNotNull(reader.deserializeSymbolForReference(1))
             assertTrue(header.isBound)
-            assertIs<CjoDeclarationCacheEntry.Header>(context.declarationEntries[1])
+            val record = assertIs<CjoDeclarationCacheEntry.Header>(context.declarationEntries[1]).record
+            val originalType = assertIs<CfirPatternBindingVariable>(header.cfir).returnTypeRef
             assertEquals(CfirResolvePhase.TYPES, header.cfir.resolvePhase)
             context.materialization.postCompute {
                 assertSame(header, reader.deserializeSymbolForReference(1))
                 assertTrue(header.isBound)
                 assertNull(context.declCache[1])
-                assertFailsWith<IllegalStateException> { reader.deserializeDecl(1) }
+                assertSame(record, assertIs<CjoDeclarationCacheEntry.Header>(context.declarationEntries[1]).record)
+                assertSame(originalContent, context.publishedContentSource.snapshot())
+                // 真实 initializer 已在前一个完成任务中排空；完成 WORK 根可复用，公开图仍未切换。
+                completedRoot = assertIs<CfirPatternVariable>(reader.deserializeDecl(1))
+                assertSame(record.declarationRoot, completedRoot)
+                assertTrue(context.isCompletedDeclaration(completedRoot))
+                assertEquals(CfirResolvePhase.TYPES, completedRoot.resolvePhase)
+                assertEquals(CfirResolvePhase.TYPES, header.cfir.resolvePhase)
+                assertSame(originalType, completedRoot.returnTypeRef)
+                completedInitializer = assertIs<CfirNamedAccessExpression>(context.completedInitializer(completedRoot))
+                assertNull(completedRoot.initializer)
+                assertNull(
+                    completedRoot.pattern
+                        .bindingVariables()
+                        .single()
+                        .initializer,
+                )
+                assertSame(
+                    assertNotNull(context.headerRecordOrNull(0)).wireSymbol,
+                    assertIs<CfirResolvedNamedReference>(completedInitializer.calleeReference).resolvedSymbol,
+                )
+                assertNull(context.declCache[1])
+                assertSame(record, assertIs<CjoDeclarationCacheEntry.Header>(context.declarationEntries[1]).record)
+                assertSame(originalContent, context.publishedContentSource.snapshot())
                 checked = true
             }
             header
@@ -170,7 +197,16 @@ class CjoFullIdWireSymbolTest {
         assertSame(symbol, reader.deserializeSymbol(1))
         assertEquals(CfirResolvePhase.BODY_RESOLVE, symbol.cfir.resolvePhase)
         assertIs<CjoDeclarationCacheEntry.Ready>(context.declarationEntries[1])
-        assertIs<CfirNamedAccessExpression>(assertIs<CfirPatternVariable>(reader.deserializeDecl(1)).initializer)
+        assertSame(completedRoot, reader.deserializeDecl(1))
+        assertEquals(CfirResolvePhase.BODY_RESOLVE, completedRoot.resolvePhase)
+        assertSame(completedInitializer, completedRoot.initializer)
+        assertSame(
+            completedInitializer,
+            completedRoot.pattern
+                .bindingVariables()
+                .single()
+                .initializer,
+        )
     }
 
     @Test

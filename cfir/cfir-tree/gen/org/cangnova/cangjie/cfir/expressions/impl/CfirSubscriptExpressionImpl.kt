@@ -47,17 +47,26 @@ class CfirSubscriptExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirSubscriptExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirSubscriptExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformReceiver(transformer: CfirTransformer<D>, data: D): CfirSubscriptExpressionImpl {
+    override fun <D> transformReceiver(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirSubscriptExpressionImpl {
         receiver = receiver.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformIndices(transformer: CfirTransformer<D>, data: D): CfirSubscriptExpressionImpl {
+    override fun <D> transformIndices(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirSubscriptExpressionImpl {
         indices.transformInplace(transformer, data)
         return this
     }

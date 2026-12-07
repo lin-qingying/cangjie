@@ -54,8 +54,8 @@ class CfirFinalizerBuilder : CfirFunctionBuilder {
     lateinit var symbol: CfirFinalizerSymbol
 
     @OptIn(CfirImplementationDetail::class)
-    override fun build(): CfirFinalizer {
-        return CfirFinalizerImpl(
+    override fun build(): CfirFinalizer =
+        CfirFinalizerImpl(
             source,
             moduleData,
             resolvePhase,
@@ -74,9 +74,6 @@ class CfirFinalizerBuilder : CfirFunctionBuilder {
             typeParameters,
             symbol,
         )
-    }
-
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -88,7 +85,10 @@ inline fun buildFinalizer(init: CfirFinalizerBuilder.() -> Unit): CfirFinalizer 
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildFinalizerCopy(original: CfirFinalizer, init: CfirFinalizerBuilder.() -> Unit): CfirFinalizer {
+inline fun buildFinalizerCopy(
+    original: CfirFinalizer,
+    init: CfirFinalizerBuilder.() -> Unit,
+): CfirFinalizer {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

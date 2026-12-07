@@ -616,7 +616,7 @@ class CfirExtendIndexStore(
         interfaceId: ClassId,
         resolver: CfirTypeResolver,
     ): List<Name> {
-        val interfaceDeclaration = resolver.resolveClass(interfaceId) ?: return emptyList()
+        val interfaceDeclaration = resolver.resolveClass(interfaceId) as? CfirInterface ?: return emptyList()
         if (interfaceDeclaration.classKindOrNull() != CfirClassKind.INTERFACE) return emptyList()
         val typeParameters = interfaceDeclaration.typeParametersOrEmpty()
         if (typeParameters.isEmpty()) return emptyList()

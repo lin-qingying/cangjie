@@ -31,8 +31,8 @@ class CfirThrowExpressionBuilder {
     lateinit var exception: CfirExpression
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirThrowExpression {
-        return CfirThrowExpressionImpl(
+    fun build(): CfirThrowExpression =
+        CfirThrowExpressionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -40,8 +40,6 @@ class CfirThrowExpressionBuilder {
             overflowStrategy,
             exception,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -53,7 +51,10 @@ inline fun buildThrowExpression(init: CfirThrowExpressionBuilder.() -> Unit): Cf
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildThrowExpressionCopy(original: CfirThrowExpression, init: CfirThrowExpressionBuilder.() -> Unit): CfirThrowExpression {
+inline fun buildThrowExpressionCopy(
+    original: CfirThrowExpression,
+    init: CfirThrowExpressionBuilder.() -> Unit,
+): CfirThrowExpression {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

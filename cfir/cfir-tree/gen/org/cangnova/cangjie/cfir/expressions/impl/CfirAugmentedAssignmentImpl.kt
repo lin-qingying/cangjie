@@ -46,17 +46,26 @@ internal class CfirAugmentedAssignmentImpl(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirAugmentedAssignmentImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirAugmentedAssignmentImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformLeftArgument(transformer: CfirTransformer<D>, data: D): CfirAugmentedAssignmentImpl {
+    override fun <D> transformLeftArgument(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirAugmentedAssignmentImpl {
         leftArgument = leftArgument.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformRightArgument(transformer: CfirTransformer<D>, data: D): CfirAugmentedAssignmentImpl {
+    override fun <D> transformRightArgument(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirAugmentedAssignmentImpl {
         rightArgument = rightArgument.transform(transformer, data)
         return this
     }

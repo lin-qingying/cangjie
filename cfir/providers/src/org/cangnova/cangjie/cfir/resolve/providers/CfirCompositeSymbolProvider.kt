@@ -1,6 +1,7 @@
 package org.cangnova.cangjie.cfir.resolve.providers
 
 import org.cangnova.cangjie.cfir.session.CfirSession
+import org.cangnova.cangjie.cfir.session.CfirCjmpCommonPartPreloadResult
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirNamedFunctionSymbol
@@ -111,4 +112,18 @@ class CfirCompositeSymbolProvider(
 
     override fun getCjmpLoadDiagnostics(packageFqName: FqName, consumerSession: CfirSession) =
         providers.flatMap { it.getCjmpLoadDiagnostics(packageFqName, consumerSession) }.distinct()
+
+    override fun getCjmpCommonPartDiagnostics(
+        packageFqName: FqName,
+        consumerSession: CfirSession,
+        specificFeatures: Set<String>,
+    ) = providers.flatMap { it.getCjmpCommonPartDiagnostics(packageFqName, consumerSession, specificFeatures) }.distinct()
+
+    override fun preloadCjmpCommonPart(
+        packageFqName: FqName,
+        consumerSession: CfirSession,
+    ): CfirCjmpCommonPartPreloadResult =
+        CfirCjmpCommonPartPreloadResult.combine(
+            providers.map { it.preloadCjmpCommonPart(packageFqName, consumerSession) },
+        )
 }

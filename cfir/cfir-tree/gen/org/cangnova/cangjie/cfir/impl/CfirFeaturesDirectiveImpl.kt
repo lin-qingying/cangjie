@@ -32,7 +32,10 @@ internal class CfirFeaturesDirectiveImpl(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirFeaturesDirectiveImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirFeaturesDirectiveImpl {
         annotations.transformInplace(transformer, data)
         return this
     }

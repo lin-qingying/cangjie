@@ -14,7 +14,7 @@ import org.cangnova.cangjie.cfir.scopes.impl.CfirClassSubstitutionScope
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.session.builtinTypes
 import org.cangnova.cangjie.cfir.session.cangjieScopeProvider
-import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirClassDeclarationSymbol
 import org.cangnova.cangjie.cfir.types.ConeClassLikeType
 import org.cangnova.cangjie.cfir.types.ConeFunctionType
 import org.cangnova.cangjie.cfir.types.ConePointerType
@@ -36,19 +36,20 @@ fun ConeClassLikeType.resolveSpawnSchedulerHandle(
     useSiteFile: CfirFile,
 ): CfirNamedFunction? {
     val name = Name.identifier("getSchedulerHandle")
-    val symbol = toSymbol(session) as? CfirClassLikeSymbol<*> ?: return null
+    val schedulerType = fullyExpandedType(session) as? ConeClassLikeType ?: return null
+    val symbol = schedulerType.toSymbol(session) as? CfirClassDeclarationSymbol<*> ?: return null
     val scope =
         session.cangjieScopeProvider.getUseSiteMemberScope(
             classSymbol = symbol,
             useSiteSession = session,
             scopeSession = scopeSession,
-            ownerType = this,
-            dispatchReceiverType = this,
+            ownerType = schedulerType,
+            dispatchReceiverType = schedulerType,
             scopeKind = CfirClassMemberScopeKind.USE_SITE,
             scopeOwner = CfirMemberScopeOwner.CompilerFieldLookup,
             memberRequiredPhase = CfirResolvePhase.STATUS,
         )
-    val substituted = CfirClassSubstitutionScope(session, scope, this)
+    val substituted = CfirClassSubstitutionScope(session, scope, schedulerType)
     val members = mutableListOf<CfirCompilerFieldLookupCandidate>()
     substituted.processCompilerFieldsByName(name, useSiteFile, members::add)
     val function = members.singleOrNull()?.symbol?.cfir as? CfirNamedFunction ?: return null

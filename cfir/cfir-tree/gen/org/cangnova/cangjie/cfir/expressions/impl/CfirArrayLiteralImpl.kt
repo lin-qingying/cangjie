@@ -42,12 +42,18 @@ class CfirArrayLiteralImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirArrayLiteralImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirArrayLiteralImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformElements(transformer: CfirTransformer<D>, data: D): CfirArrayLiteralImpl {
+    override fun <D> transformElements(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirArrayLiteralImpl {
         elements.transformInplace(transformer, data)
         return this
     }

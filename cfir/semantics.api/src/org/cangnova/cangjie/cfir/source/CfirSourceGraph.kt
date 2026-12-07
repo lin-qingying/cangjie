@@ -4,7 +4,7 @@ import org.cangnova.cangjie.annotations.CangjieOverflowStrategy
 import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.CfirContentSource
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirAnnotationExportPlan
 import org.cangnova.cangjie.cfir.declarations.CfirAnnotationExportKind
@@ -420,7 +420,7 @@ class CfirSourceGraph private constructor(
     val generatedDeclarations: Map<CfirDeclaration, CfirSourceDeclarationContext>,
     val annotationPlans: Map<CfirDeclaration, List<CfirAnnotationExportPlan>>,
     /** SOURCE保存的完成继承节点；原显式refs和原生生成父类按实际顺序共同发布。 */
-    val inheritedTypeReferences: Map<CfirClassLikeDeclaration, List<CfirTypeRef>>,
+    val inheritedTypeReferences: Map<CfirClassDeclaration, List<CfirTypeRef>>,
     /** 声明的实际拥有祖先；helper 指参数、accessor 指 property，词法语境另见 functionContexts。 */
     val declarationOwners: Map<CfirDeclaration, CfirDeclaration?>,
     val functionContexts: Map<CfirCallableDeclaration, CfirSourceFunctionContext>,
@@ -489,7 +489,7 @@ class CfirSourceGraph private constructor(
         private val borrowedDeclarationPatterns = identitySet<CfirPatternVariable>()
         private val generated = IdentityHashMap<CfirDeclaration, CfirSourceDeclarationContext>()
         private val annotationPlans = IdentityHashMap<CfirDeclaration, List<CfirAnnotationExportPlan>>()
-        private val inheritedTypeReferences = IdentityHashMap<CfirClassLikeDeclaration, List<CfirTypeRef>>()
+        private val inheritedTypeReferences = IdentityHashMap<CfirClassDeclaration, List<CfirTypeRef>>()
         private val declarationOwners = IdentityHashMap<CfirDeclaration, CfirDeclaration?>()
         private val functionContexts = IdentityHashMap<CfirCallableDeclaration, CfirSourceFunctionContext>()
         private val annotations = IdentityHashMap<CfirDeclaration, List<CfirSourceAnnotation>>()
@@ -640,7 +640,7 @@ class CfirSourceGraph private constructor(
             })
         }
 
-        fun inheritedTypes(declaration: CfirClassLikeDeclaration, refs: List<CfirTypeRef>) {
+        fun inheritedTypes(declaration: CfirClassDeclaration, refs: List<CfirTypeRef>) {
             check(!finished && !inheritedTypeReferences.containsKey(declaration))
             inheritedTypeReferences[declaration] = frozenList(refs)
         }

@@ -53,7 +53,7 @@ internal fun prepareCjmpImportedSourceContent(output: SingleModuleFrontendOutput
             }
         }
         when (declaration) {
-            is CfirClassLikeDeclaration -> owningMembers(declaration, declaration.declarations, family).forEach { prepare(it, family) }
+            is CfirClassDeclaration -> owningMembers(declaration, declaration.declarations, family).forEach { prepare(it, family) }
             is CfirExtend -> owningMembers(declaration, declaration.declarations, family).forEach { prepare(it, family) }
             is CfirProperty -> {
                 declaration.getter?.let { prepare(it, family) }

@@ -29,16 +29,14 @@ class CfirBasicTypeRefBuilder {
     lateinit var name: Name
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirBasicTypeRef {
-        return CfirBasicTypeRefImpl(
+    fun build(): CfirBasicTypeRef =
+        CfirBasicTypeRefImpl(
             source,
             annotations.toMutableOrEmpty(),
             customRenderer,
             typeUseOrigin,
             name,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -50,7 +48,10 @@ inline fun buildBasicTypeRef(init: CfirBasicTypeRefBuilder.() -> Unit): CfirBasi
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildBasicTypeRefCopy(original: CfirBasicTypeRef, init: CfirBasicTypeRefBuilder.() -> Unit): CfirBasicTypeRef {
+inline fun buildBasicTypeRefCopy(
+    original: CfirBasicTypeRef,
+    init: CfirBasicTypeRefBuilder.() -> Unit,
+): CfirBasicTypeRef {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

@@ -34,8 +34,8 @@ class CfirBindingPatternBuilder {
     var nestedPattern: CfirPattern? = null
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirBindingPattern {
-        return CfirBindingPatternImpl(
+    fun build(): CfirBindingPattern =
+        CfirBindingPatternImpl(
             source,
             semanticTypeRef,
             constantValues,
@@ -45,8 +45,6 @@ class CfirBindingPatternBuilder {
             bindingVariable,
             nestedPattern,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -58,7 +56,10 @@ inline fun buildBindingPattern(init: CfirBindingPatternBuilder.() -> Unit): Cfir
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildBindingPatternCopy(original: CfirBindingPattern, init: CfirBindingPatternBuilder.() -> Unit): CfirBindingPattern {
+inline fun buildBindingPatternCopy(
+    original: CfirBindingPattern,
+    init: CfirBindingPatternBuilder.() -> Unit,
+): CfirBindingPattern {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

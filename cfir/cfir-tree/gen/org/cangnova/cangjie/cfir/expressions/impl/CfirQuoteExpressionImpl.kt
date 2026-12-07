@@ -41,12 +41,18 @@ class CfirQuoteExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirQuoteExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirQuoteExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformInterpolations(transformer: CfirTransformer<D>, data: D): CfirQuoteExpressionImpl {
+    override fun <D> transformInterpolations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirQuoteExpressionImpl {
         interpolations.transformInplace(transformer, data)
         return this
     }

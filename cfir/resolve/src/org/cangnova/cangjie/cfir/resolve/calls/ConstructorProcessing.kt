@@ -1,6 +1,7 @@
 package org.cangnova.cangjie.cfir.resolve.calls
 
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirEnum
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.resolve.BodyResolveComponents
@@ -63,12 +64,12 @@ private fun CfirScope.processConstructorsByName(
             return@processClassifiersByName
         }
 
-        val declaration = matchedSymbol.cfir as? CfirClassLikeDeclaration ?: return@processClassifiersByName
+        val declaration = matchedSymbol.cfir as? CfirClassDeclaration ?: return@processClassifiersByName
         if (declaration is CfirEnum) return@processClassifiersByName
         if (!constructorFilter.accepts(declaration)) return@processClassifiersByName
 
         val constructorScope = bodyResolveComponents.session.cangjieScopeProvider.getUseSiteMemberScope(
-            classSymbol = matchedSymbol,
+            classSymbol = declaration.symbol,
             useSiteSession = bodyResolveComponents.session,
             scopeSession = bodyResolveComponents.scopeSession,
             ownerType = null,

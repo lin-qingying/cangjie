@@ -55,8 +55,8 @@ class CfirResourceVariableBuilder {
     lateinit var name: Name
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirResourceVariable {
-        return CfirResourceVariableImpl(
+    fun build(): CfirResourceVariable =
+        CfirResourceVariableImpl(
             source,
             moduleData,
             resolvePhase,
@@ -76,8 +76,6 @@ class CfirResourceVariableBuilder {
             returnTypeRef,
             name,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -89,7 +87,10 @@ inline fun buildResourceVariable(init: CfirResourceVariableBuilder.() -> Unit): 
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildResourceVariableCopy(original: CfirResourceVariable, init: CfirResourceVariableBuilder.() -> Unit): CfirResourceVariable {
+inline fun buildResourceVariableCopy(
+    original: CfirResourceVariable,
+    init: CfirResourceVariableBuilder.() -> Unit,
+): CfirResourceVariable {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

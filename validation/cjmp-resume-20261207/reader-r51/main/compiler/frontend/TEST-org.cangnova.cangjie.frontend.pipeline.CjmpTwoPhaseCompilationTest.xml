@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" tests="16" skipped="0" failures="0" errors="0" timestamp="2026-12-06T21:16:37.813Z" hostname="LIN" time="49.281">
+  <properties/>
+  <testcase name="common part without serialized options warns but continues through the pipeline()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="7.306"/>
+  <testcase name="specific feature set is collected from raw CFIR in both frontend modes()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="6.735"/>
+  <testcase name="modern reader validates every selected CJO parent without requiring CHIR input()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="0.006"/>
+  <testcase name="legacy positional chir input activates driver specific mode()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="0.002"/>
+  <testcase name="ordinary classpath CJMP packages do not run common-part load gates()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="8.432"/>
+  <testcase name="legacy protocol rejects its selected missing last CJO while discarding the earlier valid path()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="0.005"/>
+  <testcase name="common part with a different package is rejected through the pipeline()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="2.858"/>
+  <testcase name="common part compile-option mismatch is rejected through the pipeline()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="2.819"/>
+  <testcase name="unsupported common cjo version is rejected through the pipeline()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="1.483"/>
+  <testcase name="legacy version preloads only the last common cjo and pairs it through the dependency graph()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="5.083"/>
+  <testcase name="legacy protocol validates only its selected last CJO input()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="0.004"/>
+  <testcase name="invalid common input protocols retain their own diagnostics before file readability checks()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="0.003"/>
+  <testcase name="common part feature mismatch is rejected through the pipeline()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="3.592"/>
+  <testcase name="legacy language version shares its last cjo input with session settings()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="0.005"/>
+  <testcase name="specific features stay scoped to their source package()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="7.254"/>
+  <testcase name="alpha nineteen common cjo keeps the legacy features and options loading behavior()" classname="org.cangnova.cangjie.frontend.pipeline.CjmpTwoPhaseCompilationTest" time="3.652"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[WARN: Attempt to load key 'ide.hide.excluded.files' for not yet loaded registry
+WARN: Attempt to load key 'psi.sleep.in.validity.check' for not yet loaded registry
+WARN: Attempt to load key 'ast.loading.filter' for not yet loaded registry
+WARN: Attempt to load key 'psi.track.invalidation' for not yet loaded registry
+WARN: Attempt to load key 'psi.incremental.reparse.depth.limit' for not yet loaded registry
+]]></system-err>
+</testsuite>

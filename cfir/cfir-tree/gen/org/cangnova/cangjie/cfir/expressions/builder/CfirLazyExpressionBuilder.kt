@@ -25,14 +25,12 @@ class CfirLazyExpressionBuilder {
     var overflowStrategy: CangjieOverflowStrategy? = null
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirLazyExpression {
-        return CfirLazyExpressionImpl(
+    fun build(): CfirLazyExpression =
+        CfirLazyExpressionImpl(
             source,
             mappedExpression,
             overflowStrategy,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)

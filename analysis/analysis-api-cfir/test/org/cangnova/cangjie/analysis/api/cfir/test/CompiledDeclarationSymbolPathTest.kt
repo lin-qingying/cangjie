@@ -3,7 +3,6 @@ package org.cangnova.cangjie.analysis.api.cfir.test
 import com.intellij.psi.PsiManager
 import com.intellij.psi.util.PsiTreeUtil
 import org.cangnova.cangjie.analysis.api.cfir.test.configurators.CaCfirAnalysisApiTestConfiguratorFactory
-import org.cangnova.cangjie.analysis.api.symbols.CaClassLikeSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaClassSymbol
 import org.cangnova.cangjie.analysis.decompiled.psi.BuiltinsVirtualFileProvider
 import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExecutionTest
@@ -73,13 +72,13 @@ class CompiledDeclarationSymbolPathTest : AbstractAnalysisApiExecutionTest(
             val classSymbol = declarationSymbol as? CaClassSymbol
             assertNotNull(classSymbol, "std.core.Array 的 PSI 必须能恢复成 class 符号")
 
-            // CaClassSymbol 同时满足两个 memberScope 扩展的 receiver，必须收紧到单一静态类型。
-            val classLike: CaClassLikeSymbol = classSymbol!!
-            val constructors = with(this) { classLike.declaredMemberScope.constructors.toList() }
+            // 实际名义声明通过其 declaration container 协议取得构造器作用域。
+            val nominalSymbol = classSymbol!!
+            val constructors = with(this) { nominalSymbol.declaredMemberScope.constructors.toList() }
             assertTrue(constructors.isNotEmpty(), "std.core.Array 必须有构造器候选")
 
             // 符号对象不能逃出 analyze 生命周期，这里只带回稳定字符串。
-            val classTypeParameterCount = classLike.typeParameters.size
+            val classTypeParameterCount = nominalSymbol.typeParameters.size
             val constructorReports = constructors.map { constructor ->
                 val parameters = constructor.valueParameters
                 val errorParameterTypes = parameters.count { parameter ->

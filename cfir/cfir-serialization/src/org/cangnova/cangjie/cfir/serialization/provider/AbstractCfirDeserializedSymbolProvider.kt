@@ -544,7 +544,7 @@ abstract class AbstractCfirDeserializedSymbolProvider(
             context.publishedContentSource.completeHeader(checkNotNull(context.publishedDeclarationRoot(declaration)))
 
         fun sourceHeaderOf(function: CfirCallableDeclaration): CfirSourceImportedFunctionHeader? =
-            context.completedSourceHeaders[function]
+            context.completedSourceHeader(function)
 
         fun discoverFunctionHeaders(function: CfirFunction) = CfirSourceGraphLoader(context).discoverFunctionHeaders(function)
 
@@ -569,7 +569,7 @@ abstract class AbstractCfirDeserializedSymbolProvider(
 
         fun sourceHeaderOf(function: CfirCallableDeclaration, index: Int): CfirSourceImportedFunctionHeader? {
             if (context.createDeclDeserializer().deserializeCanonicalDeclaration(index) !== function) return null
-            context.completedSourceHeaders[function]?.let { return it }
+            context.completedSourceHeader(function)?.let { return it }
             val wire = checkNotNull(context.pkg.allDecls(index))
             if (wire.kind != PackageFormat.DeclKind.FuncDecl) return null
             val body = (wire.info(PackageFormat.FuncInfo()) as PackageFormat.FuncInfo).funcBody ?: return null

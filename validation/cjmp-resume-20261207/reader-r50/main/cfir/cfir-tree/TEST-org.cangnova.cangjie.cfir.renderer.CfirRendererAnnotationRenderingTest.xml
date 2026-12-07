@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.renderer.CfirRendererAnnotationRenderingTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-06T20:35:13.507Z" hostname="LIN" time="0.033">
+  <properties/>
+  <testcase name="renders annotation call arguments and nested annotation arguments inline()" classname="org.cangnova.cangjie.cfir.renderer.CfirRendererAnnotationRenderingTest" time="0.009"/>
+  <testcase name="reused renderer renders each element independently()" classname="org.cangnova.cangjie.cfir.renderer.CfirRendererAnnotationRenderingTest" time="0.001"/>
+  <testcase name="renders annotations on function type and user type refs()" classname="org.cangnova.cangjie.cfir.renderer.CfirRendererAnnotationRenderingTest" time="0.004"/>
+  <testcase name="renders annotations on file declarations and value parameters()" classname="org.cangnova.cangjie.cfir.renderer.CfirRendererAnnotationRenderingTest" time="0.002"/>
+  <testcase name="line owning annotations terminate their line without trailing whitespace()" classname="org.cangnova.cangjie.cfir.renderer.CfirRendererAnnotationRenderingTest" time="0.012"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

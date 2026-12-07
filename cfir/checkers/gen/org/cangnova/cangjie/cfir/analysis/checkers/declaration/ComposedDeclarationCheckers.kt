@@ -30,6 +30,8 @@ class ComposedDeclarationCheckers(val predicate: (CfirCheckerWithMppKind) -> Boo
         get() = _propertyCheckers
     override val classLikeCheckers: Set<CfirClassLikeChecker>
         get() = _classLikeCheckers
+    override val classCheckers: Set<CfirClassChecker>
+        get() = _classCheckers
     override val anonymousFunctionCheckers: Set<CfirAnonymousFunctionChecker>
         get() = _anonymousFunctionCheckers
     override val propertyAccessorCheckers: Set<CfirPropertyAccessorChecker>
@@ -63,6 +65,7 @@ class ComposedDeclarationCheckers(val predicate: (CfirCheckerWithMppKind) -> Boo
     private val _simpleFunctionCheckers: MutableSet<CfirSimpleFunctionChecker> = mutableSetOf()
     private val _propertyCheckers: MutableSet<CfirPropertyChecker> = mutableSetOf()
     private val _classLikeCheckers: MutableSet<CfirClassLikeChecker> = mutableSetOf()
+    private val _classCheckers: MutableSet<CfirClassChecker> = mutableSetOf()
     private val _anonymousFunctionCheckers: MutableSet<CfirAnonymousFunctionChecker> = mutableSetOf()
     private val _propertyAccessorCheckers: MutableSet<CfirPropertyAccessorChecker> = mutableSetOf()
     private val _constructorCheckers: MutableSet<CfirConstructorChecker> = mutableSetOf()
@@ -86,6 +89,7 @@ class ComposedDeclarationCheckers(val predicate: (CfirCheckerWithMppKind) -> Boo
         checkers.simpleFunctionCheckers.filterTo(_simpleFunctionCheckers, predicate)
         checkers.propertyCheckers.filterTo(_propertyCheckers, predicate)
         checkers.classLikeCheckers.filterTo(_classLikeCheckers, predicate)
+        checkers.classCheckers.filterTo(_classCheckers, predicate)
         checkers.anonymousFunctionCheckers.filterTo(_anonymousFunctionCheckers, predicate)
         checkers.propertyAccessorCheckers.filterTo(_propertyAccessorCheckers, predicate)
         checkers.constructorCheckers.filterTo(_constructorCheckers, predicate)

@@ -6,7 +6,7 @@ import org.cangnova.cangjie.cfir.ScopeSession
 import org.cangnova.cangjie.cfir.calls.ImplicitDispatchReceiverValue
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClass
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclarationExportFacts
@@ -1298,91 +1298,128 @@ class CfirCompletedValueLifecycleTest {
         }
 
         // 保存 builder 自己的声明列表，供 fixture 在发布前添加 field/constructor；不访问 analyzer 私表。
-        private val nominalMembers = IdentityHashMap<CfirClassLikeDeclaration, MutableList<CfirDeclaration>>()
+        private val nominalMembers = IdentityHashMap<CfirClassDeclaration, MutableList<CfirDeclaration>>()
 
         /** 注册真实 nominal owner，final status 只服务稳定性判断，不授初始化资格。 */
-        fun nominalOwner(identity: String, struct: Boolean): CfirClassLikeDeclaration {
+        fun nominalOwner(
+            identity: String,
+            struct: Boolean,
+        ): CfirClassDeclaration {
             val id = ClassId(FqName.ROOT, Name.identifier(identity))
             lateinit var members: MutableList<CfirDeclaration>
-            val declaration = if (struct) buildStruct {
-                members = declarations
-                source = binarySource(identity)
-                moduleData = session.moduleData
-                resolvePhase = CfirResolvePhase.BODY_RESOLVE
-                origin = CfirDeclarationOrigin.Source
-                attributes = CfirDeclarationAttributes.EMPTY
-                scopeProvider = CfirCangJieScopeProvider()
-                status = CfirDeclarationStatusImpl().resolved(Visibilities.Public, Modality.FINAL)
-                symbol = CfirStructSymbol(id)
-                name = id.shortClassName
-            } else buildClass {
-                members = declarations
-                source = binarySource(identity)
-                moduleData = session.moduleData
-                resolvePhase = CfirResolvePhase.BODY_RESOLVE
-                origin = CfirDeclarationOrigin.Source
-                attributes = CfirDeclarationAttributes.EMPTY
-                scopeProvider = CfirCangJieScopeProvider()
-                status = CfirDeclarationStatusImpl().resolved(Visibilities.Public, Modality.FINAL)
-                symbol = CfirClassSymbol(id)
-                name = id.shortClassName
-            }
+            val declaration =
+                if (struct) {
+                    buildStruct {
+                        members = declarations
+                        source = binarySource(identity)
+                        moduleData = session.moduleData
+                        resolvePhase = CfirResolvePhase.BODY_RESOLVE
+                        origin = CfirDeclarationOrigin.Source
+                        attributes = CfirDeclarationAttributes.EMPTY
+                        scopeProvider = CfirCangJieScopeProvider()
+                        status = CfirDeclarationStatusImpl().resolved(Visibilities.Public, Modality.FINAL)
+                        symbol = CfirStructSymbol(id)
+                        name = id.shortClassName
+                    }
+                } else {
+                    buildClass {
+                        members = declarations
+                        source = binarySource(identity)
+                        moduleData = session.moduleData
+                        resolvePhase = CfirResolvePhase.BODY_RESOLVE
+                        origin = CfirDeclarationOrigin.Source
+                        attributes = CfirDeclarationAttributes.EMPTY
+                        scopeProvider = CfirCangJieScopeProvider()
+                        status = CfirDeclarationStatusImpl().resolved(Visibilities.Public, Modality.FINAL)
+                        symbol = CfirClassSymbol(id)
+                        name = id.shortClassName
+                    }
+                }
             nominalMembers[declaration] = members
             session.registerHierarchyProviders(listOf(declaration))
             return declaration
         }
 
-        fun instanceField(owner: CfirClassLikeDeclaration): CfirFieldVariable = buildFieldVariable {
-            source = binarySource("instance field")
-            moduleData = session.moduleData
-            resolvePhase = CfirResolvePhase.BODY_RESOLVE
-            origin = CfirDeclarationOrigin.Source
-            attributes = CfirDeclarationAttributes.EMPTY
-            status = CfirDeclarationStatusImpl().resolved(Visibilities.Public, Modality.FINAL)
-            isLocal = false
-            dispatchReceiverType = owner.symbol.constructType() as ConeSimpleCangJieType
-            name = Name.identifier("number")
-            symbol = CfirFieldVariableSymbol(CallableId(owner.symbol.classId, name))
-            returnTypeRef = buildResolvedTypeRef { coneType = ConePrimitiveType.INT64 }
-            isVar = false
-        }.also { nominalMembers.getValue(owner).add(it) }
+        fun instanceField(owner: CfirClassDeclaration): CfirFieldVariable =
+            buildFieldVariable {
+                source = binarySource("instance field")
+                moduleData = session.moduleData
+                resolvePhase = CfirResolvePhase.BODY_RESOLVE
+                origin = CfirDeclarationOrigin.Source
+                attributes = CfirDeclarationAttributes.EMPTY
+                status = CfirDeclarationStatusImpl().resolved(Visibilities.Public, Modality.FINAL)
+                isLocal = false
+                dispatchReceiverType = owner.symbol.constructType() as ConeSimpleCangJieType
+                name = Name.identifier("number")
+                symbol = CfirFieldVariableSymbol(CallableId(owner.symbol.classId, name))
+                returnTypeRef = buildResolvedTypeRef { coneType = ConePrimitiveType.INT64 }
+                isVar = false
+            }.also { nominalMembers.getValue(owner).add(it) }
 
-        fun externalAccess(declaration: CfirCallableDeclaration, identity: String, receiver: CfirExpression? = null) =
-            buildNamedAccessExpression {
-                source = binarySource(identity)
-                calleeReference = buildResolvedNamedReference { name = declaration.symbol.name; resolvedSymbol = declaration.symbol }
-                dispatchReceiver = receiver
-                coneTypeOrNull = (declaration.returnTypeRef as CfirResolvedTypeRef).coneType
-            }
-
-        fun reader(owner: CfirClassLikeDeclaration, identity: String, alternatives: Boolean = false): CfirNamedFunction = buildNamedFunction {
+        fun externalAccess(
+            declaration: CfirCallableDeclaration,
+            identity: String,
+            receiver: CfirExpression? = null,
+        ) = buildNamedAccessExpression {
             source = binarySource(identity)
-            moduleData = session.moduleData
-            resolvePhase = CfirResolvePhase.BODY_RESOLVE
-            origin = CfirDeclarationOrigin.Source
-            attributes = CfirDeclarationAttributes.EMPTY
-            status = CfirDeclarationStatusImpl()
-            isLocal = false
-            name = Name.identifier(identity)
-            symbol = CfirNamedFunctionSymbol(CallableId(FqName.ROOT, name))
-            isMut = false
-            returnTypeRef = buildResolvedTypeRef { coneType = ConePrimitiveType.UNIT }
-            valueParameters += CallResolutionTestFixtures.buildValueParameter(
-                session, "objectParameter", owner.symbol.constructType(), containingDeclarationSymbol = symbol,
-            )
-            if (alternatives) {
-                valueParameters += CallResolutionTestFixtures.buildValueParameter(
-                    session, "otherObject", owner.symbol.constructType(), containingDeclarationSymbol = symbol,
-                )
-                valueParameters += CallResolutionTestFixtures.buildValueParameter(
-                    session, "condition", ConePrimitiveType.BOOLEAN, containingDeclarationSymbol = symbol,
-                )
-            }
-            body = buildBlock { source = binarySource("$identity body"); coneTypeOrNull = ConePrimitiveType.UNIT }
+            calleeReference =
+                buildResolvedNamedReference {
+                    name = declaration.symbol.name
+                    resolvedSymbol = declaration.symbol
+                }
+            dispatchReceiver = receiver
+            coneTypeOrNull = (declaration.returnTypeRef as CfirResolvedTypeRef).coneType
         }
 
+        fun reader(
+            owner: CfirClassDeclaration,
+            identity: String,
+            alternatives: Boolean = false,
+        ): CfirNamedFunction =
+            buildNamedFunction {
+                source = binarySource(identity)
+                moduleData = session.moduleData
+                resolvePhase = CfirResolvePhase.BODY_RESOLVE
+                origin = CfirDeclarationOrigin.Source
+                attributes = CfirDeclarationAttributes.EMPTY
+                status = CfirDeclarationStatusImpl()
+                isLocal = false
+                name = Name.identifier(identity)
+                symbol = CfirNamedFunctionSymbol(CallableId(FqName.ROOT, name))
+                isMut = false
+                returnTypeRef = buildResolvedTypeRef { coneType = ConePrimitiveType.UNIT }
+                valueParameters +=
+                    CallResolutionTestFixtures.buildValueParameter(
+                        session,
+                        "objectParameter",
+                        owner.symbol.constructType(),
+                        containingDeclarationSymbol = symbol,
+                    )
+                if (alternatives) {
+                    valueParameters +=
+                        CallResolutionTestFixtures.buildValueParameter(
+                            session,
+                            "otherObject",
+                            owner.symbol.constructType(),
+                            containingDeclarationSymbol = symbol,
+                        )
+                    valueParameters +=
+                        CallResolutionTestFixtures.buildValueParameter(
+                            session,
+                            "condition",
+                            ConePrimitiveType.BOOLEAN,
+                            containingDeclarationSymbol = symbol,
+                        )
+                }
+                body =
+                    buildBlock {
+                        source = binarySource("$identity body")
+                        coneTypeOrNull = ConePrimitiveType.UNIT
+                    }
+            }
+
         /** 真实 Class/Struct constructor call 走 State 已有的公开 call 生命周期。 */
-        fun constructedValue(owner: CfirClassLikeDeclaration): CfirFunctionCall {
+        fun constructedValue(owner: CfirClassDeclaration): CfirFunctionCall {
             val constructor = constructor(owner, unit())
             return buildFunctionCall {
                 source = binarySource("nominal constructor call")
@@ -1395,22 +1432,27 @@ class CfirCompletedValueLifecycleTest {
             }
         }
 
-        fun constructor(owner: CfirClassLikeDeclaration, read: CfirExpression): CfirConstructor = buildConstructor {
-            source = binarySource("constructing owner")
-            moduleData = session.moduleData
-            resolvePhase = CfirResolvePhase.BODY_RESOLVE
-            origin = CfirDeclarationOrigin.Source
-            attributes = CfirDeclarationAttributes.EMPTY
-            status = CfirDeclarationStatusImpl()
-            isLocal = false
-            symbol = CfirConstructorSymbol(CallableId(owner.symbol.classId, Name.special("<init>")))
-            returnTypeRef = buildResolvedTypeRef { coneType = owner.symbol.constructType() }
-            body = buildBlock {
-                source = binarySource("constructor body")
-                statements += read
-                coneTypeOrNull = ConePrimitiveType.UNIT
-            }
-        }.also { nominalMembers.getValue(owner).add(it) }
+        fun constructor(
+            owner: CfirClassDeclaration,
+            read: CfirExpression,
+        ): CfirConstructor =
+            buildConstructor {
+                source = binarySource("constructing owner")
+                moduleData = session.moduleData
+                resolvePhase = CfirResolvePhase.BODY_RESOLVE
+                origin = CfirDeclarationOrigin.Source
+                attributes = CfirDeclarationAttributes.EMPTY
+                status = CfirDeclarationStatusImpl()
+                isLocal = false
+                symbol = CfirConstructorSymbol(CallableId(owner.symbol.classId, Name.special("<init>")))
+                returnTypeRef = buildResolvedTypeRef { coneType = owner.symbol.constructType() }
+                body =
+                    buildBlock {
+                        source = binarySource("constructor body")
+                        statements += read
+                        coneTypeOrNull = ConePrimitiveType.UNIT
+                    }
+            }.also { nominalMembers.getValue(owner).add(it) }
 
         /** 与既有 State 共用公开 analyzer；函数/构造器参数和 this 由 enterFunction 建 entry。 */
         fun analyzeFunction(

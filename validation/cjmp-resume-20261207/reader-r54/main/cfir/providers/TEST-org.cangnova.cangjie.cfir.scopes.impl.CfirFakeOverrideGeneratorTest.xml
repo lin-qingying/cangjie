@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.scopes.impl.CfirFakeOverrideGeneratorTest" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-12-07T00:26:55.398Z" hostname="LIN" time="0.085">
+  <properties/>
+  <testcase name="genericAliasLookupUsesAliasSymbolsFreshValueOwnersAndTypedDefaultStub()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirFakeOverrideGeneratorTest" time="0.04"/>
+  <testcase name="constructorLookupSeparatesBorrowedClassReferencesFromCopyOwnedTypeParameters()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirFakeOverrideGeneratorTest" time="0.006"/>
+  <testcase name="nonLazyFactoryCopyKeepsResolvedStatusAndBodyResolvePhaseWithoutSourceContent()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirFakeOverrideGeneratorTest" time="0.004"/>
+  <testcase name="enumConstructorCallableLookupCopiesOrderedParametersAndTypedStub()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirFakeOverrideGeneratorTest" time="0.004"/>
+  <testcase name="selfBoundSubstitutionChainsOwnThenOwnerThenConstructedClassMappings()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirFakeOverrideGeneratorTest" time="0.002"/>
+  <testcase name="explicitFalseDefaultMetadataRemainsAuthoritativeOverTypedStubs()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirFakeOverrideGeneratorTest" time="0.002"/>
+  <testcase name="propertyLookupRebindsAccessorsAndSetterToNewPropertyType()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirFakeOverrideGeneratorTest" time="0.004"/>
+  <testcase name="fieldFactoryRebindsExplicitOriginalOwnReturnTypeToFreshTypeParameter()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirFakeOverrideGeneratorTest" time="0.001"/>
+  <testcase name="copiedFunctionDefaultsFollowOriginalOrdinalsAndCheckCopyMembershipFirst()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirFakeOverrideGeneratorTest" time="0.004"/>
+  <testcase name="propertyFactoryRebindsExplicitOriginalOwnReturnTypeToFreshTypeParameter()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirFakeOverrideGeneratorTest" time="0.002"/>
+  <testcase name="functionFactoryRebindsExplicitOriginalOwnReturnTypeToFreshTypeParameter()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirFakeOverrideGeneratorTest" time="0.002"/>
+  <testcase name="nonGenericAliasLookupPreservesOriginalPhaseAndStatusIdentity()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirFakeOverrideGeneratorTest" time="0.003"/>
+  <testcase name="functionLookupCreatesIndependentSignatureWithoutBodyOrDefaults()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirFakeOverrideGeneratorTest" time="0.002"/>
+  <testcase name="constructorLookupKeepsOnlyTypedDefaultExistenceAndFreshOwners()" classname="org.cangnova.cangjie.cfir.scopes.impl.CfirFakeOverrideGeneratorTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

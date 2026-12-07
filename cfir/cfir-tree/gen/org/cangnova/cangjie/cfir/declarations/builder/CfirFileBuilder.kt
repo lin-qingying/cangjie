@@ -52,8 +52,8 @@ class CfirFileBuilder {
     val declarations: MutableList<CfirDeclaration> = mutableListOf()
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirFile {
-        return CfirFileImpl(
+    fun build(): CfirFile =
+        CfirFileImpl(
             source,
             moduleData,
             resolvePhase,
@@ -71,8 +71,6 @@ class CfirFileBuilder {
             conditionalCompilationFailures,
             declarations,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -84,7 +82,10 @@ inline fun buildFile(init: CfirFileBuilder.() -> Unit): CfirFile {
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildFileCopy(original: CfirFile, init: CfirFileBuilder.() -> Unit): CfirFile {
+inline fun buildFileCopy(
+    original: CfirFile,
+    init: CfirFileBuilder.() -> Unit,
+): CfirFile {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

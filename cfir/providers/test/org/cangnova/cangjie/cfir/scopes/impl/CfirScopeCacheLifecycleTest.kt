@@ -922,18 +922,31 @@ class CfirScopeCacheLifecycleTest {
     ) : CfirLazyDeclarationResolver() {
         var callablePreparationCalls: Int = 0
             private set
+
         override fun startResolvingPhase(phase: CfirResolvePhase) {}
+
         override fun finishResolvingPhase(phase: CfirResolvePhase) {}
-        override fun lazyResolveToPhase(element: CfirElementWithResolveState, toPhase: CfirResolvePhase) {
+
+        override fun lazyResolveToPhase(
+            element: CfirElementWithResolveState,
+            toPhase: CfirResolvePhase,
+        ) {
             check(toPhase == CfirResolvePhase.SUPER_TYPES)
             if (element.resolvePhase < toPhase) prepare(element)
         }
-        override fun lazyResolveToPhaseWithCallableMembers(clazz: CfirClassLikeDeclaration, toPhase: CfirResolvePhase) {
+
+        override fun lazyResolveToPhaseWithCallableMembers(
+            clazz: CfirClassDeclaration,
+            toPhase: CfirResolvePhase,
+        ) {
             callablePreparationCalls++
             error("null member phase must not request callable preparation")
         }
+
         override fun lazyResolveToPhaseWithCallableMembersInSupertypes(
-            clazz: CfirClassLikeDeclaration, useSiteSession: CfirSession, toPhase: CfirResolvePhase,
+            clazz: CfirClassDeclaration,
+            useSiteSession: CfirSession,
+            toPhase: CfirResolvePhase,
         ) {
             callablePreparationCalls++
             error("null member phase must not request hierarchy callable preparation")
@@ -1033,18 +1046,23 @@ class CfirScopeCacheLifecycleTest {
         fun coreModel(): CoreModel = CoreModel()
 
         /** 发布全部递归输入，缺失 target 是 fixture 装配错误，不能作为合法空成功。 */
-        fun publish(graph: MutableGraph, vararg owners: CfirClassLikeDeclaration) {
+        fun publish(
+            graph: MutableGraph,
+            vararg owners: CfirClassDeclaration,
+        ) {
             for (owner in owners) {
-                val edges = owner.superTypeRefs.mapNotNull { ref ->
-                    check(ref is CfirResolvedTypeRef) { "Only completed references may be published" }
-                    if (ref.coneType is ConeErrorType) return@mapNotNull null
-                    val nominal = assertInstanceOf(ConeClassLikeType::class.java, ref.coneType)
-                    val target = when (val tag = nominal.lookupTag) {
-                        is ConeClassLikeLookupTagWithFixedSymbol -> tag.symbol
-                        else -> checkNotNull(declarations.singleOrNull { it.symbol.classId == tag.classId }).symbol
+                val edges =
+                    owner.superTypeRefs.mapNotNull { ref ->
+                        check(ref is CfirResolvedTypeRef) { "Only completed references may be published" }
+                        if (ref.coneType is ConeErrorType) return@mapNotNull null
+                        val nominal = assertInstanceOf(ConeClassLikeType::class.java, ref.coneType)
+                        val target =
+                            when (val tag = nominal.lookupTag) {
+                                is ConeClassLikeLookupTagWithFixedSymbol -> tag.symbol
+                                else -> checkNotNull(declarations.singleOrNull { it.symbol.classId == tag.classId }).symbol
+                            }
+                        CfirSuperTypeGraphEdge(ref, ref.toString(), target)
                     }
-                    CfirSuperTypeGraphEdge(ref, ref.toString(), target)
-                }
                 graph.publish(owner, owner.superTypeRefs, edges, emptyList())
             }
         }
@@ -1270,7 +1288,7 @@ class CfirScopeCacheLifecycleTest {
         )
 
         fun scope(
-            declaration: CfirClassLikeDeclaration,
+            declaration: CfirClassDeclaration,
             scopeSession: ScopeSession,
             type: ConeCangJieType = type(declaration),
             graph: CfirDirectSupertypeProvider? = session.directSupertypeProviderOrNull,

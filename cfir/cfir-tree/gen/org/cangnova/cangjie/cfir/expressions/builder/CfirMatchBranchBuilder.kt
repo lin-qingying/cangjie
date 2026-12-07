@@ -35,8 +35,8 @@ class CfirMatchBranchBuilder {
     lateinit var body: CfirBlock
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirMatchBranch {
-        return CfirMatchBranchImpl(
+    fun build(): CfirMatchBranch =
+        CfirMatchBranchImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -46,8 +46,6 @@ class CfirMatchBranchBuilder {
             guard,
             body,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -59,7 +57,10 @@ inline fun buildMatchBranch(init: CfirMatchBranchBuilder.() -> Unit): CfirMatchB
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildMatchBranchCopy(original: CfirMatchBranch, init: CfirMatchBranchBuilder.() -> Unit): CfirMatchBranch {
+inline fun buildMatchBranchCopy(
+    original: CfirMatchBranch,
+    init: CfirMatchBranchBuilder.() -> Unit,
+): CfirMatchBranch {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

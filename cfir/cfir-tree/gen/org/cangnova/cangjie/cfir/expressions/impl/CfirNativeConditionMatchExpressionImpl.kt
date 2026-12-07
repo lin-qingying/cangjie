@@ -41,12 +41,18 @@ class CfirNativeConditionMatchExpressionImpl @CfirImplementationDetail construct
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirNativeConditionMatchExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeConditionMatchExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformCases(transformer: CfirTransformer<D>, data: D): CfirNativeConditionMatchExpressionImpl {
+    override fun <D> transformCases(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirNativeConditionMatchExpressionImpl {
         cases.transformInplace(transformer, data)
         return this
     }

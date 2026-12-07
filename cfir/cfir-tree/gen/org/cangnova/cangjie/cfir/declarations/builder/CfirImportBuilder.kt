@@ -32,8 +32,8 @@ class CfirImportBuilder {
     var condition: CfirExpression? = null
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirImport {
-        return CfirImportImpl(
+    fun build(): CfirImport =
+        CfirImportImpl(
             source,
             importedFqName,
             organizationName,
@@ -43,8 +43,6 @@ class CfirImportBuilder {
             aliasSource,
             condition,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)

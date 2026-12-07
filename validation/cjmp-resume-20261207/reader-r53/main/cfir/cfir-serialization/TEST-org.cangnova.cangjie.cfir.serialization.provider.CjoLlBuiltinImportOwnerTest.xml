@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.provider.CjoLlBuiltinImportOwnerTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-06T23:44:14.906Z" hostname="LIN" time="0.506">
+  <properties/>
+  <testcase name="originalLibraryNamedImportRejectsEveryActualBuiltinOwnerBeforeMaterializationInBothModes()" classname="org.cangnova.cangjie.cfir.serialization.provider.CjoLlBuiltinImportOwnerTest" time="0.461"/>
+  <testcase name="singleActualBuiltinOwnerSharesItsNamedWireRecordAndPreservesFullAndSignatureInitializers()" classname="org.cangnova.cangjie.cfir.serialization.provider.CjoLlBuiltinImportOwnerTest" time="0.041"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[WARN: Attempt to load key 'ide.hide.excluded.files' for not yet loaded registry
+WARN: Attempt to load key 'cangjie.analysis.statistics' for not yet loaded registry
+WARN: Attempt to load key 'platform.random.idempotence.check.rate' for not yet loaded registry
+]]></system-err>
+</testsuite>

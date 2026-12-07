@@ -35,8 +35,8 @@ class CfirTypeOperatorBuilder {
     lateinit var typeRef: CfirTypeRef
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirTypeOperator {
-        return CfirTypeOperatorImpl(
+    fun build(): CfirTypeOperator =
+        CfirTypeOperatorImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -46,8 +46,6 @@ class CfirTypeOperatorBuilder {
             argument,
             typeRef,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -59,7 +57,10 @@ inline fun buildTypeOperator(init: CfirTypeOperatorBuilder.() -> Unit): CfirType
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildTypeOperatorCopy(original: CfirTypeOperator, init: CfirTypeOperatorBuilder.() -> Unit): CfirTypeOperator {
+inline fun buildTypeOperatorCopy(
+    original: CfirTypeOperator,
+    init: CfirTypeOperatorBuilder.() -> Unit,
+): CfirTypeOperator {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

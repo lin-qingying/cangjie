@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.analysis.low.level.api.cfir.file.builder.MacroSourcePsiGenerationProtocolTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-06T04:17:05.499Z" hostname="LIN" time="0.274">
+  <properties/>
+  <testcase name="identicalNonPhysicalCopiesKeepDistinctPsiOwners()" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.file.builder.MacroSourcePsiGenerationProtocolTest" time="0.025"/>
+  <testcase name="realProviderReloadRevokesTheLeaseBeforeOldIdentifierAccess()" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.file.builder.MacroSourcePsiGenerationProtocolTest" time="0.221"/>
+  <testcase name="reloadingOnlyTheSecondFileRevokesTheAlreadyReadCohort()" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.file.builder.MacroSourcePsiGenerationProtocolTest" time="0.013"/>
+  <testcase name="droppingCachesDoesNotInventANewPsiGeneration()" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.file.builder.MacroSourcePsiGenerationProtocolTest" time="0.012"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

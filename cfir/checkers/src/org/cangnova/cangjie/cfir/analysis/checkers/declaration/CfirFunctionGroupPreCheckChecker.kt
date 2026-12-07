@@ -12,16 +12,39 @@ import org.cangnova.cangjie.cfir.scopes.CfirDeclarationPreCheckFunctionGroup
 import org.cangnova.cangjie.cfir.scopes.CfirDeclarationPreCheckFunctionKind
 import org.cangnova.cangjie.cfir.scopes.CfirDeclarationPreCheckScopeIdentity
 
+/** 文件拥有包级函数组，单文件只报告属于自身的声明。 */
+object CfirFileFunctionGroupPreCheckChecker : CfirFileChecker(MppCheckerKind.Common) {
+    context(context: CheckerContext, reporter: DiagnosticReporter)
+    override fun check(declaration: CfirFile) {
+        CfirFunctionGroupPreCheckChecker.check(declaration)
+    }
+}
+
+/** 只有名义类体拥有成员函数组；类型别名不进入该检查入口。 */
+object CfirClassFunctionGroupPreCheckChecker : CfirClassChecker(MppCheckerKind.Common) {
+    context(context: CheckerContext, reporter: DiagnosticReporter)
+    override fun check(declaration: CfirClassDeclaration) {
+        CfirFunctionGroupPreCheckChecker.check(declaration)
+    }
+}
+
+/** extend 的函数组归属于自身声明作用域。 */
+object CfirExtendFunctionGroupPreCheckChecker : CfirExtendChecker(MppCheckerKind.Common) {
+    context(context: CheckerContext, reporter: DiagnosticReporter)
+    override fun check(declaration: CfirExtend) {
+        CfirFunctionGroupPreCheckChecker.check(declaration)
+    }
+}
+
 /**
  * 官方过滤后名字组的 macro/enum/FFI/static 专用预检查。
  *
  * 各判据使用同一组而非物理 owner.declarations；参数 IDENTICAL 仍由重定义 collector
  * 和 resolve 层 helper 负责。函数自身 checker 不再跨局部作用域借祖先查找同名兄弟。
  */
-object CfirFunctionGroupPreCheckChecker : CfirBasicDeclarationChecker(MppCheckerKind.Common) {
+private object CfirFunctionGroupPreCheckChecker {
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    override fun check(declaration: CfirDeclaration) {
-        if (declaration !is CfirFile && declaration !is CfirClassLikeDeclaration && declaration !is CfirExtend) return
+    fun check(declaration: CfirDeclaration) {
         val input = context.declarationPreCheckInputFor(declaration)
         for (group in input.functionGroups) {
             checkMacros(group, declaration)

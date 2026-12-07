@@ -157,7 +157,7 @@ class CfirOwnedGraphCopyContext internal constructor(
                     }
                     if (element is ResolvedImplicitTypeRef) element.typeRef.accept(this, Unit)
                     if (element is CfirBuiltInDeclaration || element is CfirPrimitiveTypeDeclaration) {
-                        val declaration = element as CfirClassLikeDeclaration
+                        val declaration = element as CfirClassDeclaration
                         annotations(declaration).forEach { it.accept(this, Unit) }
                         declaration.typeParameters.forEach { it.accept(this, Unit) }
                         declaration.status.accept(this, Unit)

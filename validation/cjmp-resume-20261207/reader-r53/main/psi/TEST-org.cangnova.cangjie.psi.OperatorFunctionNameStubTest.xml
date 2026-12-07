@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.psi.OperatorFunctionNameStubTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-06T23:41:25.119Z" hostname="LIN" time="2.779">
+  <properties/>
+  <testcase name="sourceOperatorStubsRetainRawSpellingAndNormalizedNames()" classname="org.cangnova.cangjie.psi.OperatorFunctionNameStubTest" time="2.435"/>
+  <testcase name="serializedOperatorNamesDoNotLoadTheSourceAst()" classname="org.cangnova.cangjie.psi.OperatorFunctionNameStubTest" time="0.039"/>
+  <testcase name="copiedOperatorNamesDoNotLoadTheSourceAst()" classname="org.cangnova.cangjie.psi.OperatorFunctionNameStubTest" time="0.024"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[WARN: Attempt to load key 'psi.sleep.in.validity.check' for not yet loaded registry
+WARN: Attempt to load key 'psi.track.invalidation' for not yet loaded registry
+WARN: Attempt to load key 'psi.incremental.reparse.depth.limit' for not yet loaded registry
+]]></system-err>
+</testsuite>

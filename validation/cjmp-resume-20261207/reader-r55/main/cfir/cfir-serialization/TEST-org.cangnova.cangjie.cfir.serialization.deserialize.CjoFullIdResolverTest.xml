@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdResolverTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-07T00:51:56.801Z" hostname="LIN" time="0.055">
+  <properties/>
+  <testcase name="type deserializer resolves current and imported class ids via FullId resolver()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdResolverTest" time="0.009"/>
+  <testcase name="resolver rejects nested class like declarations because cangjie has no nested classes()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdResolverTest" time="0.004"/>
+  <testcase name="resolver follows official cpp FullId contract()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdResolverTest" time="0.005"/>
+  <testcase name="resolver does not reinterpret missing std core export ids as builtin declaration names()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdResolverTest" time="0.016"/>
+  <testcase name="resolver resolves standard library export id through its package declaration()" classname="org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdResolverTest" time="0.021"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

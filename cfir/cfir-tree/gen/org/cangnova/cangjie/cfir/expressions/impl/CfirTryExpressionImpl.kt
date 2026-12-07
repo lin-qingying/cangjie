@@ -60,37 +60,58 @@ class CfirTryExpressionImpl @CfirImplementationDetail constructor(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirTryExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirTryExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformCalleeReference(transformer: CfirTransformer<D>, data: D): CfirTryExpressionImpl {
+    override fun <D> transformCalleeReference(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirTryExpressionImpl {
         calleeReference = calleeReference.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformResources(transformer: CfirTransformer<D>, data: D): CfirTryExpressionImpl {
+    override fun <D> transformResources(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirTryExpressionImpl {
         resources.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformTryBlock(transformer: CfirTransformer<D>, data: D): CfirTryExpressionImpl {
+    override fun <D> transformTryBlock(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirTryExpressionImpl {
         tryBlock = tryBlock.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformHandlers(transformer: CfirTransformer<D>, data: D): CfirTryExpressionImpl {
+    override fun <D> transformHandlers(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirTryExpressionImpl {
         handlers.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformCatches(transformer: CfirTransformer<D>, data: D): CfirTryExpressionImpl {
+    override fun <D> transformCatches(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirTryExpressionImpl {
         catches.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformFinallyBlock(transformer: CfirTransformer<D>, data: D): CfirTryExpressionImpl {
+    override fun <D> transformFinallyBlock(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirTryExpressionImpl {
         finallyBlock = finallyBlock?.transform(transformer, data)
         return this
     }

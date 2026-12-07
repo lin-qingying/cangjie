@@ -447,8 +447,10 @@ private class StoredMemberInstantiationCjoHandler(
         assertDiagnostics(producer, expectedDiagnostics(part))
         val producedFiles = checkNotNull(producer.artifact).frontendOutput.outputs.single().fir
         val sourceDeclarations = producedFiles.single().declarations
-        val sourceOwner = sourceDeclarations.filterIsInstance<CfirClassLikeDeclaration>()
-            .single { it.name.asString() == graph.ownerName }
+        val sourceOwner =
+            sourceDeclarations
+                .filterIsInstance<CfirClassDeclaration>()
+                .single { it.name.asString() == graph.ownerName }
         val cjo = root.resolve("out").resolve(CjoConstants.packageNameToPath(graph.packageName))
         assertTrue(Files.isRegularFile(cjo), "结构断言必须读取正式 writer 的实际 CJO")
         val bytes = Files.readAllBytes(cjo)
@@ -469,6 +471,7 @@ private class StoredMemberInstantiationCjoHandler(
         val output = checkNotNull(consumer.artifact).frontendOutput.outputs.single()
         val ownerId = ClassId(FqName(graph.packageName), Name.identifier(graph.ownerName))
         val loaded = checkNotNull(output.session.dependenciesSymbolProvider.getClassLikeSymbolByClassId(ownerId)).cfir
+        check(loaded is CfirClassDeclaration) { "A stored member owner must own its nominal body" }
         assertLibraryOrigin(sourceOwner, loaded, cjo)
         if (graph == StoredMemberExportGraph.DEFAULT_FUNCTION) {
             assertTrue(loaded.declarations.filterIsInstance<CfirNamedFunction>().single().status.isDefault)
@@ -478,7 +481,10 @@ private class StoredMemberInstantiationCjoHandler(
     }
 
     /** 参数表 desugars 是真实引用边，private/HAS_INITIAL helper 必须入表但不得混入 ClassInfo.body。 */
-    private fun assertPrivateDefaultHelperGraph(pkg: Package, sourceOwner: CfirClassLikeDeclaration) {
+    private fun assertPrivateDefaultHelperGraph(
+        pkg: Package,
+        sourceOwner: CfirClassDeclaration,
+    ) {
         val sourceFunction = sourceOwner.declarations.filterIsInstance<CfirNamedFunction>().single()
         assertFalse(sourceFunction.status.isDefault)
         assertNotNull(sourceFunction.valueParameters.single().defaultValue)
@@ -519,7 +525,7 @@ private class StoredMemberInstantiationCjoHandler(
     private fun assertPromotedPrivateFunctionGraph(
         pkg: Package,
         sourceDeclarations: List<CfirDeclaration>,
-        sourceOwner: CfirClassLikeDeclaration,
+        sourceOwner: CfirClassDeclaration,
     ) {
         val sourceHelper = sourceDeclarations.filterIsInstance<CfirNamedFunction>().single()
         assertEquals(Visibilities.Private, sourceHelper.status.visibility)
@@ -553,7 +559,7 @@ private class StoredMemberInstantiationCjoHandler(
     private fun assertPrivateLayoutGraph(
         pkg: Package,
         sourceDeclarations: List<CfirDeclaration>,
-        sourceOwner: CfirClassLikeDeclaration,
+        sourceOwner: CfirClassDeclaration,
     ) {
         val sourceHidden = sourceDeclarations.filterIsInstance<CfirClass>().single { it.name.asString() == "Hidden" }
         assertEquals(Visibilities.Private, sourceHidden.status.visibility)
@@ -599,8 +605,9 @@ private class StoredMemberInstantiationCjoHandler(
     private fun assertLoadedCommonDeclarations(files: List<CfirFile>, consumer: CfirSession, cjo: Path, wire: WrittenCjo) {
         for (source in files.flatMap { it.declarations }) {
             when (source) {
-                is CfirClassLikeDeclaration -> {
+                is CfirClassDeclaration -> {
                     val loaded = checkNotNull(consumer.dependenciesSymbolProvider.getClassLikeSymbolByClassId(source.symbol.classId)).cfir
+                    check(loaded is CfirClassDeclaration) { "A loaded common member owner must own its nominal body" }
                     assertLibraryOrigin(source, loaded, cjo)
                     assertEquals(source.typeParameters.size, loaded.typeParameters.size)
                     val serializedOwner = wire.declaration(source)
@@ -724,7 +731,7 @@ private class StoredMemberInstantiationCjoHandler(
             }
             val members = when (owner) {
                 is CfirExtend -> owner.declarations
-                is CfirClassLikeDeclaration -> owner.declarations
+                is CfirClassDeclaration -> owner.declarations
                 else -> error("候选必须属于已声明的 physical owner")
             }
             return members.filterIsInstance<CfirFunction>().filter {

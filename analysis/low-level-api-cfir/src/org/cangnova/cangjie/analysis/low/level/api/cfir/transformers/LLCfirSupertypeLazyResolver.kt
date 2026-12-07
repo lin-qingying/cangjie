@@ -10,6 +10,7 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.util.checkTypeRefIsResol
 import org.cangnova.cangjie.cfir.CfirElementWithResolveState
 import org.cangnova.cangjie.cfir.declarations.CfirClass
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
@@ -57,7 +58,7 @@ private class LLCfirSuperTypeTargetResolver(
      * 进入外围 class-like 前确保该 class-like 已完成 SUPER_TYPES。
      */
     @Deprecated("Should never be called directly, only for override purposes, please use withClassLike", level = DeprecationLevel.ERROR)
-    override fun withContainingClassLike(cfirClassLike: CfirClassLikeDeclaration, action: () -> Unit) {
+    override fun withContainingClassLike(cfirClassLike: CfirClassDeclaration, action: () -> Unit) {
         if (cfirClassLike.resolvePhase < resolverPhase) {
             doResolveWithoutLock(cfirClassLike)
         }

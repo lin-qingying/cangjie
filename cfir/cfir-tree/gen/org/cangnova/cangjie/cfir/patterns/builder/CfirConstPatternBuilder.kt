@@ -29,8 +29,8 @@ class CfirConstPatternBuilder {
     var operatorCall: CfirExpression? = null
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirConstPattern {
-        return CfirConstPatternImpl(
+    fun build(): CfirConstPattern =
+        CfirConstPatternImpl(
             source,
             semanticTypeRef,
             constantValues,
@@ -38,8 +38,6 @@ class CfirConstPatternBuilder {
             expression,
             operatorCall,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -51,7 +49,10 @@ inline fun buildConstPattern(init: CfirConstPatternBuilder.() -> Unit): CfirCons
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildConstPatternCopy(original: CfirConstPattern, init: CfirConstPatternBuilder.() -> Unit): CfirConstPattern {
+inline fun buildConstPatternCopy(
+    original: CfirConstPattern,
+    init: CfirConstPatternBuilder.() -> Unit,
+): CfirConstPattern {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

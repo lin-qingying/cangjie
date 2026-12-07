@@ -43,17 +43,26 @@ internal class CfirResumeExpressionImpl(
         return this
     }
 
-    override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirResumeExpressionImpl {
+    override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirResumeExpressionImpl {
         annotations.transformInplace(transformer, data)
         return this
     }
 
-    override fun <D> transformWithExpression(transformer: CfirTransformer<D>, data: D): CfirResumeExpressionImpl {
+    override fun <D> transformWithExpression(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirResumeExpressionImpl {
         withExpression = withExpression?.transform(transformer, data)
         return this
     }
 
-    override fun <D> transformThrowingExpression(transformer: CfirTransformer<D>, data: D): CfirResumeExpressionImpl {
+    override fun <D> transformThrowingExpression(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirResumeExpressionImpl {
         throwingExpression = throwingExpression?.transform(transformer, data)
         return this
     }

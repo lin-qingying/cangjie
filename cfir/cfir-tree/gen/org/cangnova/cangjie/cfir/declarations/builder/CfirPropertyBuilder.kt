@@ -56,8 +56,8 @@ class CfirPropertyBuilder {
     var bodyResolveState: CfirPropertyBodyResolveState = CfirPropertyBodyResolveState.NOTHING_RESOLVED
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirProperty {
-        return CfirPropertyImpl(
+    fun build(): CfirProperty =
+        CfirPropertyImpl(
             source,
             moduleData,
             resolvePhase,
@@ -77,8 +77,6 @@ class CfirPropertyBuilder {
             setter,
             bodyResolveState,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -90,7 +88,10 @@ inline fun buildProperty(init: CfirPropertyBuilder.() -> Unit): CfirProperty {
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildPropertyCopy(original: CfirProperty, init: CfirPropertyBuilder.() -> Unit): CfirProperty {
+inline fun buildPropertyCopy(
+    original: CfirProperty,
+    init: CfirPropertyBuilder.() -> Unit,
+): CfirProperty {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

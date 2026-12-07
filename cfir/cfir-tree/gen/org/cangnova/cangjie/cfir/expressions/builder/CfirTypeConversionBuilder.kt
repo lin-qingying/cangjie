@@ -33,8 +33,8 @@ class CfirTypeConversionBuilder {
     lateinit var targetTypeRef: CfirTypeRef
 
     @OptIn(CfirImplementationDetail::class)
-    fun build(): CfirTypeConversion {
-        return CfirTypeConversionImpl(
+    fun build(): CfirTypeConversion =
+        CfirTypeConversionImpl(
             source,
             annotations.toMutableOrEmpty(),
             coneTypeOrNull,
@@ -43,8 +43,6 @@ class CfirTypeConversionBuilder {
             argument,
             targetTypeRef,
         )
-    }
-
 }
 
 @OptIn(ExperimentalContracts::class)
@@ -56,7 +54,10 @@ inline fun buildTypeConversion(init: CfirTypeConversionBuilder.() -> Unit): Cfir
 }
 
 @OptIn(ExperimentalContracts::class)
-inline fun buildTypeConversionCopy(original: CfirTypeConversion, init: CfirTypeConversionBuilder.() -> Unit): CfirTypeConversion {
+inline fun buildTypeConversionCopy(
+    original: CfirTypeConversion,
+    init: CfirTypeConversionBuilder.() -> Unit,
+): CfirTypeConversion {
     contract {
         callsInPlace(init, InvocationKind.EXACTLY_ONCE)
     }

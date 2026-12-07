@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.analysis.api.cfir.test.AnalysisApiIdeDecompiledReferenceTest" tests="1" skipped="0" failures="1" errors="0" timestamp="2026-12-05T20:54:52.252Z" hostname="LIN" time="96.914">
+  <properties/>
+  <testcase name="decompiledLibraryAliasSignature(CjFile)" classname="org.cangnova.cangjie.analysis.api.cfir.test.AnalysisApiIdeDecompiledReferenceTest" time="96.904">
+    <failure message="org.opentest4j.AssertionFailedError: decompiled 库签名中的别名不应产生诊断：&#10;  - RETURN_TYPE_MISMATCH@(305,310) ==&gt; expected: &lt;true&gt; but was: &lt;false&gt;" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError: decompiled 库签名中的别名不应产生诊断：
+  - RETURN_TYPE_MISMATCH@(305,310) ==&gt; expected: &lt;true&gt; but was: &lt;false&gt;
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+	at org.junit.jupiter.api.AssertTrue.failNotTrue(AssertTrue.java:63)
+	at org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:36)
+	at org.junit.jupiter.api.Assertions.assertTrue(Assertions.java:214)
+	at org.cangnova.cangjie.analysis.api.cfir.test.AnalysisApiIdeDecompiledReferenceTest.decompiledLibraryAliasSignature(AnalysisApiIdeDecompiledReferenceTest.kt:147)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+</failure>
+  </testcase>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[WARN: Attempt to load key 'ast.loading.filter' for not yet loaded registry
+WARN: Attempt to load key 'kotlin.analysis.ll.locking.interval' for not yet loaded registry
+]]></system-err>
+</testsuite>

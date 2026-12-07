@@ -100,9 +100,9 @@ object CfirCAnnotationChecker : CfirBasicDeclarationChecker(MppCheckerKind.Commo
 }
 
 /** C struct 的所有直接字段使用统一 CType 判断，Unit 单独诊断。 */
-object CfirCStructFieldChecker : CfirClassLikeChecker(MppCheckerKind.Common) {
+object CfirCStructFieldChecker : CfirClassChecker(MppCheckerKind.Common) {
     context(context: CheckerContext, reporter: DiagnosticReporter)
-    override fun check(declaration: CfirClassLikeDeclaration) {
+    override fun check(declaration: CfirClassDeclaration) {
         if (declaration !is CfirStruct || !declaration.status.isC) return
         for (field in declaration.declarations.filterIsInstance<CfirFieldVariable>()) {
             val type = field.returnTypeRef.coneTypeOrNull?.fullyExpandedType(context.session) ?: continue

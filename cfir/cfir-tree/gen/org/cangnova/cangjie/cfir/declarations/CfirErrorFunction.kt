@@ -48,7 +48,10 @@ abstract class CfirErrorFunction :
 
     /** 访问本节点拥有的完整来源子图；独立于 ordinary visitor 的语法子树。 */
     @CfirImplementationDetail
-    override fun <R, D> acceptSourceChildren(visitor: CfirVisitor<R, D>, data: D) {
+    override fun <R, D> acceptSourceChildren(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ) {
         annotations.forEach { it.accept(visitor, data) }
         typeParameters.forEach { it.accept(visitor, data) }
         returnTypeRef.accept(visitor, data)
@@ -58,12 +61,16 @@ abstract class CfirErrorFunction :
         valueParameters.forEach { it.accept(visitor, data) }
     }
 
-    override fun <R, D> accept(visitor: CfirVisitor<R, D>, data: D): R =
-        visitor.visitErrorFunction(this, data)
+    override fun <R, D> accept(
+        visitor: CfirVisitor<R, D>,
+        data: D,
+    ): R = visitor.visitErrorFunction(this, data)
 
     @Suppress("UNCHECKED_CAST")
-    override fun <E : CfirElement, D> transform(transformer: CfirTransformer<D>, data: D): E =
-        transformer.transformErrorFunction(this, data) as E
+    override fun <E : CfirElement, D> transform(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): E = transformer.transformErrorFunction(this, data) as E
 
     @CfirImplementationDetail
     abstract override fun replaceSource(newSource: CjSourceElement?)
@@ -84,15 +91,33 @@ abstract class CfirErrorFunction :
 
     abstract override fun replaceValueParameters(newValueParameters: List<CfirValueParameter>)
 
-    abstract override fun <D> transformAnnotations(transformer: CfirTransformer<D>, data: D): CfirErrorFunction
+    abstract override fun <D> transformAnnotations(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirErrorFunction
 
-    abstract override fun <D> transformTypeParameters(transformer: CfirTransformer<D>, data: D): CfirErrorFunction
+    abstract override fun <D> transformTypeParameters(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirErrorFunction
 
-    abstract override fun <D> transformReturnTypeRef(transformer: CfirTransformer<D>, data: D): CfirErrorFunction
+    abstract override fun <D> transformReturnTypeRef(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirErrorFunction
 
-    abstract override fun <D> transformBody(transformer: CfirTransformer<D>, data: D): CfirErrorFunction
+    abstract override fun <D> transformBody(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirErrorFunction
 
-    abstract override fun <D> transformStatus(transformer: CfirTransformer<D>, data: D): CfirErrorFunction
+    abstract override fun <D> transformStatus(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirErrorFunction
 
-    abstract override fun <D> transformValueParameters(transformer: CfirTransformer<D>, data: D): CfirErrorFunction
+    abstract override fun <D> transformValueParameters(
+        transformer: CfirTransformer<D>,
+        data: D,
+    ): CfirErrorFunction
 }

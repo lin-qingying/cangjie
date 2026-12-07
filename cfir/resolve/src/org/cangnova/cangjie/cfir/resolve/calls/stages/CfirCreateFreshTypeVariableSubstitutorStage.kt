@@ -936,7 +936,7 @@ object CfirCreateFreshTypeVariableSubstitutorStage : ResolutionStage() {
         if (reference is CfirResolvedNamedReference) return false
         if (reference is CfirNamedReferenceWithCandidateBase) return false
 
-        val owner = ownerDeclaration as? CfirClassLikeDeclaration ?: return false
+        val owner = ownerDeclaration as? CfirEnum ?: return false
         return owner.declarations
             .asSequence()
             .filterIsInstance<CfirEnumConstructor>()

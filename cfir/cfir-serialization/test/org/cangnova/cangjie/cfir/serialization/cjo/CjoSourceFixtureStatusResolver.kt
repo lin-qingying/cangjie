@@ -6,8 +6,8 @@ import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.ScopeSession
 import org.cangnova.cangjie.cfir.declarations.*
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
-import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.resolve.CfirDiagnosticCollector
+import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.resolve.transformers.CfirImportResolveTransformer
 import org.cangnova.cangjie.cfir.resolve.transformers.CfirStatusResolver
 import org.cangnova.cangjie.cfir.resolve.transformers.runSupertypeResolvePhaseForNonLocalClassLikeDeclaration
@@ -33,7 +33,7 @@ internal fun resolveCjoSourceFixtureStatuses(
     val resolver = CfirStatusResolver(session, scopeSession)
     val seen = Collections.newSetFromMap(IdentityHashMap<CfirElement, Boolean>())
     val visitor = object : CfirDefaultVisitorVoid() {
-        private var containingClass: CfirClassLikeDeclaration? = null
+        private var containingClass: CfirClassDeclaration? = null
         private var containingProperty: CfirProperty? = null
 
         override fun visitExpression(expression: CfirExpression) = Unit
@@ -53,7 +53,7 @@ internal fun resolveCjoSourceFixtureStatuses(
             }
             val previousClass = containingClass
             val previousProperty = containingProperty
-            if (element is CfirClassLikeDeclaration) containingClass = element
+            if (element is CfirClassDeclaration) containingClass = element
             if (element is CfirProperty) containingProperty = element
             try {
                 element.acceptSourceChildren(this, null)
@@ -140,11 +140,15 @@ internal fun completeCjoSourceFixtureClassLikeHeaders(
         check(declaration.resolvePhase >= phase) { "Fixture header completion cannot regress its original phase" }
         val product = checkNotNull(provider.getCompletedSupertypeProduct(symbol)) { "SUPER_TYPES did not publish the original fixture header: $symbol" }
         check(product.ownerSymbol === symbol)
-        if (declaration is CfirTypeAlias) {
-            check(product.superTypeRefs.size == 1 && product.superTypeRefs.single() is CfirResolvedTypeRef)
-            check(product.superTypeRefs.single().coneTypeOrNull == declaration.expandedTypeRef.coneTypeOrNull)
-        } else {
-            check(product.superTypeRefs == declaration.superTypeRefs)
+        when (declaration) {
+            is CfirTypeAlias -> {
+                check(product.superTypeRefs.size == 1 && product.superTypeRefs.single() is CfirResolvedTypeRef)
+                check(product.superTypeRefs.single().coneTypeOrNull == declaration.expandedTypeRef.coneTypeOrNull)
+            }
+
+            is CfirClassDeclaration -> {
+                check(product.superTypeRefs == declaration.superTypeRefs)
+            }
         }
     }
 }

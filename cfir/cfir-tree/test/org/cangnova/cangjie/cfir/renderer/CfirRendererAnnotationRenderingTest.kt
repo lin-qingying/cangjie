@@ -306,7 +306,7 @@ class CfirRendererAnnotationRenderingTest {
          * 类使用点 member scope 在本测试中为空。
          */
         override fun getUseSiteMemberScope(
-            klass: org.cangnova.cangjie.cfir.declarations.CfirClass,
+            klass: org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration,
             useSiteSession: CfirSession,
             scopeSession: ScopeSession,
             memberRequiredPhase: CfirResolvePhase?,
@@ -325,7 +325,7 @@ class CfirRendererAnnotationRenderingTest {
          * 类声明点 member scope 在本测试中为空。
          */
         override fun getDeclarationSiteMemberScope(
-            klass: org.cangnova.cangjie.cfir.declarations.CfirClass,
+            klass: org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration,
             useSiteSession: CfirSession,
             scopeSession: ScopeSession,
         ): CfirTypeScope = CfirTypeScope.Empty
