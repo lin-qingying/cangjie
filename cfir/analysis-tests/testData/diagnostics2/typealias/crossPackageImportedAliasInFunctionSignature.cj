@@ -12,7 +12,7 @@ public func echo(value: RemoteAlias): RemoteAlias {
 }
 
 // FILE: main.cj
-package sample.main
+package sample.consumer
 
 import sample.lib.RemoteAlias
 import sample.lib.echo

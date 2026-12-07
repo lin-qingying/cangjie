@@ -143,6 +143,8 @@ open class CompilerConfigurationProviderImpl(
  * 表示 `TestMessageCollector`，承载测试服务中的配置数据、测试产物或处理步骤。
  */
 private class TestMessageCollector : MessageCollector {
+    /** 保留本次编译消息，前端提前退出时仍能报告真实原因与原始位置。 */
+    private val messages = mutableListOf<String>()
     /**
      * 维护 `hasErrorsFlag`，供测试服务在测试执行期间读取或传递。
      */
@@ -153,6 +155,7 @@ private class TestMessageCollector : MessageCollector {
      */
     override fun clear() {
         hasErrorsFlag = false
+        messages.clear()
     }
 
     /**
@@ -163,6 +166,20 @@ private class TestMessageCollector : MessageCollector {
         message: String,
         location: CompilerMessageSourceLocation?,
     ) {
+        messages +=
+            buildString {
+                append(severity)
+                append(": ")
+                if (location != null) {
+                    append(location.path)
+                    append(':')
+                    append(location.line)
+                    append(':')
+                    append(location.column)
+                    append(": ")
+                }
+                append(message)
+            }
         if (severity.isError) {
             hasErrorsFlag = true
         }
@@ -172,6 +189,8 @@ private class TestMessageCollector : MessageCollector {
      * 执行 `hasErrors` 对应的测试服务流程，维持测试框架的阶段契约。
      */
     override fun hasErrors(): Boolean = hasErrorsFlag
+
+    override fun toString(): String = messages.joinToString("\n")
 }
 
 /**

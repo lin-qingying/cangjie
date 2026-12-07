@@ -127,6 +127,7 @@ fun processErrorFromFrontendPhase(configuration: CompilerConfiguration, testServ
         if (CHECK_COMPILER_OUTPUT in testServices.moduleStructure.allDirectives) {
             return null
         }
+        error("Frontend phase returned null with compiler errors:\n${configuration.messageCollector}")
     }
     error("Frontend phase returned null and there are no errors in diagnostic/message collectors")
 }
