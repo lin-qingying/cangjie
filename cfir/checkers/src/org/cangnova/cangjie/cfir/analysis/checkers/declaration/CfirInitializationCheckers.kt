@@ -45,9 +45,11 @@ import org.cangnova.cangjie.cfir.patterns.primaryBindingNameOrNull
 import org.cangnova.cangjie.cfir.references.CfirNamedReferenceWithCandidateBase
 import org.cangnova.cangjie.cfir.references.CfirResolvedErrorReference
 import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
+import org.cangnova.cangjie.cfir.resolve.isReferenceCycleTarget
 import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
 import org.cangnova.cangjie.cfir.resolve.providers.classifyDeclaredSupertype
 import org.cangnova.cangjie.cfir.resolve.providers.constructorDependencyTypeOrNull
+import org.cangnova.cangjie.cfir.resolve.providers.ordinaryMemberSupertypeOrNull
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.resolve.toSymbol
 import org.cangnova.cangjie.cfir.session.cjmpFamilyAggregate
@@ -561,6 +563,14 @@ private class CfirInitializationFlowAnalyzer(
             val completed = linkedMapOf<CfirConstructorSymbol, CfirConstructorInitializationInfo>()
             val active = linkedSetOf<CfirConstructorSymbol>()
             val family = context.session.cjmpFamilyAggregate.matchingGroupFor(owner)
+            // 原始 super 委托图保留继承环；它没有可完成的父字段出口，但仍须保留递归构造诊断。
+            val hasCyclicSuperDelegation =
+                owner.superTypeRefs.any { reference ->
+                    reference
+                        .classifyDeclaredSupertype(context.session)
+                        .constructorDependencyTypeOrNull()
+                        ?.isReferenceCycleTarget(context.session) == true
+                }
 
             fun collect(constructor: CfirConstructor): CfirConstructorInitializationInfo {
                 completed[constructor.symbol]?.let { return it }
@@ -596,6 +606,9 @@ private class CfirInitializationFlowAnalyzer(
                         if (targetHasNormalExit) {
                             afterDelegation = afterDelegation.withFieldStates(mergeFieldStates(targetInfo.normalExitFields))
                         }
+                    } else if (call?.origin?.isSuperConstructorDelegation == true && target != null && hasCyclicSuperDelegation) {
+                        availability = CfirConstructorInitializationAvailability.DELEGATION_CYCLE
+                        targetHasNormalExit = false
                     } else if (call?.origin?.isSuperConstructorDelegation == true && target != null) {
                         val parent = parents.singleOrNull { candidate ->
                             candidate.members.any { it is CfirConstructor && it.symbol === target }
@@ -2871,11 +2884,15 @@ private fun CfirClassDeclaration.completedInitializationInfo(context: CheckerCon
         reportReadDiagnostics = false, assignmentClassifications = IdentityHashMap()).collectClassInitializationInfo(this)
 }
 
-/** 父依赖沿已分类的原引用选择实际符号；非法/cycle/非 class 父边不成为构造依赖。 */
+/**
+ * 字段初始化只沿已接受的继承成员图收集父数据；继承环的原始构造器边仍由委托检查消费，
+ * 不能用于递归完成父类字段状态，否则已诊断的非法程序会再次形成初始化递归环。
+ */
 private fun CfirClassDeclaration.initializationParents(context: CheckerContext): List<CfirClass> =
     superTypeRefs.mapNotNull { reference ->
-        val type = reference.classifyDeclaredSupertype(context.session).constructorDependencyTypeOrNull()
-            ?: return@mapNotNull null
+        val type =
+            reference.ordinaryMemberSupertypeOrNull(this, context.session)
+                ?: return@mapNotNull null
         (type.lookupTag.toSymbol(context.session) as? CfirClassLikeSymbol<*>)?.cfir as? CfirClass
     }.distinctBy { it.symbol }
 

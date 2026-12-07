@@ -2092,6 +2092,18 @@ class CfirAnalysisDiagnostics2TestGenerated : AbstractCfirLightTreeDiagnosticsTe
         @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
         @org.junit.jupiter.api.Tag("sdkRequired")
         @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
+        @TestMetadata("inheritanceCycleInitialization.cj")
+        @Test
+        fun testInheritanceCycleInitialization() {
+            runTest("cfir/analysis-tests/testData/diagnostics2/inheritance/inheritanceCycleInitialization.cj")
+        }
+
+        @org.junit.jupiter.api.Tag("sdkComponent-cjc")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
+        @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
+        @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
+        @org.junit.jupiter.api.Tag("sdkRequired")
+        @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
         @TestMetadata("inheritanceGraphRules.cj")
         @Test
         fun testInheritanceGraphRules() {
