@@ -553,6 +553,7 @@ object CfirExportAnalysisInputPreparation {
                 (declaration.bounds + declaration.explicitUpperBounds).forEach { element(it, declaration) }
             }
             when (declaration) {
+                is CfirTypeAlias -> declaration.typeParameters.forEach(::reference)
                 is CfirClassDeclaration -> {
                     declaration.typeParameters.filterIsInstance<CfirTypeParameter>().forEach(::reference)
                     declaration.superTypeRefs.forEach { element(it, declaration) }

@@ -2,19 +2,15 @@
 """Run ktlint per file and fail only for findings on changed Kotlin lines."""
 
 import argparse
+import json
 import re
 import subprocess
 import sys
 from pathlib import Path
 
 
-REPORT_LINE = re.compile(r"(?P<path>.+?):(?P<line>\d+):(?P<column>\d+):\s+(?P<message>.+)$")
 HUNK_HEADER = re.compile(r"^@@ -\d+(?:,\d+)? \+(?P<start>\d+)(?:,(?P<count>\d+))? @@")
-SUMMARY_HEADER = "Summary error count (descending) by rule:"
-SUMMARY_ENTRY = re.compile(r"\s+[\w:-]+:\s+\d+$")
-AUTOCORRECT_WARNING = re.compile(
-    r".*WARN .*KtlintCommandLine -- Lint has found errors than can be autocorrected using 'ktlint --format'$"
-)
+BATCH_SIZE = 100
 
 
 def git(*args: str) -> str:
@@ -71,15 +67,6 @@ def changed_lines(base: str, head: str, repo_root: Path) -> dict[str, set[int]]:
     return result
 
 
-def known_summary_line(line: str) -> bool:
-    return (
-        not line.strip()
-        or line == SUMMARY_HEADER
-        or SUMMARY_ENTRY.fullmatch(line) is not None
-        or AUTOCORRECT_WARNING.fullmatch(line) is not None
-    )
-
-
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--base", required=True)
@@ -93,16 +80,20 @@ def main() -> int:
     ktlint = args.ktlint if args.ktlint.is_absolute() else repo_root / args.ktlint
     ktlint = ktlint.resolve()
     changed = changed_lines(args.base, args.head, repo_root)
-    files = [item for item in args.files_file.read_bytes().split(b"\0") if item]
+    files = [
+        item.decode(errors="surrogateescape")
+        for item in args.files_file.read_bytes().split(b"\0")
+        if item
+    ]
     findings: list[str] = []
     tool_errors: list[str] = []
     report_lines: list[str] = []
 
-    for raw_path in files:
-        path = raw_path.decode(errors="surrogateescape")
+    for start in range(0, len(files), BATCH_SIZE):
+        batch = files[start : start + BATCH_SIZE]
         try:
             result = subprocess.run(
-                [str(ktlint), path],
+                [str(ktlint), "--reporter=json", *batch],
                 cwd=repo_root,
                 text=True,
                 capture_output=True,
@@ -110,46 +101,54 @@ def main() -> int:
                 check=False,
             )
         except OSError as error:
-            tool_errors.append(f"{path}: could not run ktlint: {error}")
+            tool_errors.append(f"batch {start}: could not run ktlint: {error}")
             continue
 
-        output = result.stdout + result.stderr
-        report_lines.append(output)
-        file_findings = 0
-        for line in output.splitlines():
-            match = REPORT_LINE.search(line)
-            if match is None:
-                if not known_summary_line(line):
-                    tool_errors.append(f"{path}: unrecognized ktlint output: {line}")
-                continue
+        if result.returncode not in (0, 1):
+            tool_errors.append(
+                f"batch {start}: ktlint exited with status {result.returncode}: {result.stderr.strip()}"
+            )
+            continue
 
-            reported_path = normalized_path(match.group("path"), repo_root)
-            if reported_path != normalized_path(path, repo_root):
+        stdout = result.stdout.strip()
+        if not stdout:
+            if result.returncode == 1:
                 tool_errors.append(
-                    f"{path}: ktlint reported a finding for unexpected path {reported_path}"
+                    f"batch {start}: ktlint returned 1 without JSON output: {result.stderr.strip()}"
+                )
+            continue
+
+        try:
+            entries = json.loads(stdout)
+        except json.JSONDecodeError as error:
+            tool_errors.append(f"batch {start}: invalid ktlint JSON output: {error}")
+            report_lines.append(stdout + "\n" + result.stderr)
+            continue
+
+        expected_paths = {normalized_path(path, repo_root) for path in batch}
+        for entry in entries:
+            reported_path = normalized_path(entry.get("file", ""), repo_root)
+            if reported_path not in expected_paths:
+                tool_errors.append(
+                    f"ktlint reported a finding for unexpected path {reported_path}"
                 )
                 continue
-
-            file_findings += 1
-            line_number = int(match.group("line"))
-            if line_number in changed.get(reported_path, set()):
-                findings.append(
-                    f"{reported_path}:{line_number}:{match.group('column')}: {match.group('message')}"
-                )
-
-        if result.returncode == 0 and file_findings:
-            tool_errors.append(f"{path}: ktlint returned success while reporting findings")
-        elif result.returncode == 1 and not file_findings:
-            tool_errors.append(f"{path}: ktlint returned 1 without a parseable finding")
-        elif result.returncode not in (0, 1):
-            tool_errors.append(f"{path}: ktlint exited with status {result.returncode}")
+            for error in entry.get("errors", []):
+                line_number = int(error["line"])
+                column = int(error["column"])
+                rule = error.get("rule", "")
+                message = error.get("message", "").replace("\n", " ")
+                suffix = f" ({rule})" if rule else ""
+                formatted = f"{reported_path}:{line_number}:{column}: {message}{suffix}"
+                report_lines.append(formatted + "\n")
+                if line_number in changed.get(reported_path, set()):
+                    findings.append(formatted)
 
     args.report.write_text("".join(report_lines), errors="replace")
 
     if tool_errors:
         print("ktlint invocation or output errors:", file=sys.stderr)
         print("\n".join(tool_errors), file=sys.stderr)
-        print(args.report.read_text(errors="replace"), file=sys.stderr)
         return 1
 
     if findings:

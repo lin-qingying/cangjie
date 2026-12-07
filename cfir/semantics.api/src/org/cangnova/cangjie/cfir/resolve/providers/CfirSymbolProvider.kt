@@ -198,7 +198,8 @@ fun CfirFile.preloadCjmpCommonPartInputs() {
         settings.commonPartInputs.commonPartCjoPaths
             .map { Path.of(it).toAbsolutePath().normalize() }
     if (requiredPaths.isEmpty()) return
-    val result = consumer.symbolProvider.preloadCjmpCommonPart(packageDirective.packageFqName, consumer)
+    val provider = consumer.symbolProviderOrNull ?: return
+    val result = provider.preloadCjmpCommonPart(packageDirective.packageFqName, consumer)
     check(requiredPaths.all { it in result.processedPaths }) {
         "Every normalized common input requires its actual binary provider and depends-on owner"
     }
@@ -222,6 +223,9 @@ fun CfirSymbolProvider.hasPackageOrSubpackages(fqName: FqName): Boolean {
 
 /** 当前 session 的统一符号 provider。 */
 val CfirSession.symbolProvider: CfirSymbolProvider by CfirSession.sessionComponentAccessor()
+
+/** 当前 session 的可选符号 provider；纯解析/宏前构造 session 可能尚未装配。 */
+val CfirSession.symbolProviderOrNull: CfirSymbolProvider? by CfirSession.nullableSessionComponentAccessor()
 
 /** 仅包含依赖（不含源码）的符号提供器的注册 key。 */
 const val DEPENDENCIES_SYMBOL_PROVIDER_QUALIFIED_KEY: String =

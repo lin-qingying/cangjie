@@ -774,7 +774,11 @@ private class CanonicalGraphAssertions(
         val completedGetter = checkNotNull(subscript.resolvedGetCall)
         val holder = file.declarations.filterIsInstance<CfirClass>().single { it.name.asString() == holderName }
         val subscriptOwner =
-            if (builtinClassId == null) holder else checkNotNull(session.symbolProvider.getClassLikeSymbolByClassId(builtinClassId)).cfir
+            if (builtinClassId == null) {
+                holder
+            } else {
+                checkNotNull(session.symbolProvider.getClassLikeSymbolByClassId(builtinClassId)).cfir as CfirClassDeclaration
+            }
         val getter =
             subscriptOwner.declarations.filterIsInstance<CfirNamedFunction>().single {
                 it.name == OperatorNameConventions.GET &&
@@ -1318,7 +1322,8 @@ private class CanonicalGraphAssertions(
         assertEquals("0", payload<SourcePayload.Literal>(initializer(index)).text)
         assertEquals(graph.expressionOf(original.iterable), initializer(value))
 
-        val stringDeclaration = checkNotNull(session.symbolProvider.getClassLikeSymbolByClassId(StdlibClassIds.String)).cfir
+        val stringDeclaration =
+            checkNotNull(session.symbolProvider.getClassLikeSymbolByClassId(StdlibClassIds.String)).cfir as CfirClassDeclaration
         val sizeCall = payload<SourcePayload.Call>(initializer(end))
         assertEquals(CfirSourceCallKind.DECLARED, sizeCall.kind)
         assertTrue(sizeCall.arguments.isEmpty())

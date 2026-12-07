@@ -20,6 +20,7 @@ import org.cangnova.cangjie.analysis.api.components.findCDoc
 import org.cangnova.cangjie.analysis.api.resolution.*
 import org.cangnova.cangjie.analysis.api.session.restoreSymbol
 import org.cangnova.cangjie.analysis.api.symbols.*
+import org.cangnova.cangjie.analysis.api.symbols.markers.CaDeclarationContainerSymbol
 import org.cangnova.cangjie.analysis.api.symbols.markers.CaTypeParameterOwnerSymbol
 import org.cangnova.cangjie.analysis.api.symbols.markers.CaNamedSymbol
 import org.cangnova.cangjie.documentation.api.DocumentationBody
@@ -1248,7 +1249,9 @@ class AnalysisApiCangjieAnalysisFacade(
         val classLikeContainer = parent as? CjAbstractClassBody
         if (classLikeContainer != null) {
             val owner = classLikeContainer.parent as? CjTypeStatement ?: return null
-            val ownerSymbol = owner.getClassId()?.let(session::getClassLikeSymbol) ?: return null
+            val ownerSymbol =
+                owner.getClassId()?.let(session::getClassLikeSymbol) as? CaDeclarationContainerSymbol
+                    ?: return null
             return session.run { ownerSymbol.declaredMemberScope }
                 .callables(declarationName)
                 .toList()

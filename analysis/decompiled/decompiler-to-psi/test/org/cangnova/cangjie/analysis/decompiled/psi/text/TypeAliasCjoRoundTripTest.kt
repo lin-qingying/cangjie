@@ -115,8 +115,10 @@ class TypeAliasCjoRoundTripTest : AbstractCfirAnalysisResolveTest() {
             (it as? CfirResolvedTypeRef)?.coneType
         })
 
-        val decodedFunction = decoded.filterIsInstance<org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration>()
-            .flatMap { it.declarations }
+        val decodedFunction =
+            decoded
+                .filterIsInstance<org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration>()
+                .flatMap { it.declarations }
             .filterIsInstance<CfirNamedFunction>()
             .single { it.name.asString() == "take" }
         val parameterType = (decodedFunction.valueParameters.single().returnTypeRef as CfirResolvedTypeRef).coneType

@@ -725,9 +725,15 @@ class CjoUnifiedSourceEncoderTest : CjParsingTestCase("", "cj", CangJieFileType.
         Files.createDirectories(root)
         val path = root.resolve(input.fullPackageName + ".cjo").toAbsolutePath().normalize()
         Files.write(path, CjoPackageWriter.toByteArray(input))
-        val manager = CjoManager(CjoSearchPath(additionalLibrarySearchPaths = (listOf(root) + searchRoots).map { it.toFile() }, envProvider = { null }),
-            CjoFormatVersionPolicy.Compilation(LanguageVersionSettingsImpl.DEFAULT),
-            explicitCommonPartPaths = if (common) listOf(path) else emptyList())
+        val manager =
+            CjoManager(
+                CjoSearchPath(
+                    additionalLibrarySearchPaths = (listOf(root) + searchRoots).map { it.toFile() },
+                    envProvider = { null },
+                ),
+                CjoFormatVersionPolicy.Compilation(LanguageVersionSettingsImpl.DEFAULT),
+                explicitCommonPartPaths = if (common) listOf(path) else emptyList(),
+            )
         val module = Module(CfirSession.Kind.Library)
         val provider = CfirDeserializedSymbolProvider(
             module.session, manager, CfirCangJieScopeProvider(), module,

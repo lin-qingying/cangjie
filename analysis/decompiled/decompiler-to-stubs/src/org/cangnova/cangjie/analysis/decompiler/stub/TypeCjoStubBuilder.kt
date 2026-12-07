@@ -3,6 +3,8 @@ package org.cangnova.cangjie.analysis.decompiler.stub
 import com.intellij.psi.stubs.StubElement
 import com.intellij.util.io.StringRef
 import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
+import org.cangnova.cangjie.cfir.symbols.CfirTypeAliasSymbol
+import org.cangnova.cangjie.cfir.symbols.ConeClassLikeLookupTagWithFixedSymbol
 import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterType
 import org.cangnova.cangjie.cfir.types.*
 import org.cangnova.cangjie.name.ClassId
@@ -163,26 +165,38 @@ internal class TypeCjoStubBuilder {
                 typeAliasClassId = coneType.classId,
             )
             is ConeClassifierType -> {
-                /*
-                 * 段构造只取 `packageFqName` + `shortClassName`：官方把 class/interface/struct/
-                 * enum/type 声明限制在 TOPLEVEL（`ParserModifierRules` 的 scope 规则），因此合法
-                 * 程序的 ClassId 至多一个 class 段，不存在被压平的嵌套段。若将来宏展开允许
-                 * 成员声明，必须先让嵌套声明也有 ClassId（`StubUtils.createClassId` 对
-                 * CLASS_BODY 返回 null），再谈限定名。
-                 */
+                val fixedSymbol = (coneType.lookupTag as? ConeClassLikeLookupTagWithFixedSymbol)?.symbol
                 val classId = coneType.lookupTag.classId
-                createQualifiedUserTypeReferenceStub(
-                    parent = parent,
-                    segments = buildList {
+                val segments =
+                    buildList {
                         classId.packageFqName.pathSegments().forEach { packageSegment ->
                             add(packageSegment to false)
                         }
                         add(classId.shortClassName to true)
-                    },
-                    typeArguments = coneType.typeArguments,
-                    classifierKind = coneType.stubClassifierKindOrNull(),
-                    isThisType = (coneType as? ConeClassLikeType)?.isThisType == true,
-                )
+                    }
+                if (fixedSymbol is CfirTypeAliasSymbol) {
+                    createQualifiedUserTypeReferenceStub(
+                        parent = parent,
+                        segments = segments,
+                        typeArguments = coneType.typeArguments,
+                        typeAliasClassId = classId,
+                    )
+                } else {
+                    /*
+                     * 段构造只取 `packageFqName` + `shortClassName`：官方把 class/interface/struct/
+                     * enum/type 声明限制在 TOPLEVEL（`ParserModifierRules` 的 scope 规则），因此合法
+                     * 程序的 ClassId 至多一个 class 段，不存在被压平的嵌套段。若将来宏展开允许
+                     * 成员声明，必须先让嵌套声明也有 ClassId（`StubUtils.createClassId` 对
+                     * CLASS_BODY 返回 null），再谈限定名。
+                     */
+                    createQualifiedUserTypeReferenceStub(
+                        parent = parent,
+                        segments = segments,
+                        typeArguments = coneType.typeArguments,
+                        classifierKind = coneType.stubClassifierKindOrNull(),
+                        isThisType = (coneType as? ConeClassLikeType)?.isThisType == true,
+                    )
+                }
             }
             is ConePointerType -> createQualifiedUserTypeReferenceStub(
                 parent = parent,

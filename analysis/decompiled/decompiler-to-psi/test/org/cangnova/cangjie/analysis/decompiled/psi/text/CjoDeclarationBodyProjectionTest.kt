@@ -14,7 +14,7 @@ import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.CfirExceptionHandler
 import org.cangnova.cangjie.cfir.analysis.tests.AbstractCfirAnalysisResolveTest
 import org.cangnova.cangjie.cfir.analysis.checkers.MppCheckerKind
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
 import org.cangnova.cangjie.cfir.declarations.CfirProperty
@@ -88,7 +88,7 @@ class CjoDeclarationBodyProjectionTest : AbstractCfirAnalysisResolveTest() {
         assertTrue(sourceMethods.getValue("defaulted").status.isDefault)
 
         val decoded = CjoDeclarationLoader.loadDeclarations(loaded, cfirFile.moduleData)
-            .filterIsInstance<CfirClassLikeDeclaration>()
+            .filterIsInstance<CfirClassDeclaration>()
             .flatMap { it.declarations.filterIsInstance<CfirNamedFunction>() }
             .associateBy { it.name.asString() }
         assertEquals(Modality.OPEN, decoded.getValue("defaulted").status.modality)
@@ -172,7 +172,7 @@ class CjoDeclarationBodyProjectionTest : AbstractCfirAnalysisResolveTest() {
         """.trimIndent()
         val (cfirFile, loaded) = serializeAndLoad(createCjFile("properties", source))
         val decoded = CjoDeclarationLoader.loadDeclarations(loaded, cfirFile.moduleData)
-            .filterIsInstance<CfirClassLikeDeclaration>()
+            .filterIsInstance<CfirClassDeclaration>()
             .flatMap { it.declarations.filterIsInstance<CfirProperty>() }
             .associateBy { it.name.asString() }
         assertEquals(Modality.OPEN, decoded.getValue("value").status.modality)
@@ -289,7 +289,7 @@ class CjoDeclarationBodyProjectionTest : AbstractCfirAnalysisResolveTest() {
             }
         """.trimIndent()
         val cfirFile = resolveSource(createCjFile("interfaceAttributes", source))
-        val owner = cfirFile.declarations.filterIsInstance<CfirClassLikeDeclaration>().single()
+        val owner = cfirFile.declarations.filterIsInstance<CfirClassDeclaration>().single()
         val function = owner.declarations.filterIsInstance<CfirNamedFunction>().single { it.name.asString() == "required" }
         val property = owner.declarations.filterIsInstance<CfirProperty>().single()
         for (member in listOf(function, property)) {
@@ -307,7 +307,7 @@ class CjoDeclarationBodyProjectionTest : AbstractCfirAnalysisResolveTest() {
         assertFalse(staticMethod.attributes.hasAttribute(Attribute.OPEN))
         val loaded = loadMetadata(metadata, cfirFile.moduleData)
         val decoded = CjoDeclarationLoader.loadDeclarations(loaded, cfirFile.moduleData)
-            .filterIsInstance<CfirClassLikeDeclaration>().single()
+            .filterIsInstance<CfirClassDeclaration>().single()
         val decodedFunction = decoded.declarations.filterIsInstance<CfirNamedFunction>().single { it.name.asString() == "required" }
         val decodedProperty = decoded.declarations.filterIsInstance<CfirProperty>().single()
         for (member in listOf(decodedFunction, decodedProperty)) {
@@ -349,7 +349,7 @@ class CjoDeclarationBodyProjectionTest : AbstractCfirAnalysisResolveTest() {
         })
         val loaded = loadMetadata(mirrored, cfirFile.moduleData)
         val decoded = CjoDeclarationLoader.loadDeclarations(loaded, cfirFile.moduleData)
-            .filterIsInstance<CfirClassLikeDeclaration>().single()
+            .filterIsInstance<CfirClassDeclaration>().single()
         assertTrue(decoded.serializedInteropFacts?.isJavaMirror == true)
         assertEquals(Modality.FINAL, decoded.declarations.filterIsInstance<CfirProperty>().single().status.modality)
         val text = buildDecompiledText(CjoFileStubBuilder.buildFileStub(loaded, cfirFile.moduleData))
@@ -361,7 +361,7 @@ class CjoDeclarationBodyProjectionTest : AbstractCfirAnalysisResolveTest() {
         val reparsed = assertNoBodyOrAbstractDiagnostics(parsed)
         assertEquals(
             Modality.FINAL,
-            reparsed.declarations.filterIsInstance<CfirClassLikeDeclaration>().single()
+            reparsed.declarations.filterIsInstance<CfirClassDeclaration>().single()
                 .declarations.filterIsInstance<CfirProperty>().single().status.modality,
         )
     }
@@ -400,7 +400,7 @@ class CjoDeclarationBodyProjectionTest : AbstractCfirAnalysisResolveTest() {
         assertTrue(property.annotationEntries.isEmpty(), "成员继承的 JAVA_MIRROR 位不能生成非法目标注解：$text")
         assertFalse(property.hasBody(), text)
         val reparsed = assertNoBodyOrAbstractDiagnostics(parsed)
-        val owner = reparsed.declarations.filterIsInstance<CfirClassLikeDeclaration>().single()
+        val owner = reparsed.declarations.filterIsInstance<CfirClassDeclaration>().single()
         assertEquals(Modality.ABSTRACT, owner.declarations.filterIsInstance<CfirProperty>().single().status.modality)
         assertEquals(Modality.ABSTRACT, owner.declarations.filterIsInstance<CfirNamedFunction>().single().status.modality)
     }
@@ -438,7 +438,7 @@ class CjoDeclarationBodyProjectionTest : AbstractCfirAnalysisResolveTest() {
     }
 
     private fun CfirFile.functionsByName(): Map<String, CfirNamedFunction> = declarations
-        .filterIsInstance<CfirClassLikeDeclaration>()
+        .filterIsInstance<CfirClassDeclaration>()
         .flatMap { it.declarations.filterIsInstance<CfirNamedFunction>() }
         .associateBy { it.name.asString() }
 

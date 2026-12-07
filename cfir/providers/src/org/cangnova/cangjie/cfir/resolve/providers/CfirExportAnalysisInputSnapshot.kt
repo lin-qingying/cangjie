@@ -727,6 +727,8 @@ internal class CfirExportAnalysisInputSnapshot private constructor(
             declarations.getValue(declaration).desugaredDefaultSource?.let { pendingDeclarations.add(it) }
             (superTypes + bounds).forEach { addType(it, declaration.moduleData.session) }
             when (declaration) {
+                is CfirTypeAlias ->
+                    declaration.typeParameters.forEach { captureDeclaration(it, declaration, file) }
                 is CfirClassDeclaration, is CfirExtend -> {
                     val body = freeze(members(declaration).flatMap(::projectPattern))
                     memberBodies[declaration] = body
