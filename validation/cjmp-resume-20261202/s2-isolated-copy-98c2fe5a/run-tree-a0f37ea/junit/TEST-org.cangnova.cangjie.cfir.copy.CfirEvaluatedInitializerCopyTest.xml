@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="org.cangnova.cangjie.cfir.copy.CfirEvaluatedInitializerCopyTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-02T11:12:27.790Z" hostname="1c53b405dfdc" time="0.354">
-  <properties/>
-  <testcase name="evaluatedInitializerResultIsAnOwnedCopyChild()" classname="org.cangnova.cangjie.cfir.copy.CfirEvaluatedInitializerCopyTest" time="0.185"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>

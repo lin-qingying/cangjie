@@ -1,7 +1,0 @@
-Platform: Linux x86_64 (kernel details in platform.txt)
-Gradle: 9.4.0
-Gradle launcher JVM: Debian OpenJDK 21.0.12.1 (see gradle-version-launcher-default.txt)
-Gradle test daemon JVM: Eclipse Temurin full JDK 21.0.13.1+2-LTS (org.gradle.java.home)
-Java compiler: javac 21.0.13.1
-Cangjie SDK: cjc unavailable; CANGJIE_STDLIB_MODULE unset
-Repository declared baseline: JDK 17; this run is on JDK 21

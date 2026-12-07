@@ -1,4 +1,0 @@
-sha=800343b7cf2ccc6c2dcd9144fb7956eb9a9fc652
-base=51d08b6d30c4471b50daac1a56aac79049bad6b9
-changed_kotlin_files=7
-command=xargs -0 -r /tmp/cjmp-resume-20261202/ktlint-1.8.0 < changed-files.bin

@@ -1,3 +1,0 @@
-JAVA_HOME=/workspace/.cloud-setup/tools/jdk-21
-PATH=/workspace/.cloud-setup/tools/jdk-21/bin:$PATH
-bash ./gradlew :cfir:analysis-tests:test --tests org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphTest.nothingTypeOperations --tests org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphLightTreeTest.nothingTypeOperations --dry-run --console=plain --no-parallel --max-workers=1

@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="org.cangnova.cangjie.analysis.decompiler.stub.CjoDeclarationLoaderSymbolProviderIsolationTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-06T21:16:46.392Z" hostname="LIN" time="2.536">
-  <properties/>
-  <testcase name="testDeserializationNeverUsesSessionSymbolProvider()" classname="org.cangnova.cangjie.analysis.decompiler.stub.CjoDeclarationLoaderSymbolProviderIsolationTest" time="2.535"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>

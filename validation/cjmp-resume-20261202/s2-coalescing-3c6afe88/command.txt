@@ -1,1 +1,0 @@
-bash ./gradlew --no-daemon :cfir:resolve:test --tests org.cangnova.cangjie.cfir.resolve.body.CfirCoalescingValuePublicationTest --console=plain --no-parallel --max-workers=1 --stacktrace --info

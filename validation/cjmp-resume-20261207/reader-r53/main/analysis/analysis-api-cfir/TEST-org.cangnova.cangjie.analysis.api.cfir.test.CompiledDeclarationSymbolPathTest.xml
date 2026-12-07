@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="org.cangnova.cangjie.analysis.api.cfir.test.CompiledDeclarationSymbolPathTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-06T23:45:52.881Z" hostname="LIN" time="5.041">
-  <properties/>
-  <testcase name="compiledDeclarationSymbolPath(CjFile)" classname="org.cangnova.cangjie.analysis.api.cfir.test.CompiledDeclarationSymbolPathTest" time="5.031"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[WARN: Attempt to load key 'ide.hide.excluded.files' for not yet loaded registry
-WARN: Attempt to load key 'ast.loading.filter' for not yet loaded registry
-]]></system-err>
-</testsuite>

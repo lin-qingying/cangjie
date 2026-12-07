@@ -1,8 +1,0 @@
-ktlint violations on changed lines:
-cfir/analysis-tests/tests/org/cangnova/cangjie/cfir/analysis/tests/CfirSourceCanonicalGraphTest.kt:473:30: A multiline expression should start on a new line (standard:multiline-expression-wrapping)
-cfir/analysis-tests/tests/org/cangnova/cangjie/cfir/analysis/tests/CfirSourceCanonicalGraphTest.kt:473:62: Expected newline before '.' (standard:chain-method-continuation)
-cfir/analysis-tests/tests/org/cangnova/cangjie/cfir/analysis/tests/CfirSourceCanonicalGraphTest.kt:475:21: Missing newline after "(" (standard:wrapping)
-cfir/analysis-tests/tests/org/cangnova/cangjie/cfir/analysis/tests/CfirSourceCanonicalGraphTest.kt:475:21: Argument should be on a separate line (unless all arguments can fit a single line) (standard:argument-list-wrapping)
-cfir/analysis-tests/tests/org/cangnova/cangjie/cfir/analysis/tests/CfirSourceCanonicalGraphTest.kt:476:91: Missing newline before ")" (standard:wrapping)
-cfir/analysis-tests/tests/org/cangnova/cangjie/cfir/analysis/tests/CfirSourceCanonicalGraphTest.kt:476:92: Missing newline before ")" (standard:argument-list-wrapping)
-cfir/analysis-tests/tests/org/cangnova/cangjie/cfir/analysis/tests/CfirSourceCanonicalGraphTest.kt:476:92: Missing trailing comma before ")" (standard:trailing-comma-on-call-site)

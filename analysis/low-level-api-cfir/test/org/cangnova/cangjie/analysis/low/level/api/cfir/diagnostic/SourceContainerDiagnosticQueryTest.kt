@@ -62,7 +62,7 @@ import org.junit.jupiter.params.provider.ValueSource
  *
  * Kotlin 固定对象 3c7a504 的 FileStructure.directDiagnostics 通过 containersOf 遍历祖先；
  * 本测试保持现有 getDiagnostics 的 Collection 合同，并在整文件收集前发起引用查询。
- * forward01/02/04 语义来自 validation/cjmp-resume-20261205/forward-initialization/native；
+ * forward01/02/04 语义来自 compiler/frontend/testData/forward-initialization/native；
  * 原六份输入经官方 cjc 1.1.3 核证，共 13 errors；extendNestedDiagnostic 另核证 5 errors。
  * G 标记首字符，U/N/I/T 保留本仓全名范围合同，官方首字符高亮不覆盖该合同。
  * 每份输入分别从 origin/target 冷查；target 只取当前 Parsed 产品的精确对象对应。

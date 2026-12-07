@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="org.cangnova.cangjie.analysis.api.cfir.test.AnalysisApiLibraryPatternBindingTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-06T02:30:00.628Z" hostname="LIN" time="91.55">
-  <properties/>
-  <testcase name="freshSessionPointerRestore(CjFile, CjTestModule, TestServices)" classname="org.cangnova.cangjie.analysis.api.cfir.test.AnalysisApiLibraryPatternBindingTest" time="31.277"/>
-  <testcase name="aliasesSearchAndMemberFamilies(CjFile, CjTestModule, TestServices)" classname="org.cangnova.cangjie.analysis.api.cfir.test.AnalysisApiLibraryPatternBindingTest" time="30.579"/>
-  <testcase name="globalLeafSymbolsAndCompiledPsi(CjFile, CjTestModule, TestServices)" classname="org.cangnova.cangjie.analysis.api.cfir.test.AnalysisApiLibraryPatternBindingTest" time="29.69"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>

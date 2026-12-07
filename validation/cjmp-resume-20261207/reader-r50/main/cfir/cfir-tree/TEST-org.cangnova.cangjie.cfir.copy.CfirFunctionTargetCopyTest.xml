@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="org.cangnova.cangjie.cfir.copy.CfirFunctionTargetCopyTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-06T20:35:13.079Z" hostname="LIN" time="0.02">
-  <properties/>
-  <testcase name="ordinaryFunctionTargetIsCopiedAndReboundWithoutLambdaRole()" classname="org.cangnova.cangjie.cfir.copy.CfirFunctionTargetCopyTest" time="0.009"/>
-  <testcase name="lambdaTargetIsCopiedAndReboundWithLambdaRole()" classname="org.cangnova.cangjie.cfir.copy.CfirFunctionTargetCopyTest" time="0.009"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>

@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphLightTreeTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-02T21:21:21.578Z" hostname="1c53b405dfdc" time="11.704">
-  <properties/>
-  <testcase name="descendingRangeForIn()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphLightTreeTest" time="11.518"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[WARN: Attempt to load key 'psi.track.invalidation' for not yet loaded registry
-]]></system-err>
-</testsuite>

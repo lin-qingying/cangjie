@@ -1,4 +1,0 @@
-CANGJIE_HOME=
-CANGJIE_CJD_SDK_DIR=
-CANGJIE_STDLIB_MODULE=
-Not required by CfirOwnedGraphCopyTest.

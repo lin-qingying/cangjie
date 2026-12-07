@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-06T23:44:31.610Z" hostname="LIN" time="0.051">
-  <properties/>
-  <testcase name="serializedCompiledOperatorStubsReadCanonicalNamesWithoutAst()" classname="org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest" time="0.035"/>
-  <testcase name="compiledOperatorStubsReadCanonicalNamesWithoutAst()" classname="org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest" time="0.006"/>
-  <testcase name="copiedCompiledOperatorStubsReadCanonicalNamesWithoutAst()" classname="org.cangnova.cangjie.analysis.decompiler.stub.CompiledOperatorNameStubTest" time="0.009"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>

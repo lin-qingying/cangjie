@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="org.cangnova.cangjie.analysis.low.level.api.cfir.CjoImportedModuleIdentityTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-06T20:49:13.533Z" hostname="LIN" time="0.189">
-  <properties/>
-  <testcase name="cjoImportedModuleIdentity(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.CjoImportedModuleIdentityTest" time="0.188"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>

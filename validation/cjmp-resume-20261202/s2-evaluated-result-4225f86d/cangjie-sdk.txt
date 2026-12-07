@@ -1,1 +1,0 @@
-CANGJIE_HOME=unset; cjc not required by this test

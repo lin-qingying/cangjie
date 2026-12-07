@@ -1,1 +1,0 @@
-JAVA_HOME=/home/agent/.jdks/temurin-21.0.13.1+2; PATH=$JAVA_HOME/bin:$PATH; bash ./gradlew --no-daemon :cfir:resolve:test --tests org.cangnova.cangjie.cfir.resolve.body.CfirCoalescingValuePublicationTest --console=plain --no-parallel --max-workers=1 --stacktrace

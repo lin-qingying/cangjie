@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="org.cangnova.cangjie.analysis.low.level.api.cfir.CompiledDeclarationModuleResolutionTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-07T00:53:44.143Z" hostname="LIN" time="4.974">
-  <properties/>
-  <testcase name="compiledDeclarationModuleResolution(CjFile)" classname="org.cangnova.cangjie.analysis.low.level.api.cfir.CompiledDeclarationModuleResolutionTest" time="4.973"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[WARN: Attempt to load key 'ast.loading.filter' for not yet loaded registry
-WARN: Attempt to load key 'psi.incremental.reparse.depth.limit' for not yet loaded registry
-]]></system-err>
-</testsuite>

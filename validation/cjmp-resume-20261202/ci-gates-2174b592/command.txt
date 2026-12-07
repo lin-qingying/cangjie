@@ -1,1 +1,0 @@
-python3 .github/scripts/check_ktlint_diff.py --base origin/main --head HEAD --files-file changed-files.bin --ktlint ./ktlint --report ktlint-report.txt

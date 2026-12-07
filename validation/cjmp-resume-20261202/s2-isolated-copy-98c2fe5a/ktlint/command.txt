@@ -1,1 +1,0 @@
-git diff --name-only origin/main...HEAD -- *.kt *.kts; /tmp/cjmp-ktlint-1.8.0 <changed Kotlin/Kotlin DSL files>

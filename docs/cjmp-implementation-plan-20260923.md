@@ -1,5 +1,7 @@
 # cjmp（common/specific）实施方案 — 复刻 Kotlin K2 KMP 架构
 
+> **状态（2026-12-07 已归档）**：本文仅保留作原始架构与裁决参考；当前唯一有效推进计划与收口清单见 [cjmp-active-plan.md](cjmp-active-plan.md)。
+
 > 2026-09-23。三方取证依据：
 > 1. 官方 `external/cangjie_compiler` origin/main（799e9f65，2026-09-22）— CJMP 全语义；
 > 2. Kotlin `external/kotlin`（K2 redesign 后）— KMP/MPP 架构清单（总纲 `docs/fir/k2_kmp.md`）；

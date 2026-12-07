@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="org.cangnova.cangjie.analysis.api.cfir.test.AnalysisApiIdeDecompiledReferenceTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-06T02:28:10.619Z" hostname="LIN" time="109.996">
-  <properties/>
-  <testcase name="decompiledLibraryAliasSignature(CjFile)" classname="org.cangnova.cangjie.analysis.api.cfir.test.AnalysisApiIdeDecompiledReferenceTest" time="109.984"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[WARN: Attempt to load key 'ast.loading.filter' for not yet loaded registry
-WARN: Attempt to load key 'kotlin.analysis.ll.locking.interval' for not yet loaded registry
-]]></system-err>
-</testsuite>

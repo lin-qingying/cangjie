@@ -54,8 +54,8 @@ import java.util.stream.Stream
 /**
  * 八组实际 cjc 输入的普通 SOURCE 生命周期；PSI 与 LightTree 直接读取同一份 native 原 cj。
  *
- * 权威为 validation/cjmp-resume-20261205/forward-initialization/native/EVIDENCE.md、
- * 原 diagnostics.json、manifest.json 和固定 N=14276740ffec1262b81b6b5236b1d840af270b37 源码。
+ * 权威为 compiler/frontend/testData/forward-initialization/native/manifest.json、
+ * 原 diagnostics.json 和固定 N=14276740ffec1262b81b6b5236b1d840af270b37 源码。
  * GlobalVarChecker 558–577 的 G 只标记引用首字节；工厂采用 DEFAULT，producer 提供
  * 显式首字符 offset sourceAnchor。InitializationChecker 的 U/I 独立存在。
  * I 保留本仓 REFERENCED_NAME_BY_QUALIFIED 合同，原 native point 另行完整核对，不能混成同一范围。
@@ -493,7 +493,7 @@ class CfirForwardInitializationSourceLifecycleTest {
             normalize(
                 Path
                     .of(checkNotNull(System.getProperty("cangjie.test.project.root")))
-                    .resolve("validation/cjmp-resume-20261205/forward-initialization/native"),
+                    .resolve("compiler/frontend/testData/forward-initialization/native"),
             )
 
         private fun normalize(path: Path): Path = path.toAbsolutePath().normalize()

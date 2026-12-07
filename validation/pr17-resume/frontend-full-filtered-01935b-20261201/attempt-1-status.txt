@@ -1,1 +1,0 @@
-Interrupted while :compiler:frontend:test was running; no Gradle terminal status or JUnit XML was produced. Not counted as pass or failure. Actual code SHA: 01935b415a2872035ea2048eee67ce0c9d5b48ef.

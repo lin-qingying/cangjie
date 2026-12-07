@@ -1,3 +1,0 @@
-org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphLightTreeTest: tests=1, failures=0, errors=0, skipped=0, target_cases=1
-org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphTest: tests=1, failures=0, errors=0, skipped=0, target_cases=1
-Total: 2/2 passed, failures=0, errors=0, skipped=0.

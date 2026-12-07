@@ -1,1 +1,0 @@
-:cfir:cfir-tree:test --tests org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest --no-daemon --console=plain --no-parallel --max-workers=1 --stacktrace --info

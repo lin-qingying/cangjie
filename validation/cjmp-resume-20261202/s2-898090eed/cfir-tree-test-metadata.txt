@@ -1,7 +1,0 @@
-task=:cfir:cfir-tree:test
-tests=org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest
-gradle_version=9.4.0
-gradle_launcher=Eclipse Temurin 21.0.13.1+2 full JDK (required by settings convention plugin)
-expected_test_worker=Eclipse Temurin 21.0.13.1+2
-cangjie_sdk=not configured; this unit test does not invoke external Cangjie tools
-backend_tests=none selected; tree-only task graph

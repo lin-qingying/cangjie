@@ -1,5 +1,0 @@
-Dry-run enumerated 18 backend project tasks across :chir:chir-tree, :chir:cfir2chir, and :compiler:jvm-codegen; the command excluded all exact paths.
-Actual Gradle task stream: 291 task records, zero tasks from :chir:, :compiler:jvm-codegen, :compiler:codegen, :compiler:wasm, :llvm-interop, or :native.
-Scope correction: the test filter excluded EmitJvmExecutionTest but not ChirJvmCodegenPipelinePhaseTest. Source review found both tests in the latter class run cfirFrontendPipeline with JVM codegen enabled and check emitted .class files. The JUnit XML reports 2/2 passed, but this was actual JVM backend work and violated the request to skip all backend work. Do not count these two as frontend-only coverage. Future frontend module runs must exclude both classes.
-Gradle terminal: BUILD FAILED in 19m 53s; 134 actionable tasks, 3 executed and 131 up-to-date. Test executor ended with Java heap space.
-The JUnit report set at termination contains 297 cases: 295 reported successes, 2 skips, 0 reported test failures/errors. Of the 295 successes, 2 are out-of-scope codegen tests. This incomplete report set is not a module result.

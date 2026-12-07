@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="org.cangnova.cangjie.frontend.pipeline.ChirJvmCodegenPipelinePhaseTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-01T21:33:20.898Z" hostname="fe66f76f080c" time="0.201">
-  <properties/>
-  <testcase name="emitJvmWritesClassesThroughTheRealPipeline(Path)" classname="org.cangnova.cangjie.frontend.pipeline.ChirJvmCodegenPipelinePhaseTest" time="0.148"/>
-  <testcase name="disabledCodegenProducesNoClasses(Path)" classname="org.cangnova.cangjie.frontend.pipeline.ChirJvmCodegenPipelinePhaseTest" time="0.048"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>

@@ -1,9 +1,0 @@
-run_utc=2026-11-30T22:18:10.541488+00:00
-base_sha=3b14a78f16b886dfd2b607a24eabcaa4b41077a8
-source_patch_sha256=9581b9bfb5b4445f3e2e86ce0d991eaf3a8efafb87279bf154aab10ea5878f94
-OS=Debian GNU/Linux 13.6
-JDK=Temurin 21.0.13+9
-Gradle=9.4.0
-Cangjie SDK=1.1.0 cjnative
-Core CJO SHA-256=b1d655e54e4dd27b88ffc3cd62394c36ea7afd222916b73227efa74e4503d452
-Tests use maxHeapSize=2g from validation/pr17-resume/frontend-targeted-2d5127bdd/filter.init.gradle

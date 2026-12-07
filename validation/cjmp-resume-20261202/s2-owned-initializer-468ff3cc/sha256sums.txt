@@ -1,4 +1,0 @@
-48f197eaf7bbddda05eeebd80afb96f2e3f53d8a700bdf885ecee2667f700e43  validation/cjmp-resume-20261202/s2-owned-initializer-468ff3cc/gradle-test.log
-5cb63bab87b925e3b515667139bb019997160a7121759c9f54f1d8e18e93ee5f  validation/cjmp-resume-20261202/s2-owned-initializer-468ff3cc/junit/TEST-org.cangnova.cangjie.cfir.copy.CfirOwnedGraphCopyTest.xml
-c75cbd32743bcd10158a7e6e54b37dc7aec7fa3ad80679951eac66dca9a0455b  validation/cjmp-resume-20261202/s2-owned-initializer-468ff3cc/environment.txt
-90361d97d4880d135191d2d7eb7159134e80ee69330056729dfb3bf97ca6f3a5  validation/cjmp-resume-20261202/s2-owned-initializer-468ff3cc/command.txt

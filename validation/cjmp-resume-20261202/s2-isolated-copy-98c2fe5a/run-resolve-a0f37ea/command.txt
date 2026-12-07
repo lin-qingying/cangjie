@@ -1,1 +1,0 @@
-bash ./gradlew :cfir:resolve:test --tests org.cangnova.cangjie.cfir.resolve.calls.CfirOwnedGraphCandidateGuardTest --no-daemon --console=plain --no-parallel --max-workers=1 --stacktrace --info

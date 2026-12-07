@@ -1,2 +1,0 @@
-git diff --name-only -z --diff-filter=ACMR origin/main -- *.kt *.kts > changed-files.bin
-python3 .github/scripts/check_ktlint_diff.py --base origin/main --head WORKTREE --files-file changed-files.bin --ktlint /tmp/cangjie-ktlint-1.8.0 --report ktlint-report.txt

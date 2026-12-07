@@ -1,3 +1,0 @@
-Gradle task log lines: 431
-CHIR/JVM-codegen project task records: 0
-Backend task paths explicitly excluded in command.sh. No backend, Wasm, LLVM, native, or JVM execution task was run.

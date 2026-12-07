@@ -1,1 +1,0 @@
-python .github/scripts/check_ktlint_diff.py --base origin/main --head WORKTREE --files-file /workspace/cangjie/validation/cjmp-resume-20261202/s3-descending-range-step-precommit/changed-files.bin --ktlint /tmp/cangjie-ktlint-1.8.0 --report /workspace/cangjie/validation/cjmp-resume-20261202/s3-descending-range-step-precommit/ktlint-report-final.txt

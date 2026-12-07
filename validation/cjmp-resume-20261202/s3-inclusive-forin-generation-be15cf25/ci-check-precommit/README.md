@@ -1,6 +1,0 @@
-# Pre-commit changed-line KtLint check
-
-- Checked worktree based on code/docs HEAD `be15cf25cd730b3bd64ada686f9810991786f93a` plus the inclusive `ForIn` test changes and generated diagnostics2 runner entries.
-- The repository `.github/scripts/check_ktlint_diff.py` checked 33 PR-changed Kotlin/Kotlin DSL files against `origin/main` using the workflow-pinned KtLint `1.8.0` binary (SHA-256 `a3fd620207d5c40da6ca789b95e7f823c54e854b7fade7f613e91096a3706d75`).
-- Final result: exit code `0`; no changed-line violations. The first check found formatting violations only in the newly added assertion; those lines were reformatted and the final check passed. Both raw outputs remain saved.
-- See [command](command.txt), [file list](changed-files.txt), and [final checker output](ktlint-check-final.log). The final report is stored losslessly compressed as `ktlint-report-final.txt.gz`; its raw SHA-256 is `ktlint-report-final.raw.sha256`. The first failed check is in `ktlint-check.log`; its complete raw report is stored losslessly compressed as `ktlint-report.txt.gz`, with SHA-256 in `ktlint-report.raw.sha256`. Original uncompressed reports remain in the worktree unchanged, and `gzip -dc` was verified byte-for-byte with `cmp`.

@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="org.cangnova.cangjie.cfir.analysis.checkers.declaration.CfirClassCheckerDispatchTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-06T20:21:28.379Z" hostname="LIN" time="0.33">
-  <properties/>
-  <testcase name="composedRegistryPreservesClassAndAliasOwnership()" classname="org.cangnova.cangjie.cfir.analysis.checkers.declaration.CfirClassCheckerDispatchTest" time="0.3"/>
-  <testcase name="productionRegistryKeepsClassBodyChecksOutOfTypeAliases()" classname="org.cangnova.cangjie.cfir.analysis.checkers.declaration.CfirClassCheckerDispatchTest" time="0.002"/>
-  <testcase name="allNominalKindsHaveARealClassParentWhileTypeAliasesRemainClassifiers()" classname="org.cangnova.cangjie.cfir.analysis.checkers.declaration.CfirClassCheckerDispatchTest" time="0.006"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>

@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphLightTreeTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-03T01:08:50.397Z" hostname="1c53b405dfdc" time="12.585">
-  <properties/>
-  <testcase name="spawnUsesNativeFutureTask()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphLightTreeTest" time="12.446"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[WARN: Attempt to load key 'psi.track.invalidation' for not yet loaded registry
-]]></system-err>
-</testsuite>

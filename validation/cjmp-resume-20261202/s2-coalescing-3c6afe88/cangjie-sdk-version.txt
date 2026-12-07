@@ -1,1 +1,0 @@
-cjc not available in PATH; this targeted resolve test uses the in-memory Option fixture and does not require a Cangjie SDK.

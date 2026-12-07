@@ -1,9 +1,0 @@
-gradle.projectsEvaluated {
-    def targetProject = gradle.rootProject.findProject(':compiler:frontend')
-    if (targetProject != null) {
-        targetProject.tasks.named('test') {
-            filter { excludeTestsMatching('org.cangnova.cangjie.frontend.pipeline.EmitJvmExecutionTest') }
-            outputs.upToDateWhen { false }
-        }
-    }
-}

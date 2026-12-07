@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="org.cangnova.cangjie.frontend.pipeline.CfirSessionConstructionUtilsTargetPlatformTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-01T23:20:03.789Z" hostname="fe66f76f080c" time="0.008">
-  <properties/>
-  <testcase name="prepareSessions carries cjvm placeholder through source module data()" classname="org.cangnova.cangjie.frontend.pipeline.CfirSessionConstructionUtilsTargetPlatformTest" time="0.006"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>

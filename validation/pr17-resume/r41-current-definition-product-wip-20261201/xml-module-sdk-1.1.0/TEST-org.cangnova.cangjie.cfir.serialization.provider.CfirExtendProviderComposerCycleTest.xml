@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="org.cangnova.cangjie.cfir.serialization.provider.CfirExtendProviderComposerCycleTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-01T21:15:46.781Z" hostname="fe66f76f080c" time="0.003">
-  <properties/>
-  <testcase name="threeCycleTerminates()" classname="org.cangnova.cangjie.cfir.serialization.provider.CfirExtendProviderComposerCycleTest" time="0.002"/>
-  <testcase name="twoCycleTerminatesAndQueriesBothOwnProvidersOnce()" classname="org.cangnova.cangjie.cfir.serialization.provider.CfirExtendProviderComposerCycleTest" time="0.001"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>

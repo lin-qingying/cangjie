@@ -1,7 +1,0 @@
-task=:cfir:analysis-tests:test
-tests=org.cangnova.cangjie.cfir.analysis.tests.CfirDeclarationOwnerTest.psiDefaultHelpersS1NestedScopes and lightTreeDefaultHelpersS1NestedScopes
-operation=targeted Gradle test, not dry-run
-gradle_launcher=Eclipse Temurin 21.0.13.1+2 (required by settings convention plugin)
-test_worker=Eclipse Temurin 21.0.13.1+2 (repository default)
-cangjie_sdk=not configured in environment; result will determine whether target requires it
-backend_task_graph=dry-run includes CHIR/JVM-codegen compile dependencies via compiler:frontend; no backend test tasks selected

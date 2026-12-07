@@ -56,4 +56,5 @@ bin/
 .cjc-probes/
 .codegraph/
 /tmp/
+/validation/
 lsp/wrapper/target/

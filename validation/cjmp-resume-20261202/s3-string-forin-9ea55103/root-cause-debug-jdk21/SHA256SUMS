@@ -1,8 +1,0 @@
-97b93b97ee34285f707a6301dae88c44e615f3da6d059e502435bb96ca5bf446  validation/cjmp-resume-20261202/s3-string-forin-9ea55103/root-cause-debug-jdk21/command.txt
-024384485e2a17f5f3b3998ceada419145579ecc1baf5fd892bac1bfc12be92f  validation/cjmp-resume-20261202/s3-string-forin-9ea55103/root-cause-debug-jdk21/debug-worktree.diff
-67782c74f17c024bda49508998fce1979415ddfb5fdecb6538c3f93337028069  validation/cjmp-resume-20261202/s3-string-forin-9ea55103/root-cause-debug-jdk21/end-utc.txt
-39c0c2b3ba42417ed88ee733dde8929a8d6bc0f3d41641baa27ab37c1cbee122  validation/cjmp-resume-20261202/s3-string-forin-9ea55103/root-cause-debug-jdk21/environment.txt
-d84c0b8c45b4299c1f6ae3e13e4b98cbe7dae7dcb87a533eea2466c00ea0103d  validation/cjmp-resume-20261202/s3-string-forin-9ea55103/root-cause-debug-jdk21/junit/TEST-org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphTest.xml
-411c7ce052297d06705bfc7439c8db36af1fd20075bb2f0201887ec4cf507eed  validation/cjmp-resume-20261202/s3-string-forin-9ea55103/root-cause-debug-jdk21/source-state.txt
-4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865  validation/cjmp-resume-20261202/s3-string-forin-9ea55103/root-cause-debug-jdk21/test.exit
-b4a077295b55688d3c8cc94ff360b4329caab774b5c567dbc01e2b23bc78a737  validation/cjmp-resume-20261202/s3-string-forin-9ea55103/root-cause-debug-jdk21/test.log

@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="org.cangnova.cangjie.ide.completion.impl.cfir.sections.CfirMacroTokenPositionTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-04T11:34:37.824Z" hostname="LIN" time="2.357">
-  <properties/>
-  <testcase name="macroTokenPositionIsInsideReliableExpansion(CjFile)" classname="org.cangnova.cangjie.ide.completion.impl.cfir.sections.CfirMacroTokenPositionTest" time="2.337"/>
-  <testcase name="macroTokenPositionYieldsNoSemanticCandidates(CjFile)" classname="org.cangnova.cangjie.ide.completion.impl.cfir.sections.CfirMacroTokenPositionTest" time="0.02"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>

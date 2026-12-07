@@ -1,1 +1,0 @@
-CANGJIE_CJD_SDK_DIR=<unset>

@@ -1,2 +1,0 @@
-git diff --name-only -z --diff-filter=ACMR origin/main...HEAD -- *.kt *.kts > changed-files.bin
-python3 .github/scripts/check_ktlint_diff.py --base origin/main --head HEAD --files-file validation/cjmp-resume-20261202/s3-nothing-runtime-fce648c5/ci/changed-files.bin --ktlint /tmp/cangjie-ktlint-1.8.0 --report validation/cjmp-resume-20261202/s3-nothing-runtime-fce648c5/ci/ktlint-report.txt

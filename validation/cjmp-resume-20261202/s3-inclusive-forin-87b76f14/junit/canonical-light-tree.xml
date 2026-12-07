@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphLightTreeTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-02T19:41:17.161Z" hostname="1c53b405dfdc" time="5.0">
-  <properties/>
-  <testcase name="inclusiveForIn()" classname="org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraphLightTreeTest" time="4.999"/>
-  <system-out><![CDATA[]]></system-out>
-  <system-err><![CDATA[]]></system-err>
-</testsuite>
