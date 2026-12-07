@@ -136,7 +136,12 @@ abstract class AbstractCfirDeserializedSymbolProvider(
     override fun getClassLikeSymbolsByClassId(classId: ClassId): List<CfirClassLikeSymbol<*>> {
         classSymbolsCache[classId]?.let { return it }
         if (classId in missingClasses || !mayHaveClassifier(classId)) return emptyList()
-        val loaded = loadTopLevelClassSymbolsRecursively(classId, linkedSetOf()).distinct()
+        val loaded =
+            loadTopLevelClassSymbolsRecursively(
+                classId,
+                linkedSetOf(),
+                ClassSymbolLookupPurpose.PUBLIC_SYMBOL,
+            ).distinct()
         if (loaded.isEmpty()) {
             missingClasses += classId
             return emptyList()
@@ -388,6 +393,15 @@ abstract class AbstractCfirDeserializedSymbolProvider(
         return names == null || classId.shortClassName in names
     }
 
+    /** 公开声明与元数据引用使用各自明确的完成边界。 */
+    private enum class ClassSymbolLookupPurpose {
+        /** 公开 symbol 必须具有完成的声明元数据，不能把 Unselected 注解产品发布进缓存。 */
+        PUBLIC_SYMBOL,
+
+        /** 元数据内部引用只消费授权 header，避免完成内容时递归扩张另一声明的内容域。 */
+        METADATA_REFERENCE,
+    }
+
     /**
      * 递归加载顶层 class-like symbol。
      *
@@ -396,11 +410,12 @@ abstract class AbstractCfirDeserializedSymbolProvider(
     private fun loadTopLevelClassSymbolsRecursively(
         classId: ClassId,
         visitingPackages: LinkedHashSet<FqName>,
+        purpose: ClassSymbolLookupPurpose,
         targetContext: CfirDeserializationContext? = null,
     ): List<CfirClassLikeSymbol<*>> {
         if (targetContext == null) {
             return getOrCreateDeserializers(classId.packageFqName.asString()).orEmpty().flatMap {
-                loadTopLevelClassSymbolsRecursively(classId, visitingPackages, it.context)
+                loadTopLevelClassSymbolsRecursively(classId, visitingPackages, purpose, it.context)
             }.distinct()
         }
         check(classId.packageFqName.asString() == targetContext.header.fullPkgName)
@@ -409,7 +424,12 @@ abstract class AbstractCfirDeserializedSymbolProvider(
         val indices = targetContext.header.topLevelClassifierNameToIndices[shortName].orEmpty()
         val direct = session.cjoDeserializationTimingObserverOrNull.measureCjoDeclaration(indices.size) {
             indices.mapNotNull { index ->
-                (reader.deserializeSymbolForReference(index)?.cfir as? CfirClassLikeDeclaration)
+                val declaration = reader.deserializeSymbolForReference(index)?.cfir
+                if (purpose == ClassSymbolLookupPurpose.PUBLIC_SYMBOL && declaration != null) {
+                    // 公开查询完成注解和参数默认值等声明头产品；字段初始化器与函数正文仍按实际请求读取。
+                    reader.deserializeHeaderContents(declaration)
+                }
+                (declaration as? CfirClassLikeDeclaration)
                     ?.takeIf { declSymbolName(it) == shortName }?.symbol
             }
         }
@@ -423,7 +443,10 @@ abstract class AbstractCfirDeserializedSymbolProvider(
                     entry.importedMemberName() ?: return@flatMap emptyList()
                 }
                 loadTopLevelClassSymbolsRecursively(
-                    ClassId(importedPackage, importedName), visitingPackages, exportedContext(targetContext, importedPackage),
+                    ClassId(importedPackage, importedName),
+                    visitingPackages,
+                    purpose,
+                    exportedContext(targetContext, importedPackage),
                 )
             }.distinct()
         } finally {
@@ -433,7 +456,7 @@ abstract class AbstractCfirDeserializedSymbolProvider(
 
     /** actual snapshot 不借 ClassId-only cache，复用原声明/re-export traversal 与原循环守卫。 */
     internal fun getClassLikeSymbolInContext(classId: ClassId, context: CfirDeserializationContext): CfirClassLikeSymbol<*>? =
-        loadTopLevelClassSymbolsRecursively(classId, linkedSetOf(), context).firstOrNull()
+        loadTopLevelClassSymbolsRecursively(classId, linkedSetOf(), ClassSymbolLookupPurpose.METADATA_REFERENCE, context).firstOrNull()
 
     private fun resolveTopLevelCallableSymbols(
         packageFqName: FqName,
