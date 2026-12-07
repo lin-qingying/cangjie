@@ -77,6 +77,40 @@ import org.junit.jupiter.api.Test
  * Fixture 只登记完整声明、Source 父图、文件与 extend 索引，所有匹配和归并均由生产服务执行。
  */
 class CfirDeclarationInheritanceScopeTest {
+    /** 同名 class/interface 已有重声明错误时，类体静态入口仍属于传入的真实声明。 */
+    @Test
+    fun staticQualifierKeepsDeclarationIdentityWhenClassifierNamesConflict() {
+        val fixture = Fixture()
+        val owner = fixture.projectionOwner("ConflictingOwner", null, false)
+        val member = fixture.ownerIdentityFunction(owner, "ownMember", ConePrimitiveType.INT64)
+        (owner.declarations as MutableList<CfirDeclaration>).add(member)
+        fixture.projectionOwner("ConflictingOwner", null, true)
+        fixture.install()
+        val symbol = owner.symbol as CfirClassSymbol
+        val storage = ScopeSession()
+        val scope =
+            symbol.staticScopeForQualifierType(
+                fixture.session,
+                storage,
+                symbol.constructThisType(),
+                CfirClassMemberScopeKind.BODY_LOOKUP,
+                memberRequiredPhase = null,
+            )
+        val functions = mutableListOf<CfirNamedFunctionSymbol>()
+        scope.processFunctionsByName(member.name, functions::add)
+        assertSame(member.symbol, functions.single())
+        assertSame(
+            scope,
+            symbol.staticScopeForQualifierType(
+                fixture.session,
+                storage,
+                symbol.constructThisType(),
+                CfirClassMemberScopeKind.BODY_LOOKUP,
+                memberRequiredPhase = null,
+            ),
+        )
+    }
+
     /** LookUpImpl.cpp 的 FieldLookup 递归父类，不在字段发现阶段过滤 private。 */
     @Test
     fun compilerFieldLookupKeepsInheritedPrivateHandleAcrossParentGraph() {

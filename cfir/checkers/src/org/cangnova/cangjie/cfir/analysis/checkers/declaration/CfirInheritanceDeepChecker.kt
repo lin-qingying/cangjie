@@ -33,6 +33,7 @@ import org.cangnova.cangjie.cfir.analysis.diagnostics.CfirErrors
 import org.cangnova.cangjie.cfir.scopes.CfirDeclarationInheritanceInput
 import org.cangnova.cangjie.cfir.scopes.CfirMappedInheritedMember
 import org.cangnova.cangjie.cfir.session.CfirSession
+import org.cangnova.cangjie.cfir.session.cangjieScopeProvider
 import org.cangnova.cangjie.cfir.session.compileCjd
 import org.cangnova.cangjie.cfir.scopes.CfirInheritanceMemberKind
 import org.cangnova.cangjie.cfir.declarations.*
@@ -214,12 +215,15 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
     context(context: CheckerContext, reporter: DiagnosticReporter)
     private fun checkIncompleteSuperExtendMemberCompatibility(declaration: CfirClass) {
         val receiverType = declaration.declarationSelfTypeOrNull() ?: return
-        val targetScope = CfirClassUseSiteMemberScope.createForUseSiteType(
-            session = context.session,
-            scopeSession = context.scopeSession,
-            ownerType = receiverType,
-            memberRequiredPhase = CfirResolvePhase.STATUS,
-        ) ?: return
+        val targetScope =
+            context.session.cangjieScopeProvider.getUseSiteMemberScope(
+                classSymbol = declaration.symbol,
+                useSiteSession = context.session,
+                scopeSession = context.scopeSession,
+                ownerType = receiverType,
+                scopeKind = CfirClassMemberScopeKind.USE_SITE,
+                memberRequiredPhase = CfirResolvePhase.STATUS,
+            )
         val memberAccessContext = context.accessContext(CfirAccessKind.CALLABLE).copy(
             receiverType = receiverType,
             qualifierSymbol = declaration.symbol,

@@ -1363,6 +1363,8 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
         val parentKind: CfirClassMemberScopeKind,
         val deriveDeclarationProvenance: Boolean = false,
         val bareStaticExtends: Boolean = false,
+        /** 已由声明语境确定的名义 owner；类型查询语境才通过 lookup tag 解析 owner。 */
+        val declarationSymbol: CfirClassDeclarationSymbol<*>? = null,
     )
 
     private data class NonNominalScopeInput(
@@ -1404,6 +1406,7 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
         memberRequiredPhase: CfirResolvePhase?,
         scopeKind: CfirClassMemberScopeKind = CfirClassMemberScopeKind.USE_SITE,
         allowBareGenericStaticQualifierExtends: Boolean = false,
+        declarationSymbol: CfirClassDeclarationSymbol<*>? = null,
     ): CfirPreparedScopeProduct<CfirTypeScope>? =
         withScopeConstruction {
             val sources = inputSources(session)
@@ -1423,6 +1426,7 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
                     scopeKind,
                     deriveDeclarationProvenance = true,
                     bareStaticExtends = allowBareGenericStaticQualifierExtends,
+                    declarationSymbol = declarationSymbol,
                 ),
                 emptySet(),
                 memberRequiredPhase,
@@ -1482,11 +1486,18 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
             originalRequest.kind == CfirClassMemberScopeKind.USE_SITE && sources.directSupertypes != null &&
                 sources.directSupertypes !== session.directSupertypeProviderOrNull)
         val owner = originalRequest.ownerType.fullyExpandedTypeUsingAbbreviation(session, sources.symbols, aliasExpansion)
-        val provenance = if (originalRequest.deriveDeclarationProvenance) {
-            (if (owner is ConeLookupTagBasedType) owner.lookupTag.toSymbol(session, sources.symbols)
-                else owner.classIdOrPrimitiveClassId?.let(sources.symbols::getClassLikeSymbolByClassId))
-                ?.let { declarationSelfType(it as CfirClassLikeSymbol<*>) } ?: owner
-        } else originalRequest.provenanceType.fullyExpandedTypeUsingAbbreviation(session, sources.symbols, aliasExpansion)
+        val provenance =
+            if (originalRequest.deriveDeclarationProvenance) {
+                val symbol =
+                    when {
+                        originalRequest.declarationSymbol != null -> originalRequest.declarationSymbol
+                        owner is ConeLookupTagBasedType -> owner.lookupTag.toSymbol(session, sources.symbols)
+                        else -> owner.classIdOrPrimitiveClassId?.let(sources.symbols::getClassLikeSymbolByClassId)
+                    }
+                symbol?.let { declarationSelfType(it as CfirClassLikeSymbol<*>) } ?: owner
+            } else {
+                originalRequest.provenanceType.fullyExpandedTypeUsingAbbreviation(session, sources.symbols, aliasExpansion)
+            }
         val dispatch = originalRequest.dispatchType.fullyExpandedTypeUsingAbbreviation(session, sources.symbols, aliasExpansion)
         if (owner is ConeTypeAliasType || provenance is ConeTypeAliasType || dispatch is ConeTypeAliasType) return null
         val kind = if (originalRequest.kind == CfirClassMemberScopeKind.DECLARATION_SITE && owner.classIdOrPrimitiveClassId == null)
@@ -1499,7 +1510,12 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
         if (classId != null) {
             val symbol =
                 (
-                    if (request.ownerType is ConeLookupTagBasedType) {
+                    if (request.declarationSymbol != null) {
+                        check(request.declarationSymbol.classId == classId) {
+                            "A declaration qualifier must describe its supplied owner"
+                        }
+                        request.declarationSymbol
+                    } else if (request.ownerType is ConeLookupTagBasedType) {
                         request.ownerType.lookupTag.toSymbol(session, sources.symbols)
                     } else {
                         sources.symbols.getClassLikeSymbolByClassId(classId)

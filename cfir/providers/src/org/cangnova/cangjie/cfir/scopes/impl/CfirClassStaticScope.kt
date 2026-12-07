@@ -330,6 +330,8 @@ private fun CfirClassLikeSymbol<*>.preparedStaticScopeForQualifierType(
                         memberRequiredPhase,
                         memberScopeKind,
                         allowBareGenericStaticQualifierExtends = memberScopeKind == CfirClassMemberScopeKind.USE_SITE,
+                        // 声明入口保留真实 owner；同名声明错误不能把当前类体重新绑定到另一个分类器。
+                        declarationSymbol = this as? CfirClassDeclarationSymbol<*>,
                     ),
                 ) { "A valid qualifier must have its prepared member scope." }
             CfirPreparedScopeProduct(
