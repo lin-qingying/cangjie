@@ -55,6 +55,12 @@ import java.nio.file.Path
 class CjoBinaryDeclarationStatusTest : AbstractAnalysisApiBasedTest() {
     override val configurator = analysisApiCfirSourceTestConfigurator(analyseInDependentSession = false)
 
+    private val sdkFixtureRoot =
+        Path
+            .of("cfir/cfir-serialization/testResources/cjo-sdk/windows_x86_64_cjnative")
+            .toAbsolutePath()
+            .normalize()
+
     @Test
     fun actualSdkParentStatusSurvivesSubstitutionAndSecondCopy() = withSdk { mainFile, sdk ->
         val context = requireNotNull(sdk.cjoSymbolProvider.getOwnPackageContext("std.binary", CjoDeserializationMode.SIGNATURE_ONLY))
@@ -230,22 +236,33 @@ class CjoBinaryDeclarationStatusTest : AbstractAnalysisApiBasedTest() {
     }
 
     private fun withSdk(block: (CjFile, org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirSession) -> Unit) {
-        runTest("analysis/low-level-api-cfir/testData/diagnostics/cjoImportedModuleIdentity.cj") { services ->
-            val mainFile = requireNotNull(findMainFileAndModule(services).mainFile)
-            val project = mainFile.project
-            assertEquals(CaDeserializedDeclarationsOrigin.STUBS, CaPlatformSettings.getInstance(project).deserializedDeclarationsOrigin)
-            assertFixture(project, "std.binary")
-            assertFixture(project, "std.core")
-            val platform = CangJieProjectStructureProvider.getInstance(project).getModule(mainFile, null).targetPlatform
-            val sdk = LLCfirBuiltinsSessionFactory.getInstance(project).getBuiltinsSession(platform)
-            block(mainFile, sdk)
+        // 在项目和 SDK 会话创建前明确选择本测试的 wire fixture，结束后恢复宿主配置。
+        val property = "cangjie.stdlib.module"
+        val previous = System.getProperty(property)
+        try {
+            System.setProperty(property, sdkFixtureRoot.toString())
+            runTest("analysis/low-level-api-cfir/testData/diagnostics/cjoImportedModuleIdentity.cj") { services ->
+                val mainFile = requireNotNull(findMainFileAndModule(services).mainFile)
+                val project = mainFile.project
+                assertEquals(CaDeserializedDeclarationsOrigin.STUBS, CaPlatformSettings.getInstance(project).deserializedDeclarationsOrigin)
+                assertFixture(project, "std.binary")
+                assertFixture(project, "std.core")
+                val platform = CangJieProjectStructureProvider.getInstance(project).getModule(mainFile, null).targetPlatform
+                val sdk = LLCfirBuiltinsSessionFactory.getInstance(project).getBuiltinsSession(platform)
+                block(mainFile, sdk)
+            }
+        } finally {
+            if (previous == null) {
+                System.clearProperty(property)
+            } else {
+                System.setProperty(property, previous)
+            }
         }
     }
 
     /** 明确选择 testResources 的实际文件，并证明 named provider 所属 SDK roots 覆盖同一文件。 */
     private fun assertFixture(project: Project, packageName: String) {
-        val path = Path.of("cfir/cfir-serialization/testResources/cjo-sdk/windows_x86_64_cjnative/std/$packageName.cjo")
-            .toAbsolutePath().normalize()
+        val path = sdkFixtureRoot.resolve("std/$packageName.cjo")
         val virtual = requireNotNull(StandardFileSystems.local().refreshAndFindFileByPath(path.toString().replace('\\', '/')))
         assertTrue(BuiltinsVirtualFileProvider.getInstance().isInBuiltinRoot(virtual, project))
         assertArrayEquals(Files.readAllBytes(path), virtual.contentsToByteArray())
