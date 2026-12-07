@@ -4,7 +4,7 @@ import org.cangnova.cangjie.CjInMemoryTextSourceFile
 import org.cangnova.cangjie.cfir.builder.BodyBuildingMode
 import org.cangnova.cangjie.cfir.builder.PsiRawCfirBuilder
 import org.cangnova.cangjie.cfir.declarations.CfirClass
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirFunction
@@ -136,7 +136,7 @@ class MacroRawOwnerSnapshotRawCfirTest : AbstractLightTree2CfirConverterTestCase
     }
 
     private fun assertNominalOwners(raw: PreMacroCfirFile, isStruct: Boolean) {
-        val owner = assertIs<CfirClassLikeDeclaration>(raw.cfirFile.declarations.single())
+        val owner = assertIs<CfirClassDeclaration>(raw.cfirFile.declarations.single())
         val grammar = if (isStruct) CjParameterGrammar.STRUCT_PRIMARY else CjParameterGrammar.CLASS_PRIMARY
         val nominalKind = if (isStruct) CjMemberParsingContext.Kind.STRUCT else CjMemberParsingContext.Kind.CLASS
         if (isStruct) assertIs<CfirStruct>(owner) else assertIs<CfirClass>(owner)

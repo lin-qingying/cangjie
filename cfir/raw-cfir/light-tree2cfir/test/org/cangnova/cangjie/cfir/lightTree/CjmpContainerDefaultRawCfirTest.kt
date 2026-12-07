@@ -7,7 +7,7 @@ import org.cangnova.cangjie.LanguageVersionSettingsImpl
 import org.cangnova.cangjie.cfir.builder.BodyBuildingMode
 import org.cangnova.cangjie.cfir.builder.PsiRawCfirBuilder
 import org.cangnova.cangjie.cfir.builder.toParsingContext
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
@@ -56,7 +56,9 @@ class CjmpContainerDefaultRawCfirTest : AbstractLightTree2CfirConverterTestCase(
                         val builder = PsiRawCfirBuilder(session, mode, CfirAnnotationMetadataBuilder())
                         RawSnapshot(builder.buildCfirFile(file), builder.annotationMetadata, builder.consumeCollectedMacroSurfaces())
                     }
-                    val owners = raw.cfirFile.declarations.filterIsInstance<CfirClassLikeDeclaration>()
+                    val owners =
+                        raw.cfirFile.declarations
+                            .filterIsInstance<CfirClassDeclaration>()
                         .associateBy { it.name.asString() }
                     assertEquals(setOf("Owner", "Record"), owners.keys)
                     for ((name, owner) in owners) {
@@ -80,7 +82,9 @@ class CjmpContainerDefaultRawCfirTest : AbstractLightTree2CfirConverterTestCase(
             val builder = PsiRawCfirBuilder(session, mode, CfirAnnotationMetadataBuilder())
             RawSnapshot(builder.buildCfirFile(file), builder.annotationMetadata, builder.consumeCollectedMacroSurfaces())
         }
-        val owners = raw.cfirFile.declarations.filterIsInstance<CfirClassLikeDeclaration>()
+        val owners =
+            raw.cfirFile.declarations
+                .filterIsInstance<CfirClassDeclaration>()
             .associateBy { it.name.asString() }
         assertEquals(EXPECTED.keys + setOf("PrimaryClass", "PrimaryStruct"), owners.keys)
         for ((name, expected) in EXPECTED) {

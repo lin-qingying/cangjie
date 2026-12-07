@@ -9,7 +9,7 @@ import org.cangnova.cangjie.cfir.builder.BodyBuildingMode
 import org.cangnova.cangjie.cfir.builder.PsiRawCfirBuilder
 import org.cangnova.cangjie.cfir.builder.toParsingContext
 import org.cangnova.cangjie.cfir.resolve.providers.macro.CfirAnnotationMetadataBuilder
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirBodyPresence
 import org.cangnova.cangjie.cfir.declarations.CfirModifierExplicitness
@@ -395,15 +395,13 @@ class DeclarationModeRawCfirStatusTest : AbstractLightTree2CfirConverterTestCase
         return psiFileFactory.createFileFromText(fileName, fileType, text) as CjFile
     }
 
-    /** class 与 interface 在 CFIR 中是两个类型，公共父类 [CfirClassLikeDeclaration] 持有成员列表。 */
-    private fun singleClassLike(file: CfirFile): CfirClassLikeDeclaration =
-        file.declarations.filterIsInstance<CfirClassLikeDeclaration>().single()
+    /** class 与 interface 在 CFIR 中是两个类型，公共父类 [CfirClassDeclaration] 持有成员列表。 */
+    private fun singleClassLike(file: CfirFile): CfirClassDeclaration = file.declarations.filterIsInstance<CfirClassDeclaration>().single()
 
-    private fun singleFunctionIn(owner: CfirClassLikeDeclaration): CfirNamedFunction =
+    private fun singleFunctionIn(owner: CfirClassDeclaration): CfirNamedFunction =
         owner.declarations.filterIsInstance<CfirNamedFunction>().single()
 
-    private fun singlePropertyIn(owner: CfirClassLikeDeclaration): CfirProperty =
-        owner.declarations.filterIsInstance<CfirProperty>().single()
+    private fun singlePropertyIn(owner: CfirClassDeclaration): CfirProperty = owner.declarations.filterIsInstance<CfirProperty>().single()
 
     companion object {
         private const val DECLARATION_FILE_NAME = "decl.cj.d"

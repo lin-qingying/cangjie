@@ -5,7 +5,7 @@ import org.cangnova.cangjie.CjInMemoryTextSourceFile
 import org.cangnova.cangjie.cfir.builder.BodyBuildingMode
 import org.cangnova.cangjie.cfir.builder.PsiRawCfirBuilder
 import org.cangnova.cangjie.cfir.builder.toParsingContext
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
@@ -51,14 +51,18 @@ class PrimaryConstructorIdentityRawCfirTest : AbstractLightTree2CfirConverterTes
                     register(CfirCjmpSettingsComponent::class, CfirCjmpSettingsComponent(explicitMode = CfirCjmpMode.SPECIFIC))
                 }
                 val specific = build("specific $kind Owner {}", lightTree, BodyBuildingMode.NORMAL, session)
-                    .cfirFile.declarations.filterIsInstance<CfirClassLikeDeclaration>().single()
+                    .cfirFile.declarations
+                    .filterIsInstance<CfirClassDeclaration>()
+                    .single()
                 assertTrue(
                     specific.declarations.filterIsInstance<CfirConstructor>().isEmpty(),
                     "a specific $kind must defer implicit construction until after CJMP member merging (lightTree=$lightTree)",
                 )
 
                 val ordinary = build("$kind Owner {}", lightTree, BodyBuildingMode.NORMAL, session)
-                    .cfirFile.declarations.filterIsInstance<CfirClassLikeDeclaration>().single()
+                    .cfirFile.declarations
+                    .filterIsInstance<CfirClassDeclaration>()
+                    .single()
                 val ordinaryConstructor = ordinary.declarations.filterIsInstance<CfirConstructor>().single()
                 assertTrue(
                     ordinaryConstructor.source?.kind == CjFakeSourceElementKind.ImplicitConstructor,
@@ -80,7 +84,7 @@ class PrimaryConstructorIdentityRawCfirTest : AbstractLightTree2CfirConverterTes
                     val member = prefix + candidate + "(public let stored: Int64) { let retained = 1 }"
                     val text = "$kind Owner {\n$member\nfunc afterMember(): Unit {}\n}\nfunc following(): Unit {}"
                     val raw = build(text, lightTree, mode)
-                    val owner = assertIs<CfirClassLikeDeclaration>(raw.cfirFile.declarations.first())
+                    val owner = assertIs<CfirClassDeclaration>(raw.cfirFile.declarations.first())
                     equal("Owner", owner.name.asString(), text)
                     equal(listOf("afterMember"), owner.declarations.filterIsInstance<CfirNamedFunction>().map { it.name.asString() }, text)
                     equal(listOf("following"), raw.cfirFile.declarations.filterIsInstance<CfirNamedFunction>().map { it.name.asString() }, text)
@@ -124,7 +128,7 @@ class PrimaryConstructorIdentityRawCfirTest : AbstractLightTree2CfirConverterTes
         for (kind in listOf("class", "struct")) {
             val text = "$kind Owner { func Owner(value: Int64) {}\nfunc afterMember(): Unit {} }\nfunc following(): Unit {}"
             val raw = build(text, lightTree, mode)
-            val owner = assertIs<CfirClassLikeDeclaration>(raw.cfirFile.declarations.first())
+            val owner = assertIs<CfirClassDeclaration>(raw.cfirFile.declarations.first())
             equal(listOf("Owner", "afterMember"), owner.declarations.filterIsInstance<CfirNamedFunction>().map { it.name.asString() }, text)
             assertTrue(owner.declarations.filterIsInstance<CfirConstructor>().all {
                 it.source?.kind == CjFakeSourceElementKind.ImplicitConstructor && it.valueParameters.isEmpty()
@@ -135,7 +139,7 @@ class PrimaryConstructorIdentityRawCfirTest : AbstractLightTree2CfirConverterTes
             val macro = "macro preserved(input: Tokens): Tokens { input }"
             val text = "$kind Owner {\nDifferent(value: Int64) {}\n$macro\nfunc afterMember(): Unit {}\n}\nfunc following(): Unit {}"
             val raw = build(text, lightTree, mode)
-            val owner = assertIs<CfirClassLikeDeclaration>(raw.cfirFile.declarations.first())
+            val owner = assertIs<CfirClassDeclaration>(raw.cfirFile.declarations.first())
             val declaration = owner.declarations.filterIsInstance<CfirMacroDeclaration>().single()
             equal("preserved", declaration.name.asString(), text)
             equal(listOf("input"), declaration.valueParameters.map { it.name.asString() }, text)

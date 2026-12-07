@@ -4,7 +4,7 @@ import com.intellij.lang.PsiBuilderFactory
 import org.cangnova.cangjie.CjInMemoryTextSourceFile
 import org.cangnova.cangjie.LanguageVersion
 import org.cangnova.cangjie.LanguageVersionSettingsImpl
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirErrorFunction
 import org.cangnova.cangjie.cfir.declarations.CfirFile
@@ -163,7 +163,7 @@ class CjmpVariadicRawCfirTest : AbstractRawCfirBuilderTestCase() {
             Kind.FUNCTION -> file.declarations.filterIsInstance<CfirNamedFunction>().single { it.name.asString() == "target" }
             Kind.MACRO -> file.declarations.filterIsInstance<CfirMacroDeclaration>().single()
             Kind.PRIMARY, Kind.SECONDARY -> {
-                val owner = file.declarations.filterIsInstance<CfirClassLikeDeclaration>().single()
+                val owner = file.declarations.filterIsInstance<CfirClassDeclaration>().single()
                 equal("Owner", owner.name.asString(), text)
                 val constructor = owner.declarations.filterIsInstance<CfirConstructor>().single {
                     it.isPrimary == (case.kind == Kind.PRIMARY) && it.source?.kind != CjFakeSourceElementKind.ImplicitConstructor

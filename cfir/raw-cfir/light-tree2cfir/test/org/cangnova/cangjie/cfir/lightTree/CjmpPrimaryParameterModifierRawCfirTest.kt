@@ -5,7 +5,7 @@ import org.cangnova.cangjie.LanguageVersion
 import org.cangnova.cangjie.LanguageVersionSettingsImpl
 import org.cangnova.cangjie.cfir.builder.PsiRawCfirBuilder
 import org.cangnova.cangjie.cfir.builder.toParsingContext
-import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.memberParameterFieldInfo
 import org.cangnova.cangjie.cfir.resolve.providers.macro.CfirAnnotationMetadataBuilder
@@ -57,7 +57,7 @@ class CjmpPrimaryParameterModifierRawCfirTest : AbstractLightTree2CfirConverterT
             val host = createCjFile("primaryOwner", "$kind Owner { Owner(public var initial: Int64) {} }")
             host.cjmpParsingContext = parsingContext
             val raw = PsiRawCfirBuilder(session, annotationMetadata = CfirAnnotationMetadataBuilder()).buildPreMacroCfirFile(host)
-            val owner = assertIs<CfirClassLikeDeclaration>(raw.cfirFile.declarations.single())
+            val owner = assertIs<CfirClassDeclaration>(raw.cfirFile.declarations.single())
             val constructor = owner.declarations.filterIsInstance<CfirConstructor>().single { it.isPrimary }
             val signature = MacroParameterSignature.Declaration(constructor.symbol, grammar)
             val ownerParameters = owner.typeParameters.map { it.symbol }
