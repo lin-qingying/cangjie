@@ -1274,12 +1274,6 @@ class CfirAnalysisMacroTestGenerated : AbstractCfirLightTreeMacroDiagnosticsTest
                             assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level/merge_anno/merge_std")
                         }
 
-                        @org.junit.jupiter.api.Tag("sdkComponent-cjc")
-                        @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
-                        @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
-                        @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
-                        @org.junit.jupiter.api.Tag("sdkRequired")
-                        @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("importall.cj")
                         @Test
                         fun testImportall() {
@@ -1666,12 +1660,6 @@ class CfirAnalysisMacroTestGenerated : AbstractCfirLightTreeMacroDiagnosticsTest
                             assertAllFilesPresentByMetadata(this, "cfir/analysis-tests/testData/macro/llt/APILevelChecker/level_v1/merge_anno/merge_std")
                         }
 
-                        @org.junit.jupiter.api.Tag("sdkComponent-cjc")
-                        @org.junit.jupiter.api.Tag("sdkComponent-macro-runtime")
-                        @org.junit.jupiter.api.Tag("sdkComponent-macro-server")
-                        @org.junit.jupiter.api.Tag("sdkComponent-stdlib")
-                        @org.junit.jupiter.api.Tag("sdkRequired")
-                        @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
                         @TestMetadata("importall.cj")
                         @Test
                         fun testImportall() {

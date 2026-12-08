@@ -1,5 +1,7 @@
 CangJieFileStubImpl[Facade[packageFqName=std.argopt, facadeFqName=std.argopt]]
   CangJieStub$PACKAGE_DIRECTIVE[isMacroPackage=false]
+    CangJieStub$ANNOTATIONS
+    CangJieStub$MODIFIER_LIST[]
     CangJieStub$DOT_QUALIFIED_EXPRESSION
       CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=argopt]
@@ -14,7 +16,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.argopt, facadeFqName=std.argopt]]
         CangJieStub$DOT_QUALIFIED_EXPRESSION
           CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
-  CangJieStub$CLASS[classId=std/argopt/ArgOpt, fqName=std.argopt.ArgOpt, name=ArgOpt, superNames=[]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/argopt/ArgOpt, fqName=std.argopt.ArgOpt, name=ArgOpt, superNames=[]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -73,7 +75,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.argopt, facadeFqName=std.argopt]]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=since]
                 CangJieStub$STRING_TEMPLATE
                   CangJieStub$LITERAL_STRING_TEMPLATE_ENTRY[text=22]
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -96,48 +98,8 @@ CangJieFileStubImpl[Facade[packageFqName=std.argopt, facadeFqName=std.argopt]]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=since]
                 CangJieStub$STRING_TEMPLATE
                   CangJieStub$LITERAL_STRING_TEMPLATE_ENTRY[text=22]
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-            CangJieStub$TYPE_REFERENCE
-              CangJieStub$USER_TYPE
-                CangJieStub$USER_TYPE
-                  CangJieStub$USER_TYPE
-                    CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
-                  CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
-                CangJieStub$REFERENCE_EXPRESSION[referencedName=Array]
-                CangJieStub$TYPE_ARGUMENT_LIST
-                  CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
-                    CangJieStub$TYPE_REFERENCE
-                      CangJieStub$USER_TYPE
-                        CangJieStub$USER_TYPE
-                          CangJieStub$USER_TYPE
-                            CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
-                          CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
-                        CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=ArgOpt]
-        CangJieStub$ANNOTATIONS
-          CangJieStub$ANNOTATION[builtInKind=null, classId=null, hasValueArguments=true, isCompileTimeVisible=true, shortName=APILevel]
-            CangJieStub$CONSTRUCTOR_CALLEE
-              CangJieStub$TYPE_REFERENCE
-                CangJieStub$USER_TYPE
-                  CangJieStub$REFERENCE_EXPRESSION[referencedName=APILevel]
-            CangJieStub$VALUE_ARGUMENT_LIST
-              CangJieStub$VALUE_ARGUMENT[isSpread=false]
-                CangJieStub$VALUE_ARGUMENT_NAME
-                  CangJieStub$REFERENCE_EXPRESSION[referencedName=since]
-                CangJieStub$STRING_TEMPLATE
-                  CangJieStub$LITERAL_STRING_TEMPLATE_ENTRY[text=22]
-        CangJieStub$MODIFIER_LIST[]
-        CangJieStub$VALUE_PARAMETER_LIST
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-            CangJieStub$TYPE_REFERENCE
-              CangJieStub$USER_TYPE
-                CangJieStub$USER_TYPE
-                  CangJieStub$USER_TYPE
-                    CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
-                  CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
-                CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
@@ -168,7 +130,47 @@ CangJieFileStubImpl[Facade[packageFqName=std.argopt, facadeFqName=std.argopt]]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=since]
                 CangJieStub$STRING_TEMPLATE
                   CangJieStub$LITERAL_STRING_TEMPLATE_ENTRY[text=22]
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
+        CangJieStub$VALUE_PARAMETER_LIST
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
+            CangJieStub$TYPE_REFERENCE
+              CangJieStub$USER_TYPE
+                CangJieStub$USER_TYPE
+                  CangJieStub$USER_TYPE
+                    CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
+                  CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
+                CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
+            CangJieStub$TYPE_REFERENCE
+              CangJieStub$USER_TYPE
+                CangJieStub$USER_TYPE
+                  CangJieStub$USER_TYPE
+                    CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
+                  CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
+                CangJieStub$REFERENCE_EXPRESSION[referencedName=Array]
+                CangJieStub$TYPE_ARGUMENT_LIST
+                  CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
+                    CangJieStub$TYPE_REFERENCE
+                      CangJieStub$USER_TYPE
+                        CangJieStub$USER_TYPE
+                          CangJieStub$USER_TYPE
+                            CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
+                          CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
+                        CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
+      CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=ArgOpt]
+        CangJieStub$ANNOTATIONS
+          CangJieStub$ANNOTATION[builtInKind=null, classId=null, hasValueArguments=true, isCompileTimeVisible=true, shortName=APILevel]
+            CangJieStub$CONSTRUCTOR_CALLEE
+              CangJieStub$TYPE_REFERENCE
+                CangJieStub$USER_TYPE
+                  CangJieStub$REFERENCE_EXPRESSION[referencedName=APILevel]
+            CangJieStub$VALUE_ARGUMENT_LIST
+              CangJieStub$VALUE_ARGUMENT[isSpread=false]
+                CangJieStub$VALUE_ARGUMENT_NAME
+                  CangJieStub$REFERENCE_EXPRESSION[referencedName=since]
+                CangJieStub$STRING_TEMPLATE
+                  CangJieStub$LITERAL_STRING_TEMPLATE_ENTRY[text=22]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -212,7 +214,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.argopt, facadeFqName=std.argopt]]
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=null, classId=null, hasValueArguments=true, isCompileTimeVisible=true, shortName=APILevel]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -251,7 +253,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.argopt, facadeFqName=std.argopt]]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=null, classId=null, hasValueArguments=true, isCompileTimeVisible=true, shortName=APILevel]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -282,7 +284,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.argopt, facadeFqName=std.argopt]]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=null, classId=null, hasValueArguments=true, isCompileTimeVisible=true, shortName=APILevel]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -321,7 +323,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.argopt, facadeFqName=std.argopt]]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$CLASS[classId=std/argopt/ParserHelper, fqName=std.argopt.ParserHelper, name=ParserHelper, superNames=[]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/argopt/ParserHelper, fqName=std.argopt.ParserHelper, name=ParserHelper, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$CLASS_BODY
@@ -376,7 +378,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.argopt, facadeFqName=std.argopt]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=argopt]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Arguments]
-  CangJieStub$CLASS[classId=std/argopt/Arguments, fqName=std.argopt.Arguments, name=Arguments, superNames=[]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/argopt/Arguments, fqName=std.argopt.Arguments, name=Arguments, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$CLASS_BODY
@@ -420,9 +422,9 @@ CangJieFileStubImpl[Facade[packageFqName=std.argopt, facadeFqName=std.argopt]]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=Arguments]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$ENUM[classId=std/argopt/ArgumentMode, fqName=std.argopt.ArgumentMode, isNonExhaustive=false, name=ArgumentMode, superNames=[ToString, Equatable]]
+  CangJieStub$ENUM[cjmpNominalSyntaxFacts=null, classId=std/argopt/ArgumentMode, fqName=std.argopt.ArgumentMode, isNonExhaustive=false, name=ArgumentMode, superNames=[ToString, Equatable]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=null, classId=null, hasValueArguments=true, isCompileTimeVisible=true, shortName=APILevel]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -463,7 +465,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.argopt, facadeFqName=std.argopt]]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=argopt]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=ArgumentMode]
     CangJieStub$ENUM_BODY
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.argopt.ArgumentMode, name=NoValue, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.argopt.ArgumentMode, fqName=std.argopt.ArgumentMode.NoValue, name=NoValue, typeCount=0]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=null, classId=null, hasValueArguments=true, isCompileTimeVisible=true, shortName=APILevel]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -477,7 +479,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.argopt, facadeFqName=std.argopt]]
                 CangJieStub$STRING_TEMPLATE
                   CangJieStub$LITERAL_STRING_TEMPLATE_ENTRY[text=22]
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.argopt.ArgumentMode, name=RequiredValue, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.argopt.ArgumentMode, fqName=std.argopt.ArgumentMode.RequiredValue, name=RequiredValue, typeCount=0]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=null, classId=null, hasValueArguments=true, isCompileTimeVisible=true, shortName=APILevel]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -491,7 +493,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.argopt, facadeFqName=std.argopt]]
                 CangJieStub$STRING_TEMPLATE
                   CangJieStub$LITERAL_STRING_TEMPLATE_ENTRY[text=22]
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.argopt.ArgumentMode, name=OptionalValue, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.argopt.ArgumentMode, fqName=std.argopt.ArgumentMode.OptionalValue, name=OptionalValue, typeCount=0]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=null, classId=null, hasValueArguments=true, isCompileTimeVisible=true, shortName=APILevel]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -505,7 +507,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.argopt, facadeFqName=std.argopt]]
                 CangJieStub$STRING_TEMPLATE
                   CangJieStub$LITERAL_STRING_TEMPLATE_ENTRY[text=22]
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=null, classId=null, hasValueArguments=true, isCompileTimeVisible=true, shortName=APILevel]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -527,7 +529,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.argopt, facadeFqName=std.argopt]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -541,7 +543,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.argopt, facadeFqName=std.argopt]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=ArgumentMode]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-  CangJieStub$ENUM[classId=std/argopt/ArgumentSpec, fqName=std.argopt.ArgumentSpec, isNonExhaustive=false, name=ArgumentSpec, superNames=[]]
+  CangJieStub$ENUM[cjmpNominalSyntaxFacts=null, classId=std/argopt/ArgumentSpec, fqName=std.argopt.ArgumentSpec, isNonExhaustive=false, name=ArgumentSpec, superNames=[]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=null, classId=null, hasValueArguments=true, isCompileTimeVisible=true, shortName=APILevel]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -556,7 +558,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.argopt, facadeFqName=std.argopt]]
               CangJieStub$LITERAL_STRING_TEMPLATE_ENTRY[text=22]
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$ENUM_BODY
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.argopt.ArgumentSpec, name=Short, typeCount=2]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.argopt.ArgumentSpec, fqName=std.argopt.ArgumentSpec.Short, name=Short, typeCount=2]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=null, classId=null, hasValueArguments=true, isCompileTimeVisible=true, shortName=APILevel]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -580,7 +582,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.argopt, facadeFqName=std.argopt]]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=argopt]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=ArgumentMode]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.argopt.ArgumentSpec, name=Short, typeCount=3]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.argopt.ArgumentSpec, fqName=std.argopt.ArgumentSpec.Short, name=Short, typeCount=3]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=null, classId=null, hasValueArguments=true, isCompileTimeVisible=true, shortName=APILevel]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -595,152 +597,6 @@ CangJieFileStubImpl[Facade[packageFqName=std.argopt, facadeFqName=std.argopt]]
                   CangJieStub$LITERAL_STRING_TEMPLATE_ENTRY[text=22]
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
-          CangJieStub$TYPE_REFERENCE
-            CangJieStub$BASIC_TYPE[basicType=Rune]
-          CangJieStub$TYPE_REFERENCE
-            CangJieStub$USER_TYPE
-              CangJieStub$USER_TYPE
-                CangJieStub$USER_TYPE
-                  CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
-                CangJieStub$REFERENCE_EXPRESSION[referencedName=argopt]
-              CangJieStub$REFERENCE_EXPRESSION[referencedName=ArgumentMode]
-          CangJieStub$TYPE_REFERENCE
-            CangJieStub$FUNCTION_TYPE
-              CangJieStub$VALUE_PARAMETER_LIST
-                CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-                  CangJieStub$TYPE_REFERENCE
-                    CangJieStub$USER_TYPE
-                      CangJieStub$USER_TYPE
-                        CangJieStub$USER_TYPE
-                          CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
-                        CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
-                      CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-              CangJieStub$TYPE_REFERENCE
-                CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.argopt.ArgumentSpec, name=Long, typeCount=2]
-        CangJieStub$ANNOTATIONS
-          CangJieStub$ANNOTATION[builtInKind=null, classId=null, hasValueArguments=true, isCompileTimeVisible=true, shortName=APILevel]
-            CangJieStub$CONSTRUCTOR_CALLEE
-              CangJieStub$TYPE_REFERENCE
-                CangJieStub$USER_TYPE
-                  CangJieStub$REFERENCE_EXPRESSION[referencedName=APILevel]
-            CangJieStub$VALUE_ARGUMENT_LIST
-              CangJieStub$VALUE_ARGUMENT[isSpread=false]
-                CangJieStub$VALUE_ARGUMENT_NAME
-                  CangJieStub$REFERENCE_EXPRESSION[referencedName=since]
-                CangJieStub$STRING_TEMPLATE
-                  CangJieStub$LITERAL_STRING_TEMPLATE_ENTRY[text=22]
-        CangJieStub$MODIFIER_LIST[]
-        CangJieStub$TYPE_LIST
-          CangJieStub$TYPE_REFERENCE
-            CangJieStub$USER_TYPE
-              CangJieStub$USER_TYPE
-                CangJieStub$USER_TYPE
-                  CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
-                CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
-              CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-          CangJieStub$TYPE_REFERENCE
-            CangJieStub$USER_TYPE
-              CangJieStub$USER_TYPE
-                CangJieStub$USER_TYPE
-                  CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
-                CangJieStub$REFERENCE_EXPRESSION[referencedName=argopt]
-              CangJieStub$REFERENCE_EXPRESSION[referencedName=ArgumentMode]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.argopt.ArgumentSpec, name=Long, typeCount=3]
-        CangJieStub$ANNOTATIONS
-          CangJieStub$ANNOTATION[builtInKind=null, classId=null, hasValueArguments=true, isCompileTimeVisible=true, shortName=APILevel]
-            CangJieStub$CONSTRUCTOR_CALLEE
-              CangJieStub$TYPE_REFERENCE
-                CangJieStub$USER_TYPE
-                  CangJieStub$REFERENCE_EXPRESSION[referencedName=APILevel]
-            CangJieStub$VALUE_ARGUMENT_LIST
-              CangJieStub$VALUE_ARGUMENT[isSpread=false]
-                CangJieStub$VALUE_ARGUMENT_NAME
-                  CangJieStub$REFERENCE_EXPRESSION[referencedName=since]
-                CangJieStub$STRING_TEMPLATE
-                  CangJieStub$LITERAL_STRING_TEMPLATE_ENTRY[text=22]
-        CangJieStub$MODIFIER_LIST[]
-        CangJieStub$TYPE_LIST
-          CangJieStub$TYPE_REFERENCE
-            CangJieStub$USER_TYPE
-              CangJieStub$USER_TYPE
-                CangJieStub$USER_TYPE
-                  CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
-                CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
-              CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-          CangJieStub$TYPE_REFERENCE
-            CangJieStub$USER_TYPE
-              CangJieStub$USER_TYPE
-                CangJieStub$USER_TYPE
-                  CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
-                CangJieStub$REFERENCE_EXPRESSION[referencedName=argopt]
-              CangJieStub$REFERENCE_EXPRESSION[referencedName=ArgumentMode]
-          CangJieStub$TYPE_REFERENCE
-            CangJieStub$FUNCTION_TYPE
-              CangJieStub$VALUE_PARAMETER_LIST
-                CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-                  CangJieStub$TYPE_REFERENCE
-                    CangJieStub$USER_TYPE
-                      CangJieStub$USER_TYPE
-                        CangJieStub$USER_TYPE
-                          CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
-                        CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
-                      CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-              CangJieStub$TYPE_REFERENCE
-                CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.argopt.ArgumentSpec, name=Full, typeCount=3]
-        CangJieStub$ANNOTATIONS
-          CangJieStub$ANNOTATION[builtInKind=null, classId=null, hasValueArguments=true, isCompileTimeVisible=true, shortName=APILevel]
-            CangJieStub$CONSTRUCTOR_CALLEE
-              CangJieStub$TYPE_REFERENCE
-                CangJieStub$USER_TYPE
-                  CangJieStub$REFERENCE_EXPRESSION[referencedName=APILevel]
-            CangJieStub$VALUE_ARGUMENT_LIST
-              CangJieStub$VALUE_ARGUMENT[isSpread=false]
-                CangJieStub$VALUE_ARGUMENT_NAME
-                  CangJieStub$REFERENCE_EXPRESSION[referencedName=since]
-                CangJieStub$STRING_TEMPLATE
-                  CangJieStub$LITERAL_STRING_TEMPLATE_ENTRY[text=22]
-        CangJieStub$MODIFIER_LIST[]
-        CangJieStub$TYPE_LIST
-          CangJieStub$TYPE_REFERENCE
-            CangJieStub$USER_TYPE
-              CangJieStub$USER_TYPE
-                CangJieStub$USER_TYPE
-                  CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
-                CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
-              CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-          CangJieStub$TYPE_REFERENCE
-            CangJieStub$BASIC_TYPE[basicType=Rune]
-          CangJieStub$TYPE_REFERENCE
-            CangJieStub$USER_TYPE
-              CangJieStub$USER_TYPE
-                CangJieStub$USER_TYPE
-                  CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
-                CangJieStub$REFERENCE_EXPRESSION[referencedName=argopt]
-              CangJieStub$REFERENCE_EXPRESSION[referencedName=ArgumentMode]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.argopt.ArgumentSpec, name=Full, typeCount=4]
-        CangJieStub$ANNOTATIONS
-          CangJieStub$ANNOTATION[builtInKind=null, classId=null, hasValueArguments=true, isCompileTimeVisible=true, shortName=APILevel]
-            CangJieStub$CONSTRUCTOR_CALLEE
-              CangJieStub$TYPE_REFERENCE
-                CangJieStub$USER_TYPE
-                  CangJieStub$REFERENCE_EXPRESSION[referencedName=APILevel]
-            CangJieStub$VALUE_ARGUMENT_LIST
-              CangJieStub$VALUE_ARGUMENT[isSpread=false]
-                CangJieStub$VALUE_ARGUMENT_NAME
-                  CangJieStub$REFERENCE_EXPRESSION[referencedName=since]
-                CangJieStub$STRING_TEMPLATE
-                  CangJieStub$LITERAL_STRING_TEMPLATE_ENTRY[text=22]
-        CangJieStub$MODIFIER_LIST[]
-        CangJieStub$TYPE_LIST
-          CangJieStub$TYPE_REFERENCE
-            CangJieStub$USER_TYPE
-              CangJieStub$USER_TYPE
-                CangJieStub$USER_TYPE
-                  CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
-                CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
-              CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
           CangJieStub$TYPE_REFERENCE
             CangJieStub$BASIC_TYPE[basicType=Rune]
           CangJieStub$TYPE_REFERENCE
@@ -763,7 +619,153 @@ CangJieFileStubImpl[Facade[packageFqName=std.argopt, facadeFqName=std.argopt]]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
               CangJieStub$TYPE_REFERENCE
                 CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.argopt.ArgumentSpec, name=NonOptions, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.argopt.ArgumentSpec, fqName=std.argopt.ArgumentSpec.Long, name=Long, typeCount=2]
+        CangJieStub$ANNOTATIONS
+          CangJieStub$ANNOTATION[builtInKind=null, classId=null, hasValueArguments=true, isCompileTimeVisible=true, shortName=APILevel]
+            CangJieStub$CONSTRUCTOR_CALLEE
+              CangJieStub$TYPE_REFERENCE
+                CangJieStub$USER_TYPE
+                  CangJieStub$REFERENCE_EXPRESSION[referencedName=APILevel]
+            CangJieStub$VALUE_ARGUMENT_LIST
+              CangJieStub$VALUE_ARGUMENT[isSpread=false]
+                CangJieStub$VALUE_ARGUMENT_NAME
+                  CangJieStub$REFERENCE_EXPRESSION[referencedName=since]
+                CangJieStub$STRING_TEMPLATE
+                  CangJieStub$LITERAL_STRING_TEMPLATE_ENTRY[text=22]
+        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$TYPE_LIST
+          CangJieStub$TYPE_REFERENCE
+            CangJieStub$USER_TYPE
+              CangJieStub$USER_TYPE
+                CangJieStub$USER_TYPE
+                  CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
+                CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
+              CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
+          CangJieStub$TYPE_REFERENCE
+            CangJieStub$USER_TYPE
+              CangJieStub$USER_TYPE
+                CangJieStub$USER_TYPE
+                  CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
+                CangJieStub$REFERENCE_EXPRESSION[referencedName=argopt]
+              CangJieStub$REFERENCE_EXPRESSION[referencedName=ArgumentMode]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.argopt.ArgumentSpec, fqName=std.argopt.ArgumentSpec.Long, name=Long, typeCount=3]
+        CangJieStub$ANNOTATIONS
+          CangJieStub$ANNOTATION[builtInKind=null, classId=null, hasValueArguments=true, isCompileTimeVisible=true, shortName=APILevel]
+            CangJieStub$CONSTRUCTOR_CALLEE
+              CangJieStub$TYPE_REFERENCE
+                CangJieStub$USER_TYPE
+                  CangJieStub$REFERENCE_EXPRESSION[referencedName=APILevel]
+            CangJieStub$VALUE_ARGUMENT_LIST
+              CangJieStub$VALUE_ARGUMENT[isSpread=false]
+                CangJieStub$VALUE_ARGUMENT_NAME
+                  CangJieStub$REFERENCE_EXPRESSION[referencedName=since]
+                CangJieStub$STRING_TEMPLATE
+                  CangJieStub$LITERAL_STRING_TEMPLATE_ENTRY[text=22]
+        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$TYPE_LIST
+          CangJieStub$TYPE_REFERENCE
+            CangJieStub$USER_TYPE
+              CangJieStub$USER_TYPE
+                CangJieStub$USER_TYPE
+                  CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
+                CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
+              CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
+          CangJieStub$TYPE_REFERENCE
+            CangJieStub$USER_TYPE
+              CangJieStub$USER_TYPE
+                CangJieStub$USER_TYPE
+                  CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
+                CangJieStub$REFERENCE_EXPRESSION[referencedName=argopt]
+              CangJieStub$REFERENCE_EXPRESSION[referencedName=ArgumentMode]
+          CangJieStub$TYPE_REFERENCE
+            CangJieStub$FUNCTION_TYPE
+              CangJieStub$VALUE_PARAMETER_LIST
+                CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
+                  CangJieStub$TYPE_REFERENCE
+                    CangJieStub$USER_TYPE
+                      CangJieStub$USER_TYPE
+                        CangJieStub$USER_TYPE
+                          CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
+                        CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
+                      CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
+              CangJieStub$TYPE_REFERENCE
+                CangJieStub$BASIC_TYPE[basicType=Unit]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.argopt.ArgumentSpec, fqName=std.argopt.ArgumentSpec.Full, name=Full, typeCount=3]
+        CangJieStub$ANNOTATIONS
+          CangJieStub$ANNOTATION[builtInKind=null, classId=null, hasValueArguments=true, isCompileTimeVisible=true, shortName=APILevel]
+            CangJieStub$CONSTRUCTOR_CALLEE
+              CangJieStub$TYPE_REFERENCE
+                CangJieStub$USER_TYPE
+                  CangJieStub$REFERENCE_EXPRESSION[referencedName=APILevel]
+            CangJieStub$VALUE_ARGUMENT_LIST
+              CangJieStub$VALUE_ARGUMENT[isSpread=false]
+                CangJieStub$VALUE_ARGUMENT_NAME
+                  CangJieStub$REFERENCE_EXPRESSION[referencedName=since]
+                CangJieStub$STRING_TEMPLATE
+                  CangJieStub$LITERAL_STRING_TEMPLATE_ENTRY[text=22]
+        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$TYPE_LIST
+          CangJieStub$TYPE_REFERENCE
+            CangJieStub$USER_TYPE
+              CangJieStub$USER_TYPE
+                CangJieStub$USER_TYPE
+                  CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
+                CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
+              CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
+          CangJieStub$TYPE_REFERENCE
+            CangJieStub$BASIC_TYPE[basicType=Rune]
+          CangJieStub$TYPE_REFERENCE
+            CangJieStub$USER_TYPE
+              CangJieStub$USER_TYPE
+                CangJieStub$USER_TYPE
+                  CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
+                CangJieStub$REFERENCE_EXPRESSION[referencedName=argopt]
+              CangJieStub$REFERENCE_EXPRESSION[referencedName=ArgumentMode]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.argopt.ArgumentSpec, fqName=std.argopt.ArgumentSpec.Full, name=Full, typeCount=4]
+        CangJieStub$ANNOTATIONS
+          CangJieStub$ANNOTATION[builtInKind=null, classId=null, hasValueArguments=true, isCompileTimeVisible=true, shortName=APILevel]
+            CangJieStub$CONSTRUCTOR_CALLEE
+              CangJieStub$TYPE_REFERENCE
+                CangJieStub$USER_TYPE
+                  CangJieStub$REFERENCE_EXPRESSION[referencedName=APILevel]
+            CangJieStub$VALUE_ARGUMENT_LIST
+              CangJieStub$VALUE_ARGUMENT[isSpread=false]
+                CangJieStub$VALUE_ARGUMENT_NAME
+                  CangJieStub$REFERENCE_EXPRESSION[referencedName=since]
+                CangJieStub$STRING_TEMPLATE
+                  CangJieStub$LITERAL_STRING_TEMPLATE_ENTRY[text=22]
+        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$TYPE_LIST
+          CangJieStub$TYPE_REFERENCE
+            CangJieStub$USER_TYPE
+              CangJieStub$USER_TYPE
+                CangJieStub$USER_TYPE
+                  CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
+                CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
+              CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
+          CangJieStub$TYPE_REFERENCE
+            CangJieStub$BASIC_TYPE[basicType=Rune]
+          CangJieStub$TYPE_REFERENCE
+            CangJieStub$USER_TYPE
+              CangJieStub$USER_TYPE
+                CangJieStub$USER_TYPE
+                  CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
+                CangJieStub$REFERENCE_EXPRESSION[referencedName=argopt]
+              CangJieStub$REFERENCE_EXPRESSION[referencedName=ArgumentMode]
+          CangJieStub$TYPE_REFERENCE
+            CangJieStub$FUNCTION_TYPE
+              CangJieStub$VALUE_PARAMETER_LIST
+                CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
+                  CangJieStub$TYPE_REFERENCE
+                    CangJieStub$USER_TYPE
+                      CangJieStub$USER_TYPE
+                        CangJieStub$USER_TYPE
+                          CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
+                        CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
+                      CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
+              CangJieStub$TYPE_REFERENCE
+                CangJieStub$BASIC_TYPE[basicType=Unit]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.argopt.ArgumentSpec, fqName=std.argopt.ArgumentSpec.NonOptions, name=NonOptions, typeCount=1]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=null, classId=null, hasValueArguments=true, isCompileTimeVisible=true, shortName=APILevel]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -800,7 +802,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.argopt, facadeFqName=std.argopt]]
                               CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
               CangJieStub$TYPE_REFERENCE
                 CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$STRUCT[classId=std/argopt/ParsedArguments, fqName=std.argopt.ParsedArguments, name=ParsedArguments, superNames=[]]
+  CangJieStub$STRUCT[cjmpNominalSyntaxFacts=null, classId=std/argopt/ParsedArguments, fqName=std.argopt.ParsedArguments, name=ParsedArguments, superNames=[]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=null, classId=null, hasValueArguments=true, isCompileTimeVisible=true, shortName=APILevel]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -901,6 +903,8 @@ CangJieFileStubImpl[Facade[packageFqName=std.argopt, facadeFqName=std.argopt]]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=nonOptions]
         CangJieStub$ANNOTATIONS
@@ -934,8 +938,10 @@ CangJieFileStubImpl[Facade[packageFqName=std.argopt, facadeFqName=std.argopt]]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/argopt/ArgumentParseException, fqName=std.argopt.ArgumentParseException, name=ArgumentParseException, superNames=[Exception]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/argopt/ArgumentParseException, fqName=std.argopt.ArgumentParseException, name=ArgumentParseException, superNames=[Exception]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=null, classId=null, hasValueArguments=true, isCompileTimeVisible=true, shortName=APILevel]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -972,7 +978,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.argopt, facadeFqName=std.argopt]]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=since]
                 CangJieStub$STRING_TEMPLATE
                   CangJieStub$LITERAL_STRING_TEMPLATE_ENTRY[text=22]
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=ArgumentParseException]
         CangJieStub$ANNOTATIONS
@@ -987,7 +993,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.argopt, facadeFqName=std.argopt]]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=since]
                 CangJieStub$STRING_TEMPLATE
                   CangJieStub$LITERAL_STRING_TEMPLATE_ENTRY[text=22]
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -997,7 +1003,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.argopt, facadeFqName=std.argopt]]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[protected override]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1008,7 +1014,7 @@ CangJieFileStubImpl[Facade[packageFqName=std.argopt, facadeFqName=std.argopt]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=null, classId=null, hasValueArguments=true, isCompileTimeVisible=true, shortName=APILevel]
         CangJieStub$CONSTRUCTOR_CALLEE

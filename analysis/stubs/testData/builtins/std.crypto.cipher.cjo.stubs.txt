@@ -1,5 +1,7 @@
 CangJieFileStubImpl[File[packageFqName=std.crypto.cipher]]
   CangJieStub$PACKAGE_DIRECTIVE[isMacroPackage=false]
+    CangJieStub$ANNOTATIONS
+    CangJieStub$MODIFIER_LIST[]
     CangJieStub$DOT_QUALIFIED_EXPRESSION
       CangJieStub$DOT_QUALIFIED_EXPRESSION
         CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
@@ -11,7 +13,7 @@ CangJieFileStubImpl[File[packageFqName=std.crypto.cipher]]
         CangJieStub$DOT_QUALIFIED_EXPRESSION
           CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
-  CangJieStub$INTERFACE[classId=std/crypto/cipher/BlockCipher, fqName=std.crypto.cipher.BlockCipher, name=BlockCipher, superNames=[]]
+  CangJieStub$INTERFACE[cjmpNominalSyntaxFacts=null, classId=std/crypto/cipher/BlockCipher, fqName=std.crypto.cipher.BlockCipher, name=BlockCipher, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$INTERFACE_BODY
@@ -30,7 +32,7 @@ CangJieFileStubImpl[File[packageFqName=std.crypto.cipher]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -57,7 +59,7 @@ CangJieFileStubImpl[File[packageFqName=std.crypto.cipher]]
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=UInt8]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -84,7 +86,7 @@ CangJieFileStubImpl[File[packageFqName=std.crypto.cipher]]
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=UInt8]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -114,7 +116,7 @@ CangJieFileStubImpl[File[packageFqName=std.crypto.cipher]]
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST

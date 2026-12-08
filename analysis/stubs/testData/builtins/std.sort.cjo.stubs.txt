@@ -1,5 +1,7 @@
 CangJieFileStubImpl[MultifileClass[packageFqName=std.sort, facadeFqName=std.sort, facadePartSimpleNames=[sort, sort_util, stable_sort, unstable_sort]]]
   CangJieStub$PACKAGE_DIRECTIVE[isMacroPackage=false]
+    CangJieStub$ANNOTATIONS
+    CangJieStub$MODIFIER_LIST[]
     CangJieStub$DOT_QUALIFIED_EXPRESSION
       CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=sort]
@@ -19,7 +21,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.sort, facadeFqName=std.sort
         CangJieStub$DOT_QUALIFIED_EXPRESSION
           CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=math]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=FROZEN, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Frozen]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -53,7 +55,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.sort, facadeFqName=std.sort
         CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -104,7 +106,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.sort, facadeFqName=std.sort
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Ordering]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -155,7 +157,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.sort, facadeFqName=std.sort
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Ordering]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -187,7 +189,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.sort, facadeFqName=std.sort
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -219,7 +221,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.sort, facadeFqName=std.sort
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=FROZEN, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Frozen]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -272,7 +274,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.sort, facadeFqName=std.sort
         CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$TYPE_PARAMETER_LIST
@@ -315,7 +317,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.sort, facadeFqName=std.sort
         CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$TYPE_PARAMETER_LIST
@@ -356,7 +358,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.sort, facadeFqName=std.sort
         CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$TYPE_PARAMETER_LIST
@@ -385,7 +387,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.sort, facadeFqName=std.sort
         CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$TYPE_PARAMETER_LIST
@@ -433,7 +435,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.sort, facadeFqName=std.sort
         CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$TYPE_PARAMETER_LIST
@@ -476,7 +478,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.sort, facadeFqName=std.sort
         CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$TYPE_PARAMETER_LIST
@@ -517,7 +519,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.sort, facadeFqName=std.sort
         CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$TYPE_PARAMETER_LIST
@@ -546,7 +548,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.sort, facadeFqName=std.sort
         CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$TYPE_PARAMETER_LIST
@@ -594,7 +596,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.sort, facadeFqName=std.sort
         CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$TYPE_PARAMETER_LIST
@@ -637,7 +639,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.sort, facadeFqName=std.sort
         CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$TYPE_PARAMETER_LIST
@@ -678,7 +680,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.sort, facadeFqName=std.sort
         CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$INTERFACE[classId=std/sort/SortByExtension, fqName=std.sort.SortByExtension, name=SortByExtension, superNames=[]]
+  CangJieStub$INTERFACE[cjmpNominalSyntaxFacts=null, classId=std/sort/SortByExtension, fqName=std.sort.SortByExtension, name=SortByExtension, superNames=[]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -695,7 +697,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.sort, facadeFqName=std.sort
     CangJieStub$TYPE_PARAMETER_LIST
       CangJieStub$TYPE_PARAMETER[fqName=null, name=T]
     CangJieStub$INTERFACE_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -720,7 +722,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.sort, facadeFqName=std.sort
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=Ordering]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -748,7 +750,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.sort, facadeFqName=std.sort
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=Ordering]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$INTERFACE[classId=std/sort/SortExtension, fqName=std.sort.SortExtension, name=SortExtension, superNames=[]]
+  CangJieStub$INTERFACE[cjmpNominalSyntaxFacts=null, classId=std/sort/SortExtension, fqName=std.sort.SortExtension, name=SortExtension, superNames=[]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -763,28 +765,13 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.sort, facadeFqName=std.sort
               CangJieStub$LITERAL_STRING_TEMPLATE_ENTRY[text=The interface is deprecated, no substitutions.]
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$INTERFACE_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
-        CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[public open]
-        CangJieStub$VALUE_PARAMETER_LIST
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
-            CangJieStub$TYPE_REFERENCE
-              CangJieStub$BASIC_TYPE[basicType=Bool]
-        CangJieStub$TYPE_REFERENCE
-          CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
-        CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[public open]
-        CangJieStub$VALUE_PARAMETER_LIST
-        CangJieStub$TYPE_REFERENCE
-          CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -793,7 +780,22 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.sort, facadeFqName=std.sort
               CangJieStub$BASIC_TYPE[basicType=Bool]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$EXTEND[extendId=std.sort:Array<:SortByExtension, fqName=std.sort.Array, name=Array, receiverTypeName=Array, superNames=[SortByExtension]]
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
+        CangJieStub$ANNOTATIONS
+        CangJieStub$MODIFIER_LIST[public open]
+        CangJieStub$VALUE_PARAMETER_LIST
+        CangJieStub$TYPE_REFERENCE
+          CangJieStub$BASIC_TYPE[basicType=Unit]
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
+        CangJieStub$ANNOTATIONS
+        CangJieStub$MODIFIER_LIST[public open]
+        CangJieStub$VALUE_PARAMETER_LIST
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
+            CangJieStub$TYPE_REFERENCE
+              CangJieStub$BASIC_TYPE[basicType=Bool]
+        CangJieStub$TYPE_REFERENCE
+          CangJieStub$BASIC_TYPE[basicType=Unit]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.sort:Array<:SortByExtension, fqName=std.sort.Array, name=Array, receiverTypeName=Array, superNames=[SortByExtension]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -814,7 +816,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.sort, facadeFqName=std.sort
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=SortByExtension]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -850,7 +852,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.sort, facadeFqName=std.sort
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=Ordering]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -889,7 +891,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.sort, facadeFqName=std.sort
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=Ordering]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$EXTEND[extendId=std.sort:Array<:SortExtension, fqName=std.sort.Array, name=Array, receiverTypeName=Array, superNames=[SortExtension]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.sort:Array<:SortExtension, fqName=std.sort.Array, name=Array, receiverTypeName=Array, superNames=[SortExtension]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -910,7 +912,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.sort, facadeFqName=std.sort
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=SortExtension]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -927,7 +929,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.sort, facadeFqName=std.sort
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -947,7 +949,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.sort, facadeFqName=std.sort
               CangJieStub$BASIC_TYPE[basicType=Bool]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -964,7 +966,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.sort, facadeFqName=std.sort
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE

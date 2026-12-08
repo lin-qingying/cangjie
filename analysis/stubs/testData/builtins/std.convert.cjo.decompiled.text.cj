@@ -82,7 +82,7 @@ protected class Verify {
 
     internal var index: Int64
 
-    init(fmt: std.core.String) { /* compiled code */ }
+    public init(fmt: std.core.String) { /* compiled code */ }
 
     public func verifyIntFormatArg(): Bool { /* compiled code */ }
 

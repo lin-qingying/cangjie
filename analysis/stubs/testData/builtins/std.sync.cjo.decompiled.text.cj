@@ -7,16 +7,16 @@ import std.core.*
 import std.time.MonoTime
 import std.time.DateTime
 
-let MAX_TIMEOUT_NS: Int64 = COMPILED_CODE /* compiled code */
+internal const MAX_TIMEOUT_NS: Int64 = COMPILED_CODE /* compiled code */
 
-let TIMER_BLOCK_BUFFER_SIZE: Int64 = COMPILED_CODE /* compiled code */
+internal const TIMER_BLOCK_BUFFER_SIZE: Int64 = COMPILED_CODE /* compiled code */
 
-let TIMER_LIST_DEFAULT_CAPACITY: Int64 = COMPILED_CODE /* compiled code */
+internal const TIMER_LIST_DEFAULT_CAPACITY: Int64 = COMPILED_CODE /* compiled code */
 
 public class AtomicInt8 {
     private var value: Int8
 
-    init(val: Int8) { /* compiled code */ }
+    public init(val: Int8) { /* compiled code */ }
 
     @Frozen
     public func load(): Int8 { /* compiled code */ }
@@ -91,7 +91,7 @@ public enum MemoryOrder {
 internal func load<ATOMIC_TYPE, TYPE>(atomicType: ATOMIC_TYPE, memoryOrder: std.sync.MemoryOrder): TYPE
 
 @Deprecated
-let DefaultMemoryOrder: std.sync.MemoryOrder
+public let DefaultMemoryOrder: std.sync.MemoryOrder
 
 @Intrinsic
 internal func store<ATOMIC_TYPE, TYPE>(atomicType: ATOMIC_TYPE, value: TYPE, memoryOrder: std.sync.MemoryOrder): Unit
@@ -120,7 +120,7 @@ internal func fetchXor<ATOMIC_TYPE, TYPE>(atomicType: ATOMIC_TYPE, value: TYPE, 
 public class AtomicInt16 {
     private var value: Int16
 
-    init(val: Int16) { /* compiled code */ }
+    public init(val: Int16) { /* compiled code */ }
 
     @Frozen
     public func load(): Int16 { /* compiled code */ }
@@ -189,7 +189,7 @@ public class AtomicInt16 {
 public class AtomicInt32 {
     private var value: Int32
 
-    init(val: Int32) { /* compiled code */ }
+    public init(val: Int32) { /* compiled code */ }
 
     @Frozen
     public func load(): Int32 { /* compiled code */ }
@@ -258,7 +258,7 @@ public class AtomicInt32 {
 public class AtomicInt64 {
     private var value: Int64
 
-    init(val: Int64) { /* compiled code */ }
+    public init(val: Int64) { /* compiled code */ }
 
     @Frozen
     public func load(): Int64 { /* compiled code */ }
@@ -327,7 +327,7 @@ public class AtomicInt64 {
 public class AtomicUInt8 {
     private var value: UInt8
 
-    init(val: UInt8) { /* compiled code */ }
+    public init(val: UInt8) { /* compiled code */ }
 
     @Frozen
     public func load(): UInt8 { /* compiled code */ }
@@ -396,7 +396,7 @@ public class AtomicUInt8 {
 public class AtomicUInt16 {
     private var value: UInt16
 
-    init(val: UInt16) { /* compiled code */ }
+    public init(val: UInt16) { /* compiled code */ }
 
     @Frozen
     public func load(): UInt16 { /* compiled code */ }
@@ -465,7 +465,7 @@ public class AtomicUInt16 {
 public class AtomicUInt32 {
     private var value: UInt32
 
-    init(val: UInt32) { /* compiled code */ }
+    public init(val: UInt32) { /* compiled code */ }
 
     @Frozen
     public func load(): UInt32 { /* compiled code */ }
@@ -534,7 +534,7 @@ public class AtomicUInt32 {
 public class AtomicUInt64 {
     private var value: UInt64
 
-    init(val: UInt64) { /* compiled code */ }
+    public init(val: UInt64) { /* compiled code */ }
 
     @Frozen
     public func load(): UInt64 { /* compiled code */ }
@@ -603,7 +603,7 @@ public class AtomicUInt64 {
 public class AtomicBool {
     private var value: Int8
 
-    init(val: Bool) { /* compiled code */ }
+    public init(val: Bool) { /* compiled code */ }
 
     @Frozen
     public func load(): Bool { /* compiled code */ }
@@ -641,7 +641,7 @@ public class AtomicBool {
 public class AtomicReference<T> {
     private var value4cjnative: T
 
-    init(val: T) { /* compiled code */ }
+    public init(val: T) { /* compiled code */ }
 
     @Frozen
     public func load(): T { /* compiled code */ }
@@ -676,10 +676,10 @@ public class AtomicOptionReference<T> {
     private var value: std.core.Option<T> = COMPILED_CODE /* compiled code */
 
     @Frozen
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     @Frozen
-    init(val: std.core.Option<T>) { /* compiled code */ }
+    public init(val: std.core.Option<T>) { /* compiled code */ }
 
     @Frozen
     public func load(): std.core.Option<T> { /* compiled code */ }
@@ -713,9 +713,9 @@ public class AtomicOptionReference<T> {
 public class Barrier {
     private let syncCounter: std.sync.SyncCounter
 
-    init(count: Int64) { /* compiled code */ }
+    public init(count: Int64) { /* compiled code */ }
 
-    public func wait(timeout!: std.core.Duration = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
+    public func wait(timeout!: std.core.Duration): Unit { /* compiled code */ }
 }
 
 public class SyncCounter {
@@ -723,7 +723,7 @@ public class SyncCounter {
 
     private let syncList: std.sync.SyncList
 
-    init(count: Int64) { /* compiled code */ }
+    public init(count: Int64) { /* compiled code */ }
 
     public prop count: Int64 {
         get() { /* compiled code */ }
@@ -731,7 +731,7 @@ public class SyncCounter {
 
     public func dec(): Unit { /* compiled code */ }
 
-    public func waitUntilZero(timeout!: std.core.Duration = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
+    public func waitUntilZero(timeout!: std.core.Duration): Unit { /* compiled code */ }
 }
 
 @Deprecated[message: "Use `public interface Lock` instead."]
@@ -744,9 +744,9 @@ public interface IReentrantMutex {
 }
 
 public class IllegalSynchronizationStateException <: std.core.Exception {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }
@@ -779,11 +779,11 @@ public interface Condition {
 
 @Deprecated[message: "Use `public interface Condition` instead."]
 public class Monitor <: std.sync.ReentrantMutex {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(mutex: std.sync.Mutex) { /* compiled code */ }
+    internal init(mutex: std.sync.Mutex) { /* compiled code */ }
 
-    public func wait(timeout!: std.core.Duration = COMPILED_CODE /* compiled code */): Bool { /* compiled code */ }
+    public func wait(timeout!: std.core.Duration): Bool { /* compiled code */ }
 
     public func notify(): Unit { /* compiled code */ }
 
@@ -791,7 +791,7 @@ public class Monitor <: std.sync.ReentrantMutex {
 }
 
 public class Mutex <: std.core.Object & std.sync.UniqueLock {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     public func lock(): Unit { /* compiled code */ }
 
@@ -808,9 +808,9 @@ public class Mutex <: std.core.Object & std.sync.UniqueLock {
 public open class ReentrantMutex <: std.core.Object & std.sync.Lock {
     private let mutex: std.sync.Mutex
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(mutex: std.sync.Mutex) { /* compiled code */ }
+    internal init(mutex: std.sync.Mutex) { /* compiled code */ }
 
     public open func lock(): Unit { /* compiled code */ }
 
@@ -823,7 +823,7 @@ public open class ReentrantMutex <: std.core.Object & std.sync.Lock {
 
 @Deprecated[message: "Use `public interface Condition` instead."]
 public struct ConditionID {
-    init(m: std.sync.MultiConditionMonitor, wqPtr: std.sync.WaitQueue) { /* compiled code */ }
+    internal init(m: std.sync.MultiConditionMonitor, wqPtr: std.sync.WaitQueue) { /* compiled code */ }
 
     internal let monitor: std.sync.MultiConditionMonitor
 
@@ -832,11 +832,11 @@ public struct ConditionID {
 
 @Deprecated[message: "Use `public class Mutex` instead."]
 public class MultiConditionMonitor <: std.sync.ReentrantMutex {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     public func newCondition(): std.sync.ConditionID { /* compiled code */ }
 
-    public func wait(condID: std.sync.ConditionID, timeout!: std.core.Duration = COMPILED_CODE /* compiled code */): Bool { /* compiled code */ }
+    public func wait(condID: std.sync.ConditionID, timeout!: std.core.Duration): Bool { /* compiled code */ }
 
     public func notify(condID: std.sync.ConditionID): Unit { /* compiled code */ }
 
@@ -844,13 +844,13 @@ public class MultiConditionMonitor <: std.sync.ReentrantMutex {
 }
 
 internal class WaitQueue {
-    init() { /* compiled code */ }
+    internal init() { /* compiled code */ }
 }
 
 internal class MutexCondition <: std.core.Object & std.sync.Condition {
     private let condition: std.sync.Monitor
 
-    init(mutex: std.sync.Mutex) { /* compiled code */ }
+    internal init(mutex: std.sync.Mutex) { /* compiled code */ }
 
     public func wait(): Unit { /* compiled code */ }
 
@@ -921,7 +921,7 @@ public class ReadWriteLock {
         get() { /* compiled code */ }
     }
 
-    init(fair!: Bool = COMPILED_CODE /* compiled code */) { /* compiled code */ }
+    public init(fair!: Bool = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 
     public func isFair(): Bool { /* compiled code */ }
 }
@@ -935,7 +935,7 @@ internal class ReadLock <: std.core.Object & std.sync.Lock {
 
     private let _readWriteLockImpl: std.sync.ReadWriteLockImpl
 
-    ReadLock(_readWriteLockImpl: std.sync.ReadWriteLockImpl) { /* compiled code */ }
+    internal ReadLock(_readWriteLockImpl: std.sync.ReadWriteLockImpl) { /* compiled code */ }
 }
 
 internal class ReadWriteLockImpl {
@@ -943,7 +943,7 @@ internal class ReadWriteLockImpl {
 
     internal let state: std.sync.AtomicUInt64
 
-    init(isFair!: Bool) { /* compiled code */ }
+    internal init(isFair!: Bool) { /* compiled code */ }
 
     internal func getWriteCount(): Int64 { /* compiled code */ }
 
@@ -985,7 +985,7 @@ internal class WriteLock <: std.core.Object & std.sync.UniqueLock {
 
     private let _readWriteLockImpl: std.sync.ReadWriteLockImpl
 
-    WriteLock(_readWriteLockImpl: std.sync.ReadWriteLockImpl) { /* compiled code */ }
+    internal WriteLock(_readWriteLockImpl: std.sync.ReadWriteLockImpl) { /* compiled code */ }
 }
 
 internal class ReadWriteLockCondition <: std.core.Object & std.sync.Condition {
@@ -1005,7 +1005,7 @@ internal class ReadWriteLockCondition <: std.core.Object & std.sync.Condition {
 
     private let lock: std.sync.ReadWriteLockImpl
 
-    ReadWriteLockCondition(lock: std.sync.ReadWriteLockImpl) { /* compiled code */ }
+    internal ReadWriteLockCondition(lock: std.sync.ReadWriteLockImpl) { /* compiled code */ }
 }
 
 internal class SyncList {
@@ -1013,15 +1013,15 @@ internal class SyncList {
 
     private let m: std.sync.Monitor
 
-    internal func waitIf(pred: () -> Bool, timeout!: std.core.Duration = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
+    internal func waitIf(pred: () -> Bool, timeout!: std.core.Duration): Unit { /* compiled code */ }
 
-    internal func waitInLock(unlock: () -> Unit, timeout!: std.core.Duration = COMPILED_CODE /* compiled code */): Bool { /* compiled code */ }
+    internal func waitInLock(unlock: () -> Unit, timeout!: std.core.Duration): Bool { /* compiled code */ }
 
     internal func notifyOne(): Bool { /* compiled code */ }
 
     internal func notifyAll(): Bool { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 @Deprecated
@@ -1037,7 +1037,7 @@ public class ReentrantReadWriteMutex {
 
     private let writeMutex_: std.sync.ReentrantWriteMutex
 
-    init(mode!: std.sync.ReadWriteMutexMode = COMPILED_CODE /* compiled code */) { /* compiled code */ }
+    public init(mode!: std.sync.ReadWriteMutexMode) { /* compiled code */ }
 
     public prop readMutex: std.sync.ReentrantReadMutex {
         get() { /* compiled code */ }
@@ -1052,7 +1052,7 @@ public class ReentrantReadWriteMutex {
 public class ReentrantReadMutex <: std.sync.ReentrantMutex {
     private let rwMutex: std.sync.ReadWriteLockImpl
 
-    init(rwMutex: std.sync.ReadWriteLockImpl) { /* compiled code */ }
+    internal init(rwMutex: std.sync.ReadWriteLockImpl) { /* compiled code */ }
 
     public func lock(): Unit { /* compiled code */ }
 
@@ -1065,7 +1065,7 @@ public class ReentrantReadMutex <: std.sync.ReentrantMutex {
 public class ReentrantWriteMutex <: std.sync.ReentrantMutex {
     private let rwMutex: std.sync.ReadWriteLockImpl
 
-    init(rwMutex: std.sync.ReadWriteLockImpl) { /* compiled code */ }
+    internal init(rwMutex: std.sync.ReadWriteLockImpl) { /* compiled code */ }
 
     public func lock(): Unit { /* compiled code */ }
 
@@ -1081,7 +1081,7 @@ public class Semaphore {
 
     private let initValue: Int64
 
-    init(count: Int64) { /* compiled code */ }
+    public init(count: Int64) { /* compiled code */ }
 
     public prop count: Int64 {
         get() { /* compiled code */ }
@@ -1094,7 +1094,7 @@ public class Semaphore {
     public func release(amount!: Int64 = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
 }
 
-let MAX_TIMEOUT_DURATION: std.core.Duration
+internal let MAX_TIMEOUT_DURATION: std.core.Duration
 
 internal class NotifyOnce {
     internal let m: std.sync.Monitor
@@ -1103,9 +1103,9 @@ internal class NotifyOnce {
 
     internal func notify(): Unit { /* compiled code */ }
 
-    internal func wait(timeout!: std.core.Duration = COMPILED_CODE /* compiled code */): Bool { /* compiled code */ }
+    internal func wait(timeout!: std.core.Duration): Bool { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal class SyncNode {
@@ -1113,7 +1113,7 @@ internal class SyncNode {
 
     internal var next: std.core.Option<std.sync.SyncNode>
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 public class Timer <: std.core.Object & std.core.Equatable<std.sync.Timer> & std.core.Hashable {
@@ -1127,17 +1127,17 @@ public class Timer <: std.core.Object & std.core.Equatable<std.sync.Timer> & std
 
     internal var isEnabled: Bool
 
-    init(delay: std.core.Duration, task: () -> std.core.Option<std.core.Duration>) { /* compiled code */ }
+    internal init(delay: std.core.Duration, task: () -> std.core.Option<std.core.Duration>) { /* compiled code */ }
 
     public static func after(delay: std.core.Duration, task: () -> std.core.Option<std.core.Duration>): std.sync.Timer { /* compiled code */ }
 
     public static func once(delay: std.core.Duration, task: () -> Unit): std.sync.Timer { /* compiled code */ }
 
-    public static func repeat(delay: std.core.Duration, interval: std.core.Duration, task: () -> Unit, style!: std.sync.CatchupStyle = COMPILED_CODE /* compiled code */): std.sync.Timer { /* compiled code */ }
+    public static func repeat(delay: std.core.Duration, interval: std.core.Duration, task: () -> Unit, style!: std.sync.CatchupStyle): std.sync.Timer { /* compiled code */ }
 
-    public static func repeatDuring(period: std.core.Duration, delay: std.core.Duration, interval: std.core.Duration, task: () -> Unit, style!: std.sync.CatchupStyle = COMPILED_CODE /* compiled code */): std.sync.Timer { /* compiled code */ }
+    public static func repeatDuring(period: std.core.Duration, delay: std.core.Duration, interval: std.core.Duration, task: () -> Unit, style!: std.sync.CatchupStyle): std.sync.Timer { /* compiled code */ }
 
-    public static func repeatTimes(count: Int64, delay: std.core.Duration, interval: std.core.Duration, task: () -> Unit, style!: std.sync.CatchupStyle = COMPILED_CODE /* compiled code */): std.sync.Timer { /* compiled code */ }
+    public static func repeatTimes(count: Int64, delay: std.core.Duration, interval: std.core.Duration, task: () -> Unit, style!: std.sync.CatchupStyle): std.sync.Timer { /* compiled code */ }
 
     public func cancel(): Unit { /* compiled code */ }
 
@@ -1167,7 +1167,7 @@ internal class TimerScheduler {
 
     internal func addCancelCount(): Int64 { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 public enum CatchupStyle {
@@ -1193,7 +1193,7 @@ internal class TimerQueue {
 
     private let rear: std.sync.AtomicReference<std.sync.TimerBlock>
 
-    init() { /* compiled code */ }
+    internal init() { /* compiled code */ }
 
     internal func add(element: std.sync.Timer): Unit { /* compiled code */ }
 
@@ -1221,7 +1221,7 @@ internal class TimerHeap {
 
     internal func poll(): std.sync.Timer { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal class TimerList {
@@ -1229,7 +1229,7 @@ internal class TimerList {
 
     private var _size: Int64
 
-    init() { /* compiled code */ }
+    internal init() { /* compiled code */ }
 
     internal func add(element: std.sync.Timer): Unit { /* compiled code */ }
 
@@ -1283,7 +1283,7 @@ internal class TimerBlock {
 
     internal let version: UInt64
 
-    TimerBlock(version: UInt64) { /* compiled code */ }
+    internal TimerBlock(version: UInt64) { /* compiled code */ }
 }
 
 internal func newBlock(tailBlock: std.sync.TimerBlock, tail: std.sync.AtomicReference<std.sync.TimerBlock>): Unit { /* compiled code */ }

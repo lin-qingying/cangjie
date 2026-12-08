@@ -8,55 +8,55 @@ import std.sync.*
 import std.core.*
 import std.fs.*
 
-let constructorName: std.core.String = COMPILED_CODE /* compiled code */
+internal const constructorName: std.core.String = COMPILED_CODE /* compiled code */
 
-let FF_BYTE: UInt8 = COMPILED_CODE /* compiled code */
+internal const FF_BYTE: UInt8 = COMPILED_CODE /* compiled code */
 
-let NOTHING_QN: std.core.String = COMPILED_CODE /* compiled code */
+internal const NOTHING_QN: std.core.String = COMPILED_CODE /* compiled code */
 
-let UNIT_QN: std.core.String = COMPILED_CODE /* compiled code */
+internal const UNIT_QN: std.core.String = COMPILED_CODE /* compiled code */
 
-let CHAR_QN: std.core.String = COMPILED_CODE /* compiled code */
+internal const CHAR_QN: std.core.String = COMPILED_CODE /* compiled code */
 
-let BOOL_QN: std.core.String = COMPILED_CODE /* compiled code */
+internal const BOOL_QN: std.core.String = COMPILED_CODE /* compiled code */
 
-let INT8_QN: std.core.String = COMPILED_CODE /* compiled code */
+internal const INT8_QN: std.core.String = COMPILED_CODE /* compiled code */
 
-let INT16_QN: std.core.String = COMPILED_CODE /* compiled code */
+internal const INT16_QN: std.core.String = COMPILED_CODE /* compiled code */
 
-let INT32_QN: std.core.String = COMPILED_CODE /* compiled code */
+internal const INT32_QN: std.core.String = COMPILED_CODE /* compiled code */
 
-let INT64_QN: std.core.String = COMPILED_CODE /* compiled code */
+internal const INT64_QN: std.core.String = COMPILED_CODE /* compiled code */
 
-let INT_NATIVE_QN: std.core.String = COMPILED_CODE /* compiled code */
+internal const INT_NATIVE_QN: std.core.String = COMPILED_CODE /* compiled code */
 
-let U_INT8_QN: std.core.String = COMPILED_CODE /* compiled code */
+internal const U_INT8_QN: std.core.String = COMPILED_CODE /* compiled code */
 
-let U_INT16_QN: std.core.String = COMPILED_CODE /* compiled code */
+internal const U_INT16_QN: std.core.String = COMPILED_CODE /* compiled code */
 
-let U_INT32_QN: std.core.String = COMPILED_CODE /* compiled code */
+internal const U_INT32_QN: std.core.String = COMPILED_CODE /* compiled code */
 
-let U_INT64_QN: std.core.String = COMPILED_CODE /* compiled code */
+internal const U_INT64_QN: std.core.String = COMPILED_CODE /* compiled code */
 
-let U_INT_NATIVE_QN: std.core.String = COMPILED_CODE /* compiled code */
+internal const U_INT_NATIVE_QN: std.core.String = COMPILED_CODE /* compiled code */
 
-let FLOAT16_QN: std.core.String = COMPILED_CODE /* compiled code */
+internal const FLOAT16_QN: std.core.String = COMPILED_CODE /* compiled code */
 
-let FLOAT32_QN: std.core.String = COMPILED_CODE /* compiled code */
+internal const FLOAT32_QN: std.core.String = COMPILED_CODE /* compiled code */
 
-let FLOAT64_QN: std.core.String = COMPILED_CODE /* compiled code */
+internal const FLOAT64_QN: std.core.String = COMPILED_CODE /* compiled code */
 
-let PACKAGE_LOAD_FAIL: UIntNative = COMPILED_CODE /* compiled code */
+internal const PACKAGE_LOAD_FAIL: UIntNative = COMPILED_CODE /* compiled code */
 
-let MULTI_PACKAGE_INFO: UIntNative = COMPILED_CODE /* compiled code */
+internal const MULTI_PACKAGE_INFO: UIntNative = COMPILED_CODE /* compiled code */
 
-let REPEATED_PACKAGE_LOAD: UIntNative = COMPILED_CODE /* compiled code */
+internal const REPEATED_PACKAGE_LOAD: UIntNative = COMPILED_CODE /* compiled code */
 
-let REPEATED_FILENAME_LOAD: UIntNative = COMPILED_CODE /* compiled code */
+internal const REPEATED_FILENAME_LOAD: UIntNative = COMPILED_CODE /* compiled code */
 
-let MODULE_SUFFIX: std.core.String = COMPILED_CODE /* compiled code */
+internal const MODULE_SUFFIX: std.core.String = COMPILED_CODE /* compiled code */
 
-let UUID_OFFSET: Int64 = COMPILED_CODE /* compiled code */
+internal const UUID_OFFSET: Int64 = COMPILED_CODE /* compiled code */
 
 public class ClassTypeInfo <: std.reflect.TypeInfo {
     internal var _constructors: std.core.Option<std.core.Collection<std.reflect.ConstructorInfo>>
@@ -69,7 +69,7 @@ public class ClassTypeInfo <: std.reflect.TypeInfo {
 
     internal var _sealedSubclasses: std.core.Option<std.core.Collection<std.reflect.ClassTypeInfo>>
 
-    init(cp: std.core.CPointer<Unit>) { /* compiled code */ }
+    internal init(cp: std.core.CPointer<Unit>) { /* compiled code */ }
 
     public redef static func get(qualifiedName: std.core.String): std.reflect.ClassTypeInfo { /* compiled code */ }
 
@@ -125,7 +125,7 @@ public class ConstructorInfo <: std.core.Object & std.core.Equatable<std.reflect
 
     internal var _declaringTypeInfo: std.core.CPointer<Unit>
 
-    init(infoPointer: std.core.CPointer<Unit>, declaringTypeInfo: std.core.CPointer<Unit>) { /* compiled code */ }
+    internal init(infoPointer: std.core.CPointer<Unit>, declaringTypeInfo: std.core.CPointer<Unit>) { /* compiled code */ }
 
     public prop parameters: std.collection.ReadOnlyList<std.reflect.ParameterInfo> {
         get() { /* compiled code */ }
@@ -165,7 +165,7 @@ public class InstanceVariableInfo <: std.core.Object & std.core.Equatable<std.re
 
     internal var _declaringTypeInfo: std.core.CPointer<Unit>
 
-    init(cp: std.core.CPointer<Unit>, declaringTypeInfo: std.core.CPointer<Unit>, isStruct!: Bool = COMPILED_CODE /* compiled code */) { /* compiled code */ }
+    internal init(cp: std.core.CPointer<Unit>, declaringTypeInfo: std.core.CPointer<Unit>, isStruct!: Bool = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 
     public prop name: std.core.String {
         get() { /* compiled code */ }
@@ -219,7 +219,7 @@ public class StaticVariableInfo <: std.core.Object & std.core.Equatable<std.refl
 
     internal var _declaringTypeInfo: std.core.CPointer<Unit>
 
-    init(cp: std.core.CPointer<Unit>, declaringTypeInfo: std.core.CPointer<Unit>) { /* compiled code */ }
+    internal init(cp: std.core.CPointer<Unit>, declaringTypeInfo: std.core.CPointer<Unit>) { /* compiled code */ }
 
     public prop name: std.core.String {
         get() { /* compiled code */ }
@@ -279,7 +279,7 @@ public abstract open class TypeInfo <: std.core.Object & std.core.Equatable<std.
 
     internal var genericParams: std.core.Array<std.reflect.TypeInfo>
 
-    init(cp: std.core.CPointer<Unit>) { /* compiled code */ }
+    internal init(cp: std.core.CPointer<Unit>) { /* compiled code */ }
 
     public static func of<T>(): std.reflect.TypeInfo { /* compiled code */ }
 
@@ -294,7 +294,7 @@ public abstract open class TypeInfo <: std.core.Object & std.core.Equatable<std.
 
     internal static func createGenericTypeInfo(typeInfoPointer: std.core.CPointer<Unit>, qualifiedName: std.core.String): std.reflect.TypeInfo { /* compiled code */ }
 
-    internal static func createConcreteTypeInfo(typeInfoPointer: std.core.CPointer<Unit>, qualifiedName: std.core.String, uuid!: std.core.Option<std.core.String> = COMPILED_CODE /* compiled code */): std.reflect.TypeInfo { /* compiled code */ }
+    internal static func createConcreteTypeInfo(typeInfoPointer: std.core.CPointer<Unit>, qualifiedName: std.core.String, uuid!: std.core.Option<std.core.String>): std.reflect.TypeInfo { /* compiled code */ }
 
     public prop name: std.core.String {
         get() { /* compiled code */ }
@@ -362,49 +362,49 @@ public abstract open class TypeInfo <: std.core.Object & std.core.Equatable<std.
 }
 
 public open class ReflectException <: std.core.Exception {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected open override func getClassName(): std.core.String { /* compiled code */ }
 }
 
 public class InfoNotFoundException <: std.reflect.ReflectException {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }
 
 public class MisMatchException <: std.reflect.ReflectException {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }
 
 public class IllegalSetException <: std.reflect.ReflectException {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }
 
 public class IllegalTypeException <: std.reflect.ReflectException {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }
 
 public class InvocationTargetException <: std.reflect.ReflectException {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }
@@ -412,7 +412,7 @@ public class InvocationTargetException <: std.reflect.ReflectException {
 public class GenericTypeInfo <: std.reflect.TypeInfo & std.core.Equatable<std.reflect.GenericTypeInfo> {
     public operator func ==(that: std.reflect.GenericTypeInfo): Bool { /* compiled code */ }
 
-    init(cp: std.core.CPointer<Unit>) { /* compiled code */ }
+    internal init(cp: std.core.CPointer<Unit>) { /* compiled code */ }
 }
 
 public class InstanceFunctionInfo <: std.core.Object & std.core.Equatable<std.reflect.InstanceFunctionInfo> & std.core.Hashable & std.core.ToString {
@@ -432,7 +432,7 @@ public class InstanceFunctionInfo <: std.core.Object & std.core.Equatable<std.re
 
     internal var _declaringTypeInfo: std.core.CPointer<Unit>
 
-    init(cp: std.core.CPointer<Unit>, info: std.core.CPointer<Unit>) { /* compiled code */ }
+    internal init(cp: std.core.CPointer<Unit>, info: std.core.CPointer<Unit>) { /* compiled code */ }
 
     public prop genericParams: std.core.Collection<std.reflect.GenericTypeInfo> {
         get() { /* compiled code */ }
@@ -488,7 +488,7 @@ public class ParameterInfo <: std.core.Object & std.core.Equatable<std.reflect.P
 
     internal var _annotations: std.core.Option<std.core.Collection<std.core.Object>>
 
-    init(cp: std.core.CPointer<Unit>) { /* compiled code */ }
+    internal init(cp: std.core.CPointer<Unit>) { /* compiled code */ }
 
     public prop index: Int64 {
         get() { /* compiled code */ }
@@ -566,7 +566,7 @@ public class StaticFunctionInfo <: std.core.Object & std.core.Equatable<std.refl
 
     internal var _declaringTypeInfo: std.core.CPointer<Unit>
 
-    init(cp: std.core.CPointer<Unit>, declaringTypeInfo: std.core.CPointer<Unit>) { /* compiled code */ }
+    internal init(cp: std.core.CPointer<Unit>, declaringTypeInfo: std.core.CPointer<Unit>) { /* compiled code */ }
 
     public prop genericParams: std.core.Collection<std.reflect.GenericTypeInfo> {
         get() { /* compiled code */ }
@@ -622,7 +622,7 @@ public class InstancePropertyInfo <: std.core.Object & std.core.Equatable<std.re
 
     internal var _declaringTypeInfo: std.core.CPointer<Unit>
 
-    init(name: std.core.String, declaringTypeInfo: std.core.CPointer<Unit>) { /* compiled code */ }
+    internal init(name: std.core.String, declaringTypeInfo: std.core.CPointer<Unit>) { /* compiled code */ }
 
     public prop name: std.core.String {
         get() { /* compiled code */ }
@@ -678,7 +678,7 @@ public class StaticPropertyInfo <: std.core.Object & std.core.Equatable<std.refl
 
     internal var _declaringTypeInfo: std.core.CPointer<Unit>
 
-    init(name: std.core.String, declaringTypeInfo: std.core.CPointer<Unit>) { /* compiled code */ }
+    internal init(name: std.core.String, declaringTypeInfo: std.core.CPointer<Unit>) { /* compiled code */ }
 
     public prop name: std.core.String {
         get() { /* compiled code */ }
@@ -728,7 +728,7 @@ public class GlobalFunctionInfo <: std.core.Object & std.core.Equatable<std.refl
 
     internal var _annotations: std.core.Option<std.core.Collection<std.core.Object>>
 
-    init(cp: std.core.CPointer<Unit>) { /* compiled code */ }
+    internal init(cp: std.core.CPointer<Unit>) { /* compiled code */ }
 
     public prop genericParams: std.core.Collection<std.reflect.GenericTypeInfo> {
         get() { /* compiled code */ }
@@ -776,7 +776,7 @@ internal func checkParamaterSize(genericParams: std.core.Collection<std.reflect.
 public class InterfaceTypeInfo <: std.reflect.TypeInfo {
     internal var _sealedSubtypes: std.core.Option<std.core.Collection<std.reflect.TypeInfo>>
 
-    init(cp: std.core.CPointer<Unit>) { /* compiled code */ }
+    internal init(cp: std.core.CPointer<Unit>) { /* compiled code */ }
 
     public redef static func get(qualifiedName: std.core.String): std.reflect.InterfaceTypeInfo { /* compiled code */ }
 
@@ -1032,7 +1032,7 @@ public class PackageInfo <: std.core.Object & std.core.Equatable<std.reflect.Pac
 
     internal var _noPublicInfoList: std.collection.ArrayList<std.reflect.TypeInfo>
 
-    init(cp: std.core.CPointer<Unit>) { /* compiled code */ }
+    internal init(cp: std.core.CPointer<Unit>) { /* compiled code */ }
 
     public static func get(qualifiedName: std.core.String): std.reflect.PackageInfo { /* compiled code */ }
 
@@ -1114,7 +1114,7 @@ public class GlobalVariableInfo <: std.core.Object & std.core.Equatable<std.refl
 
     internal var _annotations: std.core.Option<std.core.Collection<std.core.Object>>
 
-    init(cp: std.core.CPointer<Unit>) { /* compiled code */ }
+    internal init(cp: std.core.CPointer<Unit>) { /* compiled code */ }
 
     public prop name: std.core.String {
         get() { /* compiled code */ }
@@ -1150,7 +1150,7 @@ public class PrimitiveTypeInfo <: std.reflect.TypeInfo {
 
     internal static let ARRAY_OBJECT: std.core.Array<std.core.Object>
 
-    init(cp: std.core.CPointer<Unit>, name: std.core.String) { /* compiled code */ }
+    internal init(cp: std.core.CPointer<Unit>, name: std.core.String) { /* compiled code */ }
 
     public redef static func get(qualifiedName: std.core.String): std.reflect.PrimitiveTypeInfo { /* compiled code */ }
 
@@ -1168,7 +1168,7 @@ public class StructTypeInfo <: std.reflect.TypeInfo {
 
     internal var _staticVariables: std.core.Option<std.core.Collection<std.reflect.StaticVariableInfo>>
 
-    init(cp: std.core.CPointer<Unit>) { /* compiled code */ }
+    internal init(cp: std.core.CPointer<Unit>) { /* compiled code */ }
 
     public redef static func get(qualifiedName: std.core.String): std.reflect.StructTypeInfo { /* compiled code */ }
 
@@ -1197,12 +1197,12 @@ public class StructTypeInfo <: std.reflect.TypeInfo {
     public func getStaticVariable(name: std.core.String): std.reflect.StaticVariableInfo { /* compiled code */ }
 }
 
-let TYPE_INFO_CREATE_LOCK: std.sync.Mutex
+internal let TYPE_INFO_CREATE_LOCK: std.sync.Mutex
 
 internal class TypeTemplate {
     protected let _info: std.core.CPointer<Unit>
 
-    init(info: std.core.CPointer<Unit>) { /* compiled code */ }
+    internal init(info: std.core.CPointer<Unit>) { /* compiled code */ }
 
     internal static func get(typeinfoName: std.core.String): std.reflect.TypeTemplate { /* compiled code */ }
 
@@ -1222,7 +1222,7 @@ internal class TypeTemplateParser {
 
     internal func parseGenericString(name: std.core.Array<UInt8>, begin: Int64, end: Int64): Int64 { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 public type Annotation = std.core.Object

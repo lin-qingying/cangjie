@@ -97,6 +97,7 @@ class TokenBackedMacroFragmentParser(
             defaultSourceRange = input.node.surface.sourceRange,
             trimmedPrefixLength = trimmedPrefixLength,
             textLength = source.length,
+            fragmentSourceMap = sourceMap,
         )
 
         // 用户语法/形状失败使用类型化结果；内部不变量与取消必须传播，不能转成可降级结果。

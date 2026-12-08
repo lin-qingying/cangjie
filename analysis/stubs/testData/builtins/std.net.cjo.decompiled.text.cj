@@ -20,145 +20,145 @@ import std.io.*
 import std.time.*
 import std.math.*
 
-let AI_PASSIVE: Int32 = COMPILED_CODE /* compiled code */
+internal const AI_PASSIVE: Int32 = COMPILED_CODE /* compiled code */
 
-let AI_ALL: Int32 = COMPILED_CODE /* compiled code */
+internal const AI_ALL: Int32 = COMPILED_CODE /* compiled code */
 
-let DOMAIN_MAX_LEN: Int64 = COMPILED_CODE /* compiled code */
+internal const DOMAIN_MAX_LEN: Int64 = COMPILED_CODE /* compiled code */
 
-let SUB_DOMAIN_LIST_LEN: Int64 = COMPILED_CODE /* compiled code */
+internal const SUB_DOMAIN_LIST_LEN: Int64 = COMPILED_CODE /* compiled code */
 
-let IPV4_ADDRESS_LEN: Int64 = COMPILED_CODE /* compiled code */
+internal const IPV4_ADDRESS_LEN: Int64 = COMPILED_CODE /* compiled code */
 
-let IPV6_ADDRESS_LEN: Int64 = COMPILED_CODE /* compiled code */
+internal const IPV6_ADDRESS_LEN: Int64 = COMPILED_CODE /* compiled code */
 
-let SOCK_ADDR_IPV4_LEN: Int64 = COMPILED_CODE /* compiled code */
+internal const SOCK_ADDR_IPV4_LEN: Int64 = COMPILED_CODE /* compiled code */
 
-let SOCK_ADDR_IPV6_LEN: Int64 = COMPILED_CODE /* compiled code */
+internal const SOCK_ADDR_IPV6_LEN: Int64 = COMPILED_CODE /* compiled code */
 
-let SOCK_ADDR_DOMAIN_LEN: Int64 = COMPILED_CODE /* compiled code */
+internal const SOCK_ADDR_DOMAIN_LEN: Int64 = COMPILED_CODE /* compiled code */
 
-let SOCK_READ_BUFFER_SIZE: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCK_READ_BUFFER_SIZE: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCK_WRITE_BUFFER_SIZE: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCK_WRITE_BUFFER_SIZE: Int32 = COMPILED_CODE /* compiled code */
 
-let NULL_BYTE: std.core.String = COMPILED_CODE /* compiled code */
+internal const NULL_BYTE: std.core.String = COMPILED_CODE /* compiled code */
 
-let IPV4_ADDR_LEN: Int64 = COMPILED_CODE /* compiled code */
+internal const IPV4_ADDR_LEN: Int64 = COMPILED_CODE /* compiled code */
 
-let IPV6_ADDR_LEN: Int64 = COMPILED_CODE /* compiled code */
+internal const IPV6_ADDR_LEN: Int64 = COMPILED_CODE /* compiled code */
 
-let AF_INET: Int16 = COMPILED_CODE /* compiled code */
+internal const AF_INET: Int16 = COMPILED_CODE /* compiled code */
 
-let AF_UNIX: Int16 = COMPILED_CODE /* compiled code */
+internal const AF_UNIX: Int16 = COMPILED_CODE /* compiled code */
 
-let AF_INET6: Int16 = COMPILED_CODE /* compiled code */
+internal const AF_INET6: Int16 = COMPILED_CODE /* compiled code */
 
-let IPPROTO_IP: Int32 = COMPILED_CODE /* compiled code */
+internal const IPPROTO_IP: Int32 = COMPILED_CODE /* compiled code */
 
-let IPPROTO_ICMP: Int32 = COMPILED_CODE /* compiled code */
+internal const IPPROTO_ICMP: Int32 = COMPILED_CODE /* compiled code */
 
-let IPPROTO_IPV4: Int32 = COMPILED_CODE /* compiled code */
+internal const IPPROTO_IPV4: Int32 = COMPILED_CODE /* compiled code */
 
-let IPPROTO_TCP: Int32 = COMPILED_CODE /* compiled code */
+internal const IPPROTO_TCP: Int32 = COMPILED_CODE /* compiled code */
 
-let IPPROTO_UDP: Int32 = COMPILED_CODE /* compiled code */
+internal const IPPROTO_UDP: Int32 = COMPILED_CODE /* compiled code */
 
-let IPPROTO_IPV6: Int32 = COMPILED_CODE /* compiled code */
+internal const IPPROTO_IPV6: Int32 = COMPILED_CODE /* compiled code */
 
-let IPPROTO_RAW: Int32 = COMPILED_CODE /* compiled code */
+internal const IPPROTO_RAW: Int32 = COMPILED_CODE /* compiled code */
 
-let SOL_SOCKET: Int32 = COMPILED_CODE /* compiled code */
+internal const SOL_SOCKET: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCK_DEBUG: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCK_DEBUG: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCK_ACCEPTCONN: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCK_ACCEPTCONN: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCK_REUSEADDR: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCK_REUSEADDR: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCK_KEEPALIVE: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCK_KEEPALIVE: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCK_DONTROUTE: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCK_DONTROUTE: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCK_BROADCAST: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCK_BROADCAST: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCK_OOBINLINE: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCK_OOBINLINE: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCK_LINGER: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCK_LINGER: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCK_SNDBUF: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCK_SNDBUF: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCK_RCVBUF: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCK_RCVBUF: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCK_SNDTIMEO: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCK_SNDTIMEO: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCK_RCVTIMEO: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCK_RCVTIMEO: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCK_ERROR: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCK_ERROR: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCK_TYPE: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCK_TYPE: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCK_REUSEPORT: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCK_REUSEPORT: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCK_BINDTODEVICE: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCK_BINDTODEVICE: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCK_TCP_NODELAY: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCK_TCP_NODELAY: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCK_TCP_KEEPIDLE: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCK_TCP_KEEPIDLE: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCK_TCP_KEEPCNT: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCK_TCP_KEEPCNT: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCK_TCP_KEEPINTVL: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCK_TCP_KEEPINTVL: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCK_TCP_QUICKACK: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCK_TCP_QUICKACK: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCK_IP_HDRINCL: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCK_IP_HDRINCL: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCK_IP_TOS: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCK_IP_TOS: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCK_IP_TTL: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCK_IP_TTL: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCKET_DEFAULT_BACKLOG: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCKET_DEFAULT_BACKLOG: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCK_STREAM: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCK_STREAM: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCK_DGRAM: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCK_DGRAM: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCK_RDM: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCK_RDM: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCK_SEQPACKET: Int32 = COMPILED_CODE /* compiled code */
+internal const SOCK_SEQPACKET: Int32 = COMPILED_CODE /* compiled code */
 
-let ERRNO_SOCK_ARG_INVALID: Int32 = COMPILED_CODE /* compiled code */
+internal const ERRNO_SOCK_ARG_INVALID: Int32 = COMPILED_CODE /* compiled code */
 
-let ERRNO_SOCK_NOT_SUPPORTED: Int32 = COMPILED_CODE /* compiled code */
+internal const ERRNO_SOCK_NOT_SUPPORTED: Int32 = COMPILED_CODE /* compiled code */
 
-let ERRNO_SOCK_NOT_REGISTERED: Int32 = COMPILED_CODE /* compiled code */
+internal const ERRNO_SOCK_NOT_REGISTERED: Int32 = COMPILED_CODE /* compiled code */
 
-let ERRNO_SOCK_HANDLE_INVALID: Int32 = COMPILED_CODE /* compiled code */
+internal const ERRNO_SOCK_HANDLE_INVALID: Int32 = COMPILED_CODE /* compiled code */
 
-let ERRNO_SOCK_FD_NUM_OVER_LIMIT: Int32 = COMPILED_CODE /* compiled code */
+internal const ERRNO_SOCK_FD_NUM_OVER_LIMIT: Int32 = COMPILED_CODE /* compiled code */
 
-let ERRNO_SOCK_TIMEOUT: Int32 = COMPILED_CODE /* compiled code */
+internal const ERRNO_SOCK_TIMEOUT: Int32 = COMPILED_CODE /* compiled code */
 
-let ERRNO_SOCK_CREATE: Int32 = COMPILED_CODE /* compiled code */
+internal const ERRNO_SOCK_CREATE: Int32 = COMPILED_CODE /* compiled code */
 
-let ERRNO_SOCK_EAGAIN: Int32 = COMPILED_CODE /* compiled code */
+internal const ERRNO_SOCK_EAGAIN: Int32 = COMPILED_CODE /* compiled code */
 
-let ERRNO_SOCK_CLOSED: Int32 = COMPILED_CODE /* compiled code */
+internal const ERRNO_SOCK_CLOSED: Int32 = COMPILED_CODE /* compiled code */
 
-let ERRNO_EINVAL: Int32 = COMPILED_CODE /* compiled code */
+internal const ERRNO_EINVAL: Int32 = COMPILED_CODE /* compiled code */
 
-let SOCK_LEN_MAX: Int64 = COMPILED_CODE /* compiled code */
+internal const SOCK_LEN_MAX: Int64 = COMPILED_CODE /* compiled code */
 
-let OS_WINDOWS: std.core.String = COMPILED_CODE /* compiled code */
+internal const OS_WINDOWS: std.core.String = COMPILED_CODE /* compiled code */
 
-let OS_MACOS: std.core.String = COMPILED_CODE /* compiled code */
+internal const OS_MACOS: std.core.String = COMPILED_CODE /* compiled code */
 
-let OS_OTHERS: std.core.String = COMPILED_CODE /* compiled code */
+internal const OS_OTHERS: std.core.String = COMPILED_CODE /* compiled code */
 
-let MAX_TIMEOUT_NS: Int64 = COMPILED_CODE /* compiled code */
+internal const MAX_TIMEOUT_NS: Int64 = COMPILED_CODE /* compiled code */
 
-let OS: std.core.String = COMPILED_CODE /* compiled code */
+internal const OS: std.core.String = COMPILED_CODE /* compiled code */
 
 public struct AddressFamily <: std.core.ToString & std.core.Equatable<std.net.AddressFamily> {
     public static const UNSPEC: std.net.AddressFamily = COMPILED_CODE /* compiled code */
@@ -173,7 +173,7 @@ public struct AddressFamily <: std.core.ToString & std.core.Equatable<std.net.Ad
 
     public let value: UInt16
 
-    init(name: std.core.String, value: UInt16) { /* compiled code */ }
+    public const init(name: std.core.String, value: UInt16) { /* compiled code */ }
 
     public operator func ==(rhs: std.net.AddressFamily): Bool { /* compiled code */ }
 
@@ -207,11 +207,11 @@ internal struct SockAddr {
 
     internal let len: UInt32
 
-    init(buffer: std.core.CPointer<Unit>, length: Int64) { /* compiled code */ }
+    internal init(buffer: std.core.CPointer<Unit>, length: Int64) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    internal init() { /* compiled code */ }
 
-    init(sa: std.net.SocketAddress) { /* compiled code */ }
+    internal init(sa: std.net.SocketAddress) { /* compiled code */ }
 
     public func free(): Unit { /* compiled code */ }
 
@@ -225,7 +225,7 @@ internal struct SockAddr {
 }
 
 internal struct NonReentrantWriteLock <: std.sync.IReentrantMutex {
-    init() { /* compiled code */ }
+    internal init() { /* compiled code */ }
 
     public override func lock(): Unit { /* compiled code */ }
 
@@ -237,7 +237,7 @@ internal struct NonReentrantWriteLock <: std.sync.IReentrantMutex {
 
     private let useCounter: std.sync.AtomicInt64
 
-    NonReentrantWriteLock(m: std.sync.Monitor, useCounter: std.sync.AtomicInt64) { /* compiled code */ }
+    internal NonReentrantWriteLock(m: std.sync.Monitor, useCounter: std.sync.AtomicInt64) { /* compiled code */ }
 }
 
 public struct SocketKeepAliveConfig <: std.core.ToString & std.core.Equatable<std.net.SocketKeepAliveConfig> {
@@ -247,7 +247,7 @@ public struct SocketKeepAliveConfig <: std.core.ToString & std.core.Equatable<st
 
     public let count: UInt32
 
-    init(idle!: std.core.Duration = COMPILED_CODE /* compiled code */, interval!: std.core.Duration = COMPILED_CODE /* compiled code */, count!: UInt32 = COMPILED_CODE /* compiled code */) { /* compiled code */ }
+    public init(idle!: std.core.Duration, interval!: std.core.Duration, count!: UInt32 = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 
     public override func toString(): std.core.String { /* compiled code */ }
 
@@ -261,7 +261,7 @@ internal struct NonReentrantReadWriteMutex {
 
     internal let writeMutex: std.net.NonReentrantWriteLock
 
-    init() { /* compiled code */ }
+    internal init() { /* compiled code */ }
 }
 
 internal struct ExternallyLockedLazy<T, Arg> {
@@ -271,14 +271,14 @@ internal struct ExternallyLockedLazy<T, Arg> {
 
     internal mut prop directValue: std.core.Option<T> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(newValue) { /* compiled code */ }
     }
 
     internal mut func clearWithoutLock(): Unit { /* compiled code */ }
 
     internal mut func putValue(lock: std.net.NonReentrantReadWriteMutex, value: T): Unit { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 public abstract open class SocketAddress <: std.core.Object & std.core.ToString & std.core.Equatable<std.net.SocketAddress> & std.core.Hashable {
@@ -292,7 +292,7 @@ public abstract open class SocketAddress <: std.core.Object & std.core.ToString 
 
     public operator func !=(rhs: std.net.SocketAddress): Bool { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal class SocketHolder<NS> <: std.core.Object & std.core.Resource {
@@ -302,7 +302,7 @@ internal class SocketHolder<NS> <: std.core.Object & std.core.Resource {
 
     private var state_: std.net.InternalHolderState<NS>
 
-    init(acceptedSocket!: NS) { /* compiled code */ }
+    internal init(acceptedSocket!: NS) { /* compiled code */ }
 
     internal prop state: std.net.SocketState {
         get() { /* compiled code */ }
@@ -326,7 +326,7 @@ internal class SocketHolder<NS> <: std.core.Object & std.core.Resource {
 
     internal func write<R>(block: (NS, std.net.SocketState) -> R): std.core.Option<R> { /* compiled code */ }
 
-    SocketHolder(create: () -> NS) { /* compiled code */ }
+    internal SocketHolder(create: () -> NS) { /* compiled code */ }
 }
 
 internal interface PlatformSocket<Self> {
@@ -380,7 +380,7 @@ internal struct UInt128 {
 
     private let _lo: UInt64
 
-    init(hi: UInt64, lo: UInt64) { /* compiled code */ }
+    public const init(hi: UInt64, lo: UInt64) { /* compiled code */ }
 
     public func checkedShl(shiftcount: UInt64): std.core.Option<std.net.UInt128> { /* compiled code */ }
 
@@ -470,7 +470,7 @@ public abstract open class IPAddress <: std.core.Object & std.core.ToString & st
 
     public func hashCode(): Int64 { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal func sortIPAddr(lhs: std.net.IPAddress, rhs: std.net.IPAddress): std.core.Ordering { /* compiled code */ }
@@ -506,7 +506,7 @@ public abstract open class IPPrefix <: std.core.Object & std.core.Equatable<std.
 
     public func toString(): std.core.String
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal func parseIPv4(address: std.core.String, origin: std.core.String): std.net.Result<std.net.IPv4Address> { /* compiled code */ }
@@ -536,9 +536,9 @@ public class IPv4Address <: std.net.IPAddress & std.core.ToString & std.core.Equ
 
     internal var _octets: std.core.Array<UInt8>
 
-    init(bits: UInt32) { /* compiled code */ }
+    public init(bits: UInt32) { /* compiled code */ }
 
-    init(a: UInt8, b: UInt8, c: UInt8, d: UInt8) { /* compiled code */ }
+    public init(a: UInt8, b: UInt8, c: UInt8, d: UInt8) { /* compiled code */ }
 
     public func toBits(): UInt32 { /* compiled code */ }
 
@@ -588,11 +588,11 @@ public class IPv6Address <: std.net.IPAddress & std.core.ToString & std.core.Equ
 
     internal let _scopeId: std.core.Option<UInt32>
 
-    init(bits: std.net.UInt128, scopeId!: std.core.Option<UInt32> = COMPILED_CODE /* compiled code */) { /* compiled code */ }
+    internal init(bits: std.net.UInt128, scopeId!: std.core.Option<UInt32>) { /* compiled code */ }
 
-    init(octets: std.core.Array<UInt8>, scopeId!: std.core.Option<UInt32> = COMPILED_CODE /* compiled code */) { /* compiled code */ }
+    public init(octets: std.core.Array<UInt8>, scopeId!: std.core.Option<UInt32>) { /* compiled code */ }
 
-    init(a: UInt16, b: UInt16, c: UInt16, d: UInt16, e: UInt16, f: UInt16, g: UInt16, h: UInt16, scopeId!: std.core.Option<UInt32> = COMPILED_CODE /* compiled code */) { /* compiled code */ }
+    public init(a: UInt16, b: UInt16, c: UInt16, d: UInt16, e: UInt16, f: UInt16, g: UInt16, h: UInt16, scopeId!: std.core.Option<UInt32>) { /* compiled code */ }
 
     public prop scopeId: std.core.Option<UInt32> {
         get() { /* compiled code */ }
@@ -670,7 +670,7 @@ internal struct AddrInfo {
 
     internal var ai_next: std.core.CPointer<std.net.AddrInfo>
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal struct SockAddrIn {
@@ -682,7 +682,7 @@ internal struct SockAddrIn {
 
     internal let pad: Int64
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal struct SockAddrIn6 {
@@ -702,23 +702,23 @@ internal struct SockAddrIn6 {
 
     internal var scope_id: UInt32
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal type PAddrinfo = std.core.CPointer<std.net.AddrInfo>
 
-internal foreign func getaddrinfo(node: CString, service: std.core.CPointer<UInt8>, hints: std.core.CPointer<std.net.AddrInfo>, res: std.core.CPointer<std.core.CPointer<std.net.AddrInfo>>): Int32
+foreign func getaddrinfo(node: CString, service: std.core.CPointer<UInt8>, hints: std.core.CPointer<std.net.AddrInfo>, res: std.core.CPointer<std.core.CPointer<std.net.AddrInfo>>): Int32
 
-internal foreign func freeaddrinfo(res: std.core.CPointer<std.net.AddrInfo>): Unit
+foreign func freeaddrinfo(res: std.core.CPointer<std.net.AddrInfo>): Unit
 
-internal foreign func CJ_SOCKET_GetAddrFromAddrinfo(info: std.core.CPointer<std.net.AddrInfo>): std.core.CPointer<UInt8>
+foreign func CJ_SOCKET_GetAddrFromAddrinfo(info: std.core.CPointer<std.net.AddrInfo>): std.core.CPointer<UInt8>
 
 internal struct SockAddrUn {
     internal var family: UInt16
 
     internal var sun_path: std.core.Array<UInt8>
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal class IPv4Prefix <: std.net.IPPrefix & std.core.Equatable<std.net.IPv4Prefix> & std.core.Hashable & std.core.ToString {
@@ -726,7 +726,7 @@ internal class IPv4Prefix <: std.net.IPPrefix & std.core.Equatable<std.net.IPv4P
 
     internal let _prefixLength: UInt8
 
-    init(ip: std.net.IPv4Address, prefixLength: UInt8) { /* compiled code */ }
+    internal init(ip: std.net.IPv4Address, prefixLength: UInt8) { /* compiled code */ }
 
     public prop address: std.net.IPAddress {
         get() { /* compiled code */ }
@@ -772,7 +772,7 @@ internal class IPv6Prefix <: std.net.IPPrefix & std.core.Equatable<std.net.IPv6P
 
     internal let _prefixLength: UInt8
 
-    init(ip: std.net.IPv6Address, prefixLength: UInt8) { /* compiled code */ }
+    internal init(ip: std.net.IPv6Address, prefixLength: UInt8) { /* compiled code */ }
 
     public prop address: std.net.IPAddress {
         get() { /* compiled code */ }
@@ -818,11 +818,11 @@ public class IPSocketAddress <: std.net.SocketAddress & std.core.Equatable<std.n
 
     internal let _port: UInt16
 
-    init(address: std.core.Array<UInt8>, port: UInt16) { /* compiled code */ }
+    public init(address: std.core.Array<UInt8>, port: UInt16) { /* compiled code */ }
 
-    init(address: std.core.String, port: UInt16) { /* compiled code */ }
+    public init(address: std.core.String, port: UInt16) { /* compiled code */ }
 
-    init(address: std.net.IPAddress, port: UInt16) { /* compiled code */ }
+    public init(address: std.net.IPAddress, port: UInt16) { /* compiled code */ }
 
     public prop size: Int64 {
         get() { /* compiled code */ }
@@ -866,7 +866,7 @@ internal struct Linger {
 
     internal var seconds: UInt16
 
-    init(onOff: Bool, seconds: Int64) { /* compiled code */ }
+    internal init(onOff: Bool, seconds: Int64) { /* compiled code */ }
 
     internal static const size: UIntNative = COMPILED_CODE /* compiled code */
 
@@ -894,25 +894,25 @@ internal class SocketCommon<NS> <: std.core.Object & std.core.Resource & std.cor
 
     private var localAddress_: std.net.ExternallyLockedLazy<std.core.Option<std.net.SocketAddress>, std.net.SocketHolder<NS>> = COMPILED_CODE /* compiled code */
 
-    init(net: std.net.SocketNet, kind: std.net.AddressFamily, mode: std.net.SocketMode) { /* compiled code */ }
+    internal init(net: std.net.SocketNet, kind: std.net.AddressFamily, mode: std.net.SocketMode) { /* compiled code */ }
 
     internal mut prop localAddress: std.core.Option<std.net.SocketAddress> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(newAddress) { /* compiled code */ }
     }
 
     private static func lazyLocalAddress(holder: std.net.SocketHolder<NS>): std.core.Option<std.net.SocketAddress> { /* compiled code */ }
 
     internal mut prop remoteAddress: std.core.Option<std.net.SocketAddress> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(newAddress) { /* compiled code */ }
     }
 
     private static func lazyRemoteAddress(holder: std.net.SocketHolder<NS>): std.core.Option<std.net.SocketAddress> { /* compiled code */ }
 
     internal mut prop bindToDevice: std.core.Option<std.core.String> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(newDevice) { /* compiled code */ }
     }
 
     internal prop isBound: Bool {
@@ -931,17 +931,17 @@ internal class SocketCommon<NS> <: std.core.Object & std.core.Resource & std.cor
 
     internal mut prop readTimeout: std.core.Option<std.core.Duration> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(newTimeout) { /* compiled code */ }
     }
 
     internal mut prop writeTimeout: std.core.Option<std.core.Duration> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(newTimeout) { /* compiled code */ }
     }
 
     internal mut prop keepAlive: std.core.Option<std.net.SocketKeepAliveConfig> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(newValue) { /* compiled code */ }
     }
 
     internal func write(payload: std.core.Array<UInt8>): Unit { /* compiled code */ }
@@ -994,7 +994,7 @@ internal struct NonReentrantReadLock <: std.sync.IReentrantMutex {
 
     private let useCounter: std.sync.AtomicInt64
 
-    NonReentrantReadLock(m: std.sync.Monitor, useCounter: std.sync.AtomicInt64) { /* compiled code */ }
+    internal NonReentrantReadLock(m: std.sync.Monitor, useCounter: std.sync.AtomicInt64) { /* compiled code */ }
 }
 
 extend std.net.Result<T> <: ToString {
@@ -1028,24 +1028,24 @@ internal struct SocketBuffer {
 
     internal let count: Int32
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
-internal foreign func CJ_SOCKET_BufferInit(handle: Int64, rBufSize: Int32, wBufSize: Int32): std.core.CPointer<std.net.SocketBuffer>
+foreign func CJ_SOCKET_BufferInit(handle: Int64, rBufSize: Int32, wBufSize: Int32): std.core.CPointer<std.net.SocketBuffer>
 
-internal foreign func CJ_SOCKET_BufferRead(sockBuf: std.core.CPointer<std.net.SocketBuffer>, bufOff: UIntNative, readSize: Int32, timeout: Int64, flags: Int32): Int32
+foreign func CJ_SOCKET_BufferRead(sockBuf: std.core.CPointer<std.net.SocketBuffer>, bufOff: UIntNative, readSize: Int32, timeout: Int64, flags: Int32): Int32
 
-internal foreign func CJ_SOCKET_BufferRecvFrom(sockBuf: std.core.CPointer<std.net.SocketBuffer>, bufOff: UIntNative, readSize: Int32, timeout: Int64, source: std.core.CPointer<std.net.SockAddr>, flags: Int32): Int32
+foreign func CJ_SOCKET_BufferRecvFrom(sockBuf: std.core.CPointer<std.net.SocketBuffer>, bufOff: UIntNative, readSize: Int32, timeout: Int64, source: std.core.CPointer<std.net.SockAddr>, flags: Int32): Int32
 
-internal foreign func CJ_SOCKET_BufferWrite(sockBuf: std.core.CPointer<std.net.SocketBuffer>, bufOff: UIntNative, writeSize: Int32, timeout: Int64, flags: Int32): Int32
+foreign func CJ_SOCKET_BufferWrite(sockBuf: std.core.CPointer<std.net.SocketBuffer>, bufOff: UIntNative, writeSize: Int32, timeout: Int64, flags: Int32): Int32
 
-internal foreign func CJ_SOCKET_BufferSendto(sockBuf: std.core.CPointer<std.net.SocketBuffer>, bufOff: UIntNative, writeSize: Int32, timeout: Int64, dest: std.core.CPointer<std.net.SockAddr>, flags: Int32): Int32
+foreign func CJ_SOCKET_BufferSendto(sockBuf: std.core.CPointer<std.net.SocketBuffer>, bufOff: UIntNative, writeSize: Int32, timeout: Int64, dest: std.core.CPointer<std.net.SockAddr>, flags: Int32): Int32
 
-internal foreign func CJ_SOCKET_BufferRCopy(sockBuf: std.core.CPointer<std.net.SocketBuffer>, arrBuf: std.core.CPointer<UInt8>, bufLen: Int64, copyLen: Int32): Int32
+foreign func CJ_SOCKET_BufferRCopy(sockBuf: std.core.CPointer<std.net.SocketBuffer>, arrBuf: std.core.CPointer<UInt8>, bufLen: Int64, copyLen: Int32): Int32
 
-internal foreign func CJ_SOCKET_BufferWCopy(sockBuf: std.core.CPointer<std.net.SocketBuffer>, arrBuf: std.core.CPointer<UInt8>, bufLen: Int64, copyLen: Int32): Int32
+foreign func CJ_SOCKET_BufferWCopy(sockBuf: std.core.CPointer<std.net.SocketBuffer>, arrBuf: std.core.CPointer<UInt8>, bufLen: Int64, copyLen: Int32): Int32
 
-internal foreign func CJ_SOCKET_BufferClose(sockBuf: std.core.CPointer<std.net.SocketBuffer>, handle: Int64): Int32
+foreign func CJ_SOCKET_BufferClose(sockBuf: std.core.CPointer<std.net.SocketBuffer>, handle: Int64): Int32
 
 public enum SocketNet <: std.core.ToString & std.core.Equatable<std.net.SocketNet> {
     | TCP
@@ -1072,9 +1072,9 @@ internal enum SocketMode <: std.core.Equal<std.net.SocketMode> {
 }
 
 public class SocketException <: std.io.IOException {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 
@@ -1092,20 +1092,20 @@ public class SocketException <: std.io.IOException {
 }
 
 public class SocketTimeoutException <: std.core.Exception {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }
 
-let SOCKET_STREAM: Int32
+internal let SOCKET_STREAM: Int32
 
-let SOCKET_DGRAM: Int32
+internal let SOCKET_DGRAM: Int32
 
-let SOCKET_RAW: Int32
+internal let SOCKET_RAW: Int32
 
-let SOCKET_SEQPACKET: Int32
+internal let SOCKET_SEQPACKET: Int32
 
 internal struct SockKeepAliveCfgS {
     internal var keep_alive: UInt32
@@ -1116,44 +1116,44 @@ internal struct SockKeepAliveCfgS {
 
     internal var count: UInt32
 
-    init(keep_alive!: UInt32, idle!: UInt32, interval!: UInt32, count!: UInt32) { /* compiled code */ }
+    internal init(keep_alive!: UInt32, idle!: UInt32, interval!: UInt32, count!: UInt32) { /* compiled code */ }
 }
 
-internal foreign func CJ_SockErrnoGet(): Int32
+foreign func CJ_SockErrnoGet(): Int32
 
-internal foreign func CJ_SockKeepAliveSet(sock: Int64, cfg: std.core.CPointer<std.net.SockKeepAliveCfgS>): Int32
+foreign func CJ_SockKeepAliveSet(sock: Int64, cfg: std.core.CPointer<std.net.SockKeepAliveCfgS>): Int32
 
-internal foreign func CJ_SockOptionSet(sock: Int64, level: Int32, optname: Int32, optval: std.core.CPointer<Unit>, oplen: Int32): Int32
+foreign func CJ_SockOptionSet(sock: Int64, level: Int32, optname: Int32, optval: std.core.CPointer<Unit>, oplen: Int32): Int32
 
-internal foreign func CJ_SockOptionGet(sock: Int64, level: Int32, optname: Int32, optval: std.core.CPointer<Unit>, oplen: std.core.CPointer<Int32>): Int32
+foreign func CJ_SockOptionGet(sock: Int64, level: Int32, optname: Int32, optval: std.core.CPointer<Unit>, oplen: std.core.CPointer<Int32>): Int32
 
-internal foreign func CJ_SOCKET_GetErrMessage(errno: Int32): CString
+foreign func CJ_SOCKET_GetErrMessage(errno: Int32): CString
 
-internal foreign func CJ_GetOptionInt(sock: Int64, level: Int32, optname: Int32): Int32
+foreign func CJ_GetOptionInt(sock: Int64, level: Int32, optname: Int32): Int32
 
-internal foreign func CJ_SetOptionInt(sock: Int64, level: Int32, optname: Int32, optval: Int32): Int32
+foreign func CJ_SetOptionInt(sock: Int64, level: Int32, optname: Int32, optval: Int32): Int32
 
-internal foreign func CJ_RawAddressCreate(arr: std.core.CPointer<UInt8>, size: Int32): std.core.CPointer<std.net.SockAddr>
+foreign func CJ_RawAddressCreate(arr: std.core.CPointer<UInt8>, size: Int32): std.core.CPointer<std.net.SockAddr>
 
-internal foreign func CJ_RawAddressLenGet(addrPtr: std.core.CPointer<std.net.SockAddr>): UIntNative
+foreign func CJ_RawAddressLenGet(addrPtr: std.core.CPointer<std.net.SockAddr>): UIntNative
 
-internal foreign func CJ_RawAddressDestroy(addrPtr: std.core.CPointer<std.net.SockAddr>): Unit
+foreign func CJ_RawAddressDestroy(addrPtr: std.core.CPointer<std.net.SockAddr>): Unit
 
 internal func getAddrPointer(addr: std.core.Array<UInt8>): (std.core.CPointerHandle<UInt8>, std.core.CPointer<std.net.SockAddr>) { /* compiled code */ }
 
 internal func releaseAddrPointer(handle: std.core.CPointerHandle<UInt8>, addrPtr: std.core.CPointer<std.net.SockAddr>): Unit { /* compiled code */ }
 
-internal foreign func CJ_MRT_TcpsockInit(): Int32
+foreign func CJ_MRT_TcpsockInit(): Int32
 
-internal foreign func CJ_MRT_UdpsockInit(): Int32
+foreign func CJ_MRT_UdpsockInit(): Int32
 
-internal foreign func CJ_MRT_RawsockInit(): Int32
+foreign func CJ_MRT_RawsockInit(): Int32
 
-let CJ_MRT_TCP_SOCK_INIT: Int32
+internal let CJ_MRT_TCP_SOCK_INIT: Int32
 
-let CJ_MRT_UDP_SOCK_INIT: Int32
+internal let CJ_MRT_UDP_SOCK_INIT: Int32
 
-let CJ_MRT_RAW_SOCK_INIT: Int32
+internal let CJ_MRT_RAW_SOCK_INIT: Int32
 
 internal func localAddrGet(handle: Int64, addr: std.core.CPointer<std.net.SockAddr>): Int32 { /* compiled code */ }
 
@@ -1165,55 +1165,55 @@ internal func getLocalAddress(handle: Int64): std.net.SocketAddress { /* compile
 
 internal func getRemoteAddress(handle: Int64): std.net.SocketAddress { /* compiled code */ }
 
-internal foreign func CJ_MRT_SockCreate(domain: Int32, sock_type: Int32, protocol: Int32, net: CString): Int64
+foreign func CJ_MRT_SockCreate(domain: Int32, sock_type: Int32, protocol: Int32, net: CString): Int64
 
-internal foreign func CJ_MRT_SockBind(sock: Int64, addr: std.core.CPointer<std.net.SockAddr>, backlog: Int32): Int64
+foreign func CJ_MRT_SockBind(sock: Int64, addr: std.core.CPointer<std.net.SockAddr>, backlog: Int32): Int64
 
-internal foreign func CJ_MRT_SockAccept(sock: Int64, addr: std.core.CPointer<std.net.SockAddr>): Int64
+foreign func CJ_MRT_SockAccept(sock: Int64, addr: std.core.CPointer<std.net.SockAddr>): Int64
 
-internal foreign func CJ_MRT_SockAcceptTimeout(sock: Int64, addr: std.core.CPointer<std.net.SockAddr>, timeout: UInt64): Int64
+foreign func CJ_MRT_SockAcceptTimeout(sock: Int64, addr: std.core.CPointer<std.net.SockAddr>, timeout: UInt64): Int64
 
-internal foreign func CJ_MRT_SockConnect(sock: Int64, local_addr: std.core.CPointer<std.net.SockAddr>, peer_addr: std.core.CPointer<std.net.SockAddr>): Int64
+foreign func CJ_MRT_SockConnect(sock: Int64, local_addr: std.core.CPointer<std.net.SockAddr>, peer_addr: std.core.CPointer<std.net.SockAddr>): Int64
 
-internal foreign func CJ_MRT_SockConnectTimeout(sock: Int64, local_addr: std.core.CPointer<std.net.SockAddr>, peer_addr: std.core.CPointer<std.net.SockAddr>, timeout: UInt64): Int64
+foreign func CJ_MRT_SockConnectTimeout(sock: Int64, local_addr: std.core.CPointer<std.net.SockAddr>, peer_addr: std.core.CPointer<std.net.SockAddr>, timeout: UInt64): Int64
 
-internal foreign func CJ_MRT_SockDisconnect(sock: Int64, isIpv6: Bool): Int32
+foreign func CJ_MRT_SockDisconnect(sock: Int64, isIpv6: Bool): Int32
 
-internal foreign func CJ_MRT_SockClose(sock: Int64): Int32
+foreign func CJ_MRT_SockClose(sock: Int64): Int32
 
-internal foreign func CJ_MRT_SockShutdown(sock: Int64): Int32
+foreign func CJ_MRT_SockShutdown(sock: Int64): Int32
 
-internal foreign func CJ_MRT_SockSend(sock: Int64, buf: std.core.CPointer<UInt8>, length: UInt32, flags: Int32): Int32
+foreign func CJ_MRT_SockSend(sock: Int64, buf: std.core.CPointer<UInt8>, length: UInt32, flags: Int32): Int32
 
-internal foreign func CJ_MRT_SockSendTimeout(sock: Int64, buf: std.core.CPointer<UInt8>, length: UInt32, flags: Int32, timeout: UInt64): Int32
+foreign func CJ_MRT_SockSendTimeout(sock: Int64, buf: std.core.CPointer<UInt8>, length: UInt32, flags: Int32, timeout: UInt64): Int32
 
-internal foreign func CJ_MRT_SockSendNonBlock(handle: Int64, buf: std.core.CPointer<UInt8>, len: Int32, flags: Int32): Int32
+foreign func CJ_MRT_SockSendNonBlock(handle: Int64, buf: std.core.CPointer<UInt8>, len: Int32, flags: Int32): Int32
 
-internal foreign func CJ_MRT_SockRecv(sock: Int64, buf: std.core.CPointer<UInt8>, length: UInt32, flags: Int32): Int32
+foreign func CJ_MRT_SockRecv(sock: Int64, buf: std.core.CPointer<UInt8>, length: UInt32, flags: Int32): Int32
 
-internal foreign func CJ_MRT_SockRecvTimeout(sock: Int64, buf: std.core.CPointer<UInt8>, length: UInt32, flags: Int32, timeout: UInt64): Int32
+foreign func CJ_MRT_SockRecvTimeout(sock: Int64, buf: std.core.CPointer<UInt8>, length: UInt32, flags: Int32, timeout: UInt64): Int32
 
-internal foreign func CJ_MRT_SockRecvNonBlock(handle: Int64, buf: std.core.CPointer<UInt8>, len: Int32, flags: Int32): Int32
+foreign func CJ_MRT_SockRecvNonBlock(handle: Int64, buf: std.core.CPointer<UInt8>, len: Int32, flags: Int32): Int32
 
-internal foreign func CJ_MRT_SockRecvfromTimeout(sock: Int64, buf: std.core.CPointer<UInt8>, length: UInt32, flags: Int32, addr: std.core.CPointer<std.net.SockAddr>, timeout: UInt64): Int32
+foreign func CJ_MRT_SockRecvfromTimeout(sock: Int64, buf: std.core.CPointer<UInt8>, length: UInt32, flags: Int32, addr: std.core.CPointer<std.net.SockAddr>, timeout: UInt64): Int32
 
-internal foreign func CJ_MRT_SockWaitRecv(handle: Int64): Int32
+foreign func CJ_MRT_SockWaitRecv(handle: Int64): Int32
 
-internal foreign func CJ_MRT_SockWaitRecvTimeout(handle: Int64, timeout: UInt64): Int32
+foreign func CJ_MRT_SockWaitRecvTimeout(handle: Int64, timeout: UInt64): Int32
 
-internal foreign func CJ_MRT_SockWaitSend(handle: Int64): Int32
+foreign func CJ_MRT_SockWaitSend(handle: Int64): Int32
 
-internal foreign func CJ_MRT_SockWaitSendTimeout(handle: Int64, timeout: UInt64): Int32
+foreign func CJ_MRT_SockWaitSendTimeout(handle: Int64, timeout: UInt64): Int32
 
-internal foreign func CJ_MRT_SockListen(sockfd: Int64, backlog: Int32): Int64
+foreign func CJ_MRT_SockListen(sockfd: Int64, backlog: Int32): Int64
 
-internal foreign func CJ_MRT_SockSendtoNonBlock(sockfd: Int64, buf: std.core.CPointer<UInt8>, size: Int32, flags: Int32, sockaddr: std.core.CPointer<std.net.SockAddr>): Int32
+foreign func CJ_MRT_SockSendtoNonBlock(sockfd: Int64, buf: std.core.CPointer<UInt8>, size: Int32, flags: Int32, sockaddr: std.core.CPointer<std.net.SockAddr>): Int32
 
-internal foreign func CJ_MRT_SockRecvfromNonBlock(sockfd: Int64, buf: std.core.CPointer<UInt8>, size: Int32, flags: Int32, sockaddr: std.core.CPointer<std.net.SockAddr>): Int32
+foreign func CJ_MRT_SockRecvfromNonBlock(sockfd: Int64, buf: std.core.CPointer<UInt8>, size: Int32, flags: Int32, sockaddr: std.core.CPointer<std.net.SockAddr>): Int32
 
-internal foreign func CJ_MRT_SockLocalAddrGet(sock: Int64, addr: std.core.CPointer<std.net.SockAddr>): Int32
+foreign func CJ_MRT_SockLocalAddrGet(sock: Int64, addr: std.core.CPointer<std.net.SockAddr>): Int32
 
-internal foreign func CJ_MRT_SockPeerAddrGet(sock: Int64, addr: std.core.CPointer<std.net.SockAddr>): Int32
+foreign func CJ_MRT_SockPeerAddrGet(sock: Int64, addr: std.core.CPointer<std.net.SockAddr>): Int32
 
 internal enum ErrnoLabel <: std.core.ToString {
     | Accept
@@ -1274,7 +1274,7 @@ internal abstract class DopraSocketImpl<Self> <: std.core.Object & std.net.Platf
 
     protected mut prop handle: Int64 {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public override func connect(localAddress: std.core.Option<std.net.SocketAddress>, address: std.net.SocketAddress, timeout: std.core.Option<std.core.Duration>): Unit { /* compiled code */ }
@@ -1311,7 +1311,7 @@ internal abstract class DopraSocketImpl<Self> <: std.core.Object & std.net.Platf
 
     protected var _handle: std.sync.AtomicInt64
 
-    DopraSocketImpl(_handle: std.sync.AtomicInt64) { /* compiled code */ }
+    protected DopraSocketImpl(_handle: std.sync.AtomicInt64) { /* compiled code */ }
 }
 
 internal class DopraTcpSocketImpl <: std.net.DopraSocketImpl<std.net.DopraTcpSocketImpl> {
@@ -1351,7 +1351,7 @@ public struct RawAddress {
         get() { /* compiled code */ }
     }
 
-    init(addr: std.core.Array<UInt8>) { /* compiled code */ }
+    public init(addr: std.core.Array<UInt8>) { /* compiled code */ }
 }
 
 internal enum InternalHolderState<NS> {
@@ -1385,7 +1385,7 @@ internal struct SocketState {
 
     internal mut prop useCounter: UInt32 {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(newValue) { /* compiled code */ }
     }
 
     internal prop disposedOrShuttingDown: Bool {
@@ -1394,32 +1394,32 @@ internal struct SocketState {
 
     internal mut prop nativeState: std.net.HolderState {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(newState) { /* compiled code */ }
     }
 
     internal mut prop connected: Bool {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(new) { /* compiled code */ }
     }
 
     internal mut prop bound: Bool {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(new) { /* compiled code */ }
     }
 
     internal mut prop hasReaders: Bool {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(new) { /* compiled code */ }
     }
 
     internal mut prop hasWriters: Bool {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(new) { /* compiled code */ }
     }
 
     internal mut prop failed: Bool {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(new) { /* compiled code */ }
     }
 
     internal func ensureNotClosed(): Unit { /* compiled code */ }
@@ -1436,7 +1436,7 @@ internal struct SocketState {
 
     internal var value: UInt32
 
-    SocketState(value: UInt32) { /* compiled code */ }
+    internal SocketState(value: UInt32) { /* compiled code */ }
 }
 
 public struct SocketOptions {
@@ -1505,23 +1505,23 @@ public class RawSocket {
 
     public mut prop readTimeout: std.core.Option<std.core.Duration> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop writeTimeout: std.core.Option<std.core.Duration> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
-    init(domain: std.net.SocketDomain, `type`: std.net.SocketType, protocol: std.net.ProtocolType) { /* compiled code */ }
+    public init(domain: std.net.SocketDomain, `type`: std.net.SocketType, protocol: std.net.ProtocolType) { /* compiled code */ }
 
     public func bind(addr: std.net.RawAddress): Unit { /* compiled code */ }
 
     public func listen(backlog: Int32): Unit { /* compiled code */ }
 
-    public func accept(timeout!: std.core.Option<std.core.Duration> = COMPILED_CODE /* compiled code */): std.net.RawSocket { /* compiled code */ }
+    public func accept(timeout!: std.core.Option<std.core.Duration>): std.net.RawSocket { /* compiled code */ }
 
-    public func connect(addr: std.net.RawAddress, timeout!: std.core.Option<std.core.Duration> = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
+    public func connect(addr: std.net.RawAddress, timeout!: std.core.Option<std.core.Duration>): Unit { /* compiled code */ }
 
     public func close(): Unit { /* compiled code */ }
 
@@ -1547,7 +1547,7 @@ internal class RawSocketImpl {
 
     internal var bufferInitialized: std.sync.AtomicBool
 
-    init(sockFd: Int64) { /* compiled code */ }
+    internal init(sockFd: Int64) { /* compiled code */ }
 
     internal func bufferInit(): Unit { /* compiled code */ }
 
@@ -1577,7 +1577,7 @@ public struct SocketDomain <: std.core.Equatable<std.net.SocketDomain> & std.cor
 
     public static let UNIX: std.net.SocketDomain
 
-    init(domain: Int32) { /* compiled code */ }
+    public init(domain: Int32) { /* compiled code */ }
 
     public operator func ==(r: std.net.SocketDomain): Bool { /* compiled code */ }
 
@@ -1599,7 +1599,7 @@ public struct SocketType <: std.core.Equatable<std.net.SocketType> & std.core.To
 
     public static let SEQPACKET: std.net.SocketType
 
-    init(`type`: Int32) { /* compiled code */ }
+    public init(`type`: Int32) { /* compiled code */ }
 
     public operator func ==(r: std.net.SocketType): Bool { /* compiled code */ }
 
@@ -1627,7 +1627,7 @@ public struct ProtocolType <: std.core.Equatable<std.net.ProtocolType> & std.cor
 
     public static let RAW: std.net.ProtocolType
 
-    init(protocol: Int32) { /* compiled code */ }
+    public init(protocol: Int32) { /* compiled code */ }
 
     public operator func ==(r: std.net.ProtocolType): Bool { /* compiled code */ }
 
@@ -1655,7 +1655,7 @@ public struct OptionLevel {
 
     public static const SOCKET: Int32 = COMPILED_CODE /* compiled code */
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 public struct OptionName {
@@ -1699,12 +1699,12 @@ public struct OptionName {
 
     public static const SO_ERROR: Int32 = COMPILED_CODE /* compiled code */
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal func getTimeout(timeout: std.core.Option<std.core.Duration>): Int64 { /* compiled code */ }
 
-let MAX_TIMEOUT_DURATION: std.core.Duration
+internal let MAX_TIMEOUT_DURATION: std.core.Duration
 
 internal func unwrapOption<T>(opt: std.core.Option<std.core.Option<T>>): std.core.Option<T> { /* compiled code */ }
 
@@ -1721,11 +1721,11 @@ internal func resolveHelper(address: std.core.String): std.net.IPAddress { /* co
 public class TcpSocket <: std.core.Object & std.net.StreamingSocket & std.core.Equatable<std.net.TcpSocket> & std.core.Hashable {
     private let id: Int64
 
-    init(address: std.core.String, port: UInt16) { /* compiled code */ }
+    public init(address: std.core.String, port: UInt16) { /* compiled code */ }
 
-    init(address: std.net.SocketAddress) { /* compiled code */ }
+    public init(address: std.net.SocketAddress) { /* compiled code */ }
 
-    init(address: std.net.SocketAddress, localAddress!: std.core.Option<std.net.SocketAddress>) { /* compiled code */ }
+    public init(address: std.net.SocketAddress, localAddress!: std.core.Option<std.net.SocketAddress>) { /* compiled code */ }
 
     public override prop remoteAddress: std.net.SocketAddress {
         get() { /* compiled code */ }
@@ -1737,54 +1737,54 @@ public class TcpSocket <: std.core.Object & std.net.StreamingSocket & std.core.E
 
     public override mut prop readTimeout: std.core.Option<std.core.Duration> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(timeout) { /* compiled code */ }
     }
 
     public override mut prop writeTimeout: std.core.Option<std.core.Duration> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(timeout) { /* compiled code */ }
     }
 
     public mut prop bindToDevice: std.core.Option<std.core.String> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(newDevice) { /* compiled code */ }
     }
 
     public mut prop keepAlive: std.core.Option<std.net.SocketKeepAliveConfig> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(newConfig) { /* compiled code */ }
     }
 
     public mut prop noDelay: Bool {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(newState) { /* compiled code */ }
     }
 
     public mut prop quickAcknowledge: Bool {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(newState) { /* compiled code */ }
     }
 
     public mut prop linger: std.core.Option<std.core.Duration> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(newLinger) { /* compiled code */ }
     }
 
     public mut prop sendBufferSize: Int64 {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(newSize) { /* compiled code */ }
     }
 
     public mut prop receiveBufferSize: Int64 {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(newSize) { /* compiled code */ }
     }
 
     public override func read(buffer: std.core.Array<UInt8>): Int64 { /* compiled code */ }
 
     public override func write(payload: std.core.Array<UInt8>): Unit { /* compiled code */ }
 
-    public func connect(timeout!: std.core.Option<std.core.Duration> = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
+    public func connect(timeout!: std.core.Option<std.core.Duration>): Unit { /* compiled code */ }
 
     public func getSocketOption(level: Int32, option: Int32, value: std.core.CPointer<Unit>, valueLength: std.core.CPointer<UIntNative>): Unit { /* compiled code */ }
 
@@ -1812,7 +1812,7 @@ public class TcpSocket <: std.core.Object & std.net.StreamingSocket & std.core.E
 
     private let impl: std.net.SocketCommon<std.net.DopraOtherSocketImpl>
 
-    TcpSocket(impl: std.net.SocketCommon<std.net.DopraOtherSocketImpl>) { /* compiled code */ }
+    internal TcpSocket(impl: std.net.SocketCommon<std.net.DopraOtherSocketImpl>) { /* compiled code */ }
 }
 
 public class TcpServerSocket <: std.core.Object & std.net.ServerSocket {
@@ -1824,38 +1824,38 @@ public class TcpServerSocket <: std.core.Object & std.net.ServerSocket {
         get() { /* compiled code */ }
     }
 
-    init(bindAt!: UInt16) { /* compiled code */ }
+    public init(bindAt!: UInt16) { /* compiled code */ }
 
-    init(bindAt!: std.net.SocketAddress) { /* compiled code */ }
+    public init(bindAt!: std.net.SocketAddress) { /* compiled code */ }
 
     public mut prop reuseAddress: Bool {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(enabled) { /* compiled code */ }
     }
 
     public mut prop reusePort: Bool {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(enabled) { /* compiled code */ }
     }
 
     public mut prop sendBufferSize: Int64 {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(newSize) { /* compiled code */ }
     }
 
     public mut prop receiveBufferSize: Int64 {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(newSize) { /* compiled code */ }
     }
 
     public mut prop bindToDevice: std.core.Option<std.core.String> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(newDevice) { /* compiled code */ }
     }
 
     public mut prop backlogSize: Int64 {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(newSize) { /* compiled code */ }
     }
 
     public override func bind(): Unit { /* compiled code */ }
@@ -1886,9 +1886,9 @@ public class TcpServerSocket <: std.core.Object & std.net.ServerSocket {
 public class UdpSocket <: std.core.Object & std.net.DatagramSocket {
     private let impl: std.net.SocketCommon<std.net.DopraOtherSocketImpl>
 
-    init(bindAt!: UInt16) { /* compiled code */ }
+    public init(bindAt!: UInt16) { /* compiled code */ }
 
-    init(bindAt!: std.net.SocketAddress) { /* compiled code */ }
+    public init(bindAt!: std.net.SocketAddress) { /* compiled code */ }
 
     public override prop remoteAddress: std.core.Option<std.net.SocketAddress> {
         get() { /* compiled code */ }
@@ -1900,12 +1900,12 @@ public class UdpSocket <: std.core.Object & std.net.DatagramSocket {
 
     public override mut prop receiveTimeout: std.core.Option<std.core.Duration> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(timeout) { /* compiled code */ }
     }
 
     public override mut prop sendTimeout: std.core.Option<std.core.Duration> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(timeout) { /* compiled code */ }
     }
 
     public override func close(): Unit { /* compiled code */ }
@@ -1928,22 +1928,22 @@ public class UdpSocket <: std.core.Object & std.net.DatagramSocket {
 
     public mut prop reusePort: Bool {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(reuse) { /* compiled code */ }
     }
 
     public mut prop reuseAddress: Bool {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(reuse) { /* compiled code */ }
     }
 
     public mut prop sendBufferSize: Int64 {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(newSize) { /* compiled code */ }
     }
 
     public mut prop receiveBufferSize: Int64 {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(newSize) { /* compiled code */ }
     }
 
     public func getSocketOption(level: Int32, option: Int32, value: std.core.CPointer<Unit>, valueLength: std.core.CPointer<UIntNative>): Unit { /* compiled code */ }
@@ -1966,11 +1966,11 @@ internal func checkUnixSocketAddress(address: std.net.SocketAddress, name: std.c
 public class UnixSocket <: std.core.Object & std.net.StreamingSocket {
     private let impl: std.net.SocketCommon<std.net.DopraOtherSocketImpl>
 
-    init(path: std.core.String, localPath!: std.core.Option<std.core.String> = COMPILED_CODE /* compiled code */) { /* compiled code */ }
+    public init(path: std.core.String, localPath!: std.core.Option<std.core.String>) { /* compiled code */ }
 
-    init(address: std.net.SocketAddress, localAddress!: std.core.Option<std.net.SocketAddress> = COMPILED_CODE /* compiled code */) { /* compiled code */ }
+    public init(address: std.net.SocketAddress, localAddress!: std.core.Option<std.net.SocketAddress>) { /* compiled code */ }
 
-    init(impl: std.net.SocketCommon<std.net.DopraOtherSocketImpl>) { /* compiled code */ }
+    internal init(impl: std.net.SocketCommon<std.net.DopraOtherSocketImpl>) { /* compiled code */ }
 
     public override prop remoteAddress: std.net.SocketAddress {
         get() { /* compiled code */ }
@@ -1982,29 +1982,29 @@ public class UnixSocket <: std.core.Object & std.net.StreamingSocket {
 
     public override mut prop readTimeout: std.core.Option<std.core.Duration> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(timeout) { /* compiled code */ }
     }
 
     public override mut prop writeTimeout: std.core.Option<std.core.Duration> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(timeout) { /* compiled code */ }
     }
 
     public mut prop sendBufferSize: Int64 {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(newSize) { /* compiled code */ }
     }
 
     public mut prop receiveBufferSize: Int64 {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(newSize) { /* compiled code */ }
     }
 
     public override func read(buffer: std.core.Array<UInt8>): Int64 { /* compiled code */ }
 
     public override func write(buffer: std.core.Array<UInt8>): Unit { /* compiled code */ }
 
-    public func connect(timeout!: std.core.Option<std.core.Duration> = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
+    public func connect(timeout!: std.core.Option<std.core.Duration>): Unit { /* compiled code */ }
 
     public func getSocketOption(level: Int32, option: Int32, value: std.core.CPointer<Unit>, valueLength: std.core.CPointer<UIntNative>): Unit { /* compiled code */ }
 
@@ -2034,23 +2034,23 @@ public class UnixServerSocket <: std.core.Object & std.net.ServerSocket {
         get() { /* compiled code */ }
     }
 
-    init(bindAt!: std.core.String) { /* compiled code */ }
+    public init(bindAt!: std.core.String) { /* compiled code */ }
 
-    init(bindAt!: std.net.SocketAddress) { /* compiled code */ }
+    public init(bindAt!: std.net.SocketAddress) { /* compiled code */ }
 
     public mut prop sendBufferSize: Int64 {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(newSize) { /* compiled code */ }
     }
 
     public mut prop receiveBufferSize: Int64 {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(newSize) { /* compiled code */ }
     }
 
     public mut prop backlogSize: Int64 {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(newSize) { /* compiled code */ }
     }
 
     public override func bind(): Unit { /* compiled code */ }
@@ -2081,9 +2081,9 @@ public class UnixServerSocket <: std.core.Object & std.net.ServerSocket {
 public class UnixDatagramSocket <: std.core.Object & std.net.DatagramSocket {
     private let impl: std.net.SocketCommon<std.net.DopraOtherSocketImpl>
 
-    init(bindAt!: std.core.String) { /* compiled code */ }
+    public init(bindAt!: std.core.String) { /* compiled code */ }
 
-    init(bindAt!: std.net.SocketAddress) { /* compiled code */ }
+    public init(bindAt!: std.net.SocketAddress) { /* compiled code */ }
 
     public override prop remoteAddress: std.core.Option<std.net.SocketAddress> {
         get() { /* compiled code */ }
@@ -2095,12 +2095,12 @@ public class UnixDatagramSocket <: std.core.Object & std.net.DatagramSocket {
 
     public override mut prop receiveTimeout: std.core.Option<std.core.Duration> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(timeout) { /* compiled code */ }
     }
 
     public override mut prop sendTimeout: std.core.Option<std.core.Duration> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(timeout) { /* compiled code */ }
     }
 
     public override func close(): Unit { /* compiled code */ }
@@ -2125,12 +2125,12 @@ public class UnixDatagramSocket <: std.core.Object & std.net.DatagramSocket {
 
     public mut prop sendBufferSize: Int64 {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(newSize) { /* compiled code */ }
     }
 
     public mut prop receiveBufferSize: Int64 {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(newSize) { /* compiled code */ }
     }
 
     public func getSocketOption(level: Int32, option: Int32, value: std.core.CPointer<Unit>, valueLength: std.core.CPointer<UIntNative>): Unit { /* compiled code */ }
@@ -2155,9 +2155,9 @@ public class UnixSocketAddress <: std.net.SocketAddress & std.core.Equatable<std
 
     internal let _len: Int64
 
-    init(path: std.core.Array<UInt8>) { /* compiled code */ }
+    public init(path: std.core.Array<UInt8>) { /* compiled code */ }
 
-    init(path: std.core.String) { /* compiled code */ }
+    public init(path: std.core.String) { /* compiled code */ }
 
     public prop size: Int64 {
         get() { /* compiled code */ }

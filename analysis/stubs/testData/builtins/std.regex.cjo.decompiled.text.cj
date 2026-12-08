@@ -7,26 +7,26 @@ import std.core.*
 import std.collection.*
 import std.sync.*
 
-let UNCAPTURED_GROUP_INDEX: Int64 = COMPILED_CODE /* compiled code */
+internal const UNCAPTURED_GROUP_INDEX: Int64 = COMPILED_CODE /* compiled code */
 
-let REGEX_NORMAL: UInt32 = COMPILED_CODE /* compiled code */
+internal const REGEX_NORMAL: UInt32 = COMPILED_CODE /* compiled code */
 
-let REGEX_IGNORECASE: UInt32 = COMPILED_CODE /* compiled code */
+internal const REGEX_IGNORECASE: UInt32 = COMPILED_CODE /* compiled code */
 
-let REGEX_MULTILINE: UInt32 = COMPILED_CODE /* compiled code */
+internal const REGEX_MULTILINE: UInt32 = COMPILED_CODE /* compiled code */
 
-let REGEX_UNICODE: UInt32 = COMPILED_CODE /* compiled code */
+internal const REGEX_UNICODE: UInt32 = COMPILED_CODE /* compiled code */
 
 public struct Position {
     internal static let empty: std.regex.Position
 
-    init(start: UIntNative, end: UIntNative) { /* compiled code */ }
+    internal init(start: UIntNative, end: UIntNative) { /* compiled code */ }
 
     public let start: Int64
 
     public let end: Int64
 
-    Position(start: Int64, end: Int64) { /* compiled code */ }
+    internal Position(start: Int64, end: Int64) { /* compiled code */ }
 }
 
 public struct MatchData {
@@ -55,7 +55,7 @@ public struct MatchData {
 
     internal let nameToIndex: (std.core.String) -> Int64
 
-    MatchData(input: std.core.String, positions: std.core.Array<std.regex.Position>, rc: Int64, nameToIndex!: (std.core.String) -> Int64 = COMPILED_CODE /* compiled code */) { /* compiled code */ }
+    internal MatchData(input: std.core.String, positions: std.core.Array<std.regex.Position>, rc: Int64, nameToIndex!: (std.core.String) -> Int64) { /* compiled code */ }
 }
 
 @Deprecated[message: "APIs in Matcher have been moved to Regex."]
@@ -78,7 +78,7 @@ public class Matcher {
 
     private var replaceOffsetOption: std.core.Option<Int64>
 
-    init(regex: std.regex.Regex, input: std.core.String) { /* compiled code */ }
+    public init(regex: std.regex.Regex, input: std.core.String) { /* compiled code */ }
 
     public func fullMatch(): std.core.Option<std.regex.MatchData> { /* compiled code */ }
 
@@ -124,10 +124,10 @@ public class Regex {
 
     private var namedGroups: std.core.Option<std.collection.HashMap<std.core.String, Int64>>
 
-    init(pattern: std.core.String, flags: std.core.Array<std.regex.RegexFlag>) { /* compiled code */ }
+    public init(pattern: std.core.String, flags: std.core.Array<std.regex.RegexFlag>) { /* compiled code */ }
 
     @Deprecated[message: "Use member function `public Regex(let pattern: String, flags: Array<RegexFlag>)` instead."]
-    init(pattern: std.core.String, option: std.regex.RegexOption) { /* compiled code */ }
+    public init(pattern: std.core.String, option: std.regex.RegexOption) { /* compiled code */ }
 
     ~init() { /* compiled code */ }
 
@@ -176,7 +176,7 @@ internal class FindIterator <: std.core.Iterator<std.regex.MatchData> {
 
     private let pcre2md: std.core.CPointer<Unit>
 
-    init(regex: std.regex.Regex, input: std.core.String, group!: Bool = COMPILED_CODE /* compiled code */) { /* compiled code */ }
+    internal init(regex: std.regex.Regex, input: std.core.String, group!: Bool = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 
     ~init() { /* compiled code */ }
 
@@ -196,7 +196,7 @@ internal struct CompileResult {
 
     internal let errorOffset: UIntNative
 
-    CompileResult(re: std.core.CPointer<Unit>, errorCode: Int32, errorOffset: UIntNative) { /* compiled code */ }
+    internal CompileResult(re: std.core.CPointer<Unit>, errorCode: Int32, errorOffset: UIntNative) { /* compiled code */ }
 }
 
 internal struct NameTableInfo {
@@ -206,26 +206,26 @@ internal struct NameTableInfo {
 
     internal let nameTable: std.core.CPointer<UInt8>
 
-    NameTableInfo(nameCount: UInt32, nameEntrySize: UInt32, nameTable: std.core.CPointer<UInt8>) { /* compiled code */ }
+    internal NameTableInfo(nameCount: UInt32, nameEntrySize: UInt32, nameTable: std.core.CPointer<UInt8>) { /* compiled code */ }
 }
 
-internal foreign func CJ_REGEX_Compile(pattern: CString, options: UInt32): std.core.CPointer<std.regex.CompileResult>
+foreign func CJ_REGEX_Compile(pattern: CString, options: UInt32): std.core.CPointer<std.regex.CompileResult>
 
-internal foreign func CJ_REGEX_CreateMatchData(re: std.core.CPointer<Unit>): std.core.CPointer<Unit>
+foreign func CJ_REGEX_CreateMatchData(re: std.core.CPointer<Unit>): std.core.CPointer<Unit>
 
-internal foreign func CJ_REGEX_Match(re: std.core.CPointer<Unit>, cinput: CString, length: UIntNative, offset: UIntNative, matchData: std.core.CPointer<Unit>): Int32
+foreign func CJ_REGEX_Match(re: std.core.CPointer<Unit>, cinput: CString, length: UIntNative, offset: UIntNative, matchData: std.core.CPointer<Unit>): Int32
 
-internal foreign func CJ_REGEX_GetOvector(matchData: std.core.CPointer<Unit>): std.core.CPointer<UIntNative>
+foreign func CJ_REGEX_GetOvector(matchData: std.core.CPointer<Unit>): std.core.CPointer<UIntNative>
 
-internal foreign func CJ_REGEX_GetErrorMsg(errorCode: Int32): CString
+foreign func CJ_REGEX_GetErrorMsg(errorCode: Int32): CString
 
-internal foreign func CJ_REGEX_GetNameTableInfo(re: std.core.CPointer<Unit>): std.core.CPointer<std.regex.NameTableInfo>
+foreign func CJ_REGEX_GetNameTableInfo(re: std.core.CPointer<Unit>): std.core.CPointer<std.regex.NameTableInfo>
 
-internal foreign func CJ_REGEX_FreeCode(re: std.core.CPointer<Unit>): Unit
+foreign func CJ_REGEX_FreeCode(re: std.core.CPointer<Unit>): Unit
 
-internal foreign func CJ_REGEX_FreeMatchData(md: std.core.CPointer<Unit>): Unit
+foreign func CJ_REGEX_FreeMatchData(md: std.core.CPointer<Unit>): Unit
 
-internal foreign func CJ_REGEX_Count(re: std.core.CPointer<Unit>, cinput: CString, length: UIntNative, offset: UIntNative, end: UIntNative, matchData: std.core.CPointer<Unit>): Int64
+foreign func CJ_REGEX_Count(re: std.core.CPointer<Unit>, cinput: CString, length: UIntNative, offset: UIntNative, end: UIntNative, matchData: std.core.CPointer<Unit>): Int64
 
 internal func release(cString: CString): Unit { /* compiled code */ }
 
@@ -247,7 +247,7 @@ public enum RegexFlag {
 public class RegexOption <: std.core.Object & std.core.ToString {
     private var option: UInt32
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     public func ignoreCase(): std.regex.RegexOption { /* compiled code */ }
 
@@ -258,16 +258,16 @@ public class RegexOption <: std.core.Object & std.core.ToString {
     internal func toFlags(): std.core.Array<std.regex.RegexFlag> { /* compiled code */ }
 }
 
-let _phantom: std.core.Object
+internal let _phantom: std.core.Object
 
-let _rf: std.sync.AtomicReference<std.core.Object>
+internal let _rf: std.sync.AtomicReference<std.core.Object>
 
 internal func keepAlive(o: std.core.Object): Unit { /* compiled code */ }
 
 public class RegexException <: std.core.Exception {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }

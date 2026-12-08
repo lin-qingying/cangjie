@@ -1,5 +1,7 @@
 CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.mockmacro, facadeFqName=std.unittest.mock.mockmacro, facadePartSimpleNames=[generate, macros, parse_matcher, parse_stub, preprocess, syntax_errors, util]]]
   CangJieStub$PACKAGE_DIRECTIVE[isMacroPackage=true]
+    CangJieStub$ANNOTATIONS
+    CangJieStub$MODIFIER_LIST[]
     CangJieStub$DOT_QUALIFIED_EXPRESSION
       CangJieStub$DOT_QUALIFIED_EXPRESSION
         CangJieStub$DOT_QUALIFIED_EXPRESSION
@@ -37,7 +39,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.mockmacro, fa
             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=collection]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=enumerate]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -56,7 +58,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.mockmacro, fa
             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=ast]
         CangJieStub$REFERENCE_EXPRESSION[referencedName=Tokens]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -75,7 +77,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.mockmacro, fa
             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=ast]
         CangJieStub$REFERENCE_EXPRESSION[referencedName=Tokens]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -117,7 +119,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.unittest.mock.mockmacro, fa
           CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=UInt8]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST

@@ -14,7 +14,7 @@ public class ObjectPool<T> {
 
     internal let resetFunc: std.core.Option<(T) -> T>
 
-    init(newFunc: () -> T, resetFunc!: std.core.Option<(T) -> T> = COMPILED_CODE /* compiled code */) { /* compiled code */ }
+    public init(newFunc: () -> T, resetFunc!: std.core.Option<(T) -> T>) { /* compiled code */ }
 
     public func get(): T { /* compiled code */ }
 

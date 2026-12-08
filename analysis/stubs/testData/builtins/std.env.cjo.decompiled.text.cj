@@ -11,19 +11,19 @@ import std.collection.*
 import std.fs.*
 import std.io.*
 
-let defaultCapacity: Int64 = COMPILED_CODE /* compiled code */
+internal const defaultCapacity: Int64 = COMPILED_CODE /* compiled code */
 
-let STDIN_FD: IntNative = COMPILED_CODE /* compiled code */
+internal const STDIN_FD: IntNative = COMPILED_CODE /* compiled code */
 
-let STDOUT_FD: IntNative = COMPILED_CODE /* compiled code */
+internal const STDOUT_FD: IntNative = COMPILED_CODE /* compiled code */
 
-let STDERR_FD: IntNative = COMPILED_CODE /* compiled code */
+internal const STDERR_FD: IntNative = COMPILED_CODE /* compiled code */
 
-let RTN_CODE_MIN_VAL: Int64 = COMPILED_CODE /* compiled code */
+internal const RTN_CODE_MIN_VAL: Int64 = COMPILED_CODE /* compiled code */
 
-let RTN_CODE_MAX_VAL: Int64 = COMPILED_CODE /* compiled code */
+internal const RTN_CODE_MAX_VAL: Int64 = COMPILED_CODE /* compiled code */
 
-let NULL_BYTE: std.core.String = COMPILED_CODE /* compiled code */
+internal const NULL_BYTE: std.core.String = COMPILED_CODE /* compiled code */
 
 public class ConsoleReader <: std.core.Object & std.io.InputStream {
     private var buffer: std.core.Array<UInt8>
@@ -32,7 +32,7 @@ public class ConsoleReader <: std.core.Object & std.io.InputStream {
 
     private var startIndex: Int64
 
-    init() { /* compiled code */ }
+    internal init() { /* compiled code */ }
 
     public func read(): std.core.Option<Rune> { /* compiled code */ }
 
@@ -54,10 +54,10 @@ internal struct StructureString {
 
     internal let length: UIntNative
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
-internal foreign func CJ_CONSOLE_Flush(fd: Int32): Unit
+foreign func CJ_CONSOLE_Flush(fd: Int32): Unit
 
 public class ConsoleWriter <: std.core.Object & std.io.OutputStream {
     private let mutex: std.sync.Mutex
@@ -68,7 +68,7 @@ public class ConsoleWriter <: std.core.Object & std.io.OutputStream {
 
     private let fd: Int32
 
-    init(fd: Int32) { /* compiled code */ }
+    internal init(fd: Int32) { /* compiled code */ }
 
     public func flush(): Unit { /* compiled code */ }
 
@@ -137,13 +137,13 @@ public class ConsoleWriter <: std.core.Object & std.io.OutputStream {
     public func writeln(v: Rune): Unit { /* compiled code */ }
 }
 
-let mtx: std.sync.Mutex
+internal let mtx: std.sync.Mutex
 
-let outConsole: std.env.ConsoleWriter
+internal let outConsole: std.env.ConsoleWriter
 
-let errConsole: std.env.ConsoleWriter
+internal let errConsole: std.env.ConsoleWriter
 
-let inConsole: std.env.ConsoleReader
+internal let inConsole: std.env.ConsoleReader
 
 public func getProcessId(): Int64 { /* compiled code */ }
 
@@ -190,7 +190,7 @@ internal struct ProcessInfo {
 
     internal let environment: std.core.CPointer<CString>
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal func cStringToOption(cstring: CString): std.core.Option<std.core.String> { /* compiled code */ }
@@ -220,47 +220,47 @@ internal func getStdHandle(fd: IntNative): IntNative { /* compiled code */ }
 internal func processExit(exitCode: Int32): Nothing { /* compiled code */ }
 
 public class EnvException <: std.core.Exception {
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }
 
-internal foreign func CJ_OS_GetCurrentPid(): Int32
+foreign func CJ_OS_GetCurrentPid(): Int32
 
-internal foreign func CJ_OS_GetProcessInfoByPid(pid: Int32): std.core.CPointer<std.env.ProcessInfo>
+foreign func CJ_OS_GetProcessInfoByPid(pid: Int32): std.core.CPointer<std.env.ProcessInfo>
 
-internal foreign func CJ_OS_FreeProcessInfo(processInfo_cp: std.core.CPointer<std.env.ProcessInfo>): Unit
+foreign func CJ_OS_FreeProcessInfo(processInfo_cp: std.core.CPointer<std.env.ProcessInfo>): Unit
 
-internal foreign func exit(status: Int32): Unit
+foreign func exit(status: Int32): Unit
 
-internal foreign func CJ_BUFFER_Int64ToCPointer(num: Int64, buf: std.core.CPointer<UInt8>, destMax: Int64): Int64
+foreign func CJ_BUFFER_Int64ToCPointer(num: Int64, buf: std.core.CPointer<UInt8>, destMax: Int64): Int64
 
-internal foreign func CJ_BUFFER_UInt64ToCPointer(num: UInt64, buf: std.core.CPointer<UInt8>, destMax: Int64): Int64
+foreign func CJ_BUFFER_UInt64ToCPointer(num: UInt64, buf: std.core.CPointer<UInt8>, destMax: Int64): Int64
 
-internal foreign func CJ_BUFFER_Float64ToCPointer(num: Float64, buf: std.core.CPointer<UInt8>, bufferSize: Int64): Int64
+foreign func CJ_BUFFER_Float64ToCPointer(num: Float64, buf: std.core.CPointer<UInt8>, bufferSize: Int64): Int64
 
-internal foreign func CJ_CONSOLE_Readline(): std.core.CPointer<std.env.StructureString>
+foreign func CJ_CONSOLE_Readline(): std.core.CPointer<std.env.StructureString>
 
-internal foreign func CJ_CONSOLE_ClearstdInerr(): Unit
+foreign func CJ_CONSOLE_ClearstdInerr(): Unit
 
-internal foreign func memcpy_s(dest: std.core.CPointer<UInt8>, destMax: UIntNative, src: std.core.CPointer<UInt8>, count: UIntNative): Int32
+foreign func memcpy_s(dest: std.core.CPointer<UInt8>, destMax: UIntNative, src: std.core.CPointer<UInt8>, count: UIntNative): Int32
 
-internal foreign func memset_s(dest: std.core.CPointer<UInt8>, destMax: UIntNative, c: Int32, count: UIntNative): Int32
+foreign func memset_s(dest: std.core.CPointer<UInt8>, destMax: UIntNative, c: Int32, count: UIntNative): Int32
 
-internal foreign func CJ_CONSOLE_Write(fd: Int32, c: std.core.CPointer<UInt8>, len: Int64, newLine: Bool): Unit
+foreign func CJ_CONSOLE_Write(fd: Int32, c: std.core.CPointer<UInt8>, len: Int64, newLine: Bool): Unit
 
-internal foreign func CJ_OS_GetEnvVal(envName: CString): CString
+foreign func CJ_OS_GetEnvVal(envName: CString): CString
 
-internal foreign func CJ_OS_SetEnvEntry(envEntry: CString): Int32
+foreign func CJ_OS_SetEnvEntry(envEntry: CString): Int32
 
-internal foreign func CJ_OS_GetStdHandle(fd: IntNative): IntNative
+foreign func CJ_OS_GetStdHandle(fd: IntNative): IntNative
 
-internal foreign func CJ_OS_CloseFile(fd: IntNative): Int64
+foreign func CJ_OS_CloseFile(fd: IntNative): Int64
 
-internal foreign func CJ_OS_FileRead(fd: IntNative, buffer: std.core.CPointer<UInt8>, maxLen: UIntNative): Int64
+foreign func CJ_OS_FileRead(fd: IntNative, buffer: std.core.CPointer<UInt8>, maxLen: UIntNative): Int64
 
-internal foreign func CJ_OS_FileWrite(fd: IntNative, buffer: std.core.CPointer<UInt8>, maxLen: UIntNative): Bool
+foreign func CJ_OS_FileWrite(fd: IntNative, buffer: std.core.CPointer<UInt8>, maxLen: UIntNative): Bool
 
-internal foreign func CJ_OS_HomeDir(): CString
+foreign func CJ_OS_HomeDir(): CString
 
-internal foreign func FiniCJRuntime(): Int64
+foreign func FiniCJRuntime(): Int64

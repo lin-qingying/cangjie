@@ -1,5 +1,7 @@
 CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.convert, facadePartSimpleNames=[base, formattable, parsable]]]
   CangJieStub$PACKAGE_DIRECTIVE[isMacroPackage=false]
+    CangJieStub$ANNOTATIONS
+    CangJieStub$MODIFIER_LIST[]
     CangJieStub$DOT_QUALIFIED_EXPRESSION
       CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=convert]
@@ -9,7 +11,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
         CangJieStub$DOT_QUALIFIED_EXPRESSION
           CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$TYPE_PARAMETER_LIST
@@ -26,11 +28,11 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
     CangJieStub$TYPE_REFERENCE
       CangJieStub$USER_TYPE
         CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-  CangJieStub$INTERFACE[classId=std/convert/Formattable, fqName=std.convert.Formattable, name=Formattable, superNames=[]]
+  CangJieStub$INTERFACE[cjmpNominalSyntaxFacts=null, classId=std/convert/Formattable, fqName=std.convert.Formattable, name=Formattable, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$INTERFACE_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -49,26 +51,26 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$ENUM[classId=std/convert/Flags, fqName=std.convert.Flags, isNonExhaustive=false, name=Flags, superNames=[]]
+  CangJieStub$ENUM[cjmpNominalSyntaxFacts=null, classId=std/convert/Flags, fqName=std.convert.Flags, isNonExhaustive=false, name=Flags, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[protected]
     CangJieStub$ENUM_BODY
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.convert.Flags, name=NoFlag, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.convert.Flags, fqName=std.convert.Flags.NoFlag, name=NoFlag, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.convert.Flags, name=Minus, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.convert.Flags, fqName=std.convert.Flags.Minus, name=Minus, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.convert.Flags, name=Plus, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.convert.Flags, fqName=std.convert.Flags.Plus, name=Plus, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.convert.Flags, name=Sharp, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.convert.Flags, fqName=std.convert.Flags.Sharp, name=Sharp, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.convert.Flags, name=Zero, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.convert.Flags, fqName=std.convert.Flags.Zero, name=Zero, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -82,7 +84,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Flags]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -96,7 +98,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Flags]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-  CangJieStub$EXTEND[extendId=std.convert:Int64<:Formattable, fqName=std.convert.Int64, name=Int64, receiverTypeName=Int64, superNames=[Formattable]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:Int64<:Formattable, fqName=std.convert.Int64, name=Int64, receiverTypeName=Int64, superNames=[Formattable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -107,7 +109,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Formattable]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -126,7 +128,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$EXTEND[extendId=std.convert:Int32<:Formattable, fqName=std.convert.Int32, name=Int32, receiverTypeName=Int32, superNames=[Formattable]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:Int32<:Formattable, fqName=std.convert.Int32, name=Int32, receiverTypeName=Int32, superNames=[Formattable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -137,7 +139,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Formattable]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -156,7 +158,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$EXTEND[extendId=std.convert:Int16<:Formattable, fqName=std.convert.Int16, name=Int16, receiverTypeName=Int16, superNames=[Formattable]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:Int16<:Formattable, fqName=std.convert.Int16, name=Int16, receiverTypeName=Int16, superNames=[Formattable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -167,7 +169,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Formattable]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -186,7 +188,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$EXTEND[extendId=std.convert:Int8<:Formattable, fqName=std.convert.Int8, name=Int8, receiverTypeName=Int8, superNames=[Formattable]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:Int8<:Formattable, fqName=std.convert.Int8, name=Int8, receiverTypeName=Int8, superNames=[Formattable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -197,7 +199,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Formattable]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -216,7 +218,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$EXTEND[extendId=std.convert:UInt64<:Formattable, fqName=std.convert.UInt64, name=UInt64, receiverTypeName=UInt64, superNames=[Formattable]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:UInt64<:Formattable, fqName=std.convert.UInt64, name=UInt64, receiverTypeName=UInt64, superNames=[Formattable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -227,7 +229,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Formattable]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -246,7 +248,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$EXTEND[extendId=std.convert:UInt32<:Formattable, fqName=std.convert.UInt32, name=UInt32, receiverTypeName=UInt32, superNames=[Formattable]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:UInt32<:Formattable, fqName=std.convert.UInt32, name=UInt32, receiverTypeName=UInt32, superNames=[Formattable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -257,7 +259,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Formattable]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -276,7 +278,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$EXTEND[extendId=std.convert:UInt16<:Formattable, fqName=std.convert.UInt16, name=UInt16, receiverTypeName=UInt16, superNames=[Formattable]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:UInt16<:Formattable, fqName=std.convert.UInt16, name=UInt16, receiverTypeName=UInt16, superNames=[Formattable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -287,7 +289,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Formattable]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -306,7 +308,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$EXTEND[extendId=std.convert:UInt8<:Formattable, fqName=std.convert.UInt8, name=UInt8, receiverTypeName=UInt8, superNames=[Formattable]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:UInt8<:Formattable, fqName=std.convert.UInt8, name=UInt8, receiverTypeName=UInt8, superNames=[Formattable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -317,7 +319,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Formattable]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -336,7 +338,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$EXTEND[extendId=std.convert:Float64<:Formattable, fqName=std.convert.Float64, name=Float64, receiverTypeName=Float64, superNames=[Formattable]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:Float64<:Formattable, fqName=std.convert.Float64, name=Float64, receiverTypeName=Float64, superNames=[Formattable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -347,7 +349,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Formattable]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -366,7 +368,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$EXTEND[extendId=std.convert:Float32<:Formattable, fqName=std.convert.Float32, name=Float32, receiverTypeName=Float32, superNames=[Formattable]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:Float32<:Formattable, fqName=std.convert.Float32, name=Float32, receiverTypeName=Float32, superNames=[Formattable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -377,7 +379,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Formattable]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -396,7 +398,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$EXTEND[extendId=std.convert:Float16<:Formattable, fqName=std.convert.Float16, name=Float16, receiverTypeName=Float16, superNames=[Formattable]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:Float16<:Formattable, fqName=std.convert.Float16, name=Float16, receiverTypeName=Float16, superNames=[Formattable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -407,7 +409,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Formattable]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -426,7 +428,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$EXTEND[extendId=std.convert:Rune<:Formattable, fqName=std.convert.Rune, name=Rune, receiverTypeName=Rune, superNames=[Formattable]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:Rune<:Formattable, fqName=std.convert.Rune, name=Rune, receiverTypeName=Rune, superNames=[Formattable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -437,7 +439,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Formattable]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -456,7 +458,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$CLASS[classId=std/convert/Verify, fqName=std.convert.Verify, name=Verify, superNames=[]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/convert/Verify, fqName=std.convert.Verify, name=Verify, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[protected]
     CangJieStub$CLASS_BODY
@@ -486,7 +488,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$BASIC_TYPE[basicType=Int64]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=Verify]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -496,19 +498,19 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[protected]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -535,7 +537,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Rune]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[protected]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -554,13 +556,13 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
         CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$INTERFACE[classId=std/convert/Parsable, fqName=std.convert.Parsable, name=Parsable, superNames=[]]
+  CangJieStub$INTERFACE[cjmpNominalSyntaxFacts=null, classId=std/convert/Parsable, fqName=std.convert.Parsable, name=Parsable, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$TYPE_PARAMETER_LIST
       CangJieStub$TYPE_PARAMETER[fqName=null, name=T]
     CangJieStub$INTERFACE_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -575,7 +577,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -599,13 +601,13 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-  CangJieStub$INTERFACE[classId=std/convert/RadixConvertible, fqName=std.convert.RadixConvertible, name=RadixConvertible, superNames=[]]
+  CangJieStub$INTERFACE[cjmpNominalSyntaxFacts=null, classId=std/convert/RadixConvertible, fqName=std.convert.RadixConvertible, name=RadixConvertible, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$TYPE_PARAMETER_LIST
       CangJieStub$TYPE_PARAMETER[fqName=null, name=T]
     CangJieStub$INTERFACE_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -623,7 +625,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -650,7 +652,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -664,7 +666,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$EXTEND[extendId=std.convert:Int8<:Parsable, fqName=std.convert.Int8, name=Int8, receiverTypeName=Int8, superNames=[Parsable]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:Int8<:Parsable, fqName=std.convert.Int8, name=Int8, receiverTypeName=Int8, superNames=[Parsable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -675,7 +677,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Parsable]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -689,7 +691,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int8]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -712,7 +714,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=Int8]
-  CangJieStub$EXTEND[extendId=std.convert:Int8<:RadixConvertible, fqName=std.convert.Int8, name=Int8, receiverTypeName=Int8, superNames=[RadixConvertible]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:Int8<:RadixConvertible, fqName=std.convert.Int8, name=Int8, receiverTypeName=Int8, superNames=[RadixConvertible]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -723,7 +725,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=RadixConvertible]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -740,7 +742,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int8]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -766,7 +768,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=Int8]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -780,7 +782,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$EXTEND[extendId=std.convert:UInt8<:Parsable, fqName=std.convert.UInt8, name=UInt8, receiverTypeName=UInt8, superNames=[Parsable]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:UInt8<:Parsable, fqName=std.convert.UInt8, name=UInt8, receiverTypeName=UInt8, superNames=[Parsable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -791,7 +793,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Parsable]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -805,7 +807,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=UInt8]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -828,7 +830,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=UInt8]
-  CangJieStub$EXTEND[extendId=std.convert:UInt8<:RadixConvertible, fqName=std.convert.UInt8, name=UInt8, receiverTypeName=UInt8, superNames=[RadixConvertible]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:UInt8<:RadixConvertible, fqName=std.convert.UInt8, name=UInt8, receiverTypeName=UInt8, superNames=[RadixConvertible]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -839,7 +841,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=RadixConvertible]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -856,7 +858,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=UInt8]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -882,7 +884,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=UInt8]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -896,7 +898,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$EXTEND[extendId=std.convert:Int16<:Parsable, fqName=std.convert.Int16, name=Int16, receiverTypeName=Int16, superNames=[Parsable]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:Int16<:Parsable, fqName=std.convert.Int16, name=Int16, receiverTypeName=Int16, superNames=[Parsable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -907,7 +909,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Parsable]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -921,7 +923,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int16]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -944,7 +946,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=Int16]
-  CangJieStub$EXTEND[extendId=std.convert:Int16<:RadixConvertible, fqName=std.convert.Int16, name=Int16, receiverTypeName=Int16, superNames=[RadixConvertible]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:Int16<:RadixConvertible, fqName=std.convert.Int16, name=Int16, receiverTypeName=Int16, superNames=[RadixConvertible]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -955,7 +957,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=RadixConvertible]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -972,7 +974,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int16]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -998,7 +1000,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=Int16]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1012,7 +1014,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$EXTEND[extendId=std.convert:UInt16<:Parsable, fqName=std.convert.UInt16, name=UInt16, receiverTypeName=UInt16, superNames=[Parsable]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:UInt16<:Parsable, fqName=std.convert.UInt16, name=UInt16, receiverTypeName=UInt16, superNames=[Parsable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1023,7 +1025,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Parsable]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1037,7 +1039,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=UInt16]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1060,7 +1062,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=UInt16]
-  CangJieStub$EXTEND[extendId=std.convert:UInt16<:RadixConvertible, fqName=std.convert.UInt16, name=UInt16, receiverTypeName=UInt16, superNames=[RadixConvertible]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:UInt16<:RadixConvertible, fqName=std.convert.UInt16, name=UInt16, receiverTypeName=UInt16, superNames=[RadixConvertible]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1071,7 +1073,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=RadixConvertible]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1088,7 +1090,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=UInt16]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1114,7 +1116,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=UInt16]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1128,7 +1130,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$EXTEND[extendId=std.convert:Int32<:Parsable, fqName=std.convert.Int32, name=Int32, receiverTypeName=Int32, superNames=[Parsable]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:Int32<:Parsable, fqName=std.convert.Int32, name=Int32, receiverTypeName=Int32, superNames=[Parsable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1139,7 +1141,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Parsable]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1153,7 +1155,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int32]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1176,7 +1178,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=Int32]
-  CangJieStub$EXTEND[extendId=std.convert:Int32<:RadixConvertible, fqName=std.convert.Int32, name=Int32, receiverTypeName=Int32, superNames=[RadixConvertible]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:Int32<:RadixConvertible, fqName=std.convert.Int32, name=Int32, receiverTypeName=Int32, superNames=[RadixConvertible]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1187,7 +1189,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=RadixConvertible]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1204,7 +1206,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int32]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1230,7 +1232,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=Int32]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1244,7 +1246,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$EXTEND[extendId=std.convert:UInt32<:Parsable, fqName=std.convert.UInt32, name=UInt32, receiverTypeName=UInt32, superNames=[Parsable]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:UInt32<:Parsable, fqName=std.convert.UInt32, name=UInt32, receiverTypeName=UInt32, superNames=[Parsable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1255,7 +1257,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Parsable]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1269,7 +1271,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=UInt32]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1292,7 +1294,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=UInt32]
-  CangJieStub$EXTEND[extendId=std.convert:UInt32<:RadixConvertible, fqName=std.convert.UInt32, name=UInt32, receiverTypeName=UInt32, superNames=[RadixConvertible]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:UInt32<:RadixConvertible, fqName=std.convert.UInt32, name=UInt32, receiverTypeName=UInt32, superNames=[RadixConvertible]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1303,7 +1305,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=RadixConvertible]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1320,7 +1322,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=UInt32]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1346,7 +1348,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=UInt32]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1360,7 +1362,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$EXTEND[extendId=std.convert:Int64<:Parsable, fqName=std.convert.Int64, name=Int64, receiverTypeName=Int64, superNames=[Parsable]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:Int64<:Parsable, fqName=std.convert.Int64, name=Int64, receiverTypeName=Int64, superNames=[Parsable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1371,7 +1373,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Parsable]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1385,7 +1387,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1408,7 +1410,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$EXTEND[extendId=std.convert:Int64<:RadixConvertible, fqName=std.convert.Int64, name=Int64, receiverTypeName=Int64, superNames=[RadixConvertible]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:Int64<:RadixConvertible, fqName=std.convert.Int64, name=Int64, receiverTypeName=Int64, superNames=[RadixConvertible]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1419,7 +1421,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=RadixConvertible]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1436,7 +1438,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1462,7 +1464,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1476,7 +1478,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$EXTEND[extendId=std.convert:UInt64<:Parsable, fqName=std.convert.UInt64, name=UInt64, receiverTypeName=UInt64, superNames=[Parsable]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:UInt64<:Parsable, fqName=std.convert.UInt64, name=UInt64, receiverTypeName=UInt64, superNames=[Parsable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1487,7 +1489,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Parsable]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1501,7 +1503,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=UInt64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1524,7 +1526,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=UInt64]
-  CangJieStub$EXTEND[extendId=std.convert:UInt64<:RadixConvertible, fqName=std.convert.UInt64, name=UInt64, receiverTypeName=UInt64, superNames=[RadixConvertible]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:UInt64<:RadixConvertible, fqName=std.convert.UInt64, name=UInt64, receiverTypeName=UInt64, superNames=[RadixConvertible]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1535,7 +1537,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=RadixConvertible]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1552,7 +1554,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=UInt64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1578,7 +1580,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=UInt64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1592,13 +1594,13 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$INTERFACE[classId=std/convert/FloatParsable, fqName=std.convert.FloatParsable, name=FloatParsable, superNames=[]]
+  CangJieStub$INTERFACE[cjmpNominalSyntaxFacts=null, classId=std/convert/FloatParsable, fqName=std.convert.FloatParsable, name=FloatParsable, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$TYPE_PARAMETER_LIST
       CangJieStub$TYPE_PARAMETER[fqName=null, name=T]
     CangJieStub$INTERFACE_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1608,7 +1610,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-  CangJieStub$EXTEND[extendId=std.convert:Float16<:Parsable, fqName=std.convert.Float16, name=Float16, receiverTypeName=Float16, superNames=[Parsable]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:Float16<:Parsable, fqName=std.convert.Float16, name=Float16, receiverTypeName=Float16, superNames=[Parsable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1619,7 +1621,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Parsable]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=FROZEN, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Frozen]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -1638,7 +1640,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Float16]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1661,7 +1663,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=Float16]
-  CangJieStub$EXTEND[extendId=std.convert:Float32<:Parsable, fqName=std.convert.Float32, name=Float32, receiverTypeName=Float32, superNames=[Parsable]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:Float32<:Parsable, fqName=std.convert.Float32, name=Float32, receiverTypeName=Float32, superNames=[Parsable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1672,7 +1674,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Parsable]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=FROZEN, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Frozen]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -1691,7 +1693,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Float32]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1714,7 +1716,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=Float32]
-  CangJieStub$EXTEND[extendId=std.convert:Float64<:Parsable, fqName=std.convert.Float64, name=Float64, receiverTypeName=Float64, superNames=[Parsable]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:Float64<:Parsable, fqName=std.convert.Float64, name=Float64, receiverTypeName=Float64, superNames=[Parsable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1725,7 +1727,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Parsable]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=FROZEN, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Frozen]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -1744,7 +1746,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Float64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1767,7 +1769,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=Float64]
-  CangJieStub$EXTEND[extendId=std.convert:Rune<:Parsable, fqName=std.convert.Rune, name=Rune, receiverTypeName=Rune, superNames=[Parsable]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:Rune<:Parsable, fqName=std.convert.Rune, name=Rune, receiverTypeName=Rune, superNames=[Parsable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1778,7 +1780,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Parsable]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1792,7 +1794,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Rune]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1815,7 +1817,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=Rune]
-  CangJieStub$EXTEND[extendId=std.convert:Bool<:Parsable, fqName=std.convert.Bool, name=Bool, receiverTypeName=Bool, superNames=[Parsable]]
+  CangJieStub$EXTEND[cjmpNominalSyntaxFacts=null, extendId=std.convert:Bool<:Parsable, fqName=std.convert.Bool, name=Bool, receiverTypeName=Bool, superNames=[Parsable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[]
     CangJieStub$TYPE_REFERENCE
@@ -1826,7 +1828,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Parsable]
     CangJieStub$CLASS_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1840,7 +1842,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.convert, facadeFqName=std.c
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST

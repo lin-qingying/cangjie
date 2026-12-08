@@ -1079,6 +1079,7 @@ open class CfirExpressionsResolveTransformer(
                         else -> transformExplicitReceiverOf(
                             functionCall,
                             receiverResolutionMode = functionCall.builtinExponentiationReceiverResolutionMode(data)
+                                ?: functionCall.builtinShiftReceiverResolutionMode(data)
                                 ?: functionCall.controlFlowOperatorReceiverResolutionMode(),
                         )
                     }
@@ -1115,6 +1116,7 @@ open class CfirExpressionsResolveTransformer(
                         }
 
                         val argumentResolutionMode = withResolvedExplicitReceiver.builtinExponentiationArgumentResolutionMode()
+                            ?: withResolvedExplicitReceiver.builtinShiftArgumentResolutionMode()
                             ?: withResolvedExplicitReceiver.controlFlowOperatorArgumentResolutionMode()
                             ?: ResolutionMode.ContextDependent
                         val transformedArgumentList: CfirArgumentList = context.withCallArgumentResolution {
@@ -2291,6 +2293,53 @@ open class CfirExpressionsResolveTransformer(
 
             else -> null
         }
+    }
+
+    /**
+     * 按官方 `ChkShiftExpr` 将外层整数目标类型下推到移位左操作数。
+     *
+     * 移位运算符 `<<` / `>>` 的结果类型等于左操作数类型，右操作数为独立整数移位量，
+     * 不能像同操作数运算那样依赖右侧类型反推左操作数。
+     */
+    private fun CfirFunctionCall.builtinShiftReceiverResolutionMode(data: ResolutionMode): ResolutionMode? {
+        if (origin != CfirFunctionCallOrigin.Operator) return null
+        val callee = calleeReference as? CfirNamedReference ?: return null
+        if (callee.name != OperatorNameConventions.LEFT_SHIFT &&
+            callee.name != OperatorNameConventions.RIGHT_SHIFT
+        ) {
+            return null
+        }
+
+        val expectedType =
+            (data.expectedTypeOrNull ?: context.assignmentExpectedTypeForRoot(this))
+                ?.fullyExpandedType() as? ConePrimitiveType ?: return null
+        val supportsShiftTarget =
+            BuiltinPrimitiveOperators
+                .signaturesForOperator(callee.name, argumentList.arguments.size)
+                .any { it.receiverKind == expectedType.kind && it.returnKind == expectedType.kind }
+        return if (supportsShiftTarget) {
+            withExpectedType(expectedType, isOperatorOperandInference = true)
+        } else {
+            null
+        }
+    }
+
+    /** 按官方 `ChkShiftExpr` 独立综合移位右操作数，避免把左侧目标类型或悬空推断模式传给移位量。 */
+    private fun CfirFunctionCall.builtinShiftArgumentResolutionMode(): ResolutionMode? {
+        if (origin != CfirFunctionCallOrigin.Operator) return null
+        val callee = calleeReference as? CfirNamedReference ?: return null
+        if (callee.name != OperatorNameConventions.LEFT_SHIFT &&
+            callee.name != OperatorNameConventions.RIGHT_SHIFT
+        ) {
+            return null
+        }
+        val receiverType = explicitReceiver?.coneTypeOrNull ?: return null
+        if (receiverType.isClosedOperatorInputType() &&
+            receiverType.classifyOperatorOperand(session) is ConeOperatorOperandClassification.Other
+        ) {
+            return null
+        }
+        return ResolutionMode.ContextIndependent
     }
 
     /** 判断表达式形态是否像无参类型构造调用。 */

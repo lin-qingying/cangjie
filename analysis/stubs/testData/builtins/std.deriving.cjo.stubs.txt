@@ -1,5 +1,7 @@
 CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving, facadeFqName=std.deriving, facadePartSimpleNames=[Derive, DeriveExclude, DeriveInclude, DeriveOrder, plug, utils_deriving]]]
   CangJieStub$PACKAGE_DIRECTIVE[isMacroPackage=true]
+    CangJieStub$ANNOTATIONS
+    CangJieStub$MODIFIER_LIST[]
     CangJieStub$DOT_QUALIFIED_EXPRESSION
       CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=deriving]
@@ -49,7 +51,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving, facadeFqName=std.
             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=deriving]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=builtins]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -76,7 +78,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving, facadeFqName=std.
             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=ast]
         CangJieStub$REFERENCE_EXPRESSION[referencedName=Tokens]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -133,7 +135,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving, facadeFqName=std.
           CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=UInt8]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -152,7 +154,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving, facadeFqName=std.
             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=ast]
         CangJieStub$REFERENCE_EXPRESSION[referencedName=Tokens]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -194,7 +196,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving, facadeFqName=std.
           CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=UInt8]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -213,7 +215,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving, facadeFqName=std.
             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=ast]
         CangJieStub$REFERENCE_EXPRESSION[referencedName=Tokens]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -255,7 +257,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving, facadeFqName=std.
           CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=UInt8]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -282,7 +284,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving, facadeFqName=std.
             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=ast]
         CangJieStub$REFERENCE_EXPRESSION[referencedName=Tokens]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST

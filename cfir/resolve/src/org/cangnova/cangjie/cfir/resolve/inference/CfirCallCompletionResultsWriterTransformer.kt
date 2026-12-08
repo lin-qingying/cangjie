@@ -1364,15 +1364,32 @@ class CfirCallCompletionResultsWriterTransformer(
             )
             arrayLiteral.transformAnnotations(this, data)
             arrayLiteral.transformElements(this, elementData)
-            arrayLiteral.replaceConeTypeOrNull(expectedArrayType)
+            arrayLiteral.replaceConeTypeOrNull(finallySubstituteOrSelf(expectedArrayType))
             return arrayLiteral
         }
-        arrayLiteral.transformChildren(this, data)
+        val childData =
+            when (data) {
+                is ExpectedArgumentType.ExpectedType -> {
+                    ExpectedArgumentType.ArgumentsMap(
+                        map = emptyMap(),
+                        lambdasReturnTypes = emptyMap(),
+                        forErrorReference = false,
+                        argumentMappingFailed = data.argumentMappingFailed,
+                        argumentReplacements = data.argumentReplacements,
+                    )
+                }
+
+                else -> {
+                    data
+                }
+            }
+        arrayLiteral.transformChildren(this, childData)
+        val substitutedArrayType = arrayLiteral.coneTypeOrNull?.let(::finallySubstituteOrSelf)
         arrayLiteral.replaceConeTypeOrNull(
             integerOperatorApproximator.approximateType(
-                arrayLiteral.coneTypeOrNull,
+                substitutedArrayType,
                 data?.getExpectedType(arrayLiteral),
-            )
+            ) ?: substitutedArrayType,
         )
         return arrayLiteral
     }

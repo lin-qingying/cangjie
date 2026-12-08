@@ -37,13 +37,13 @@ public interface DeclExt {
 }
 
 public struct QualifiedName <: std.core.ToString & std.core.Equatable<std.deriving.api.QualifiedName> & std.core.Hashable {
-    init(tokens: std.core.Array<std.ast.Token>) { /* compiled code */ }
+    public init(tokens: std.core.Array<std.ast.Token>) { /* compiled code */ }
 
-    init(name: std.core.String) { /* compiled code */ }
+    public init(name: std.core.String) { /* compiled code */ }
 
-    init(qType: std.ast.QualifiedType) { /* compiled code */ }
+    public init(qType: std.ast.QualifiedType) { /* compiled code */ }
 
-    init(simpleName: std.deriving.api.Identifier) { /* compiled code */ }
+    public init(simpleName: std.deriving.api.Identifier) { /* compiled code */ }
 
     internal static func createUnchecked(tokens: std.core.Array<std.ast.Token>): std.deriving.api.QualifiedName { /* compiled code */ }
 
@@ -79,7 +79,7 @@ public struct QualifiedName <: std.core.ToString & std.core.Equatable<std.derivi
 }
 
 public struct GenericDecl <: std.core.Equatable<std.deriving.api.GenericDecl> & std.core.Hashable & std.core.ToString {
-    init(identifier: std.ast.Token) { /* compiled code */ }
+    public init(identifier: std.ast.Token) { /* compiled code */ }
 
     public override operator func ==(other: std.deriving.api.GenericDecl): Bool { /* compiled code */ }
 
@@ -91,7 +91,7 @@ public struct GenericDecl <: std.core.Equatable<std.deriving.api.GenericDecl> & 
 
     public let identifier: std.deriving.api.Identifier
 
-    GenericDecl(identifier: std.deriving.api.Identifier) { /* compiled code */ }
+    public GenericDecl(identifier: std.deriving.api.Identifier) { /* compiled code */ }
 }
 
 public struct DerivingTarget {
@@ -113,7 +113,7 @@ public struct DerivingTarget {
 
     public let settings: std.deriving.api.DerivingSettings
 
-    DerivingTarget(declaration: std.ast.Decl, namedFields: std.core.Array<std.deriving.api.TargetNamedAttribute>, enumCases: std.core.Array<std.deriving.api.TargetEnumCase>, settings: std.deriving.api.DerivingSettings) { /* compiled code */ }
+    public DerivingTarget(declaration: std.ast.Decl, namedFields: std.core.Array<std.deriving.api.TargetNamedAttribute>, enumCases: std.core.Array<std.deriving.api.TargetEnumCase>, settings: std.deriving.api.DerivingSettings) { /* compiled code */ }
 }
 
 public interface GenericsInjector {
@@ -129,13 +129,13 @@ public interface GenericsInjector {
 internal struct DefaultGenreicInjector <: std.deriving.api.GenericsInjector {
     public func injectGenerics(input: std.deriving.api.QualifiedName, _: std.ast.TypeNode, _: std.deriving.api.DerivingTarget): std.ast.TypeNode { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal struct RecursiveGenericInjector <: std.deriving.api.GenericsInjector {
     public func injectGenerics(iface: std.deriving.api.QualifiedName, constrainedType: std.ast.TypeNode, _: std.deriving.api.DerivingTarget): std.ast.TypeNode { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 public struct DerivingSettings {
@@ -153,7 +153,7 @@ public struct DerivingSettings {
 
     public let includedProperties: std.core.Array<std.ast.PropDecl>
 
-    DerivingSettings(interfaces: std.core.Array<std.deriving.api.DerivingInterfaceSettings>, excludedFields: std.core.Array<std.deriving.api.TargetNamedAttribute>, casesOrder: std.core.Array<std.deriving.api.TargetEnumCase>, fieldsOrder: std.core.Array<std.deriving.api.Identifier>, includedProperties: std.core.Array<std.ast.PropDecl>) { /* compiled code */ }
+    public DerivingSettings(interfaces: std.core.Array<std.deriving.api.DerivingInterfaceSettings>, excludedFields: std.core.Array<std.deriving.api.TargetNamedAttribute>, casesOrder: std.core.Array<std.deriving.api.TargetEnumCase>, fieldsOrder: std.core.Array<std.deriving.api.Identifier>, includedProperties: std.core.Array<std.ast.PropDecl>) { /* compiled code */ }
 }
 
 public struct DerivingInterfaceSettings {
@@ -161,7 +161,7 @@ public struct DerivingInterfaceSettings {
 
     public let generics: std.core.Array<std.deriving.api.DerivingGenericSettings>
 
-    DerivingInterfaceSettings(name: std.deriving.api.QualifiedName, generics: std.core.Array<std.deriving.api.DerivingGenericSettings>) { /* compiled code */ }
+    public DerivingInterfaceSettings(name: std.deriving.api.QualifiedName, generics: std.core.Array<std.deriving.api.DerivingGenericSettings>) { /* compiled code */ }
 }
 
 public enum TargetNamedAttribute {
@@ -179,11 +179,11 @@ public struct TargetEnumCase {
 
     public let fields: std.core.Array<std.deriving.api.TargetEnumField>
 
-    TargetEnumCase(name: std.core.String, constructor: std.ast.Constructor, fields: std.core.Array<std.deriving.api.TargetEnumField>) { /* compiled code */ }
+    public TargetEnumCase(name: std.core.String, constructor: std.ast.Constructor, fields: std.core.Array<std.deriving.api.TargetEnumField>) { /* compiled code */ }
 }
 
 public struct Identifier <: std.core.ToString & std.core.Equatable<std.deriving.api.Identifier> & std.core.Hashable & std.ast.ToTokens {
-    init(str: std.core.String) { /* compiled code */ }
+    public init(str: std.core.String) { /* compiled code */ }
 
     public prop value: std.core.String {
         get() { /* compiled code */ }
@@ -201,7 +201,7 @@ public struct Identifier <: std.core.ToString & std.core.Equatable<std.deriving.
 
     public let token: std.ast.Token
 
-    Identifier(token: std.ast.Token) { /* compiled code */ }
+    public Identifier(token: std.ast.Token) { /* compiled code */ }
 }
 
 public struct TargetEnumField {
@@ -209,7 +209,7 @@ public struct TargetEnumField {
 
     public let fieldType: std.ast.TypeNode
 
-    TargetEnumField(position: Int64, fieldType: std.ast.TypeNode) { /* compiled code */ }
+    public TargetEnumField(position: Int64, fieldType: std.ast.TypeNode) { /* compiled code */ }
 }
 
 public struct DerivingGenericSettings <: std.core.ToString & std.ast.ToTokens {
@@ -227,7 +227,7 @@ public struct DerivingGenericSettings <: std.core.ToString & std.ast.ToTokens {
 
     public let upperBounds: std.core.Array<std.ast.TypeNode>
 
-    DerivingGenericSettings(generic: std.deriving.api.GenericDecl, upperBounds: std.core.Array<std.ast.TypeNode>) { /* compiled code */ }
+    public DerivingGenericSettings(generic: std.deriving.api.GenericDecl, upperBounds: std.core.Array<std.ast.TypeNode>) { /* compiled code */ }
 }
 
 public interface DerivingNode <: std.deriving.api.AstExt {
@@ -255,7 +255,7 @@ public struct DerivingInterfaceInfo {
 
     public let genericsInjector: std.deriving.api.GenericsInjector
 
-    DerivingInterfaceInfo(name: std.deriving.api.QualifiedName, superTypes: std.core.Array<std.deriving.api.QualifiedName>, genericsInjector: std.deriving.api.GenericsInjector) { /* compiled code */ }
+    public DerivingInterfaceInfo(name: std.deriving.api.QualifiedName, superTypes: std.core.Array<std.deriving.api.QualifiedName>, genericsInjector: std.deriving.api.GenericsInjector) { /* compiled code */ }
 }
 
 public interface AstExt {
@@ -371,7 +371,7 @@ public class CollectingLogger <: std.core.Object & std.deriving.api.Logger {
 
     public func clear(): Unit { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal interface AppendGenerics {
@@ -428,7 +428,7 @@ extend std.ast.ExtendDecl <: AstExt {
     public func appendConstraints(constraints: std.core.Iterable<std.ast.GenericConstraint>): Unit { /* compiled code */ }
 }
 
-public func joinTokens(prefix!: std.ast.ToTokens = COMPILED_CODE /* compiled code */, postfix!: std.ast.ToTokens = COMPILED_CODE /* compiled code */, delimiter!: std.ast.ToTokens = COMPILED_CODE /* compiled code */, ifEmpty!: std.ast.ToTokens = COMPILED_CODE /* compiled code */): std.ast.Tokens { /* compiled code */ }
+public func joinTokens(prefix!: std.ast.ToTokens, postfix!: std.ast.ToTokens, delimiter!: std.ast.ToTokens, ifEmpty!: std.ast.ToTokens): std.ast.Tokens { /* compiled code */ }
 
 extend std.deriving.api.QualifiedName {
     public func toType(genericArgs: std.core.Array<std.ast.TypeNode>): std.ast.TypeNode { /* compiled code */ }
@@ -459,5 +459,5 @@ internal struct Registration <: std.core.Equatable<std.deriving.api.Registration
 
     internal let deriving: std.deriving.api.Deriving
 
-    Registration(deriving: std.deriving.api.Deriving) { /* compiled code */ }
+    internal Registration(deriving: std.deriving.api.Deriving) { /* compiled code */ }
 }

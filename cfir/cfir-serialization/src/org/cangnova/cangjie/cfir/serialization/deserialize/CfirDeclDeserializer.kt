@@ -2353,6 +2353,7 @@ class CfirDeclDeserializer private constructor(
                 this.symbol = symbol
             }
         }
+        constructor.initContainingClassAttr()
         constructor.markResolved()
         return constructor
     }

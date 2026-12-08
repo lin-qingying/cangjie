@@ -1,5 +1,7 @@
 CangJieFileStubImpl[File[packageFqName=std.database.sql]]
   CangJieStub$PACKAGE_DIRECTIVE[isMacroPackage=false]
+    CangJieStub$ANNOTATIONS
+    CangJieStub$MODIFIER_LIST[]
     CangJieStub$DOT_QUALIFIED_EXPRESSION
       CangJieStub$DOT_QUALIFIED_EXPRESSION
         CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
@@ -122,7 +124,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=math]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=numeric]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=Decimal]
-  CangJieStub$INTERFACE[classId=std/database/sql/ColumnInfo, fqName=std.database.sql.ColumnInfo, name=ColumnInfo, superNames=[]]
+  CangJieStub$INTERFACE[cjmpNominalSyntaxFacts=null, classId=std/database/sql/ColumnInfo, fqName=std.database.sql.ColumnInfo, name=ColumnInfo, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$INTERFACE_BODY
@@ -166,7 +168,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$INTERFACE[classId=std/database/sql/Connection, fqName=std.database.sql.Connection, name=Connection, superNames=[Resource]]
+  CangJieStub$INTERFACE[cjmpNominalSyntaxFacts=null, classId=std/database/sql/Connection, fqName=std.database.sql.Connection, name=Connection, superNames=[Resource]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$SUPER_TYPE_LIST
@@ -191,7 +193,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=database]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=sql]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=ConnectionState]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -219,7 +221,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -240,7 +242,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=database]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=sql]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Statement]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -253,7 +255,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=database]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=sql]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Transaction]
-  CangJieStub$ENUM[classId=std/database/sql/ConnectionState, fqName=std.database.sql.ConnectionState, isNonExhaustive=false, name=ConnectionState, superNames=[Equatable]]
+  CangJieStub$ENUM[cjmpNominalSyntaxFacts=null, classId=std/database/sql/ConnectionState, fqName=std.database.sql.ConnectionState, isNonExhaustive=false, name=ConnectionState, superNames=[Equatable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$SUPER_TYPE_LIST
@@ -277,19 +279,19 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=sql]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=ConnectionState]
     CangJieStub$ENUM_BODY
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.ConnectionState, name=Broken, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.ConnectionState, fqName=std.database.sql.ConnectionState.Broken, name=Broken, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.ConnectionState, name=Closed, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.ConnectionState, fqName=std.database.sql.ConnectionState.Closed, name=Closed, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.ConnectionState, name=Connecting, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.ConnectionState, fqName=std.database.sql.ConnectionState.Connecting, name=Connecting, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.ConnectionState, name=Connected, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.ConnectionState, fqName=std.database.sql.ConnectionState.Connected, name=Connected, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -305,7 +307,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=ConnectionState]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -321,7 +323,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=ConnectionState]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-  CangJieStub$INTERFACE[classId=std/database/sql/Statement, fqName=std.database.sql.Statement, name=Statement, superNames=[Resource]]
+  CangJieStub$INTERFACE[cjmpNominalSyntaxFacts=null, classId=std/database/sql/Statement, fqName=std.database.sql.Statement, name=Statement, superNames=[Resource]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$SUPER_TYPE_LIST
@@ -355,7 +357,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=database]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=sql]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=ColumnInfo]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -377,7 +379,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -420,7 +422,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=database]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=sql]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=UpdateResult]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -463,7 +465,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=database]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=sql]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=QueryResult]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$TYPE_PARAMETER_LIST
@@ -478,7 +480,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -487,7 +489,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -500,7 +502,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=database]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=sql]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=UpdateResult]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -513,7 +515,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=database]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=sql]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=QueryResult]
-  CangJieStub$INTERFACE[classId=std/database/sql/Transaction, fqName=std.database.sql.Transaction, name=Transaction, superNames=[]]
+  CangJieStub$INTERFACE[cjmpNominalSyntaxFacts=null, classId=std/database/sql/Transaction, fqName=std.database.sql.Transaction, name=Transaction, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$INTERFACE_BODY
@@ -553,39 +555,25 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=database]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=sql]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=TransactionDeferrableMode]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
-        CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[public open]
-        CangJieStub$VALUE_PARAMETER_LIST
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-            CangJieStub$TYPE_REFERENCE
-              CangJieStub$USER_TYPE
-                CangJieStub$USER_TYPE
-                  CangJieStub$USER_TYPE
-                    CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
-                  CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
-                CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-        CangJieStub$TYPE_REFERENCE
-          CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -599,7 +587,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -613,7 +601,21 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$INTERFACE[classId=std/database/sql/Datasource, fqName=std.database.sql.Datasource, name=Datasource, superNames=[Resource]]
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
+        CangJieStub$ANNOTATIONS
+        CangJieStub$MODIFIER_LIST[public open]
+        CangJieStub$VALUE_PARAMETER_LIST
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
+            CangJieStub$TYPE_REFERENCE
+              CangJieStub$USER_TYPE
+                CangJieStub$USER_TYPE
+                  CangJieStub$USER_TYPE
+                    CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
+                  CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
+                CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
+        CangJieStub$TYPE_REFERENCE
+          CangJieStub$BASIC_TYPE[basicType=Unit]
+  CangJieStub$INTERFACE[cjmpNominalSyntaxFacts=null, classId=std/database/sql/Datasource, fqName=std.database.sql.Datasource, name=Datasource, superNames=[Resource]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$SUPER_TYPE_LIST
@@ -626,7 +628,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Resource]
     CangJieStub$INTERFACE_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -648,7 +650,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -661,7 +663,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=database]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=sql]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Connection]
-  CangJieStub$INTERFACE[classId=std/database/sql/Driver, fqName=std.database.sql.Driver, name=Driver, superNames=[]]
+  CangJieStub$INTERFACE[cjmpNominalSyntaxFacts=null, classId=std/database/sql/Driver, fqName=std.database.sql.Driver, name=Driver, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$INTERFACE_BODY
@@ -690,7 +692,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -737,7 +739,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=database]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=sql]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Datasource]
-  CangJieStub$CLASS[classId=std/database/sql/DriverManager, fqName=std.database.sql.DriverManager, name=DriverManager, superNames=[]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/DriverManager, fqName=std.database.sql.DriverManager, name=DriverManager, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$CLASS_BODY
@@ -782,9 +784,9 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=Driver]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=DriverManager]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -808,7 +810,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Driver]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -822,7 +824,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -852,7 +854,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=database]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=sql]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=Driver]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -872,7 +874,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$INTERFACE[classId=std/database/sql/Pool, fqName=std.database.sql.Pool, name=Pool, superNames=[Resource]]
+  CangJieStub$INTERFACE[cjmpNominalSyntaxFacts=null, classId=std/database/sql/Pool, fqName=std.database.sql.Pool, name=Pool, superNames=[Resource]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$TYPE_PARAMETER_LIST
@@ -887,7 +889,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Resource]
     CangJieStub$INTERFACE_BODY
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -922,7 +924,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                         CangJieStub$TYPE_REFERENCE
                           CangJieStub$USER_TYPE
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -952,7 +954,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -982,7 +984,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$CLASS[classId=std/database/sql/Entry, fqName=std.database.sql.Entry, name=Entry, superNames=[]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/Entry, fqName=std.database.sql.Entry, name=Entry, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$TYPE_PARAMETER_LIST
@@ -1046,7 +1048,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
         CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=Entry]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -1075,8 +1077,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1091,7 +1095,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1102,7 +1106,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
-  CangJieStub$STRUCT[classId=std/database/sql/Options, fqName=std.database.sql.Options, name=Options, superNames=[]]
+  CangJieStub$STRUCT[cjmpNominalSyntaxFacts=null, classId=std/database/sql/Options, fqName=std.database.sql.Options, name=Options, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$TYPE_PARAMETER_LIST
@@ -1189,7 +1193,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                       CangJieStub$BASIC_TYPE[basicType=Unit]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=Options]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -1256,7 +1260,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                       CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                         CangJieStub$TYPE_REFERENCE
                           CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$CLASS[classId=std/database/sql/PooledDatasource, fqName=std.database.sql.PooledDatasource, name=PooledDatasource, superNames=[Object, Datasource]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/PooledDatasource, fqName=std.database.sql.PooledDatasource, name=PooledDatasource, superNames=[Object, Datasource]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$SUPER_TYPE_LIST
@@ -1326,7 +1330,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=AtomicBool]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=PooledDatasource]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -1350,8 +1354,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=maxLifeTime]
@@ -1366,8 +1374,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=keepaliveTime]
@@ -1382,8 +1394,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=maxSize]
@@ -1393,8 +1409,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
           CangJieStub$BASIC_TYPE[basicType=Int32]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=maxIdleSize]
@@ -1404,8 +1424,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
           CangJieStub$BASIC_TYPE[basicType=Int32]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$FIELD[fqName=null, hasInitializer=false, hasReturnTypeRef=true, isConst=false, isTopLevel=false, isTopLevel=false, isVar=true, name=_connTimeout]
@@ -1430,11 +1454,15 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1456,7 +1484,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1469,19 +1497,19 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=database]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=sql]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Connection]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$CLASS[classId=std/database/sql/ResourcePool, fqName=std.database.sql.ResourcePool, name=ResourcePool, superNames=[Object, Pool, Equatable]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/ResourcePool, fqName=std.database.sql.ResourcePool, name=ResourcePool, superNames=[Object, Pool, Equatable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$TYPE_PARAMETER_LIST
@@ -1647,7 +1675,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
         CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=ResourcePool]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -1671,8 +1699,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
           CangJieStub$BASIC_TYPE[basicType=Int32]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=maxIdleSize]
@@ -1682,35 +1714,39 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
           CangJieStub$BASIC_TYPE[basicType=Int32]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1736,7 +1772,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1771,7 +1807,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                         CangJieStub$TYPE_REFERENCE
                           CangJieStub$USER_TYPE
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1789,7 +1825,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1819,7 +1855,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1849,19 +1885,19 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1882,7 +1918,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1903,7 +1939,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1951,7 +1987,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                                 CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$CLASS[classId=std/database/sql/ProxyConnection, fqName=std.database.sql.ProxyConnection, name=ProxyConnection, superNames=[Object, Connection]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/ProxyConnection, fqName=std.database.sql.ProxyConnection, name=ProxyConnection, superNames=[Object, Connection]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$SUPER_TYPE_LIST
@@ -2021,7 +2057,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=AtomicBool]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=ProxyConnection]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -2068,8 +2104,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=ConnectionState]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2097,19 +2135,19 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2130,7 +2168,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=database]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=sql]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Statement]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2143,7 +2181,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=database]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=sql]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Transaction]
-  CangJieStub$INTERFACE[classId=std/database/sql/QueryResult, fqName=std.database.sql.QueryResult, name=QueryResult, superNames=[Resource]]
+  CangJieStub$INTERFACE[cjmpNominalSyntaxFacts=null, classId=std/database/sql/QueryResult, fqName=std.database.sql.QueryResult, name=QueryResult, superNames=[Resource]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$SUPER_TYPE_LIST
@@ -2177,7 +2215,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=database]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=sql]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=ColumnInfo]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -2213,13 +2251,13 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=SqlDbType]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$TYPE_PARAMETER_LIST
@@ -2231,7 +2269,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$TYPE_PARAMETER_LIST
@@ -2252,7 +2290,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$USER_TYPE
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-  CangJieStub$INTERFACE[classId=std/database/sql/SqlDbType, fqName=std.database.sql.SqlDbType, name=SqlDbType, superNames=[]]
+  CangJieStub$INTERFACE[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlDbType, fqName=std.database.sql.SqlDbType, name=SqlDbType, superNames=[]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -2271,7 +2309,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$INTERFACE[classId=std/database/sql/SqlNullableDbType, fqName=std.database.sql.SqlNullableDbType, name=SqlNullableDbType, superNames=[SqlDbType]]
+  CangJieStub$INTERFACE[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlNullableDbType, fqName=std.database.sql.SqlNullableDbType, name=SqlNullableDbType, superNames=[SqlDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -2291,7 +2329,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=sql]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=SqlDbType]
     CangJieStub$INTERFACE_BODY
-  CangJieStub$CLASS[classId=std/database/sql/SqlChar, fqName=std.database.sql.SqlChar, name=SqlChar, superNames=[Object, SqlDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlChar, fqName=std.database.sql.SqlChar, name=SqlChar, superNames=[Object, SqlDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -2337,7 +2375,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlChar]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -2359,8 +2397,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -2375,8 +2417,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlNullableChar, fqName=std.database.sql.SqlNullableChar, name=SqlNullableChar, superNames=[Object, SqlNullableDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlNullableChar, fqName=std.database.sql.SqlNullableChar, name=SqlNullableChar, superNames=[Object, SqlNullableDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -2431,7 +2475,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlNullableChar]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -2471,8 +2515,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -2487,8 +2535,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlVarchar, fqName=std.database.sql.SqlVarchar, name=SqlVarchar, superNames=[Object, SqlDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlVarchar, fqName=std.database.sql.SqlVarchar, name=SqlVarchar, superNames=[Object, SqlDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -2534,7 +2584,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlVarchar]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -2556,8 +2606,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -2572,8 +2626,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlNullableVarchar, fqName=std.database.sql.SqlNullableVarchar, name=SqlNullableVarchar, superNames=[Object, SqlNullableDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlNullableVarchar, fqName=std.database.sql.SqlNullableVarchar, name=SqlNullableVarchar, superNames=[Object, SqlNullableDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -2628,7 +2684,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlNullableVarchar]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -2668,8 +2724,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -2684,8 +2744,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlBinary, fqName=std.database.sql.SqlBinary, name=SqlBinary, superNames=[Object, SqlDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlBinary, fqName=std.database.sql.SqlBinary, name=SqlBinary, superNames=[Object, SqlDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -2735,7 +2797,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                   CangJieStub$BASIC_TYPE[basicType=UInt8]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlBinary]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -2765,8 +2827,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                   CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -2781,8 +2847,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlNullableBinary, fqName=std.database.sql.SqlNullableBinary, name=SqlNullableBinary, superNames=[Object, SqlNullableDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlNullableBinary, fqName=std.database.sql.SqlNullableBinary, name=SqlNullableBinary, superNames=[Object, SqlNullableDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -2841,7 +2909,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                           CangJieStub$BASIC_TYPE[basicType=UInt8]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlNullableBinary]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -2889,8 +2957,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                           CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -2905,8 +2977,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlVarBinary, fqName=std.database.sql.SqlVarBinary, name=SqlVarBinary, superNames=[Object, SqlDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlVarBinary, fqName=std.database.sql.SqlVarBinary, name=SqlVarBinary, superNames=[Object, SqlDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -2956,7 +3030,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                   CangJieStub$BASIC_TYPE[basicType=UInt8]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlVarBinary]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -2986,8 +3060,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                   CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -3002,8 +3080,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlNullableVarBinary, fqName=std.database.sql.SqlNullableVarBinary, name=SqlNullableVarBinary, superNames=[Object, SqlNullableDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlNullableVarBinary, fqName=std.database.sql.SqlNullableVarBinary, name=SqlNullableVarBinary, superNames=[Object, SqlNullableDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -3062,7 +3142,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                           CangJieStub$BASIC_TYPE[basicType=UInt8]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlNullableVarBinary]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -3110,8 +3190,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                           CangJieStub$BASIC_TYPE[basicType=UInt8]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -3126,8 +3210,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlClob, fqName=std.database.sql.SqlClob, name=SqlClob, superNames=[Object, SqlDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlClob, fqName=std.database.sql.SqlClob, name=SqlClob, superNames=[Object, SqlDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -3173,7 +3259,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=InputStream]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlClob]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -3195,8 +3281,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=InputStream]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -3211,8 +3301,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlNullableClob, fqName=std.database.sql.SqlNullableClob, name=SqlNullableClob, superNames=[Object, SqlNullableDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlNullableClob, fqName=std.database.sql.SqlNullableClob, name=SqlNullableClob, superNames=[Object, SqlNullableDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -3267,7 +3359,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=InputStream]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlNullableClob]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -3307,8 +3399,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=InputStream]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -3323,8 +3419,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlBlob, fqName=std.database.sql.SqlBlob, name=SqlBlob, superNames=[Object, SqlDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlBlob, fqName=std.database.sql.SqlBlob, name=SqlBlob, superNames=[Object, SqlDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -3370,7 +3468,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=InputStream]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlBlob]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -3392,8 +3490,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=InputStream]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -3408,8 +3510,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlNullableBlob, fqName=std.database.sql.SqlNullableBlob, name=SqlNullableBlob, superNames=[Object, SqlNullableDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlNullableBlob, fqName=std.database.sql.SqlNullableBlob, name=SqlNullableBlob, superNames=[Object, SqlNullableDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -3464,7 +3568,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=InputStream]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlNullableBlob]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -3504,8 +3608,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=InputStream]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -3520,8 +3628,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlBool, fqName=std.database.sql.SqlBool, name=SqlBool, superNames=[Object, SqlDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlBool, fqName=std.database.sql.SqlBool, name=SqlBool, superNames=[Object, SqlDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -3562,7 +3672,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
           CangJieStub$BASIC_TYPE[basicType=Bool]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlBool]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -3574,8 +3684,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
           CangJieStub$BASIC_TYPE[basicType=Bool]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -3590,8 +3704,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlNullableBool, fqName=std.database.sql.SqlNullableBool, name=SqlNullableBool, superNames=[Object, SqlNullableDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlNullableBool, fqName=std.database.sql.SqlNullableBool, name=SqlNullableBool, superNames=[Object, SqlNullableDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -3641,7 +3757,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                   CangJieStub$BASIC_TYPE[basicType=Bool]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlNullableBool]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -3671,8 +3787,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                   CangJieStub$BASIC_TYPE[basicType=Bool]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -3687,8 +3807,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlByte, fqName=std.database.sql.SqlByte, name=SqlByte, superNames=[Object, SqlDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlByte, fqName=std.database.sql.SqlByte, name=SqlByte, superNames=[Object, SqlDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -3729,7 +3851,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
           CangJieStub$BASIC_TYPE[basicType=Int8]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlByte]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -3741,8 +3863,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
           CangJieStub$BASIC_TYPE[basicType=Int8]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -3757,8 +3883,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlNullableByte, fqName=std.database.sql.SqlNullableByte, name=SqlNullableByte, superNames=[Object, SqlNullableDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlNullableByte, fqName=std.database.sql.SqlNullableByte, name=SqlNullableByte, superNames=[Object, SqlNullableDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -3808,7 +3936,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                   CangJieStub$BASIC_TYPE[basicType=Int8]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlNullableByte]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -3838,8 +3966,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                   CangJieStub$BASIC_TYPE[basicType=Int8]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -3854,8 +3986,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlSmallInt, fqName=std.database.sql.SqlSmallInt, name=SqlSmallInt, superNames=[Object, SqlDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlSmallInt, fqName=std.database.sql.SqlSmallInt, name=SqlSmallInt, superNames=[Object, SqlDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -3896,7 +4030,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
           CangJieStub$BASIC_TYPE[basicType=Int16]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlSmallInt]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -3908,8 +4042,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
           CangJieStub$BASIC_TYPE[basicType=Int16]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -3924,8 +4062,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlNullableSmallInt, fqName=std.database.sql.SqlNullableSmallInt, name=SqlNullableSmallInt, superNames=[Object, SqlNullableDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlNullableSmallInt, fqName=std.database.sql.SqlNullableSmallInt, name=SqlNullableSmallInt, superNames=[Object, SqlNullableDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -3975,7 +4115,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                   CangJieStub$BASIC_TYPE[basicType=Int16]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlNullableSmallInt]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -4005,8 +4145,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                   CangJieStub$BASIC_TYPE[basicType=Int16]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -4021,8 +4165,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlInteger, fqName=std.database.sql.SqlInteger, name=SqlInteger, superNames=[Object, SqlDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlInteger, fqName=std.database.sql.SqlInteger, name=SqlInteger, superNames=[Object, SqlDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -4063,7 +4209,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
           CangJieStub$BASIC_TYPE[basicType=Int32]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlInteger]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -4075,8 +4221,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
           CangJieStub$BASIC_TYPE[basicType=Int32]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -4091,8 +4241,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlNullableInteger, fqName=std.database.sql.SqlNullableInteger, name=SqlNullableInteger, superNames=[Object, SqlNullableDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlNullableInteger, fqName=std.database.sql.SqlNullableInteger, name=SqlNullableInteger, superNames=[Object, SqlNullableDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -4142,7 +4294,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                   CangJieStub$BASIC_TYPE[basicType=Int32]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlNullableInteger]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -4172,8 +4324,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                   CangJieStub$BASIC_TYPE[basicType=Int32]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -4188,8 +4344,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlBigInt, fqName=std.database.sql.SqlBigInt, name=SqlBigInt, superNames=[Object, SqlDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlBigInt, fqName=std.database.sql.SqlBigInt, name=SqlBigInt, superNames=[Object, SqlDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -4230,7 +4388,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
           CangJieStub$BASIC_TYPE[basicType=Int64]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlBigInt]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -4242,8 +4400,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
           CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -4258,8 +4420,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlNullableBigInt, fqName=std.database.sql.SqlNullableBigInt, name=SqlNullableBigInt, superNames=[Object, SqlNullableDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlNullableBigInt, fqName=std.database.sql.SqlNullableBigInt, name=SqlNullableBigInt, superNames=[Object, SqlNullableDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -4309,7 +4473,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                   CangJieStub$BASIC_TYPE[basicType=Int64]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlNullableBigInt]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -4339,8 +4503,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                   CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -4355,8 +4523,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlReal, fqName=std.database.sql.SqlReal, name=SqlReal, superNames=[Object, SqlDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlReal, fqName=std.database.sql.SqlReal, name=SqlReal, superNames=[Object, SqlDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -4397,7 +4567,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
           CangJieStub$BASIC_TYPE[basicType=Float32]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlReal]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -4409,8 +4579,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
           CangJieStub$BASIC_TYPE[basicType=Float32]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -4425,8 +4599,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlNullableReal, fqName=std.database.sql.SqlNullableReal, name=SqlNullableReal, superNames=[Object, SqlNullableDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlNullableReal, fqName=std.database.sql.SqlNullableReal, name=SqlNullableReal, superNames=[Object, SqlNullableDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -4476,7 +4652,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                   CangJieStub$BASIC_TYPE[basicType=Float32]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlNullableReal]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -4506,8 +4682,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                   CangJieStub$BASIC_TYPE[basicType=Float32]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -4522,8 +4702,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlDouble, fqName=std.database.sql.SqlDouble, name=SqlDouble, superNames=[Object, SqlDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlDouble, fqName=std.database.sql.SqlDouble, name=SqlDouble, superNames=[Object, SqlDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -4564,7 +4746,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
           CangJieStub$BASIC_TYPE[basicType=Float64]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlDouble]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -4576,8 +4758,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
           CangJieStub$BASIC_TYPE[basicType=Float64]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -4592,8 +4778,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlNullableDouble, fqName=std.database.sql.SqlNullableDouble, name=SqlNullableDouble, superNames=[Object, SqlNullableDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlNullableDouble, fqName=std.database.sql.SqlNullableDouble, name=SqlNullableDouble, superNames=[Object, SqlNullableDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -4643,7 +4831,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                   CangJieStub$BASIC_TYPE[basicType=Float64]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlNullableDouble]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -4673,8 +4861,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                   CangJieStub$BASIC_TYPE[basicType=Float64]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -4689,8 +4881,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlDate, fqName=std.database.sql.SqlDate, name=SqlDate, superNames=[Object, SqlDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlDate, fqName=std.database.sql.SqlDate, name=SqlDate, superNames=[Object, SqlDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -4736,7 +4930,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlDate]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -4758,8 +4952,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -4774,8 +4972,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlNullableDate, fqName=std.database.sql.SqlNullableDate, name=SqlNullableDate, superNames=[Object, SqlNullableDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlNullableDate, fqName=std.database.sql.SqlNullableDate, name=SqlNullableDate, superNames=[Object, SqlNullableDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -4830,7 +5030,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlNullableDate]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -4870,8 +5070,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -4886,8 +5090,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlTime, fqName=std.database.sql.SqlTime, name=SqlTime, superNames=[Object, SqlDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlTime, fqName=std.database.sql.SqlTime, name=SqlTime, superNames=[Object, SqlDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -4933,7 +5139,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlTime]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -4955,8 +5161,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -4971,8 +5181,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlNullableTime, fqName=std.database.sql.SqlNullableTime, name=SqlNullableTime, superNames=[Object, SqlNullableDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlNullableTime, fqName=std.database.sql.SqlNullableTime, name=SqlNullableTime, superNames=[Object, SqlNullableDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -5027,7 +5239,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlNullableTime]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -5067,8 +5279,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -5083,8 +5299,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlTimeTz, fqName=std.database.sql.SqlTimeTz, name=SqlTimeTz, superNames=[Object, SqlDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlTimeTz, fqName=std.database.sql.SqlTimeTz, name=SqlTimeTz, superNames=[Object, SqlDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -5130,7 +5348,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlTimeTz]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -5152,8 +5370,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -5168,8 +5390,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlNullableTimeTz, fqName=std.database.sql.SqlNullableTimeTz, name=SqlNullableTimeTz, superNames=[Object, SqlNullableDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlNullableTimeTz, fqName=std.database.sql.SqlNullableTimeTz, name=SqlNullableTimeTz, superNames=[Object, SqlNullableDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -5224,7 +5448,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlNullableTimeTz]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -5264,8 +5488,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -5280,8 +5508,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlTimestamp, fqName=std.database.sql.SqlTimestamp, name=SqlTimestamp, superNames=[Object, SqlDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlTimestamp, fqName=std.database.sql.SqlTimestamp, name=SqlTimestamp, superNames=[Object, SqlDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -5327,7 +5557,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlTimestamp]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -5349,8 +5579,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -5365,8 +5599,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlNullableTimestamp, fqName=std.database.sql.SqlNullableTimestamp, name=SqlNullableTimestamp, superNames=[Object, SqlNullableDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlNullableTimestamp, fqName=std.database.sql.SqlNullableTimestamp, name=SqlNullableTimestamp, superNames=[Object, SqlNullableDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -5421,7 +5657,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlNullableTimestamp]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -5461,8 +5697,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -5477,8 +5717,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlInterval, fqName=std.database.sql.SqlInterval, name=SqlInterval, superNames=[Object, SqlDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlInterval, fqName=std.database.sql.SqlInterval, name=SqlInterval, superNames=[Object, SqlDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -5524,7 +5766,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlInterval]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -5546,8 +5788,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -5562,8 +5808,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlNullableInterval, fqName=std.database.sql.SqlNullableInterval, name=SqlNullableInterval, superNames=[Object, SqlNullableDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlNullableInterval, fqName=std.database.sql.SqlNullableInterval, name=SqlNullableInterval, superNames=[Object, SqlNullableDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -5618,7 +5866,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlNullableInterval]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -5658,8 +5906,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -5674,8 +5926,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlDecimal, fqName=std.database.sql.SqlDecimal, name=SqlDecimal, superNames=[Object, SqlDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlDecimal, fqName=std.database.sql.SqlDecimal, name=SqlDecimal, superNames=[Object, SqlDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -5723,7 +5977,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Decimal]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlDecimal]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -5749,8 +6003,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Decimal]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -5765,8 +6023,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlNullableDecimal, fqName=std.database.sql.SqlNullableDecimal, name=SqlNullableDecimal, superNames=[Object, SqlNullableDbType]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlNullableDecimal, fqName=std.database.sql.SqlNullableDecimal, name=SqlNullableDecimal, superNames=[Object, SqlNullableDbType]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -5823,7 +6083,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=Decimal]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlNullableDecimal]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -5867,8 +6127,12 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=Decimal]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=false]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
               CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
@@ -5883,8 +6147,10 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/database/sql/SqlException, fqName=std.database.sql.SqlException, name=SqlException, superNames=[Exception]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlException, fqName=std.database.sql.SqlException, name=SqlException, superNames=[Exception]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public open]
     CangJieStub$SUPER_TYPE_LIST
@@ -5924,6 +6190,8 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=errorCode]
         CangJieStub$ANNOTATIONS
@@ -5932,6 +6200,8 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
           CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=message]
         CangJieStub$ANNOTATIONS
@@ -5945,14 +6215,16 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlException]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlException]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -5975,7 +6247,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
               CangJieStub$BASIC_TYPE[basicType=Int64]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlException]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -5985,7 +6257,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[protected override]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -5996,7 +6268,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$CLASS[classId=std/database/sql/SqlOption, fqName=std.database.sql.SqlOption, name=SqlOption, superNames=[]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/database/sql/SqlOption, fqName=std.database.sql.SqlOption, name=SqlOption, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$CLASS_BODY
@@ -6277,9 +6549,9 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
         CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=SqlOption]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$INTERFACE[classId=std/database/sql/UpdateResult, fqName=std.database.sql.UpdateResult, name=UpdateResult, superNames=[]]
+  CangJieStub$INTERFACE[cjmpNominalSyntaxFacts=null, classId=std/database/sql/UpdateResult, fqName=std.database.sql.UpdateResult, name=UpdateResult, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$INTERFACE_BODY
@@ -6293,7 +6565,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
         CangJieStub$MODIFIER_LIST[public open]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$ENUM[classId=std/database/sql/TransactionIsoLevel, fqName=std.database.sql.TransactionIsoLevel, isNonExhaustive=false, name=TransactionIsoLevel, superNames=[ToString, Hashable, Equatable]]
+  CangJieStub$ENUM[cjmpNominalSyntaxFacts=null, classId=std/database/sql/TransactionIsoLevel, fqName=std.database.sql.TransactionIsoLevel, isNonExhaustive=false, name=TransactionIsoLevel, superNames=[ToString, Hashable, Equatable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$SUPER_TYPE_LIST
@@ -6333,31 +6605,31 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=sql]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=TransactionIsoLevel]
     CangJieStub$ENUM_BODY
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.TransactionIsoLevel, name=Unspecified, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.TransactionIsoLevel, fqName=std.database.sql.TransactionIsoLevel.Unspecified, name=Unspecified, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.TransactionIsoLevel, name=ReadCommitted, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.TransactionIsoLevel, fqName=std.database.sql.TransactionIsoLevel.ReadCommitted, name=ReadCommitted, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.TransactionIsoLevel, name=ReadUncommitted, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.TransactionIsoLevel, fqName=std.database.sql.TransactionIsoLevel.ReadUncommitted, name=ReadUncommitted, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.TransactionIsoLevel, name=RepeatableRead, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.TransactionIsoLevel, fqName=std.database.sql.TransactionIsoLevel.RepeatableRead, name=RepeatableRead, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.TransactionIsoLevel, name=Snapshot, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.TransactionIsoLevel, fqName=std.database.sql.TransactionIsoLevel.Snapshot, name=Snapshot, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.TransactionIsoLevel, name=Serializable, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.TransactionIsoLevel, fqName=std.database.sql.TransactionIsoLevel.Serializable, name=Serializable, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.TransactionIsoLevel, name=Linearizable, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.TransactionIsoLevel, fqName=std.database.sql.TransactionIsoLevel.Linearizable, name=Linearizable, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.TransactionIsoLevel, name=Chaos, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.TransactionIsoLevel, fqName=std.database.sql.TransactionIsoLevel.Chaos, name=Chaos, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -6368,7 +6640,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -6384,7 +6656,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=TransactionIsoLevel]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -6400,13 +6672,13 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=TransactionIsoLevel]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$ENUM[classId=std/database/sql/TransactionAccessMode, fqName=std.database.sql.TransactionAccessMode, isNonExhaustive=false, name=TransactionAccessMode, superNames=[ToString, Hashable, Equatable]]
+  CangJieStub$ENUM[cjmpNominalSyntaxFacts=null, classId=std/database/sql/TransactionAccessMode, fqName=std.database.sql.TransactionAccessMode, isNonExhaustive=false, name=TransactionAccessMode, superNames=[ToString, Hashable, Equatable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$SUPER_TYPE_LIST
@@ -6446,16 +6718,16 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=sql]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=TransactionAccessMode]
     CangJieStub$ENUM_BODY
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.TransactionAccessMode, name=Unspecified, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.TransactionAccessMode, fqName=std.database.sql.TransactionAccessMode.Unspecified, name=Unspecified, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.TransactionAccessMode, name=ReadWrite, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.TransactionAccessMode, fqName=std.database.sql.TransactionAccessMode.ReadWrite, name=ReadWrite, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.TransactionAccessMode, name=ReadOnly, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.TransactionAccessMode, fqName=std.database.sql.TransactionAccessMode.ReadOnly, name=ReadOnly, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -6466,7 +6738,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -6482,7 +6754,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=TransactionAccessMode]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -6498,13 +6770,13 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=TransactionAccessMode]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$ENUM[classId=std/database/sql/TransactionDeferrableMode, fqName=std.database.sql.TransactionDeferrableMode, isNonExhaustive=false, name=TransactionDeferrableMode, superNames=[ToString, Hashable, Equatable]]
+  CangJieStub$ENUM[cjmpNominalSyntaxFacts=null, classId=std/database/sql/TransactionDeferrableMode, fqName=std.database.sql.TransactionDeferrableMode, isNonExhaustive=false, name=TransactionDeferrableMode, superNames=[ToString, Hashable, Equatable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$SUPER_TYPE_LIST
@@ -6544,16 +6816,16 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=sql]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=TransactionDeferrableMode]
     CangJieStub$ENUM_BODY
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.TransactionDeferrableMode, name=Unspecified, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.TransactionDeferrableMode, fqName=std.database.sql.TransactionDeferrableMode.Unspecified, name=Unspecified, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.TransactionDeferrableMode, name=Deferrable, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.TransactionDeferrableMode, fqName=std.database.sql.TransactionDeferrableMode.Deferrable, name=Deferrable, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.TransactionDeferrableMode, name=NotDeferrable, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.database.sql.TransactionDeferrableMode, fqName=std.database.sql.TransactionDeferrableMode.NotDeferrable, name=NotDeferrable, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -6564,7 +6836,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -6580,7 +6852,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=TransactionDeferrableMode]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -6596,7 +6868,7 @@ CangJieFileStubImpl[File[packageFqName=std.database.sql]]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=TransactionDeferrableMode]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST

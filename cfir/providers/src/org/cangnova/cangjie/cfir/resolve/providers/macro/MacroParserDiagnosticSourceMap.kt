@@ -3,6 +3,7 @@ package org.cangnova.cangjie.cfir.resolve.providers.macro
 import org.cangnova.cangjie.source.CjLightSourceElement
 import org.cangnova.cangjie.source.CjPsiSourceElement
 import org.cangnova.cangjie.source.CjSourceElement
+import org.cangnova.cangjie.source.isInSameSourceTree
 
 /**
  * 将重解析文本区间映射回生成该片段的真实源码区间。
@@ -14,6 +15,7 @@ class MacroParserDiagnosticSourceMap private constructor(
     private val hostSource: CjSourceElement?,
     private val segments: List<Segment>,
     private val textLength: Int,
+    private val fragmentSourceMap: MacroFragmentSourceMap? = null,
     private val fragmentSourceAnchor: CjSourceElement? = null,
 ) {
     private data class Segment(
@@ -37,6 +39,18 @@ class MacroParserDiagnosticSourceMap private constructor(
     fun mapRange(fragmentStart: Int, fragmentEnd: Int): CjSourceElement? {
         val source = hostSource ?: return null
         if (fragmentStart !in 0..textLength || fragmentEnd !in fragmentStart..textLength) return null
+        fragmentSourceMap
+            ?.originalRange(fragmentStart, fragmentEnd)
+            ?.takeIf { it.isInSameSourceTree(source) }
+            ?.let { original ->
+                return CjLightSourceElement(
+                    lighterASTNode = source.lighterASTNode,
+                    startOffset = original.startOffset,
+                    endOffset = original.endOffset,
+                    treeStructure = source.treeStructure,
+                    kind = source.kind,
+                )
+            }
         val first = if (fragmentStart == textLength) {
             segments.lastOrNull()
         } else {
@@ -76,7 +90,7 @@ class MacroParserDiagnosticSourceMap private constructor(
     }
 
     private fun copy(fragmentSourceAnchor: CjSourceElement): MacroParserDiagnosticSourceMap =
-        MacroParserDiagnosticSourceMap(hostSource, segments, textLength, fragmentSourceAnchor)
+        MacroParserDiagnosticSourceMap(hostSource, segments, textLength, fragmentSourceMap, fragmentSourceAnchor)
 
     private fun Segment.mapStart(offset: Int): Int =
         if (exact) sourceStart + (offset - fragmentStart) else sourceStart
@@ -91,6 +105,7 @@ class MacroParserDiagnosticSourceMap private constructor(
             defaultSourceRange: MacroSurfaceSourceRange?,
             trimmedPrefixLength: Int,
             textLength: Int,
+            fragmentSourceMap: MacroFragmentSourceMap? = null,
         ): MacroParserDiagnosticSourceMap {
             require(trimmedPrefixLength >= 0)
             require(textLength >= 0)
@@ -122,7 +137,7 @@ class MacroParserDiagnosticSourceMap private constructor(
                     tokenStart = tokenEnd
                 }
             }
-            return MacroParserDiagnosticSourceMap(source, segments, textLength)
+            return MacroParserDiagnosticSourceMap(source, segments, textLength, fragmentSourceMap)
         }
     }
 }

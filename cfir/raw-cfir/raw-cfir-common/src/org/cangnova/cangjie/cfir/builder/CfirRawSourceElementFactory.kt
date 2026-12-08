@@ -19,9 +19,11 @@ import org.cangnova.cangjie.source.withRange
  */
 interface CfirRawSourceElementFactory {
     companion object {
-        val TRIVIA_KINDS: Set<String> = CjTokens.COMMENTS.types.mapTo(hashSetOf()) { it.toString() }.apply {
-            add(CjTokens.WHITE_SPACE.toString())
-        }
+        val TRIVIA_KINDS: Set<String> =
+            buildSet {
+                CjTokens.COMMENTS.types.forEach { add(it.toString()) }
+                CjTokens.ALL_WHITESPACE_TOKENS.types.forEach { add(it.toString()) }
+            }
     }
 
     fun createSource(source: CjSourceElement): CjSourceElement

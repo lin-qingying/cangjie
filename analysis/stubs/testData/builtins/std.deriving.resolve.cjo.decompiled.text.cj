@@ -77,7 +77,7 @@ public class Scope <: std.core.Object & std.core.Equatable<std.deriving.resolve.
 
     public let kind: std.deriving.resolve.ScopeKind
 
-    Scope(parent: std.core.Option<std.deriving.resolve.Scope>, kind!: std.deriving.resolve.ScopeKind = COMPILED_CODE /* compiled code */) { /* compiled code */ }
+    public Scope(parent: std.core.Option<std.deriving.resolve.Scope>, kind!: std.deriving.resolve.ScopeKind) { /* compiled code */ }
 }
 
 internal func callType(call: std.ast.CallExpr, scope: std.deriving.resolve.Scope): std.core.Option<std.ast.TypeNode> { /* compiled code */ }

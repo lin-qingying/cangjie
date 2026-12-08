@@ -1,5 +1,7 @@
 CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.process, facadePartSimpleNames=[current_process, native, process, process_exception, process_stream, process_utils, sub_process]]]
   CangJieStub$PACKAGE_DIRECTIVE[isMacroPackage=false]
+    CangJieStub$ANNOTATIONS
+    CangJieStub$MODIFIER_LIST[]
     CangJieStub$DOT_QUALIFIED_EXPRESSION
       CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=process]
@@ -34,7 +36,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
         CangJieStub$DOT_QUALIFIED_EXPRESSION
           CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
-  CangJieStub$CLASS[classId=std/process/CurrentProcess, fqName=std.process.CurrentProcess, name=CurrentProcess, superNames=[Process]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/process/CurrentProcess, fqName=std.process.CurrentProcess, name=CurrentProcess, superNames=[Process]]
     CangJieStub$ANNOTATIONS
       CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
         CangJieStub$CONSTRUCTOR_CALLEE
@@ -104,6 +106,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
             CangJieStub$REFERENCE_EXPRESSION[referencedName=OutputStream]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=stdOut]
         CangJieStub$ANNOTATIONS
@@ -117,6 +121,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
             CangJieStub$REFERENCE_EXPRESSION[referencedName=OutputStream]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=stdIn]
         CangJieStub$ANNOTATIONS
@@ -130,6 +136,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
             CangJieStub$REFERENCE_EXPRESSION[referencedName=InputStream]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=arguments]
         CangJieStub$ANNOTATIONS
@@ -152,6 +160,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=homeDirectory]
         CangJieStub$ANNOTATIONS
@@ -165,6 +175,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Path]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=tempDirectory]
         CangJieStub$ANNOTATIONS
@@ -178,8 +190,10 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Path]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -207,7 +221,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -229,7 +243,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -243,7 +257,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -255,7 +269,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                   CangJieStub$BASIC_TYPE[basicType=Unit]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -264,7 +278,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Nothing]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[protected]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -276,7 +290,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
               CangJieStub$BASIC_TYPE[basicType=Bool]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$CLASS[classId=std/process/Process, fqName=std.process.Process, name=Process, superNames=[]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/process/Process, fqName=std.process.Process, name=Process, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public open]
     CangJieStub$CLASS_BODY
@@ -472,6 +486,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
             CangJieStub$REFERENCE_EXPRESSION[referencedName=CurrentProcess]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=pid]
         CangJieStub$ANNOTATIONS
@@ -480,6 +496,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
           CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=name]
         CangJieStub$ANNOTATIONS
@@ -493,6 +511,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=command]
         CangJieStub$ANNOTATIONS
@@ -506,6 +526,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=startTime]
         CangJieStub$ANNOTATIONS
@@ -519,6 +541,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=systemTime]
         CangJieStub$ANNOTATIONS
@@ -532,6 +556,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=userTime]
         CangJieStub$ANNOTATIONS
@@ -545,6 +571,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=arguments]
         CangJieStub$ANNOTATIONS
@@ -572,6 +600,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=commandLine]
         CangJieStub$ANNOTATIONS
@@ -605,6 +635,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=workingDirectory]
         CangJieStub$ANNOTATIONS
@@ -629,6 +661,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Path]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=environment]
         CangJieStub$ANNOTATIONS
@@ -670,8 +704,10 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -696,7 +732,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=process]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Process]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -736,7 +772,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -753,8 +789,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=fs]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=Path]
-            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -788,8 +823,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -797,8 +831,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=process]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=ProcessRedirect]
-            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -806,8 +839,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=process]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=ProcessRedirect]
-            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -815,7 +847,6 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=process]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=ProcessRedirect]
-            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -823,7 +854,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=process]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=SubProcess]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -863,7 +894,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -880,8 +911,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=fs]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=Path]
-            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -915,8 +945,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -924,8 +953,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=process]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=ProcessRedirect]
-            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -933,8 +961,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=process]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=ProcessRedirect]
-            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -942,8 +969,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=process]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=ProcessRedirect]
-            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -960,10 +986,9 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
-            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -1003,7 +1028,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -1020,8 +1045,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=fs]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=Path]
-            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -1055,8 +1079,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -1064,8 +1087,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=process]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=ProcessRedirect]
-            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -1073,8 +1095,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=process]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=ProcessRedirect]
-            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -1082,7 +1103,6 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=process]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=ProcessRedirect]
-            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$TUPLE_TYPE
             CangJieStub$TYPE_REFERENCE
@@ -1109,7 +1129,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                   CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                     CangJieStub$TYPE_REFERENCE
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1120,7 +1140,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=process]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=CurrentProcess]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1134,13 +1154,13 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=process]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Process]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1150,7 +1170,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
             CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[protected open]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1162,7 +1182,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
               CangJieStub$BASIC_TYPE[basicType=Bool]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1185,7 +1205,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=ProcessRedirect]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-  CangJieStub$STRUCT[classId=std/process/ProcessInfo, fqName=std.process.ProcessInfo, name=ProcessInfo, superNames=[]]
+  CangJieStub$STRUCT[cjmpNominalSyntaxFacts=null, classId=std/process/ProcessInfo, fqName=std.process.ProcessInfo, name=ProcessInfo, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$CLASS_BODY
@@ -1248,9 +1268,9 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=CString]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=ProcessInfo]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$STRUCT[classId=std/process/ProcessStartInfo, fqName=std.process.ProcessStartInfo, name=ProcessStartInfo, superNames=[]]
+  CangJieStub$STRUCT[cjmpNominalSyntaxFacts=null, classId=std/process/ProcessStartInfo, fqName=std.process.ProcessStartInfo, name=ProcessStartInfo, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$CLASS_BODY
@@ -1293,7 +1313,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=IntNative]
-  CangJieStub$STRUCT[classId=std/process/ProcessRtnData, fqName=std.process.ProcessRtnData, name=ProcessRtnData, superNames=[]]
+  CangJieStub$STRUCT[cjmpNominalSyntaxFacts=null, classId=std/process/ProcessRtnData, fqName=std.process.ProcessRtnData, name=ProcessRtnData, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$CLASS_BODY
@@ -1335,9 +1355,9 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
             CangJieStub$REFERENCE_EXPRESSION[referencedName=CString]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=ProcessRtnData]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$STRUCT[classId=std/process/ExitInfo, fqName=std.process.ExitInfo, name=ExitInfo, superNames=[]]
+  CangJieStub$STRUCT[cjmpNominalSyntaxFacts=null, classId=std/process/ExitInfo, fqName=std.process.ExitInfo, name=ExitInfo, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$CLASS_BODY
@@ -1353,19 +1373,19 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
           CangJieStub$BASIC_TYPE[basicType=Bool]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=ExitInfo]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$ENUM[classId=std/process/ProcessRedirect, fqName=std.process.ProcessRedirect, isNonExhaustive=false, name=ProcessRedirect, superNames=[]]
+  CangJieStub$ENUM[cjmpNominalSyntaxFacts=null, classId=std/process/ProcessRedirect, fqName=std.process.ProcessRedirect, isNonExhaustive=false, name=ProcessRedirect, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$ENUM_BODY
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.process.ProcessRedirect, name=Inherit, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.process.ProcessRedirect, fqName=std.process.ProcessRedirect.Inherit, name=Inherit, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.process.ProcessRedirect, name=Pipe, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.process.ProcessRedirect, fqName=std.process.ProcessRedirect.Pipe, name=Pipe, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.process.ProcessRedirect, name=FromFile, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.process.ProcessRedirect, fqName=std.process.ProcessRedirect.FromFile, name=FromFile, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
@@ -1376,10 +1396,10 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=fs]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=File]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.process.ProcessRedirect, name=Discard, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.process.ProcessRedirect, fqName=std.process.ProcessRedirect.Discard, name=Discard, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-  CangJieStub$CLASS[classId=std/process/SubProcess, fqName=std.process.SubProcess, name=SubProcess, superNames=[Process]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/process/SubProcess, fqName=std.process.SubProcess, name=SubProcess, superNames=[Process]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$SUPER_TYPE_LIST
@@ -1438,6 +1458,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
             CangJieStub$REFERENCE_EXPRESSION[referencedName=OutputStream]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=stdOutPipe]
         CangJieStub$ANNOTATIONS
@@ -1451,6 +1473,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
             CangJieStub$REFERENCE_EXPRESSION[referencedName=InputStream]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=stdErrPipe]
         CangJieStub$ANNOTATIONS
@@ -1464,6 +1488,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
             CangJieStub$REFERENCE_EXPRESSION[referencedName=InputStream]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=stdErr]
         CangJieStub$ANNOTATIONS
@@ -1488,6 +1514,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
             CangJieStub$REFERENCE_EXPRESSION[referencedName=InputStream]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=stdOut]
         CangJieStub$ANNOTATIONS
@@ -1512,6 +1540,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
             CangJieStub$REFERENCE_EXPRESSION[referencedName=InputStream]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=stdIn]
         CangJieStub$ANNOTATIONS
@@ -1536,12 +1566,14 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
             CangJieStub$REFERENCE_EXPRESSION[referencedName=OutputStream]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -1558,10 +1590,9 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
-            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1591,7 +1622,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                   CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                     CangJieStub$TYPE_REFERENCE
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -1605,7 +1636,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=process]
         CangJieStub$REFERENCE_EXPRESSION[referencedName=Process]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -1634,7 +1665,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -1651,8 +1682,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=fs]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=Path]
-        CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-      CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -1686,8 +1716,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-        CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-      CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -1695,8 +1724,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=process]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=ProcessRedirect]
-        CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-      CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -1704,8 +1732,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=process]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=ProcessRedirect]
-        CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-      CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -1713,7 +1740,6 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=process]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=ProcessRedirect]
-        CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$USER_TYPE
         CangJieStub$USER_TYPE
@@ -1721,7 +1747,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=process]
         CangJieStub$REFERENCE_EXPRESSION[referencedName=SubProcess]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -1750,7 +1776,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -1767,8 +1793,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=fs]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=Path]
-        CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-      CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -1802,8 +1827,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-        CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-      CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -1811,8 +1835,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=process]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=ProcessRedirect]
-        CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-      CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -1820,8 +1843,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=process]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=ProcessRedirect]
-        CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-      CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -1829,8 +1851,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=process]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=ProcessRedirect]
-        CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-      CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -1847,10 +1868,9 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
-        CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -1879,7 +1899,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -1896,8 +1916,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=fs]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=Path]
-        CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-      CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -1931,8 +1950,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-        CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-      CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -1940,8 +1958,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=process]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=ProcessRedirect]
-        CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-      CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -1949,8 +1966,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=process]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=ProcessRedirect]
-        CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-      CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+      CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -1958,7 +1974,6 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=process]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=ProcessRedirect]
-        CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$TUPLE_TYPE
         CangJieStub$TYPE_REFERENCE
@@ -1985,7 +2000,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=UInt8]
-  CangJieStub$CLASS[classId=std/process/ProcessException, fqName=std.process.ProcessException, name=ProcessException, superNames=[IOException]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/process/ProcessException, fqName=std.process.ProcessException, name=ProcessException, superNames=[IOException]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$SUPER_TYPE_LIST
@@ -2000,7 +2015,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
     CangJieStub$CLASS_BODY
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=ProcessException]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -2010,7 +2025,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.process, facadeFqName=std.p
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[protected override]
         CangJieStub$VALUE_PARAMETER_LIST

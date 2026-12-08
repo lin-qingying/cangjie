@@ -9,9 +9,9 @@ import std.io.*
 import std.time.*
 import std.io.IOException
 
-let PATH_SEPARATOR: std.core.String = COMPILED_CODE /* compiled code */
+internal const PATH_SEPARATOR: std.core.String = COMPILED_CODE /* compiled code */
 
-let PATH_LISTSEPARATOR: std.core.String = COMPILED_CODE /* compiled code */
+internal const PATH_LISTSEPARATOR: std.core.String = COMPILED_CODE /* compiled code */
 
 public func copy(sourcePath: std.fs.Path, to!: std.fs.Path, overwrite!: Bool = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
 
@@ -22,7 +22,7 @@ public struct Path <: std.core.Equatable<std.fs.Path> & std.core.Hashable & std.
 
     public static const ListSeparator: std.core.String = COMPILED_CODE /* compiled code */
 
-    init(rawPath: std.core.String) { /* compiled code */ }
+    public init(rawPath: std.core.String) { /* compiled code */ }
 
     public prop parent: std.fs.Path {
         get() { /* compiled code */ }
@@ -102,15 +102,15 @@ public class Directory {
 
     internal static func copy(sourceDirPath: std.core.String, destinationDirPath: std.core.String, overwrite: Bool): Unit { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 public struct FileInfo <: std.core.Equatable<std.fs.FileInfo> {
     internal var _path: std.fs.Path
 
-    init(path: std.fs.Path) { /* compiled code */ }
+    public init(path: std.fs.Path) { /* compiled code */ }
 
-    init(path: std.core.String) { /* compiled code */ }
+    public init(path: std.core.String) { /* compiled code */ }
 
     public prop name: std.core.String {
         get() { /* compiled code */ }
@@ -188,7 +188,7 @@ public struct FileDescriptor {
         get() { /* compiled code */ }
     }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 public class File <: std.core.Object & std.core.Resource & std.io.IOStream & std.io.Seekable {
@@ -206,9 +206,9 @@ public class File <: std.core.Object & std.core.Resource & std.io.IOStream & std
 
     ~init() { /* compiled code */ }
 
-    init(path: std.core.String, mode: std.fs.OpenMode) { /* compiled code */ }
+    public init(path: std.core.String, mode: std.fs.OpenMode) { /* compiled code */ }
 
-    init(path: std.fs.Path, mode: std.fs.OpenMode) { /* compiled code */ }
+    public init(path: std.fs.Path, mode: std.fs.OpenMode) { /* compiled code */ }
 
     public prop info: std.fs.FileInfo {
         get() { /* compiled code */ }
@@ -264,9 +264,9 @@ public class File <: std.core.Object & std.core.Resource & std.io.IOStream & std
 }
 
 public class FSException <: std.io.IOException {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }
@@ -282,7 +282,7 @@ internal struct FsError {
 
     internal let msg: CString
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal struct FsInfo {
@@ -290,7 +290,7 @@ internal struct FsInfo {
 
     internal let msg: CString
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 public func canonicalize(path: std.core.String): std.fs.Path { /* compiled code */ }

@@ -126,5 +126,5 @@ internal struct StructureString {
 
     internal let length: UIntNative
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }

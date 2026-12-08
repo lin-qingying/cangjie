@@ -217,7 +217,7 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
                 member.declaration.cfir.relatedInformationAtDeclarationBegin("unimplemented interface ${member.inheritanceInfo(context).kind} '${member.name.asString()}'")
             }
             reporter.reportOn(
-                input.owner.source?.firstCharacterDiagnosticSource(),
+                input.owner.source,
                 CfirErrors.NEED_MEMBER_IMPLEMENTATION,
                 input.owner.targetDisplayName(),
                 context = context.withRelatedInformation(notes),

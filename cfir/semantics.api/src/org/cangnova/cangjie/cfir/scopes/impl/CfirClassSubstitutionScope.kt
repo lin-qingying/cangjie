@@ -622,14 +622,24 @@ class CfirClassSubstitutionScope(
         symbol.lazyResolveToPhase(CfirResolvePhase.STATUS)
         val declaration = symbol.cfir
         val copiedSymbol = CfirConstructorSymbol(symbol.callableId)
-        val data = declaration.createSubstitutedTypeParameters(copiedSymbol, ownerSubstitutor)
-        val returnTypeData = declaration.substitutedReturnTypeData(symbol, data.substitutor)
+        // 仓颉构造器没有自有类型参数，其 typeParameters 仅为借用所属名义类型的
+        // CfirConstructedClassTypeParameterRef；复制签名时只应用 owner 替换，
+        // 不能把借用引用重建成新符号的 CfirTypeParameter，否则调用推断会生成无约束 fresh 变量。
+        val (newTypeParameters, substitutor) =
+            if (declaration.typeParameters.all { it is CfirConstructedClassTypeParameterRef }) {
+                declaration.typeParameters to ownerSubstitutor
+            } else {
+                val data = declaration.createSubstitutedTypeParameters(copiedSymbol, ownerSubstitutor)
+                data.typeParameters to data.substitutor
+            }
+        val returnTypeData = declaration.substitutedReturnTypeData(symbol, substitutor)
         CfirFakeOverrideGenerator.createCopyForCfirConstructor(
             copiedSymbol, session, declaration, derivedClassLookupTag(), substitutionOverrideOrigin(symbol),
-            substituteDispatchReceiverType(declaration.dispatchReceiverType, data.substitutor),
+            substituteDispatchReceiverType(declaration.dispatchReceiverType, substitutor),
             returnTypeData.typeRef.coneTypeOrNull,
-            substitutedParameterTypes(declaration.valueParameters, data.substitutor),
-            data.typeParameters, returnTypeData.deferredReturnType,
+            substitutedParameterTypes(declaration.valueParameters, substitutor),
+            newTypeParameters,
+            returnTypeData.deferredReturnType,
         )
         return copiedSymbol
     }
@@ -703,8 +713,20 @@ class CfirClassSubstitutionScope(
         copiedSymbol: CfirBasedSymbol<*>,
         ownerSubstitutor: ConeSubstitutor,
     ): TypeParameterSubstitutionData {
+        val memberOwnerClassId =
+            if (this is CfirConstructor) {
+                returnTypeRef.coneTypeOrNull?.classIdOrPrimitiveClassId ?: ownerClassIdForCallable(symbol)
+            } else {
+                ownerClassIdForCallable(symbol)
+            }
         val (newTypeParameters, substitutor) = CfirFakeOverrideGenerator.createNewTypeParametersAndSubstitutor(
-            session, this, copiedSymbol, ownerSubstitutor, substitutionOverrideOrigin(symbol),
+            session,
+            this,
+            copiedSymbol,
+            ownerSubstitutor,
+            substitutionOverrideOrigin(symbol),
+            forceTypeParametersRecreation =
+                this@CfirClassSubstitutionScope.dispatchReceiverType.classIdOrPrimitiveClassId != memberOwnerClassId,
         )
         return TypeParameterSubstitutionData(newTypeParameters, substitutor)
     }

@@ -6,7 +6,7 @@ package std.ast
 import std.core.*
 import std.collection.ArrayList
 
-let NUM_SPACES: UInt16 = COMPILED_CODE /* compiled code */
+internal const NUM_SPACES: UInt16 = COMPILED_CODE /* compiled code */
 
 internal enum NodeFormat_AnyExpr {
     | AnyExpr_NONE
@@ -253,13 +253,13 @@ internal struct NodeFormat_Position {
 
     internal let column: Int32
 
-    init() { /* compiled code */ }
+    internal init() { /* compiled code */ }
 
-    init(buf: std.core.Array<UInt8>, pos: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, pos: UInt32) { /* compiled code */ }
 }
 
 public class NodeFormat_MatchCase <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -291,7 +291,7 @@ public class NodeFormat_MatchCase <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_NodeBase <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BEGIN: UInt16
 
@@ -307,7 +307,7 @@ public class NodeFormat_NodeBase <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_Pattern <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -339,7 +339,7 @@ public class NodeFormat_Pattern <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_Expr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -431,7 +431,7 @@ public class NodeFormat_Expr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_Block <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -461,11 +461,11 @@ public class NodeFormat_Block <: std.ast.FlatBufferObject {
 public open class FlatBufferObject {
     internal let table: std.ast.Table
 
-    init(buf: std.core.Array<UInt8>, root: UInt32) { /* compiled code */ }
+    public init(buf: std.core.Array<UInt8>, root: UInt32) { /* compiled code */ }
 }
 
 public class NodeFormat_MatchCaseOther <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -485,7 +485,7 @@ public class NodeFormat_MatchCaseOther <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_ConstPattern <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -501,7 +501,7 @@ public class NodeFormat_ConstPattern <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_WildcardPattern <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -509,7 +509,7 @@ public class NodeFormat_WildcardPattern <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_VarPattern <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -521,7 +521,7 @@ public class NodeFormat_VarPattern <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_ExceptTypePattern <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -549,7 +549,7 @@ public class NodeFormat_ExceptTypePattern <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_TypePattern <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -569,7 +569,7 @@ public class NodeFormat_TypePattern <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_EnumPattern <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -597,7 +597,7 @@ public class NodeFormat_EnumPattern <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_VarOrEnumPattern <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -613,7 +613,7 @@ public class NodeFormat_VarOrEnumPattern <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_TuplePattern <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -637,7 +637,7 @@ public class NodeFormat_TuplePattern <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_CommandTypePattern <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -665,7 +665,7 @@ public class NodeFormat_CommandTypePattern <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_CallExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -689,7 +689,7 @@ public class NodeFormat_CallExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_VarDecl <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -725,7 +725,7 @@ public class NodeFormat_VarDecl <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_Type <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -759,7 +759,7 @@ public class NodeFormat_Type <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_BinaryExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -783,7 +783,7 @@ public class NodeFormat_BinaryExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_IsExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -803,7 +803,7 @@ public class NodeFormat_IsExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_AsExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -823,7 +823,7 @@ public class NodeFormat_AsExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_UnaryExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -843,7 +843,7 @@ public class NodeFormat_UnaryExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_WildcardExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -851,7 +851,7 @@ public class NodeFormat_WildcardExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_ArrayExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -879,7 +879,7 @@ public class NodeFormat_ArrayExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_FuncArg <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -911,7 +911,7 @@ public class NodeFormat_FuncArg <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_ParenExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -931,7 +931,7 @@ public class NodeFormat_ParenExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_LitConstExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -959,7 +959,7 @@ public class NodeFormat_LitConstExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_RefExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -995,7 +995,7 @@ public class NodeFormat_RefExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_Reference <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let IDENTIFIER: UInt16
 
@@ -1007,7 +1007,7 @@ public class NodeFormat_Reference <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_ReturnExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1023,7 +1023,7 @@ public class NodeFormat_ReturnExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_AssignExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1047,7 +1047,7 @@ public class NodeFormat_AssignExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_MemberAccess <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1083,7 +1083,7 @@ public class NodeFormat_MemberAccess <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_IfExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1127,7 +1127,7 @@ public class NodeFormat_IfExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_LetPatternDestructor <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1151,7 +1151,7 @@ public class NodeFormat_LetPatternDestructor <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_LambdaExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1167,7 +1167,7 @@ public class NodeFormat_LambdaExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_FuncBody <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1203,7 +1203,7 @@ public class NodeFormat_FuncBody <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_ArrayLit <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1227,7 +1227,7 @@ public class NodeFormat_ArrayLit <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_TupleLit <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1251,7 +1251,7 @@ public class NodeFormat_TupleLit <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_SubscriptExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1279,7 +1279,7 @@ public class NodeFormat_SubscriptExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_MatchExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1319,7 +1319,7 @@ public class NodeFormat_MatchExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_RangeExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1351,7 +1351,7 @@ public class NodeFormat_RangeExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_ForInExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1391,7 +1391,7 @@ public class NodeFormat_ForInExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_WhileExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1419,7 +1419,7 @@ public class NodeFormat_WhileExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_SpawnExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1451,7 +1451,7 @@ public class NodeFormat_SpawnExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_SynchronizedExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1479,7 +1479,7 @@ public class NodeFormat_SynchronizedExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_TrailingClosureExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1503,7 +1503,7 @@ public class NodeFormat_TrailingClosureExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_TypeConvExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1527,7 +1527,7 @@ public class NodeFormat_TypeConvExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_ThrowExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1539,7 +1539,7 @@ public class NodeFormat_ThrowExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_TryExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1599,7 +1599,7 @@ public class NodeFormat_TryExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_DoWhileExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1631,7 +1631,7 @@ public class NodeFormat_DoWhileExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_IncOrDecExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1651,7 +1651,7 @@ public class NodeFormat_IncOrDecExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_OptionalExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1667,7 +1667,7 @@ public class NodeFormat_OptionalExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_OptionalChainExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1679,7 +1679,7 @@ public class NodeFormat_OptionalChainExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_Token <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let KIND: UInt16
 
@@ -1695,7 +1695,7 @@ public class NodeFormat_Token <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_TokenPart <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let TOKENS: UInt16
 
@@ -1703,7 +1703,7 @@ public class NodeFormat_TokenPart <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_QuoteExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1723,7 +1723,7 @@ public class NodeFormat_QuoteExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_FuncParamList <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1743,7 +1743,7 @@ public class NodeFormat_FuncParamList <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_FuncParam <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let NODEBASE: UInt16
 
@@ -1791,7 +1791,7 @@ public class NodeFormat_FuncParam <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_MacroExpandParam <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1803,7 +1803,7 @@ public class NodeFormat_MacroExpandParam <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_Generic <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let LEFT_ANGLE_POS: UInt16
 
@@ -1827,7 +1827,7 @@ public class NodeFormat_Generic <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_JumpExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1839,7 +1839,7 @@ public class NodeFormat_JumpExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_PrimitiveTypeExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1851,7 +1851,7 @@ public class NodeFormat_PrimitiveTypeExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_MacroExpandExpr <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1879,7 +1879,7 @@ public class NodeFormat_MacroExpandExpr <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_TypeBase <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1907,7 +1907,7 @@ public class NodeFormat_TypeBase <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_RefType <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1931,7 +1931,7 @@ public class NodeFormat_RefType <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_PrimitiveType <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1947,7 +1947,7 @@ public class NodeFormat_PrimitiveType <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_FuncType <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1979,7 +1979,7 @@ public class NodeFormat_FuncType <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_ThisType <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -1987,7 +1987,7 @@ public class NodeFormat_ThisType <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_ParenType <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2007,7 +2007,7 @@ public class NodeFormat_ParenType <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_QualifiedType <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2043,7 +2043,7 @@ public class NodeFormat_QualifiedType <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_OptionType <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2063,7 +2063,7 @@ public class NodeFormat_OptionType <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_TupleType <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2087,7 +2087,7 @@ public class NodeFormat_TupleType <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_VArrayType <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2115,7 +2115,7 @@ public class NodeFormat_VArrayType <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_ConstantType <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2131,7 +2131,7 @@ public class NodeFormat_ConstantType <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_DeclBase <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2167,7 +2167,7 @@ public class NodeFormat_DeclBase <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_VarWithPatternDecl <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2199,7 +2199,7 @@ public class NodeFormat_VarWithPatternDecl <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_FuncDecl <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2235,7 +2235,7 @@ public class NodeFormat_FuncDecl <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_MainDecl <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2247,7 +2247,7 @@ public class NodeFormat_MainDecl <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_MacroDecl <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2267,7 +2267,7 @@ public class NodeFormat_MacroDecl <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_StructBody <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2287,7 +2287,7 @@ public class NodeFormat_StructBody <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_Decl <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2333,7 +2333,7 @@ public class NodeFormat_Decl <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_StructDecl <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2357,7 +2357,7 @@ public class NodeFormat_StructDecl <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_ClassBody <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2377,7 +2377,7 @@ public class NodeFormat_ClassBody <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_ClassDecl <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2401,7 +2401,7 @@ public class NodeFormat_ClassDecl <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_InterfaceBody <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2421,7 +2421,7 @@ public class NodeFormat_InterfaceBody <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_InterfaceDecl <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2445,7 +2445,7 @@ public class NodeFormat_InterfaceDecl <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_EnumDecl <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2493,7 +2493,7 @@ public class NodeFormat_EnumDecl <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_GenericParamDecl <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2505,7 +2505,7 @@ public class NodeFormat_GenericParamDecl <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_PrimaryCtorDecl <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2517,7 +2517,7 @@ public class NodeFormat_PrimaryCtorDecl <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_PropDecl <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2545,7 +2545,7 @@ public class NodeFormat_PropDecl <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_GenericConstraint <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2577,7 +2577,7 @@ public class NodeFormat_GenericConstraint <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_Annotation <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2625,7 +2625,7 @@ public class NodeFormat_Annotation <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_Modifier <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2641,7 +2641,7 @@ public class NodeFormat_Modifier <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_TypeAliasDecl <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2661,7 +2661,7 @@ public class NodeFormat_TypeAliasDecl <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_ExtendDecl <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2697,7 +2697,7 @@ public class NodeFormat_ExtendDecl <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_MacroExpandDecl <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2709,7 +2709,7 @@ public class NodeFormat_MacroExpandDecl <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_Node <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2739,7 +2739,7 @@ public class NodeFormat_Node <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_MacroInvocation <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let FULLNAME: UInt16
 
@@ -2795,7 +2795,7 @@ public class NodeFormat_MacroInvocation <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_File <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2823,7 +2823,7 @@ public class NodeFormat_File <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_PackageSpec <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2867,7 +2867,7 @@ public class NodeFormat_PackageSpec <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_ImportSpec <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2887,7 +2887,7 @@ public class NodeFormat_ImportSpec <: std.ast.FlatBufferObject {
 }
 
 public class NodeFormat_ImportContent <: std.ast.FlatBufferObject {
-    init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, offset: UInt32) { /* compiled code */ }
 
     internal let BASE: UInt16
 
@@ -2961,13 +2961,13 @@ public struct Token <: std.ast.ToBytes {
 
     protected var isSingleQuote: Bool
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(kind: std.ast.TokenKind) { /* compiled code */ }
+    public init(kind: std.ast.TokenKind) { /* compiled code */ }
 
-    init(kind: std.ast.TokenKind, value: std.core.String) { /* compiled code */ }
+    public init(kind: std.ast.TokenKind, value: std.core.String) { /* compiled code */ }
 
-    init(k: std.ast.TokenKind, v: std.core.String, f: UInt32, l: Int32, c: Int32) { /* compiled code */ }
+    internal init(k: std.ast.TokenKind, v: std.core.String, f: UInt32, l: Int32, c: Int32) { /* compiled code */ }
 
     public func addPosition(fileID: UInt32, line: Int32, colum: Int32): std.ast.Token { /* compiled code */ }
 
@@ -3003,13 +3003,13 @@ public open class Tokens <: std.core.Object & std.core.ToString & std.core.Itera
 
     internal func refreshPosition(): std.ast.Tokens { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(buf: std.core.Array<UInt8>) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>) { /* compiled code */ }
 
-    init(tokArray: std.core.Array<std.ast.Token>) { /* compiled code */ }
+    public init(tokArray: std.core.Array<std.ast.Token>) { /* compiled code */ }
 
-    init(tokArrayList: std.collection.ArrayList<std.ast.Token>) { /* compiled code */ }
+    public init(tokArrayList: std.collection.ArrayList<std.ast.Token>) { /* compiled code */ }
 
     public open prop size: Int64 {
         get() { /* compiled code */ }
@@ -3050,12 +3050,12 @@ public open class Tokens <: std.core.Object & std.core.ToString & std.core.Itera
 
 internal func getIndent(indent: UInt16): std.core.String { /* compiled code */ }
 
-internal func getTokenIndent(name: std.core.String, tk: std.ast.Token, indent: UInt16, noNameIndent!: Bool = COMPILED_CODE /* compiled code */, index!: std.core.Option<Int64> = COMPILED_CODE /* compiled code */): std.core.String { /* compiled code */ }
+internal func getTokenIndent(name: std.core.String, tk: std.ast.Token, indent: UInt16, noNameIndent!: Bool = COMPILED_CODE /* compiled code */, index!: std.core.Option<Int64>): std.core.String { /* compiled code */ }
 
 internal func dumpNodes<N>(name: std.core.String, contents: std.collection.ArrayList<N>, indent: UInt16): std.core.String { /* compiled code */ }
 
 public abstract open class Node <: std.core.Object & std.ast.ToTokens {
-    init() { /* compiled code */ }
+    internal init() { /* compiled code */ }
 
     protected var begin_: std.ast.Position
 
@@ -3069,12 +3069,12 @@ public abstract open class Node <: std.core.Object & std.ast.ToTokens {
 
     public mut prop beginPos: std.ast.Position {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop endPos: std.ast.Position {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens
@@ -3421,11 +3421,11 @@ public enum TokenKind <: std.core.ToString {
 internal func getImportSpecTokens(imports: std.collection.ArrayList<std.ast.ImportList>): std.ast.Tokens { /* compiled code */ }
 
 public class ImportList <: std.ast.Node {
-    init(reExportToken: std.ast.Token, imp: std.ast.Token, content: std.ast.ImportContent) { /* compiled code */ }
+    internal init(reExportToken: std.ast.Token, imp: std.ast.Token, content: std.ast.ImportContent) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var reExportToken_: std.ast.Token
 
@@ -3437,17 +3437,17 @@ public class ImportList <: std.ast.Node {
 
     public mut prop modifier: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop keywordI: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop content: std.ast.ImportContent {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func isImportMulti(): Bool { /* compiled code */ }
@@ -3462,9 +3462,9 @@ public class ImportList <: std.ast.Node {
 internal func dumpCommonContent(currentIndent: UInt16, upperBound: std.ast.Token, superTypes: std.collection.ArrayList<std.ast.TypeNode>, constraint: std.collection.ArrayList<std.ast.GenericConstraint>, body: std.ast.Body): std.core.String { /* compiled code */ }
 
 public open class TypeNode <: std.ast.Node {
-    init(typeParameterName: std.ast.Token, colon: std.ast.Token) { /* compiled code */ }
+    internal init(typeParameterName: std.ast.Token, colon: std.ast.Token) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    internal init() { /* compiled code */ }
 
     private var typeParameterName_: std.ast.Token
 
@@ -3472,12 +3472,12 @@ public open class TypeNode <: std.ast.Node {
 
     public mut prop typeParameterName: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop colon: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public open func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -3488,9 +3488,9 @@ public open class TypeNode <: std.ast.Node {
 }
 
 public class GenericConstraint <: std.ast.Node {
-    init(keyword: std.ast.Token, ty: std.ast.TypeNode, upbound: std.ast.Token, upperBounds: std.collection.ArrayList<std.ast.TypeNode>, bitAnds: std.ast.Tokens) { /* compiled code */ }
+    internal init(keyword: std.ast.Token, ty: std.ast.TypeNode, upbound: std.ast.Token, upperBounds: std.collection.ArrayList<std.ast.TypeNode>, bitAnds: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var keyword_: std.ast.Token
 
@@ -3504,27 +3504,27 @@ public class GenericConstraint <: std.ast.Node {
 
     public mut prop keyword: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop typeArgument: std.ast.TypeNode {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop upperBound: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop upperBounds: std.collection.ArrayList<std.ast.TypeNode> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop bitAnds: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -3535,11 +3535,11 @@ public class GenericConstraint <: std.ast.Node {
 }
 
 public class Body <: std.ast.Node {
-    init(lBrace: std.ast.Token, decls: std.collection.ArrayList<std.ast.Decl>, rBrace: std.ast.Token) { /* compiled code */ }
+    internal init(lBrace: std.ast.Token, decls: std.collection.ArrayList<std.ast.Decl>, rBrace: std.ast.Token) { /* compiled code */ }
 
-    init(decls: std.collection.ArrayList<std.ast.Decl>) { /* compiled code */ }
+    public init(decls: std.collection.ArrayList<std.ast.Decl>) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var lBrace_: std.ast.Token
 
@@ -3549,17 +3549,17 @@ public class Body <: std.ast.Node {
 
     public mut prop lBrace: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop decls: std.collection.ArrayList<std.ast.Decl> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rBrace: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -3590,15 +3590,15 @@ internal func checkPrimitiveType(tk: std.ast.Token): Unit { /* compiled code */ 
 internal func checkValid(input: std.ast.Token): std.ast.Token { /* compiled code */ }
 
 public open class Decl <: std.ast.Node {
-    init(annotations: std.collection.ArrayList<std.ast.Annotation>, modifiers: std.collection.ArrayList<std.ast.Modifier>, keyword: std.ast.Token, identifier: std.ast.Token, genericParam: std.core.Option<std.ast.GenericParam>, constraint: std.collection.ArrayList<std.ast.GenericConstraint>, constraintCommas: std.ast.Tokens, isGenericDecl: Bool) { /* compiled code */ }
+    internal init(annotations: std.collection.ArrayList<std.ast.Annotation>, modifiers: std.collection.ArrayList<std.ast.Modifier>, keyword: std.ast.Token, identifier: std.ast.Token, genericParam: std.core.Option<std.ast.GenericParam>, constraint: std.collection.ArrayList<std.ast.GenericConstraint>, constraintCommas: std.ast.Tokens, isGenericDecl: Bool) { /* compiled code */ }
 
-    init(keyword: std.ast.Token, identifier: std.ast.Token) { /* compiled code */ }
+    internal init(keyword: std.ast.Token, identifier: std.ast.Token) { /* compiled code */ }
 
-    init(decl: std.ast.Decl) { /* compiled code */ }
+    internal init(decl: std.ast.Decl) { /* compiled code */ }
 
-    init(input: std.ast.Tokens) { /* compiled code */ }
+    internal init(input: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    internal init() { /* compiled code */ }
 
     private var annotations_: std.collection.ArrayList<std.ast.Annotation>
 
@@ -3620,37 +3620,37 @@ public open class Decl <: std.ast.Node {
 
     public open mut prop identifier: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop keyword: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop annotations: std.collection.ArrayList<std.ast.Annotation> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop modifiers: std.collection.ArrayList<std.ast.Modifier> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop genericParam: std.ast.GenericParam {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop genericConstraint: std.collection.ArrayList<std.ast.GenericConstraint> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop constraintCommas: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func hasAttr(attr: std.core.String): Bool { /* compiled code */ }
@@ -3659,7 +3659,7 @@ public open class Decl <: std.ast.Node {
 
     public mut prop isGenericDecl: Bool {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public open func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -3670,11 +3670,11 @@ public open class Decl <: std.ast.Node {
 }
 
 public class Annotation <: std.ast.Node {
-    init(at: std.ast.Token, identifier: std.ast.Token, lSquare: std.ast.Token, args: std.collection.ArrayList<std.ast.Argument>, rSquare: std.ast.Token, attrs: std.ast.Tokens, cond: std.core.Option<std.ast.Expr>) { /* compiled code */ }
+    internal init(at: std.ast.Token, identifier: std.ast.Token, lSquare: std.ast.Token, args: std.collection.ArrayList<std.ast.Argument>, rSquare: std.ast.Token, attrs: std.ast.Tokens, cond: std.core.Option<std.ast.Expr>) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var innerToken_: std.ast.Tokens
 
@@ -3694,27 +3694,27 @@ public class Annotation <: std.ast.Node {
 
     public mut prop at: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop identifier: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop arguments: std.collection.ArrayList<std.ast.Argument> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop attributes: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop condition: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -3725,15 +3725,15 @@ public class Annotation <: std.ast.Node {
 }
 
 public class Modifier <: std.ast.Node {
-    init(keyword: std.ast.Token) { /* compiled code */ }
+    public init(keyword: std.ast.Token) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var kind_: std.ast.Token
 
     public mut prop keyword: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -3744,11 +3744,11 @@ public class Modifier <: std.ast.Node {
 }
 
 public class GenericParam <: std.ast.Node {
-    init(lAngle: std.ast.Token, parameters: std.ast.Tokens, rAngle: std.ast.Token, commas: std.ast.Tokens) { /* compiled code */ }
+    internal init(lAngle: std.ast.Token, parameters: std.ast.Tokens, rAngle: std.ast.Token, commas: std.ast.Tokens) { /* compiled code */ }
 
-    init(parameters: std.ast.Tokens) { /* compiled code */ }
+    public init(parameters: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var lAngle_: std.ast.Token
 
@@ -3760,17 +3760,17 @@ public class GenericParam <: std.ast.Node {
 
     public mut prop lAngle: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop parameters: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rAngle: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -3957,15 +3957,15 @@ public abstract class Visitor {
 
     protected open func visit(_: std.ast.Body): Unit { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 public class ClassDecl <: std.ast.Decl {
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init(decl: std.ast.Decl, upBound: std.ast.Token, superTypes: std.collection.ArrayList<std.ast.TypeNode>, superTypeBitAnds: std.ast.Tokens, body: std.ast.Body) { /* compiled code */ }
+    internal init(decl: std.ast.Decl, upBound: std.ast.Token, superTypes: std.collection.ArrayList<std.ast.TypeNode>, superTypeBitAnds: std.ast.Tokens, body: std.ast.Body) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var upBound_: std.ast.Token
 
@@ -3977,22 +3977,22 @@ public class ClassDecl <: std.ast.Decl {
 
     public mut prop upperBound: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop superTypes: std.collection.ArrayList<std.ast.TypeNode> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop superTypeBitAnds: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop body: std.ast.Body {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -4003,11 +4003,11 @@ public class ClassDecl <: std.ast.Decl {
 }
 
 public class StructDecl <: std.ast.Decl {
-    init(decl: std.ast.Decl, upBound: std.ast.Token, superTypes: std.collection.ArrayList<std.ast.TypeNode>, superTypeBitAnds: std.ast.Tokens, body: std.ast.Body) { /* compiled code */ }
+    internal init(decl: std.ast.Decl, upBound: std.ast.Token, superTypes: std.collection.ArrayList<std.ast.TypeNode>, superTypeBitAnds: std.ast.Tokens, body: std.ast.Body) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var upBound_: std.ast.Token
 
@@ -4019,22 +4019,22 @@ public class StructDecl <: std.ast.Decl {
 
     public mut prop upperBound: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop superTypes: std.collection.ArrayList<std.ast.TypeNode> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop superTypeBitAnds: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop body: std.ast.Body {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -4045,11 +4045,11 @@ public class StructDecl <: std.ast.Decl {
 }
 
 public class InterfaceDecl <: std.ast.Decl {
-    init(decl: std.ast.Decl, upBound: std.ast.Token, superTypes: std.collection.ArrayList<std.ast.TypeNode>, superTypeBitAnds: std.ast.Tokens, body: std.ast.Body) { /* compiled code */ }
+    internal init(decl: std.ast.Decl, upBound: std.ast.Token, superTypes: std.collection.ArrayList<std.ast.TypeNode>, superTypeBitAnds: std.ast.Tokens, body: std.ast.Body) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var upBound_: std.ast.Token
 
@@ -4061,22 +4061,22 @@ public class InterfaceDecl <: std.ast.Decl {
 
     public mut prop upperBound: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop superTypes: std.collection.ArrayList<std.ast.TypeNode> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop superTypeBitAnds: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop body: std.ast.Body {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -4087,11 +4087,11 @@ public class InterfaceDecl <: std.ast.Decl {
 }
 
 public class EnumDecl <: std.ast.Decl {
-    init(decl: std.ast.Decl, upBound: std.ast.Token, superTypes: std.collection.ArrayList<std.ast.TypeNode>, superTypeBitAnds: std.ast.Tokens, lBrace: std.ast.Token, bitor: std.ast.Tokens, constructors: std.collection.ArrayList<std.ast.Constructor>, decls: std.collection.ArrayList<std.ast.Decl>, rBrace: std.ast.Token, ellipsis: std.ast.Token) { /* compiled code */ }
+    internal init(decl: std.ast.Decl, upBound: std.ast.Token, superTypes: std.collection.ArrayList<std.ast.TypeNode>, superTypeBitAnds: std.ast.Tokens, lBrace: std.ast.Token, bitor: std.ast.Tokens, constructors: std.collection.ArrayList<std.ast.Constructor>, decls: std.collection.ArrayList<std.ast.Decl>, rBrace: std.ast.Token, ellipsis: std.ast.Token) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var upBound_: std.ast.Token
 
@@ -4113,42 +4113,42 @@ public class EnumDecl <: std.ast.Decl {
 
     public mut prop upperBound: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop superTypes: std.collection.ArrayList<std.ast.TypeNode> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop superTypeBitAnds: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lBrace: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop constructors: std.collection.ArrayList<std.ast.Constructor> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop decls: std.collection.ArrayList<std.ast.Decl> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rBrace: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop ellipsis: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -4159,11 +4159,11 @@ public class EnumDecl <: std.ast.Decl {
 }
 
 public class Constructor <: std.ast.Node {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(annotations: std.collection.ArrayList<std.ast.Annotation>, identifier: std.ast.Token) { /* compiled code */ }
+    internal init(annotations: std.collection.ArrayList<std.ast.Annotation>, identifier: std.ast.Token) { /* compiled code */ }
 
-    init(annotations: std.collection.ArrayList<std.ast.Annotation>, identifier: std.ast.Token, lParen: std.ast.Token, params: std.collection.ArrayList<std.ast.TypeNode>, commas: std.ast.Tokens, rParen: std.ast.Token) { /* compiled code */ }
+    internal init(annotations: std.collection.ArrayList<std.ast.Annotation>, identifier: std.ast.Token, lParen: std.ast.Token, params: std.collection.ArrayList<std.ast.TypeNode>, commas: std.ast.Tokens, rParen: std.ast.Token) { /* compiled code */ }
 
     private var identifier_: std.ast.Token
 
@@ -4179,27 +4179,27 @@ public class Constructor <: std.ast.Node {
 
     public mut prop annotations: std.collection.ArrayList<std.ast.Annotation> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop identifier: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop typeArguments: std.collection.ArrayList<std.ast.TypeNode> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -4210,11 +4210,11 @@ public class Constructor <: std.ast.Node {
 }
 
 public class ExtendDecl <: std.ast.Decl {
-    init(decl: std.ast.Decl, extendType: std.ast.TypeNode, upBound: std.ast.Token, superTypes: std.collection.ArrayList<std.ast.TypeNode>, superTypeBitAnds: std.ast.Tokens, body: std.ast.Body) { /* compiled code */ }
+    internal init(decl: std.ast.Decl, extendType: std.ast.TypeNode, upBound: std.ast.Token, superTypes: std.collection.ArrayList<std.ast.TypeNode>, superTypeBitAnds: std.ast.Tokens, body: std.ast.Body) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var extendType_: std.ast.TypeNode
 
@@ -4228,32 +4228,32 @@ public class ExtendDecl <: std.ast.Decl {
 
     public override mut prop identifier: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(_) { /* compiled code */ }
     }
 
     public mut prop extendType: std.ast.TypeNode {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop upperBound: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop superTypes: std.collection.ArrayList<std.ast.TypeNode> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop superTypeBitAnds: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop body: std.ast.Body {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -4264,11 +4264,11 @@ public class ExtendDecl <: std.ast.Decl {
 }
 
 public class FuncDecl <: std.ast.Decl {
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init(decl: std.ast.Decl, lParen: std.ast.Token, funcParams: std.collection.ArrayList<std.ast.FuncParam>, rParen: std.ast.Token, colon: std.ast.Token, ty: std.core.Option<std.ast.TypeNode>, block: std.ast.Block) { /* compiled code */ }
+    internal init(decl: std.ast.Decl, lParen: std.ast.Token, funcParams: std.collection.ArrayList<std.ast.FuncParam>, rParen: std.ast.Token, colon: std.ast.Token, ty: std.core.Option<std.ast.TypeNode>, block: std.ast.Block) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var overloadedOperators_: std.ast.Tokens
 
@@ -4288,37 +4288,37 @@ public class FuncDecl <: std.ast.Decl {
 
     public mut prop overloadOp: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop funcParams: std.collection.ArrayList<std.ast.FuncParam> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop colon: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop declType: std.ast.TypeNode {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop block: std.ast.Block {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func isConst(): Bool { /* compiled code */ }
@@ -4331,13 +4331,13 @@ public class FuncDecl <: std.ast.Decl {
 }
 
 public open class FuncParam <: std.ast.Decl {
-    init(decl: std.ast.Decl, notMark: std.ast.Token, colon: std.ast.Token, paramType: std.ast.TypeNode, assign: std.ast.Token, expr: std.core.Option<std.ast.Expr>, comma: std.ast.Token, isMemberParam: Bool) { /* compiled code */ }
+    internal init(decl: std.ast.Decl, notMark: std.ast.Token, colon: std.ast.Token, paramType: std.ast.TypeNode, assign: std.ast.Token, expr: std.core.Option<std.ast.Expr>, comma: std.ast.Token, isMemberParam: Bool) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(key: std.ast.Token, identifier: std.ast.Token) { /* compiled code */ }
+    internal init(key: std.ast.Token, identifier: std.ast.Token) { /* compiled code */ }
 
     private var not_: std.ast.Token
 
@@ -4355,27 +4355,27 @@ public open class FuncParam <: std.ast.Decl {
 
     public mut prop not: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop colon: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop paramType: std.ast.TypeNode {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop assign: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop expr: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func isMemberParam(): Bool { /* compiled code */ }
@@ -4388,9 +4388,9 @@ public open class FuncParam <: std.ast.Decl {
 }
 
 public class Block <: std.ast.Expr {
-    init(lCurl: std.ast.Token, nodes: std.collection.ArrayList<std.ast.Node>, rCurl: std.ast.Token, unsafe_: std.ast.Token) { /* compiled code */ }
+    internal init(lCurl: std.ast.Token, nodes: std.collection.ArrayList<std.ast.Node>, rCurl: std.ast.Token, unsafe_: std.ast.Token) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var lCurl_: std.ast.Token
 
@@ -4402,17 +4402,17 @@ public class Block <: std.ast.Expr {
 
     public mut prop lBrace: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop nodes: std.collection.ArrayList<std.ast.Node> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rBrace: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -4423,11 +4423,11 @@ public class Block <: std.ast.Expr {
 }
 
 public class MainDecl <: std.ast.Decl {
-    init(decl: std.ast.Decl, lParen: std.ast.Token, funcParams: std.collection.ArrayList<std.ast.FuncParam>, rParen: std.ast.Token, colon: std.ast.Token, ty: std.core.Option<std.ast.TypeNode>, block: std.ast.Block) { /* compiled code */ }
+    internal init(decl: std.ast.Decl, lParen: std.ast.Token, funcParams: std.collection.ArrayList<std.ast.FuncParam>, rParen: std.ast.Token, colon: std.ast.Token, ty: std.core.Option<std.ast.TypeNode>, block: std.ast.Block) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var lParen_: std.ast.Token
 
@@ -4443,32 +4443,32 @@ public class MainDecl <: std.ast.Decl {
 
     public mut prop lParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop funcParams: std.collection.ArrayList<std.ast.FuncParam> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop colon: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop declType: std.ast.TypeNode {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop block: std.ast.Block {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -4479,11 +4479,11 @@ public class MainDecl <: std.ast.Decl {
 }
 
 public class MacroDecl <: std.ast.Decl {
-    init(decl: std.ast.Decl, lParen: std.ast.Token, params: std.collection.ArrayList<std.ast.FuncParam>, rParen: std.ast.Token, colon: std.ast.Token, ty: std.core.Option<std.ast.TypeNode>, block: std.ast.Block) { /* compiled code */ }
+    internal init(decl: std.ast.Decl, lParen: std.ast.Token, params: std.collection.ArrayList<std.ast.FuncParam>, rParen: std.ast.Token, colon: std.ast.Token, ty: std.core.Option<std.ast.TypeNode>, block: std.ast.Block) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var lParen_: std.ast.Token
 
@@ -4499,32 +4499,32 @@ public class MacroDecl <: std.ast.Decl {
 
     public mut prop lParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop funcParams: std.collection.ArrayList<std.ast.FuncParam> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop colon: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop declType: std.ast.TypeNode {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop block: std.ast.Block {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -4535,11 +4535,11 @@ public class MacroDecl <: std.ast.Decl {
 }
 
 public class PrimaryCtorDecl <: std.ast.Decl {
-    init(decl: std.ast.Decl, lParen: std.ast.Token, params: std.collection.ArrayList<std.ast.FuncParam>, rParen: std.ast.Token, block: std.ast.Block) { /* compiled code */ }
+    internal init(decl: std.ast.Decl, lParen: std.ast.Token, params: std.collection.ArrayList<std.ast.FuncParam>, rParen: std.ast.Token, block: std.ast.Block) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var lParen_: std.ast.Token
 
@@ -4551,22 +4551,22 @@ public class PrimaryCtorDecl <: std.ast.Decl {
 
     public mut prop lParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop funcParams: std.collection.ArrayList<std.ast.FuncParam> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop block: std.ast.Block {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func isConst(): Bool { /* compiled code */ }
@@ -4579,13 +4579,13 @@ public class PrimaryCtorDecl <: std.ast.Decl {
 }
 
 public class VarDecl <: std.ast.Decl {
-    init(decl: std.ast.Decl, colon: std.ast.Token, declType: std.core.Option<std.ast.TypeNode>, assign: std.ast.Token, expr: std.core.Option<std.ast.Expr>) { /* compiled code */ }
+    internal init(decl: std.ast.Decl, colon: std.ast.Token, declType: std.core.Option<std.ast.TypeNode>, assign: std.ast.Token, expr: std.core.Option<std.ast.Expr>) { /* compiled code */ }
 
-    init(decl: std.ast.Decl, pattern: std.core.Option<std.ast.Pattern>, colon: std.ast.Token, declType: std.core.Option<std.ast.TypeNode>, assign: std.ast.Token, expr: std.core.Option<std.ast.Expr>) { /* compiled code */ }
+    internal init(decl: std.ast.Decl, pattern: std.core.Option<std.ast.Pattern>, colon: std.ast.Token, declType: std.core.Option<std.ast.TypeNode>, assign: std.ast.Token, expr: std.core.Option<std.ast.Expr>) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var pattern_: std.core.Option<std.ast.Pattern>
 
@@ -4601,27 +4601,27 @@ public class VarDecl <: std.ast.Decl {
 
     public mut prop pattern: std.ast.Pattern {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop colon: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop declType: std.ast.TypeNode {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop assign: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop expr: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func isConst(): Bool { /* compiled code */ }
@@ -4634,7 +4634,7 @@ public class VarDecl <: std.ast.Decl {
 }
 
 public open class Expr <: std.ast.Node {
-    init() { /* compiled code */ }
+    internal init() { /* compiled code */ }
 
     public open func toTokens(): std.ast.Tokens { /* compiled code */ }
 
@@ -4646,7 +4646,7 @@ public open class Expr <: std.ast.Node {
 }
 
 public open class Pattern <: std.ast.Node {
-    init() { /* compiled code */ }
+    internal init() { /* compiled code */ }
 
     public open func toTokens(): std.ast.Tokens { /* compiled code */ }
 
@@ -4656,11 +4656,11 @@ public open class Pattern <: std.ast.Node {
 }
 
 public class PropDecl <: std.ast.Decl {
-    init(decl: std.ast.Decl, colon: std.ast.Token, declType: std.ast.TypeNode, lCurl: std.ast.Token, getter: std.core.Option<std.ast.FuncDecl>, setter: std.core.Option<std.ast.FuncDecl>, rCurl: std.ast.Token) { /* compiled code */ }
+    internal init(decl: std.ast.Decl, colon: std.ast.Token, declType: std.ast.TypeNode, lCurl: std.ast.Token, getter: std.core.Option<std.ast.FuncDecl>, setter: std.core.Option<std.ast.FuncDecl>, rCurl: std.ast.Token) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var colon_: std.ast.Token
 
@@ -4676,32 +4676,32 @@ public class PropDecl <: std.ast.Decl {
 
     public mut prop colon: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop declType: std.ast.TypeNode {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lBrace: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop getter: std.ast.FuncDecl {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop setter: std.ast.FuncDecl {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rBrace: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -4712,11 +4712,11 @@ public class PropDecl <: std.ast.Decl {
 }
 
 public class TypeAliasDecl <: std.ast.Decl {
-    init(decl: std.ast.Decl, assign: std.ast.Token, aliasType: std.ast.TypeNode) { /* compiled code */ }
+    internal init(decl: std.ast.Decl, assign: std.ast.Token, aliasType: std.ast.TypeNode) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var assign_: std.ast.Token
 
@@ -4724,12 +4724,12 @@ public class TypeAliasDecl <: std.ast.Decl {
 
     public mut prop assign: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop aliasType: std.ast.TypeNode {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -4740,11 +4740,11 @@ public class TypeAliasDecl <: std.ast.Decl {
 }
 
 public class MacroExpandDecl <: std.ast.Decl {
-    init(at: std.ast.Token, fullIdentifier: std.ast.Token, identifier: std.ast.Token, lSquare: std.ast.Token, macroAttrs: std.ast.Tokens, rSquare: std.ast.Token, lParen: std.ast.Token, macroInputs: std.ast.Tokens, rParen: std.ast.Token, macroInputDecl: std.core.Option<std.ast.Decl>, hasParenthesis: Bool, isCompileTimeVisible: Bool) { /* compiled code */ }
+    internal init(at: std.ast.Token, fullIdentifier: std.ast.Token, identifier: std.ast.Token, lSquare: std.ast.Token, macroAttrs: std.ast.Tokens, rSquare: std.ast.Token, lParen: std.ast.Token, macroInputs: std.ast.Tokens, rParen: std.ast.Token, macroInputDecl: std.core.Option<std.ast.Decl>, hasParenthesis: Bool, isCompileTimeVisible: Bool) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var pkgIdentifier_: std.ast.Token
 
@@ -4768,42 +4768,42 @@ public class MacroExpandDecl <: std.ast.Decl {
 
     public mut prop fullIdentifier: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lSquare: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop macroAttrs: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rSquare: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop macroInputs: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop macroInputDecl: std.ast.Decl {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -4814,9 +4814,9 @@ public class MacroExpandDecl <: std.ast.Decl {
 }
 
 public class MacroExpandParam <: std.ast.FuncParam {
-    init(at: std.ast.Token, fullIdentifier: std.ast.Token, identifier: std.ast.Token, lSquare: std.ast.Token, macroAttrs: std.ast.Tokens, rSquare: std.ast.Token, lParen: std.ast.Token, macroInputs: std.ast.Tokens, rParen: std.ast.Token, macroInputDecl: std.core.Option<std.ast.Decl>, hasParenthesis: Bool, isCompileTimeVisible: Bool) { /* compiled code */ }
+    internal init(at: std.ast.Token, fullIdentifier: std.ast.Token, identifier: std.ast.Token, lSquare: std.ast.Token, macroAttrs: std.ast.Tokens, rSquare: std.ast.Token, lParen: std.ast.Token, macroInputs: std.ast.Tokens, rParen: std.ast.Token, macroInputDecl: std.core.Option<std.ast.Decl>, hasParenthesis: Bool, isCompileTimeVisible: Bool) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var pkgIdentifier_: std.ast.Token
 
@@ -4840,42 +4840,42 @@ public class MacroExpandParam <: std.ast.FuncParam {
 
     public mut prop fullIdentifier: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lSquare: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop macroAttrs: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rSquare: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop macroInputs: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop macroInputDecl: std.ast.Decl {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -4912,27 +4912,27 @@ public enum DiagReportLevel {
 public func diagReport(level: std.ast.DiagReportLevel, tokens: std.ast.Tokens, message: std.core.String, hint: std.core.String): Unit { /* compiled code */ }
 
 public class ASTException <: std.core.Exception {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }
 
 public class ParseASTException <: std.core.Exception {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }
 
 public class BinaryExpr <: std.ast.Expr {
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init(leftExpr: std.ast.Expr, op: std.ast.Token, rightExpr: std.ast.Expr) { /* compiled code */ }
+    internal init(leftExpr: std.ast.Expr, op: std.ast.Token, rightExpr: std.ast.Expr) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var lExpr_: std.ast.Expr
 
@@ -4942,17 +4942,17 @@ public class BinaryExpr <: std.ast.Expr {
 
     public mut prop leftExpr: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop op: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rightExpr: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     protected func precedence(): Int64 { /* compiled code */ }
@@ -4965,11 +4965,11 @@ public class BinaryExpr <: std.ast.Expr {
 }
 
 public class UnaryExpr <: std.ast.Expr {
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init(op: std.ast.Token, expr: std.ast.Expr) { /* compiled code */ }
+    internal init(op: std.ast.Token, expr: std.ast.Expr) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var expr_: std.ast.Expr
 
@@ -4977,12 +4977,12 @@ public class UnaryExpr <: std.ast.Expr {
 
     public mut prop op: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop expr: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     protected func precedence(): Int64 { /* compiled code */ }
@@ -4995,11 +4995,11 @@ public class UnaryExpr <: std.ast.Expr {
 }
 
 public class IsExpr <: std.ast.Expr {
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(expr: std.ast.Expr, op: std.ast.Token, shiftType: std.ast.TypeNode) { /* compiled code */ }
+    internal init(expr: std.ast.Expr, op: std.ast.Token, shiftType: std.ast.TypeNode) { /* compiled code */ }
 
     private var expr_: std.ast.Expr
 
@@ -5009,17 +5009,17 @@ public class IsExpr <: std.ast.Expr {
 
     public mut prop expr: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop keyword: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop shiftType: std.ast.TypeNode {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     protected func precedence(): Int64 { /* compiled code */ }
@@ -5032,11 +5032,11 @@ public class IsExpr <: std.ast.Expr {
 }
 
 public class AsExpr <: std.ast.Expr {
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(expr: std.ast.Expr, op: std.ast.Token, ty: std.ast.TypeNode) { /* compiled code */ }
+    internal init(expr: std.ast.Expr, op: std.ast.Token, ty: std.ast.TypeNode) { /* compiled code */ }
 
     private var expr_: std.ast.Expr
 
@@ -5046,17 +5046,17 @@ public class AsExpr <: std.ast.Expr {
 
     public mut prop expr: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop keyword: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop shiftType: std.ast.TypeNode {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     protected func precedence(): Int64 { /* compiled code */ }
@@ -5069,11 +5069,11 @@ public class AsExpr <: std.ast.Expr {
 }
 
 public class ParenExpr <: std.ast.Expr {
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(lParen: std.ast.Token, expr: std.ast.Expr, rParen: std.ast.Token) { /* compiled code */ }
+    internal init(lParen: std.ast.Token, expr: std.ast.Expr, rParen: std.ast.Token) { /* compiled code */ }
 
     private var lParen_: std.ast.Token
 
@@ -5083,17 +5083,17 @@ public class ParenExpr <: std.ast.Expr {
 
     public mut prop lParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop parenthesizedExpr: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -5104,17 +5104,17 @@ public class ParenExpr <: std.ast.Expr {
 }
 
 public class LitConstExpr <: std.ast.Expr {
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init(literal: std.ast.Token) { /* compiled code */ }
+    internal init(literal: std.ast.Token) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var literal_: std.ast.Token
 
     public mut prop literal: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -5125,11 +5125,11 @@ public class LitConstExpr <: std.ast.Expr {
 }
 
 public class RefExpr <: std.ast.Expr {
-    init(identifier: std.ast.Token, lAngle: std.ast.Token, typeArgs: std.collection.ArrayList<std.ast.TypeNode>, commas: std.ast.Tokens, rAngle: std.ast.Token) { /* compiled code */ }
+    internal init(identifier: std.ast.Token, lAngle: std.ast.Token, typeArgs: std.collection.ArrayList<std.ast.TypeNode>, commas: std.ast.Tokens, rAngle: std.ast.Token) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var identifier_: std.ast.Token
 
@@ -5143,27 +5143,27 @@ public class RefExpr <: std.ast.Expr {
 
     public mut prop identifier: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lAngle: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop typeArguments: std.collection.ArrayList<std.ast.TypeNode> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop commas: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rAngle: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -5174,11 +5174,11 @@ public class RefExpr <: std.ast.Expr {
 }
 
 public class ReturnExpr <: std.ast.Expr {
-    init(keyWord: std.ast.Token, expr: std.core.Option<std.ast.Expr>) { /* compiled code */ }
+    internal init(keyWord: std.ast.Token, expr: std.core.Option<std.ast.Expr>) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var keyWord_: std.ast.Token
 
@@ -5186,12 +5186,12 @@ public class ReturnExpr <: std.ast.Expr {
 
     public mut prop keyword: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop expr: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -5202,11 +5202,11 @@ public class ReturnExpr <: std.ast.Expr {
 }
 
 public class ThrowExpr <: std.ast.Expr {
-    init(keyWord: std.ast.Token, expr: std.ast.Expr) { /* compiled code */ }
+    internal init(keyWord: std.ast.Token, expr: std.ast.Expr) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var keyWord_: std.ast.Token
 
@@ -5214,12 +5214,12 @@ public class ThrowExpr <: std.ast.Expr {
 
     public mut prop keyword: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop expr: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -5230,11 +5230,11 @@ public class ThrowExpr <: std.ast.Expr {
 }
 
 public class AssignExpr <: std.ast.Expr {
-    init(lexpr: std.ast.Expr, assign: std.ast.Token, rexpr: std.ast.Expr) { /* compiled code */ }
+    internal init(lexpr: std.ast.Expr, assign: std.ast.Token, rexpr: std.ast.Expr) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var assign_: std.ast.Token
 
@@ -5244,17 +5244,17 @@ public class AssignExpr <: std.ast.Expr {
 
     public mut prop assign: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop leftExpr: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rightExpr: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     protected func precedence(): Int64 { /* compiled code */ }
@@ -5267,11 +5267,11 @@ public class AssignExpr <: std.ast.Expr {
 }
 
 public class CallExpr <: std.ast.Expr {
-    init(callSuffix: std.ast.Expr, lParen: std.ast.Token, args: std.collection.ArrayList<std.ast.Argument>, rParen: std.ast.Token) { /* compiled code */ }
+    internal init(callSuffix: std.ast.Expr, lParen: std.ast.Token, args: std.collection.ArrayList<std.ast.Argument>, rParen: std.ast.Token) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var postfixExpr_: std.ast.Expr
 
@@ -5283,22 +5283,22 @@ public class CallExpr <: std.ast.Expr {
 
     public mut prop callFunc: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop arguments: std.collection.ArrayList<std.ast.Argument> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     protected func precedence(): Int64 { /* compiled code */ }
@@ -5311,9 +5311,9 @@ public class CallExpr <: std.ast.Expr {
 }
 
 public class Argument <: std.ast.Node {
-    init(inout_: std.ast.Token, identifier: std.ast.Token, colon: std.ast.Token, expr: std.ast.Expr, comma: std.ast.Token) { /* compiled code */ }
+    internal init(inout_: std.ast.Token, identifier: std.ast.Token, colon: std.ast.Token, expr: std.ast.Expr, comma: std.ast.Token) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var inout_: std.ast.Token
 
@@ -5327,22 +5327,22 @@ public class Argument <: std.ast.Node {
 
     public mut prop keyword: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop identifier: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop colon: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop expr: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -5353,11 +5353,11 @@ public class Argument <: std.ast.Node {
 }
 
 public class MemberAccess <: std.ast.Expr {
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(postfixExpr: std.ast.Expr, dot: std.ast.Token, ident: std.ast.Token, lAngle: std.ast.Token, typeArgs: std.collection.ArrayList<std.ast.TypeNode>, commas: std.ast.Tokens, rAngle: std.ast.Token) { /* compiled code */ }
+    internal init(postfixExpr: std.ast.Expr, dot: std.ast.Token, ident: std.ast.Token, lAngle: std.ast.Token, typeArgs: std.collection.ArrayList<std.ast.TypeNode>, commas: std.ast.Tokens, rAngle: std.ast.Token) { /* compiled code */ }
 
     private var postfixExpr_: std.ast.Expr
 
@@ -5375,37 +5375,37 @@ public class MemberAccess <: std.ast.Expr {
 
     public mut prop baseExpr: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop dot: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop field: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lAngle: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop typeArguments: std.collection.ArrayList<std.ast.TypeNode> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop commas: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rAngle: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     protected func precedence(): Int64 { /* compiled code */ }
@@ -5418,11 +5418,11 @@ public class MemberAccess <: std.ast.Expr {
 }
 
 public class IfExpr <: std.ast.Expr {
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(keyWords: std.ast.Token, lParen: std.ast.Token, cond: std.ast.Expr, rParen: std.ast.Token, ifBlock: std.ast.Block, elseTk: std.ast.Token, elseExpr: std.core.Option<std.ast.Expr>) { /* compiled code */ }
+    internal init(keyWords: std.ast.Token, lParen: std.ast.Token, cond: std.ast.Expr, rParen: std.ast.Token, ifBlock: std.ast.Block, elseTk: std.ast.Token, elseExpr: std.core.Option<std.ast.Expr>) { /* compiled code */ }
 
     private var if_: std.ast.Token
 
@@ -5440,37 +5440,37 @@ public class IfExpr <: std.ast.Expr {
 
     public mut prop keywordI: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop condition: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop ifBlock: std.ast.Block {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop keywordE: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop elseExpr: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -5481,11 +5481,11 @@ public class IfExpr <: std.ast.Expr {
 }
 
 public class LetPatternExpr <: std.ast.Expr {
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(key: std.ast.Token, pattern: std.ast.Pattern, backArrow: std.ast.Token, expr: std.ast.Expr) { /* compiled code */ }
+    internal init(key: std.ast.Token, pattern: std.ast.Pattern, backArrow: std.ast.Token, expr: std.ast.Expr) { /* compiled code */ }
 
     private var key_: std.ast.Token
 
@@ -5497,22 +5497,22 @@ public class LetPatternExpr <: std.ast.Expr {
 
     public mut prop keyword: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop pattern: std.ast.Pattern {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop backArrow: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop expr: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -5523,11 +5523,11 @@ public class LetPatternExpr <: std.ast.Expr {
 }
 
 public class MatchExpr <: std.ast.Expr {
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(keyWord: std.ast.Token, lParen: std.ast.Token, selector: std.core.Option<std.ast.Expr>, rParen: std.ast.Token, lCurl: std.ast.Token, matchCases: std.collection.ArrayList<std.ast.MatchCase>, rCurl: std.ast.Token) { /* compiled code */ }
+    internal init(keyWord: std.ast.Token, lParen: std.ast.Token, selector: std.core.Option<std.ast.Expr>, rParen: std.ast.Token, lCurl: std.ast.Token, matchCases: std.collection.ArrayList<std.ast.MatchCase>, rCurl: std.ast.Token) { /* compiled code */ }
 
     private var keyWord_: std.ast.Token
 
@@ -5545,37 +5545,37 @@ public class MatchExpr <: std.ast.Expr {
 
     public mut prop keyword: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop selector: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lBrace: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop matchCases: std.collection.ArrayList<std.ast.MatchCase> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rBrace: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -5586,11 +5586,11 @@ public class MatchExpr <: std.ast.Expr {
 }
 
 public class MatchCase <: std.ast.Node {
-    init(case_: std.ast.Token, expr: std.core.Option<std.ast.Expr>, arrow: std.ast.Token, exprOrDecl: std.ast.Block) { /* compiled code */ }
+    internal init(case_: std.ast.Token, expr: std.core.Option<std.ast.Expr>, arrow: std.ast.Token, exprOrDecl: std.ast.Block) { /* compiled code */ }
 
-    init(case_: std.ast.Token, patterns: std.collection.ArrayList<std.ast.Pattern>, bitOrs: std.ast.Tokens, where_: std.ast.Token, patternGuard: std.core.Option<std.ast.Expr>, arrow: std.ast.Token, exprOrDecl: std.ast.Block) { /* compiled code */ }
+    internal init(case_: std.ast.Token, patterns: std.collection.ArrayList<std.ast.Pattern>, bitOrs: std.ast.Tokens, where_: std.ast.Token, patternGuard: std.core.Option<std.ast.Expr>, arrow: std.ast.Token, exprOrDecl: std.ast.Block) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var case_: std.ast.Token
 
@@ -5610,42 +5610,42 @@ public class MatchCase <: std.ast.Node {
 
     public mut prop keywordC: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop expr: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop patterns: std.collection.ArrayList<std.ast.Pattern> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop bitOrs: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop keywordW: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop patternGuard: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop arrow: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop block: std.ast.Block {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -5656,11 +5656,11 @@ public class MatchCase <: std.ast.Node {
 }
 
 public class WhileExpr <: std.ast.Expr {
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(keyWord: std.ast.Token, lParen: std.ast.Token, cond: std.ast.Expr, rParen: std.ast.Token, block: std.ast.Block) { /* compiled code */ }
+    internal init(keyWord: std.ast.Token, lParen: std.ast.Token, cond: std.ast.Expr, rParen: std.ast.Token, block: std.ast.Block) { /* compiled code */ }
 
     private var keyWord_: std.ast.Token
 
@@ -5674,27 +5674,27 @@ public class WhileExpr <: std.ast.Expr {
 
     public mut prop keyword: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop condition: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop block: std.ast.Block {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -5705,11 +5705,11 @@ public class WhileExpr <: std.ast.Expr {
 }
 
 public class DoWhileExpr <: std.ast.Expr {
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(do_: std.ast.Token, block: std.ast.Block, while_: std.ast.Token, lParen: std.ast.Token, cond: std.ast.Expr, rParen: std.ast.Token) { /* compiled code */ }
+    internal init(do_: std.ast.Token, block: std.ast.Block, while_: std.ast.Token, lParen: std.ast.Token, cond: std.ast.Expr, rParen: std.ast.Token) { /* compiled code */ }
 
     private var do_: std.ast.Token
 
@@ -5725,32 +5725,32 @@ public class DoWhileExpr <: std.ast.Expr {
 
     public mut prop keywordD: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop block: std.ast.Block {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop keywordW: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop condition: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -5761,11 +5761,11 @@ public class DoWhileExpr <: std.ast.Expr {
 }
 
 public class LambdaExpr <: std.ast.Expr {
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(lCurl: std.ast.Token, params: std.collection.ArrayList<std.ast.FuncParam>, db_arrow: std.ast.Token, nodes: std.collection.ArrayList<std.ast.Node>, rCurl: std.ast.Token, mockSupported: Bool) { /* compiled code */ }
+    internal init(lCurl: std.ast.Token, params: std.collection.ArrayList<std.ast.FuncParam>, db_arrow: std.ast.Token, nodes: std.collection.ArrayList<std.ast.Node>, rCurl: std.ast.Token, mockSupported: Bool) { /* compiled code */ }
 
     private var lCurl_: std.ast.Token
 
@@ -5781,27 +5781,27 @@ public class LambdaExpr <: std.ast.Expr {
 
     public mut prop lBrace: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop funcParams: std.collection.ArrayList<std.ast.FuncParam> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop doubleArrow: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop nodes: std.collection.ArrayList<std.ast.Node> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rBrace: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -5812,11 +5812,11 @@ public class LambdaExpr <: std.ast.Expr {
 }
 
 public class SpawnExpr <: std.ast.Expr {
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(keyWord: std.ast.Token, lParen: std.ast.Token, context: std.core.Option<std.ast.Expr>, rParen: std.ast.Token, task: std.ast.LambdaExpr) { /* compiled code */ }
+    internal init(keyWord: std.ast.Token, lParen: std.ast.Token, context: std.core.Option<std.ast.Expr>, rParen: std.ast.Token, task: std.ast.LambdaExpr) { /* compiled code */ }
 
     private var keyWord_: std.ast.Token
 
@@ -5830,27 +5830,27 @@ public class SpawnExpr <: std.ast.Expr {
 
     public mut prop keyword: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop threadContext: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lambdaExpr: std.ast.LambdaExpr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -5861,11 +5861,11 @@ public class SpawnExpr <: std.ast.Expr {
 }
 
 public class SynchronizedExpr <: std.ast.Expr {
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(keyWord: std.ast.Token, lParen: std.ast.Token, mutex: std.ast.Expr, rParen: std.ast.Token, block: std.ast.Block) { /* compiled code */ }
+    internal init(keyWord: std.ast.Token, lParen: std.ast.Token, mutex: std.ast.Expr, rParen: std.ast.Token, block: std.ast.Block) { /* compiled code */ }
 
     private var keyWord_: std.ast.Token
 
@@ -5879,27 +5879,27 @@ public class SynchronizedExpr <: std.ast.Expr {
 
     public mut prop keyword: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop structuredMutex: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop block: std.ast.Block {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -5910,11 +5910,11 @@ public class SynchronizedExpr <: std.ast.Expr {
 }
 
 public class TrailingClosureExpr <: std.ast.Expr {
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(expr: std.ast.Expr, lambda: std.ast.LambdaExpr) { /* compiled code */ }
+    internal init(expr: std.ast.Expr, lambda: std.ast.LambdaExpr) { /* compiled code */ }
 
     private var expr_: std.ast.Expr
 
@@ -5922,12 +5922,12 @@ public class TrailingClosureExpr <: std.ast.Expr {
 
     public mut prop expr: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lambdaExpr: std.ast.LambdaExpr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -5938,11 +5938,11 @@ public class TrailingClosureExpr <: std.ast.Expr {
 }
 
 public class TypeConvExpr <: std.ast.Expr {
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(ty: std.ast.PrimitiveType, lParen: std.ast.Token, expr: std.ast.Expr, rParen: std.ast.Token) { /* compiled code */ }
+    internal init(ty: std.ast.PrimitiveType, lParen: std.ast.Token, expr: std.ast.Expr, rParen: std.ast.Token) { /* compiled code */ }
 
     private var type_: std.ast.PrimitiveType
 
@@ -5954,22 +5954,22 @@ public class TypeConvExpr <: std.ast.Expr {
 
     public mut prop targetType: std.ast.PrimitiveType {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop expr: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -5980,17 +5980,17 @@ public class TypeConvExpr <: std.ast.Expr {
 }
 
 public class PrimitiveType <: std.ast.TypeNode {
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(typeParameterName: std.ast.Token, colon: std.ast.Token, keyword: std.ast.Token) { /* compiled code */ }
+    internal init(typeParameterName: std.ast.Token, colon: std.ast.Token, keyword: std.ast.Token) { /* compiled code */ }
 
     private var keyword_: std.ast.Token
 
     public mut prop keyword: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -6001,11 +6001,11 @@ public class PrimitiveType <: std.ast.TypeNode {
 }
 
 public class ForInExpr <: std.ast.Expr {
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(for_: std.ast.Token, lParen: std.ast.Token, pattern: std.ast.Pattern, in_: std.ast.Token, expr: std.ast.Expr, where_: std.ast.Token, patternGuard: std.core.Option<std.ast.Expr>, rParen: std.ast.Token, block: std.ast.Block) { /* compiled code */ }
+    internal init(for_: std.ast.Token, lParen: std.ast.Token, pattern: std.ast.Pattern, in_: std.ast.Token, expr: std.ast.Expr, where_: std.ast.Token, patternGuard: std.core.Option<std.ast.Expr>, rParen: std.ast.Token, block: std.ast.Block) { /* compiled code */ }
 
     private var for_: std.ast.Token
 
@@ -6027,47 +6027,47 @@ public class ForInExpr <: std.ast.Expr {
 
     public mut prop keywordF: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop pattern: std.ast.Pattern {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop keywordI: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop expr: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop keywordW: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop patternGuard: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop block: std.ast.Block {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -6078,17 +6078,17 @@ public class ForInExpr <: std.ast.Expr {
 }
 
 public class PrimitiveTypeExpr <: std.ast.Expr {
-    init(kind: std.ast.Tokens) { /* compiled code */ }
+    public init(kind: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(kind: std.ast.Token) { /* compiled code */ }
+    internal init(kind: std.ast.Token) { /* compiled code */ }
 
     private var keyword_: std.ast.Token
 
     public mut prop keyword: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -6099,11 +6099,11 @@ public class PrimitiveTypeExpr <: std.ast.Expr {
 }
 
 public class ArrayLiteral <: std.ast.Expr {
-    init(lSquare: std.ast.Token, elements: std.collection.ArrayList<std.ast.Expr>, commas: std.ast.Tokens, rSquare: std.ast.Token) { /* compiled code */ }
+    internal init(lSquare: std.ast.Token, elements: std.collection.ArrayList<std.ast.Expr>, commas: std.ast.Tokens, rSquare: std.ast.Token) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var lSquare_: std.ast.Token
 
@@ -6115,17 +6115,17 @@ public class ArrayLiteral <: std.ast.Expr {
 
     public mut prop lSquare: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop elements: std.collection.ArrayList<std.ast.Expr> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rSquare: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -6136,11 +6136,11 @@ public class ArrayLiteral <: std.ast.Expr {
 }
 
 public class TupleLiteral <: std.ast.Expr {
-    init(lParen: std.ast.Token, elements: std.collection.ArrayList<std.ast.Expr>, commas: std.ast.Tokens, rParen: std.ast.Token) { /* compiled code */ }
+    internal init(lParen: std.ast.Token, elements: std.collection.ArrayList<std.ast.Expr>, commas: std.ast.Tokens, rParen: std.ast.Token) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var lParen_: std.ast.Token
 
@@ -6152,17 +6152,17 @@ public class TupleLiteral <: std.ast.Expr {
 
     public mut prop lParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop elements: std.collection.ArrayList<std.ast.Expr> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -6173,11 +6173,11 @@ public class TupleLiteral <: std.ast.Expr {
 }
 
 public class RangeExpr <: std.ast.Expr {
-    init(start: std.core.Option<std.ast.Expr>, rangeOp: std.ast.Token, end: std.core.Option<std.ast.Expr>, colon: std.ast.Token, step: std.core.Option<std.ast.Expr>) { /* compiled code */ }
+    internal init(start: std.core.Option<std.ast.Expr>, rangeOp: std.ast.Token, end: std.core.Option<std.ast.Expr>, colon: std.ast.Token, step: std.core.Option<std.ast.Expr>) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var start_: std.core.Option<std.ast.Expr>
 
@@ -6191,27 +6191,27 @@ public class RangeExpr <: std.ast.Expr {
 
     public mut prop start: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop op: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop end: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop colon: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop step: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     protected func precedence(): Int64 { /* compiled code */ }
@@ -6224,11 +6224,11 @@ public class RangeExpr <: std.ast.Expr {
 }
 
 public class SubscriptExpr <: std.ast.Expr {
-    init(postfixExpr: std.ast.Expr, lSquare: std.ast.Token, index: std.collection.ArrayList<std.ast.Expr>, rSquare: std.ast.Token) { /* compiled code */ }
+    internal init(postfixExpr: std.ast.Expr, lSquare: std.ast.Token, index: std.collection.ArrayList<std.ast.Expr>, rSquare: std.ast.Token) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var postfixExpr_: std.ast.Expr
 
@@ -6240,22 +6240,22 @@ public class SubscriptExpr <: std.ast.Expr {
 
     public mut prop baseExpr: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lSquare: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop indexList: std.collection.ArrayList<std.ast.Expr> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rSquare: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     protected func precedence(): Int64 { /* compiled code */ }
@@ -6268,15 +6268,15 @@ public class SubscriptExpr <: std.ast.Expr {
 }
 
 public class JumpExpr <: std.ast.Expr {
-    init(kind: std.ast.Tokens) { /* compiled code */ }
+    public init(kind: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var kind_: std.ast.Token
 
     public mut prop keyword: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -6287,11 +6287,11 @@ public class JumpExpr <: std.ast.Expr {
 }
 
 public class IncOrDecExpr <: std.ast.Expr {
-    init(kind: std.ast.Token, expr: std.ast.Expr) { /* compiled code */ }
+    internal init(kind: std.ast.Token, expr: std.ast.Expr) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var op_: std.ast.Token
 
@@ -6299,12 +6299,12 @@ public class IncOrDecExpr <: std.ast.Expr {
 
     public mut prop op: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop expr: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     protected func precedence(): Int64 { /* compiled code */ }
@@ -6317,11 +6317,11 @@ public class IncOrDecExpr <: std.ast.Expr {
 }
 
 public class TryExpr <: std.ast.Expr {
-    init(try_: std.ast.Token, resourceSpecLParen: std.ast.Token, resourceSpec: std.collection.ArrayList<std.ast.VarDecl>, resourceSpecCommas: std.ast.Tokens, resourceSpecRParen: std.ast.Token, tryBlock: std.ast.Block, catches: std.ast.Tokens, catchLParens: std.ast.Tokens, catchRParens: std.ast.Tokens, patterns: std.collection.ArrayList<std.ast.Pattern>, catchBlocks: std.collection.ArrayList<std.ast.Block>, finally_: std.ast.Token, finallyBlock: std.core.Option<std.ast.Block>) { /* compiled code */ }
+    internal init(try_: std.ast.Token, resourceSpecLParen: std.ast.Token, resourceSpec: std.collection.ArrayList<std.ast.VarDecl>, resourceSpecCommas: std.ast.Tokens, resourceSpecRParen: std.ast.Token, tryBlock: std.ast.Block, catches: std.ast.Tokens, catchLParens: std.ast.Tokens, catchRParens: std.ast.Tokens, patterns: std.collection.ArrayList<std.ast.Pattern>, catchBlocks: std.collection.ArrayList<std.ast.Block>, finally_: std.ast.Token, finallyBlock: std.core.Option<std.ast.Block>) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var try_: std.ast.Token
 
@@ -6351,42 +6351,42 @@ public class TryExpr <: std.ast.Expr {
 
     public mut prop keywordT: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop resourceSpec: std.collection.ArrayList<std.ast.VarDecl> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop tryBlock: std.ast.Block {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop keywordsC: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop catchPatterns: std.collection.ArrayList<std.ast.Pattern> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop catchBlocks: std.collection.ArrayList<std.ast.Block> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop keywordF: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop finallyBlock: std.ast.Block {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -6397,11 +6397,11 @@ public class TryExpr <: std.ast.Expr {
 }
 
 public class OptionalExpr <: std.ast.Expr {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init(baseExpr: std.ast.Expr, quest: std.ast.Token) { /* compiled code */ }
+    internal init(baseExpr: std.ast.Expr, quest: std.ast.Token) { /* compiled code */ }
 
     private var baseExpr_: std.ast.Expr
 
@@ -6409,12 +6409,12 @@ public class OptionalExpr <: std.ast.Expr {
 
     public mut prop baseExpr: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop quest: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     protected func precedence(): Int64 { /* compiled code */ }
@@ -6427,13 +6427,13 @@ public class OptionalExpr <: std.ast.Expr {
 }
 
 public class QuoteToken <: std.ast.Expr {
-    init(tokens: std.ast.Tokens) { /* compiled code */ }
+    internal init(tokens: std.ast.Tokens) { /* compiled code */ }
 
     private var tokens_: std.ast.Tokens
 
     public mut prop tokens: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -6444,11 +6444,11 @@ public class QuoteToken <: std.ast.Expr {
 }
 
 public class QuoteExpr <: std.ast.Expr {
-    init(keyword: std.ast.Token, lParen: std.ast.Token, exprs: std.collection.ArrayList<std.ast.Expr>, rParen: std.ast.Token) { /* compiled code */ }
+    internal init(keyword: std.ast.Token, lParen: std.ast.Token, exprs: std.collection.ArrayList<std.ast.Expr>, rParen: std.ast.Token) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var keyword_: std.ast.Token
 
@@ -6460,22 +6460,22 @@ public class QuoteExpr <: std.ast.Expr {
 
     public mut prop keyword: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop exprs: std.collection.ArrayList<std.ast.Expr> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -6486,15 +6486,15 @@ public class QuoteExpr <: std.ast.Expr {
 }
 
 public class WildcardExpr <: std.ast.Expr {
-    init(keyword: std.ast.Tokens) { /* compiled code */ }
+    public init(keyword: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var keyword_: std.ast.Token
 
     public mut prop keyword: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -6505,11 +6505,11 @@ public class WildcardExpr <: std.ast.Expr {
 }
 
 public class VArrayExpr <: std.ast.Expr {
-    init(ty: std.ast.VArrayType, lParen: std.ast.Token, args: std.collection.ArrayList<std.ast.Argument>, rParen: std.ast.Token) { /* compiled code */ }
+    internal init(ty: std.ast.VArrayType, lParen: std.ast.Token, args: std.collection.ArrayList<std.ast.Argument>, rParen: std.ast.Token) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var ty_: std.ast.VArrayType
 
@@ -6521,22 +6521,22 @@ public class VArrayExpr <: std.ast.Expr {
 
     public mut prop vArrayType: std.ast.VArrayType {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop arguments: std.collection.ArrayList<std.ast.Argument> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -6547,11 +6547,11 @@ public class VArrayExpr <: std.ast.Expr {
 }
 
 public class VArrayType <: std.ast.TypeNode {
-    init(typeParameterName: std.ast.Token, colon: std.ast.Token, keyword: std.ast.Token, lAngle: std.ast.Token, elementTy: std.ast.TypeNode, dollar: std.ast.Token, size: std.ast.Token, rAngle: std.ast.Token) { /* compiled code */ }
+    internal init(typeParameterName: std.ast.Token, colon: std.ast.Token, keyword: std.ast.Token, lAngle: std.ast.Token, elementTy: std.ast.TypeNode, dollar: std.ast.Token, size: std.ast.Token, rAngle: std.ast.Token) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var keyword_: std.ast.Token
 
@@ -6567,32 +6567,32 @@ public class VArrayType <: std.ast.TypeNode {
 
     public mut prop keyword: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lAngle: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop elementTy: std.ast.TypeNode {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop dollar: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop size: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rAngle: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -6603,11 +6603,11 @@ public class VArrayType <: std.ast.TypeNode {
 }
 
 public class MacroExpandExpr <: std.ast.Expr {
-    init(at: std.ast.Token, fullIdentifier: std.ast.Token, identifier: std.ast.Token, lSquare: std.ast.Token, macroAttrs: std.ast.Tokens, rSquare: std.ast.Token, lParen: std.ast.Token, macroInputs: std.ast.Tokens, rParen: std.ast.Token, macroInputDecl: std.core.Option<std.ast.Decl>, hasParenthesis: Bool) { /* compiled code */ }
+    internal init(at: std.ast.Token, fullIdentifier: std.ast.Token, identifier: std.ast.Token, lSquare: std.ast.Token, macroAttrs: std.ast.Tokens, rSquare: std.ast.Token, lParen: std.ast.Token, macroInputs: std.ast.Tokens, rParen: std.ast.Token, macroInputDecl: std.core.Option<std.ast.Decl>, hasParenthesis: Bool) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var at_: std.ast.Token
 
@@ -6633,42 +6633,42 @@ public class MacroExpandExpr <: std.ast.Expr {
 
     public mut prop at: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop identifier: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lSquare: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop macroAttrs: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rSquare: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop macroInputs: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -6680,49 +6680,49 @@ public class MacroExpandExpr <: std.ast.Expr {
 
 internal func addParen(ret: std.ast.Tokens, innerExpr: std.ast.Expr, thisExpr: std.ast.Expr, addOnEqualPred!: Bool = COMPILED_CODE /* compiled code */): std.ast.Tokens { /* compiled code */ }
 
-let MACRO_OBJECT: std.core.ThreadLocal<std.core.CPointer<Unit>>
+internal let MACRO_OBJECT: std.core.ThreadLocal<std.core.CPointer<Unit>>
 
-internal foreign func CJ_AST_ParseExpr(fptr: std.core.CPointer<Unit>, tokensBytes: std.core.CPointer<UInt8>, tokenCounter: std.core.CPointer<Int64>): std.core.CPointer<std.ast.ParseRes>
+foreign func CJ_AST_ParseExpr(fptr: std.core.CPointer<Unit>, tokensBytes: std.core.CPointer<UInt8>, tokenCounter: std.core.CPointer<Int64>): std.core.CPointer<std.ast.ParseRes>
 
 internal struct ParseRes {
     internal let node: std.core.CPointer<UInt8>
 
     internal let errMsg: CString
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
-internal foreign func CJ_AST_ParseDecl(fptr: std.core.CPointer<Unit>, tokensBytes: std.core.CPointer<UInt8>, tokenCounter: std.core.CPointer<Int64>): std.core.CPointer<std.ast.ParseRes>
+foreign func CJ_AST_ParseDecl(fptr: std.core.CPointer<Unit>, tokensBytes: std.core.CPointer<UInt8>, tokenCounter: std.core.CPointer<Int64>): std.core.CPointer<std.ast.ParseRes>
 
-internal foreign func CJ_AST_ParsePropMemberDecl(fptr: std.core.CPointer<Unit>, tokensBytes: std.core.CPointer<UInt8>): std.core.CPointer<std.ast.ParseRes>
+foreign func CJ_AST_ParsePropMemberDecl(fptr: std.core.CPointer<Unit>, tokensBytes: std.core.CPointer<UInt8>): std.core.CPointer<std.ast.ParseRes>
 
-internal foreign func CJ_AST_ParsePrimaryConstructor(fptr: std.core.CPointer<Unit>, tokensBytes: std.core.CPointer<UInt8>): std.core.CPointer<std.ast.ParseRes>
+foreign func CJ_AST_ParsePrimaryConstructor(fptr: std.core.CPointer<Unit>, tokensBytes: std.core.CPointer<UInt8>): std.core.CPointer<std.ast.ParseRes>
 
-internal foreign func CJ_AST_ParsePattern(fptr: std.core.CPointer<Unit>, tokensBytes: std.core.CPointer<UInt8>, tokenCounter: std.core.CPointer<Int64>): std.core.CPointer<std.ast.ParseRes>
+foreign func CJ_AST_ParsePattern(fptr: std.core.CPointer<Unit>, tokensBytes: std.core.CPointer<UInt8>, tokenCounter: std.core.CPointer<Int64>): std.core.CPointer<std.ast.ParseRes>
 
-internal foreign func CJ_AST_ParseType(fptr: std.core.CPointer<Unit>, tokensBytes: std.core.CPointer<UInt8>, tokenCounter: std.core.CPointer<Int64>): std.core.CPointer<std.ast.ParseRes>
+foreign func CJ_AST_ParseType(fptr: std.core.CPointer<Unit>, tokensBytes: std.core.CPointer<UInt8>, tokenCounter: std.core.CPointer<Int64>): std.core.CPointer<std.ast.ParseRes>
 
-internal foreign func CJ_AST_ParseTopLevel(fptr: std.core.CPointer<Unit>, tokensBytes: std.core.CPointer<UInt8>): std.core.CPointer<std.ast.ParseRes>
+foreign func CJ_AST_ParseTopLevel(fptr: std.core.CPointer<Unit>, tokensBytes: std.core.CPointer<UInt8>): std.core.CPointer<std.ast.ParseRes>
 
-internal foreign func CJ_AST_ParseAnnotationArguments(tokensBytes: std.core.CPointer<UInt8>): std.core.CPointer<std.ast.ParseRes>
+foreign func CJ_AST_ParseAnnotationArguments(tokensBytes: std.core.CPointer<UInt8>): std.core.CPointer<std.ast.ParseRes>
 
-internal foreign func CJ_AST_Lex(fptr: std.core.CPointer<Unit>, code: CString): std.core.CPointer<UInt8>
+foreign func CJ_AST_Lex(fptr: std.core.CPointer<Unit>, code: CString): std.core.CPointer<UInt8>
 
-internal foreign func CJ_CheckParentContext(fptr: std.core.CPointer<Unit>, parent: CString, report: Bool): Bool
+foreign func CJ_CheckParentContext(fptr: std.core.CPointer<Unit>, parent: CString, report: Bool): Bool
 
-internal foreign func CJ_SetItemInfo(fptr: std.core.CPointer<Unit>, key: CString, value: std.core.CPointer<Unit>, valueType: UInt8): Unit
+foreign func CJ_SetItemInfo(fptr: std.core.CPointer<Unit>, key: CString, value: std.core.CPointer<Unit>, valueType: UInt8): Unit
 
-internal foreign func CJ_GetChildMessages(fptr: std.core.CPointer<Unit>, children: CString): std.core.CPointer<std.core.CPointer<std.core.CPointer<Unit>>>
+foreign func CJ_GetChildMessages(fptr: std.core.CPointer<Unit>, children: CString): std.core.CPointer<std.core.CPointer<std.core.CPointer<Unit>>>
 
-internal foreign func CJ_CheckAddSpace(tokBytes: std.core.CPointer<UInt8>, spaceFlag: std.core.CPointer<Bool>): Unit
+foreign func CJ_CheckAddSpace(tokBytes: std.core.CPointer<UInt8>, spaceFlag: std.core.CPointer<Bool>): Unit
 
-internal foreign func CJ_AST_DiagReport(fptr: std.core.CPointer<Unit>, level: std.core.CPointer<Int32>, tokensBytes: std.core.CPointer<UInt8>, message: CString, hint: CString): UInt8
+foreign func CJ_AST_DiagReport(fptr: std.core.CPointer<Unit>, level: std.core.CPointer<Int32>, tokensBytes: std.core.CPointer<UInt8>, message: CString, hint: CString): UInt8
 
-internal foreign func CJ_GetMacroPosition(fptr: std.core.CPointer<Unit>, fileID: std.core.CPointer<UInt32>, line: std.core.CPointer<Int32>, column: std.core.CPointer<Int32>): Unit
+foreign func CJ_GetMacroPosition(fptr: std.core.CPointer<Unit>, fileID: std.core.CPointer<UInt32>, line: std.core.CPointer<Int32>, column: std.core.CPointer<Int32>): Unit
 
-internal foreign func CJ_AST_Float64ToCPointer(num: Float64): CString
+foreign func CJ_AST_Float64ToCPointer(num: Float64): CString
 
-let BUFFER_HEADER_SIZE: Int64
+internal let BUFFER_HEADER_SIZE: Int64
 
 internal func getInt32FromUnsafePointer(ptr: std.core.CPointer<UInt8>): Int32 { /* compiled code */ }
 
@@ -6741,9 +6741,9 @@ public func cangjieLex(code: std.core.String, truncated: Bool): std.ast.Tokens {
 internal func unsafePointerCastFromUint8Array(arr: std.core.Array<UInt8>): std.core.CPointer<UInt8> { /* compiled code */ }
 
 public class MacroContextException <: std.core.Exception {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }
@@ -6752,13 +6752,13 @@ public func assertParentContext(parentMacroName: std.core.String): Unit { /* com
 
 public func insideParentContext(parentMacroName: std.core.String): Bool { /* compiled code */ }
 
-let ITEM_TYPE_STRING: UInt8
+internal let ITEM_TYPE_STRING: UInt8
 
-let ITEM_TYPE_INT64: UInt8
+internal let ITEM_TYPE_INT64: UInt8
 
-let ITEM_TYPE_BOOL: UInt8
+internal let ITEM_TYPE_BOOL: UInt8
 
-let ITEM_TYPE_TOKENS: UInt8
+internal let ITEM_TYPE_TOKENS: UInt8
 
 public func setItem(key: std.core.String, value: std.core.String): Unit { /* compiled code */ }
 
@@ -6775,7 +6775,7 @@ internal class McInfo {
 
     private var valueType_: UInt8
 
-    init(keyVal_: CString, v: std.core.CPointer<Unit>, vType: UInt8) { /* compiled code */ }
+    internal init(keyVal_: CString, v: std.core.CPointer<Unit>, vType: UInt8) { /* compiled code */ }
 
     internal prop keyV: CString {
         get() { /* compiled code */ }
@@ -6793,7 +6793,7 @@ internal class McInfo {
 public class MacroMessage {
     internal var infoMap: std.collection.ArrayList<std.ast.McInfo>
 
-    init(res: std.collection.ArrayList<std.ast.McInfo>) { /* compiled code */ }
+    internal init(res: std.collection.ArrayList<std.ast.McInfo>) { /* compiled code */ }
 
     public func hasItem(key: std.core.String): Bool { /* compiled code */ }
 
@@ -6815,7 +6815,7 @@ internal class Table {
 
     internal var pos: UInt32
 
-    init(buf: std.core.Array<UInt8>, position: UInt32) { /* compiled code */ }
+    internal init(buf: std.core.Array<UInt8>, position: UInt32) { /* compiled code */ }
 
     internal func offset(slot: UInt16): UInt16 { /* compiled code */ }
 
@@ -6873,9 +6873,9 @@ public struct Position <: std.ast.ToBytes {
 
     public let column: Int32
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(fileID: UInt32, line: Int32, column: Int32) { /* compiled code */ }
+    public init(fileID: UInt32, line: Int32, column: Int32) { /* compiled code */ }
 
     public func isEmpty(): Bool { /* compiled code */ }
 
@@ -6897,11 +6897,11 @@ public interface ToTokens {
 }
 
 public class Program <: std.ast.Node {
-    init(pkgHeader: std.ast.PackageHeader, importLists: std.collection.ArrayList<std.ast.ImportList>, decls: std.collection.ArrayList<std.ast.Decl>) { /* compiled code */ }
+    internal init(pkgHeader: std.ast.PackageHeader, importLists: std.collection.ArrayList<std.ast.ImportList>, decls: std.collection.ArrayList<std.ast.Decl>) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var pkgHeader_: std.ast.PackageHeader
 
@@ -6911,17 +6911,17 @@ public class Program <: std.ast.Node {
 
     public mut prop packageHeader: std.ast.PackageHeader {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop importLists: std.collection.ArrayList<std.ast.ImportList> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop decls: std.collection.ArrayList<std.ast.Decl> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -6932,13 +6932,13 @@ public class Program <: std.ast.Node {
 }
 
 public class PackageHeader <: std.ast.Node {
-    init(accessibleToken: std.ast.Token, macroToken: std.ast.Token, keyword: std.ast.Token, prefixPaths: std.ast.Tokens, prefixDots: std.ast.Tokens, pkgIdentifier: std.ast.Token) { /* compiled code */ }
+    internal init(accessibleToken: std.ast.Token, macroToken: std.ast.Token, keyword: std.ast.Token, prefixPaths: std.ast.Tokens, prefixDots: std.ast.Tokens, pkgIdentifier: std.ast.Token) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(isFromDerivation: Bool) { /* compiled code */ }
+    internal init(isFromDerivation: Bool) { /* compiled code */ }
 
     private var accessibleToken_: std.ast.Token
 
@@ -6956,32 +6956,32 @@ public class PackageHeader <: std.ast.Node {
 
     public mut prop accessible: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop keywordM: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop keywordP: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop prefixPaths: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop prefixDots: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop packageIdentifier: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -7006,9 +7006,9 @@ public enum ImportKind <: std.core.ToString {
 }
 
 public class ImportContent <: std.ast.Node {
-    init(importKind: std.ast.ImportKind, prefixPaths: std.ast.Tokens, prefixDots: std.ast.Tokens, identifier: std.ast.Token, importAlias: std.ast.Tokens, leftCurl: std.ast.Token, items: std.collection.ArrayList<std.ast.ImportContent>, commas: std.ast.Tokens, rightCurl: std.ast.Token) { /* compiled code */ }
+    internal init(importKind: std.ast.ImportKind, prefixPaths: std.ast.Tokens, prefixDots: std.ast.Tokens, identifier: std.ast.Token, importAlias: std.ast.Tokens, leftCurl: std.ast.Token, items: std.collection.ArrayList<std.ast.ImportContent>, commas: std.ast.Tokens, rightCurl: std.ast.Token) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var importKind_: std.ast.ImportKind
 
@@ -7032,47 +7032,47 @@ public class ImportContent <: std.ast.Node {
 
     public mut prop importKind: std.ast.ImportKind {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop prefixPaths: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop prefixDots: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop identifier: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop importAlias: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lBrace: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop items: std.collection.ArrayList<std.ast.ImportContent> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop commas: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rBrace: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func isImportAlias(): Bool { /* compiled code */ }
@@ -7242,13 +7242,13 @@ internal func createArrayExpr(expr: std.ast.NodeFormat_Expr): std.ast.Expr { /* 
 
 internal func createMacroExpandExpr(expr: std.ast.NodeFormat_Expr): std.ast.Expr { /* compiled code */ }
 
-let EXPR_LIST: std.core.Array<std.core.String>
+internal let EXPR_LIST: std.core.Array<std.core.String>
 
-let DECL_LIST: std.core.Array<std.core.String>
+internal let DECL_LIST: std.core.Array<std.core.String>
 
-let TYPE_LIST: std.core.Array<std.core.String>
+internal let TYPE_LIST: std.core.Array<std.core.String>
 
-let PATTERN_LIST: std.core.Array<std.core.String>
+internal let PATTERN_LIST: std.core.Array<std.core.String>
 
 public func parseProgram(input: std.ast.Tokens): std.ast.Program { /* compiled code */ }
 
@@ -7307,15 +7307,15 @@ internal func generatePatternAST(patternNode: std.core.Option<std.ast.NodeFormat
 internal func createVarPattern(pattern: std.ast.NodeFormat_Pattern): std.ast.VarPattern { /* compiled code */ }
 
 public class VarPattern <: std.ast.Pattern {
-    init(identifier: std.ast.Token) { /* compiled code */ }
+    public init(identifier: std.ast.Token) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var identifier_: std.ast.Token
 
     public mut prop identifier: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -7328,17 +7328,17 @@ public class VarPattern <: std.ast.Pattern {
 internal func createConstPattern(pattern: std.ast.NodeFormat_Pattern): std.ast.ConstPattern { /* compiled code */ }
 
 public class ConstPattern <: std.ast.Pattern {
-    init(litConstExpr: std.ast.LitConstExpr) { /* compiled code */ }
+    internal init(litConstExpr: std.ast.LitConstExpr) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var litConstExpr_: std.ast.LitConstExpr
 
     public mut prop litConstExpr: std.ast.LitConstExpr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -7351,15 +7351,15 @@ public class ConstPattern <: std.ast.Pattern {
 internal func createWildcardPattern(_: std.ast.NodeFormat_Pattern, pos: std.ast.NodeFormat_Position): std.ast.WildcardPattern { /* compiled code */ }
 
 public class WildcardPattern <: std.ast.Pattern {
-    init(keyword: std.ast.Tokens) { /* compiled code */ }
+    public init(keyword: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var keyWord_: std.ast.Token
 
     public mut prop wildcard: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -7372,15 +7372,15 @@ public class WildcardPattern <: std.ast.Pattern {
 internal func createVarOrEnumPattern(pattern: std.ast.NodeFormat_Pattern, pos: std.ast.NodeFormat_Position): std.ast.VarOrEnumPattern { /* compiled code */ }
 
 public class VarOrEnumPattern <: std.ast.Pattern {
-    init(identifier: std.ast.Token) { /* compiled code */ }
+    public init(identifier: std.ast.Token) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var identifier_: std.ast.Token
 
     public mut prop identifier: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -7393,11 +7393,11 @@ public class VarOrEnumPattern <: std.ast.Pattern {
 internal func createExceptTypePattern(pattern: std.ast.NodeFormat_Pattern): std.ast.ExceptTypePattern { /* compiled code */ }
 
 public class ExceptTypePattern <: std.ast.Pattern {
-    init(pattern: std.ast.Pattern, colon: std.ast.Token, types: std.collection.ArrayList<std.ast.TypeNode>, bitOr: std.ast.Tokens) { /* compiled code */ }
+    internal init(pattern: std.ast.Pattern, colon: std.ast.Token, types: std.collection.ArrayList<std.ast.TypeNode>, bitOr: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
     private var pattern_: std.ast.Pattern
 
@@ -7409,17 +7409,17 @@ public class ExceptTypePattern <: std.ast.Pattern {
 
     public mut prop pattern: std.ast.Pattern {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop colon: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop types: std.collection.ArrayList<std.ast.TypeNode> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -7432,11 +7432,11 @@ public class ExceptTypePattern <: std.ast.Pattern {
 internal func createTypePattern(pattern: std.ast.NodeFormat_Pattern): std.ast.TypePattern { /* compiled code */ }
 
 public class TypePattern <: std.ast.Pattern {
-    init(pattern: std.ast.Pattern, colon: std.ast.Token, ty: std.ast.TypeNode) { /* compiled code */ }
+    internal init(pattern: std.ast.Pattern, colon: std.ast.Token, ty: std.ast.TypeNode) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
     private var pattern_: std.ast.Pattern
 
@@ -7446,17 +7446,17 @@ public class TypePattern <: std.ast.Pattern {
 
     public mut prop pattern: std.ast.Pattern {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop colon: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop patternType: std.ast.TypeNode {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -7469,11 +7469,11 @@ public class TypePattern <: std.ast.Pattern {
 internal func createEnumPattern(pattern: std.ast.NodeFormat_Pattern): std.ast.EnumPattern { /* compiled code */ }
 
 public class EnumPattern <: std.ast.Pattern {
-    init(constructor: std.ast.Expr, lParen: std.ast.Token, patterns: std.collection.ArrayList<std.ast.Pattern>, commas: std.ast.Tokens, rParen: std.ast.Token) { /* compiled code */ }
+    internal init(constructor: std.ast.Expr, lParen: std.ast.Token, patterns: std.collection.ArrayList<std.ast.Pattern>, commas: std.ast.Tokens, rParen: std.ast.Token) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
     private var constructor_: std.ast.Expr
 
@@ -7487,27 +7487,27 @@ public class EnumPattern <: std.ast.Pattern {
 
     public mut prop constructor: std.ast.Expr {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop patterns: std.collection.ArrayList<std.ast.Pattern> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop commas: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -7520,11 +7520,11 @@ public class EnumPattern <: std.ast.Pattern {
 internal func createTuplePattern(pattern: std.ast.NodeFormat_Pattern): std.ast.TuplePattern { /* compiled code */ }
 
 public class TuplePattern <: std.ast.Pattern {
-    init(lParen: std.ast.Token, patterns: std.collection.ArrayList<std.ast.Pattern>, commas: std.ast.Tokens, rParen: std.ast.Token) { /* compiled code */ }
+    internal init(lParen: std.ast.Token, patterns: std.collection.ArrayList<std.ast.Pattern>, commas: std.ast.Tokens, rParen: std.ast.Token) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
     private var lParen_: std.ast.Token
 
@@ -7536,22 +7536,22 @@ public class TuplePattern <: std.ast.Pattern {
 
     public mut prop lParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop patterns: std.collection.ArrayList<std.ast.Pattern> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop commas: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -7591,9 +7591,9 @@ public interface ToBytes {
 
 internal func getMacroPosition(macroObjPtr: std.core.CPointer<Unit>): (UInt32, Int32, Int32) { /* compiled code */ }
 
-let SIZE_OF_OFFSET: UInt32
+internal let SIZE_OF_OFFSET: UInt32
 
-let SIZE_OF_UINT32: UInt32
+internal let SIZE_OF_UINT32: UInt32
 
 internal func castUInt32ToBytes(v: UInt32): std.core.Array<UInt8> { /* compiled code */ }
 
@@ -7615,7 +7615,7 @@ internal func castStringToBytes(s: std.core.String): std.core.Array<UInt8> { /* 
 
 internal func refreshPos(token: std.ast.Token, f: UInt32, l: Int32, c: Int32): std.ast.Token { /* compiled code */ }
 
-let PATTERNS: std.core.Array<(std.ast.TokenKind, std.core.String, std.core.String)>
+internal let PATTERNS: std.core.Array<(std.ast.TokenKind, std.core.String, std.core.String)>
 
 internal func getTokenID(tk: std.ast.TokenKind): UInt16 { /* compiled code */ }
 
@@ -7640,7 +7640,7 @@ internal class TokenKindHelper {
 
     internal static func getStringKind(i: UInt16): std.ast.TokenKind { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 public class TokensIterator <: std.core.Iterator<std.ast.Token> {
@@ -7648,7 +7648,7 @@ public class TokensIterator <: std.core.Iterator<std.ast.Token> {
 
     private let data: std.ast.Tokens
 
-    init(tokens: std.ast.Tokens) { /* compiled code */ }
+    public init(tokens: std.ast.Tokens) { /* compiled code */ }
 
     public func peek(): std.core.Option<std.ast.Token> { /* compiled code */ }
 
@@ -7668,7 +7668,7 @@ internal class ConcatTokens <: std.ast.Tokens {
 
     private var cachedSize: Int64
 
-    init(lc: std.ast.Tokens, rc: std.ast.Tokens) { /* compiled code */ }
+    internal init(lc: std.ast.Tokens, rc: std.ast.Tokens) { /* compiled code */ }
 
     public override prop size: Int64 {
         get() { /* compiled code */ }
@@ -7750,11 +7750,11 @@ extend std.core.String <: ToTokens {
 }
 
 public class RefType <: std.ast.TypeNode {
-    init(typeParameterName: std.ast.Token, colon: std.ast.Token, identifier: std.ast.Token, lAngle: std.ast.Token, typeArguments: std.collection.ArrayList<std.ast.TypeNode>, commas: std.ast.Tokens, rAngle: std.ast.Token) { /* compiled code */ }
+    internal init(typeParameterName: std.ast.Token, colon: std.ast.Token, identifier: std.ast.Token, lAngle: std.ast.Token, typeArguments: std.collection.ArrayList<std.ast.TypeNode>, commas: std.ast.Tokens, rAngle: std.ast.Token) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var identifier_: std.ast.Token
 
@@ -7768,27 +7768,27 @@ public class RefType <: std.ast.TypeNode {
 
     public mut prop identifier: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lAngle: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop typeArguments: std.collection.ArrayList<std.ast.TypeNode> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop commas: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rAngle: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -7799,11 +7799,11 @@ public class RefType <: std.ast.TypeNode {
 }
 
 public class QualifiedType <: std.ast.TypeNode {
-    init(typeParameterName: std.ast.Token, colon: std.ast.Token, baseType: std.ast.TypeNode, dot: std.ast.Token, identifier: std.ast.Token, lAngle: std.ast.Token, typeArguments: std.collection.ArrayList<std.ast.TypeNode>, commas: std.ast.Tokens, rAngle: std.ast.Token) { /* compiled code */ }
+    internal init(typeParameterName: std.ast.Token, colon: std.ast.Token, baseType: std.ast.TypeNode, dot: std.ast.Token, identifier: std.ast.Token, lAngle: std.ast.Token, typeArguments: std.collection.ArrayList<std.ast.TypeNode>, commas: std.ast.Tokens, rAngle: std.ast.Token) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var baseType_: std.ast.TypeNode
 
@@ -7821,37 +7821,37 @@ public class QualifiedType <: std.ast.TypeNode {
 
     public mut prop baseType: std.ast.TypeNode {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop dot: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop identifier: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lAngle: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop typeArguments: std.collection.ArrayList<std.ast.TypeNode> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop commas: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rAngle: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -7862,11 +7862,11 @@ public class QualifiedType <: std.ast.TypeNode {
 }
 
 public class ParenType <: std.ast.TypeNode {
-    init(typeParameterName: std.ast.Token, colon: std.ast.Token, lParen: std.ast.Token, parenthesizedType: std.ast.TypeNode, rParen: std.ast.Token) { /* compiled code */ }
+    internal init(typeParameterName: std.ast.Token, colon: std.ast.Token, lParen: std.ast.Token, parenthesizedType: std.ast.TypeNode, rParen: std.ast.Token) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
     private var lParen_: std.ast.Token
 
@@ -7876,17 +7876,17 @@ public class ParenType <: std.ast.TypeNode {
 
     public mut prop lParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop parenthesizedType: std.ast.TypeNode {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -7897,11 +7897,11 @@ public class ParenType <: std.ast.TypeNode {
 }
 
 public class TupleType <: std.ast.TypeNode {
-    init(typeParameterName: std.ast.Token, colon: std.ast.Token, lParen: std.ast.Token, types: std.collection.ArrayList<std.ast.TypeNode>, commas: std.ast.Tokens, rParen: std.ast.Token) { /* compiled code */ }
+    internal init(typeParameterName: std.ast.Token, colon: std.ast.Token, lParen: std.ast.Token, types: std.collection.ArrayList<std.ast.TypeNode>, commas: std.ast.Tokens, rParen: std.ast.Token) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var lParen_: std.ast.Token
 
@@ -7913,17 +7913,17 @@ public class TupleType <: std.ast.TypeNode {
 
     public mut prop lParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop types: std.collection.ArrayList<std.ast.TypeNode> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -7934,17 +7934,17 @@ public class TupleType <: std.ast.TypeNode {
 }
 
 public class ThisType <: std.ast.TypeNode {
-    init(typeParameterName: std.ast.Token, colon: std.ast.Token, keyword: std.ast.Token) { /* compiled code */ }
+    internal init(typeParameterName: std.ast.Token, colon: std.ast.Token, keyword: std.ast.Token) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var keyword_: std.ast.Token
 
     public mut prop keyword: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -7955,11 +7955,11 @@ public class ThisType <: std.ast.TypeNode {
 }
 
 public class PrefixType <: std.ast.TypeNode {
-    init(typeParameterName: std.ast.Token, colon: std.ast.Token, prefixOps: std.ast.Tokens, baseType: std.ast.TypeNode) { /* compiled code */ }
+    internal init(typeParameterName: std.ast.Token, colon: std.ast.Token, prefixOps: std.ast.Tokens, baseType: std.ast.TypeNode) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var prefixOps_: std.ast.Tokens
 
@@ -7967,12 +7967,12 @@ public class PrefixType <: std.ast.TypeNode {
 
     public mut prop prefixOps: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop baseType: std.ast.TypeNode {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }
@@ -7983,11 +7983,11 @@ public class PrefixType <: std.ast.TypeNode {
 }
 
 public class FuncType <: std.ast.TypeNode {
-    init(typeParameterName: std.ast.Token, colon: std.ast.Token, keyword: std.ast.Token, lParen: std.ast.Token, types: std.collection.ArrayList<std.ast.TypeNode>, commas: std.ast.Tokens, rParen: std.ast.Token, arrow: std.ast.Token, returnType: std.ast.TypeNode) { /* compiled code */ }
+    internal init(typeParameterName: std.ast.Token, colon: std.ast.Token, keyword: std.ast.Token, lParen: std.ast.Token, types: std.collection.ArrayList<std.ast.TypeNode>, commas: std.ast.Tokens, rParen: std.ast.Token, arrow: std.ast.Token, returnType: std.ast.TypeNode) { /* compiled code */ }
 
-    init(inputs: std.ast.Tokens) { /* compiled code */ }
+    public init(inputs: std.ast.Tokens) { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     private var keyword_: std.ast.Token
 
@@ -8005,37 +8005,37 @@ public class FuncType <: std.ast.TypeNode {
 
     public mut prop keyword: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop lParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop types: std.collection.ArrayList<std.ast.TypeNode> {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop commas: std.ast.Tokens {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop rParen: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop arrow: std.ast.Token {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public mut prop returnType: std.ast.TypeNode {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(v) { /* compiled code */ }
     }
 
     public func toTokens(): std.ast.Tokens { /* compiled code */ }

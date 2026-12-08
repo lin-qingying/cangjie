@@ -6,211 +6,211 @@ package std.posix
 import std.core.*
 
 @Deprecated
-let O_RDONLY: Int32 = COMPILED_CODE /* compiled code */
+public const O_RDONLY: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let O_RDWR: Int32 = COMPILED_CODE /* compiled code */
+public const O_RDWR: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let O_WRONLY: Int32 = COMPILED_CODE /* compiled code */
+public const O_WRONLY: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let O_APPEND: Int32 = COMPILED_CODE /* compiled code */
+public const O_APPEND: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let O_CREAT: Int32 = COMPILED_CODE /* compiled code */
+public const O_CREAT: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let O_EXCL: Int32 = COMPILED_CODE /* compiled code */
+public const O_EXCL: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let O_TRUNC: Int32 = COMPILED_CODE /* compiled code */
+public const O_TRUNC: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let S_IRUSR: UInt32 = COMPILED_CODE /* compiled code */
+public const S_IRUSR: UInt32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let S_IWUSR: UInt32 = COMPILED_CODE /* compiled code */
+public const S_IWUSR: UInt32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let S_IXUSR: UInt32 = COMPILED_CODE /* compiled code */
+public const S_IXUSR: UInt32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let S_IRWXU: UInt32 = COMPILED_CODE /* compiled code */
+public const S_IRWXU: UInt32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let S_IRGRP: UInt32 = COMPILED_CODE /* compiled code */
+public const S_IRGRP: UInt32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let S_IWGRP: UInt32 = COMPILED_CODE /* compiled code */
+public const S_IWGRP: UInt32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let S_IXGRP: UInt32 = COMPILED_CODE /* compiled code */
+public const S_IXGRP: UInt32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let S_IRWXG: UInt32 = COMPILED_CODE /* compiled code */
+public const S_IRWXG: UInt32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let S_IROTH: UInt32 = COMPILED_CODE /* compiled code */
+public const S_IROTH: UInt32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let S_IWOTH: UInt32 = COMPILED_CODE /* compiled code */
+public const S_IWOTH: UInt32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let S_IXOTH: UInt32 = COMPILED_CODE /* compiled code */
+public const S_IXOTH: UInt32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let S_IRWXO: UInt32 = COMPILED_CODE /* compiled code */
+public const S_IRWXO: UInt32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SEEK_SET: Int32 = COMPILED_CODE /* compiled code */
+public const SEEK_SET: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SEEK_CUR: Int32 = COMPILED_CODE /* compiled code */
+public const SEEK_CUR: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SEEK_END: Int32 = COMPILED_CODE /* compiled code */
+public const SEEK_END: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let S_IFREG: UInt32 = COMPILED_CODE /* compiled code */
+public const S_IFREG: UInt32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let S_IFDIR: UInt32 = COMPILED_CODE /* compiled code */
+public const S_IFDIR: UInt32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let S_IFCHR: UInt32 = COMPILED_CODE /* compiled code */
+public const S_IFCHR: UInt32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let S_IFBLK: UInt32 = COMPILED_CODE /* compiled code */
+public const S_IFBLK: UInt32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let S_IFIFO: UInt32 = COMPILED_CODE /* compiled code */
+public const S_IFIFO: UInt32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let S_IFLNK: UInt32 = COMPILED_CODE /* compiled code */
+public const S_IFLNK: UInt32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let S_IFSOCK: UInt32 = COMPILED_CODE /* compiled code */
+public const S_IFSOCK: UInt32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let AT_EMPTY_PATH: Int32 = COMPILED_CODE /* compiled code */
+public const AT_EMPTY_PATH: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let AT_SYMLINK_FOLLOW: Int32 = COMPILED_CODE /* compiled code */
+public const AT_SYMLINK_FOLLOW: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let AT_FDCWD: Int32 = COMPILED_CODE /* compiled code */
+public const AT_FDCWD: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let AT_REMOVEDIR: Int32 = COMPILED_CODE /* compiled code */
+public const AT_REMOVEDIR: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGHUP: Int32 = COMPILED_CODE /* compiled code */
+public const SIGHUP: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGINT: Int32 = COMPILED_CODE /* compiled code */
+public const SIGINT: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGQUIT: Int32 = COMPILED_CODE /* compiled code */
+public const SIGQUIT: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGILL: Int32 = COMPILED_CODE /* compiled code */
+public const SIGILL: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGTRAP: Int32 = COMPILED_CODE /* compiled code */
+public const SIGTRAP: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGABRT: Int32 = COMPILED_CODE /* compiled code */
+public const SIGABRT: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGIOT: Int32 = COMPILED_CODE /* compiled code */
+public const SIGIOT: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGBUS: Int32 = COMPILED_CODE /* compiled code */
+public const SIGBUS: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGFPE: Int32 = COMPILED_CODE /* compiled code */
+public const SIGFPE: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGKILL: Int32 = COMPILED_CODE /* compiled code */
+public const SIGKILL: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGUSR1: Int32 = COMPILED_CODE /* compiled code */
+public const SIGUSR1: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGSEGV: Int32 = COMPILED_CODE /* compiled code */
+public const SIGSEGV: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGUSR2: Int32 = COMPILED_CODE /* compiled code */
+public const SIGUSR2: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGPIPE: Int32 = COMPILED_CODE /* compiled code */
+public const SIGPIPE: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGALRM: Int32 = COMPILED_CODE /* compiled code */
+public const SIGALRM: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGTERM: Int32 = COMPILED_CODE /* compiled code */
+public const SIGTERM: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGSTKFLT: Int32 = COMPILED_CODE /* compiled code */
+public const SIGSTKFLT: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGCHLD: Int32 = COMPILED_CODE /* compiled code */
+public const SIGCHLD: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGCONT: Int32 = COMPILED_CODE /* compiled code */
+public const SIGCONT: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGSTOP: Int32 = COMPILED_CODE /* compiled code */
+public const SIGSTOP: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGTSTP: Int32 = COMPILED_CODE /* compiled code */
+public const SIGTSTP: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGTTIN: Int32 = COMPILED_CODE /* compiled code */
+public const SIGTTIN: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGTTOU: Int32 = COMPILED_CODE /* compiled code */
+public const SIGTTOU: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGURG: Int32 = COMPILED_CODE /* compiled code */
+public const SIGURG: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGXCPU: Int32 = COMPILED_CODE /* compiled code */
+public const SIGXCPU: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGXFSZ: Int32 = COMPILED_CODE /* compiled code */
+public const SIGXFSZ: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGVTALRM: Int32 = COMPILED_CODE /* compiled code */
+public const SIGVTALRM: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGPROF: Int32 = COMPILED_CODE /* compiled code */
+public const SIGPROF: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGWINCH: Int32 = COMPILED_CODE /* compiled code */
+public const SIGWINCH: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGIO: Int32 = COMPILED_CODE /* compiled code */
+public const SIGIO: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGPWR: Int32 = COMPILED_CODE /* compiled code */
+public const SIGPWR: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let SIGSYS: Int32 = COMPILED_CODE /* compiled code */
+public const SIGSYS: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let R_OK: Int32 = COMPILED_CODE /* compiled code */
+public const R_OK: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let W_OK: Int32 = COMPILED_CODE /* compiled code */
+public const W_OK: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let X_OK: Int32 = COMPILED_CODE /* compiled code */
+public const X_OK: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
-let F_OK: Int32 = COMPILED_CODE /* compiled code */
+public const F_OK: Int32 = COMPILED_CODE /* compiled code */
 
 @Deprecated
 public func open(path: std.core.String, oflag: Int32, flag: UInt32): Int32 { /* compiled code */ }

@@ -7,111 +7,111 @@ import std.core.*
 import std.convert.*
 import std.collection.ArrayList
 
-let MIN_INT64: Int64 = COMPILED_CODE /* compiled code */
+internal const MIN_INT64: Int64 = COMPILED_CODE /* compiled code */
 
-let MAX_INT64: Int64 = COMPILED_CODE /* compiled code */
+internal const MAX_INT64: Int64 = COMPILED_CODE /* compiled code */
 
-let MAX_YEAR: Int64 = COMPILED_CODE /* compiled code */
+internal const MAX_YEAR: Int64 = COMPILED_CODE /* compiled code */
 
-let MIN_YEAR: Int64 = COMPILED_CODE /* compiled code */
+internal const MIN_YEAR: Int64 = COMPILED_CODE /* compiled code */
 
-let MAX_NANOSECOND: Int64 = COMPILED_CODE /* compiled code */
+internal const MAX_NANOSECOND: Int64 = COMPILED_CODE /* compiled code */
 
-let MONTHS_PER_YEAR: Int64 = COMPILED_CODE /* compiled code */
+internal const MONTHS_PER_YEAR: Int64 = COMPILED_CODE /* compiled code */
 
-let DAYS_PER_WEEK: Int64 = COMPILED_CODE /* compiled code */
+internal const DAYS_PER_WEEK: Int64 = COMPILED_CODE /* compiled code */
 
-let DAYS_OF_NORMAL_YEAR: Int64 = COMPILED_CODE /* compiled code */
+internal const DAYS_OF_NORMAL_YEAR: Int64 = COMPILED_CODE /* compiled code */
 
-let DAYS_OF_LEAP_YEAR: Int64 = COMPILED_CODE /* compiled code */
+internal const DAYS_OF_LEAP_YEAR: Int64 = COMPILED_CODE /* compiled code */
 
-let DAYS_PER_400YEARS: Int64 = COMPILED_CODE /* compiled code */
+internal const DAYS_PER_400YEARS: Int64 = COMPILED_CODE /* compiled code */
 
-let DAYS_PER_100YEARS: Int64 = COMPILED_CODE /* compiled code */
+internal const DAYS_PER_100YEARS: Int64 = COMPILED_CODE /* compiled code */
 
-let DAYS_PER_4YEARS: Int64 = COMPILED_CODE /* compiled code */
+internal const DAYS_PER_4YEARS: Int64 = COMPILED_CODE /* compiled code */
 
-let HOURS_PER_DAY: Int64 = COMPILED_CODE /* compiled code */
+internal const HOURS_PER_DAY: Int64 = COMPILED_CODE /* compiled code */
 
-let MINUTES_PER_HOUR: Int64 = COMPILED_CODE /* compiled code */
+internal const MINUTES_PER_HOUR: Int64 = COMPILED_CODE /* compiled code */
 
-let SECS_PER_MINUTE: Int64 = COMPILED_CODE /* compiled code */
+internal const SECS_PER_MINUTE: Int64 = COMPILED_CODE /* compiled code */
 
-let SECS_PER_HOUR: Int64 = COMPILED_CODE /* compiled code */
+internal const SECS_PER_HOUR: Int64 = COMPILED_CODE /* compiled code */
 
-let SECS_PER_DAY: Int64 = COMPILED_CODE /* compiled code */
+internal const SECS_PER_DAY: Int64 = COMPILED_CODE /* compiled code */
 
-let SECS_PER_WEEK: Int64 = COMPILED_CODE /* compiled code */
+internal const SECS_PER_WEEK: Int64 = COMPILED_CODE /* compiled code */
 
-let MS_PER_SEC: Int64 = COMPILED_CODE /* compiled code */
+internal const MS_PER_SEC: Int64 = COMPILED_CODE /* compiled code */
 
-let US_PER_MS: Int64 = COMPILED_CODE /* compiled code */
+internal const US_PER_MS: Int64 = COMPILED_CODE /* compiled code */
 
-let NS_PER_US: Int64 = COMPILED_CODE /* compiled code */
+internal const NS_PER_US: Int64 = COMPILED_CODE /* compiled code */
 
-let US_PER_SEC: Int64 = COMPILED_CODE /* compiled code */
+internal const US_PER_SEC: Int64 = COMPILED_CODE /* compiled code */
 
-let NS_PER_MS: Int64 = COMPILED_CODE /* compiled code */
+internal const NS_PER_MS: Int64 = COMPILED_CODE /* compiled code */
 
-let NS_PER_SEC: Int64 = COMPILED_CODE /* compiled code */
+internal const NS_PER_SEC: Int64 = COMPILED_CODE /* compiled code */
 
-let NS_PER_MINUTE: Int64 = COMPILED_CODE /* compiled code */
+internal const NS_PER_MINUTE: Int64 = COMPILED_CODE /* compiled code */
 
-let NS_PER_HOUR: Int64 = COMPILED_CODE /* compiled code */
+internal const NS_PER_HOUR: Int64 = COMPILED_CODE /* compiled code */
 
-let NS_PER_DAY: Int64 = COMPILED_CODE /* compiled code */
+internal const NS_PER_DAY: Int64 = COMPILED_CODE /* compiled code */
 
-let SECS_OF_NORMAL_YEAR: Int64 = COMPILED_CODE /* compiled code */
+internal const SECS_OF_NORMAL_YEAR: Int64 = COMPILED_CODE /* compiled code */
 
-let SECS_OF_LEAP_YEAR: Int64 = COMPILED_CODE /* compiled code */
+internal const SECS_OF_LEAP_YEAR: Int64 = COMPILED_CODE /* compiled code */
 
-let HOUR_12_INTERVAL: Int64 = COMPILED_CODE /* compiled code */
+internal const HOUR_12_INTERVAL: Int64 = COMPILED_CODE /* compiled code */
 
-let HOUR_12_START: Int64 = COMPILED_CODE /* compiled code */
+internal const HOUR_12_START: Int64 = COMPILED_CODE /* compiled code */
 
-let HOUR_12_END: Int64 = COMPILED_CODE /* compiled code */
+internal const HOUR_12_END: Int64 = COMPILED_CODE /* compiled code */
 
-let HOUR_24_START: Int64 = COMPILED_CODE /* compiled code */
+internal const HOUR_24_START: Int64 = COMPILED_CODE /* compiled code */
 
-let HOUR_24_NOON: Int64 = COMPILED_CODE /* compiled code */
+internal const HOUR_24_NOON: Int64 = COMPILED_CODE /* compiled code */
 
-let START_AD_YEAR: Int64 = COMPILED_CODE /* compiled code */
+internal const START_AD_YEAR: Int64 = COMPILED_CODE /* compiled code */
 
-let DAYS_OF_UNIX_TO_AD1: Int64 = COMPILED_CODE /* compiled code */
+internal const DAYS_OF_UNIX_TO_AD1: Int64 = COMPILED_CODE /* compiled code */
 
-let SECS_OF_UNIX_TO_AD1: Int64 = COMPILED_CODE /* compiled code */
+internal const SECS_OF_UNIX_TO_AD1: Int64 = COMPILED_CODE /* compiled code */
 
-let DAYS_OF_MAX_TO_AD1: Int64 = COMPILED_CODE /* compiled code */
+internal const DAYS_OF_MAX_TO_AD1: Int64 = COMPILED_CODE /* compiled code */
 
-let SECS_OF_MAX_TO_AD1: Int64 = COMPILED_CODE /* compiled code */
+internal const SECS_OF_MAX_TO_AD1: Int64 = COMPILED_CODE /* compiled code */
 
-let DAYS_OF_MIN_TO_AD1: Int64 = COMPILED_CODE /* compiled code */
+internal const DAYS_OF_MIN_TO_AD1: Int64 = COMPILED_CODE /* compiled code */
 
-let SECS_OF_MIN_TO_AD1: Int64 = COMPILED_CODE /* compiled code */
+internal const SECS_OF_MIN_TO_AD1: Int64 = COMPILED_CODE /* compiled code */
 
-let DAYS_OF_JAN_TO_MARCH_LEAP: Int64 = COMPILED_CODE /* compiled code */
+internal const DAYS_OF_JAN_TO_MARCH_LEAP: Int64 = COMPILED_CODE /* compiled code */
 
-let MAX_OFFSET: Int64 = COMPILED_CODE /* compiled code */
+internal const MAX_OFFSET: Int64 = COMPILED_CODE /* compiled code */
 
-let MIN_OFFSET: Int64 = COMPILED_CODE /* compiled code */
+internal const MIN_OFFSET: Int64 = COMPILED_CODE /* compiled code */
 
-let YEAR_OUT_OF_RANGE: std.core.String = COMPILED_CODE /* compiled code */
+internal const YEAR_OUT_OF_RANGE: std.core.String = COMPILED_CODE /* compiled code */
 
-let MAX_UTC_SECS: Int64 = COMPILED_CODE /* compiled code */
+internal const MAX_UTC_SECS: Int64 = COMPILED_CODE /* compiled code */
 
-let MIN_UTC_SECS: Int64 = COMPILED_CODE /* compiled code */
+internal const MIN_UTC_SECS: Int64 = COMPILED_CODE /* compiled code */
 
-let SEPARATOR: std.core.String = COMPILED_CODE /* compiled code */
+internal const SEPARATOR: std.core.String = COMPILED_CODE /* compiled code */
 
-let SLASH_CHAR: std.core.String = COMPILED_CODE /* compiled code */
+internal const SLASH_CHAR: std.core.String = COMPILED_CODE /* compiled code */
 
-let TZIF_SOUTCE_LINUX: std.core.String = COMPILED_CODE /* compiled code */
+internal const TZIF_SOUTCE_LINUX: std.core.String = COMPILED_CODE /* compiled code */
 
-let LOCALTIME_SRC: std.core.String = COMPILED_CODE /* compiled code */
+internal const LOCALTIME_SRC: std.core.String = COMPILED_CODE /* compiled code */
 
-let TZPATH: std.core.String = COMPILED_CODE /* compiled code */
+internal const TZPATH: std.core.String = COMPILED_CODE /* compiled code */
 
-let MAXPATHLEN: Int64 = COMPILED_CODE /* compiled code */
+internal const MAXPATHLEN: Int64 = COMPILED_CODE /* compiled code */
 
 public class TimeZone <: std.core.Object & std.core.ToString & std.core.Equatable<std.time.TimeZone> {
     public static let UTC: std.time.TimeZone
@@ -132,9 +132,9 @@ public class TimeZone <: std.core.Object & std.core.ToString & std.core.Equatabl
         get() { /* compiled code */ }
     }
 
-    init(id: std.core.String, offset: Int32) { /* compiled code */ }
+    internal init(id: std.core.String, offset: Int32) { /* compiled code */ }
 
-    init(id: std.core.String, offset: std.core.Duration) { /* compiled code */ }
+    public init(id: std.core.String, offset: std.core.Duration) { /* compiled code */ }
 
     public static func load(id: std.core.String): std.time.TimeZone { /* compiled code */ }
 
@@ -229,10 +229,10 @@ public struct DateTime <: std.core.ToString & std.core.Hashable & std.core.Compa
         get() { /* compiled code */ }
     }
 
-    init(secs: Int64, nanos: UInt32, tz: std.time.TimeZone) { /* compiled code */ }
+    internal init(secs: Int64, nanos: UInt32, tz: std.time.TimeZone) { /* compiled code */ }
 
     @Frozen
-    public static func now(timeZone!: std.time.TimeZone = COMPILED_CODE /* compiled code */): std.time.DateTime { /* compiled code */ }
+    public static func now(timeZone!: std.time.TimeZone): std.time.DateTime { /* compiled code */ }
 
     public static func nowUTC(): std.time.DateTime { /* compiled code */ }
 
@@ -240,9 +240,9 @@ public struct DateTime <: std.core.ToString & std.core.Hashable & std.core.Compa
 
     public static func ofEpoch(second!: Int64, nanosecond!: Int64): std.time.DateTime { /* compiled code */ }
 
-    public static func of(year!: Int64, month!: Int64, dayOfMonth!: Int64, hour!: Int64 = COMPILED_CODE /* compiled code */, minute!: Int64 = COMPILED_CODE /* compiled code */, second!: Int64 = COMPILED_CODE /* compiled code */, nanosecond!: Int64 = COMPILED_CODE /* compiled code */, timeZone!: std.time.TimeZone = COMPILED_CODE /* compiled code */): std.time.DateTime { /* compiled code */ }
+    public static func of(year!: Int64, month!: Int64, dayOfMonth!: Int64, hour!: Int64 = COMPILED_CODE /* compiled code */, minute!: Int64 = COMPILED_CODE /* compiled code */, second!: Int64 = COMPILED_CODE /* compiled code */, nanosecond!: Int64 = COMPILED_CODE /* compiled code */, timeZone!: std.time.TimeZone): std.time.DateTime { /* compiled code */ }
 
-    public static func of(year!: Int64, month!: std.time.Month, dayOfMonth!: Int64, hour!: Int64 = COMPILED_CODE /* compiled code */, minute!: Int64 = COMPILED_CODE /* compiled code */, second!: Int64 = COMPILED_CODE /* compiled code */, nanosecond!: Int64 = COMPILED_CODE /* compiled code */, timeZone!: std.time.TimeZone = COMPILED_CODE /* compiled code */): std.time.DateTime { /* compiled code */ }
+    public static func of(year!: Int64, month!: std.time.Month, dayOfMonth!: Int64, hour!: Int64 = COMPILED_CODE /* compiled code */, minute!: Int64 = COMPILED_CODE /* compiled code */, second!: Int64 = COMPILED_CODE /* compiled code */, nanosecond!: Int64 = COMPILED_CODE /* compiled code */, timeZone!: std.time.TimeZone): std.time.DateTime { /* compiled code */ }
 
     public static func ofUTC(year!: Int64, month!: Int64, dayOfMonth!: Int64, hour!: Int64 = COMPILED_CODE /* compiled code */, minute!: Int64 = COMPILED_CODE /* compiled code */, second!: Int64 = COMPILED_CODE /* compiled code */, nanosecond!: Int64 = COMPILED_CODE /* compiled code */): std.time.DateTime { /* compiled code */ }
 
@@ -337,16 +337,16 @@ public struct DateTime <: std.core.ToString & std.core.Hashable & std.core.Compa
 
 internal func systemNow(): (Int64, Int64) { /* compiled code */ }
 
-let DAYS_BEFORE: std.core.Array<Int64>
+internal let DAYS_BEFORE: std.core.Array<Int64>
 
-let DAYS_OF_MONTH: std.core.Array<Int64>
+internal let DAYS_OF_MONTH: std.core.Array<Int64>
 
 internal struct NativeClock {
     public var sec: Int64
 
     public var nanosec: Int64
 
-    init(sec!: Int64, nanosec!: Int64) { /* compiled code */ }
+    public init(sec!: Int64, nanosec!: Int64) { /* compiled code */ }
 }
 
 public enum Month <: std.core.ToString & std.core.Equatable<std.time.Month> {
@@ -438,7 +438,7 @@ public class DateTimeFormat {
 
     internal let rawString: std.core.String
 
-    init(formatString: std.core.String) { /* compiled code */ }
+    internal init(formatString: std.core.String) { /* compiled code */ }
 
     @Deprecated["Use member function `init(formatString: String)` instead."]
     public static func of(format: std.core.String): std.time.DateTimeFormat { /* compiled code */ }
@@ -478,9 +478,9 @@ internal func isLeapYear(year: Int64): Bool { /* compiled code */ }
 internal func daysIn(month: Int64, year: Int64): Int64 { /* compiled code */ }
 
 public class TimeParseException <: std.core.Exception {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }
@@ -514,7 +514,7 @@ internal struct DateTimeParser {
 
     internal var parseLen: Int64
 
-    init(value: std.core.Array<Rune>) { /* compiled code */ }
+    internal init(value: std.core.Array<Rune>) { /* compiled code */ }
 
     internal func getLenToParse(): Int64 { /* compiled code */ }
 
@@ -655,13 +655,13 @@ internal func parseFormat(layout: std.core.Array<Rune>, index: Int64): (Int64, s
 
 internal func findFormat(start: Int64, layout: std.core.Array<Rune>): Int64 { /* compiled code */ }
 
-let SHORT_DAY_OF_WEEK_FORM: std.core.Array<std.core.String>
+internal let SHORT_DAY_OF_WEEK_FORM: std.core.Array<std.core.String>
 
-let LONG_DAY_OF_WEEK_FORM: std.core.Array<std.core.String>
+internal let LONG_DAY_OF_WEEK_FORM: std.core.Array<std.core.String>
 
-let SHORT_MONTH_FORM: std.core.Array<std.core.String>
+internal let SHORT_MONTH_FORM: std.core.Array<std.core.String>
 
-let LONG_MONTH_FORM: std.core.Array<std.core.String>
+internal let LONG_MONTH_FORM: std.core.Array<std.core.String>
 
 public struct MonoTime <: std.core.Hashable & std.core.Comparable<std.time.MonoTime> {
     internal let d: std.core.Duration
@@ -691,9 +691,9 @@ public struct MonoTime <: std.core.Hashable & std.core.Comparable<std.time.MonoT
     public func hashCode(): Int64 { /* compiled code */ }
 }
 
-let TZIF_SOURCE: std.core.Array<std.core.String>
+internal let TZIF_SOURCE: std.core.Array<std.core.String>
 
-internal foreign func CJ_TIME_GetEnvVariable(id: CString): CString
+foreign func CJ_TIME_GetEnvVariable(id: CString): CString
 
 internal enum RuleType {
     | JulianDay
@@ -716,7 +716,7 @@ internal class ZoneRule {
 
     internal func parse(footer: std.core.String): std.core.String { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal class LocalTime {
@@ -726,9 +726,9 @@ internal class LocalTime {
 
     internal var isDST: Bool
 
-    init() { /* compiled code */ }
+    internal init() { /* compiled code */ }
 
-    init(des: std.core.String, offset: Int32, isDST: Bool) { /* compiled code */ }
+    internal init(des: std.core.String, offset: Int32, isDST: Bool) { /* compiled code */ }
 }
 
 internal class TransTime {
@@ -736,9 +736,9 @@ internal class TransTime {
 
     internal var index: UInt8
 
-    init() { /* compiled code */ }
+    internal init() { /* compiled code */ }
 
-    init(trans: Int64, index: UInt8) { /* compiled code */ }
+    internal init(trans: Int64, index: UInt8) { /* compiled code */ }
 }
 
 internal func parseTZ(footer: std.core.String, end: Int64, epochSecond: Int64): (std.core.String, Int64, Int64, Int64) { /* compiled code */ }
@@ -756,28 +756,28 @@ internal func getNum(footer: std.core.String): (Int64, std.core.String) { /* com
 internal func transToSecOfYear(year: Int64, rule: std.time.ZoneRule, off: Int64): Int64 { /* compiled code */ }
 
 public class InvalidDataException <: std.core.Exception {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }
 
-internal foreign func CJ_TIME_GetLocalTimeOffset(): Int64
+foreign func CJ_TIME_GetLocalTimeOffset(): Int64
 
 internal func initLocal(): std.time.TimeZone { /* compiled code */ }
 
 internal func initLocalDefault(): std.time.TimeZone { /* compiled code */ }
 
-internal foreign func CJ_TIME_Now(): std.time.NativeClock
+foreign func CJ_TIME_Now(): std.time.NativeClock
 
-internal foreign func CJ_TIME_MonotonicNow(): std.time.NativeClock
+foreign func CJ_TIME_MonotonicNow(): std.time.NativeClock
 
 internal func monoNow(): (Int64, Int64) { /* compiled code */ }
 
-internal foreign func CJ_TIME_GetFileSize(path: std.core.CPointer<UInt8>, pathLen: Int64): Int64
+foreign func CJ_TIME_GetFileSize(path: std.core.CPointer<UInt8>, pathLen: Int64): Int64
 
-internal foreign func CJ_TIME_ReadAllBytesFromFile(path: std.core.CPointer<UInt8>, pathLen: Int64, buf: std.core.CPointer<UInt8>, bufLen: Int64): Int64
+foreign func CJ_TIME_ReadAllBytesFromFile(path: std.core.CPointer<UInt8>, pathLen: Int64, buf: std.core.CPointer<UInt8>, bufLen: Int64): Int64
 
 internal func loadTimeZone(name: std.core.String, source: std.core.String): std.time.TimeZone { /* compiled code */ }
 
@@ -794,7 +794,7 @@ internal class ArrReader {
 
     internal var index: Int64
 
-    init(arr: std.core.Array<UInt8>) { /* compiled code */ }
+    internal init(arr: std.core.Array<UInt8>) { /* compiled code */ }
 
     internal func skip(len: Int64): Unit { /* compiled code */ }
 

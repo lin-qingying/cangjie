@@ -1396,46 +1396,53 @@ class CfirDataFlowAnalyzer(
         val statementFlows = mutableListOf<PersistentFlow>()
         val results = mutableListOf<ExpressionCompletion?>()
         val requiredResults = mutableListOf<Boolean>()
+        val matchingInputs = mutableListOf<Triple<CFGNode<*>, Edge, FlowPath>>()
         for (node in previousNodes) {
             val edge = edgeFrom(node)
             if (!usesCompletionInput(node, edge)) continue
             node.completeSyntheticFlow()
             for (incomingPath in listOf(FlowPath.Default) + node.requiredAlternateFlowPaths) {
                 if (projectIncomingPath(node, edge, incomingPath) != path) continue
-                val source = node.getFlow(incomingPath)
-                val incomingFlow = flowOnIncomingEdge(node, edge, source, incomingPath)
-                val (flow, result) =
-                    when (this) {
-                        is IfExitNode -> {
-                            incomingFlow to resultFrom(node, incomingFlow)
-                        }
-
-                        is CoalescingExitNode -> {
-                            val branchFlow = incomingFlow.fork()
-                            val completion = resultFrom(node, branchFlow)
-                            branchFlow.freeze() to completion
-                        }
-
-                        else -> {
-                            incomingFlow to null
-                        }
-                    }
-                previousFlows += flow
-                if (edge.label != PostponedPath) statementFlows += flow
+                matchingInputs += Triple(node, edge, incomingPath)
+            }
+        }
+        // 活完成路径只合流真实可达运行时输入，避免死 CFA 边把空/死流混入活状态；仅无活输入时才保留死边分析产品。
+        val hasLiveInput = matchingInputs.any { (node, edge, _) -> usesRuntimeFlow(node, edge) }
+        for ((node, edge, incomingPath) in matchingInputs) {
+            if (hasLiveInput && !usesRuntimeFlow(node, edge)) continue
+            val source = node.getFlow(incomingPath)
+            val incomingFlow = flowOnIncomingEdge(node, edge, source, incomingPath)
+            val (flow, result) =
                 when (this) {
                     is IfExitNode -> {
-                        requiredResults += resultSources.containsKey(node)
-                        results += result
+                        incomingFlow to resultFrom(node, incomingFlow)
                     }
 
                     is CoalescingExitNode -> {
-                        requiredResults += hasResolvedProjection
-                        results += result
+                        val branchFlow = incomingFlow.fork()
+                        val completion = resultFrom(node, branchFlow)
+                        branchFlow.freeze() to completion
                     }
 
                     else -> {
-                        Unit
+                        incomingFlow to null
                     }
+                }
+            previousFlows += flow
+            if (edge.label != PostponedPath) statementFlows += flow
+            when (this) {
+                is IfExitNode -> {
+                    requiredResults += resultSources.containsKey(node)
+                    results += result
+                }
+
+                is CoalescingExitNode -> {
+                    requiredResults += hasResolvedProjection
+                    results += result
+                }
+
+                else -> {
+                    Unit
                 }
             }
         }

@@ -6,7 +6,7 @@ package std.core
 import std.core
 
 @Frozen
-private func arrayInitByCollection<T>(array: std.core.Array<T>, elements: std.core.Collection<T>): std.core.Array<T> { /* compiled code */ }
+private func arrayInitByCollection<T>(array: std.core.RawArray<T>, elements: std.core.Collection<T>): std.core.RawArray<T> { /* compiled code */ }
 
 public interface Collection<T> <: std.core.Iterable<T> {
     public open prop size: Int64
@@ -20,7 +20,7 @@ public abstract class Iterator<T> <: std.core.Object & std.core.Iterable<T> {
     public func next(): std.core.Option<T>
 
     @Frozen
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     @Frozen
     public func iterator(): std.core.Iterator<T> { /* compiled code */ }
@@ -58,41 +58,41 @@ public enum Option<T> {
 }
 
 @Intrinsic
-internal func arraySet<T>(rawArr: std.core.Array<T>, index: Int64, element: T): Unit
+internal func arraySet<T>(rawArr: std.core.RawArray<T>, index: Int64, element: T): Unit
 
 @Frozen
-private func arrayInitByFunction<T>(array: std.core.Array<T>, initElement: (Int64) -> T): std.core.Array<T> { /* compiled code */ }
+private func arrayInitByFunction<T>(array: std.core.RawArray<T>, initElement: (Int64) -> T): std.core.RawArray<T> { /* compiled code */ }
 
 @Intrinsic
-internal func arraySize<T>(rawArr: std.core.Array<T>): Int64
+internal func arraySize<T>(rawArr: std.core.RawArray<T>): Int64
 
 @Frozen
-internal func toArray<T>(raw: std.core.Array<T>): std.core.Array<T> { /* compiled code */ }
+internal func toArray<T>(raw: std.core.RawArray<T>): std.core.Array<T> { /* compiled code */ }
 
 public struct Array<T> {
-    internal let rawptr: std.core.Array<T>
+    internal let rawptr: std.core.RawArray<T>
 
     internal let start: Int64
 
     internal let len: Int64
 
     @Frozen
-    internal func toRawArray(): std.core.Array<T> { /* compiled code */ }
+    internal func toRawArray(): std.core.RawArray<T> { /* compiled code */ }
 
     @Frozen
-    init() { /* compiled code */ }
+    public const init() { /* compiled code */ }
 
     @Frozen
-    init(size: Int64, repeat!: T) { /* compiled code */ }
+    public init(size: Int64, repeat!: T) { /* compiled code */ }
 
     @Frozen
-    init(elements: std.core.Collection<T>) { /* compiled code */ }
+    internal init(elements: std.core.Collection<T>) { /* compiled code */ }
 
     @Frozen
-    init(size: Int64, initElement: (Int64) -> T) { /* compiled code */ }
+    public init(size: Int64, initElement: (Int64) -> T) { /* compiled code */ }
 
     @Frozen
-    init(data: std.core.Array<T>, start: Int64, len: Int64) { /* compiled code */ }
+    internal init(data: std.core.RawArray<T>, start: Int64, len: Int64) { /* compiled code */ }
 
     @Frozen
     public prop first: std.core.Option<T> {
@@ -132,10 +132,10 @@ public struct Array<T> {
     private func rangeSlice(range: std.core.Range<Int64>, _: Int64): std.core.Array<T> { /* compiled code */ }
 
     @Frozen
-    private func isLegal(start_: Int64, end_: Int64): Bool { /* compiled code */ }
+    private const func isLegal(start_: Int64, end_: Int64): Bool { /* compiled code */ }
 
     @Frozen
-    private func normalize(range: std.core.Range<Int64>): (Int64, Int64) { /* compiled code */ }
+    private const func normalize(range: std.core.Range<Int64>): (Int64, Int64) { /* compiled code */ }
 
     @Frozen
     public func clone(): std.core.Array<T> { /* compiled code */ }
@@ -183,22 +183,22 @@ public struct CPointerHandle<T> {
     public let array: std.core.Array<T>
 
     @Deprecated[message: "Use global function `public unsafe func acquireArrayRawData<T>(arr: Array<T>): CPointerHandle<T> where T <: CType` instead."]
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     @Deprecated[message: "Use global function `public unsafe func acquireArrayRawData<T>(arr: Array<T>): CPointerHandle<T> where T <: CType` instead."]
-    init(ptr: std.core.CPointer<T>, arr: std.core.Array<T>) { /* compiled code */ }
+    public init(ptr: std.core.CPointer<T>, arr: std.core.Array<T>) { /* compiled code */ }
 }
 
 @Intrinsic
-internal func acquireRawData<T>(rawArr: std.core.Array<T>): std.core.CPointer<T>
+internal func acquireRawData<T>(rawArr: std.core.RawArray<T>): std.core.CPointer<T>
 
 @Frozen
 public func releaseArrayRawData<T>(handle: std.core.CPointerHandle<T>): Unit { /* compiled code */ }
 
 @Intrinsic
-internal func releaseRawData<T>(rawArr: std.core.Array<T>, ptr: std.core.CPointer<T>): Unit
+internal func releaseRawData<T>(rawArr: std.core.RawArray<T>, ptr: std.core.CPointer<T>): Unit
 
-let ASCII_UPPER_TO_LOWER_DIFF: UInt8 = COMPILED_CODE /* compiled code */
+internal const ASCII_UPPER_TO_LOWER_DIFF: UInt8 = COMPILED_CODE /* compiled code */
 
 @Frozen
 public func max<T>(a: T, b: T, others: std.core.Array<T>): T { /* compiled code */ }
@@ -220,49 +220,49 @@ public interface Comparable<T> <: std.core.Equatable<T> & std.core.Less<T> & std
 @Frozen
 public func min<T>(a: T, b: T, others: std.core.Array<T>): T { /* compiled code */ }
 
-let NS_PER_US: Int64 = COMPILED_CODE /* compiled code */
+internal const NS_PER_US: Int64 = COMPILED_CODE /* compiled code */
 
-let NS_PER_MS: Int64 = COMPILED_CODE /* compiled code */
+internal const NS_PER_MS: Int64 = COMPILED_CODE /* compiled code */
 
-let NS_PER_SEC: Int64 = COMPILED_CODE /* compiled code */
+internal const NS_PER_SEC: Int64 = COMPILED_CODE /* compiled code */
 
-let MS_PER_SEC: Int64 = COMPILED_CODE /* compiled code */
+internal const MS_PER_SEC: Int64 = COMPILED_CODE /* compiled code */
 
-let US_PER_SEC: Int64 = COMPILED_CODE /* compiled code */
+internal const US_PER_SEC: Int64 = COMPILED_CODE /* compiled code */
 
-let SECS_PER_MINUTE: Int64 = COMPILED_CODE /* compiled code */
+internal const SECS_PER_MINUTE: Int64 = COMPILED_CODE /* compiled code */
 
-let MAX_NANOSECOND: UInt32 = COMPILED_CODE /* compiled code */
+internal const MAX_NANOSECOND: UInt32 = COMPILED_CODE /* compiled code */
 
-let SECS_PER_HOUR: Int64 = COMPILED_CODE /* compiled code */
+internal const SECS_PER_HOUR: Int64 = COMPILED_CODE /* compiled code */
 
-let SECS_PER_DAY: Int64 = COMPILED_CODE /* compiled code */
+internal const SECS_PER_DAY: Int64 = COMPILED_CODE /* compiled code */
 
-let MAX_INT64: Int64 = COMPILED_CODE /* compiled code */
+internal const MAX_INT64: Int64 = COMPILED_CODE /* compiled code */
 
-let MIN_INT64: Int64 = COMPILED_CODE /* compiled code */
+internal const MIN_INT64: Int64 = COMPILED_CODE /* compiled code */
 
-let FLOAT64_0: Float64 = COMPILED_CODE /* compiled code */
+internal const FLOAT64_0: Float64 = COMPILED_CODE /* compiled code */
 
-let FLOAT64_1: Float64 = COMPILED_CODE /* compiled code */
+internal const FLOAT64_1: Float64 = COMPILED_CODE /* compiled code */
 
-let SECS_MAX: UInt64 = COMPILED_CODE /* compiled code */
+internal const SECS_MAX: UInt64 = COMPILED_CODE /* compiled code */
 
-let DUR_BASE: UInt32 = COMPILED_CODE /* compiled code */
+internal const DUR_BASE: UInt32 = COMPILED_CODE /* compiled code */
 
-let SECRET0: UInt64 = COMPILED_CODE /* compiled code */
+internal const SECRET0: UInt64 = COMPILED_CODE /* compiled code */
 
-let SECRET1: UInt64 = COMPILED_CODE /* compiled code */
+internal const SECRET1: UInt64 = COMPILED_CODE /* compiled code */
 
-let SECRET2: UInt64 = COMPILED_CODE /* compiled code */
+internal const SECRET2: UInt64 = COMPILED_CODE /* compiled code */
 
-let SECRET3: UInt64 = COMPILED_CODE /* compiled code */
+internal const SECRET3: UInt64 = COMPILED_CODE /* compiled code */
 
 @Frozen
 public func print(str: std.core.String, flush!: Bool = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
 
 public struct String <: std.core.Collection<UInt8> & std.core.Comparable<std.core.String> & std.core.Hashable & std.core.ToString {
-    internal let myData: std.core.Array<UInt8>
+    internal let myData: std.core.RawArray<UInt8>
 
     internal let start: UInt32
 
@@ -271,25 +271,25 @@ public struct String <: std.core.Collection<UInt8> & std.core.Comparable<std.cor
     public static const empty: std.core.String = COMPILED_CODE /* compiled code */
 
     @Frozen
-    init() { /* compiled code */ }
+    public const init() { /* compiled code */ }
 
     @Frozen
-    init(value: std.core.Array<Rune>) { /* compiled code */ }
+    public init(value: std.core.Array<Rune>) { /* compiled code */ }
 
     @Frozen
-    init(value: std.core.Collection<Rune>) { /* compiled code */ }
+    public init(value: std.core.Collection<Rune>) { /* compiled code */ }
 
     @Frozen
-    init(value: std.core.Array<UInt8>) { /* compiled code */ }
+    internal init(value: std.core.RawArray<UInt8>) { /* compiled code */ }
 
     @Frozen
-    init(value: std.core.Array<UInt8>, start: UInt32, len: UInt32) { /* compiled code */ }
+    internal init(value: std.core.RawArray<UInt8>, start: UInt32, len: UInt32) { /* compiled code */ }
 
     @Frozen
-    init(ptr: std.core.CPointer<UInt8>, cSize: Int64) { /* compiled code */ }
+    internal init(ptr: std.core.CPointer<UInt8>, cSize: Int64) { /* compiled code */ }
 
     @Frozen
-    init(value: std.core.Array<UInt8>) { /* compiled code */ }
+    internal init(value: std.core.Array<UInt8>) { /* compiled code */ }
 
     @Frozen
     public func get(index: Int64): std.core.Option<UInt8> { /* compiled code */ }
@@ -468,52 +468,52 @@ public struct String <: std.core.Collection<UInt8> & std.core.Comparable<std.cor
     private func byteEqualsIgnoreAsciiCase(b1: UInt8, b2: UInt8): Bool { /* compiled code */ }
 
     @Frozen
-    internal static func compareBytes(ptr1: std.core.Array<UInt8>, start1: Int64, ptr2: std.core.Array<UInt8>, start2: Int64, num: Int64): Int64 { /* compiled code */ }
+    internal static const func compareBytes(ptr1: std.core.RawArray<UInt8>, start1: Int64, ptr2: std.core.RawArray<UInt8>, start2: Int64, num: Int64): Int64 { /* compiled code */ }
 
     @Frozen
-    internal static func compareBytesCommon(ptr1: std.core.Array<UInt8>, start1: Int64, ptr2: std.core.Array<UInt8>, start2: Int64, num: Int64): Int64 { /* compiled code */ }
+    internal static const func compareBytesCommon(ptr1: std.core.RawArray<UInt8>, start1: Int64, ptr2: std.core.RawArray<UInt8>, start2: Int64, num: Int64): Int64 { /* compiled code */ }
 
     @Frozen
-    internal static func compareBytesFast(ptr1: std.core.Array<UInt8>, start1: Int64, ptr2: std.core.Array<UInt8>, start2: Int64, num: Int64): Int64 { /* compiled code */ }
+    internal static const func compareBytesFast(ptr1: std.core.RawArray<UInt8>, start1: Int64, ptr2: std.core.RawArray<UInt8>, start2: Int64, num: Int64): Int64 { /* compiled code */ }
 
     @Frozen
     public func compare(str: std.core.String): std.core.Ordering { /* compiled code */ }
 
     @Frozen
-    public operator func +(right: std.core.String): std.core.String { /* compiled code */ }
+    public operator const func +(right: std.core.String): std.core.String { /* compiled code */ }
 
     @Frozen
-    public operator func *(count: Int64): std.core.String { /* compiled code */ }
+    public operator const func *(count: Int64): std.core.String { /* compiled code */ }
 
     @Frozen
-    public operator func <(right: std.core.String): Bool { /* compiled code */ }
+    public operator const func <(right: std.core.String): Bool { /* compiled code */ }
 
     @Frozen
-    public operator func <=(right: std.core.String): Bool { /* compiled code */ }
+    public operator const func <=(right: std.core.String): Bool { /* compiled code */ }
 
     @Frozen
-    public operator func >(right: std.core.String): Bool { /* compiled code */ }
+    public operator const func >(right: std.core.String): Bool { /* compiled code */ }
 
     @Frozen
-    public operator func >=(right: std.core.String): Bool { /* compiled code */ }
+    public operator const func >=(right: std.core.String): Bool { /* compiled code */ }
 
     @Frozen
-    public operator func ==(right: std.core.String): Bool { /* compiled code */ }
+    public operator const func ==(right: std.core.String): Bool { /* compiled code */ }
 
     @Frozen
-    public operator func !=(right: std.core.String): Bool { /* compiled code */ }
+    public operator const func !=(right: std.core.String): Bool { /* compiled code */ }
 
     @Frozen
-    public operator func [](index: Int64): UInt8 { /* compiled code */ }
+    public operator const func [](index: Int64): UInt8 { /* compiled code */ }
 
     @Frozen
     private func sliceUnchecked(startIndex: Int64, len: Int64): std.core.String { /* compiled code */ }
 
     @Frozen
-    public operator func [](range: std.core.Range<Int64>): std.core.String { /* compiled code */ }
+    public operator const func [](range: std.core.Range<Int64>): std.core.String { /* compiled code */ }
 
     @Frozen
-    public static func join(strArray: std.core.Array<std.core.String>, delimiter!: std.core.String = COMPILED_CODE /* compiled code */): std.core.String { /* compiled code */ }
+    public static func join(strArray: std.core.Array<std.core.String>, delimiter!: std.core.String): std.core.String { /* compiled code */ }
 
     @Frozen
     private func indexOfString(str: std.core.String, startIndex!: Int64 = COMPILED_CODE /* compiled code */, fromLast!: Bool = COMPILED_CODE /* compiled code */): Int64 { /* compiled code */ }
@@ -537,12 +537,12 @@ public struct String <: std.core.Collection<UInt8> & std.core.Comparable<std.cor
     public static func checkUtf8Encoding(data: std.core.Array<UInt8>): Bool { /* compiled code */ }
 }
 
-internal foreign func CJ_CORE_PrintUTF8(c: std.core.CPointer<UInt8>, len: Int64, newLine: Bool, flush: Bool): Int64
+foreign func CJ_CORE_PrintUTF8(c: std.core.CPointer<UInt8>, len: Int64, newLine: Bool, flush: Bool): Int64
 
 public class OutOfMemoryError <: std.core.Error {
-    init() { /* compiled code */ }
+    internal init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    internal init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }
@@ -550,7 +550,7 @@ public class OutOfMemoryError <: std.core.Error {
 @Frozen
 public func println(): Unit { /* compiled code */ }
 
-internal foreign func CJ_CORE_PrintChar(c: UInt32, newLine: Bool, flush: Bool): Unit
+foreign func CJ_CORE_PrintChar(c: UInt32, newLine: Bool, flush: Bool): Unit
 
 @Frozen
 public func println(str: std.core.String): Unit { /* compiled code */ }
@@ -558,7 +558,7 @@ public func println(str: std.core.String): Unit { /* compiled code */ }
 @Frozen
 public func eprint(str: std.core.String, flush!: Bool = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
 
-internal foreign func CJ_CORE_ErrorPrintUTF8(c: std.core.CPointer<UInt8>, len: Int64, newLine: Bool, flush: Bool): Int64
+foreign func CJ_CORE_ErrorPrintUTF8(c: std.core.CPointer<UInt8>, len: Int64, newLine: Bool, flush: Bool): Int64
 
 @Frozen
 public func eprintln(str: std.core.String): Unit { /* compiled code */ }
@@ -582,7 +582,7 @@ public func println<T>(arg: T): Unit { /* compiled code */ }
 @Frozen
 public func print(b: Bool, flush!: Bool = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
 
-internal foreign func CJ_CORE_PrintBool(b: Bool, newLine: Bool, flush: Bool): Unit
+foreign func CJ_CORE_PrintBool(b: Bool, newLine: Bool, flush: Bool): Unit
 
 @Frozen
 public func println(b: Bool): Unit { /* compiled code */ }
@@ -596,7 +596,7 @@ public func println(c: Rune): Unit { /* compiled code */ }
 @Frozen
 public func print(f: Float16, flush!: Bool = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
 
-internal foreign func CJ_CORE_PrintFloat(f: Float64, newLine: Bool, flush: Bool): Unit
+foreign func CJ_CORE_PrintFloat(f: Float64, newLine: Bool, flush: Bool): Unit
 
 @Frozen
 public func println(f: Float16): Unit { /* compiled code */ }
@@ -616,7 +616,7 @@ public func println(f: Float64): Unit { /* compiled code */ }
 @Frozen
 public func print(i: Int8, flush!: Bool = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
 
-internal foreign func CJ_CORE_PrintSigned(i: Int64, newLine: Bool, flush: Bool): Unit
+foreign func CJ_CORE_PrintSigned(i: Int64, newLine: Bool, flush: Bool): Unit
 
 @Frozen
 public func print(i: Int16, flush!: Bool = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
@@ -630,7 +630,7 @@ public func print(i: Int64, flush!: Bool = COMPILED_CODE /* compiled code */): U
 @Frozen
 public func print(i: UInt8, flush!: Bool = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
 
-internal foreign func CJ_CORE_PrintUnsigned(i: UInt64, newLine: Bool, flush: Bool): Unit
+foreign func CJ_CORE_PrintUnsigned(i: UInt64, newLine: Bool, flush: Bool): Unit
 
 @Frozen
 public func print(i: UInt16, flush!: Bool = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
@@ -665,100 +665,100 @@ public func println(i: UInt32): Unit { /* compiled code */ }
 @Frozen
 public func println(i: UInt64): Unit { /* compiled code */ }
 
-let MAX_TIMEOUT_NS: Int64 = COMPILED_CODE /* compiled code */
+internal const MAX_TIMEOUT_NS: Int64 = COMPILED_CODE /* compiled code */
 
-let UNICODE_TO_UTF8_MAX_LEN: Int64 = COMPILED_CODE /* compiled code */
+internal const UNICODE_TO_UTF8_MAX_LEN: Int64 = COMPILED_CODE /* compiled code */
 
-let IS_SIMD_SUPPORTED: Bool = COMPILED_CODE /* compiled code */
+internal const IS_SIMD_SUPPORTED: Bool = COMPILED_CODE /* compiled code */
 
-internal foreign func CJ_CORE_CanUseSIMD(): Bool
+foreign func CJ_CORE_CanUseSIMD(): Bool
 
-let VECTOR_OFFSET_32: Int64 = COMPILED_CODE /* compiled code */
+internal const VECTOR_OFFSET_32: Int64 = COMPILED_CODE /* compiled code */
 
-let ASCII_A: UInt8 = COMPILED_CODE /* compiled code */
+internal const ASCII_A: UInt8 = COMPILED_CODE /* compiled code */
 
-let ASCII_Z: UInt8 = COMPILED_CODE /* compiled code */
+internal const ASCII_Z: UInt8 = COMPILED_CODE /* compiled code */
 
-let ASCII_a: UInt8 = COMPILED_CODE /* compiled code */
+internal const ASCII_a: UInt8 = COMPILED_CODE /* compiled code */
 
-let ASCII_z: UInt8 = COMPILED_CODE /* compiled code */
+internal const ASCII_z: UInt8 = COMPILED_CODE /* compiled code */
 
-let ASCII_UPPER_LOWER_DIFFERENCE: UInt8 = COMPILED_CODE /* compiled code */
+internal const ASCII_UPPER_LOWER_DIFFERENCE: UInt8 = COMPILED_CODE /* compiled code */
 
-let HIGH_1_MASK: UInt32 = COMPILED_CODE /* compiled code */
+internal const HIGH_1_MASK: UInt32 = COMPILED_CODE /* compiled code */
 
-let HIGH_2_MASK: UInt32 = COMPILED_CODE /* compiled code */
+internal const HIGH_2_MASK: UInt32 = COMPILED_CODE /* compiled code */
 
-let HIGH_3_MASK: UInt32 = COMPILED_CODE /* compiled code */
+internal const HIGH_3_MASK: UInt32 = COMPILED_CODE /* compiled code */
 
-let HIGH_4_MASK: UInt32 = COMPILED_CODE /* compiled code */
+internal const HIGH_4_MASK: UInt32 = COMPILED_CODE /* compiled code */
 
-let HIGH_5_MASK: UInt32 = COMPILED_CODE /* compiled code */
+internal const HIGH_5_MASK: UInt32 = COMPILED_CODE /* compiled code */
 
-let HIGH_6_MASK: UInt32 = COMPILED_CODE /* compiled code */
+internal const HIGH_6_MASK: UInt32 = COMPILED_CODE /* compiled code */
 
-let SHIFT_30: UInt32 = COMPILED_CODE /* compiled code */
+internal const SHIFT_30: UInt32 = COMPILED_CODE /* compiled code */
 
-let SHIFT_24: UInt32 = COMPILED_CODE /* compiled code */
+internal const SHIFT_24: UInt32 = COMPILED_CODE /* compiled code */
 
-let SHIFT_18: UInt32 = COMPILED_CODE /* compiled code */
+internal const SHIFT_18: UInt32 = COMPILED_CODE /* compiled code */
 
-let SHIFT_12: UInt32 = COMPILED_CODE /* compiled code */
+internal const SHIFT_12: UInt32 = COMPILED_CODE /* compiled code */
 
-let SHIFT_6: UInt32 = COMPILED_CODE /* compiled code */
+internal const SHIFT_6: UInt32 = COMPILED_CODE /* compiled code */
 
-let LOW_6_MASK: UInt32 = COMPILED_CODE /* compiled code */
+internal const LOW_6_MASK: UInt32 = COMPILED_CODE /* compiled code */
 
-let LOW_5_MASK: UInt32 = COMPILED_CODE /* compiled code */
+internal const LOW_5_MASK: UInt32 = COMPILED_CODE /* compiled code */
 
-let LOW_4_MASK: UInt32 = COMPILED_CODE /* compiled code */
+internal const LOW_4_MASK: UInt32 = COMPILED_CODE /* compiled code */
 
-let LOW_3_MASK: UInt32 = COMPILED_CODE /* compiled code */
+internal const LOW_3_MASK: UInt32 = COMPILED_CODE /* compiled code */
 
-let LOW_2_MASK: UInt32 = COMPILED_CODE /* compiled code */
+internal const LOW_2_MASK: UInt32 = COMPILED_CODE /* compiled code */
 
-let LOW_1_MASK: UInt32 = COMPILED_CODE /* compiled code */
+internal const LOW_1_MASK: UInt32 = COMPILED_CODE /* compiled code */
 
-let UTF8_5_MAX: UInt32 = COMPILED_CODE /* compiled code */
+internal const UTF8_5_MAX: UInt32 = COMPILED_CODE /* compiled code */
 
-let UTF8_4_MAX: UInt32 = COMPILED_CODE /* compiled code */
+internal const UTF8_4_MAX: UInt32 = COMPILED_CODE /* compiled code */
 
-let UTF8_3_MAX: UInt32 = COMPILED_CODE /* compiled code */
+internal const UTF8_3_MAX: UInt32 = COMPILED_CODE /* compiled code */
 
-let UTF8_2_MAX: UInt32 = COMPILED_CODE /* compiled code */
+internal const UTF8_2_MAX: UInt32 = COMPILED_CODE /* compiled code */
 
-let UTF8_1_MAX: UInt32 = COMPILED_CODE /* compiled code */
+internal const UTF8_1_MAX: UInt32 = COMPILED_CODE /* compiled code */
 
-let HIGH_1_UInt8: UInt8 = COMPILED_CODE /* compiled code */
+internal const HIGH_1_UInt8: UInt8 = COMPILED_CODE /* compiled code */
 
-let HIGH_2_UInt8: UInt8 = COMPILED_CODE /* compiled code */
+internal const HIGH_2_UInt8: UInt8 = COMPILED_CODE /* compiled code */
 
-let HIGH_3_UInt8: UInt8 = COMPILED_CODE /* compiled code */
+internal const HIGH_3_UInt8: UInt8 = COMPILED_CODE /* compiled code */
 
-let HIGH_4_UInt8: UInt8 = COMPILED_CODE /* compiled code */
+internal const HIGH_4_UInt8: UInt8 = COMPILED_CODE /* compiled code */
 
-let HIGH_5_UInt8: UInt8 = COMPILED_CODE /* compiled code */
+internal const HIGH_5_UInt8: UInt8 = COMPILED_CODE /* compiled code */
 
-let HIGH_6_UInt8: UInt8 = COMPILED_CODE /* compiled code */
+internal const HIGH_6_UInt8: UInt8 = COMPILED_CODE /* compiled code */
 
-let EMPTY_UINT8_ARRAY: std.core.Array<UInt8> = COMPILED_CODE /* compiled code */
+internal const EMPTY_UINT8_ARRAY: std.core.Array<UInt8> = COMPILED_CODE /* compiled code */
 
-let EMPTY_UINT8_RAW_ARRAY: std.core.Array<UInt8> = COMPILED_CODE /* compiled code */
+internal const EMPTY_UINT8_RAW_ARRAY: std.core.RawArray<UInt8> = COMPILED_CODE /* compiled code */
 
-let STRING_C_THRESHOLD: Int64 = COMPILED_CODE /* compiled code */
+internal const STRING_C_THRESHOLD: Int64 = COMPILED_CODE /* compiled code */
 
-let INVALID_ID: Int64 = COMPILED_CODE /* compiled code */
+internal const INVALID_ID: Int64 = COMPILED_CODE /* compiled code */
 
 @Intrinsic
 public func zeroValue<T>(): T
 
 @Intrinsic
-internal func intrinsicBuiltInCopyTo<T>(src: std.core.Array<T>, dst: std.core.Array<T>, srcStart: Int64, dstStart: Int64, copyLen: Int64): Unit
+internal func intrinsicBuiltInCopyTo<T>(src: std.core.RawArray<T>, dst: std.core.RawArray<T>, srcStart: Int64, dstStart: Int64, copyLen: Int64): Unit
 
 public class IndexOutOfBoundsException <: std.core.Exception {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }
@@ -771,19 +771,19 @@ public class StringBuilder <: std.core.Object & std.core.ToString {
     private static const defaultCapacity: Int64 = COMPILED_CODE /* compiled code */
 
     @Frozen
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
     @Frozen
-    init(str: std.core.String) { /* compiled code */ }
+    public init(str: std.core.String) { /* compiled code */ }
 
     @Frozen
-    init(r: Rune, n: Int64) { /* compiled code */ }
+    public init(r: Rune, n: Int64) { /* compiled code */ }
 
     @Frozen
-    init(value: std.core.Array<Rune>) { /* compiled code */ }
+    public init(value: std.core.Array<Rune>) { /* compiled code */ }
 
     @Frozen
-    init(capacity: Int64) { /* compiled code */ }
+    public init(capacity: Int64) { /* compiled code */ }
 
     @Frozen
     public prop size: Int64 {
@@ -799,7 +799,7 @@ public class StringBuilder <: std.core.Object & std.core.ToString {
     public func toString(): std.core.String { /* compiled code */ }
 
     @Frozen
-    public func reset(capacity!: std.core.Option<Int64> = COMPILED_CODE /* compiled code */): Unit { /* compiled code */ }
+    public func reset(capacity!: std.core.Option<Int64>): Unit { /* compiled code */ }
 
     @Frozen
     public func append(r: Rune): Unit { /* compiled code */ }
@@ -875,10 +875,10 @@ public class StringBuilder <: std.core.Object & std.core.ToString {
 }
 
 @Intrinsic
-internal func arrayGetUnchecked<T>(rawArr: std.core.Array<T>, index: Int64): T
+internal func arrayGetUnchecked<T>(rawArr: std.core.RawArray<T>, index: Int64): T
 
 @Intrinsic
-internal func arraySetUnchecked<T>(rawArr: std.core.Array<T>, index: Int64, element: T): Unit
+internal func arraySetUnchecked<T>(rawArr: std.core.RawArray<T>, index: Int64, element: T): Unit
 
 public struct Range<T> <: std.core.Iterable<T> {
     public let start: T
@@ -894,26 +894,26 @@ public struct Range<T> <: std.core.Iterable<T> {
     public let isClosed: Bool
 
     @Frozen
-    init(start: T, end: T, step: Int64, hasStart: Bool, hasEnd: Bool, isClosed: Bool) { /* compiled code */ }
+    public const init(start: T, end: T, step: Int64, hasStart: Bool, hasEnd: Bool, isClosed: Bool) { /* compiled code */ }
 
     @Frozen
     public func iterator(): std.core.Iterator<T> { /* compiled code */ }
 
-    public func isEmpty(): Bool { /* compiled code */ }
+    public const func isEmpty(): Bool { /* compiled code */ }
 
-    private func last(): T { /* compiled code */ }
+    private const func last(): T { /* compiled code */ }
 }
 
 public open class IllegalArgumentException <: std.core.Exception {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected open override func getClassName(): std.core.String { /* compiled code */ }
 }
 
 @Intrinsic
-internal func arrayGet<T>(rawArr: std.core.Array<T>, index: Int64): T
+internal func arrayGet<T>(rawArr: std.core.RawArray<T>, index: Int64): T
 
 public class ArrayIterator<T> <: std.core.Iterator<T> {
     private var myData: std.core.Array<T>
@@ -923,7 +923,7 @@ public class ArrayIterator<T> <: std.core.Iterator<T> {
     private var myPosition: Int64
 
     @Frozen
-    init(data: std.core.Array<T>) { /* compiled code */ }
+    public init(data: std.core.Array<T>) { /* compiled code */ }
 
     @Frozen
     public func next(): std.core.Option<T> { /* compiled code */ }
@@ -946,7 +946,7 @@ internal func writePointer<T>(c: std.core.CPointer<T>, idx: Int64, value: T): Un
 public class Box<T> {
     public var value: T
 
-    init(v: T) { /* compiled code */ }
+    public init(v: T) { /* compiled code */ }
 }
 
 public enum Ordering {
@@ -962,7 +962,7 @@ public struct Duration <: std.core.ToString & std.core.Hashable & std.core.Compa
 
     protected let ns: UInt32
 
-    init(sec: Int64, ns: UInt32) { /* compiled code */ }
+    protected const init(sec: Int64, ns: UInt32) { /* compiled code */ }
 
     internal static func of(sec: Int64, ns: Int64): std.core.Duration { /* compiled code */ }
 
@@ -1054,7 +1054,7 @@ public class Thread {
 
     private let _rtCJThreadHandleRefCount: std.core.AtomicInt64
 
-    init() { /* compiled code */ }
+    internal init() { /* compiled code */ }
 
     protected func setRuntimeCJThreadHandle(handle: std.core.CPointer<Unit>): Unit { /* compiled code */ }
 
@@ -1072,7 +1072,7 @@ public class Thread {
 
     public mut prop name: std.core.String {
         get() { /* compiled code */ }
-        set(value) { /* compiled code */ }
+        set(newName) { /* compiled code */ }
     }
 
     public prop hasPendingCancellation: Bool {
@@ -1085,15 +1085,15 @@ public class Thread {
 }
 
 private open class FutureResult {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 private class FutureResInit <: std.core.FutureResult {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 public open class Object {
-    init() { /* compiled code */ }
+    public const init() { /* compiled code */ }
 }
 
 internal class MapIterator<T, R> <: std.core.Iterator<R> {
@@ -1102,7 +1102,7 @@ internal class MapIterator<T, R> <: std.core.Iterator<R> {
     private let it: std.core.Iterator<T>
 
     @Frozen
-    init(it: std.core.Iterator<T>, transform: (T) -> R) { /* compiled code */ }
+    internal init(it: std.core.Iterator<T>, transform: (T) -> R) { /* compiled code */ }
 
     @Frozen
     public func next(): std.core.Option<R> { /* compiled code */ }
@@ -1113,7 +1113,7 @@ internal class ZipIterator<T, R> <: std.core.Iterator<(T, R)> {
 
     private let itr: std.core.Iterator<R>
 
-    init(itt: std.core.Iterator<T>, itr: std.core.Iterator<R>) { /* compiled code */ }
+    internal init(itt: std.core.Iterator<T>, itr: std.core.Iterator<R>) { /* compiled code */ }
 
     public func next(): std.core.Option<(T, R)> { /* compiled code */ }
 }
@@ -1123,7 +1123,7 @@ internal class EnumerateIterator<T> <: std.core.Iterator<(Int64, T)> {
 
     private let it: std.core.Iterator<T>
 
-    init(it: std.core.Iterator<T>) { /* compiled code */ }
+    internal init(it: std.core.Iterator<T>) { /* compiled code */ }
 
     public func next(): std.core.Option<(Int64, T)> { /* compiled code */ }
 }
@@ -1133,7 +1133,7 @@ internal class FilterIterator<T> <: std.core.Iterator<T> {
 
     private let it: std.core.Iterator<T>
 
-    init(it: std.core.Iterator<T>, predicate: (T) -> Bool) { /* compiled code */ }
+    internal init(it: std.core.Iterator<T>, predicate: (T) -> Bool) { /* compiled code */ }
 
     public func next(): std.core.Option<T> { /* compiled code */ }
 }
@@ -1143,7 +1143,7 @@ internal class FilterMapIterator<T, R> <: std.core.Iterator<R> {
 
     private let it: std.core.Iterator<T>
 
-    init(it: std.core.Iterator<T>, transform: (T) -> std.core.Option<R>) { /* compiled code */ }
+    internal init(it: std.core.Iterator<T>, transform: (T) -> std.core.Option<R>) { /* compiled code */ }
 
     public func next(): std.core.Option<R> { /* compiled code */ }
 }
@@ -1155,7 +1155,7 @@ internal class StepIterator<T> <: std.core.Iterator<T> {
 
     private var index: Int64 = COMPILED_CODE /* compiled code */
 
-    init(it: std.core.Iterator<T>, count: Int64) { /* compiled code */ }
+    internal init(it: std.core.Iterator<T>, count: Int64) { /* compiled code */ }
 
     public func next(): std.core.Option<T> { /* compiled code */ }
 }
@@ -1165,7 +1165,7 @@ internal class SkipIterator<T> <: std.core.Iterator<T> {
 
     private let it: std.core.Iterator<T>
 
-    init(it: std.core.Iterator<T>, count: Int64) { /* compiled code */ }
+    internal init(it: std.core.Iterator<T>, count: Int64) { /* compiled code */ }
 
     public func next(): std.core.Option<T> { /* compiled code */ }
 }
@@ -1175,7 +1175,7 @@ internal class TakeIterator<T> <: std.core.Iterator<T> {
 
     private let it: std.core.Iterator<T>
 
-    init(it: std.core.Iterator<T>, count: Int64) { /* compiled code */ }
+    internal init(it: std.core.Iterator<T>, count: Int64) { /* compiled code */ }
 
     public func next(): std.core.Option<T> { /* compiled code */ }
 }
@@ -1187,7 +1187,7 @@ internal class ConcatIterator<T> <: std.core.Iterator<T> {
 
     private var itOver: Bool = COMPILED_CODE /* compiled code */
 
-    init(it: std.core.Iterator<T>, other: std.core.Iterator<T>) { /* compiled code */ }
+    internal init(it: std.core.Iterator<T>, other: std.core.Iterator<T>) { /* compiled code */ }
 
     public func next(): std.core.Option<T> { /* compiled code */ }
 }
@@ -1197,7 +1197,7 @@ internal class InspectIterator<T> <: std.core.Iterator<T> {
 
     private let it: std.core.Iterator<T>
 
-    init(it: std.core.Iterator<T>, action: (T) -> Unit) { /* compiled code */ }
+    internal init(it: std.core.Iterator<T>, action: (T) -> Unit) { /* compiled code */ }
 
     public func next(): std.core.Option<T> { /* compiled code */ }
 }
@@ -1209,7 +1209,7 @@ internal class FlatMapIterator<T, R> <: std.core.Iterator<R> {
 
     private let it: std.core.Iterator<T>
 
-    init(it: std.core.Iterable<T>, transform: (T) -> std.core.Iterable<R>) { /* compiled code */ }
+    internal init(it: std.core.Iterable<T>, transform: (T) -> std.core.Iterable<R>) { /* compiled code */ }
 
     public func next(): std.core.Option<R> { /* compiled code */ }
 }
@@ -1223,15 +1223,15 @@ internal class IntersperseIterator<T> <: std.core.Iterator<T> {
 
     private var isInsert: Bool = COMPILED_CODE /* compiled code */
 
-    init(it: std.core.Iterator<T>, separator: T) { /* compiled code */ }
+    internal init(it: std.core.Iterator<T>, separator: T) { /* compiled code */ }
 
     public func next(): std.core.Option<T> { /* compiled code */ }
 }
 
 public class NoneValueException <: std.core.Exception {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }
@@ -1239,13 +1239,13 @@ public class NoneValueException <: std.core.Exception {
 public open class Exception <: std.core.Object & std.core.ToString {
     private var detailMessage: std.core.String
 
-    private var pcArray: std.core.Array<UInt64>
+    private var pcArray: std.core.RawArray<UInt64>
 
     private var traceElementArray: std.core.Array<std.core.StackTraceElement>
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected open func getClassName(): std.core.String { /* compiled code */ }
 
@@ -1275,7 +1275,7 @@ public class RangeIterator<T> <: std.core.Iterator<T> {
 
     private var hasNext: Bool
 
-    init(first: T, last: T, step: Int64, isEmpty: Bool) { /* compiled code */ }
+    internal init(first: T, last: T, step: Int64, isEmpty: Bool) { /* compiled code */ }
 
     @Frozen
     public func next(): std.core.Option<T> { /* compiled code */ }
@@ -1288,12 +1288,12 @@ internal struct RunesToUtf8Bytes {
 
     public static func getSize(runes: std.core.Array<Rune>): Int64 { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
-internal foreign func memcpy_s(dest: std.core.CPointer<UInt8>, destMax: UIntNative, src: std.core.CPointer<UInt8>, count: UIntNative): Int32
+foreign func memcpy_s(dest: std.core.CPointer<UInt8>, destMax: UIntNative, src: std.core.CPointer<UInt8>, count: UIntNative): Int32
 
-internal func utf8RuneSize(arr: std.core.Array<UInt8>, start: Int64, length: Int64): Int64 { /* compiled code */ }
+internal func utf8RuneSize(arr: std.core.RawArray<UInt8>, start: Int64, length: Int64): Int64 { /* compiled code */ }
 
 internal class StringByteIterator <: std.core.Iterator<UInt8> {
     @Frozen
@@ -1302,7 +1302,7 @@ internal class StringByteIterator <: std.core.Iterator<UInt8> {
     internal let iteratorData: std.core.StringIteratorData
 
     @Frozen
-    StringByteIterator(iteratorData: std.core.StringIteratorData) { /* compiled code */ }
+    internal StringByteIterator(iteratorData: std.core.StringIteratorData) { /* compiled code */ }
 }
 
 internal class StringIteratorData {
@@ -1312,9 +1312,9 @@ internal class StringIteratorData {
 
     internal var nextPos: Int64
 
-    init(data: std.core.Array<UInt8>) { /* compiled code */ }
+    internal init(data: std.core.Array<UInt8>) { /* compiled code */ }
 
-    init(data: std.core.Array<UInt8>) { /* compiled code */ }
+    internal init(data: std.core.RawArray<UInt8>) { /* compiled code */ }
 }
 
 internal class StringRuneIterator <: std.core.Iterator<Rune> {
@@ -1324,7 +1324,7 @@ internal class StringRuneIterator <: std.core.Iterator<Rune> {
     internal let iteratorData: std.core.StringIteratorData
 
     @Frozen
-    StringRuneIterator(iteratorData: std.core.StringIteratorData) { /* compiled code */ }
+    internal StringRuneIterator(iteratorData: std.core.StringIteratorData) { /* compiled code */ }
 }
 
 internal class StringLineIterator <: std.core.Iterator<std.core.String> {
@@ -1334,19 +1334,19 @@ internal class StringLineIterator <: std.core.Iterator<std.core.String> {
     internal let iteratorData: std.core.StringIteratorData
 
     @Frozen
-    StringLineIterator(iteratorData: std.core.StringIteratorData) { /* compiled code */ }
+    internal StringLineIterator(iteratorData: std.core.StringIteratorData) { /* compiled code */ }
 }
 
-internal func wyhash(arr: std.core.Array<UInt8>, start: Int64, size: Int64, see: UInt64): UInt64 { /* compiled code */ }
+internal func wyhash(arr: std.core.RawArray<UInt8>, start: Int64, size: Int64, see: UInt64): UInt64 { /* compiled code */ }
 
-internal func checkInvalid(arr: std.core.Array<UInt8>, startIndex: Int64, endIndex: Int64): Unit { /* compiled code */ }
+internal func checkInvalid(arr: std.core.RawArray<UInt8>, startIndex: Int64, endIndex: Int64): Unit { /* compiled code */ }
 
 @Intrinsic
-internal func vectorIndexByte32(arr: std.core.Array<UInt8>, offset: Int64, target: UInt8): Int64
+internal func vectorIndexByte32(arr: std.core.RawArray<UInt8>, offset: Int64, target: UInt8): Int64
 
-internal foreign func CJ_CORE_CountString(orgStr: std.core.CPointer<UInt8>, subStr: std.core.CPointer<UInt8>, orgSize: Int64, subSize: Int64): Int64
+foreign func CJ_CORE_CountString(orgStr: std.core.CPointer<UInt8>, subStr: std.core.CPointer<UInt8>, orgSize: Int64, subSize: Int64): Int64
 
-let EMPTY_STRING_ARRAY: std.core.Array<std.core.String>
+internal let EMPTY_STRING_ARRAY: std.core.Array<std.core.String>
 
 internal class StringLazySplitIterator <: std.core.Iterator<std.core.String> {
     private let orgData: std.core.Array<UInt8>
@@ -1369,12 +1369,12 @@ internal class StringLazySplitIterator <: std.core.Iterator<std.core.String> {
 
     private var itemTotal: Int64
 
-    init(orgStrData: std.core.Array<UInt8>, orgStrSize: Int64, str: std.core.String, maxSplits: Int64, removeEmpty: Bool) { /* compiled code */ }
+    internal init(orgStrData: std.core.Array<UInt8>, orgStrSize: Int64, str: std.core.String, maxSplits: Int64, removeEmpty: Bool) { /* compiled code */ }
 
     public func next(): std.core.Option<std.core.String> { /* compiled code */ }
 }
 
-internal foreign func CJ_CORE_CountAndIndexString(orgStr: std.core.CPointer<UInt8>, subStr: std.core.CPointer<UInt8>, orgSize: Int64, subSize: Int64): std.core.CPointer<Int64>
+foreign func CJ_CORE_CountAndIndexString(orgStr: std.core.CPointer<UInt8>, subStr: std.core.CPointer<UInt8>, orgSize: Int64, subSize: Int64): std.core.CPointer<Int64>
 
 public struct LibC {
     public static func malloc<T>(count!: Int64 = COMPILED_CODE /* compiled code */): std.core.CPointer<T> { /* compiled code */ }
@@ -1385,34 +1385,34 @@ public struct LibC {
 
     public static func free(cstr: CString): Unit { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
-internal foreign func CJ_CORE_StringMemcmp(str1: std.core.CPointer<UInt8>, str2: std.core.CPointer<UInt8>, n: UIntNative): Int64
+foreign func CJ_CORE_StringMemcmp(str1: std.core.CPointer<UInt8>, str2: std.core.CPointer<UInt8>, n: UIntNative): Int64
 
 @Intrinsic
-internal func vectorCompare32(arr1: std.core.Array<UInt8>, offset1: Int64, arr2: std.core.Array<UInt8>, offset2: Int64): Int64
+internal func vectorCompare32(arr1: std.core.RawArray<UInt8>, offset1: Int64, arr2: std.core.RawArray<UInt8>, offset2: Int64): Int64
 
 @Intrinsic
-internal func intrinsicRefEqRawArray<T>(a: std.core.Array<T>, b: std.core.Array<T>): Bool
+internal func intrinsicRefEqRawArray<T>(a: std.core.RawArray<T>, b: std.core.RawArray<T>): Bool
 
-internal foreign func CJ_CORE_LastIndexOfString(orgStr: std.core.CPointer<UInt8>, subStr: std.core.CPointer<UInt8>, orgSize: Int64, subSize: Int64, start: Int64): Int64
+foreign func CJ_CORE_LastIndexOfString(orgStr: std.core.CPointer<UInt8>, subStr: std.core.CPointer<UInt8>, orgSize: Int64, subSize: Int64, start: Int64): Int64
 
-internal foreign func CJ_CORE_IndexOfString(orgStr: std.core.CPointer<UInt8>, subStr: std.core.CPointer<UInt8>, orgSize: Int64, subSize: Int64, start: Int64): Int64
+foreign func CJ_CORE_IndexOfString(orgStr: std.core.CPointer<UInt8>, subStr: std.core.CPointer<UInt8>, orgSize: Int64, subSize: Int64, start: Int64): Int64
 
-internal func checkUtf8Of2BytesWithoutException(arr: std.core.Array<UInt8>, startIndex: Int64, endIndex: Int64): Bool { /* compiled code */ }
+internal func checkUtf8Of2BytesWithoutException(arr: std.core.RawArray<UInt8>, startIndex: Int64, endIndex: Int64): Bool { /* compiled code */ }
 
-internal func checkUtf8Of3BytesWithoutException(arr: std.core.Array<UInt8>, startIndex: Int64, endIndex: Int64): Bool { /* compiled code */ }
+internal func checkUtf8Of3BytesWithoutException(arr: std.core.RawArray<UInt8>, startIndex: Int64, endIndex: Int64): Bool { /* compiled code */ }
 
-internal func checkUtf8Of4BytesWithoutException(arr: std.core.Array<UInt8>, startIndex: Int64, endIndex: Int64): Bool { /* compiled code */ }
+internal func checkUtf8Of4BytesWithoutException(arr: std.core.RawArray<UInt8>, startIndex: Int64, endIndex: Int64): Bool { /* compiled code */ }
 
 internal func calcNumLen(num: UInt64): Int64 { /* compiled code */ }
 
 internal func numberToString(number: UInt64, endIndex: Int64, buffer: std.core.Array<UInt8>): Unit { /* compiled code */ }
 
-internal foreign func CJ_CORE_Float64ToCPointer(num: Float64): std.core.CPointer<UInt8>
+foreign func CJ_CORE_Float64ToCPointer(num: Float64): std.core.CPointer<UInt8>
 
-internal foreign func strlen(str: std.core.CPointer<UInt8>): UIntNative
+foreign func strlen(str: std.core.CPointer<UInt8>): UIntNative
 
 internal class ThreadLocalKey <: std.core.Object & std.core.Hashable {
     internal static const ALPHA: Int64 = COMPILED_CODE /* compiled code */
@@ -1427,7 +1427,7 @@ internal class ThreadLocalKey <: std.core.Object & std.core.Hashable {
 
     public func hashCode(): Int64 { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 public enum AnnotationKind {
@@ -1453,9 +1453,9 @@ public enum AnnotationKind {
 }
 
 public open class ArithmeticException <: std.core.Exception {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected open override func getClassName(): std.core.String { /* compiled code */ }
 }
@@ -1488,10 +1488,10 @@ extend std.core.Array<T> <: ToString {
 
 extend std.core.Array<T> <: Equatable {
     @Frozen
-    public operator func ==(that: std.core.Array<T>): Bool { /* compiled code */ }
+    public operator const func ==(that: std.core.Array<T>): Bool { /* compiled code */ }
 
     @Frozen
-    public operator func !=(that: std.core.Array<T>): Bool { /* compiled code */ }
+    public operator const func !=(that: std.core.Array<T>): Bool { /* compiled code */ }
 
     @Frozen
     public func contains(element: T): Bool { /* compiled code */ }
@@ -1540,23 +1540,23 @@ extend std.core.Array<T> <: Equatable {
 }
 
 @Intrinsic
-internal func arrayClone<T>(rawArr: std.core.Array<T>): std.core.Array<T>
+internal func arrayClone<T>(rawArr: std.core.RawArray<T>): std.core.RawArray<T>
 
-internal foreign func CJ_CORE_AtExitCallbackListLock(): Unit
+foreign func CJ_CORE_AtExitCallbackListLock(): Unit
 
-internal foreign func CJ_CORE_AtExitCallbackListUnlook(): Unit
+foreign func CJ_CORE_AtExitCallbackListUnlook(): Unit
 
 internal class AtexitCallbackNode {
     internal var atexitCallback: () -> Unit
 
     internal var next: std.core.Option<std.core.AtexitCallbackNode>
 
-    init(callback: () -> Unit) { /* compiled code */ }
+    internal init(callback: () -> Unit) { /* compiled code */ }
 }
 
-var atexitCallbackHead: std.core.Option<std.core.AtexitCallbackNode>
+internal var atexitCallbackHead: std.core.Option<std.core.AtexitCallbackNode>
 
-var callbacksRunningFlag: Bool
+internal var callbacksRunningFlag: Bool
 
 protected func CJ_CORE_AddAtexitCallback(callback: () -> Unit): Unit { /* compiled code */ }
 
@@ -1581,7 +1581,7 @@ internal func compareAndSwap<ATOMIC_TYPE, TYPE>(atomicType: ATOMIC_TYPE, oldValu
 internal class AtomicBool {
     private var value: Int8
 
-    init(val: Bool) { /* compiled code */ }
+    internal init(val: Bool) { /* compiled code */ }
 
     internal func load(): Bool { /* compiled code */ }
 
@@ -1591,7 +1591,7 @@ internal class AtomicBool {
 internal class AtomicInt64 {
     private var value: Int64
 
-    init(val: Int64) { /* compiled code */ }
+    internal init(val: Int64) { /* compiled code */ }
 
     internal func fetchAdd(val: Int64): Int64 { /* compiled code */ }
 
@@ -1605,7 +1605,7 @@ internal class AtomicInt64 {
 internal class AtomicReference<T> {
     private var value: T
 
-    init(val: T) { /* compiled code */ }
+    internal init(val: T) { /* compiled code */ }
 
     internal func load(): T { /* compiled code */ }
 
@@ -1615,7 +1615,7 @@ internal class AtomicReference<T> {
 internal class AtomicBox<T> {
     private let boxRef: std.core.AtomicReference<std.core.Box<T>>
 
-    init(val: T) { /* compiled code */ }
+    internal init(val: T) { /* compiled code */ }
 
     internal func load(): T { /* compiled code */ }
 
@@ -1717,7 +1717,7 @@ public struct CPointerResource<T> <: std.core.Resource {
 
     private let isFree: std.core.Box<Bool> = COMPILED_CODE /* compiled code */
 
-    init(p: std.core.CPointer<T>) { /* compiled code */ }
+    internal init(p: std.core.CPointer<T>) { /* compiled code */ }
 
     public func isClosed(): Bool { /* compiled code */ }
 
@@ -1730,11 +1730,11 @@ public interface Resource {
     public open func close(): Unit
 }
 
-internal foreign func strcmp(source: std.core.CPointer<UInt8>, target: std.core.CPointer<UInt8>): Int32
+foreign func strcmp(source: std.core.CPointer<UInt8>, target: std.core.CPointer<UInt8>): Int32
 
-internal foreign func strncmp(source: std.core.CPointer<UInt8>, target: std.core.CPointer<UInt8>, cmpSize: UIntNative): Int32
+foreign func strncmp(source: std.core.CPointer<UInt8>, target: std.core.CPointer<UInt8>, cmpSize: UIntNative): Int32
 
-internal foreign func strcasecmp(source: std.core.CPointer<UInt8>, target: std.core.CPointer<UInt8>): Int32
+foreign func strcasecmp(source: std.core.CPointer<UInt8>, target: std.core.CPointer<UInt8>): Int32
 
 @Intrinsic
 internal func convertCStr2Ptr(cs: CString): std.core.CPointer<UInt8>
@@ -1776,7 +1776,7 @@ public struct CStringResource <: std.core.Resource {
 
     private let isFree: std.core.Box<Bool>
 
-    init(p: CString) { /* compiled code */ }
+    internal init(p: CString) { /* compiled code */ }
 
     public func isClosed(): Bool { /* compiled code */ }
 
@@ -1820,7 +1820,7 @@ extend Rune {
 
     public static func fromUtf8(arr: std.core.Array<UInt8>, index: Int64): (Rune, Int64) { /* compiled code */ }
 
-    internal static func fromUtf8(arr: std.core.Array<UInt8>, startIndex: Int64, endIndex: Int64): (Rune, Int64) { /* compiled code */ }
+    internal static func fromUtf8(arr: std.core.RawArray<UInt8>, startIndex: Int64, endIndex: Int64): (Rune, Int64) { /* compiled code */ }
 
     public static func getPreviousFromUtf8(arr: std.core.Array<UInt8>, index: Int64): (Rune, Int64) { /* compiled code */ }
 
@@ -2369,9 +2369,9 @@ extend Rune <: Countable {
     public func next(right: Int64): Rune { /* compiled code */ }
 }
 
-let MAX_NS_FLOAT64: Float64
+internal let MAX_NS_FLOAT64: Float64
 
-let MIN_NS_FLOAT64: Float64
+internal let MIN_NS_FLOAT64: Float64
 
 internal func durMul(secs: UInt64, nanos: UInt32, multiplier: UInt64, sign: Bool): std.core.Option<std.core.Duration> { /* compiled code */ }
 
@@ -2439,7 +2439,7 @@ public enum Endian {
     }
 }
 
-internal foreign func CJ_PlatformEndian(): UInt8
+foreign func CJ_PlatformEndian(): UInt8
 
 public interface NotEqual<T> {
     public open operator func !=(rhs: T): Bool
@@ -2460,13 +2460,13 @@ extend std.core.Range<T> <: Equatable {
 public open class Error <: std.core.Object & std.core.ToString {
     private var detailMessage: std.core.String
 
-    internal var pcArray: std.core.Array<UInt64>
+    internal var pcArray: std.core.RawArray<UInt64>
 
     internal var traceElementArray: std.core.Array<std.core.StackTraceElement>
 
-    init() { /* compiled code */ }
+    internal init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    internal init(message: std.core.String) { /* compiled code */ }
 
     protected open func getClassName(): std.core.String { /* compiled code */ }
 
@@ -2492,28 +2492,28 @@ public open class StackTraceElement {
 
     public let lineNumber: Int64
 
-    init(declaringClass: std.core.String, methodName: std.core.String, fileName: std.core.String, lineNumber: Int64) { /* compiled code */ }
+    public init(declaringClass: std.core.String, methodName: std.core.String, fileName: std.core.String, lineNumber: Int64) { /* compiled code */ }
 }
 
 @Intrinsic
-internal func fillInStackTrace(pc: std.core.Array<UInt64>, message: std.core.Array<UInt8>): std.core.Array<UInt64>
+internal func fillInStackTrace(pc: std.core.RawArray<UInt64>, message: std.core.RawArray<UInt8>): std.core.RawArray<UInt64>
 
 @Intrinsic
 internal func decodeStackTrace(pc: UInt64, funcStart: UInt64, funcDesc: UInt64): std.core.StackTraceData
 
 internal struct StackTraceData {
-    internal let className: std.core.Array<UInt8>
+    internal let className: std.core.RawArray<UInt8>
 
-    internal let methodName: std.core.Array<UInt8>
+    internal let methodName: std.core.RawArray<UInt8>
 
-    internal let fileName: std.core.Array<UInt8>
+    internal let fileName: std.core.RawArray<UInt8>
 
     internal let lineNumber: Int64
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
-internal func getStackTraceImpl(pcArray: std.core.Array<UInt64>): std.core.Array<std.core.StackTraceElement> { /* compiled code */ }
+internal func getStackTraceImpl(pcArray: std.core.RawArray<UInt64>): std.core.Array<std.core.StackTraceElement> { /* compiled code */ }
 
 @Intrinsic
 internal func bitCast<From, To>(val: From): To
@@ -2569,7 +2569,7 @@ public class Future<T> {
 
     private var executeFn: () -> T
 
-    init(fn: () -> T) { /* compiled code */ }
+    private init(fn: () -> T) { /* compiled code */ }
 
     public prop thread: std.core.Thread {
         get() { /* compiled code */ }
@@ -2597,14 +2597,14 @@ internal func futureWait<T>(future: std.core.Future<T>, timeout: Int64): Unit
 @Intrinsic
 internal func futureNotifyAll<T>(future: std.core.Future<T>): Unit
 
-internal foreign func CJ_CORE_PrintOomHint(): Unit
+foreign func CJ_CORE_PrintOomHint(): Unit
 
-let INT64_MAX: Int64
+internal let INT64_MAX: Int64
 
 private class FutureOk<T> <: std.core.FutureResult {
     internal var value: T
 
-    init(v: T) { /* compiled code */ }
+    internal init(v: T) { /* compiled code */ }
 }
 
 private class FutureErr <: std.core.FutureResult {
@@ -2612,13 +2612,13 @@ private class FutureErr <: std.core.FutureResult {
 
     internal var err: std.core.Error
 
-    init(e: std.core.Error) { /* compiled code */ }
+    internal init(e: std.core.Error) { /* compiled code */ }
 }
 
 private class FutureExcept <: std.core.FutureResult {
     internal var except: std.core.Exception
 
-    init(e: std.core.Exception) { /* compiled code */ }
+    internal init(e: std.core.Exception) { /* compiled code */ }
 }
 
 public interface ThreadContext {
@@ -2958,45 +2958,45 @@ public struct DefaultHasher <: std.core.Hasher {
 
     public mut func write(value: std.core.String): Unit { /* compiled code */ }
 
-    init(res!: Int64 = COMPILED_CODE /* compiled code */) { /* compiled code */ }
+    public init(res!: Int64 = COMPILED_CODE /* compiled code */) { /* compiled code */ }
 }
 
 internal func wyrand(seed: Int64): Int64 { /* compiled code */ }
 
 internal func mix(A: UInt64, B: UInt64): UInt64 { /* compiled code */ }
 
-internal func r4(arr: std.core.Array<UInt8>, pos: Int64): UInt64 { /* compiled code */ }
+internal func r4(arr: std.core.RawArray<UInt8>, pos: Int64): UInt64 { /* compiled code */ }
 
-internal func r8(arr: std.core.Array<UInt8>, pos: Int64): UInt64 { /* compiled code */ }
+internal func r8(arr: std.core.RawArray<UInt8>, pos: Int64): UInt64 { /* compiled code */ }
 
 public open class IllegalFormatException <: std.core.IllegalArgumentException {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }
 
 public class IllegalMemoryException <: std.core.Exception {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }
 
 public class IllegalStateException <: std.core.Exception {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }
 
 public class IncompatiblePackageException <: std.core.Exception {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }
@@ -3089,11 +3089,11 @@ internal func sizeOfType<T>(): UIntNative
 @Intrinsic
 internal func alignOfType<T>(): UIntNative
 
-internal foreign func malloc(size: UIntNative): std.core.CPointer<Unit>
+foreign func malloc(size: UIntNative): std.core.CPointer<Unit>
 
-internal foreign func free(p: std.core.CPointer<Unit>): Unit
+foreign func free(p: std.core.CPointer<Unit>): Unit
 
-let SECUREC_MEM_MAX_LEN: Int64
+internal let SECUREC_MEM_MAX_LEN: Int64
 
 public func sizeOf<T>(): UIntNative { /* compiled code */ }
 
@@ -3103,36 +3103,36 @@ internal func getCommandLineArgsFromRuntime(): std.core.CPointer<std.core.CPoint
 
 internal func getCommandLineArgs(): std.core.Array<std.core.String> { /* compiled code */ }
 
-internal foreign func CJ_CORE_Float64ToHash(x: Float64): Int64
+foreign func CJ_CORE_Float64ToHash(x: Float64): Int64
 
-internal foreign func CJ_CORE_Float32ToHash(x: Float32): Int64
+foreign func CJ_CORE_Float32ToHash(x: Float32): Int64
 
-internal foreign func CJ_CONSOLE_Readline(): std.core.CPointer<std.core.StructureString>
+foreign func CJ_CONSOLE_Readline(): std.core.CPointer<std.core.StructureString>
 
 internal struct StructureString {
     internal let buffer: std.core.CPointer<UInt8>
 
     internal let length: UIntNative
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
-internal foreign func CJ_CONSOLE_ClearstdInerr(): Unit
+foreign func CJ_CONSOLE_ClearstdInerr(): Unit
 
-internal foreign func CJ_CORE_StringSize(str: std.core.CPointer<UInt8>, len: Int64): Int64
+foreign func CJ_CORE_StringSize(str: std.core.CPointer<UInt8>, len: Int64): Int64
 
-internal foreign func CJ_CORE_IndexOfChar(orgStr: std.core.CPointer<UInt8>, patC: UInt32, orgSize: Int64, start: Int64): Int64
+foreign func CJ_CORE_IndexOfChar(orgStr: std.core.CPointer<UInt8>, patC: UInt32, orgSize: Int64, start: Int64): Int64
 
-internal foreign func CJ_CORE_LastIndexOfChar(orgStr: std.core.CPointer<UInt8>, patC: UInt32, orgSize: Int64, start: Int64): Int64
+foreign func CJ_CORE_LastIndexOfChar(orgStr: std.core.CPointer<UInt8>, patC: UInt32, orgSize: Int64, start: Int64): Int64
 
-internal foreign func CJ_CORE_CountChar(orgStr: std.core.CPointer<UInt8>, patC: UInt32, orgSize: Int64): Int64
+foreign func CJ_CORE_CountChar(orgStr: std.core.CPointer<UInt8>, patC: UInt32, orgSize: Int64): Int64
 
-internal foreign func CJ_MRT_GetCommandLineArgs(): std.core.CPointer<std.core.CPointer<UInt8>>
+foreign func CJ_MRT_GetCommandLineArgs(): std.core.CPointer<std.core.CPointer<UInt8>>
 
 public class NegativeArraySizeException <: std.core.Exception {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }
@@ -3169,23 +3169,23 @@ extend std.core.Option<std.core.Option<T>> {
     public func flatten(): std.core.Option<T> { /* compiled code */ }
 }
 
-let MAX_INT_NATIVE: IntNative
+internal let MAX_INT_NATIVE: IntNative
 
-let MIN_INT_NATIVE: IntNative
+internal let MIN_INT_NATIVE: IntNative
 
-let MAX_UINT_NATIVE: UIntNative
+internal let MAX_UINT_NATIVE: UIntNative
 
 public class OverflowException <: std.core.ArithmeticException {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }
 
 public func readln(): std.core.String { /* compiled code */ }
 
-var globalOutOfMemoryError: std.core.OutOfMemoryError
+internal var globalOutOfMemoryError: std.core.OutOfMemoryError
 
 internal func throwImplicitException(id: Int64, args: std.core.CPointer<Unit>): Unit { /* compiled code */ }
 
@@ -3213,7 +3213,7 @@ internal func callPrintStackTrace(e: std.core.Exception): Unit { /* compiled cod
 
 internal func callPrintStackTraceError(e: std.core.Error): Unit { /* compiled code */ }
 
-let MAX_TIMEOUT_DURATION: std.core.Duration
+internal let MAX_TIMEOUT_DURATION: std.core.Duration
 
 @Intrinsic
 internal func intrinsicSleep(ns: Int64): Unit
@@ -3221,9 +3221,9 @@ internal func intrinsicSleep(ns: Int64): Unit
 public func sleep(dur: std.core.Duration): Unit { /* compiled code */ }
 
 public class SpawnException <: std.core.Exception {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }
@@ -3237,24 +3237,24 @@ public class StackOverflowError <: std.core.Error {
 
     private var FoldedFlag: UInt64
 
-    init() { /* compiled code */ }
+    internal init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    internal init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 
     public override func printStackTrace(): Unit { /* compiled code */ }
 }
 
-let digits100: std.core.Array<UInt8>
+internal let digits100: std.core.Array<UInt8>
 
-let EMPTY_INT64_ARRAY: std.core.Array<Int64>
+internal let EMPTY_INT64_ARRAY: std.core.Array<Int64>
 
-internal func checkUtf8Of2Bytes(arr: std.core.Array<UInt8>, startIndex: Int64, endIndex: Int64): Rune { /* compiled code */ }
+internal func checkUtf8Of2Bytes(arr: std.core.RawArray<UInt8>, startIndex: Int64, endIndex: Int64): Rune { /* compiled code */ }
 
-internal func checkUtf8Of3Bytes(arr: std.core.Array<UInt8>, startIndex: Int64, endIndex: Int64): Rune { /* compiled code */ }
+internal func checkUtf8Of3Bytes(arr: std.core.RawArray<UInt8>, startIndex: Int64, endIndex: Int64): Rune { /* compiled code */ }
 
-internal func checkUtf8Of4Bytes(arr: std.core.Array<UInt8>, startIndex: Int64, endIndex: Int64): Rune { /* compiled code */ }
+internal func checkUtf8Of4Bytes(arr: std.core.RawArray<UInt8>, startIndex: Int64, endIndex: Int64): Rune { /* compiled code */ }
 
 @Intrinsic
 internal func isThreadObjectInited(): Bool
@@ -3262,18 +3262,18 @@ internal func isThreadObjectInited(): Bool
 @Intrinsic
 internal func getThreadObject(): std.core.Thread
 
-internal foreign func CJ_MRT_SetCJThreadName(handle: std.core.CPointer<Unit>, name: std.core.CPointer<UInt8>, len: Int64): Unit
+foreign func CJ_MRT_SetCJThreadName(handle: std.core.CPointer<Unit>, name: std.core.CPointer<UInt8>, len: Int64): Unit
 
-internal foreign func CJ_MRT_GetCJThreadId(handle: std.core.CPointer<Unit>): Int64
+foreign func CJ_MRT_GetCJThreadId(handle: std.core.CPointer<Unit>): Int64
 
-internal foreign func CJ_MRT_GetCurrentCJThread(): std.core.CPointer<Unit>
+foreign func CJ_MRT_GetCurrentCJThread(): std.core.CPointer<Unit>
 
 internal class ThreadLocalMap {
     internal var entries: std.core.Array<std.core.Entry>
 
     internal var size: Int64
 
-    init() { /* compiled code */ }
+    internal init() { /* compiled code */ }
 
     internal func get<T>(tlKey!: std.core.ThreadLocalKey): std.core.Option<T> { /* compiled code */ }
 
@@ -3289,9 +3289,9 @@ internal func handleException(ex: std.core.Exception): Unit { /* compiled code *
 
 internal func handleError(er: std.core.Error): Unit { /* compiled code */ }
 
-let EMPTY_KEY: std.core.ThreadLocalKey
+internal let EMPTY_KEY: std.core.ThreadLocalKey
 
-let DELETED_KEY: std.core.ThreadLocalKey
+internal let DELETED_KEY: std.core.ThreadLocalKey
 
 public class ThreadLocal<T> {
     internal let key: std.core.ThreadLocalKey = COMPILED_CODE /* compiled code */
@@ -3300,7 +3300,7 @@ public class ThreadLocal<T> {
 
     public func set(value: std.core.Option<T>): Unit { /* compiled code */ }
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal func getThreadLocalMap(): std.core.ThreadLocalMap { /* compiled code */ }
@@ -3310,19 +3310,19 @@ internal struct Entry {
 
     internal let boxedValue: std.core.Object
 
-    init(k: std.core.ThreadLocalKey, v: std.core.Object) { /* compiled code */ }
+    internal init(k: std.core.ThreadLocalKey, v: std.core.Object) { /* compiled code */ }
 
     internal func isValid(): Bool { /* compiled code */ }
 }
 
-let EMPTY_ENTRY: std.core.Entry
+internal let EMPTY_ENTRY: std.core.Entry
 
-let DELETED_ENTRY: std.core.Entry
+internal let DELETED_ENTRY: std.core.Entry
 
 public class TimeoutException <: std.core.Exception {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }
@@ -3398,9 +3398,9 @@ public type Int = Int64
 public type UInt = UInt64
 
 public class UnsupportedException <: std.core.Exception {
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }

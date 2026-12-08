@@ -1,5 +1,7 @@
 CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFqName=std.deriving.builtins, facadePartSimpleNames=[arbitrary, comparable, equatable, hashable, shrink, tostring, utils]]]
   CangJieStub$PACKAGE_DIRECTIVE[isMacroPackage=false]
+    CangJieStub$ANNOTATIONS
+    CangJieStub$MODIFIER_LIST[]
     CangJieStub$DOT_QUALIFIED_EXPRESSION
       CangJieStub$DOT_QUALIFIED_EXPRESSION
         CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
@@ -37,7 +39,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
               CangJieStub$REFERENCE_EXPRESSION[referencedName=deriving]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=resolve]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=Types]
-  CangJieStub$CLASS[classId=std/deriving/builtins/ArbitraryDeriving, fqName=std.deriving.builtins.ArbitraryDeriving, name=ArbitraryDeriving, superNames=[Object, Deriving]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/deriving/builtins/ArbitraryDeriving, fqName=std.deriving.builtins.ArbitraryDeriving, name=ArbitraryDeriving, superNames=[Object, Deriving]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$SUPER_TYPE_LIST
@@ -72,6 +74,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=description]
         CangJieStub$ANNOTATIONS
@@ -85,6 +89,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=supportedInterfaces]
         CangJieStub$ANNOTATIONS
@@ -109,8 +115,10 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=QualifiedName]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public override]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -133,7 +141,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=deriving]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=api]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DerivingInterfaceInfo]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public override]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -174,9 +182,9 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Tokens]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=ArbitraryDeriving]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$TYPE_PARAMETER_LIST
@@ -202,7 +210,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=ast]
         CangJieStub$REFERENCE_EXPRESSION[referencedName=Tokens]
-  CangJieStub$CLASS[classId=std/deriving/builtins/ComparableDeriving, fqName=std.deriving.builtins.ComparableDeriving, name=ComparableDeriving, superNames=[Object, Deriving]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/deriving/builtins/ComparableDeriving, fqName=std.deriving.builtins.ComparableDeriving, name=ComparableDeriving, superNames=[Object, Deriving]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$SUPER_TYPE_LIST
@@ -237,6 +245,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=description]
         CangJieStub$ANNOTATIONS
@@ -250,6 +260,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=supportedInterfaces]
         CangJieStub$ANNOTATIONS
@@ -274,8 +286,10 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=QualifiedName]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public override]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -298,7 +312,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=deriving]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=api]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DerivingInterfaceInfo]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public override]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -339,9 +353,9 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Tokens]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=ComparableDeriving]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/deriving/builtins/EquatableDeriving, fqName=std.deriving.builtins.EquatableDeriving, name=EquatableDeriving, superNames=[Object, Deriving]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/deriving/builtins/EquatableDeriving, fqName=std.deriving.builtins.EquatableDeriving, name=EquatableDeriving, superNames=[Object, Deriving]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$SUPER_TYPE_LIST
@@ -376,6 +390,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=description]
         CangJieStub$ANNOTATIONS
@@ -389,6 +405,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=supportedInterfaces]
         CangJieStub$ANNOTATIONS
@@ -413,8 +431,10 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=QualifiedName]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public override]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -437,7 +457,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=deriving]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=api]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DerivingInterfaceInfo]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public override]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -478,9 +498,9 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Tokens]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=EquatableDeriving]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/deriving/builtins/HashableDeriving, fqName=std.deriving.builtins.HashableDeriving, name=HashableDeriving, superNames=[Object, Deriving]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/deriving/builtins/HashableDeriving, fqName=std.deriving.builtins.HashableDeriving, name=HashableDeriving, superNames=[Object, Deriving]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$SUPER_TYPE_LIST
@@ -515,6 +535,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=description]
         CangJieStub$ANNOTATIONS
@@ -528,6 +550,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=supportedInterfaces]
         CangJieStub$ANNOTATIONS
@@ -552,8 +576,10 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=QualifiedName]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public override]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -576,7 +602,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=deriving]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=api]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DerivingInterfaceInfo]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public override]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -617,9 +643,9 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Tokens]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=HashableDeriving]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/deriving/builtins/ShrinkDeriving, fqName=std.deriving.builtins.ShrinkDeriving, name=ShrinkDeriving, superNames=[Object, Deriving]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/deriving/builtins/ShrinkDeriving, fqName=std.deriving.builtins.ShrinkDeriving, name=ShrinkDeriving, superNames=[Object, Deriving]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$SUPER_TYPE_LIST
@@ -654,6 +680,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=description]
         CangJieStub$ANNOTATIONS
@@ -667,6 +695,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=supportedInterfaces]
         CangJieStub$ANNOTATIONS
@@ -691,8 +721,10 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=QualifiedName]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public override]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -715,7 +747,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=deriving]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=api]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DerivingInterfaceInfo]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public override]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -756,9 +788,9 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Tokens]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=ShrinkDeriving]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/deriving/builtins/ToStringDeriving, fqName=std.deriving.builtins.ToStringDeriving, name=ToStringDeriving, superNames=[Object, Deriving]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/deriving/builtins/ToStringDeriving, fqName=std.deriving.builtins.ToStringDeriving, name=ToStringDeriving, superNames=[Object, Deriving]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$SUPER_TYPE_LIST
@@ -793,6 +825,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=description]
         CangJieStub$ANNOTATIONS
@@ -806,6 +840,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=supportedInterfaces]
         CangJieStub$ANNOTATIONS
@@ -830,8 +866,10 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=QualifiedName]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public override]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -854,7 +892,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=deriving]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=api]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DerivingInterfaceInfo]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public override]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -895,9 +933,9 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Tokens]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=ToStringDeriving]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -926,7 +964,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=ast]
         CangJieStub$REFERENCE_EXPRESSION[referencedName=Tokens]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -947,7 +985,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.deriving.builtins, facadeFq
             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=ast]
         CangJieStub$REFERENCE_EXPRESSION[referencedName=Tokens]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST

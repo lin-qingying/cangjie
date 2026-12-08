@@ -131,13 +131,13 @@ public open class Process {
     public static func of(pid: Int64): std.process.Process { /* compiled code */ }
 
     @Deprecated[message: "Use global function `public func launch(command: String, arguments: Array<String>, workingDirectory!: ?Path = None, environment!: ?Map<String, String> = None, stdIn!: ProcessRedirect = Inherit, stdOut!: ProcessRedirect = Inherit, stdErr!: ProcessRedirect = Inherit): SubProcess` instead."]
-    public static func start(command: std.core.String, arguments: std.core.Array<std.core.String>, workingDirectory!: std.core.Option<std.fs.Path> = COMPILED_CODE /* compiled code */, environment!: std.core.Option<std.collection.Map<std.core.String, std.core.String>> = COMPILED_CODE /* compiled code */, stdIn!: std.process.ProcessRedirect = COMPILED_CODE /* compiled code */, stdOut!: std.process.ProcessRedirect = COMPILED_CODE /* compiled code */, stdErr!: std.process.ProcessRedirect = COMPILED_CODE /* compiled code */): std.process.SubProcess { /* compiled code */ }
+    public static func start(command: std.core.String, arguments: std.core.Array<std.core.String>, workingDirectory!: std.core.Option<std.fs.Path>, environment!: std.core.Option<std.collection.Map<std.core.String, std.core.String>>, stdIn!: std.process.ProcessRedirect, stdOut!: std.process.ProcessRedirect, stdErr!: std.process.ProcessRedirect): std.process.SubProcess { /* compiled code */ }
 
     @Deprecated[message: "Use global function `public func execute(command: String, arguments: Array<String>, workingDirectory!: ?Path = None, environment!: ?Map<String, String> = None, stdIn!: ProcessRedirect = Inherit, stdOut!: ProcessRedirect = Inherit, stdErr!: ProcessRedirect = Inherit, timeout!: ?Duration = None): Int64` instead."]
-    public static func run(command: std.core.String, arguments: std.core.Array<std.core.String>, workingDirectory!: std.core.Option<std.fs.Path> = COMPILED_CODE /* compiled code */, environment!: std.core.Option<std.collection.Map<std.core.String, std.core.String>> = COMPILED_CODE /* compiled code */, stdIn!: std.process.ProcessRedirect = COMPILED_CODE /* compiled code */, stdOut!: std.process.ProcessRedirect = COMPILED_CODE /* compiled code */, stdErr!: std.process.ProcessRedirect = COMPILED_CODE /* compiled code */, timeout!: std.core.Option<std.core.Duration> = COMPILED_CODE /* compiled code */): Int64 { /* compiled code */ }
+    public static func run(command: std.core.String, arguments: std.core.Array<std.core.String>, workingDirectory!: std.core.Option<std.fs.Path>, environment!: std.core.Option<std.collection.Map<std.core.String, std.core.String>>, stdIn!: std.process.ProcessRedirect, stdOut!: std.process.ProcessRedirect, stdErr!: std.process.ProcessRedirect, timeout!: std.core.Option<std.core.Duration>): Int64 { /* compiled code */ }
 
     @Deprecated[message: "Use global function `public func executeWithOutput(command: String, arguments: Array<String>, workingDirectory!: ?Path = None, environment!: ?Map<String, String> = None, stdIn!: ProcessRedirect = Inherit, stdOut!: ProcessRedirect = Pipe, stdErr!: ProcessRedirect = Pipe): (Int64, Array<Byte>, Array<Byte>)` instead."]
-    public static func runOutput(command: std.core.String, arguments: std.core.Array<std.core.String>, workingDirectory!: std.core.Option<std.fs.Path> = COMPILED_CODE /* compiled code */, environment!: std.core.Option<std.collection.Map<std.core.String, std.core.String>> = COMPILED_CODE /* compiled code */, stdIn!: std.process.ProcessRedirect = COMPILED_CODE /* compiled code */, stdOut!: std.process.ProcessRedirect = COMPILED_CODE /* compiled code */, stdErr!: std.process.ProcessRedirect = COMPILED_CODE /* compiled code */): (Int64, std.core.Array<UInt8>, std.core.Array<UInt8>) { /* compiled code */ }
+    public static func runOutput(command: std.core.String, arguments: std.core.Array<std.core.String>, workingDirectory!: std.core.Option<std.fs.Path>, environment!: std.core.Option<std.collection.Map<std.core.String, std.core.String>>, stdIn!: std.process.ProcessRedirect, stdOut!: std.process.ProcessRedirect, stdErr!: std.process.ProcessRedirect): (Int64, std.core.Array<UInt8>, std.core.Array<UInt8>) { /* compiled code */ }
 
     internal static func buildCurrentProcess(): std.process.CurrentProcess { /* compiled code */ }
 
@@ -163,7 +163,7 @@ internal struct ProcessInfo {
 
     internal let environment: std.core.CPointer<CString>
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal struct ProcessStartInfo {
@@ -197,7 +197,7 @@ internal struct ProcessRtnData {
 
     internal let errMessage: CString
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 internal struct ExitInfo {
@@ -205,7 +205,7 @@ internal struct ExitInfo {
 
     internal let error: Bool
 
-    init() { /* compiled code */ }
+    public init() { /* compiled code */ }
 }
 
 public enum ProcessRedirect {
@@ -254,21 +254,21 @@ public class SubProcess <: std.process.Process {
         get() { /* compiled code */ }
     }
 
-    public func wait(timeout!: std.core.Option<std.core.Duration> = COMPILED_CODE /* compiled code */): Int64 { /* compiled code */ }
+    public func wait(timeout!: std.core.Option<std.core.Duration>): Int64 { /* compiled code */ }
 
     public func waitOutput(): (Int64, std.core.Array<UInt8>, std.core.Array<UInt8>) { /* compiled code */ }
 }
 
 public func findProcess(pid: Int64): std.process.Process { /* compiled code */ }
 
-public func launch(command: std.core.String, arguments: std.core.Array<std.core.String>, workingDirectory!: std.core.Option<std.fs.Path> = COMPILED_CODE /* compiled code */, environment!: std.core.Option<std.collection.Map<std.core.String, std.core.String>> = COMPILED_CODE /* compiled code */, stdIn!: std.process.ProcessRedirect = COMPILED_CODE /* compiled code */, stdOut!: std.process.ProcessRedirect = COMPILED_CODE /* compiled code */, stdErr!: std.process.ProcessRedirect = COMPILED_CODE /* compiled code */): std.process.SubProcess { /* compiled code */ }
+public func launch(command: std.core.String, arguments: std.core.Array<std.core.String>, workingDirectory!: std.core.Option<std.fs.Path>, environment!: std.core.Option<std.collection.Map<std.core.String, std.core.String>>, stdIn!: std.process.ProcessRedirect, stdOut!: std.process.ProcessRedirect, stdErr!: std.process.ProcessRedirect): std.process.SubProcess { /* compiled code */ }
 
-public func execute(command: std.core.String, arguments: std.core.Array<std.core.String>, workingDirectory!: std.core.Option<std.fs.Path> = COMPILED_CODE /* compiled code */, environment!: std.core.Option<std.collection.Map<std.core.String, std.core.String>> = COMPILED_CODE /* compiled code */, stdIn!: std.process.ProcessRedirect = COMPILED_CODE /* compiled code */, stdOut!: std.process.ProcessRedirect = COMPILED_CODE /* compiled code */, stdErr!: std.process.ProcessRedirect = COMPILED_CODE /* compiled code */, timeout!: std.core.Option<std.core.Duration> = COMPILED_CODE /* compiled code */): Int64 { /* compiled code */ }
+public func execute(command: std.core.String, arguments: std.core.Array<std.core.String>, workingDirectory!: std.core.Option<std.fs.Path>, environment!: std.core.Option<std.collection.Map<std.core.String, std.core.String>>, stdIn!: std.process.ProcessRedirect, stdOut!: std.process.ProcessRedirect, stdErr!: std.process.ProcessRedirect, timeout!: std.core.Option<std.core.Duration>): Int64 { /* compiled code */ }
 
-public func executeWithOutput(command: std.core.String, arguments: std.core.Array<std.core.String>, workingDirectory!: std.core.Option<std.fs.Path> = COMPILED_CODE /* compiled code */, environment!: std.core.Option<std.collection.Map<std.core.String, std.core.String>> = COMPILED_CODE /* compiled code */, stdIn!: std.process.ProcessRedirect = COMPILED_CODE /* compiled code */, stdOut!: std.process.ProcessRedirect = COMPILED_CODE /* compiled code */, stdErr!: std.process.ProcessRedirect = COMPILED_CODE /* compiled code */): (Int64, std.core.Array<UInt8>, std.core.Array<UInt8>) { /* compiled code */ }
+public func executeWithOutput(command: std.core.String, arguments: std.core.Array<std.core.String>, workingDirectory!: std.core.Option<std.fs.Path>, environment!: std.core.Option<std.collection.Map<std.core.String, std.core.String>>, stdIn!: std.process.ProcessRedirect, stdOut!: std.process.ProcessRedirect, stdErr!: std.process.ProcessRedirect): (Int64, std.core.Array<UInt8>, std.core.Array<UInt8>) { /* compiled code */ }
 
 public class ProcessException <: std.io.IOException {
-    init(message: std.core.String) { /* compiled code */ }
+    public init(message: std.core.String) { /* compiled code */ }
 
     protected override func getClassName(): std.core.String { /* compiled code */ }
 }

@@ -1,5 +1,7 @@
 CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time, facadePartSimpleNames=[constants, date_time, format, i_enums, mono_time, timezone, timezone_platform, utils_cjnative, zone_info_read]]]
   CangJieStub$PACKAGE_DIRECTIVE[isMacroPackage=false]
+    CangJieStub$ANNOTATIONS
+    CangJieStub$MODIFIER_LIST[]
     CangJieStub$DOT_QUALIFIED_EXPRESSION
       CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
@@ -23,7 +25,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$REFERENCE_EXPRESSION[referencedName=ArrayList]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.MIN_INT64, name=MIN_INT64]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=MIN_INT64]
     CangJieStub$TYPE_REFERENCE
@@ -31,7 +33,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.MAX_INT64, name=MAX_INT64]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=MAX_INT64]
     CangJieStub$TYPE_REFERENCE
@@ -39,7 +41,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.MAX_YEAR, name=MAX_YEAR]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=MAX_YEAR]
     CangJieStub$TYPE_REFERENCE
@@ -47,7 +49,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.MIN_YEAR, name=MIN_YEAR]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=MIN_YEAR]
     CangJieStub$TYPE_REFERENCE
@@ -55,7 +57,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.MAX_NANOSECOND, name=MAX_NANOSECOND]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=MAX_NANOSECOND]
     CangJieStub$TYPE_REFERENCE
@@ -63,7 +65,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.MONTHS_PER_YEAR, name=MONTHS_PER_YEAR]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=MONTHS_PER_YEAR]
     CangJieStub$TYPE_REFERENCE
@@ -71,7 +73,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.DAYS_PER_WEEK, name=DAYS_PER_WEEK]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=DAYS_PER_WEEK]
     CangJieStub$TYPE_REFERENCE
@@ -79,7 +81,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.DAYS_OF_NORMAL_YEAR, name=DAYS_OF_NORMAL_YEAR]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=DAYS_OF_NORMAL_YEAR]
     CangJieStub$TYPE_REFERENCE
@@ -87,7 +89,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.DAYS_OF_LEAP_YEAR, name=DAYS_OF_LEAP_YEAR]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=DAYS_OF_LEAP_YEAR]
     CangJieStub$TYPE_REFERENCE
@@ -95,7 +97,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.DAYS_PER_400YEARS, name=DAYS_PER_400YEARS]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=DAYS_PER_400YEARS]
     CangJieStub$TYPE_REFERENCE
@@ -103,7 +105,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.DAYS_PER_100YEARS, name=DAYS_PER_100YEARS]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=DAYS_PER_100YEARS]
     CangJieStub$TYPE_REFERENCE
@@ -111,7 +113,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.DAYS_PER_4YEARS, name=DAYS_PER_4YEARS]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=DAYS_PER_4YEARS]
     CangJieStub$TYPE_REFERENCE
@@ -119,7 +121,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.HOURS_PER_DAY, name=HOURS_PER_DAY]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=HOURS_PER_DAY]
     CangJieStub$TYPE_REFERENCE
@@ -127,7 +129,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.MINUTES_PER_HOUR, name=MINUTES_PER_HOUR]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=MINUTES_PER_HOUR]
     CangJieStub$TYPE_REFERENCE
@@ -135,7 +137,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.SECS_PER_MINUTE, name=SECS_PER_MINUTE]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=SECS_PER_MINUTE]
     CangJieStub$TYPE_REFERENCE
@@ -143,7 +145,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.SECS_PER_HOUR, name=SECS_PER_HOUR]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=SECS_PER_HOUR]
     CangJieStub$TYPE_REFERENCE
@@ -151,7 +153,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.SECS_PER_DAY, name=SECS_PER_DAY]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=SECS_PER_DAY]
     CangJieStub$TYPE_REFERENCE
@@ -159,7 +161,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.SECS_PER_WEEK, name=SECS_PER_WEEK]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=SECS_PER_WEEK]
     CangJieStub$TYPE_REFERENCE
@@ -167,7 +169,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.MS_PER_SEC, name=MS_PER_SEC]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=MS_PER_SEC]
     CangJieStub$TYPE_REFERENCE
@@ -175,7 +177,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.US_PER_MS, name=US_PER_MS]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=US_PER_MS]
     CangJieStub$TYPE_REFERENCE
@@ -183,7 +185,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.NS_PER_US, name=NS_PER_US]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=NS_PER_US]
     CangJieStub$TYPE_REFERENCE
@@ -191,7 +193,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.US_PER_SEC, name=US_PER_SEC]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=US_PER_SEC]
     CangJieStub$TYPE_REFERENCE
@@ -199,7 +201,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.NS_PER_MS, name=NS_PER_MS]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=NS_PER_MS]
     CangJieStub$TYPE_REFERENCE
@@ -207,7 +209,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.NS_PER_SEC, name=NS_PER_SEC]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=NS_PER_SEC]
     CangJieStub$TYPE_REFERENCE
@@ -215,7 +217,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.NS_PER_MINUTE, name=NS_PER_MINUTE]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=NS_PER_MINUTE]
     CangJieStub$TYPE_REFERENCE
@@ -223,7 +225,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.NS_PER_HOUR, name=NS_PER_HOUR]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=NS_PER_HOUR]
     CangJieStub$TYPE_REFERENCE
@@ -231,7 +233,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.NS_PER_DAY, name=NS_PER_DAY]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=NS_PER_DAY]
     CangJieStub$TYPE_REFERENCE
@@ -239,7 +241,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.SECS_OF_NORMAL_YEAR, name=SECS_OF_NORMAL_YEAR]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=SECS_OF_NORMAL_YEAR]
     CangJieStub$TYPE_REFERENCE
@@ -247,7 +249,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.SECS_OF_LEAP_YEAR, name=SECS_OF_LEAP_YEAR]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=SECS_OF_LEAP_YEAR]
     CangJieStub$TYPE_REFERENCE
@@ -255,7 +257,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.HOUR_12_INTERVAL, name=HOUR_12_INTERVAL]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=HOUR_12_INTERVAL]
     CangJieStub$TYPE_REFERENCE
@@ -263,7 +265,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.HOUR_12_START, name=HOUR_12_START]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=HOUR_12_START]
     CangJieStub$TYPE_REFERENCE
@@ -271,7 +273,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.HOUR_12_END, name=HOUR_12_END]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=HOUR_12_END]
     CangJieStub$TYPE_REFERENCE
@@ -279,7 +281,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.HOUR_24_START, name=HOUR_24_START]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=HOUR_24_START]
     CangJieStub$TYPE_REFERENCE
@@ -287,7 +289,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.HOUR_24_NOON, name=HOUR_24_NOON]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=HOUR_24_NOON]
     CangJieStub$TYPE_REFERENCE
@@ -295,7 +297,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.START_AD_YEAR, name=START_AD_YEAR]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=START_AD_YEAR]
     CangJieStub$TYPE_REFERENCE
@@ -303,7 +305,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.DAYS_OF_UNIX_TO_AD1, name=DAYS_OF_UNIX_TO_AD1]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=DAYS_OF_UNIX_TO_AD1]
     CangJieStub$TYPE_REFERENCE
@@ -311,7 +313,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.SECS_OF_UNIX_TO_AD1, name=SECS_OF_UNIX_TO_AD1]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=SECS_OF_UNIX_TO_AD1]
     CangJieStub$TYPE_REFERENCE
@@ -319,7 +321,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.DAYS_OF_MAX_TO_AD1, name=DAYS_OF_MAX_TO_AD1]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=DAYS_OF_MAX_TO_AD1]
     CangJieStub$TYPE_REFERENCE
@@ -327,7 +329,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.SECS_OF_MAX_TO_AD1, name=SECS_OF_MAX_TO_AD1]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=SECS_OF_MAX_TO_AD1]
     CangJieStub$TYPE_REFERENCE
@@ -335,7 +337,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.DAYS_OF_MIN_TO_AD1, name=DAYS_OF_MIN_TO_AD1]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=DAYS_OF_MIN_TO_AD1]
     CangJieStub$TYPE_REFERENCE
@@ -343,7 +345,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.SECS_OF_MIN_TO_AD1, name=SECS_OF_MIN_TO_AD1]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=SECS_OF_MIN_TO_AD1]
     CangJieStub$TYPE_REFERENCE
@@ -351,7 +353,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.DAYS_OF_JAN_TO_MARCH_LEAP, name=DAYS_OF_JAN_TO_MARCH_LEAP]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=DAYS_OF_JAN_TO_MARCH_LEAP]
     CangJieStub$TYPE_REFERENCE
@@ -359,7 +361,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.MAX_OFFSET, name=MAX_OFFSET]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=MAX_OFFSET]
     CangJieStub$TYPE_REFERENCE
@@ -367,7 +369,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.MIN_OFFSET, name=MIN_OFFSET]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=MIN_OFFSET]
     CangJieStub$TYPE_REFERENCE
@@ -375,7 +377,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.YEAR_OUT_OF_RANGE, name=YEAR_OUT_OF_RANGE]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=YEAR_OUT_OF_RANGE]
     CangJieStub$TYPE_REFERENCE
@@ -388,7 +390,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.MAX_UTC_SECS, name=MAX_UTC_SECS]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=MAX_UTC_SECS]
     CangJieStub$TYPE_REFERENCE
@@ -396,7 +398,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.MIN_UTC_SECS, name=MIN_UTC_SECS]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=MIN_UTC_SECS]
     CangJieStub$TYPE_REFERENCE
@@ -404,7 +406,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.SEPARATOR, name=SEPARATOR]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=SEPARATOR]
     CangJieStub$TYPE_REFERENCE
@@ -417,7 +419,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.SLASH_CHAR, name=SLASH_CHAR]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=SLASH_CHAR]
     CangJieStub$TYPE_REFERENCE
@@ -430,7 +432,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.TZIF_SOUTCE_LINUX, name=TZIF_SOUTCE_LINUX]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=TZIF_SOUTCE_LINUX]
     CangJieStub$TYPE_REFERENCE
@@ -443,7 +445,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.LOCALTIME_SRC, name=LOCALTIME_SRC]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=LOCALTIME_SRC]
     CangJieStub$TYPE_REFERENCE
@@ -456,7 +458,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.TZPATH, name=TZPATH]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=TZPATH]
     CangJieStub$TYPE_REFERENCE
@@ -469,13 +471,13 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
   CangJieStub$VARIABLE[hasInitializer=true, hasReturnTypeRef=true, isConst=true, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.MAXPATHLEN, name=MAXPATHLEN]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=MAXPATHLEN]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
     CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-  CangJieStub$CLASS[classId=std/time/TimeZone, fqName=std.time.TimeZone, name=TimeZone, superNames=[Object, ToString, Equatable]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/time/TimeZone, fqName=std.time.TimeZone, name=TimeZone, superNames=[Object, ToString, Equatable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$SUPER_TYPE_LIST
@@ -628,10 +630,12 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=TimeZone]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -646,7 +650,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Int32]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=TimeZone]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -664,7 +668,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -683,7 +687,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=TimeZone]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -719,7 +723,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=TimeZone]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -750,7 +754,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=TimeZone]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -761,7 +765,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -775,7 +779,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=TimeZone]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -789,7 +793,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=TimeZone]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -811,13 +815,13 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Int64]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -834,7 +838,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$STRUCT[classId=std/time/DateTime, fqName=std.time.DateTime, name=DateTime, superNames=[ToString, Hashable, Comparable, Formattable, Parsable]]
+  CangJieStub$STRUCT[cjmpNominalSyntaxFacts=null, classId=std/time/DateTime, fqName=std.time.DateTime, name=DateTime, superNames=[ToString, Hashable, Comparable, Formattable, Parsable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$SUPER_TYPE_LIST
@@ -929,6 +933,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=year]
         CangJieStub$ANNOTATIONS
@@ -937,6 +943,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=month]
         CangJieStub$ANNOTATIONS
@@ -950,6 +958,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Month]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=monthValue]
         CangJieStub$ANNOTATIONS
@@ -969,6 +979,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=dayOfMonth]
         CangJieStub$ANNOTATIONS
@@ -977,6 +989,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=dayOfWeek]
         CangJieStub$ANNOTATIONS
@@ -990,6 +1004,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DayOfWeek]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=dayOfYear]
         CangJieStub$ANNOTATIONS
@@ -998,6 +1014,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=hour]
         CangJieStub$ANNOTATIONS
@@ -1006,6 +1024,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=minute]
         CangJieStub$ANNOTATIONS
@@ -1014,6 +1034,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=second]
         CangJieStub$ANNOTATIONS
@@ -1022,6 +1044,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=nanosecond]
         CangJieStub$ANNOTATIONS
@@ -1030,6 +1054,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=isoWeek]
         CangJieStub$ANNOTATIONS
@@ -1042,6 +1068,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=zone]
         CangJieStub$ANNOTATIONS
@@ -1055,6 +1083,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
             CangJieStub$REFERENCE_EXPRESSION[referencedName=TimeZone]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=zoneId]
         CangJieStub$ANNOTATIONS
@@ -1068,6 +1098,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=zoneOffset]
         CangJieStub$ANNOTATIONS
@@ -1081,6 +1113,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=date]
         CangJieStub$ANNOTATIONS
@@ -1100,6 +1134,8 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$PROPERTY[fqName=null, isTopLevel=false, isTopLevel=false, name=time]
         CangJieStub$ANNOTATIONS
@@ -1114,10 +1150,12 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=DateTime]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -1133,7 +1171,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=TimeZone]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=FROZEN, classId=null, hasValueArguments=false, isCompileTimeVisible=false, shortName=Frozen]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -1142,7 +1180,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=Frozen]
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -1150,7 +1188,6 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=TimeZone]
-            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -1158,7 +1195,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1169,7 +1206,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1188,7 +1225,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1205,7 +1242,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1234,7 +1271,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Int64]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -1242,7 +1279,6 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=TimeZone]
-            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -1250,7 +1286,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1284,7 +1320,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Int64]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=true, hasLetOrVar=false, isMutable=false, isNamed=true]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$USER_TYPE
                 CangJieStub$USER_TYPE
@@ -1292,7 +1328,6 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=TimeZone]
-            CangJieStub$REFERENCE_EXPRESSION[referencedName=COMPILED_CODE]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$USER_TYPE
@@ -1300,7 +1335,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1336,7 +1371,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1377,7 +1412,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1396,7 +1431,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1424,7 +1459,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1451,7 +1486,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -1489,7 +1524,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1500,7 +1535,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1511,7 +1546,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1530,7 +1565,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1541,7 +1576,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1552,7 +1587,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1571,7 +1606,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -1601,13 +1636,13 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1621,7 +1656,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1635,7 +1670,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1649,7 +1684,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1663,7 +1698,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1677,7 +1712,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1691,7 +1726,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1705,7 +1740,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1719,7 +1754,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1738,7 +1773,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1757,7 +1792,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1776,7 +1811,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1790,7 +1825,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1804,7 +1839,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1818,7 +1853,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1832,7 +1867,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1846,7 +1881,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1860,7 +1895,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1879,7 +1914,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Ordering]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1896,7 +1931,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1910,7 +1945,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1924,7 +1959,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1938,7 +1973,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1952,7 +1987,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1966,7 +2001,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1980,7 +2015,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -1994,7 +2029,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2008,7 +2043,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2022,7 +2057,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2044,7 +2079,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2059,7 +2094,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -2071,7 +2106,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
   CangJieStub$VARIABLE[hasInitializer=false, hasReturnTypeRef=true, isConst=false, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.DAYS_BEFORE, name=DAYS_BEFORE]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=DAYS_BEFORE]
     CangJieStub$TYPE_REFERENCE
@@ -2087,7 +2122,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Int64]
   CangJieStub$VARIABLE[hasInitializer=false, hasReturnTypeRef=true, isConst=false, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.DAYS_OF_MONTH, name=DAYS_OF_MONTH]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=DAYS_OF_MONTH]
     CangJieStub$TYPE_REFERENCE
@@ -2101,7 +2136,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$STRUCT[classId=std/time/NativeClock, fqName=std.time.NativeClock, name=NativeClock, superNames=[]]
+  CangJieStub$STRUCT[cjmpNominalSyntaxFacts=null, classId=std/time/NativeClock, fqName=std.time.NativeClock, name=NativeClock, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$CLASS_BODY
@@ -2117,7 +2152,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=NativeClock]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
@@ -2125,7 +2160,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=true]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$ENUM[classId=std/time/Month, fqName=std.time.Month, isNonExhaustive=false, name=Month, superNames=[ToString, Equatable]]
+  CangJieStub$ENUM[cjmpNominalSyntaxFacts=null, classId=std/time/Month, fqName=std.time.Month, isNonExhaustive=false, name=Month, superNames=[ToString, Equatable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$SUPER_TYPE_LIST
@@ -2155,43 +2190,43 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=Month]
     CangJieStub$ENUM_BODY
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Month, name=January, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Month, fqName=std.time.Month.January, name=January, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Month, name=February, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Month, fqName=std.time.Month.February, name=February, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Month, name=March, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Month, fqName=std.time.Month.March, name=March, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Month, name=April, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Month, fqName=std.time.Month.April, name=April, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Month, name=May, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Month, fqName=std.time.Month.May, name=May, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Month, name=June, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Month, fqName=std.time.Month.June, name=June, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Month, name=July, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Month, fqName=std.time.Month.July, name=July, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Month, name=August, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Month, fqName=std.time.Month.August, name=August, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Month, name=September, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Month, fqName=std.time.Month.September, name=September, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Month, name=October, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Month, fqName=std.time.Month.October, name=October, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Month, name=November, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Month, fqName=std.time.Month.November, name=November, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Month, name=December, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Month, fqName=std.time.Month.December, name=December, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2205,7 +2240,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Month]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -2222,13 +2257,13 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2239,7 +2274,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2253,7 +2288,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Month]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2267,7 +2302,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Month]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2281,7 +2316,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Month]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2295,7 +2330,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=Month]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-  CangJieStub$ENUM[classId=std/time/DayOfWeek, fqName=std.time.DayOfWeek, isNonExhaustive=false, name=DayOfWeek, superNames=[ToString, Equatable]]
+  CangJieStub$ENUM[cjmpNominalSyntaxFacts=null, classId=std/time/DayOfWeek, fqName=std.time.DayOfWeek, isNonExhaustive=false, name=DayOfWeek, superNames=[ToString, Equatable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$SUPER_TYPE_LIST
@@ -2325,28 +2360,28 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                       CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=DayOfWeek]
     CangJieStub$ENUM_BODY
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.DayOfWeek, name=Sunday, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.DayOfWeek, fqName=std.time.DayOfWeek.Sunday, name=Sunday, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.DayOfWeek, name=Monday, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.DayOfWeek, fqName=std.time.DayOfWeek.Monday, name=Monday, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.DayOfWeek, name=Tuesday, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.DayOfWeek, fqName=std.time.DayOfWeek.Tuesday, name=Tuesday, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.DayOfWeek, name=Wednesday, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.DayOfWeek, fqName=std.time.DayOfWeek.Wednesday, name=Wednesday, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.DayOfWeek, name=Thursday, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.DayOfWeek, fqName=std.time.DayOfWeek.Thursday, name=Thursday, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.DayOfWeek, name=Friday, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.DayOfWeek, fqName=std.time.DayOfWeek.Friday, name=Friday, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.DayOfWeek, name=Saturday, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.DayOfWeek, fqName=std.time.DayOfWeek.Saturday, name=Saturday, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2360,7 +2395,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DayOfWeek]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -2377,13 +2412,13 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2394,7 +2429,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2408,7 +2443,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=DayOfWeek]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2422,7 +2457,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=DayOfWeek]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2436,7 +2471,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DayOfWeek]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2450,7 +2485,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=DayOfWeek]
-  CangJieStub$CLASS[classId=std/time/DateTimeFormat, fqName=std.time.DateTimeFormat, name=DateTimeFormat, superNames=[]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/time/DateTimeFormat, fqName=std.time.DateTimeFormat, name=DateTimeFormat, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$CLASS_BODY
@@ -2529,7 +2564,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=DateTimeFormat]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -2539,7 +2574,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
           CangJieStub$ANNOTATION[builtInKind=DEPRECATED, classId=null, hasValueArguments=true, isCompileTimeVisible=false, shortName=Deprecated]
             CangJieStub$CONSTRUCTOR_CALLEE
@@ -2588,8 +2623,10 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$PROPERTY_BODY
           CangJieStub$PROPERTY_ACCESSOR[hasBlockBody=true, hasBody=true, isGetter=true]
+            CangJieStub$ANNOTATIONS
+            CangJieStub$MODIFIER_LIST[]
             CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -2601,7 +2638,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Bool]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -2613,7 +2650,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -2625,7 +2662,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -2652,7 +2689,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -2665,7 +2702,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -2677,7 +2714,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=UInt32]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -2698,7 +2735,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Month]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -2710,7 +2747,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=UInt32]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -2719,7 +2756,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -2728,7 +2765,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -2737,7 +2774,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -2756,7 +2793,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=UInt32]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -2765,7 +2802,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Bool]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -2777,7 +2814,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$CLASS[classId=std/time/TimeParseException, fqName=std.time.TimeParseException, name=TimeParseException, superNames=[Exception]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/time/TimeParseException, fqName=std.time.TimeParseException, name=TimeParseException, superNames=[Exception]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$SUPER_TYPE_LIST
@@ -2792,11 +2829,11 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$CLASS_BODY
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=TimeParseException]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=TimeParseException]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -2806,7 +2843,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[protected override]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -2817,7 +2854,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -2848,7 +2885,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
         CangJieStub$REFERENCE_EXPRESSION[referencedName=DateTime]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -2857,7 +2894,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -2881,7 +2918,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -2907,7 +2944,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -2922,7 +2959,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -2944,7 +2981,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -2968,7 +3005,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -2982,7 +3019,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
         CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -2998,7 +3035,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -3007,7 +3044,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -3024,7 +3061,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
         CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$STRUCT[classId=std/time/DateTimeParser, fqName=std.time.DateTimeParser, name=DateTimeParser, superNames=[]]
+  CangJieStub$STRUCT[cjmpNominalSyntaxFacts=null, classId=std/time/DateTimeParser, fqName=std.time.DateTimeParser, name=DateTimeParser, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$CLASS_BODY
@@ -3054,7 +3091,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=DateTimeParser]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -3068,25 +3105,25 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                   CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                     CangJieStub$TYPE_REFERENCE
                       CangJieStub$BASIC_TYPE[basicType=Rune]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal mut]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3095,7 +3132,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3104,7 +3141,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Rune]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal mut]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3116,7 +3153,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal mut]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3128,7 +3165,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal mut]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3140,7 +3177,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal mut]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3163,7 +3200,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                         CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal mut]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3175,7 +3212,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal mut]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3187,7 +3224,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal mut]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3196,19 +3233,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
-        CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[internal mut]
-        CangJieStub$VALUE_PARAMETER_LIST
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-            CangJieStub$TYPE_REFERENCE
-              CangJieStub$BASIC_TYPE[basicType=Int64]
-          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
-            CangJieStub$TYPE_REFERENCE
-              CangJieStub$BASIC_TYPE[basicType=Int64]
-        CangJieStub$TYPE_REFERENCE
-          CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal mut]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3220,7 +3245,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal mut]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3232,7 +3257,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal mut]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3244,7 +3269,19 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
+        CangJieStub$ANNOTATIONS
+        CangJieStub$MODIFIER_LIST[internal mut]
+        CangJieStub$VALUE_PARAMETER_LIST
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
+            CangJieStub$TYPE_REFERENCE
+              CangJieStub$BASIC_TYPE[basicType=Int64]
+          CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
+            CangJieStub$TYPE_REFERENCE
+              CangJieStub$BASIC_TYPE[basicType=Int64]
+        CangJieStub$TYPE_REFERENCE
+          CangJieStub$BASIC_TYPE[basicType=Int64]
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal mut]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3263,7 +3300,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Int64]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal mut]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3275,7 +3312,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal mut]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3287,7 +3324,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal mut]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3296,7 +3333,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal mut]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3305,7 +3342,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal mut]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3327,7 +3364,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal mut]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3338,7 +3375,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal mut]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3349,7 +3386,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal mut]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3361,7 +3398,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal mut]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3370,19 +3407,19 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Rune]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal mut]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3391,7 +3428,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal mut]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3400,7 +3437,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal mut]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3409,7 +3446,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3418,128 +3455,128 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$ENUM[classId=std/time/FormatType, fqName=std.time.FormatType, isNonExhaustive=false, name=FormatType, superNames=[]]
+  CangJieStub$ENUM[cjmpNominalSyntaxFacts=null, classId=std/time/FormatType, fqName=std.time.FormatType, isNonExhaustive=false, name=FormatType, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$ENUM_BODY
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, name=FormatYear, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, fqName=std.time.FormatType.FormatYear, name=FormatYear, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
           CangJieStub$TYPE_REFERENCE
             CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, name=FormatISOYear, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, fqName=std.time.FormatType.FormatISOYear, name=FormatISOYear, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
           CangJieStub$TYPE_REFERENCE
             CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, name=FormatMonth, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, fqName=std.time.FormatType.FormatMonth, name=FormatMonth, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
           CangJieStub$TYPE_REFERENCE
             CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, name=FormatDayOfMonth, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, fqName=std.time.FormatType.FormatDayOfMonth, name=FormatDayOfMonth, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
           CangJieStub$TYPE_REFERENCE
             CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, name=FormatHourIn24, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, fqName=std.time.FormatType.FormatHourIn24, name=FormatHourIn24, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
           CangJieStub$TYPE_REFERENCE
             CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, name=FormatHourIn12, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, fqName=std.time.FormatType.FormatHourIn12, name=FormatHourIn12, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
           CangJieStub$TYPE_REFERENCE
             CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, name=FormatMinute, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, fqName=std.time.FormatType.FormatMinute, name=FormatMinute, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
           CangJieStub$TYPE_REFERENCE
             CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, name=FormatSecond, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, fqName=std.time.FormatType.FormatSecond, name=FormatSecond, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
           CangJieStub$TYPE_REFERENCE
             CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, name=FormatSecondFraction, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, fqName=std.time.FormatType.FormatSecondFraction, name=FormatSecondFraction, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
           CangJieStub$TYPE_REFERENCE
             CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, name=FormatOffset, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, fqName=std.time.FormatType.FormatOffset, name=FormatOffset, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
           CangJieStub$TYPE_REFERENCE
             CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, name=FormatZoneInfo, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, fqName=std.time.FormatType.FormatZoneInfo, name=FormatZoneInfo, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
           CangJieStub$TYPE_REFERENCE
             CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, name=FormatGMTOffset, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, fqName=std.time.FormatType.FormatGMTOffset, name=FormatGMTOffset, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
           CangJieStub$TYPE_REFERENCE
             CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, name=FormatDayOfYear, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, fqName=std.time.FormatType.FormatDayOfYear, name=FormatDayOfYear, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
           CangJieStub$TYPE_REFERENCE
             CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, name=FormatAmPm, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, fqName=std.time.FormatType.FormatAmPm, name=FormatAmPm, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
           CangJieStub$TYPE_REFERENCE
             CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, name=FormatDayOfWeek, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, fqName=std.time.FormatType.FormatDayOfWeek, name=FormatDayOfWeek, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
           CangJieStub$TYPE_REFERENCE
             CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, name=FormatISOWeek, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, fqName=std.time.FormatType.FormatISOWeek, name=FormatISOWeek, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
           CangJieStub$TYPE_REFERENCE
             CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, name=FormatEra, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, fqName=std.time.FormatType.FormatEra, name=FormatEra, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
           CangJieStub$TYPE_REFERENCE
             CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, name=Separator, typeCount=1]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, fqName=std.time.FormatType.Separator, name=Separator, typeCount=1]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
         CangJieStub$TYPE_LIST
           CangJieStub$TYPE_REFERENCE
             CangJieStub$BASIC_TYPE[basicType=Rune]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, name=Termination, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.FormatType, fqName=std.time.FormatType.Termination, name=Termination, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3554,45 +3591,45 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Rune]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-  CangJieStub$ENUM[classId=std/time/Text, fqName=std.time.Text, isNonExhaustive=false, name=Text, superNames=[]]
+  CangJieStub$ENUM[cjmpNominalSyntaxFacts=null, classId=std/time/Text, fqName=std.time.Text, isNonExhaustive=false, name=Text, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$ENUM_BODY
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Text, name=TxtMonth, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Text, fqName=std.time.Text.TxtMonth, name=TxtMonth, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Text, name=TxtDayOfWeek, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Text, fqName=std.time.Text.TxtDayOfWeek, name=TxtDayOfWeek, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Text, name=TxtEra, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Text, fqName=std.time.Text.TxtEra, name=TxtEra, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-  CangJieStub$ENUM[classId=std/time/Numeric, fqName=std.time.Numeric, isNonExhaustive=false, name=Numeric, superNames=[]]
+  CangJieStub$ENUM[cjmpNominalSyntaxFacts=null, classId=std/time/Numeric, fqName=std.time.Numeric, isNonExhaustive=false, name=Numeric, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$ENUM_BODY
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Numeric, name=NumDay, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Numeric, fqName=std.time.Numeric.NumDay, name=NumDay, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Numeric, name=NumDayOfYear, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Numeric, fqName=std.time.Numeric.NumDayOfYear, name=NumDayOfYear, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Numeric, name=NumWeekOfYear, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Numeric, fqName=std.time.Numeric.NumWeekOfYear, name=NumWeekOfYear, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Numeric, name=NumHour12, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Numeric, fqName=std.time.Numeric.NumHour12, name=NumHour12, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Numeric, name=NumHour24, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Numeric, fqName=std.time.Numeric.NumHour24, name=NumHour24, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Numeric, name=NumMinute, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Numeric, fqName=std.time.Numeric.NumMinute, name=NumMinute, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Numeric, name=NumSecond, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.Numeric, fqName=std.time.Numeric.NumSecond, name=NumSecond, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -3620,7 +3657,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=FormatType]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -3650,7 +3687,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=FormatType]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -3673,7 +3710,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
       CangJieStub$BASIC_TYPE[basicType=Int64]
   CangJieStub$VARIABLE[hasInitializer=false, hasReturnTypeRef=true, isConst=false, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.SHORT_DAY_OF_WEEK_FORM, name=SHORT_DAY_OF_WEEK_FORM]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=SHORT_DAY_OF_WEEK_FORM]
     CangJieStub$TYPE_REFERENCE
@@ -3694,7 +3731,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
   CangJieStub$VARIABLE[hasInitializer=false, hasReturnTypeRef=true, isConst=false, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.LONG_DAY_OF_WEEK_FORM, name=LONG_DAY_OF_WEEK_FORM]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=LONG_DAY_OF_WEEK_FORM]
     CangJieStub$TYPE_REFERENCE
@@ -3715,7 +3752,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
   CangJieStub$VARIABLE[hasInitializer=false, hasReturnTypeRef=true, isConst=false, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.SHORT_MONTH_FORM, name=SHORT_MONTH_FORM]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=SHORT_MONTH_FORM]
     CangJieStub$TYPE_REFERENCE
@@ -3736,7 +3773,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
   CangJieStub$VARIABLE[hasInitializer=false, hasReturnTypeRef=true, isConst=false, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.LONG_MONTH_FORM, name=LONG_MONTH_FORM]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=LONG_MONTH_FORM]
     CangJieStub$TYPE_REFERENCE
@@ -3755,7 +3792,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$STRUCT[classId=std/time/MonoTime, fqName=std.time.MonoTime, name=MonoTime, superNames=[Hashable, Comparable]]
+  CangJieStub$STRUCT[cjmpNominalSyntaxFacts=null, classId=std/time/MonoTime, fqName=std.time.MonoTime, name=MonoTime, superNames=[Hashable, Comparable]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$SUPER_TYPE_LIST
@@ -3795,7 +3832,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public static]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3806,7 +3843,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=MonoTime]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3825,7 +3862,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=MonoTime]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3844,7 +3881,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=MonoTime]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3863,7 +3900,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Duration]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3877,7 +3914,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=MonoTime]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3891,7 +3928,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=MonoTime]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3905,7 +3942,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=MonoTime]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3919,7 +3956,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=MonoTime]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3933,7 +3970,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=MonoTime]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public operator]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3947,7 +3984,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=MonoTime]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Bool]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3966,7 +4003,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=Ordering]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -3974,7 +4011,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
   CangJieStub$VARIABLE[hasInitializer=false, hasReturnTypeRef=true, isConst=false, isTopLevel=true, isVar=false, patternKind=BINDING]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[]
+    CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$BINDING_PATTERN[fqName=std.time.TZIF_SOURCE, name=TZIF_SOURCE]
       CangJieStub$REFERENCE_EXPRESSION[referencedName=TZIF_SOURCE]
     CangJieStub$TYPE_REFERENCE
@@ -3993,9 +4030,9 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[internal foreign]
+    CangJieStub$MODIFIER_LIST[foreign]
     CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
         CangJieStub$TYPE_REFERENCE
@@ -4004,20 +4041,20 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$TYPE_REFERENCE
       CangJieStub$USER_TYPE
         CangJieStub$REFERENCE_EXPRESSION[referencedName=CString]
-  CangJieStub$ENUM[classId=std/time/RuleType, fqName=std.time.RuleType, isNonExhaustive=false, name=RuleType, superNames=[]]
+  CangJieStub$ENUM[cjmpNominalSyntaxFacts=null, classId=std/time/RuleType, fqName=std.time.RuleType, isNonExhaustive=false, name=RuleType, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$ENUM_BODY
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.RuleType, name=JulianDay, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.RuleType, fqName=std.time.RuleType.JulianDay, name=JulianDay, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.RuleType, name=DayOfYear, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.RuleType, fqName=std.time.RuleType.DayOfYear, name=DayOfYear, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.RuleType, name=MonthNthDayOfWeek, typeCount=0]
+      CangJieStub$ENUM_CONSTRUCTOR[enumFqName=std.time.RuleType, fqName=std.time.RuleType.MonthNthDayOfWeek, name=MonthNthDayOfWeek, typeCount=0]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[]
-  CangJieStub$CLASS[classId=std/time/ZoneRule, fqName=std.time.ZoneRule, name=ZoneRule, superNames=[]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/time/ZoneRule, fqName=std.time.ZoneRule, name=ZoneRule, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$CLASS_BODY
@@ -4051,7 +4088,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -4072,9 +4109,9 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=ZoneRule]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
-  CangJieStub$CLASS[classId=std/time/LocalTime, fqName=std.time.LocalTime, name=LocalTime, superNames=[]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/time/LocalTime, fqName=std.time.LocalTime, name=LocalTime, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$CLASS_BODY
@@ -4100,11 +4137,11 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Bool]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=LocalTime]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=LocalTime]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -4120,7 +4157,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Bool]
-  CangJieStub$CLASS[classId=std/time/TransTime, fqName=std.time.TransTime, name=TransTime, superNames=[]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/time/TransTime, fqName=std.time.TransTime, name=TransTime, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$CLASS_BODY
@@ -4136,11 +4173,11 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=UInt8]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=TransTime]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=TransTime]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -4148,7 +4185,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=UInt8]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -4181,7 +4218,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$TYPE_PARAMETER_LIST
@@ -4203,7 +4240,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
         CangJieStub$TYPE_REFERENCE
           CangJieStub$USER_TYPE
             CangJieStub$REFERENCE_EXPRESSION[referencedName=T]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -4231,7 +4268,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -4254,7 +4291,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -4282,7 +4319,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -4305,7 +4342,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -4325,7 +4362,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$CLASS[classId=std/time/InvalidDataException, fqName=std.time.InvalidDataException, name=InvalidDataException, superNames=[Exception]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/time/InvalidDataException, fqName=std.time.InvalidDataException, name=InvalidDataException, superNames=[Exception]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[public]
     CangJieStub$SUPER_TYPE_LIST
@@ -4340,11 +4377,11 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
     CangJieStub$CLASS_BODY
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=InvalidDataException]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=InvalidDataException]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[public]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -4354,7 +4391,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[protected override]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -4365,13 +4402,13 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[internal foreign]
+    CangJieStub$MODIFIER_LIST[foreign]
     CangJieStub$VALUE_PARAMETER_LIST
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -4382,7 +4419,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
         CangJieStub$REFERENCE_EXPRESSION[referencedName=TimeZone]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -4393,9 +4430,9 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
         CangJieStub$REFERENCE_EXPRESSION[referencedName=TimeZone]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[internal foreign]
+    CangJieStub$MODIFIER_LIST[foreign]
     CangJieStub$VALUE_PARAMETER_LIST
     CangJieStub$TYPE_REFERENCE
       CangJieStub$USER_TYPE
@@ -4404,9 +4441,9 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
         CangJieStub$REFERENCE_EXPRESSION[referencedName=NativeClock]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[internal foreign]
+    CangJieStub$MODIFIER_LIST[foreign]
     CangJieStub$VALUE_PARAMETER_LIST
     CangJieStub$TYPE_REFERENCE
       CangJieStub$USER_TYPE
@@ -4415,7 +4452,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
         CangJieStub$REFERENCE_EXPRESSION[referencedName=NativeClock]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -4425,9 +4462,9 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[internal foreign]
+    CangJieStub$MODIFIER_LIST[foreign]
     CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
         CangJieStub$TYPE_REFERENCE
@@ -4446,9 +4483,9 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
-    CangJieStub$MODIFIER_LIST[internal foreign]
+    CangJieStub$MODIFIER_LIST[foreign]
     CangJieStub$VALUE_PARAMETER_LIST
       CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
         CangJieStub$TYPE_REFERENCE
@@ -4482,7 +4519,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
     CangJieStub$TYPE_REFERENCE
       CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -4509,7 +4546,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
         CangJieStub$REFERENCE_EXPRESSION[referencedName=TimeZone]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -4540,7 +4577,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=UInt8]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -4563,7 +4600,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=UInt8]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -4620,7 +4657,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
               CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
             CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -4647,7 +4684,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$CLASS[classId=std/time/ArrReader, fqName=std.time.ArrReader, name=ArrReader, superNames=[]]
+  CangJieStub$CLASS[cjmpNominalSyntaxFacts=null, classId=std/time/ArrReader, fqName=std.time.ArrReader, name=ArrReader, superNames=[]]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$CLASS_BODY
@@ -4672,7 +4709,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$BASIC_TYPE[basicType=Int64]
       CangJieStub$SECONDARY_CONSTRUCTOR[fqName=null, hasBody=true, isPrimary=false, isTopLevel=false, name=ArrReader]
         CangJieStub$ANNOTATIONS
-        CangJieStub$MODIFIER_LIST[]
+        CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
           CangJieStub$VALUE_PARAMETER[hasDefaultValue=false, hasLetOrVar=false, isMutable=false, isNamed=false]
             CangJieStub$TYPE_REFERENCE
@@ -4686,7 +4723,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                   CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                     CangJieStub$TYPE_REFERENCE
                       CangJieStub$BASIC_TYPE[basicType=UInt8]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -4695,7 +4732,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$BASIC_TYPE[basicType=Int64]
         CangJieStub$TYPE_REFERENCE
           CangJieStub$BASIC_TYPE[basicType=Unit]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -4713,7 +4750,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=UInt8]
-      CangJieStub$FUNC
+      CangJieStub$FUNC[hasEmptyBlockBody=false]
         CangJieStub$ANNOTATIONS
         CangJieStub$MODIFIER_LIST[internal]
         CangJieStub$VALUE_PARAMETER_LIST
@@ -4728,7 +4765,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
               CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
                 CangJieStub$TYPE_REFERENCE
                   CangJieStub$BASIC_TYPE[basicType=UInt8]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -4751,7 +4788,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
           CangJieStub$TYPE_PROJECTION[projectionKind=NONE]
             CangJieStub$TYPE_REFERENCE
               CangJieStub$BASIC_TYPE[basicType=Int64]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -4798,7 +4835,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
                     CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
                   CangJieStub$REFERENCE_EXPRESSION[referencedName=time]
                 CangJieStub$REFERENCE_EXPRESSION[referencedName=LocalTime]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST
@@ -4824,7 +4861,7 @@ CangJieFileStubImpl[MultifileClass[packageFqName=std.time, facadeFqName=std.time
             CangJieStub$REFERENCE_EXPRESSION[referencedName=std]
           CangJieStub$REFERENCE_EXPRESSION[referencedName=core]
         CangJieStub$REFERENCE_EXPRESSION[referencedName=String]
-  CangJieStub$FUNC
+  CangJieStub$FUNC[hasEmptyBlockBody=false]
     CangJieStub$ANNOTATIONS
     CangJieStub$MODIFIER_LIST[internal]
     CangJieStub$VALUE_PARAMETER_LIST

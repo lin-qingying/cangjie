@@ -157,8 +157,8 @@ extend Bool <: BigEndianOrder & LittleEndianOrder {
     public static func readLittleEndian(buffer: std.core.Array<UInt8>): Bool { /* compiled code */ }
 }
 
-internal foreign func CJ_Bswap64(n: UInt64): UInt64
+foreign func CJ_Bswap64(n: UInt64): UInt64
 
-internal foreign func CJ_Bswap32(n: UInt32): UInt32
+foreign func CJ_Bswap32(n: UInt32): UInt32
 
-internal foreign func CJ_Bswap16(n: UInt16): UInt16
+foreign func CJ_Bswap16(n: UInt16): UInt16
