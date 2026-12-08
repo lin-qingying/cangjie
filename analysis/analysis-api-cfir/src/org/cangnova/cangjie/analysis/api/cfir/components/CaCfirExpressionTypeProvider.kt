@@ -4,6 +4,7 @@ import com.intellij.openapi.diagnostic.Logger
 import com.intellij.psi.PsiElement
 import org.cangnova.cangjie.analysis.api.CaImplementationDetail
 import org.cangnova.cangjie.analysis.api.cfir.CaCfirSession
+import org.cangnova.cangjie.analysis.api.cfir.findPsi
 import org.cangnova.cangjie.analysis.api.cfir.restoreCurrentCompiledPsi
 import org.cangnova.cangjie.analysis.api.cfir.types.CaCfirType
 import org.cangnova.cangjie.analysis.api.cfir.utils.unwrap
@@ -145,7 +146,7 @@ internal class CaCfirExpressionTypeProvider(
         is CfirFunctionCall -> cfir.resolvedType.asCaType()
         is CfirSuperReceiverExpression -> cfir.resolvedType.asCaType()
         is CfirAssignment -> {
-            if (cfir.lValue.psi == expression) {
+            if (cfir.lValue.findPsi(analysisSession.project) == expression) {
                 cfir.lValue.resolvedType.asCaType()
             } else {
                 analysisSession.cfirSession.builtinTypes.unitType.asCaType()

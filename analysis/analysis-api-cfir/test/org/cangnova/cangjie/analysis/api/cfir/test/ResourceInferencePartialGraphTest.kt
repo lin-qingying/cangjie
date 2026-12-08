@@ -3,6 +3,7 @@ package org.cangnova.cangjie.analysis.api.cfir.test
 import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
 import org.cangnova.cangjie.analysis.api.cfir.CaCfirSession
+import org.cangnova.cangjie.analysis.api.cfir.findPsi
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirSymbol
 import org.cangnova.cangjie.analysis.api.cfir.types.CaCfirType
 import org.cangnova.cangjie.analysis.api.components.CaDiagnosticCheckerFilter
@@ -122,13 +123,13 @@ class ResourceInferencePartialGraphTest : AbstractAnalysisApiExecutionTest(
                     Entry.USE -> fixture.reference.expressionType!!
                     Entry.DIRECT_SYMBOL -> {
                         val rawNodes = rawResourceNodes(mainFile)
-                        val node = rawNodes.single { it.source!!.psi === firstResource }
+                        val node = rawNodes.single { it.findPsi(mainFile.project) === firstResource }
                         val coneType = node.symbol.resolvedReturnType
                         val direct = cfirSymbolBuilder.buildSymbol(node.symbol) as CaLocalVariableSymbol
                         direct.returnType.also {
                             assertEquals(coneType, (it as CaCfirType).coneType)
                             rawNodes.forEach { original ->
-                                assertSame(original, resourceNode(original.source!!.psi as CjTryResource))
+                                assertSame(original, resourceNode(original.findPsi(mainFile.project) as CjTryResource))
                             }
                         }
                     }
@@ -278,7 +279,7 @@ class ResourceInferencePartialGraphTest : AbstractAnalysisApiExecutionTest(
         assertNull(symbol.callableId)
         assertTrue(symbol.isLet)
         val node = resourceNode(psi)
-        assertSame(psi, node.source!!.psi)
+        assertSame(psi, node.findPsi(psi.project))
         assertSame(node.symbol, (symbol as CaCfirSymbol<*>).cfirSymbol)
         val direct = cfirSymbolBuilder.buildSymbol(node.symbol) as CaLocalVariableSymbol
         assertEquals(symbol, direct)

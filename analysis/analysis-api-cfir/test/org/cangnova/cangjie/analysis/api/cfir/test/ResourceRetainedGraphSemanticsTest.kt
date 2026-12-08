@@ -12,6 +12,7 @@ import com.intellij.psi.util.PsiTreeUtil
 import java.util.Collections
 import java.util.IdentityHashMap
 import org.cangnova.cangjie.analysis.api.cfir.CaCfirSession
+import org.cangnova.cangjie.analysis.api.cfir.findPsi
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirSymbol
 import org.cangnova.cangjie.analysis.api.cfir.types.CaCfirType
 import org.cangnova.cangjie.analysis.api.components.CaDiagnosticCheckerFilter
@@ -264,8 +265,9 @@ class ResourceRetainedGraphSemanticsTest : AbstractAnalysisApiExecutionTest(
         val main = file.declarations.filterIsInstance<CfirMainFunction>().single()
         val resources = collect(main).filterIsInstance<CfirResourceVariable>()
         checkEquals(fixture.resourceCount, resources.size)
-        val a = resources.single { it.source?.psi === fixture.parent<CjTryResource>("resource_a") }
-        val b = resources.single { it.source?.psi === fixture.parent<CjTryResource>("resource_b") }
+        val project = fixture.file.project
+        val a = resources.single { it.findPsi(project) === fixture.parent<CjTryResource>("resource_a") }
+        val b = resources.single { it.findPsi(project) === fixture.parent<CjTryResource>("resource_b") }
         checkIs<CfirImplicitTypeRef>(b.returnTypeRef)
         val initializer = checkNotNull(b.initializer)
         val owned = collect(initializer)
@@ -451,7 +453,7 @@ class ResourceRetainedGraphSemanticsTest : AbstractAnalysisApiExecutionTest(
         }
         val entries = declarations.map { (id, declaration) ->
             val api = cfirSymbolBuilder.buildSymbol(declaration.symbol)
-            val psi = checkNotNull(declaration.source?.psi, "declaration PSI: " + id)
+            val psi = checkNotNull(declaration.findPsi(fixture.file.project), "declaration PSI: " + id)
             checkSame(psi, api.psi)
             checkSame(declaration.symbol, cfirSymbol(api))
             assertType(checkIs<CaCallableSymbol>(api).returnType, fixture.specs.single { it.anchor == id }.type, box)
@@ -515,9 +517,10 @@ class ResourceRetainedGraphSemanticsTest : AbstractAnalysisApiExecutionTest(
     }
 
     private fun declarationAt(elements: Set<CfirElement>, fixture: Fixture, spec: DeclarationSpec): CfirDeclaration {
+        val project = fixture.file.project
         if (spec.kind == Kind.TOP_FUNCTION) {
             val psi = fixture.topFunction(spec.anchor.removePrefix("top_"))
-            return elements.filterIsInstance<CfirNamedFunction>().single { it.source?.psi === psi }
+            return elements.filterIsInstance<CfirNamedFunction>().single { it.findPsi(project) === psi }
         }
         if (spec.kind == Kind.CONSTRUCTOR) {
             return elements.filterIsInstance<CfirClass>().single().declarations.filterIsInstance<CfirConstructor>().single()
@@ -664,9 +667,10 @@ class ResourceRetainedGraphSemanticsTest : AbstractAnalysisApiExecutionTest(
                     "origin=${call.origin}, psi=${call.source?.psi?.javaClass?.simpleName}, text=${call.source?.psi?.text?.take(150)}, " +
                     "sameSourceExits=${exits.filter { it.fir.source === call.source }.map { System.identityHashCode(it.fir).toString(16) }}")
         }
+        val project = fixture.file.project
         for (id in fixture.callAnchors) {
             val psi = fixture.parent<CjCallExpression>(id)
-            val calls = live.filterIsInstance<CfirFunctionCall>().filter { it.source?.psi === psi }
+            val calls = live.filterIsInstance<CfirFunctionCall>().filter { it.findPsi(project) === psi }
             checkEquals(1, calls.size, "formal call AST: " + id)
             val call = calls.single()
             val exit = nodes.filterIsInstance<FunctionCallExitNode>().single { it.fir === call }
@@ -687,9 +691,12 @@ class ResourceRetainedGraphSemanticsTest : AbstractAnalysisApiExecutionTest(
         }
         if (fixture.hasNestedTry) {
             val nestedPsi = fixture.parent<CjTryExpression>("nested_try")
-            val nested = tries.single { it.source?.psi === nestedPsi }
+            val nested = tries.single { it.findPsi(project) === nestedPsi }
             checkEquals(if (fixture.case == Case.EXCEPTIONAL) 1 else 2, nested.resources.size)
-            val initializerCall = live.filterIsInstance<CfirFunctionCall>().single { it.source?.psi === fixture.parent<CjCallExpression>("initializer_run") }
+            val initializerCall =
+                live.filterIsInstance<CfirFunctionCall>().single {
+                    it.findPsi(project) === fixture.parent<CjCallExpression>("initializer_run")
+                }
             val lambda = collect(initializerCall).filterIsInstance<CfirAnonymousFunctionExpression>().single {
                 it.anonymousFunction.body?.let { body -> nested in collect(body) } == true
             }
@@ -705,15 +712,15 @@ class ResourceRetainedGraphSemanticsTest : AbstractAnalysisApiExecutionTest(
                 checkTrue(finalEnters.isNotEmpty() && finalExits.isNotEmpty())
                 finalExits.forEach { checkTrue(finalEnters.any { enter -> enter === it.enterNode }) }
                 val throwPsi = fixture.parent<CjThrowExpression>("throw_expr")
-                val thrown = live.filterIsInstance<CfirThrowExpression>().single { it.source?.psi === throwPsi }
+                val thrown = live.filterIsInstance<CfirThrowExpression>().single { it.findPsi(project) === throwPsi }
                 val throwNode = nodes.filterIsInstance<ThrowExceptionNode>().single { it.fir === thrown }
                 checkTrue(reachable(throwNode, catchEnter), "throw does not reach its catch")
                 checkTrue(reachable(catchEnter, catchExit))
                 val normal = nodes.filterIsInstance<FunctionCallExitNode>().single {
-                    it.fir.source?.psi === fixture.parent<CjCallExpression>("normal_record")
+                    it.fir.findPsi(project) === fixture.parent<CjCallExpression>("normal_record")
                 }
                 val lastBox = nodes.filterIsInstance<FunctionCallExitNode>().single {
-                    it.fir.source?.psi === fixture.parent<CjCallExpression>("box_call")
+                    it.fir.findPsi(project) === fixture.parent<CjCallExpression>("box_call")
                 }
                 checkTrue(finalEnters.any { reachable(normal, it) })
                 checkTrue(finalEnters.any { reachable(catchExit, it) })
@@ -722,7 +729,7 @@ class ResourceRetainedGraphSemanticsTest : AbstractAnalysisApiExecutionTest(
                 checkFalse(reachable(throwNode, normal, normalOnly = true), "throw acquired a normal path to the following body call")
                 checkFalse(reachable(catchExit, lastBox, blocked = identitySet<CFGNode<*>>().apply { addAll(finalEnters) }))
                 val caughtPsi = fixture.parent<CjPatternVariable>("caught_decl").initializer
-                val caught = live.filterIsInstance<CfirAnonymousFunctionExpression>().single { it.source?.psi === caughtPsi }
+                val caught = live.filterIsInstance<CfirAnonymousFunctionExpression>().single { it.findPsi(project) === caughtPsi }
                 checkSame(caught.anonymousFunction, checkIs<CfirControlFlowGraphReferenceImpl>(
                     caught.anonymousFunction.controlFlowGraphReference).controlFlowGraph.declaration)
             }

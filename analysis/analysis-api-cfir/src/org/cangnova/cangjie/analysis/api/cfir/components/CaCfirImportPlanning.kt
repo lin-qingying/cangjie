@@ -10,7 +10,9 @@ import org.cangnova.cangjie.analysis.api.completion.CaCompletionCandidateStatus
 import org.cangnova.cangjie.analysis.api.components.createUseSiteVisibilityChecker
 import org.cangnova.cangjie.analysis.api.components.CaScopeKind
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getOrBuildCfirFile
+import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.resolve.createFileLookupScopes
+import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhase
 import org.cangnova.cangjie.analysis.api.imports.CaImportOptimizationPlan
 import org.cangnova.cangjie.analysis.api.imports.CaReferenceShorteningCommand
 import org.cangnova.cangjie.analysis.api.imports.CaReferenceShorteningOperation
@@ -260,6 +262,7 @@ private fun CaCfirSession.resolveShortNameBinding(
 
     val currentCfirSession = cfirSession
     val cfirFile = file.getOrBuildCfirFile(resolutionFacade)
+    cfirFile.lazyResolveToPhase(CfirResolvePhase.IMPORTS)
     val fileScopes = currentCfirSession.createFileLookupScopes(
         file = cfirFile,
         scopeSession = getScopeSessionFor(currentCfirSession),

@@ -216,11 +216,18 @@ private class LLCfirStatusTargetResolver(
         cfirClassLike: CfirClassDeclaration,
         action: () -> Unit,
     ) {
-        doResolveWithoutLock(cfirClassLike)
+        val isForeignSession = cfirClassLike.moduleData.session !== resolveTargetSession
+        if (isForeignSession) {
+            cfirClassLike.lazyResolveToPhase(resolverPhase)
+        } else {
+            doResolveWithoutLock(cfirClassLike)
+        }
         transformer.storeClass(cfirClassLike) {
             action()
         }
-        transformer.statusComputationSession.endComputing(cfirClassLike)
+        if (!isForeignSession) {
+            transformer.statusComputationSession.endComputing(cfirClassLike)
+        }
     }
 
     /**

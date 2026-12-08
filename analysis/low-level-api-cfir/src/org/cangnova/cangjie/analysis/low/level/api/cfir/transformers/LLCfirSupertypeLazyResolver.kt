@@ -63,7 +63,11 @@ private class LLCfirSuperTypeTargetResolver(
         action: () -> Unit,
     ) {
         if (cfirClassLike.resolvePhase < resolverPhase) {
-            doResolveWithoutLock(cfirClassLike)
+            if (cfirClassLike.moduleData.session !== resolveTargetSession) {
+                cfirClassLike.lazyResolveToPhase(resolverPhase)
+            } else {
+                doResolveWithoutLock(cfirClassLike)
+            }
         }
         action()
     }
@@ -74,7 +78,11 @@ private class LLCfirSuperTypeTargetResolver(
     @Deprecated("Should never be called directly, only for override purposes, please use withExtend", level = DeprecationLevel.ERROR)
     override fun withContainingExtend(cfirExtend: CfirExtend, action: () -> Unit) {
         if (cfirExtend.resolvePhase < resolverPhase) {
-            doResolveWithoutLock(cfirExtend)
+            if (cfirExtend.moduleData.session !== resolveTargetSession) {
+                cfirExtend.lazyResolveToPhase(resolverPhase)
+            } else {
+                doResolveWithoutLock(cfirExtend)
+            }
         }
         action()
     }

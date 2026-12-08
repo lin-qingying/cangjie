@@ -3,6 +3,7 @@ package org.cangnova.cangjie.analysis.api.cfir.test
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.psi.util.PsiTreeUtil
 import org.cangnova.cangjie.analysis.api.cfir.CaCfirSession
+import org.cangnova.cangjie.analysis.api.cfir.findPsi
 import org.cangnova.cangjie.analysis.api.standalone.cfir.test.configurators.CaCfirStandaloneAnalysisApiTestConfigurator
 import org.cangnova.cangjie.analysis.api.symbols.CaPackageSymbol
 import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getOrBuildCfir
@@ -55,7 +56,7 @@ class AnalysisApiImportGroupReferenceTest : AbstractAnalysisApiExecutionTest(
             analyzeForTest(item) {
                 val facade = (this as CaCfirSession).resolutionFacade
                 val cfir = item.getOrBuildCfir(facade) as CfirImport
-                assertSame(item, cfir.psi)
+                assertSame(item, cfir.findPsi(mainFile.project))
                 assertEquals(item.importedFqName, cfir.importedFqName)
                 assertSame(cfir, reference.getOrBuildCfir(facade))
                 assertTrue(group.getOrBuildCfir(facade) is CfirFile)

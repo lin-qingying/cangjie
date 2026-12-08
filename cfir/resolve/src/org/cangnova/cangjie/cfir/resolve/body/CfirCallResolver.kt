@@ -4110,12 +4110,13 @@ class CfirCallResolver(
             unwrappedReceiver.importedPackageQualifierScopeOrNull(components.file, session),
             unwrappedReceiver.qualifierScopeOrNull(session, components.scopeSession),
         ).filterNotNull().toList()
+        if (scopes.isEmpty()) return emptyList()
         return CfirTypeCandidateCollector(
             session = session,
             context = CfirAccessContext(
                 useSiteFile = components.file,
                 containingDeclarations = components.containingDeclarations,
-                receiverType = unwrappedReceiver.resolvedType,
+                receiverType = unwrappedReceiver.coneTypeOrNull,
                 qualifierSymbol = unwrappedReceiver.resolvedQualifierClassifier(session),
                 kind = CfirAccessKind.TYPE,
             ),

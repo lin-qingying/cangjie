@@ -154,37 +154,53 @@ class AnalysisApiDanglingFileExecutionTest : AbstractAnalysisApiExecutionTest(
      * PREFER_SELF 解析到副本、IGNORE_SELF 解析到原件；非局部引用的策略不改变显式声明查询。
      */
     @Test
-    fun danglingCopyAndModeIsolation(mainFile: CjFile) = readAction {
+    fun danglingCopyAndModeIsolation(mainFile: CjFile) {
         val first = copyReturning(mainFile, "3")
         val second = copyReturning(mainFile, "4")
-        val sessions = listOf(first, second).flatMap { copy ->
-            listOf(PREFER_SELF, IGNORE_SELF).map { mode ->
-                analyzeCopy(copy, mode) {
-                    assertMode(copy, mode)
-                    val target = copy.reference("tracked").resolveToSymbol()
-                    if (mode == IGNORE_SELF) {
-                        assertSame(mainFile, target?.psi?.containingFile)
-                    } else {
-                        assertSame(copy, target?.psi?.containingFile, "PREFER_SELF 必须解析到副本顶层声明")
+        readAction {
+            val sessions =
+                listOf(first, second).flatMap { copy ->
+                    listOf(PREFER_SELF, IGNORE_SELF).map { mode ->
+                        analyzeCopy(copy, mode) {
+                            assertMode(copy, mode)
+                            val target = copy.reference("tracked").resolveToSymbol()
+                            if (mode == IGNORE_SELF) {
+                                assertSame(mainFile, target?.psi?.containingFile)
+                            } else {
+                                assertSame(copy, target?.psi?.containingFile, "PREFER_SELF 必须解析到副本顶层声明")
+                            }
+                            assertLocalFromCopy(copy)
+                            // 显式请求声明不受非局部引用的 IGNORE_SELF 策略影响。
+                            val trackedFile =
+                                copy
+                                    .function("tracked")
+                                    .symbol
+                                    .psi
+                                    ?.containingFile
+                            assertSame(copy, trackedFile)
+                            this as CaCfirSession
+                        }
                     }
-                    assertLocalFromCopy(copy)
-                    // 显式请求声明不受非局部引用的 IGNORE_SELF 策略影响。
-                    assertSame(copy, copy.function("tracked").symbol.psi?.containingFile)
-                    this as CaCfirSession
                 }
+            assertEquals(4, sessions.map { it.useSiteModule }.toSet().size)
+            assertEquals(4, sessions.map { it.resolutionFacade.useSiteCfirSession }.toSet().size)
+            analyzeCopy(first, PREFER_SELF) {
+                // Analysis 会话仍按模块缓存；LL 会话按副本修改戳复用，二者都不得跨副本串用。
+                val currentSession = (this as CaCfirSession).resolutionFacade.useSiteCfirSession
+                assertSame(sessions.first().resolutionFacade.useSiteCfirSession, currentSession)
+                assertNotSame(sessions.last().resolutionFacade.useSiteCfirSession, currentSession)
             }
+            analyzeForTest(mainFile) {
+                val resolvedFile =
+                    mainFile
+                        .reference("tracked")
+                        .resolveToSymbol()
+                        ?.psi
+                        ?.containingFile
+                assertSame(mainFile, resolvedFile)
+            }
+            assertTrue(mainFile.text.contains("return 1"))
         }
-        assertEquals(4, sessions.map { it.useSiteModule }.toSet().size)
-        assertEquals(4, sessions.map { it.resolutionFacade.useSiteCfirSession }.toSet().size)
-        analyzeCopy(first, PREFER_SELF) {
-            // Analysis 会话仍按模块缓存；LL 会话按副本修改戳复用，二者都不得跨副本串用。
-            assertSame(sessions.first().resolutionFacade.useSiteCfirSession, (this as CaCfirSession).resolutionFacade.useSiteCfirSession)
-            assertNotSame(sessions.last().resolutionFacade.useSiteCfirSession, (this as CaCfirSession).resolutionFacade.useSiteCfirSession)
-        }
-        analyzeForTest(mainFile) {
-            assertSame(mainFile, mainFile.reference("tracked").resolveToSymbol()?.psi?.containingFile)
-        }
-        assertTrue(mainFile.text.contains("return 1"))
     }
 
     /**

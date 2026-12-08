@@ -999,8 +999,11 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
     private fun declaredParentRefs(symbol: CfirClassDeclarationSymbol<*>): List<CfirTypeRef> {
         val declaration = symbol.cfir
         if (!declaration.origin.fromSource) return declaration.superTypeRefs
-        return checkNotNull(checkNotNull(declaration.moduleData.session.directSupertypeProviderOrNull)
-            .getCompletedSupertypeProduct(symbol)) { "The original Source scope has no completed supertype product: $symbol" }
+        symbol.lazyResolveToPhase(CfirResolvePhase.SUPER_TYPES)
+        return checkNotNull(
+            checkNotNull(declaration.moduleData.session.directSupertypeProviderOrNull)
+                .getCompletedSupertypeProduct(symbol),
+        ) { "The original Source scope has no completed supertype product: $symbol" }
             .superTypeRefs
     }
 

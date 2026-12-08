@@ -57,6 +57,7 @@ import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirFunctionSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirNamedFunctionSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirPropertySymbol
+import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhase
 import org.cangnova.cangjie.cfir.types.classIdOrPrimitiveClassId
 import org.cangnova.cangjie.cfir.types.coneTypeOrNull
 import org.cangnova.cangjie.cfir.unwrapFakeOverridesOrDelegated
@@ -575,6 +576,7 @@ internal class CaCfirSymbolRelationProvider(
     private fun CaCfirSession.targetUseSiteMemberScope(
         extend: CfirExtend,
     ): CfirTypeScope? {
+        extend.lazyResolveToPhase(CfirResolvePhase.TYPES)
         val extendedType = extend.extendedTypeRef.coneTypeOrNull
             ?: cfirSession.typeResolver.resolveType(
                 typeRef = extend.extendedTypeRef,

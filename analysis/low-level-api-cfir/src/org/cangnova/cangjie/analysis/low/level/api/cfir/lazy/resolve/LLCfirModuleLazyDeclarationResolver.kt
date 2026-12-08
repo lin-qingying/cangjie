@@ -25,6 +25,7 @@ import org.cangnova.cangjie.cfir.session.diagnosticReporter
 import org.cangnova.cangjie.cfir.session.importBindingStore
 import org.cangnova.cangjie.cfir.session.resolvePhaseTimingObserverOrNull
 import org.cangnova.cangjie.cfir.visitors.transformSingle
+import org.cangnova.cangjie.parsing.compilationParsingResultOrNull
 import org.cangnova.cangjie.utils.exceptions.rethrowExceptionWithDetails
 import org.cangnova.cangjie.utils.exceptions.withCfirEntry
 
@@ -109,13 +110,16 @@ internal class LLCfirModuleLazyDeclarationResolver(
                 val semanticFile = checkNotNull(snapshot.containerFile(target as CfirDeclaration))
                 lazyResolveRecursively(semanticFile, CfirResolvePhase.BODY_RESOLVE)
             } else {
-                val sourceFile = checkNotNull(host.psi?.containingFile as? org.cangnova.cangjie.psi.CjFile)
+                val rawPsi = checkNotNull(host.psi)
+                val rawFile = checkNotNull(rawPsi.containingFile as? org.cangnova.cangjie.psi.CjFile)
+                val originPsi = rawFile.compilationParsingResultOrNull()?.originalElementOrNull(rawPsi) ?: rawPsi
+                val sourceFile = checkNotNull(originPsi.containingFile as? org.cangnova.cangjie.psi.CjFile)
                 val cfirFile = moduleComponents.cfirFileBuilder.buildRawCfirFileWithCaching(sourceFile)
                 val container =
                     if (sourceFile is org.cangnova.cangjie.psi.CjCodeFragment) {
                         cfirFile.declarations.filterIsInstance<CfirCodeFragment>().single()
                     } else {
-                        val containerPsi = checkNotNull(host.psi?.getNonLocalContainingOrThisDeclaration())
+                        val containerPsi = checkNotNull(originPsi.getNonLocalContainingOrThisDeclaration())
                         checkNotNull(
                             org.cangnova.cangjie.analysis.low.level.api.cfir.util.CfirElementFinder
                                 .findDeclaration(cfirFile, containerPsi),

@@ -2643,6 +2643,7 @@ open class CfirExpressionsResolveTransformer(
         // enum 值时，才允许把源码 `Entry(args)` 改写成该值的 `operator ()` 调用。
         if (noConstructorDiagnostic && !resolvedAccess.isNoArgEnumConstructorValueAccess()) return null
 
+        resolvedAccess.materializeResolvedReceiverType()
         resolvedAccess.applyFreshFunctionInvokeShape(originalCall.argumentList.arguments)
 
         val invokeCall = buildFunctionCall {
@@ -2903,10 +2904,24 @@ open class CfirExpressionsResolveTransformer(
      */
     private fun CfirExpression.materializeResolvedReceiverType() {
         when (this) {
-            is CfirFunctionCall -> {
+            is CfirQualifiedAccessExpression -> {
                 if (coneTypeOrNull != null) return
-                val candidate = (calleeReference as? CfirNamedReferenceWithCandidate)?.candidate ?: return
-                replaceConeTypeOrNull(components.initialTypeOfCandidate(candidate))
+                when (val ref = calleeReference) {
+                    is CfirNamedReferenceWithCandidate -> {
+                        replaceConeTypeOrNull(components.initialTypeOfCandidate(ref.candidate))
+                    }
+
+                    is CfirResolvedNamedReference,
+                    is CfirErrorNamedReference,
+                    is CfirThisReference,
+                    -> {
+                        storeTypeFromCallee(this)
+                    }
+
+                    else -> {
+                        Unit
+                    }
+                }
             }
 
             is CfirWrappedExpression -> {

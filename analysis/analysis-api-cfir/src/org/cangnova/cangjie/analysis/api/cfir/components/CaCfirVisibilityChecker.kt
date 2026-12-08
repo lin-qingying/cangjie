@@ -4,6 +4,7 @@ import com.intellij.psi.PsiElement
 import com.intellij.psi.util.PsiTreeUtil
 import org.cangnova.cangjie.analysis.api.CaExperimentalApi
 import org.cangnova.cangjie.analysis.api.cfir.CaCfirSession
+import org.cangnova.cangjie.analysis.api.cfir.findPsi
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirFileSymbol
 import org.cangnova.cangjie.analysis.api.cfir.symbols.CaCfirSymbol
 import org.cangnova.cangjie.analysis.api.components.CaUseSiteVisibilityChecker
@@ -101,7 +102,7 @@ internal class CaCfirVisibilityChecker(
             useSiteFile = useSiteFile,
             positionModule = classSymbol.containingModule,
             containingDeclarations = listOf(classDeclaration),
-            position = classDeclaration.psi ?: return false,
+            position = classDeclaration.findPsi(analysisSession.project) ?: return false,
         )
     }
 
@@ -301,7 +302,7 @@ private fun isLocalDeclarationVisible(
     declaration: CfirMemberDeclaration,
     position: PsiElement,
 ): Boolean {
-    val declarationPsi = declaration.psi ?: return false
+    val declarationPsi = declaration.findPsi(position.project) ?: return false
     if (declarationPsi.containingFile != position.containingFile) return false
 
     val sharedLocalOwner = PsiTreeUtil.findFirstParent(position) { candidate ->

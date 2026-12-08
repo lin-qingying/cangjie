@@ -41,6 +41,9 @@ import org.cangnova.cangjie.analysis.api.renderer.declarations.superTypes.CaSupe
 import org.cangnova.cangjie.analysis.api.renderer.declarations.superTypes.CaSuperTypesFilter
 import org.cangnova.cangjie.analysis.api.renderer.types.CaRendererTypeApproximator
 import org.cangnova.cangjie.analysis.api.renderer.types.impl.CaTypeRendererForSource
+import org.cangnova.cangjie.analysis.api.symbols.CaClassKind
+import org.cangnova.cangjie.analysis.api.types.CaClassLikeType
+import org.cangnova.cangjie.builtins.StandardNames
 
 /**
  * 面向源码展示的声明渲染预设集合。
@@ -59,6 +62,15 @@ object CaDeclarationRendererForSource {
         annotationRenderer = CaAnnotationRendererForSource.WITH_SHORT_NAMES
     }
 
+    /** 源码展示默认隐藏普通 class 隐式继承的 `std.core.Object`，对齐 Kotlin `KaSuperTypesFilter.NO_DEFAULT_TYPES`。 */
+    private val NO_DEFAULT_SUPER_TYPES: CaSuperTypesFilter =
+        CaSuperTypesFilter { _, owner, superType ->
+            !(
+                owner.classKind == CaClassKind.CLASS &&
+                    (superType as? CaClassLikeType)?.classId?.asSingleFqName() == StandardNames.FqNames.objectFqName
+            )
+        }
+
     /** 基线预设: 类型、注解、超类型使用全限定名, 不输出函数体/初始化器/默认值。 */
     @OptIn(CaExperimentalApi::class)
     val WITH_QUALIFIED_NAMES: CaDeclarationRenderer = CaDeclarationRenderer {
@@ -73,7 +85,7 @@ object CaDeclarationRendererForSource {
 
         superTypeRenderer = CaSuperTypeRendererForSource.WITH_OUT_APPROXIMATION
         superTypeListRenderer = CaSuperTypeListRendererForSource.AS_LIST
-        superTypesFilter = CaSuperTypesFilter.ALL
+        superTypesFilter = NO_DEFAULT_SUPER_TYPES
         bodyMemberScopeProvider = CaRendererBodyMemberScopeProvider.ALL_DECLARED
         bodyMemberScopeSorter = CaRendererBodyMemberScopeSorter.ENUM_CONSTRUCTORS_AT_BEGINNING
         functionLikeBodyRenderer = CaFunctionLikeBodyRenderer.NO_BODY
