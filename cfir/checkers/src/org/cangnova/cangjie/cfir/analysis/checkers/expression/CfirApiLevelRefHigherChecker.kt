@@ -10,6 +10,8 @@ import org.cangnova.cangjie.cfir.declarations.CfirProperty
 import org.cangnova.cangjie.cfir.declarations.declarationAvailabilityProvider
 import org.cangnova.cangjie.cfir.diagnostics.DiagnosticReporter
 import org.cangnova.cangjie.cfir.diagnostics.reportOn
+import org.cangnova.cangjie.cfir.expressions.CfirFunctionCall
+import org.cangnova.cangjie.cfir.expressions.CfirFunctionCallOrigin
 import org.cangnova.cangjie.cfir.expressions.CfirQualifiedAccessExpression
 import org.cangnova.cangjie.cfir.declarations.CfirAnonymousFunction
 import org.cangnova.cangjie.cfir.declarations.CfirIfAvailableBranchKind
@@ -87,6 +89,7 @@ object CfirApiLevelRefHigherChecker : CfirQualifiedAccessChecker(MppCheckerKind.
      */
     context(context: CheckerContext)
     private fun availabilityFailure(expression: CfirQualifiedAccessExpression): AvailabilityFailure? {
+        if ((expression as? CfirFunctionCall)?.origin == CfirFunctionCallOrigin.ImplicitConstructorDelegationSuper) return null
         val reference = expression.calleeReference as? CfirResolvedNamedReference ?: return null
         val symbol = reference.resolvedSymbol.takeIf { it.isBound } ?: return null
         val file = context.containingFileSymbol?.takeIf { it.isBound }?.cfir ?: return null

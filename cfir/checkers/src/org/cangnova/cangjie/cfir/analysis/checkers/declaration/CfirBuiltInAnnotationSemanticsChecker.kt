@@ -43,6 +43,7 @@ import org.cangnova.cangjie.cfir.types.ConeEnumType
 import org.cangnova.cangjie.cfir.types.ConeErrorType
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
+import org.cangnova.cangjie.cfir.types.CfirTypeRefOrigin
 import org.cangnova.cangjie.cfir.types.ConeClassLikeType
 import org.cangnova.cangjie.cfir.types.CfirObjCTypeSemantics
 import org.cangnova.cangjie.cfir.types.classIdOrPrimitiveClassId
@@ -1028,6 +1029,7 @@ private fun CfirClassDeclaration.superDeclarations(): List<CfirClassDeclaration>
     val superEntries = typeStatement?.superTypeListEntries.orEmpty()
     val resolved = mutableListOf<CfirClassDeclaration>()
     for (superTypeRef in superTypeRefs) {
+        if (superTypeRef.typeUseOrigin == CfirTypeRefOrigin.COMPILER_ADDED) continue
         val classId = CfirExtendSemantics.run { superTypeRef.toClassIdOrNull() } ?: continue
         val target = CfirExtendSemantics.resolveDeclaration(context, classId) as? CfirClassDeclaration ?: continue
         resolved += target

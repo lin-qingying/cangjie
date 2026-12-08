@@ -1,8 +1,7 @@
 // FILE: objcInitMethodBoundaryPlaceholder.cj
 // MACRO_PACKAGE: false
 FILE: objcInitMethodBoundaryPlaceholder.cj
-    @R|ObjCMirror|() internal? open class WidgetMirror {
-        public? init()
+    @R|ObjCMirror|() internal? open class WidgetMirror <: R|Object| {
         @R|ObjCInit|() public static func buildOk(): R|WidgetMirror| {
             RETURN {
                 FUNCTION_CALL(WidgetMirror -> CfirConstructorSymbol) {
@@ -12,6 +11,10 @@ FILE: objcInitMethodBoundaryPlaceholder.cj
         @R|ObjCInit|() public static func buildBad(): R|Int64| {
             RETURN {
                 INT(0)
+            }
+        }
+        public? init() {
+            FUNCTION_CALL(Object -> CfirConstructorSymbol) {
             }
         }
     }

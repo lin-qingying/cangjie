@@ -187,20 +187,41 @@ object CfirInheritanceDeepChecker : CfirClassChecker(MppCheckerKind.Common) {
             if (ownerStatus?.isForeign == true || member.flags.isAbstract &&
                 (ownerStatus?.isAbstract == true || !member.isInheritedInterface)) continue
             when {
-                member.flags.isAbstract -> unimplemented += member
-                member.shouldBeImplemented -> reporter.reportOn(input.owner.source,
-                    CfirErrors.INTERFACE_MEMBER_MUST_BE_IMPLEMENTED, info.kind, member.name, input.owner.targetDisplayName())
-                member.logicalOwner !== input.owner && member.inconsistentTypes.isNotEmpty() -> reporter.reportOn(input.owner.source,
-                    CfirErrors.INHERIT_MEMBER_TYPE_INCONSISTENT,
-                    if (member.kind == CfirInheritanceMemberKind.FUNCTION) "return types" else "types", info.kind, member.name)
+                member.flags.isAbstract -> {
+                    unimplemented += member
+                }
+
+                member.shouldBeImplemented -> {
+                    reporter.reportOn(
+                        input.owner.extendKeywordDiagnosticSource() ?: input.owner.source,
+                        CfirErrors.INTERFACE_MEMBER_MUST_BE_IMPLEMENTED,
+                        info.kind,
+                        member.name,
+                        input.owner.targetDisplayName(),
+                    )
+                }
+
+                member.logicalOwner !== input.owner && member.inconsistentTypes.isNotEmpty() -> {
+                    reporter.reportOn(
+                        input.owner.source,
+                        CfirErrors.INHERIT_MEMBER_TYPE_INCONSISTENT,
+                        if (member.kind == CfirInheritanceMemberKind.FUNCTION) "return types" else "types",
+                        info.kind,
+                        member.name,
+                    )
+                }
             }
         }
         if (unimplemented.isNotEmpty()) {
             val notes = unimplemented.map { member ->
                 member.declaration.cfir.relatedInformationAtDeclarationBegin("unimplemented interface ${member.inheritanceInfo(context).kind} '${member.name.asString()}'")
             }
-            reporter.reportOn(input.owner.source?.firstCharacterDiagnosticSource(), CfirErrors.NEED_MEMBER_IMPLEMENTATION,
-                input.owner.targetDisplayName(), context = context.withRelatedInformation(notes))
+            reporter.reportOn(
+                input.owner.source,
+                CfirErrors.NEED_MEMBER_IMPLEMENTATION,
+                input.owner.targetDisplayName(),
+                context = context.withRelatedInformation(notes),
+            )
         }
     }
 

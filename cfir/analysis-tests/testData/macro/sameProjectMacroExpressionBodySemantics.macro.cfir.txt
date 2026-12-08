@@ -13,7 +13,7 @@ FILE: main.cj
     import macros.expression.EchoTokens
     import macros.expression.MakeInt64
     internal? func increment(value: R|Int64|): R|Int64| {
-        FUNCTION_CALL(*operator_plus) {
+        FUNCTION_CALL(*operator_plus -> BUILTIN(BuiltinPrimitiveOperatorSignature(name=*operator_plus, receiverKind=INT64, parameterKinds=[INT64], returnKind=INT64))) {
             receiver:
                 NAMED_ACCESS(value -> CfirValueParameterSymbol(value))
             arguments:
@@ -26,7 +26,7 @@ FILE: main.cj
                 INT(42)
         local? let binary: R|Int64| = ...
             initializer:
-                FUNCTION_CALL(*operator_plus) {
+                FUNCTION_CALL(*operator_plus -> BUILTIN(BuiltinPrimitiveOperatorSignature(name=*operator_plus, receiverKind=INT64, parameterKinds=[INT64], returnKind=INT64))) {
                     receiver:
                         INT(1)
                     arguments:
@@ -34,7 +34,7 @@ FILE: main.cj
                 }
         local? let parenthesized: R|Int64| = ...
             initializer:
-                FUNCTION_CALL(*operator_plus) {
+                FUNCTION_CALL(*operator_plus -> BUILTIN(BuiltinPrimitiveOperatorSignature(name=*operator_plus, receiverKind=INT64, parameterKinds=[INT64], returnKind=INT64))) {
                     receiver:
                         INT(1)
                     arguments:
@@ -54,7 +54,7 @@ FILE: main.cj
                                 initializer:
                                     INT(40)
                             RETURN {
-                                FUNCTION_CALL(*operator_plus) {
+                                FUNCTION_CALL(*operator_plus -> BUILTIN(BuiltinPrimitiveOperatorSignature(name=*operator_plus, receiverKind=INT64, parameterKinds=[INT64], returnKind=INT64))) {
                                     receiver:
                                         NAMED_ACCESS(local -> CfirPatternBindingSymbol(local))
                                     arguments:
@@ -64,13 +64,13 @@ FILE: main.cj
                         }
                 }
         RETURN {
-            FUNCTION_CALL(*operator_plus) {
+            FUNCTION_CALL(*operator_plus -> BUILTIN(BuiltinPrimitiveOperatorSignature(name=*operator_plus, receiverKind=INT64, parameterKinds=[INT64], returnKind=INT64))) {
                 receiver:
-                    FUNCTION_CALL(*operator_plus) {
+                    FUNCTION_CALL(*operator_plus -> BUILTIN(BuiltinPrimitiveOperatorSignature(name=*operator_plus, receiverKind=INT64, parameterKinds=[INT64], returnKind=INT64))) {
                         receiver:
-                            FUNCTION_CALL(*operator_plus) {
+                            FUNCTION_CALL(*operator_plus -> BUILTIN(BuiltinPrimitiveOperatorSignature(name=*operator_plus, receiverKind=INT64, parameterKinds=[INT64], returnKind=INT64))) {
                                 receiver:
-                                    FUNCTION_CALL(*operator_plus) {
+                                    FUNCTION_CALL(*operator_plus -> BUILTIN(BuiltinPrimitiveOperatorSignature(name=*operator_plus, receiverKind=INT64, parameterKinds=[INT64], returnKind=INT64))) {
                                         receiver:
                                             NAMED_ACCESS(literal -> CfirPatternBindingSymbol(literal))
                                         arguments:

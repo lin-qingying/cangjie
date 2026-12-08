@@ -24,8 +24,14 @@ internal class CfirDeclarationInheritanceTableBuilder(private val session: CfirS
                     extendsRelated = { it in relatedExtends })
                 val parentFunction = checkNotNull(parent.function)
                 val childFunction = checkNotNull(child.function)
+                val incomingFunction =
+                    if (interfaces) {
+                        childFunction.copy(isInheritedInterface = true)
+                    } else {
+                        childFunction
+                    }
                 builder.copyFrom(CfirFunctionInstantiationTable(listOf(parentFunction), emptyList(), emptySet(), CfirFunctionMemberTableKind.INTERFACE))
-                builder.update(childFunction, interfaces)
+                builder.update(incomingFunction, interfaces)
                 val merged = builder.finish(CfirFunctionMemberTableKind.INTERFACE)
                 if (merged.members.size != 1) continue
                 val stored = merged.members.single()
