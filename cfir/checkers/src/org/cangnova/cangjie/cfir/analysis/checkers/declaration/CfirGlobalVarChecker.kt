@@ -38,7 +38,7 @@ import org.cangnova.cangjie.cfir.patterns.bindingVariables
 import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
 import org.cangnova.cangjie.cfir.resolve.providers.getContainingClass
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
-import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhaseRecursively
+import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhase
 import org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.source.CjPsiSourceElement
@@ -87,11 +87,12 @@ internal class CfirGlobalVarChecker(
                 .getCfirFilesByPackage(file.packageDirective.packageFqName)
                 .sortedWith(compareBy({ it.sourceFile?.name ?: it.name }, { it.sourceFile?.path ?: it.name }))
         sourceFiles = files
-        // 官方 PostTypeCheck 的包图消费已完成的正文；LL provider 的包枚举只承诺 raw 文件。
-        // 在发现定义/读边前统一完成所有实际输入，不能把另一文件的 lazy initializer 当成无依赖。
-        files.forEach { it.lazyResolveToPhaseRecursively(CfirResolvePhase.BODY_RESOLVE) }
+        // 先只收集包内全局变量和 static init 根；不含初始化根的包不得触发全包 BODY_RESOLVE，
+        // 否则会破坏 LL 单文件懒解析，提前解析跨文件未调用声明的函数体。
         for (source in files) source.declarations.forEach { collectDefinitions(source, it) }
+        if (definitions.isEmpty()) return
         for (definition in definitions) {
+            definition.declaration.lazyResolveToPhase(CfirResolvePhase.BODY_RESOLVE)
             definition.order = nextOrder++
             when (val declaration = definition.declaration) {
                 is CfirVariable -> {
@@ -359,6 +360,9 @@ internal class CfirGlobalVarChecker(
         while (queue.isNotEmpty()) {
             val element = queue.removeFirst()
             if (!visited.add(element)) continue
+            if (element is CfirDeclaration && element !is CfirAnonymousFunction) {
+                element.lazyResolveToPhase(CfirResolvePhase.BODY_RESOLVE)
+            }
             element.accept(visitor)
         }
     }

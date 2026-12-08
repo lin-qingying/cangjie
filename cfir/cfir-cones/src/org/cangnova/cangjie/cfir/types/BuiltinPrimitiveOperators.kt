@@ -70,6 +70,11 @@ enum class BuiltinPrimitiveOperatorOperation(val nameInCfir: Name, val parameter
     LOGICAL_OR(OperatorNameConventions.OROR, 1),
     NEGATE(OperatorNameConventions.UNARY_MINUS, 0),
     NOT(OperatorNameConventions.NOT, 0),
+    ;
+
+    /** 是否为要求左右操作数落在同一 primitive 种类的二元内建运算（含算术、位、比较、相等与逻辑）。 */
+    val hasSameOperandTypes: Boolean
+        get() = parameterCount == 1 && this != SHIFT_LEFT && this != SHIFT_RIGHT && this != POWER
 }
 
 /**

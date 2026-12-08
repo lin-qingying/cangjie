@@ -1386,19 +1386,25 @@ open class CfirExpressionsResolveTransformer(
             ) return functionCall.invalidPrimitiveBoundBinaryOperatorOrNull(callee)
         }
         // source 值的完成在 operator 试算快照之前；失败签名不能恢复出指向已 Frozen CS 的旧 candidate。
+        val outerExpectedTarget =
+            (data.expectedTypeOrNull ?: context.assignmentExpectedTypeForRoot(functionCall))
+                ?.concretePrimitiveOperatorCheckTargetOrNull()
+                ?.takeIf { functionCall.hasHomogeneousBuiltinOperatorSignature(it) }
         val sourceTarget = explicitReceiver.takeUnless { it.isSoftOperatorLiteral() }?.coneTypeOrNull
-            ?.concretePrimitiveOperatorCheckTargetOrNull()?.takeIf { functionCall.hasHomogeneousBuiltinOperatorSignature(it) }
+            ?.concretePrimitiveOperatorCheckTargetOrNull()
+            ?.takeIf { functionCall.hasSameOperandBuiltinOperatorSignature(it) }
             ?: functionCall.argumentList.arguments.singleOrNull()?.takeUnless { it.isSoftOperatorLiteral() }?.coneTypeOrNull
-                ?.concretePrimitiveOperatorCheckTargetOrNull()?.takeIf { functionCall.hasHomogeneousBuiltinOperatorSignature(it) }
-            ?: (data.expectedTypeOrNull ?: context.assignmentExpectedTypeForRoot(functionCall))
-                ?.concretePrimitiveOperatorCheckTargetOrNull()?.takeIf { functionCall.hasHomogeneousBuiltinOperatorSignature(it) }
+                ?.concretePrimitiveOperatorCheckTargetOrNull()
+                ?.takeIf { functionCall.hasSameOperandBuiltinOperatorSignature(it) }
+            ?: outerExpectedTarget
         if (sourceTarget == null) explicitReceiver.completePendingOperatorOperand(null)
         val receiverValue = explicitReceiver.coneTypeOrNull
         if (receiverValue?.isClosedOperatorInputType() == true &&
             receiverValue.classifyOperatorOperand(session) is ConeOperatorOperandClassification.Other
         ) return null
         val valueTarget = explicitReceiver.takeUnless { it.isSoftOperatorLiteral() }?.coneTypeOrNull
-            ?.concretePrimitiveOperatorCheckTargetOrNull()?.takeIf { functionCall.hasHomogeneousBuiltinOperatorSignature(it) }
+            ?.concretePrimitiveOperatorCheckTargetOrNull()
+            ?.takeIf { functionCall.hasSameOperandBuiltinOperatorSignature(it) }
             ?: sourceTarget
         if (valueTarget != null) {
             explicitReceiver.completePendingOperatorOperand(valueTarget)
@@ -1406,18 +1412,15 @@ open class CfirExpressionsResolveTransformer(
         }
 
         // 复合赋值的目标只来自已建立的实际 RHS 根帧，候选试算仍由完整 operand 事务提交。
-        (valueTarget ?: data.expectedTypeOrNull ?: context.assignmentExpectedTypeForRoot(functionCall))
-            ?.concretePrimitiveOperatorCheckTargetOrNull()
-            ?.takeIf { expectedType -> functionCall.resolveHomogeneousBuiltinOperatorAgainst(expectedType) }
+        (valueTarget ?: outerExpectedTarget)
+            ?.takeIf { operandType -> functionCall.resolveSameOperandBuiltinOperatorAgainst(operandType) }
             ?.let { return functionCall }
 
         /*
-         * 官方 ChkArithmeticExpr 会以当前候选 primitive 类型重新检查两个 operand。
-         * 当左侧已经是确定 primitive、右侧却是先独立综合出的嵌套 operator 时，必须
-         * 先把右侧 operator 子树放回左侧 target 下重检；否则例如
-         * `x: Int8 / (7 | 1)` 会把右树的 ideal literal 默认成 Int64，丢失官方
-         * 对 Int8 候选的检查机会。该路径只重检结构化的 operator 子树，普通变量
-         * 的异构 primitive 仍由完整 builtin signature 判定，不引入隐式兜底。
+         * 官方 ChkArithmeticExpr / SynLiteralInBinaryExpr 会以当前候选 primitive 类型重新检查两个 operand。
+         * 当左侧已经是确定 primitive、右侧却是先独立综合出的嵌套 operator 或字面量时，必须
+         * 先把右侧子树放回左侧 target 下重检；否则例如 `x: Int8 / (7 | 1)` 或 `a1 != 10` 会把
+         * 右树的 ideal literal 默认成 Int64，丢失官方对目标 primitive 候选的检查机会。
          */
         if (callee.name != OperatorNameConventions.EXPONENTIATION) {
             val leftCheckTarget = explicitReceiver.coneTypeOrNull
@@ -1427,15 +1430,19 @@ open class CfirExpressionsResolveTransformer(
             val rightCheckTarget = nestedArgument?.coneTypeOrNull
                 ?.concretePrimitiveOperatorCheckTargetOrNull()
             if (leftCheckTarget != null && nestedArgument != null &&
-                functionCall.resolveHomogeneousBuiltinOperatorAgainst(leftCheckTarget)
+                functionCall.resolveSameOperandBuiltinOperatorAgainst(leftCheckTarget)
             ) {
                 return functionCall
             }
 
             if (rightCheckTarget != null &&
-                (explicitReceiver is CfirFunctionCall || explicitReceiver.hasControlFlowResult())
+                (
+                    explicitReceiver is CfirFunctionCall ||
+                        explicitReceiver.hasControlFlowResult() ||
+                        explicitReceiver.isSoftOperatorLiteral()
+                )
             ) {
-                if (functionCall.resolveHomogeneousBuiltinOperatorAgainst(rightCheckTarget)) return functionCall
+                if (functionCall.resolveSameOperandBuiltinOperatorAgainst(rightCheckTarget)) return functionCall
             }
         }
 
@@ -1565,20 +1572,21 @@ open class CfirExpressionsResolveTransformer(
     }
 
     /**
-     * 同构 primitive 的左控制流值保留实际 select candidate，待右值类型确定后完成。
+     * 同操作数 primitive 的左控制流值/调用/裸字面量保留待定形态，待右值类型确定后完成。
      * 条件和分支仍按先左后右建立 CFG；普通成员 receiver 与幂运算沿原独立解析路径。
      */
     private fun CfirFunctionCall.controlFlowOperatorReceiverResolutionMode(): ResolutionMode? {
         if (origin != CfirFunctionCallOrigin.Operator || argumentList.arguments.size != 1 ||
-            explicitReceiver?.let { it.hasControlFlowResult() || it is CfirFunctionCall } != true
+            explicitReceiver?.let {
+                it.hasControlFlowResult() || it is CfirFunctionCall || it.isSoftOperatorLiteral()
+            } != true
         ) return null
         val callee = calleeReference as? CfirNamedReference ?: return null
-        if (callee.name == OperatorNameConventions.EXPONENTIATION) return null
+        if (!callee.name.isSameOperandBinaryOperator()) return null
         val signatures = BuiltinPrimitiveOperators.signaturesForOperator(callee.name, argumentList.arguments.size)
         return ResolutionMode.ContextDependent.ForOperatorOperandInference.takeIf {
             signatures.any { signature ->
-                signature.receiverKind == signature.returnKind &&
-                    signature.parameterKinds.all { it == signature.receiverKind }
+                signature.parameterKinds.all { it == signature.receiverKind }
             }
         }
     }
@@ -1587,7 +1595,8 @@ open class CfirExpressionsResolveTransformer(
     private fun CfirFunctionCall.controlFlowOperatorArgumentResolutionMode(): ResolutionMode? {
         if (origin != CfirFunctionCallOrigin.Operator) return null
         val receiverTarget = explicitReceiver?.takeUnless { it.isSoftOperatorLiteral() }?.coneTypeOrNull
-            ?.concretePrimitiveOperatorCheckTargetOrNull()?.takeIf { hasHomogeneousBuiltinOperatorSignature(it) }
+            ?.concretePrimitiveOperatorCheckTargetOrNull()
+            ?.takeIf { hasSameOperandBuiltinOperatorSignature(it) }
         return receiverTarget?.let { withExpectedType(it, isOperatorOperandInference = true) }
             ?: ResolutionMode.ContextDependent.ForOperatorOperandInference
     }
@@ -1599,9 +1608,24 @@ open class CfirExpressionsResolveTransformer(
         else -> false
     }
 
-    /** 同构运算的全部实参签名都继承 receiver 类型；位移量的独立整数类型不能反向决定结果。 */
+    /** 同操作数运算的全部操作数落在同一 primitive 类型（涵盖算术/位运算以及比较/相等运算）。 */
+    private fun CfirFunctionCall.hasSameOperandBuiltinOperatorSignature(operandType: ConePrimitiveType): Boolean {
+        val callee = calleeReference as? CfirNamedReference ?: return false
+        if (!callee.name.isSameOperandBinaryOperator()) return false
+        val signatures =
+            BuiltinPrimitiveOperators
+                .signaturesForOperator(callee.name, argumentList.arguments.size)
+                .filter { it.receiverKind == operandType.kind }
+        return signatures.isNotEmpty() &&
+            signatures.all { candidate ->
+                candidate.parameterKinds.all { parameterKind -> parameterKind == operandType.kind }
+            }
+    }
+
+    /** 同构结果运算的全部实参签名与返回类型都继承 expectedType；布尔结果比较不从外层 Bool 目标反推操作数。 */
     private fun CfirFunctionCall.hasHomogeneousBuiltinOperatorSignature(expectedType: ConePrimitiveType): Boolean {
         val callee = calleeReference as? CfirNamedReference ?: return false
+        if (!callee.name.isHomogeneousResultOperator()) return false
         val signatures = BuiltinPrimitiveOperators.signaturesForOperator(callee.name, argumentList.arguments.size)
             .filter { it.receiverKind == expectedType.kind }
         return signatures.isNotEmpty() && signatures.all { candidate ->
@@ -1662,24 +1686,37 @@ open class CfirExpressionsResolveTransformer(
     }
 
     /**
-     * 按右侧或外层给出的确定 primitive 目标重新检查同构 operator 子树。
+     * 按对端操作数或外层给出的确定 primitive 目标重新检查同操作数 operator 子树。
      *
-     * 这对应官方 binary check-mode：右操作数先提供目标，左侧嵌套链再在该目标下重检。
-     * 因此后续出现的具体 primitive 可以使此前的 ideal/type-parameter 链合法化，而右侧新出现的
-     * 非法 primitive-bound 类型参数仍会成为当前 operator 的错误 pivot。
+     * 这对应官方 binary check-mode / `SynLiteralInBinaryExpr`：算术/位运算与关系/相等比较
+     * 共用相同的操作数目标传播规则；当作为外层操作数子表达式递归检查时（`requireMatchingReturnType = true`），
+     * 仅允许结果类型同样等于 [operandType] 的同构运算命中，避免把布尔比较结果误当成操作数目标。
      */
-    private fun CfirFunctionCall.resolveHomogeneousBuiltinOperatorAgainst(expectedType: ConePrimitiveType): Boolean {
+    private fun CfirFunctionCall.resolveSameOperandBuiltinOperatorAgainst(
+        operandType: ConePrimitiveType,
+        requireMatchingReturnType: Boolean = false,
+    ): Boolean {
         if (origin != CfirFunctionCallOrigin.Operator) return false
         val callee = calleeReference as? CfirNamedReference ?: return false
-        if (!callee.name.isHomogeneousResultOperator()) return false
-        if (callee is org.cangnova.cangjie.cfir.references.CfirResolvedBuiltinOperatorReference && coneTypeOrNull == expectedType) return true
+        if (requireMatchingReturnType) {
+            if (!callee.name.isHomogeneousResultOperator()) return false
+        } else {
+            if (!callee.name.isSameOperandBinaryOperator()) return false
+        }
         val argumentExpressions = argumentList.arguments
         val signature = BuiltinPrimitiveOperators.signaturesForOperator(callee.name, argumentExpressions.size)
             .singleOrNull { candidate ->
-                candidate.receiverKind == expectedType.kind &&
-                        candidate.returnKind == expectedType.kind &&
-                        candidate.parameterKinds.all { parameterKind -> parameterKind == expectedType.kind }
+                candidate.receiverKind == operandType.kind &&
+                    candidate.parameterKinds.all { parameterKind -> parameterKind == operandType.kind } &&
+                    (!requireMatchingReturnType || candidate.returnKind == operandType.kind)
             } ?: return false
+        if (
+            callee is org.cangnova.cangjie.cfir.references.CfirResolvedBuiltinOperatorReference &&
+            callee.signature == signature &&
+            coneTypeOrNull == ConePrimitiveType(signature.returnKind)
+        ) {
+            return true
+        }
         val receiver = explicitReceiver ?: return false
         val snapshot = CfirResolutionSnapshot.capture(this)
         var committed = false
@@ -1749,7 +1786,9 @@ open class CfirExpressionsResolveTransformer(
              */
             resolveLiteralType(this, withExpectedType(expectedType, isOperatorOperandInference = true))
         }
-        if (this is CfirFunctionCall && resolveHomogeneousBuiltinOperatorAgainst(expectedType)) return true
+        if (this is CfirFunctionCall && resolveSameOperandBuiltinOperatorAgainst(expectedType, requireMatchingReturnType = true)) {
+            return true
+        }
         if (this is CfirFunctionCall && origin == CfirFunctionCallOrigin.Operator &&
             coneTypeOrNull?.let(BuiltinPrimitiveOperators::primitiveOperandKind)?.isIdeal == true
         ) {
@@ -2146,6 +2185,9 @@ open class CfirExpressionsResolveTransformer(
                 this == OperatorNameConventions.COMPARE_LTEQ ||
                 this == OperatorNameConventions.COMPARE_GT ||
                 this == OperatorNameConventions.COMPARE_GTEQ
+
+    /** 同操作数二元 operator：左右操作数共享同一 primitive 种类。 */
+    private fun Name.isSameOperandBinaryOperator(): Boolean = isHomogeneousResultOperator() || isBooleanResultOperator()
 
     /** 同构结果 operator：结果类型与 operand 类型相同。 */
     private fun Name.isHomogeneousResultOperator(): Boolean =
@@ -5332,10 +5374,47 @@ open class CfirExpressionsResolveTransformer(
         comparisonExpression: CfirComparisonExpression,
         data: ResolutionMode,
     ): CfirExpression {
-        if (comparisonExpression.right is CfirAnonymousFunctionExpression) {
+        val operatorName = comparisonExpression.operation.toOperatorName()
+        if (
+            comparisonExpression.right is CfirAnonymousFunctionExpression ||
+            (operatorName != OperatorNameConventions.EQUALS && operatorName != OperatorNameConventions.NOT_EQUALS)
+        ) {
             return transformFunctionCall(comparisonExpression.buildOperatorCall(), data)
         }
-        comparisonExpression.transformChildren(transformer, ResolutionMode.ContextIndependent)
+        comparisonExpression.transformAnnotations(transformer, ResolutionMode.ContextIndependent)
+        val leftMode =
+            if (
+                comparisonExpression.left.hasControlFlowResult() ||
+                comparisonExpression.left is CfirFunctionCall ||
+                comparisonExpression.left.isSoftOperatorLiteral()
+            ) {
+                ResolutionMode.ContextDependent.ForOperatorOperandInference
+            } else {
+                ResolutionMode.ContextIndependent
+            }
+        comparisonExpression.transformLeft(transformer, leftMode)
+        comparisonExpression.left.materializeResolvedReceiverType()
+
+        val leftError = comparisonExpression.left.coneTypeOrNull is ConeErrorType
+        val leftPrimitiveTarget =
+            comparisonExpression.left
+                .takeUnless { it.isSoftOperatorLiteral() }
+                ?.coneTypeOrNull
+                ?.concretePrimitiveOperatorCheckTargetOrNull()
+                ?.takeIf { target ->
+                    BuiltinPrimitiveOperators
+                        .signaturesForOperator(operatorName, 1)
+                        .any { it.receiverKind == target.kind && it.parameterKinds.singleOrNull() == target.kind }
+                }
+        val rightMode =
+            when {
+                leftError -> ResolutionMode.ContextIndependent
+                leftPrimitiveTarget != null -> withExpectedType(leftPrimitiveTarget, isOperatorOperandInference = true)
+                comparisonExpression.left.coneTypeOrNull is ConeTupleType -> ResolutionMode.ContextIndependent
+                else -> ResolutionMode.ContextDependent.ForOperatorOperandInference
+            }
+        comparisonExpression.transformRight(transformer, rightMode)
+        comparisonExpression.right.materializeResolvedReceiverType()
         return resolveComparisonExpression(comparisonExpression, data)
     }
 
@@ -5362,6 +5441,8 @@ open class CfirExpressionsResolveTransformer(
             rightType is ConeTupleType &&
             leftType.elementTypes.size == rightType.elementTypes.size
         ) {
+            comparisonExpression.left.completePendingOperatorOperand(null)
+            comparisonExpression.right.completePendingOperatorOperand(null)
             // 官方 `sema_tuple_element_cmp_not_bool`：仅在具有期望类型的 Check 路径下逐元素校验
             // `==` 运算符返回类型是否为 Bool；无期望类型的 synthesize 路径保持现有行为（不报本诊断）。
             if (data.expectedTypeOrNull != null) {

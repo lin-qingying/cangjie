@@ -33,6 +33,9 @@ import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.exportFacts
 import org.cangnova.cangjie.cfir.declarations.CfirVariable
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
+import org.cangnova.cangjie.cfir.expressions.CfirExpression
+import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.declarations.CfirEnum
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.diagnostic.MemberLookupBlockedByDeclaredSupertype
@@ -355,25 +358,12 @@ internal class ScopeBasedTowerLevel(
     }
 
     /** 查找裸 enum constructor 访问的最近 lexical enum owner。 */
-    private fun lexicalEnumOwnerClassId(info: CallInfo): org.cangnova.cangjie.name.ClassId? {
-        if (info.explicitReceiver != null) return null
-
-        for (declaration in info.containingDeclarations.asReversed()) {
-            when (declaration) {
-                is CfirEnum -> return declaration.symbol.classId
-                is CfirExtend -> {
-                    val ownerClassId = declaration.extendedTypeRef.coneTypeOrNull
-                        ?.fullyExpandedType(components.session)
-                        ?.classIdOrPrimitiveClassId
-                    val owner = ownerClassId?.let(components.session.symbolProvider::getClassLikeSymbolByClassId)
-                    return owner?.classId?.takeIf { owner.cfir is CfirEnum }
-                }
-                is CfirClassLikeDeclaration -> return null
-                else -> Unit
-            }
-        }
-        return null
-    }
+    private fun lexicalEnumOwnerClassId(info: CallInfo): org.cangnova.cangjie.name.ClassId? =
+        org.cangnova.cangjie.cfir.resolve.calls.tower.lexicalEnumOwnerClassId(
+            session = components.session,
+            explicitReceiver = info.explicitReceiver,
+            containingDeclarations = info.containingDeclarations,
+        )
 
     /**
      * 目标类型对 enum sugar 候选只做优先级细化，不是可见性过滤。
@@ -678,4 +668,39 @@ internal fun CfirScope.mayContainName(name: Name): Boolean {
     if (found) return true
     processClassifiersByName(name) { found = true }
     return found
+}
+
+/** 查找无显式 receiver 的 enum constructor 访问的最近 lexical enum owner。 */
+internal fun lexicalEnumOwnerClassId(
+    session: CfirSession,
+    explicitReceiver: CfirExpression?,
+    containingDeclarations: List<CfirDeclaration>,
+): org.cangnova.cangjie.name.ClassId? {
+    if (explicitReceiver != null) return null
+
+    for (declaration in containingDeclarations.asReversed()) {
+        when (declaration) {
+            is CfirEnum -> {
+                return declaration.symbol.classId
+            }
+
+            is CfirExtend -> {
+                val ownerClassId =
+                    declaration.extendedTypeRef.coneTypeOrNull
+                        ?.fullyExpandedType(session)
+                        ?.classIdOrPrimitiveClassId
+                val owner = ownerClassId?.let(session.symbolProvider::getClassLikeSymbolByClassId)
+                return owner?.classId?.takeIf { owner.cfir is CfirEnum }
+            }
+
+            is CfirClassLikeDeclaration -> {
+                return null
+            }
+
+            else -> {
+                Unit
+            }
+        }
+    }
+    return null
 }

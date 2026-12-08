@@ -198,6 +198,7 @@ internal fun CfirDeclaration.wholeDeclarationDiagnosticSource(): AbstractCjSourc
     return CjOffsetsOnlySourceElement(
         startOffset = startOffset,
         endOffset = endOffset,
+        sourceAnchor = treeSource,
     )
 }
 

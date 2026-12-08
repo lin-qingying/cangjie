@@ -120,15 +120,13 @@ internal class LLCfirDiagnosticReporter(
             is CjOffsetsOnlyDiagnostic -> {
                 val anchor = when (currentElement) {
                     is org.cangnova.cangjie.source.CjSourceElement -> currentElement
-                    is CjOffsetsOnlySourceElement -> checkNotNull(currentElement.sourceAnchor) {
-                        "An IDE offset diagnostic must retain its originating syntax: $factoryName"
-                    }
-                    else -> error("An IDE offset diagnostic must originate from a syntax element: $factoryName")
+                    is CjOffsetsOnlySourceElement -> currentElement.sourceAnchor ?: return null
+                    else -> return null
                 }
                 val psiAnchor = when (anchor) {
                     is CjPsiSourceElement -> anchor
-                    is CjLightSourceElement -> checkNotNull(anchor.unwrapToCjPsiSourceElement())
-                    else -> error("An IDE offset diagnostic must originate from PSI: $factoryName")
+                    is CjLightSourceElement -> anchor.unwrapToCjPsiSourceElement() ?: return null
+                    else -> return null
                 }
                 val ranges = textRanges
                 val fixedRanges = object : AbstractSourceElementPositioningStrategy() {
@@ -152,8 +150,22 @@ internal class LLCfirDiagnosticReporter(
         val checkerContext = context as? org.cangnova.cangjie.cfir.analysis.checkers.context.CheckerContext
             ?: return null
         val containerSource = checkerContext.containingElements.asReversed()
-            .firstNotNullOfOrNull { element -> element.source?.toPsiSourceElementPreservingRange() }
+            .firstNotNullOfOrNull { element ->
+                val rawSource = element.source ?: return@firstNotNullOfOrNull null
+                val mappedSource = sourceMapper(rawSource) ?: rawSource
+                mappedSource.toPsiSourceElementPreservingRange()
+            }
             ?: return null
+        if (this is CjOffsetsOnlyDiagnostic) {
+            val ranges = textRanges
+            val fixedRanges =
+                object : AbstractSourceElementPositioningStrategy() {
+                    override fun markDiagnostic(diagnostic: CjDiagnosticWithSource) = ranges
+
+                    override fun isValid(element: AbstractCjSourceElement): Boolean = containerSource.psi.isValid
+                }
+            return toPsiDiagnosticAt(containerSource, fixedRanges)
+        }
         return toPsiDiagnosticAt(containerSource)
     }
 

@@ -391,18 +391,43 @@ class CfirCallResolver(
             !result.hasExcludedCallableLookup &&
             !isCollectionLiteralCall
         ) {
-            // 阶段2a：普通函数搜索为空时，先尝试枚举构造器搜索（对齐官方两阶段语义：普通函数完全遮蔽枚举构造器）
-            val enumResult = collectCandidates(
-                functionCall,
-                callee.name,
-                CallKind.EnumConstructorCall,
-                origin = functionCall.origin,
-                resolutionMode = resolutionMode,
-            )
-            if (enumResult.candidates.isNotEmpty() || enumResult.hasExcludedCallableLookup) {
-                effectiveResult = enumResult
+            // 对齐官方 NameReferenceExpr.cpp:579-595：
+            // 1. 若位于 enum/extend-enum 词法体内，当前 enum 自身构造器属于内层成员作用域，先于外层类型/变量；
+            // 2. 其余场景先走常规值与类型（class/struct/typealias 构造器、函数值 invoke）查找；
+            // 3. 仅当常规查找无任何命中时，再回退到无限定枚举构造器糖（EnumSugarChecker）或限定枚举构造器。
+            val lexicalEnumOwnerClassId =
+                org.cangnova.cangjie.cfir.resolve.calls.tower.lexicalEnumOwnerClassId(
+                    session = session,
+                    explicitReceiver = functionCall.explicitReceiver,
+                    containingDeclarations = components.containingDeclarations,
+                )
+            val lexicalEnumResult =
+                if (lexicalEnumOwnerClassId != null) {
+                    val enumResult =
+                        collectCandidates(
+                            functionCall,
+                            callee.name,
+                            CallKind.EnumConstructorCall,
+                            origin = functionCall.origin,
+                            resolutionMode = resolutionMode,
+                        )
+                    val lexicalCandidates =
+                        enumResult.candidates.filter { candidate ->
+                            (candidate.symbol as? CfirEnumConstructorSymbol)?.callableId?.classId == lexicalEnumOwnerClassId
+                        }
+                    if (lexicalCandidates.isNotEmpty()) {
+                        enumResult.withCandidates(lexicalCandidates)
+                    } else if (enumResult.hasExcludedCallableLookup) {
+                        enumResult
+                    } else {
+                        null
+                    }
+                } else {
+                    null
+                }
+            if (lexicalEnumResult != null) {
+                effectiveResult = lexicalEnumResult
             } else {
-                // 阶段2b：枚举构造器也未找到，先按无参值访问解析 callee，再决定是否作为函数值调用。
                 val valueAccess = buildCalleeValueAccess(functionCall, callee)
                 val variableAccessResult = collectCandidates(
                     valueAccess,
@@ -443,6 +468,18 @@ class CfirCallResolver(
                         } else if (variableAccessResult.candidates.isNotEmpty()) {
                             expectedCallKind = CallKind.NamedValueAccess
                             expectedCandidates = variableAccessResult.candidates
+                        } else if (matchedClassifier == null) {
+                            val enumResult =
+                                collectCandidates(
+                                    functionCall,
+                                    callee.name,
+                                    CallKind.EnumConstructorCall,
+                                    origin = functionCall.origin,
+                                    resolutionMode = resolutionMode,
+                                )
+                            if (enumResult.candidates.isNotEmpty() || enumResult.hasExcludedCallableLookup) {
+                                effectiveResult = enumResult
+                            }
                         }
                     }
                 }

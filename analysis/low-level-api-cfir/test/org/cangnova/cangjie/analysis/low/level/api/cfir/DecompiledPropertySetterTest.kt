@@ -34,8 +34,9 @@ class DecompiledPropertySetterTest : AbstractAnalysisApiExecutionTest(
         assertTrue((property.psi as CjProperty).containingCjFile.isCompiled)
         val setter = requireNotNull(property.setter)
         val parameter = setter.valueParameters.single()
-        assertEquals("value", parameter.name.asString())
-        assertNull((parameter.psi as CjParameter).typeReference)
+        val parameterPsi = parameter.psi as CjParameter
+        assertEquals(parameterPsi.name, parameter.name.asString())
+        assertNull(parameterPsi.typeReference)
         assertEquals(property.returnTypeRef.coneType, parameter.returnTypeRef.coneType)
         assertSame(setter.symbol, parameter.containingDeclarationSymbol)
         assertTrue(setter.symbol.isBound)

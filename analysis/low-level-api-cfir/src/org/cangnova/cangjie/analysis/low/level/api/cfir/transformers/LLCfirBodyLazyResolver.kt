@@ -1003,9 +1003,19 @@ internal object BodyStateKeepers {
             preserveResolvedState(builder, function)
 
             val snapshot = CfirResolutionSnapshot.capture(function)
-            // 对位 Kotlin blockGuard：重新构造本轮容器，已完成前缀通过 partial snapshot 复用。
-            // 完整状态须在 arranger 修改 body 前捕获，异常恢复不能覆盖回临时 LazyBlock。
-            builder.add(CfirFunction::body, CfirFunction::replaceBody, ::blockGuard)
+            // 仅在存在局部分析状态或历史解析产物时通过 blockGuard 重建 LazyBlock（已完成前缀由 partial snapshot 复用）；
+            // 尚未解析的预构 raw 正文（如 CfirLazyBodiesCalculator 构造的局部模式/资源声明）须保留原声明身份，
+            // 异常/取消回滚由完整 CfirResolutionSnapshot 负责恢复。
+            val currentBody = function.body
+            val needsFreshLazyBlock =
+                function.partialBodyAnalysisState != null ||
+                    function.controlFlowGraphReference != null ||
+                    (currentBody != null && currentBody !is CfirLazyBlock && currentBody.hasResolvedType)
+            if (needsFreshLazyBlock) {
+                builder.add(CfirFunction::body, CfirFunction::replaceBody, ::blockGuard)
+            } else {
+                builder.add(CfirFunction::body, CfirFunction::replaceBody)
+            }
             builder.register(object : PreservedState {
                 override fun restore() = snapshot.restore()
                 override fun postProcess() {}
