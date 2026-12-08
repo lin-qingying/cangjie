@@ -15,20 +15,25 @@ import org.cangnova.cangjie.cfir.CfirExceptionHandler
 import org.cangnova.cangjie.cfir.analysis.tests.AbstractCfirAnalysisResolveTest
 import org.cangnova.cangjie.cfir.analysis.checkers.MppCheckerKind
 import org.cangnova.cangjie.cfir.declarations.CfirClassDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
 import org.cangnova.cangjie.cfir.declarations.CfirProperty
+import org.cangnova.cangjie.cfir.declarations.CfirStruct
 import org.cangnova.cangjie.cfir.declarations.builder.buildResolvedDeclarationStatus
 import org.cangnova.cangjie.cfir.declarations.serializedInteropFacts
 import org.cangnova.cangjie.cfir.diagnostics.CjDiagnostic
 import org.cangnova.cangjie.cfir.diagnostics.DiagnosticContext
 import org.cangnova.cangjie.cfir.diagnostics.impl.BaseDiagnosticsCollector
+import org.cangnova.cangjie.cfir.expressions.CfirAnnotationResolveState
 import org.cangnova.cangjie.cfir.expressions.builder.buildAnnotationCall
 import org.cangnova.cangjie.cfir.expressions.builder.buildArgumentList
 import org.cangnova.cangjie.cfir.pipeline.runCheckers
-import org.cangnova.cangjie.cfir.references.builder.buildNamedReference
+import org.cangnova.cangjie.cfir.references.builder.buildResolvedNamedReference
 import org.cangnova.cangjie.cfir.resolve.CfirDiagnosticCollector
+import org.cangnova.cangjie.cfir.resolve.source.CfirSourceGraphProducer
 import org.cangnova.cangjie.cfir.serialization.cjo.CfirCjoPackageMetadataProducer
+import org.cangnova.cangjie.cfir.serialization.cjo.CjoExportOptions
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoManager
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageHeader
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageMetadata
@@ -139,7 +144,7 @@ class CjoDeclarationBodyProjectionTest : AbstractCfirAnalysisResolveTest() {
                 func blockNative(): Unit
             }
         """.trimIndent()
-        val (cfirFile, loaded) = serializeAndLoad(createCjFile("foreignAndIntrinsic", source))
+        val (cfirFile, loaded) = serializeAndLoad(createCjFile("foreignAndIntrinsic", source), withCanonicalSources = true)
         val decoded = CjoDeclarationLoader.loadDeclarations(loaded, cfirFile.moduleData)
             .filterIsInstance<CfirNamedFunction>()
             .associateBy { it.name.asString() }
@@ -192,6 +197,9 @@ class CjoDeclarationBodyProjectionTest : AbstractCfirAnalysisResolveTest() {
     fun customAnnotationExportUsesVisibilityIndependentlyOfCjmpBits() {
         val source = """
             package sample.projection
+            public struct Marker {
+                public const init() {}
+            }
             public func plainHidden(): Unit {}
             public func plainVisible(): Unit {}
             public func commonHidden(): Unit {}
@@ -214,6 +222,13 @@ class CjoDeclarationBodyProjectionTest : AbstractCfirAnalysisResolveTest() {
             }
             val file = createCjFile("annotationExport", source).toCfirFile(session)
             resolveToPhase(file, session, targetPhase)
+            val markerConstructor =
+                file.declarations
+                    .filterIsInstance<CfirStruct>()
+                    .single { it.name.asString() == "Marker" }
+                    .declarations
+                    .filterIsInstance<CfirConstructor>()
+                    .single()
             val functions = file.declarations.filterIsInstance<CfirNamedFunction>()
             functions.forEach { function ->
                 val name = function.name.asString()
@@ -249,18 +264,24 @@ class CjoDeclarationBodyProjectionTest : AbstractCfirAnalysisResolveTest() {
                     modality = checkNotNull(original.modality)
                 })
                 val visible = name.endsWith("Visible")
-                val annotation = buildAnnotationCall {
-                    typeRef = buildImplicitTypeRef()
-                    argumentList = buildArgumentList {}
-                    calleeReference = buildNamedReference { this.name = Name.identifier("Marker") }
-                    containingDeclarationSymbol = function.symbol
-                    annotationIdentity = CangjieAnnotationIdentity.Custom(FqName("sample.projection.Marker"))
-                    annotationSourceName = "Marker"
-                    isCompileTimeVisible = visible
-                }
+                val annotation =
+                    buildAnnotationCall {
+                        typeRef = buildImplicitTypeRef()
+                        argumentList = buildArgumentList {}
+                        calleeReference =
+                            buildResolvedNamedReference {
+                                this.name = Name.identifier("Marker")
+                                resolvedSymbol = markerConstructor.symbol
+                            }
+                        containingDeclarationSymbol = function.symbol
+                        annotationIdentity = CangjieAnnotationIdentity.Custom(FqName("sample.projection.Marker"))
+                        annotationResolveState = CfirAnnotationResolveState.SEMANTIC_RESOLVED
+                        annotationSourceName = "Marker"
+                        isCompileTimeVisible = visible
+                    }
                 function.replaceAnnotations(listOf(annotation))
             }
-            val metadata = CfirCjoPackageMetadataProducer.produce(listOf(file))
+            val metadata = produceMetadata(file, withCanonicalSources = true)
             functions.forEach { function ->
                 val name = function.name.asString()
                 val context = "$name, FROM_COMMON_PART=$fromCommonPart"
@@ -296,7 +317,7 @@ class CjoDeclarationBodyProjectionTest : AbstractCfirAnalysisResolveTest() {
             assertEquals(Modality.ABSTRACT, member.status.modality)
             assertTrue(member.status.isOpen, "接口抽象成员也必须具有有效 OPEN 事实")
         }
-        val metadata = CfirCjoPackageMetadataProducer.produce(listOf(cfirFile))
+        val metadata = produceMetadata(cfirFile)
         for (name in listOf("required", "pending")) {
             val encoded = metadata.declarations.single { it.identifier == name }
             assertTrue(encoded.attributes.hasAttribute(Attribute.OPEN), name)
@@ -335,7 +356,7 @@ class CjoDeclarationBodyProjectionTest : AbstractCfirAnalysisResolveTest() {
             }
         """.trimIndent()
         val cfirFile = resolveSource(createCjFile("mirrorProperty", source))
-        val metadata = CfirCjoPackageMetadataProducer.produce(listOf(cfirFile))
+        val metadata = produceMetadata(cfirFile)
         val propertyMetadata = metadata.declarations.single { it.kind == PackageFormat.DeclKind.PropDecl && it.identifier == "value" }
         assertFalse(propertyMetadata.attributes.hasAttribute(Attribute.OPEN))
         assertFalse(propertyMetadata.attributes.hasAttribute(Attribute.ABSTRACT))
@@ -381,7 +402,7 @@ class CjoDeclarationBodyProjectionTest : AbstractCfirAnalysisResolveTest() {
             }
         """.trimIndent()
         val cfirFile = resolveSource(createCjFile("mirrorInterface", source))
-        val metadata = CfirCjoPackageMetadataProducer.produce(listOf(cfirFile))
+        val metadata = produceMetadata(cfirFile)
         val propertyMetadata = metadata.declarations.single { it.kind == PackageFormat.DeclKind.PropDecl }
         assertTrue(propertyMetadata.attributes.hasAttribute(Attribute.OPEN))
         assertTrue(propertyMetadata.attributes.hasAttribute(Attribute.ABSTRACT))
@@ -414,9 +435,28 @@ class CjoDeclarationBodyProjectionTest : AbstractCfirAnalysisResolveTest() {
         return word and (1uL shl (attribute.ordinal % Long.SIZE_BITS)) != 0uL
     }
 
-    private fun serializeAndLoad(file: CjFile): Pair<CfirFile, LoadedCjoPackage> {
+    private fun produceMetadata(
+        cfirFile: CfirFile,
+        withCanonicalSources: Boolean = false,
+    ): CjoPackageMetadata =
+        if (withCanonicalSources) {
+            CfirCjoPackageMetadataProducer.produce(
+                listOf(cfirFile),
+                canonicalSources = listOf(CfirSourceGraphProducer.produce(listOf(cfirFile))),
+            )
+        } else {
+            CfirCjoPackageMetadataProducer.produce(
+                listOf(cfirFile),
+                exportOptions = CjoExportOptions.forSourceFiles(listOf(cfirFile), null).copy(exportContent = false),
+            )
+        }
+
+    private fun serializeAndLoad(
+        file: CjFile,
+        withCanonicalSources: Boolean = false,
+    ): Pair<CfirFile, LoadedCjoPackage> {
         val cfirFile = resolveSource(file)
-        return cfirFile to loadMetadata(CfirCjoPackageMetadataProducer.produce(listOf(cfirFile)), cfirFile.moduleData)
+        return cfirFile to loadMetadata(produceMetadata(cfirFile, withCanonicalSources), cfirFile.moduleData)
     }
 
     private fun resolveSource(file: CjFile): CfirFile {

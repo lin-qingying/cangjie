@@ -109,6 +109,21 @@ abstract class AbstractCfirAnalysisTestCase : CjParsingTestCase(
                     org.cangnova.cangjie.cfir.resolve.CfirDefaultImportsProvider,
                 ),
             )
+            session.register(
+                org.cangnova.cangjie.cfir.resolve.providers.CfirExportAnalysisSettings::class,
+                org.cangnova.cangjie.cfir.resolve.providers
+                    .CfirExportAnalysisSettings(),
+            )
+            session.register(
+                org.cangnova.cangjie.cfir.scopes.CfirDeclarationPreCheckCandidateProvider::class,
+                org.cangnova.cangjie.cfir.scopes.impl
+                    .CfirDeclarationPreCheckCandidateProviderImpl(session),
+            )
+            session.register(
+                org.cangnova.cangjie.cfir.declarations.CfirDeclarationOverloadabilityHelper::class,
+                org.cangnova.cangjie.cfir.resolve.calls.overloads
+                    .CfirDeclarationOverloadabilityHelperImpl(session),
+            )
 
             val scopeProvider = CfirCangJieScopeProvider()
             session.register(CfirCangJieScopeProvider::class, scopeProvider)

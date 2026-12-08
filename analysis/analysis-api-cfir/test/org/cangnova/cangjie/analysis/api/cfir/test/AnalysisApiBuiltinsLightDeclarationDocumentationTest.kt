@@ -73,7 +73,17 @@ class AnalysisApiBuiltinsLightDeclarationDocumentationTest : AbstractAnalysisApi
     @BeforeEach
     fun installStdlibFixtureProperty() {
         previousStdlibModulePropertyValue = System.getProperty(stdlibModulePropertyName)
-        testStdlibRoot = createSlimStdlibFixture("std.cjo", "std/std.core.cjo", "std/std.objectpool.cjo")
+        testStdlibRoot =
+            createSlimStdlibFixture(
+                "std.cjo",
+                "std/std.core.cjo",
+                "std/std.objectpool.cjo",
+                "std/std.collection.concurrent.cjo",
+                "std/std.collection.cjo",
+                "std/std.sync.cjo",
+                "std/std.time.cjo",
+                "std/std.convert.cjo",
+            )
         System.setProperty(stdlibModulePropertyName, testStdlibRoot.toString())
     }
 

@@ -2385,7 +2385,21 @@ open class CfirExpressionsResolveTransformer(
                 functionCall.argumentList.transform(transformer, ResolutionMode.ContextIndependent)
             )
             components.dataFlowAnalyzer.exitCallArguments()
-            functionCall.replaceConeTypeOrNull(functionCall.invalidConstructorDelegationCallType())
+            val errorType = functionCall.invalidConstructorDelegationCallType()
+            functionCall.replaceConeTypeOrNull(errorType)
+            val callee = functionCall.calleeReference
+            if (callee is CfirNamedReference &&
+                callee !is CfirResolvedNamedReference &&
+                callee !is CfirErrorNamedReference
+            ) {
+                functionCall.replaceCalleeReference(
+                    buildErrorNamedReference {
+                        source = callee.source ?: functionCall.source
+                        name = callee.name
+                        diagnostic = errorType.diagnostic
+                    },
+                )
+            }
             return functionCall
         }
 

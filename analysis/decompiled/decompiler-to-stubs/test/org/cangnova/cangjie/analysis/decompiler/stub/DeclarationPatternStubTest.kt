@@ -20,6 +20,7 @@ import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.symbols.*
 import org.cangnova.cangjie.cfir.types.*
+import org.cangnova.cangjie.descriptors.Modality
 import org.cangnova.cangjie.descriptors.Visibilities
 import org.cangnova.cangjie.name.CallableId
 import org.cangnova.cangjie.name.ClassId
@@ -215,7 +216,7 @@ class DeclarationPatternStubTest {
                 moduleData = module; resolvePhase = CfirResolvePhase.BODY_RESOLVE
                 origin = CfirDeclarationOrigin.Library; attributes = CfirDeclarationAttributes.EMPTY
                 isLocal = false; isVar = mutable
-                status = CfirDeclarationStatusImpl(Visibilities.Public).apply { isConst = constant }
+                status = CfirDeclarationStatusImpl(Visibilities.Public, Modality.FINAL).apply { isConst = constant }
                 name = identifier; symbol = CfirPatternBindingSymbol(CallableId(packageName, identifier))
                 returnTypeRef = type.toCfirResolvedTypeRef(null)
             }
@@ -239,7 +240,7 @@ class DeclarationPatternStubTest {
                 moduleData = module; resolvePhase = CfirResolvePhase.BODY_RESOLVE
                 origin = CfirDeclarationOrigin.Library; attributes = CfirDeclarationAttributes.EMPTY
                 isLocal = false; isVar = mutable
-                status = CfirDeclarationStatusImpl(Visibilities.Public).apply { isConst = constant }
+                status = CfirDeclarationStatusImpl(Visibilities.Public, Modality.FINAL).apply { isConst = constant }
                 symbol = CfirPatternVariableSymbol(CallableId(packageName, Name.special("<pattern-variable>")))
                 returnTypeRef = assertNotNull(value.semanticTypeRef); pattern = value
                 // 完成 header 的 initializer 可不公开；这些输入不冒称完整 SOURCE 正文或 Native header 产物。
