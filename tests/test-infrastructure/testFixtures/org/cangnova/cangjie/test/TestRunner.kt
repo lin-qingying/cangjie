@@ -1,5 +1,7 @@
 package org.cangnova.cangjie.test
 
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.util.Disposer
 import org.cangnova.cangjie.test.model.ResultingArtifact
 import org.cangnova.cangjie.test.services.*
 import org.cangnova.cangjie.utils.firstIsInstanceOrNull
@@ -65,7 +67,12 @@ TestRunner<Step : TestStep<*, *>, Configuration : TestConfiguration<Step>>(val t
             e.printStackTrace()
         }
         beforeDispose(testConfiguration)
-        // TODO: disposeRootInWriteAction(testConfiguration.rootDisposable)
+        val application = ApplicationManager.getApplication()
+        if (application != null) {
+            application.runWriteAction { Disposer.dispose(testConfiguration.rootDisposable) }
+        } else {
+            Disposer.dispose(testConfiguration.rootDisposable)
+        }
     }
 
     /**

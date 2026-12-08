@@ -26,6 +26,7 @@ import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolNamesProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProviderInternals
 import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
+import org.cangnova.cangjie.cfir.serialization.cjo.CjoFileQuickIndex
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageHeader
 import org.cangnova.cangjie.cfir.serialization.cjo.exportedMemberName
 import org.cangnova.cangjie.cfir.serialization.cjo.importedMemberName
@@ -198,6 +199,9 @@ abstract class AbstractCfirDeserializedSymbolProvider(
             publishSymbolCache(propertyCache, callableId, loaded)
             destination += propertyCache[callableId] ?: loaded
         }
+
+    /** 查询磁盘 `.cjo` 包的轻量 extend 目标摘要；不支持快检的子类返回 `null` 以走保守装载。 */
+    internal open fun quickExtendTargetIndex(fullPkgName: String): CjoFileQuickIndex? = null
 
     /** 查询指定包内的顶层 extend 声明。 */
     fun getTopLevelExtendDeclarations(packageFqName: FqName): List<CfirExtend> =

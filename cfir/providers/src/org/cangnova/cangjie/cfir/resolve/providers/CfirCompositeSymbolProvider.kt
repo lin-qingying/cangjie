@@ -106,6 +106,9 @@ class CfirCompositeSymbolProvider(
     override fun hasPackage(fqName: FqName): Boolean =
         providers.any { it.hasPackage(fqName) }
 
+    override fun getImportedPackageDependencies(packageFqName: FqName): Set<FqName> =
+        providers.flatMapTo(linkedSetOf()) { it.getImportedPackageDependencies(packageFqName) }
+
     /** 汇总各反序列化来源的加载诊断，供消费侧文件 checker 统一报告。 */
     override fun getCjmpLoadDiagnostics(packageFqName: FqName) =
         providers.flatMap { it.getCjmpLoadDiagnostics(packageFqName) }.distinct()

@@ -13,6 +13,7 @@ import org.cangnova.cangjie.cfir.deserialization.ModuleDataProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolNamesProvider
 import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
 import org.cangnova.cangjie.cfir.serialization.cjo.CjmpCommonPartLoadGate
+import org.cangnova.cangjie.cfir.serialization.cjo.CjoFileQuickIndex
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoLoadedPackage
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoLoadedPackageSnapshotProvider
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceExportSnapshotProvider
@@ -145,6 +146,22 @@ class CfirDeserializedSymbolProvider(
                 "Derived CJO provider does not match its original binding"
             }
         }
+    }
+
+    override fun quickExtendTargetIndex(fullPkgName: String): CjoFileQuickIndex? = cjoManager.quickIndex(fullPkgName)
+
+    override fun getImportedPackageDependencies(packageFqName: FqName): Set<FqName> {
+        val packageName = packageFqName.asString()
+        cjoManager.quickIndex(packageName)?.let { quick ->
+            return quick.imports.mapTo(linkedSetOf(), ::FqName)
+        }
+        if (!cjoManager.hasPackage(packageFqName)) return emptySet()
+        return cjoManager
+            .loadPackageHeader(packageName)
+            ?.imports
+            .orEmpty()
+            .filter(String::isNotBlank)
+            .mapTo(linkedSetOf(), ::FqName)
     }
 
     /** 外部并发查询不能从 provider 的 class cache 观察 annotation 完成中的 header。 */

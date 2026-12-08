@@ -51,6 +51,9 @@ internal abstract class LLCombinedSymbolProvider<P : CfirSymbolProvider>(session
     override fun getImportNamespace(context: CfirImportNamespaceContext): CfirImportNamespace =
         compositeImportNamespace(providers, context)
 
+    override fun getImportedPackageDependencies(packageFqName: org.cangnova.cangjie.name.FqName): Set<org.cangnova.cangjie.name.FqName> =
+        providers.flatMapTo(linkedSetOf()) { it.getImportedPackageDependencies(packageFqName) }
+
     /** 候选枚举保持各 provider 的全部结果，单结果查询继续维持 classpath 优先级。 */
     override fun getClassLikeSymbolsByClassId(classId: ClassId): List<CfirClassLikeSymbol<*>> =
         selectCompositeClassifierCandidates(providers.flatMap { it.getClassLikeSymbolsByClassId(classId) })

@@ -186,6 +186,14 @@ abstract class CfirSymbolProvider(val session: CfirSession) : CfirSessionCompone
         consumerSession: CfirSession,
         specificFeatures: Set<String>,
     ): List<CfirCjmpLoadDiagnostic> = emptyList()
+
+    /**
+     * 返回 [packageFqName] 声明的直接依赖包集合（对应官方 `ImportManager::GetCurImportedPackages`）。
+     *
+     * 源码包由文件已解析导入边推导，二进制 `.cjo` 包由包头 `imports` 表直接提供，
+     * 不要求提前反序列化完整包体声明。
+     */
+    open fun getImportedPackageDependencies(packageFqName: FqName): Set<FqName> = emptySet()
 }
 
 /** 原文件 raw 产品的 common 输入准入边界；只使用真实 package/session，不枚举或重建源码文件。 */

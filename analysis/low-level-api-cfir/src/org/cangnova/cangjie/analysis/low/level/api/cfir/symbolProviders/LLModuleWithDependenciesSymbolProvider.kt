@@ -235,6 +235,10 @@ internal class LLModuleWithDependenciesSymbolProvider(
         hasPackageWithoutDependencies(fqName)
                 || dependencyProvider.hasPackage(fqName)
 
+    override fun getImportedPackageDependencies(packageFqName: FqName): Set<FqName> =
+        (providers + dependencyProvider.providers)
+            .flatMapTo(linkedSetOf()) { it.getImportedPackageDependencies(packageFqName) }
+
     override fun getCjmpLoadDiagnostics(packageFqName: FqName): List<CfirCjmpLoadDiagnostic> =
         (providers + dependencyProvider.providers)
             .flatMap { it.getCjmpLoadDiagnostics(packageFqName) }
@@ -352,6 +356,9 @@ internal class LLDependenciesSymbolProvider(
      * 判断任一依赖提供器中是否存在 [fqName] 包。
      */
     override fun hasPackage(fqName: FqName): Boolean = providers.any { it.hasPackage(fqName) }
+
+    override fun getImportedPackageDependencies(packageFqName: FqName): Set<FqName> =
+        providers.flatMapTo(linkedSetOf()) { it.getImportedPackageDependencies(packageFqName) }
 
     override fun getCjmpLoadDiagnostics(packageFqName: FqName): List<CfirCjmpLoadDiagnostic> =
         providers.flatMap { it.getCjmpLoadDiagnostics(packageFqName) }.distinct()

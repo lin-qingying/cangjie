@@ -26,6 +26,9 @@ import org.cangnova.cangjie.cfir.patterns.bindingVariables
 import org.cangnova.cangjie.cfir.resolve.providers.CfirCompositeCachedSymbolNamesProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolNamesProvider
 import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProviderInternals
+import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
+import org.cangnova.cangjie.cfir.resolve.services.collectDirectImportedPackageFqNames
+import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhase
 import org.cangnova.cangjie.cfir.psi
 import org.cangnova.cangjie.cfir.realPsi
 import org.cangnova.cangjie.cfir.symbols.*
@@ -492,6 +495,16 @@ internal class LLCangJieSourceSymbolProvider(
      */
     override fun hasPackage(fqName: FqName): Boolean {
         return packageProvider.doesPackageExist(fqName)
+    }
+
+    override fun getImportedPackageDependencies(packageFqName: FqName): Set<FqName> {
+        if (!hasPackage(packageFqName)) return emptySet()
+        return session.cfirProvider
+            .getCfirFilesByPackage(packageFqName)
+            .flatMapTo(linkedSetOf()) { file ->
+                file.lazyResolveToPhase(CfirResolvePhase.IMPORTS)
+                file.collectDirectImportedPackageFqNames(session, includeDefaultImports = false)
+            }
     }
     /**
      * 物化当前源码模块中的顶层扩展文件为 raw CFIR 文件。

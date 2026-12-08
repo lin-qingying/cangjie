@@ -32,6 +32,8 @@ class LLDanglingFileDependenciesSymbolProvider(private val delegate: CfirSymbolP
     override fun getImportNamespace(context: CfirImportNamespaceContext): CfirImportNamespace =
         delegate.getImportNamespace(context)
 
+    override fun getImportedPackageDependencies(packageFqName: FqName): Set<FqName> = delegate.getImportedPackageDependencies(packageFqName)
+
     /**
      * 依赖提供器的名称索引，保持与被包装 [delegate] 完全一致。
      */

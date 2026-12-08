@@ -79,6 +79,7 @@ dependencies {
 
 projectTests {
     testTask(jUnitMode = JUnitMode.JUnit5) {
+        maxHeapSize = "2g"
         workingDir = rootDir
         val updateTestData = System.getProperty("update.test.data")
         if (updateTestData != null) {

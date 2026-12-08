@@ -32,6 +32,7 @@ import org.cangnova.cangjie.cfir.resolve.providers.isUnusedImportCheckExempt
 import org.cangnova.cangjie.cfir.resolve.providers.hasPackageOrSubpackages
 import org.cangnova.cangjie.cfir.resolve.services.CfirResolvedImportBinding
 import org.cangnova.cangjie.cfir.resolve.services.CfirResolvedImportTarget
+import org.cangnova.cangjie.cfir.resolve.services.collectImportedPackageFqNames
 import org.cangnova.cangjie.cfir.resolve.services.importBindingsOrNull
 import org.cangnova.cangjie.cfir.resolve.providers.macro.MacroSurfaceExpr
 import org.cangnova.cangjie.cfir.session.CfirSession
@@ -145,11 +146,20 @@ object CfirImportsChecker : CfirFileChecker(MppCheckerKind.Common) {
     ) {
         val provider = context.session.extendProviderOrNull ?: return
         val query = context.session.extendRuleQueryServiceOrNull ?: return
+        val currentPackage = declaration.packageDirective.packageFqName
+        val importedPackages =
+            declaration
+                .collectImportedPackageFqNames(context.session)
+                .filterTo(linkedSetOf()) { it != currentPackage }
+        if (importedPackages.size < 2) return
         val useSiteAccessContext = context.accessContext(CfirAccessKind.EXTEND)
-        val importedExtends = provider.getAllExtends().filter { extend ->
-            provider.getPackageFqName(extend) != declaration.packageDirective.packageFqName &&
-                context.session.accessibilityChecker.checkExtend(extend, useSiteAccessContext) is CfirAccessibilityResult.Accessible
-        }
+        val importedExtends =
+            importedPackages
+                .flatMap { packageFqName -> provider.getExtendsInPackage(packageFqName) }
+                .distinctBy { it.symbol }
+                .filter { extend ->
+                    context.session.accessibilityChecker.checkExtend(extend, useSiteAccessContext) is CfirAccessibilityResult.Accessible
+                }
         val groups = importedExtends.groupBy { it.extendedTypeRef.coneTypeOrNull?.expandedExtendTargetKey }
         for ((targetKey, group) in groups) {
             if (targetKey == null || group.map(provider::getPackageFqName).distinct().size < 2) continue

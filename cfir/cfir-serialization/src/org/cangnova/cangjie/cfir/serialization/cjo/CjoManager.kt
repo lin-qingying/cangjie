@@ -251,6 +251,19 @@ class CjoManager(
     fun loadPackageHeader(fullPkgName: String): CjoPackageHeader? = loadPackageSnapshot(fullPkgName)?.header
     fun loadPackage(fullPkgName: String): Package? = loadPackageSnapshot(fullPkgName)?.pkg
 
+    /**
+     * 查询磁盘搜索路径上 `.cjo` 的轻量 extend 目标摘要。
+     * 存在显式 common-part 或内存注入快照时返回 `null`，交由调用方保守加载。
+     */
+    internal fun quickIndex(fullPkgName: String): CjoFileQuickIndex? {
+        if (explicitCommonPartPaths.isNotEmpty()) return null
+        val loaded = snapshots[fullPkgName] ?: snapshotsByPackage[fullPkgName]?.singleOrNull()
+        if (loaded != null) {
+            return searchPath.readQuickIndexIfMatchingFile(loaded.sourcePath.toFile())
+        }
+        return searchPath.findQuickIndex(fullPkgName)
+    }
+
     @Synchronized
     fun getAvailablePackageNames(): Set<FqName> =
         buildSet {
