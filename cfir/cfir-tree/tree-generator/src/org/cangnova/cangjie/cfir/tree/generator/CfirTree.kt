@@ -24,9 +24,6 @@
 
 package org.cangnova.cangjie.cfir.tree.generator
 
-import org.cangnova.cangjie.cfir.tree.generator.CfirTree.anonymousFunction
-import org.cangnova.cangjie.cfir.tree.generator.CfirTree.function
-import org.cangnova.cangjie.cfir.tree.generator.CfirTree.typeRef
 import org.cangnova.cangjie.cfir.tree.generator.context.AbstractCfirTreeBuilder
 import org.cangnova.cangjie.cfir.tree.generator.model.Element
 import org.cangnova.cangjie.cfir.tree.generator.model.Element.Kind.*

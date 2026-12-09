@@ -22,7 +22,7 @@
  *
  */
 
-package org.cangnova.cangjie.metadata.model
+package org.cangnova.cangjie.metadata
 
 /**
  * 高性能属性包类

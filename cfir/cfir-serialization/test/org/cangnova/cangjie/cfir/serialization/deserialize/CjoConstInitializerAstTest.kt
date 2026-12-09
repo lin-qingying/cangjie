@@ -26,6 +26,7 @@ import org.cangnova.cangjie.cfir.source.CfirSourceCallKind
 import org.cangnova.cangjie.cfir.source.CfirSourceOperator
 import org.cangnova.cangjie.cfir.symbols.*
 import org.cangnova.cangjie.cfir.types.*
+import org.cangnova.cangjie.metadata.Attribute
 import org.cangnova.cangjie.name.*
 import org.cangnova.cangjie.platform.CangJiePlatforms
 import org.junit.jupiter.api.Test
@@ -379,7 +380,7 @@ class CjoConstInitializerAstTest {
     @Test
     fun sdkSignatureDefaultParameterFactDoesNotFabricateAUnitLiteral() = fixture { f ->
         val context = f.context("std.core").withMode(CjoDeserializationMode.SIGNATURE_ONLY)
-        val bit = org.cangnova.cangjie.metadata.model.Attribute.HAS_INITIAL.ordinal
+        val bit = Attribute.HAS_INITIAL.ordinal
         val parameterIndex = (0 until context.pkg.allDeclsLength).first {
             val declaration = context.pkg.allDecls(it)!!
             declaration.kind == PackageFormat.DeclKind.FuncParam && declaration.identifier == "flush" &&
@@ -515,7 +516,7 @@ class CjoConstInitializerAstTest {
         PackageFormat.Expr.addInfo(b, callInfo)
         val call = PackageFormat.Expr.endExpr(b)
         val expressions = PackageFormat.Package.createAllExprsVector(b, intArrayOf(callee, literal, argument, call))
-        val variableInfo = VarInfo.createVarInfo(b, false, true, false, 4u, ConstValue.NONE, 0)
+        val variableInfo = VarInfo.createVarInfo(b, false, true, false, 4u, ConstValue.NONE, 0, false)
         val name = b.createString("value")
         PackageFormat.Decl.startDecl(b)
         PackageFormat.Decl.addKind(b, PackageFormat.DeclKind.VarDecl)

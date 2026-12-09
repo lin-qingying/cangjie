@@ -54,7 +54,6 @@ import org.cangnova.cangjie.cfir.types.ConeClassLikeType
 import org.cangnova.cangjie.cfir.types.ConeEnumType
 import org.cangnova.cangjie.cfir.types.ConeFunctionType
 import org.cangnova.cangjie.cfir.types.ConePrimitiveType
-import org.cangnova.cangjie.cfir.types.ConeSimpleCangJieType
 import org.cangnova.cangjie.cfir.types.ConeVArrayType
 import org.cangnova.cangjie.cfir.types.builder.buildResolvedTypeRef
 import org.cangnova.cangjie.jvm.codegen.api.ChirJvmCodegenInput
@@ -187,7 +186,7 @@ class Cfir2ChirJvmPipelineTest {
      * 验证成员函数链（this 调用成员函数）能端到端降级为可执行 JVM 实例方法。
      *
      * `Box.answer()` 返回 42；`Box.answerTwice()` 内部通过 this 调用 `answer()`。
-     * cfir2chir 把 this 降级为 `this` 局部值、成员调用降级为 receiver-first 调用，
+     * cfir2chir 把 this 降级为首个 ABI 形参、成员调用降级为 receiver-first 调用，
      * JVM 后端生成实例方法并用 `invokevirtual` 执行。
      */
     @Test
@@ -196,12 +195,12 @@ class Cfir2ChirJvmPipelineTest {
         val boxType = ConeClassLikeType(ConeClassLikeLookupTagImpl(BoxClassId))
         val answer = memberFunction(
             name = "answer",
-            receiverType = boxType,
+            owner = boxSymbol,
             body = intLiteral(42),
         )
         val answerTwice = memberFunction(
             name = "answerTwice",
-            receiverType = boxType,
+            owner = boxSymbol,
             body = buildFunctionCall {
                 coneTypeOrNull = ConePrimitiveType.INT32
                 calleeReference = buildResolvedNamedReference {
@@ -255,16 +254,16 @@ class Cfir2ChirJvmPipelineTest {
     fun `lowers member field access through this to executable JVM instance fields`() {
         val boxSymbol = CfirClassSymbol(BoxClassId)
         val boxType = ConeClassLikeType(ConeClassLikeLookupTagImpl(BoxClassId))
-        val setValueSymbol = CfirNamedFunctionSymbol(CallableId(PackageName, Name.identifier("setValue")))
+        val setValueSymbol = CfirNamedFunctionSymbol(CallableId(BoxClassId, Name.identifier("setValue")))
         val valueField = buildFieldVariable {
             moduleData = TestModuleData
             resolvePhase = CfirResolvePhase.BODY_RESOLVE
             origin = CfirDeclarationOrigin.Synthetic.Default
             attributes = CfirDeclarationAttributes.EMPTY
             isLocal = false
-            dispatchReceiverType = null
+            dispatchReceiverType = boxType
             status = CfirDeclarationStatusImpl()
-            symbol = CfirFieldVariableSymbol(CallableId(PackageName, Name.identifier("value")))
+            symbol = CfirFieldVariableSymbol(CallableId(BoxClassId, Name.identifier("value")))
             name = Name.identifier("value")
             returnTypeRef = intTypeRef()
             initializer = null
@@ -336,7 +335,7 @@ class Cfir2ChirJvmPipelineTest {
             dispatchReceiverType = boxType
             status = CfirDeclarationStatusImpl()
             returnTypeRef = intTypeRef()
-            symbol = CfirNamedFunctionSymbol(CallableId(PackageName, Name.identifier("getValue")))
+            symbol = CfirNamedFunctionSymbol(CallableId(BoxClassId, Name.identifier("getValue")))
             name = Name.identifier("getValue")
             isMut = false
             body = buildBlock {
@@ -708,17 +707,17 @@ class Cfir2ChirJvmPipelineTest {
      */
     private fun memberFunction(
         name: String,
-        receiverType: ConeSimpleCangJieType,
+        owner: CfirClassSymbol,
         body: CfirExpression,
     ): CfirNamedFunction {
-        val symbol = CfirNamedFunctionSymbol(CallableId(PackageName, Name.identifier(name)))
+        val symbol = CfirNamedFunctionSymbol(CallableId(owner.classId, Name.identifier(name)))
         return buildNamedFunction {
             moduleData = TestModuleData
             resolvePhase = CfirResolvePhase.BODY_RESOLVE
             origin = CfirDeclarationOrigin.Synthetic.Default
             attributes = CfirDeclarationAttributes.EMPTY
             isLocal = false
-            dispatchReceiverType = receiverType
+            dispatchReceiverType = ConeClassLikeType(ConeClassLikeLookupTagImpl(owner.classId))
             status = CfirDeclarationStatusImpl()
             returnTypeRef = intTypeRef()
             this.symbol = symbol

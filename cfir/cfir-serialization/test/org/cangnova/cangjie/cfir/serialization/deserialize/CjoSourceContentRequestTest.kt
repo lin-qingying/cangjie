@@ -1637,7 +1637,7 @@ class CjoSourceContentRequestTest {
             val targets = listOf(2u, if (damaged) 999u else 3u)
             val dependencies = targets.map { FullId.createFullId(wire.builder, PackageIndex.CURRENT.value, 0, it) }.toIntArray()
             val host = wire.declaration(DeclKind.VarDecl, DeclInfo.VarInfo,
-                VarInfo.createVarInfo(wire.builder, false, false, false, 0u, 0u, 0), dependencies = dependencies)
+                VarInfo.createVarInfo(wire.builder, false, false, false, 0u, 0u, 0, false), dependencies = dependencies)
             val first = wire.variable(999u, type = 0u)
             val second = wire.variable(999u, type = 0u)
             assertEquals(listOf(2u, 3u), listOf(first, second))
@@ -1791,7 +1791,7 @@ class CjoSourceContentRequestTest {
         fun reference(target: UInt = 0u, instantiation: UIntArray = uintArrayOf(), matchedParent: UInt = 0u): UInt {
             val name = builder.createString("saved-reference")
             val info = ReferenceInfo.createReferenceInfo(builder, name, if (target == 0u) 0 else fullId(target),
-                ReferenceInfo.createInstTysVector(builder, instantiation), matchedParent)
+                ReferenceInfo.createInstTysVector(builder, instantiation), matchedParent, 0)
             return expression(ExprKind.RefExpr, infoType = ExprInfo.ReferenceInfo, info = info)
         }
 
@@ -1805,18 +1805,18 @@ class CjoSourceContentRequestTest {
             ParamInfo.createParamInfo(builder, false, false, default), topLevel = false)
 
         fun variable(initializer: UInt, topLevel: Boolean = true, type: UInt = unitType): UInt = declaration(DeclKind.VarDecl, DeclInfo.VarInfo,
-            VarInfo.createVarInfo(builder, false, false, false, initializer, 0u, 0), topLevel, type)
+            VarInfo.createVarInfo(builder, false, false, false, initializer, 0u, 0, false), topLevel, type)
 
         fun function(body: UInt, parameters: UIntArray = uintArrayOf(), generic: Int = 0,
             annotations: IntArray = intArrayOf(), topLevel: Boolean = true, helpers: UIntArray = uintArrayOf(),
             attributes: ULongArray = ulongArrayOf()): UInt = declaration(DeclKind.FuncDecl, DeclInfo.FuncInfo,
-            FuncInfo.createFuncInfo(builder, functionBody(body, parameters, helpers), 0u, 0u, 0, false, false, false),
+            FuncInfo.createFuncInfo(builder, functionBody(body, parameters, helpers), 0u, 0u, 0, false, false, false, false),
             topLevel = topLevel, generic = generic, annotations = annotations, attributes = attributes)
 
         private fun functionBody(body: UInt, parameters: UIntArray, helpers: UIntArray = uintArrayOf()): Int {
             val list = FuncParamList.createFuncParamList(builder, FuncParamList.createParamsVector(builder, parameters),
-                FuncParamList.createDesugarsVector(builder, helpers))
-            return FuncBody.createFuncBody(builder, FuncBody.createParamListsVector(builder, intArrayOf(list)), unitType, body, false, 0u)
+                FuncParamList.createDesugarsVector(builder, helpers), 0u)
+            return FuncBody.createFuncBody(builder, FuncBody.createParamListsVector(builder, intArrayOf(list)), unitType, body, false, 0u, 0)
         }
 
         fun classDeclaration(type: UInt, inherited: UIntArray = uintArrayOf(), members: UIntArray = uintArrayOf(),

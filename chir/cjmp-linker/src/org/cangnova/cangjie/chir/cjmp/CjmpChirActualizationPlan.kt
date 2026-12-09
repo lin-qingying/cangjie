@@ -1,8 +1,8 @@
 package org.cangnova.cangjie.chir.cjmp
 
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
-import org.cangnova.cangjie.chir.core.serializer.OfficialChirV113FunctionSourceIdentity
-import org.cangnova.cangjie.chir.core.serializer.OfficialChirV113NominalTypeIdentity
+import org.cangnova.cangjie.chir.core.serializer.OfficialStdxChirFunctionSourceIdentity
+import org.cangnova.cangjie.chir.core.serializer.OfficialStdxChirNominalTypeIdentity
 
 /** 一条由 CFIR matcher 接受的 common/specific 声明关系。 */
 data class CjmpChirDeclarationPair(
@@ -36,9 +36,9 @@ data class CjmpChirActualizationPlan(
     val declarationPairs: Set<CjmpChirDeclarationPair>,
     val typeParameterPairs: Set<CjmpChirTypeParameterPair> = emptySet(),
     /** common CJO matcher 身份到 RAW CHIR 名义定义源码身份的显式桥接事实。 */
-    val commonNominalTypeIdentities: Map<ChirSemanticId, OfficialChirV113NominalTypeIdentity> = emptyMap(),
+    val commonNominalTypeIdentities: Map<ChirSemanticId, OfficialStdxChirNominalTypeIdentity> = emptyMap(),
     /** common CJO 泛型 callable 的原始 mangling 到 RAW CHIR 函数身份的显式桥接事实。 */
-    val commonFunctionSourceIdentities: Map<ChirSemanticId, OfficialChirV113FunctionSourceIdentity> = emptyMap(),
+    val commonFunctionSourceIdentities: Map<ChirSemanticId, OfficialStdxChirFunctionSourceIdentity> = emptyMap(),
 ) {
     /** 兼容只有稳定共享身份的既有调用方。 */
     constructor(actualizedIdentities: Set<ChirSemanticId>) : this(

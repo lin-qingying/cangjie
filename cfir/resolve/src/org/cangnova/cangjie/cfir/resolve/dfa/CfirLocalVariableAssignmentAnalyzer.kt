@@ -17,7 +17,6 @@ import org.cangnova.cangjie.cfir.declarations.CfirFieldVariable
 import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
 import org.cangnova.cangjie.cfir.declarations.CfirVariable
 import org.cangnova.cangjie.cfir.declarations.defaultValueMetadata
-import org.cangnova.cangjie.cfir.expressions.CfirAnonymousFunctionExpression
 import org.cangnova.cangjie.cfir.expressions.CfirAssignment
 import org.cangnova.cangjie.cfir.expressions.CfirBlock
 import org.cangnova.cangjie.cfir.expressions.CfirBinaryOp
@@ -836,18 +835,18 @@ class CfirLocalVariableAssignmentAnalyzer private constructor(
                 visitVariable(variable, data)
             }
 
-            override fun visitFieldVariable(variable: CfirFieldVariable, data: MiniCfgData) {
-                visitVariable(variable, data)
+            override fun visitFieldVariable(fieldVariable: CfirFieldVariable, data: MiniCfgData) {
+                visitVariable(fieldVariable, data)
             }
 
-            override fun visitValueParameter(variable: CfirValueParameter, data: MiniCfgData) {
-                visitVariable(variable, data)
+            override fun visitValueParameter(valueParameter: CfirValueParameter, data: MiniCfgData) {
+                visitVariable(valueParameter, data)
             }
 
             /** 模式容器与简单 binding 共用的 initializer 只访问一次，安装实际可见声明。 */
-            override fun visitPatternVariable(variable: CfirPatternVariable, data: MiniCfgData) {
-                variable.initializer?.accept(sourceVisitor, data)
-                variable.pattern.visibleBindingVariables().forEach { binding ->
+            override fun visitPatternVariable(patternVariable: CfirPatternVariable, data: MiniCfgData) {
+                patternVariable.initializer?.accept(sourceVisitor, data)
+                patternVariable.pattern.visibleBindingVariables().forEach { binding ->
                     val projected = if (projectionMapper == null) binding else projectionMapper.mapElement(binding)
                     if (projected.isLocal) data.variableDeclarations.last()[projected.name] = projected
                 }

@@ -1,8 +1,11 @@
 package org.cangnova.cangjie.jvm.codegen.types
 
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
+import org.cangnova.cangjie.chir.core.type.ChirClassType
 import org.cangnova.cangjie.chir.core.type.ChirRawArrayType
+import org.cangnova.cangjie.chir.core.type.ChirRefType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
+import org.cangnova.cangjie.chir.core.type.ChirTypeDeclarationId
 import org.cangnova.cangjie.jvm.codegen.diagnostics.JvmCodegenException
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -13,6 +16,32 @@ import org.junit.jupiter.api.Test
  */
 class JvmTypeMapperTest {
     private val mapper = JvmTypeMapper()
+
+    /** 类引用及其数组必须保留名义 carrier，不能擦除成 Object。 */
+    @Test
+    fun `preserves nominal descriptors of class references and their arrays`() {
+        val reference = ChirResolvedTypeRef(
+            ChirRefType(
+                ChirResolvedTypeRef(ChirClassType(ChirTypeDeclarationId("sample", "Box"))),
+                mutable = true,
+            ),
+        )
+        assertEquals("Lsample/Box;", mapper.mapValueType(reference).descriptor)
+        assertEquals(
+            "[[Lsample/Box;",
+            mapper.mapValueType(ChirResolvedTypeRef(ChirRawArrayType(reference, dimensions = 2u))).descriptor,
+        )
+        assertEquals("(Lsample/Box;)Lsample/Box;", mapper.methodDescriptor(reference, listOf(reference)))
+    }
+
+    /** primitive 存储地址由 memory lowering 处理，不能被物化成 JVM 对象。 */
+    @Test
+    fun `rejects primitive storage references as JVM object values`() {
+        val reference = ChirResolvedTypeRef(
+            ChirRefType(ChirResolvedTypeRef(ChirPrimitiveType.INT32), mutable = true),
+        )
+        assertThrows(JvmCodegenException::class.java) { mapper.mapValueType(reference) }
+    }
 
     /**
      * JVM descriptor 接受的最大维数应保留为精确的数组类型。

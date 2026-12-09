@@ -185,7 +185,7 @@ object TestGeneratorForJUnit5 : AbstractTestGenerator() {
             val out = StringBuilder()
             val p = Printer(out, indentUnit = Printer.TWO_SPACE_INDENT)
 
-            val copyright = File("license/COPYRIGHT_HEADER.txt").takeIf { it.exists() }?.readText() ?: ""
+            val copyright = File("COPYRIGHT_HEADER.txt").takeIf { it.exists() }?.readText() ?: ""
             p.println(copyright)
             p.println()
             p.println("package $suiteClassPackage;")

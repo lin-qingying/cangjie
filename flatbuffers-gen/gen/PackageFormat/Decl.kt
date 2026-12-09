@@ -245,6 +245,15 @@ class Decl : Table() {
         get() {
             val o = __offset(40); return if (o != 0) __vector_len(o) else 0
         }
+    val tyMode : PackageFormat.Mode? get() = tyMode(PackageFormat.Mode())
+    fun tyMode(obj: PackageFormat.Mode) : PackageFormat.Mode? {
+        val o = __offset(42)
+        return if (o != 0) {
+            obj.__assign(__indirect(o + bb_pos), bb)
+        } else {
+            null
+        }
+    }
     companion object {
         fun validateVersion() = Constants.FLATBUFFERS_25_2_10()
         fun getRootAsDecl(_bb: ByteBuffer): Decl = getRootAsDecl(_bb, Decl())
@@ -252,7 +261,7 @@ class Decl : Table() {
             _bb.order(ByteOrder.LITTLE_ENDIAN)
             return (obj.__assign(_bb.getInt(_bb.position()) + _bb.position(), _bb))
         }
-        fun startDecl(builder: FlatBufferBuilder) = builder.startTable(19)
+        fun startDecl(builder: FlatBufferBuilder) = builder.startTable(20)
         fun addKind(builder: FlatBufferBuilder, kind: UShort) = builder.addShort(0, kind.toShort(), 0)
         fun addIsTopLevel(builder: FlatBufferBuilder, isTopLevel: Boolean) = builder.addBoolean(1, isTopLevel, false)
         fun addFullPkgName(builder: FlatBufferBuilder, fullPkgName: Int) = builder.addOffset(2, fullPkgName, 0)
@@ -297,6 +306,7 @@ class Decl : Table() {
             return builder.endVector()
         }
         fun startDependenciesVector(builder: FlatBufferBuilder, numElems: Int) = builder.startVector(4, numElems, 4)
+        fun addTyMode(builder: FlatBufferBuilder, tyMode: Int) = builder.addOffset(19, tyMode, 0)
         fun endDecl(builder: FlatBufferBuilder) : Int {
             val o = builder.endTable()
             return o

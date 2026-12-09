@@ -74,6 +74,20 @@ class FuncParamList : Table() {
             false
         }
     }
+    val thisParam : UInt
+        get() {
+            val o = __offset(8)
+            return if(o != 0) bb.getInt(o + bb_pos).toUInt() else 0u
+        }
+    fun mutateThisParam(thisParam: UInt) : Boolean {
+        val o = __offset(8)
+        return if (o != 0) {
+            bb.putInt(o + bb_pos, thisParam.toInt())
+            true
+        } else {
+            false
+        }
+    }
     companion object {
         fun validateVersion() = Constants.FLATBUFFERS_25_2_10()
         fun getRootAsFuncParamList(_bb: ByteBuffer): FuncParamList = getRootAsFuncParamList(_bb, FuncParamList())
@@ -81,13 +95,14 @@ class FuncParamList : Table() {
             _bb.order(ByteOrder.LITTLE_ENDIAN)
             return (obj.__assign(_bb.getInt(_bb.position()) + _bb.position(), _bb))
         }
-        fun createFuncParamList(builder: FlatBufferBuilder, paramsOffset: Int, desugarsOffset: Int) : Int {
-            builder.startTable(2)
+        fun createFuncParamList(builder: FlatBufferBuilder, paramsOffset: Int, desugarsOffset: Int, thisParam: UInt) : Int {
+            builder.startTable(3)
+            addThisParam(builder, thisParam)
             addDesugars(builder, desugarsOffset)
             addParams(builder, paramsOffset)
             return endFuncParamList(builder)
         }
-        fun startFuncParamList(builder: FlatBufferBuilder) = builder.startTable(2)
+        fun startFuncParamList(builder: FlatBufferBuilder) = builder.startTable(3)
         fun addParams(builder: FlatBufferBuilder, params: Int) = builder.addOffset(0, params, 0)
         @kotlin.ExperimentalUnsignedTypes
         fun createParamsVector(builder: FlatBufferBuilder, data: UIntArray) : Int {
@@ -108,6 +123,7 @@ class FuncParamList : Table() {
             return builder.endVector()
         }
         fun startDesugarsVector(builder: FlatBufferBuilder, numElems: Int) = builder.startVector(4, numElems, 4)
+        fun addThisParam(builder: FlatBufferBuilder, thisParam: UInt) = builder.addInt(2, thisParam.toInt(), 0)
         fun endFuncParamList(builder: FlatBufferBuilder) : Int {
             val o = builder.endTable()
             return o

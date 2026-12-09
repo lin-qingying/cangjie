@@ -12,7 +12,7 @@ import org.cangnova.cangjie.cfir.expressions.CfirLiteralKind
 import org.cangnova.cangjie.cfir.unwrapSubstitutionOverrides
 import java.math.BigInteger
 import org.cangnova.cangjie.cfir.session.CfirSession
-import org.cangnova.cangjie.metadata.model.AttributePack
+import org.cangnova.cangjie.metadata.AttributePack
 import java.nio.file.Path
 import java.util.Collections
 import java.util.IdentityHashMap

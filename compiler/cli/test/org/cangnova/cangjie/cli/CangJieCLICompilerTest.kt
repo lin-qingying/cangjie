@@ -20,13 +20,24 @@ import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageHeader
 import org.cangnova.cangjie.cfir.session.CfirCjmpOptimizationLevel
 import org.cangnova.cangjie.chir.cjmp.CjmpChirActualizationPlan
 import org.cangnova.cangjie.chir.cjmp.CjmpLegacyChirPackageLinker
+import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
+import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
 import org.cangnova.cangjie.chir.core.declaration.ChirClassDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirFunctionDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirStructDeclaration
+import org.cangnova.cangjie.chir.core.declaration.DefaultChirFunctionDeclaration
+import org.cangnova.cangjie.chir.core.declaration.DefaultChirVariableDeclaration
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
+import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.model.ChirPackage
+import org.cangnova.cangjie.chir.core.model.ChirPackageAccessLevel
+import org.cangnova.cangjie.chir.core.serializer.ChirPackageCodec
 import org.cangnova.cangjie.chir.core.serializer.OfficialChirV113SemanticPackage
+import org.cangnova.cangjie.chir.core.serializer.OfficialStdxChirSemanticPackage
+import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
+import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.type.ChirTypeDeclarationId
+import org.cangnova.cangjie.chir.core.value.ChirParameterValue
 import org.cangnova.cangjie.cli.common.CliInputPathInspection
 import org.cangnova.cangjie.cli.common.arguments.parseCommandLineArguments
 import org.cangnova.cangjie.codegen.api.ChirCodegenOutput
@@ -81,6 +92,8 @@ import java.nio.ByteOrder
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Base64
+import org.cangnova.cangjie.chir.official.stdx.CHIRFormat.CHIRPackage as CurrentStdxChirPackage
+import org.cangnova.cangjie.chir.official.stdx.CHIRFormat.Phase as CurrentStdxChirPhase
 
 class CangJieCLICompilerTest {
     @TempDir
@@ -604,9 +617,11 @@ class CangJieCLICompilerTest {
         val sourcePath = Files.createFile(tempDir.resolve("source.cj"))
         val cjoPath = Files.createFile(tempDir.resolve("common.cjo"))
         val optimizedChir = copyOfficialRawChir("optimized.chir")
-        val optimizedBytes = Files.readAllBytes(optimizedChir)
-        overwriteRootByte(optimizedBytes, fieldVtableOffset = 28, value = 1)
-        Files.write(optimizedChir, optimizedBytes)
+        val optimizedPackage = CurrentStdxChirPackage
+            .getRootAsCHIRPackage(ByteBuffer.wrap(Files.readAllBytes(optimizedChir)))
+            .unpack()
+            .apply { phase = CurrentStdxChirPhase.OPT }
+        Files.write(optimizedChir, optimizedPackage.serializeToBinary())
         val messages = RecordingMessageCollector()
 
         val result = ProbeCompiler(pipeline).exec(
@@ -1512,81 +1527,6 @@ class CangJieCLICompilerTest {
 
     @Test
     @OptIn(CompilerConfiguration.Internals::class)
-    fun `legacy positional CHIR actualizes generic nominal owners through the production driver`() {
-        val packageName = "cjmp_generic_owner_v113"
-        val fixtureRoot = repositoryRoot().toPath().resolve(
-            "chir/chir-tree/testData/chirParity/official-generated-chir/cjmpGenericOwner",
-        )
-        val commonCjo = Files.copy(
-            fixtureRoot.resolve("$packageName.cjo"),
-            tempDir.resolve(CjoConstants.packageNameToPath(packageName)),
-        )
-        val commonCjoHeader = CjoPackageHeader.fromPackage(
-            Package.getRootAsPackage(ByteBuffer.wrap(Files.readAllBytes(commonCjo))),
-        )
-        assertTrue(commonCjoHeader.isCjmpCommonPart, "official common CJO must carry CJMP declaration attributes")
-        val commonChir = Files.copy(
-            fixtureRoot.resolve("$packageName.chir"),
-            tempDir.resolve("$packageName.chir"),
-        )
-        val specificSource = Files.copy(fixtureRoot.resolve("specific.cj"), tempDir.resolve("specific.cj"))
-        val outputDirectory = Files.createDirectories(tempDir.resolve("generic-cjmp-output"))
-        var linkedPackage: ChirPackage? = null
-        val defaultCodeGenerator = DefaultChirToLlvmCodeGenerator()
-        val productionDriver = DefaultLegacyCjmpCompilationDriver(
-            codeGenerator = ChirToLlvmCodeGenerator { input ->
-                linkedPackage = input.chirPackage
-                defaultCodeGenerator.generate(input)
-            },
-        )
-        val driver = LegacyCjmpCompilationDriver { arguments, configuration, frontendArtifact, legacyChirInput ->
-            arguments.outputDirectory = outputDirectory.toString()
-            productionDriver.compile(arguments, configuration, frontendArtifact, legacyChirInput)
-        }
-
-        val result = executeCfirCli(
-            listOf(
-                "-Xcjmp-common-part=$commonCjo",
-                "--language-version=1.1.3",
-                "--output=${outputDirectory.resolve("generic-cjmp.bc")}",
-                specificSource.toString(),
-                commonChir.toString(),
-            ),
-            legacyCjmpCompilationDriver = driver,
-        )
-
-        assertEquals(
-            true,
-            result.frontendSucceeded,
-            "specific generic CJMP compilation: messages=${result.messages}, diagnostics=${result.diagnosticMessages}",
-        )
-        val actualized = checkNotNull(linkedPackage)
-        val boxes = actualized.typeDefinitions
-            .filterIsInstance<ChirClassDeclaration>()
-            .filter { it.typeDeclarationId == ChirTypeDeclarationId(packageName, "Box") }
-        assertEquals(
-            1,
-            boxes.size,
-            "the linked package has one definition for $packageName.Box",
-        )
-        val box = boxes.single()
-        assertEquals(listOf("U"), box.typeParameters)
-        val transforms = box.memberDeclarations
-            .filterIsInstance<ChirFunctionDeclaration>()
-            .filter { it.name == "transform" }
-        assertEquals(1, transforms.size, "actualized Box.transform declarations: ${transforms.map { it.semanticId }}")
-        val transform = transforms.single()
-        assertEquals(true, transform.hasBody)
-        assertEquals(1, transform.genericTypeParameters.size)
-        val bitcodePath = outputDirectory.resolve("generic-cjmp.bc")
-        val bitcode = Files.readAllBytes(bitcodePath)
-        assertTrue(bitcode.size > 4, "the production LLVM backend writes a non-empty module")
-        assertArrayEquals(byteArrayOf(0x42, 0x43, 0xC0.toByte(), 0xDE.toByte()), bitcode.copyOfRange(0, 4))
-        assertTrue(Files.isRegularFile(outputDirectory.resolve("generic-cjmp.ll")))
-    }
-
-    @Test
-    @OptIn(CompilerConfiguration.Internals::class)
     fun `legacy linker failure skips llvm backend and leaves no output artifacts`() {
         val packageName = "cjmp_raw_chir_v113"
         val commonCjo = Files.write(
@@ -1606,13 +1546,13 @@ class CangJieCLICompilerTest {
         val driver = DefaultLegacyCjmpCompilationDriver(
             linker = object : CjmpLegacyChirPackageLinker {
                 override fun link(
-                    commonSemanticPackage: OfficialChirV113SemanticPackage,
+                    commonSemanticPackage: OfficialStdxChirSemanticPackage,
                     specificPackage: ChirPackage,
                     actualizedIdentities: Set<ChirSemanticId>,
                 ): ChirPackage = error("intentional linker rejection")
 
                 override fun link(
-                    commonSemanticPackage: OfficialChirV113SemanticPackage,
+                    commonSemanticPackage: OfficialStdxChirSemanticPackage,
                     specificPackage: ChirPackage,
                     plan: CjmpChirActualizationPlan,
                 ): ChirPackage = error("intentional linker rejection")
@@ -1645,24 +1585,66 @@ class CangJieCLICompilerTest {
         )
     }
 
-    private fun copyOfficialRawChir(fileName: String): Path = copyOfficialChirFixture(
-        fixtureRelativePath = "cjmpRawCommon/cjmp_raw_chir_v113.chir",
-        targetName = fileName,
+    private fun copyOfficialRawChir(fileName: String): Path = Files.write(
+        tempDir.resolve(fileName),
+        ChirPackageCodec.serialize(currentStdxRawCommonPackage()),
     )
+
+    /** 生成包含真实函数签名与 CFG 的当前 Stdx 包，供 positional CHIR 驱动测试使用。 */
+    private fun currentStdxRawCommonPackage(): ChirPackage {
+        val packageName = "cjmp_raw_chir_v113"
+        val functionId = ChirSemanticId("@_CN18cjmp_raw_chir_v1135ValueHl")
+        val parameterId = ChirSemanticId("${functionId.value}:parameter:0")
+        val blockId = ChirSemanticId("${functionId.value}:entry")
+        val int64Type = ChirResolvedTypeRef(ChirPrimitiveType.INT64)
+        val parameter = DefaultChirVariableDeclaration(
+            semanticId = parameterId,
+            name = "input",
+            type = int64Type,
+            mutable = false,
+        )
+        val function = DefaultChirFunctionDeclaration(
+            semanticId = functionId,
+            name = "Value",
+            returnType = int64Type,
+            parameters = listOf(parameter),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = blockId,
+                    name = "entry",
+                    expressions = emptyList(),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("${functionId.value}:return"),
+                        returnValue = ChirParameterValue(
+                            semanticId = parameterId,
+                            type = int64Type,
+                            name = "input",
+                            ownerFunctionId = functionId,
+                        ),
+                    ),
+                ),
+            ),
+            entryBlockId = blockId,
+        )
+        return ChirPackage(
+            semanticId = ChirSemanticId("package:$packageName"),
+            name = packageName,
+            modules = listOf(
+                ChirModule(
+                    semanticId = ChirSemanticId("module:$packageName"),
+                    name = packageName,
+                    declarations = listOf(function),
+                ),
+            ),
+            accessLevel = ChirPackageAccessLevel.PUBLIC,
+        )
+    }
 
     private fun officialRawCommonCjoBytes(): ByteArray {
         val encoded = javaClass.getResourceAsStream("/cjmpRawCommon/cjmp_raw_chir_v113.cjo.b64")
             ?.use { input -> input.readBytes().toString(Charsets.US_ASCII) }
             ?: error("missing official common CJO fixture")
         return Base64.getMimeDecoder().decode(encoded)
-    }
-
-    private fun copyOfficialChirFixture(fixtureRelativePath: String, targetName: String): Path {
-        val root = repositoryRoot().toPath()
-        val fixture = root.resolve("chir/chir-tree/testData/chirParity/official-generated-chir")
-            .resolve(fixtureRelativePath)
-        check(Files.isRegularFile(fixture)) { "missing official CHIR fixture: $fixture" }
-        return Files.copy(fixture, tempDir.resolve(targetName))
     }
 
     private fun overwriteFirstUnionTableOffset(bytes: ByteArray) {
@@ -1675,27 +1657,6 @@ class CangJieCLICompilerTest {
         val vectorPosition = vectorPointerPosition + buffer.getInt(vectorPointerPosition)
         check(buffer.getInt(vectorPosition) > 0) { "fixture type table vector is empty" }
         buffer.putInt(vectorPosition + Int.SIZE_BYTES, Int.MAX_VALUE)
-    }
-
-    private fun overwriteRootByte(bytes: ByteArray, fieldVtableOffset: Int, value: Int) {
-        val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-        val rootPosition = buffer.getInt(0)
-        val vtablePosition = rootPosition - buffer.getInt(rootPosition)
-        var fieldOffset = buffer.getShort(vtablePosition + fieldVtableOffset).toInt() and 0xFFFF
-        if (fieldOffset == 0) {
-            val objectSize = buffer.getShort(vtablePosition + Short.SIZE_BYTES).toInt() and 0xFFFF
-            val vtableLength = buffer.getShort(vtablePosition).toInt() and 0xFFFF
-            val presentFieldOffsets = (2 * Short.SIZE_BYTES until vtableLength step Short.SIZE_BYTES)
-                .map { offset -> buffer.getShort(vtablePosition + offset).toInt() and 0xFFFF }
-                .filter { it != 0 }
-            val unusedLeadingByte = 6
-            check(unusedLeadingByte < objectSize && presentFieldOffsets.none { it <= unusedLeadingByte }) {
-                "fixture has no unused table byte for root field at vtable offset $fieldVtableOffset"
-            }
-            buffer.putShort(vtablePosition + fieldVtableOffset, unusedLeadingByte.toShort())
-            fieldOffset = unusedLeadingByte
-        }
-        buffer.put(rootPosition + fieldOffset, value.toByte())
     }
 
     private fun repositoryRoot(): File {

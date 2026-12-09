@@ -2,8 +2,8 @@ package org.cangnova.cangjie.cfir.serialization.cjo
 
 import org.cangnova.cangjie.cfir.declarations.*
 import org.cangnova.cangjie.cfir.resolve.providers.CfirDeclarationExportAnalysis
-import org.cangnova.cangjie.metadata.model.Attribute
-import org.cangnova.cangjie.metadata.model.AttributePack
+import org.cangnova.cangjie.metadata.Attribute
+import org.cangnova.cangjie.metadata.AttributePack
 import java.util.Collections
 import java.util.IdentityHashMap
 

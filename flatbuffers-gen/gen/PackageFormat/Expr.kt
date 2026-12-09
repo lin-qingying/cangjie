@@ -142,6 +142,15 @@ class Expr : Table() {
     fun info(obj: Table) : Table? {
         val o = __offset(20); return if (o != 0) __union(obj, o + bb_pos) else null
     }
+    val tyMode : PackageFormat.Mode? get() = tyMode(PackageFormat.Mode())
+    fun tyMode(obj: PackageFormat.Mode) : PackageFormat.Mode? {
+        val o = __offset(22)
+        return if (o != 0) {
+            obj.__assign(__indirect(o + bb_pos), bb)
+        } else {
+            null
+        }
+    }
     companion object {
         fun validateVersion() = Constants.FLATBUFFERS_25_2_10()
         fun getRootAsExpr(_bb: ByteBuffer): Expr = getRootAsExpr(_bb, Expr())
@@ -149,7 +158,7 @@ class Expr : Table() {
             _bb.order(ByteOrder.LITTLE_ENDIAN)
             return (obj.__assign(_bb.getInt(_bb.position()) + _bb.position(), _bb))
         }
-        fun startExpr(builder: FlatBufferBuilder) = builder.startTable(9)
+        fun startExpr(builder: FlatBufferBuilder) = builder.startTable(10)
         fun addKind(builder: FlatBufferBuilder, kind: UShort) = builder.addShort(0, kind.toShort(), 0)
         fun addBegin(builder: FlatBufferBuilder, begin: Int) = builder.addStruct(1, begin, 0)
         fun addEnd(builder: FlatBufferBuilder, end: Int) = builder.addStruct(2, end, 0)
@@ -168,6 +177,7 @@ class Expr : Table() {
         fun addOverflowPolicy(builder: FlatBufferBuilder, overflowPolicy: UByte) = builder.addByte(6, overflowPolicy.toByte(), 0)
         fun addInfoType(builder: FlatBufferBuilder, infoType: UByte) = builder.addByte(7, infoType.toByte(), 0)
         fun addInfo(builder: FlatBufferBuilder, info: Int) = builder.addOffset(8, info, 0)
+        fun addTyMode(builder: FlatBufferBuilder, tyMode: Int) = builder.addOffset(9, tyMode, 0)
         fun endExpr(builder: FlatBufferBuilder) : Int {
             val o = builder.endTable()
             return o

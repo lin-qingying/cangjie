@@ -46,7 +46,7 @@ import org.cangnova.cangjie.config.useLightTree
 import org.cangnova.cangjie.messages.CompilerMessageSeverity
 import org.cangnova.cangjie.messages.CompilerMessageSourceLocation
 import org.cangnova.cangjie.messages.MessageCollector
-import org.cangnova.cangjie.metadata.model.Attribute
+import org.cangnova.cangjie.metadata.Attribute
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.source.CjBinarySourceElement
 import org.cangnova.cangjie.source.CjSourceElement

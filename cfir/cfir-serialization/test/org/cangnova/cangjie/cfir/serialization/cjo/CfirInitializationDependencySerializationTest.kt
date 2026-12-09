@@ -63,7 +63,7 @@ import org.cangnova.cangjie.resolve.calls.mpp.CjmpMergeMember
 import org.cangnova.cangjie.resolve.calls.mpp.CjmpMergeContainer
 import org.cangnova.cangjie.resolve.calls.mpp.CjmpTypeParameterSymbolMarker
 import org.cangnova.cangjie.resolve.calls.mpp.CjmpVariableWithPosition
-import org.cangnova.cangjie.metadata.model.Attribute
+import org.cangnova.cangjie.metadata.Attribute
 import org.cangnova.cangjie.name.CallableId
 import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.FqName
@@ -82,7 +82,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
-import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test

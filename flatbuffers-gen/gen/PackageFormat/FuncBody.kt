@@ -97,6 +97,15 @@ class FuncBody : Table() {
             false
         }
     }
+    val retTyMode : PackageFormat.Mode? get() = retTyMode(PackageFormat.Mode())
+    fun retTyMode(obj: PackageFormat.Mode) : PackageFormat.Mode? {
+        val o = __offset(14)
+        return if (o != 0) {
+            obj.__assign(__indirect(o + bb_pos), bb)
+        } else {
+            null
+        }
+    }
     companion object {
         fun validateVersion() = Constants.FLATBUFFERS_25_2_10()
         fun getRootAsFuncBody(_bb: ByteBuffer): FuncBody = getRootAsFuncBody(_bb, FuncBody())
@@ -104,8 +113,9 @@ class FuncBody : Table() {
             _bb.order(ByteOrder.LITTLE_ENDIAN)
             return (obj.__assign(_bb.getInt(_bb.position()) + _bb.position(), _bb))
         }
-        fun createFuncBody(builder: FlatBufferBuilder, paramListsOffset: Int, retType: UInt, body: UInt, always: Boolean, captureKind: UByte) : Int {
-            builder.startTable(5)
+        fun createFuncBody(builder: FlatBufferBuilder, paramListsOffset: Int, retType: UInt, body: UInt, always: Boolean, captureKind: UByte, retTyModeOffset: Int) : Int {
+            builder.startTable(6)
+            addRetTyMode(builder, retTyModeOffset)
             addBody(builder, body)
             addRetType(builder, retType)
             addParamLists(builder, paramListsOffset)
@@ -113,7 +123,7 @@ class FuncBody : Table() {
             addAlways(builder, always)
             return endFuncBody(builder)
         }
-        fun startFuncBody(builder: FlatBufferBuilder) = builder.startTable(5)
+        fun startFuncBody(builder: FlatBufferBuilder) = builder.startTable(6)
         fun addParamLists(builder: FlatBufferBuilder, paramLists: Int) = builder.addOffset(0, paramLists, 0)
         fun createParamListsVector(builder: FlatBufferBuilder, data: IntArray) : Int {
             builder.startVector(4, data.size, 4)
@@ -127,6 +137,7 @@ class FuncBody : Table() {
         fun addBody(builder: FlatBufferBuilder, body: UInt) = builder.addInt(2, body.toInt(), 0)
         fun addAlways(builder: FlatBufferBuilder, always: Boolean) = builder.addBoolean(3, always, false)
         fun addCaptureKind(builder: FlatBufferBuilder, captureKind: UByte) = builder.addByte(4, captureKind.toByte(), 0)
+        fun addRetTyMode(builder: FlatBufferBuilder, retTyMode: Int) = builder.addOffset(5, retTyMode, 0)
         fun endFuncBody(builder: FlatBufferBuilder) : Int {
             val o = builder.endTable()
             return o

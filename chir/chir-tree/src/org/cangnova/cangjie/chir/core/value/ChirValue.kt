@@ -131,27 +131,22 @@ data class ChirConstantValue(
      * 常量值的语义标识。
      */
     override val semanticId: ChirSemanticId,
-
     /**
      * 常量值类型。
      */
     override val type: ChirTypeRef,
-
     /**
-     * 常量字面量文本。
+     * 结构化常量载荷。
      */
-    val literal: String,
-
+    val constant: ChirConstant,
     /**
      * 常量值属性集合。
      */
     override val attributes: Set<ChirAttribute> = emptySet(),
-
     /**
      * 常量值注解列表。
      */
     override val annotations: List<String> = emptyList(),
-
     /**
      * 使用该常量值的节点标识集合。
      */
@@ -168,7 +163,26 @@ data class ChirConstantValue(
     /**
      * 常量值显示名。
      */
-    override val displayName: String = literal
+    override val displayName: String
+        get() =
+            when (constant) {
+                is ChirConstant.Aggregate, is ChirConstant.SymbolAddress -> constant.toString()
+                else -> constant.legacyLiteral()
+            }
+
+    /** Temporary compatibility constructor for existing CHIR fixtures and producers. */
+    constructor(
+        semanticId: ChirSemanticId,
+        type: ChirTypeRef,
+        literal: String,
+        attributes: Set<ChirAttribute> = emptySet(),
+        annotations: List<String> = emptyList(),
+        userIds: Set<ChirSemanticId> = emptySet(),
+        constantKind: ChirConstantKind = ChirConstantKind.UNSPECIFIED,
+    ) : this(semanticId, type, ChirConstant.LegacyText(literal), attributes, annotations, userIds, constantKind)
+
+    /** Temporary scalar projection. New consumers should use [constant]. */
+    val literal: String get() = constant.legacyLiteral()
 }
 
 /**

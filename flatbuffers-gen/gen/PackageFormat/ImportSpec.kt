@@ -136,6 +136,20 @@ class ImportSpec : Table() {
             false
         }
     }
+    val isImplicitAdd : Boolean
+        get() {
+            val o = __offset(22)
+            return if(o != 0) 0.toByte() != bb.get(o + bb_pos) else false
+        }
+    fun mutateIsImplicitAdd(isImplicitAdd: Boolean) : Boolean {
+        val o = __offset(22)
+        return if (o != 0) {
+            bb.put(o + bb_pos, (if(isImplicitAdd) 1 else 0).toByte())
+            true
+        } else {
+            false
+        }
+    }
     companion object {
         fun validateVersion() = Constants.FLATBUFFERS_25_2_10()
         fun getRootAsImportSpec(_bb: ByteBuffer): ImportSpec = getRootAsImportSpec(_bb, ImportSpec())
@@ -143,7 +157,7 @@ class ImportSpec : Table() {
             _bb.order(ByteOrder.LITTLE_ENDIAN)
             return (obj.__assign(_bb.getInt(_bb.position()) + _bb.position(), _bb))
         }
-        fun startImportSpec(builder: FlatBufferBuilder) = builder.startTable(9)
+        fun startImportSpec(builder: FlatBufferBuilder) = builder.startTable(10)
         fun addBegin(builder: FlatBufferBuilder, begin: Int) = builder.addStruct(0, begin, 0)
         fun addEnd(builder: FlatBufferBuilder, end: Int) = builder.addStruct(1, end, 0)
         fun addPrefixPaths(builder: FlatBufferBuilder, prefixPaths: Int) = builder.addOffset(2, prefixPaths, 0)
@@ -161,6 +175,7 @@ class ImportSpec : Table() {
         fun addIsDecl(builder: FlatBufferBuilder, isDecl: Boolean) = builder.addBoolean(6, isDecl, false)
         fun addHasDoubleColon(builder: FlatBufferBuilder, hasDoubleColon: Boolean) = builder.addBoolean(7, hasDoubleColon, false)
         fun addWithImplicitExport(builder: FlatBufferBuilder, withImplicitExport: Boolean) = builder.addBoolean(8, withImplicitExport, true)
+        fun addIsImplicitAdd(builder: FlatBufferBuilder, isImplicitAdd: Boolean) = builder.addBoolean(9, isImplicitAdd, false)
         fun endImportSpec(builder: FlatBufferBuilder) : Int {
             val o = builder.endTable()
             return o

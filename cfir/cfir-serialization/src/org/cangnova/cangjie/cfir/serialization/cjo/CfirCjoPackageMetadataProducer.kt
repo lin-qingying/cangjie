@@ -3,60 +3,33 @@
 package org.cangnova.cangjie.cfir.serialization.cjo
 
 
-import PackageFormat.AnnoKind
 import PackageFormat.DeclKind
-import PackageFormat.SemaTyInfo
 import org.cangnova.cangjie.builtins.StandardNames
-import org.cangnova.cangjie.descriptors.Visibilities
 import org.cangnova.cangjie.LanguageVersion
 import org.cangnova.cangjie.cfir.declarations.*
-import org.cangnova.cangjie.cfir.isMemberParameter
-import org.cangnova.cangjie.cfir.expressions.CfirAnnotationCall
-import org.cangnova.cangjie.cfir.expressions.CfirConstantValue
-import org.cangnova.cangjie.cfir.expressions.CfirConstantValueExpression
-import org.cangnova.cangjie.cfir.expressions.CfirExpression
-import org.cangnova.cangjie.cfir.expressions.CfirLazyExpression
-import org.cangnova.cangjie.cfir.expressions.CfirLiteralExpression
 import org.cangnova.cangjie.cfir.patterns.bindingVariables
-import org.cangnova.cangjie.cfir.CfirEvaluatorResult
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
-import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
-import org.cangnova.cangjie.cfir.symbols.CfirFieldVariableSymbol
 import org.cangnova.cangjie.cfir.resolve.providers.CfirExportAnalysis
 import org.cangnova.cangjie.cfir.resolve.providers.CfirExportAnalysisInputPreparation
 import org.cangnova.cangjie.cfir.resolve.providers.CfirDeclarationExportAnalysis
 import org.cangnova.cangjie.cfir.resolve.providers.CfirExportTypeUse
 import org.cangnova.cangjie.cfir.resolve.providers.CfirPreparedExportDependencyInputs
 import org.cangnova.cangjie.config.CangJieCompilerVersion
-import org.cangnova.cangjie.cfir.resolve.providers.CfirExportSourceElement
 import org.cangnova.cangjie.cfir.resolve.providers.CfirExportTypeElement
 import org.cangnova.cangjie.cfir.resolve.providers.CfirExportTypePayload
 import org.cangnova.cangjie.cfir.resolve.providers.CfirExportNominalTypeKind
 import org.cangnova.cangjie.cfir.resolve.providers.CfirExportConstantGraph
 import org.cangnova.cangjie.cfir.resolve.providers.CfirExportConstantNode
 import org.cangnova.cangjie.cfir.resolve.providers.CfirExportConstantIdentity
-import org.cangnova.cangjie.cfir.CfirElement
 import org.cangnova.cangjie.cfir.source.*
 import org.cangnova.cangjie.cfir.session.CfirCjmpFamilySnapshot
 import org.cangnova.cangjie.cfir.unwrapSubstitutionOverrides
-import org.cangnova.cangjie.cfir.declarations.cjmpHasCommonDefault
-import org.cangnova.cangjie.cfir.declarations.utils.evaluatedInitializer
-import org.cangnova.cangjie.cfir.session.cjmpSettings
 import org.cangnova.cangjie.cfir.resolve.providers.dependenciesSymbolProvider
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
-import org.cangnova.cangjie.cfir.session.languageVersionSettings
-import org.cangnova.cangjie.cfir.diagnostics.SourceElementPositioningStrategies
-import org.cangnova.cangjie.resolve.calls.mpp.CjmpInitializationDependencies
 import org.cangnova.cangjie.cfir.types.*
-import org.cangnova.cangjie.cfir.serialization.deserialize.CjoConstValueReader
-import org.cangnova.cangjie.metadata.model.Attribute as CfirAttribute
 import org.cangnova.cangjie.name.ClassId
-import org.cangnova.cangjie.source.CjLightSourceElement
-import org.cangnova.cangjie.source.CjPsiSourceElement
-import org.cangnova.cangjie.source.text
 import java.util.IdentityHashMap
 import java.nio.file.Path
-import java.math.BigInteger
 
 /**
  * Live CFIR-to-CJO metadata producer.
@@ -975,7 +948,11 @@ object CfirCjoPackageMetadataProducer {
                 )
             }
             return when (declaration) {
-                is CfirBuiltInDeclaration -> CjoBuiltInInfo(checkNotNull(format?.builtin ?: sourceFormats.declarations.getValue(declaration).builtin).toCjoBuiltInType())
+                is CfirBuiltInDeclaration -> CjoBuiltInInfo(
+                    builtInType = checkNotNull(format?.builtin ?: sourceFormats.declarations.getValue(declaration).builtin)
+                        .toCjoBuiltInType(),
+                    body = bodyMembers(declaration).map(::ref),
+                )
                 is CfirEnumConstructor -> if (declarationKind(declaration) == DeclKind.VarDecl)
                     CjoVariableInfo(isVar = false, isConst = false) else functionInfo(declaration)
                 is CfirFunction -> functionInfo(declaration)

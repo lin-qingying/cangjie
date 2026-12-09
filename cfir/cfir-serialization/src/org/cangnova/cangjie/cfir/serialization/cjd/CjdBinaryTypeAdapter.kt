@@ -4,7 +4,7 @@ import PackageFormat.*
 import PackageFormat.Package
 import org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext
 import org.cangnova.cangjie.cfir.serialization.deserialize.ResolvedFullId
-import org.cangnova.cangjie.metadata.model.Attribute
+import org.cangnova.cangjie.metadata.Attribute
 
 /** 只读取原始 CJO 类型表；每个包上下文拥有独立实例，绝不调用 deserializeDecl。 */
 interface CjdBinaryTypeAdapter {

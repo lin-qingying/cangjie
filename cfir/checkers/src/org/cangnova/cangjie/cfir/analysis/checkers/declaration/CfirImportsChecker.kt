@@ -652,14 +652,14 @@ object CfirImportsChecker : CfirFileChecker(MppCheckerKind.Common) {
         val callablePackages = linkedSetOf<FqName>()
         val macroPackages = linkedSetOf<FqName>()
         val macroCallFqNames = linkedSetOf<FqName>()
-        for (surface in rawMacroExpressionSurfaces(session)) {
-            if (!surface.isQualifiedName) continue
-            val qualifiedName = surface.qualifiedName ?: continue
+        for ((_, qualifiedName1, isQualifiedName) in rawMacroExpressionSurfaces(session)) {
+            if (!isQualifiedName) continue
+            val qualifiedName = qualifiedName1 ?: continue
             macroCallFqNames += qualifiedName
             qualifiedName.parent().takeUnless { it.isRoot }?.let(macroPackages::add)
         }
         accept(object : CfirDefaultVisitorVoid() {
-            override fun visitElement(element: org.cangnova.cangjie.cfir.CfirElement) {
+            override fun visitElement(element: CfirElement) {
                 element.acceptChildren(this)
             }
 

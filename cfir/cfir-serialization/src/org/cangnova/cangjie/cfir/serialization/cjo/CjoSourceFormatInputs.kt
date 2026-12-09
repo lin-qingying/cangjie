@@ -12,8 +12,8 @@ import org.cangnova.cangjie.cfir.session.languageVersionSettings
 import org.cangnova.cangjie.cfir.source.*
 import org.cangnova.cangjie.cfir.diagnostics.SourceElementPositioningStrategies
 import org.cangnova.cangjie.descriptors.Visibilities
-import org.cangnova.cangjie.metadata.model.Attribute as CfirAttribute
-import org.cangnova.cangjie.metadata.model.AttributePack
+import org.cangnova.cangjie.metadata.Attribute as CfirAttribute
+import org.cangnova.cangjie.metadata.AttributePack
 import org.cangnova.cangjie.source.CjPsiSourceElement
 import org.cangnova.cangjie.source.CjLightSourceElement
 import org.cangnova.cangjie.CjPsiSourceFile

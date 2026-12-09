@@ -70,6 +70,28 @@ class FuncTyInfo : Table() {
             false
         }
     }
+    fun typeArgsMode(j: Int) : PackageFormat.Mode? = typeArgsMode(PackageFormat.Mode(), j)
+    fun typeArgsMode(obj: PackageFormat.Mode, j: Int) : PackageFormat.Mode? {
+        val o = __offset(10)
+        return if (o != 0) {
+            obj.__assign(__indirect(__vector(o) + j * 4), bb)
+        } else {
+            null
+        }
+    }
+    val typeArgsModeLength : Int
+        get() {
+            val o = __offset(10); return if (o != 0) __vector_len(o) else 0
+        }
+    val retTyMode : PackageFormat.Mode? get() = retTyMode(PackageFormat.Mode())
+    fun retTyMode(obj: PackageFormat.Mode) : PackageFormat.Mode? {
+        val o = __offset(12)
+        return if (o != 0) {
+            obj.__assign(__indirect(o + bb_pos), bb)
+        } else {
+            null
+        }
+    }
     companion object {
         fun validateVersion() = Constants.FLATBUFFERS_25_2_10()
         fun getRootAsFuncTyInfo(_bb: ByteBuffer): FuncTyInfo = getRootAsFuncTyInfo(_bb, FuncTyInfo())
@@ -77,17 +99,29 @@ class FuncTyInfo : Table() {
             _bb.order(ByteOrder.LITTLE_ENDIAN)
             return (obj.__assign(_bb.getInt(_bb.position()) + _bb.position(), _bb))
         }
-        fun createFuncTyInfo(builder: FlatBufferBuilder, retType: UInt, isC: Boolean, hasVariableLenArg: Boolean) : Int {
-            builder.startTable(3)
+        fun createFuncTyInfo(builder: FlatBufferBuilder, retType: UInt, isC: Boolean, hasVariableLenArg: Boolean, typeArgsModeOffset: Int, retTyModeOffset: Int) : Int {
+            builder.startTable(5)
+            addRetTyMode(builder, retTyModeOffset)
+            addTypeArgsMode(builder, typeArgsModeOffset)
             addRetType(builder, retType)
             addHasVariableLenArg(builder, hasVariableLenArg)
             addIsC(builder, isC)
             return endFuncTyInfo(builder)
         }
-        fun startFuncTyInfo(builder: FlatBufferBuilder) = builder.startTable(3)
+        fun startFuncTyInfo(builder: FlatBufferBuilder) = builder.startTable(5)
         fun addRetType(builder: FlatBufferBuilder, retType: UInt) = builder.addInt(0, retType.toInt(), 0)
         fun addIsC(builder: FlatBufferBuilder, isC: Boolean) = builder.addBoolean(1, isC, false)
         fun addHasVariableLenArg(builder: FlatBufferBuilder, hasVariableLenArg: Boolean) = builder.addBoolean(2, hasVariableLenArg, false)
+        fun addTypeArgsMode(builder: FlatBufferBuilder, typeArgsMode: Int) = builder.addOffset(3, typeArgsMode, 0)
+        fun createTypeArgsModeVector(builder: FlatBufferBuilder, data: IntArray) : Int {
+            builder.startVector(4, data.size, 4)
+            for (i in data.size - 1 downTo 0) {
+                builder.addOffset(data[i])
+            }
+            return builder.endVector()
+        }
+        fun startTypeArgsModeVector(builder: FlatBufferBuilder, numElems: Int) = builder.startVector(4, numElems, 4)
+        fun addRetTyMode(builder: FlatBufferBuilder, retTyMode: Int) = builder.addOffset(4, retTyMode, 0)
         fun endFuncTyInfo(builder: FlatBufferBuilder) : Int {
             val o = builder.endTable()
             return o

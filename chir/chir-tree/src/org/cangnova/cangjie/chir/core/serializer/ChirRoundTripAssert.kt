@@ -11,6 +11,11 @@ import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirConstantExpression
 import org.cangnova.cangjie.chir.core.expression.ChirExpression
+import org.cangnova.cangjie.chir.core.expression.ChirGlobalInitializeExpression
+import org.cangnova.cangjie.chir.core.expression.ChirInstanceInitializeExpression
+import org.cangnova.cangjie.chir.core.expression.ChirConstructorDelegationExpression
+import org.cangnova.cangjie.chir.core.expression.ChirObjectConstructExpression
+import org.cangnova.cangjie.chir.core.expression.ChirObjectAllocateExpression
 import org.cangnova.cangjie.chir.core.expression.ChirFieldExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
@@ -62,6 +67,7 @@ object ChirRoundTripAssert {
                 require(leftFunction.hasBody == rightFunction.hasBody) { "function body state mismatch" }
                 require(leftFunction.isStatic == rightFunction.isStatic) { "function static-member state mismatch" }
                 require(leftFunction.entryBlockId == rightFunction.entryBlockId) { "entry block mismatch" }
+                require(leftFunction.constructedTypeId == rightFunction.constructedTypeId) { "constructed type mismatch" }
                 require(leftFunction.blocks.size == rightFunction.blocks.size) { "block count mismatch" }
 
                 leftFunction.blocks.zip(rightFunction.blocks).forEach { (leftBlock, rightBlock) ->
@@ -116,6 +122,34 @@ object ChirRoundTripAssert {
                 }
                 assertValueEquivalent(expected.left, actual.left, "binary left")
                 assertValueEquivalent(expected.right, actual.right, "binary right")
+            }
+            is ChirGlobalInitializeExpression -> {
+                actual as ChirGlobalInitializeExpression
+                require(expected.target == actual.target) { "global initializer target mismatch" }
+                assertValueEquivalent(expected.value, actual.value, "global initializer value")
+            }
+            is ChirObjectAllocateExpression -> {
+                actual as ChirObjectAllocateExpression
+                require(expected.allocatedTypeId == actual.allocatedTypeId) { "allocated type identity mismatch" }
+                require(expected.instanceType == actual.instanceType) { "allocated instance type mismatch" }
+            }
+            is ChirObjectConstructExpression -> {
+                actual as ChirObjectConstructExpression
+                require(expected.allocation == actual.allocation) { "construction handle mismatch" }
+                require(expected.constructor == actual.constructor) { "object constructor mismatch" }
+                require(expected.arguments.size == actual.arguments.size) { "construction argument count mismatch" }
+                expected.arguments.zip(actual.arguments).forEach { (a, b) -> assertValueEquivalent(a, b, "construction argument") }
+            }
+            is ChirConstructorDelegationExpression -> {
+                actual as ChirConstructorDelegationExpression
+                require(expected.constructor == actual.constructor) { "delegated constructor mismatch" }
+                require(expected.arguments.size == actual.arguments.size) { "constructor argument count mismatch" }
+                expected.arguments.zip(actual.arguments).forEach { (a, b) -> assertValueEquivalent(a, b, "constructor argument") }
+            }
+            is ChirInstanceInitializeExpression -> {
+                actual as ChirInstanceInitializeExpression
+                require(expected.target == actual.target) { "instance initializer target mismatch" }
+                assertValueEquivalent(expected.value, actual.value, "instance initializer value")
             }
             is ChirMemoryExpression -> {
                 actual as ChirMemoryExpression
@@ -274,6 +308,12 @@ object ChirRoundTripAssert {
         if (expected is ChirConstantValue && actual is ChirConstantValue) {
             if (expected.constantKind != ChirConstantKind.UNSPECIFIED) {
                 require(expected.constantKind == actual.constantKind) { "$location constant kind mismatch" }
+            }
+            if (expected.constant !is org.cangnova.cangjie.chir.core.value.ChirConstant.LegacyText &&
+                actual.constant !is org.cangnova.cangjie.chir.core.value.ChirConstant.LegacyText
+            ) {
+                require(expected.constant == actual.constant) { "$location typed constant mismatch" }
+                return
             }
             when ((expected.type as? ChirResolvedTypeRef)?.type) {
                 ChirPrimitiveType.BOOL ->

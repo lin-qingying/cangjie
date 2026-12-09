@@ -1111,13 +1111,17 @@ class FrontendMacroConstructionService(
         return when (diagnostic.kind) {
             MacroConstructionDiagnostic.Kind.MACRO_ALIAS_CONFLICT,
             MacroConstructionDiagnostic.Kind.MACRO_SAME_PACKAGE_DEF_CALL,
-            MacroConstructionDiagnostic.Kind.MACRO_CANNOT_OPEN_LIB,
             MacroConstructionDiagnostic.Kind.MACRO_CYCLE -> false
 
+            MacroConstructionDiagnostic.Kind.MACRO_CANNOT_OPEN_LIB,
             MacroConstructionDiagnostic.Kind.GENERIC,
             MacroConstructionDiagnostic.Kind.MACRO_NOT_EXPANDED,
             MacroConstructionDiagnostic.Kind.MACRO_EXPANSION_FAILED,
             MacroConstructionDiagnostic.Kind.MACRO_EXECUTOR_UNAVAILABLE,
+            MacroConstructionDiagnostic.Kind.MACRO_EXECUTOR_PROTOCOL_ERROR,
+            MacroConstructionDiagnostic.Kind.MACRO_EXECUTOR_SERVER_DISCONNECTED,
+            MacroConstructionDiagnostic.Kind.MACRO_EXECUTOR_TIMEOUT,
+            MacroConstructionDiagnostic.Kind.MACRO_EXECUTOR_SERVER_CRASH,
             MacroConstructionDiagnostic.Kind.MACRO_DEPENDENCY_COMPILE_FAILED,
             MacroConstructionDiagnostic.Kind.MACRO_REEVALUATION_FAILED,
             MacroConstructionDiagnostic.Kind.MACRO_UNRESOLVED -> true
@@ -1638,6 +1642,7 @@ class FrontendMacroConstructionService(
             MacroExpansionFailureKind.CANNOT_FIND_METHOD -> MacroConstructionDiagnostic.Kind.MACRO_CANNOT_FIND_METHOD
             MacroExpansionFailureKind.EVALUATE_FAILED -> MacroConstructionDiagnostic.Kind.MACRO_EVALUATE_FAILED
             MacroExpansionFailureKind.EXPAND_FAILED -> MacroConstructionDiagnostic.Kind.MACRO_EXPAND_FAILED
+            MacroExpansionFailureKind.EXECUTOR_UNAVAILABLE -> MacroConstructionDiagnostic.Kind.MACRO_EXECUTOR_UNAVAILABLE
             MacroExpansionFailureKind.PROTOCOL_ERROR -> MacroConstructionDiagnostic.Kind.MACRO_EXECUTOR_PROTOCOL_ERROR
             MacroExpansionFailureKind.SERVER_DISCONNECTED -> MacroConstructionDiagnostic.Kind.MACRO_EXECUTOR_SERVER_DISCONNECTED
             MacroExpansionFailureKind.TIMEOUT -> MacroConstructionDiagnostic.Kind.MACRO_EXECUTOR_TIMEOUT
@@ -1651,6 +1656,7 @@ class FrontendMacroConstructionService(
     private fun MacroLibraryLoadFailureKind.toConstructionDiagnosticKind(): MacroConstructionDiagnostic.Kind {
         return when (this) {
             MacroLibraryLoadFailureKind.CANNOT_OPEN_LIB -> MacroConstructionDiagnostic.Kind.MACRO_CANNOT_OPEN_LIB
+            MacroLibraryLoadFailureKind.EXECUTOR_UNAVAILABLE -> MacroConstructionDiagnostic.Kind.MACRO_EXECUTOR_UNAVAILABLE
             MacroLibraryLoadFailureKind.PROTOCOL_ERROR -> MacroConstructionDiagnostic.Kind.MACRO_EXECUTOR_PROTOCOL_ERROR
             MacroLibraryLoadFailureKind.SERVER_DISCONNECTED -> MacroConstructionDiagnostic.Kind.MACRO_EXECUTOR_SERVER_DISCONNECTED
             MacroLibraryLoadFailureKind.TIMEOUT -> MacroConstructionDiagnostic.Kind.MACRO_EXECUTOR_TIMEOUT

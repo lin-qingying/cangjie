@@ -19,6 +19,11 @@ import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryOperator
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryOperatorFamily
 import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
+import org.cangnova.cangjie.chir.core.expression.ChirGlobalInitializeExpression
+import org.cangnova.cangjie.chir.core.expression.ChirInstanceInitializeExpression
+import org.cangnova.cangjie.chir.core.expression.ChirConstructorDelegationExpression
+import org.cangnova.cangjie.chir.core.expression.ChirObjectConstructExpression
+import org.cangnova.cangjie.chir.core.expression.ChirObjectAllocateExpression
 import org.cangnova.cangjie.chir.core.expression.ChirConstantExpression
 import org.cangnova.cangjie.chir.core.expression.ChirExpression
 import org.cangnova.cangjie.chir.core.expression.ChirFieldExpression
@@ -75,7 +80,7 @@ class DefaultChirValidator : ChirValidator {
      * 校验包内声明、函数控制流、表达式类型、包初始化函数和上下文符号引用。
      */
     override fun validatePackage(chirPackage: ChirPackage, context: ChirReadOnlyContext?): ChirValidationReport {
-        val issues = mutableListOf<ChirValidationIssue>()
+        val issues = (ChirConstantValidator.validate(chirPackage) + ChirInstanceInitializationValidator.validate(chirPackage) + ChirObjectConstructionValidator.validate(chirPackage)).toMutableList()
         val allDeclarations = chirPackage.allDeclarations
 
         allDeclarations.forEach { declaration ->
@@ -364,6 +369,16 @@ class DefaultChirValidator : ChirValidator {
                         expression.arguments.forEachIndexed { index, argument ->
                             validateTypeRef(argument.type, argument.semanticId, "call.argument#$index", issues)
                         }
+                    }
+                    is ChirGlobalInitializeExpression -> validateTypeRef(expression.value.type, expression.semanticId, "global.initializer", issues)
+                    is ChirInstanceInitializeExpression -> validateTypeRef(expression.value.type, expression.semanticId, "instance.initializer", issues)
+                    is ChirObjectAllocateExpression -> validateTypeRef(expression.instanceType, expression.semanticId, "object.storage", issues)
+                    is ChirObjectConstructExpression -> {
+                        validateTypeRef(expression.resultType, expression.semanticId, "object.result", issues)
+                        expression.arguments.forEach { validateTypeRef(it.type, it.semanticId, "constructor.argument", issues) }
+                    }
+                    is ChirConstructorDelegationExpression -> expression.arguments.forEach {
+                        validateTypeRef(it.type, it.semanticId, "constructor.argument", issues)
                     }
                     is ChirTupleExpression -> validateTupleExpression(expression, issues)
                     is ChirFieldExpression -> validateFieldExpression(expression, issues)

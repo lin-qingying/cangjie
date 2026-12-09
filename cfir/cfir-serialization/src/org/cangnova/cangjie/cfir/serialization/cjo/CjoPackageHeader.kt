@@ -5,7 +5,7 @@ import PackageFormat.DeclInfo
 import PackageFormat.EnumInfo
 import PackageFormat.ImportSpec
 import PackageFormat.Package
-import org.cangnova.cangjie.metadata.model.Attribute
+import org.cangnova.cangjie.metadata.Attribute
 import org.cangnova.cangjie.name.Name
 
 /**

@@ -59,45 +59,17 @@ import org.cangnova.cangjie.cfir.expressions.CfirAnnotationArgumentViewEntry
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotationCall
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotationResolveState
 import org.cangnova.cangjie.cfir.expressions.CfirExpression
-import org.cangnova.cangjie.cfir.expressions.CfirFunctionCallOrigin
-import org.cangnova.cangjie.cfir.expressions.CfirLiteralKind
-import org.cangnova.cangjie.cfir.resolve.constants.CfirFloatConstantEvalUtils
 import org.cangnova.cangjie.cfir.expressions.buildResolvedArgumentList
 import org.cangnova.cangjie.cfir.expressions.toAnnotationArgumentView
-import org.cangnova.cangjie.cfir.CfirFunctionTarget
-import org.cangnova.cangjie.cfir.declarations.builder.buildAnonymousFunction
-import org.cangnova.cangjie.cfir.expressions.builder.buildAnonymousFunctionExpression
-import org.cangnova.cangjie.cfir.expressions.builder.buildReturnExpression
-import org.cangnova.cangjie.cfir.expressions.CfirStatement
-import org.cangnova.cangjie.cfir.expressions.CfirNamedAccessExpression
-import org.cangnova.cangjie.cfir.expressions.CfirBinaryOpKind
-import org.cangnova.cangjie.cfir.expressions.CfirComparisonOp
-import org.cangnova.cangjie.cfir.expressions.builder.buildBlock
-import org.cangnova.cangjie.cfir.expressions.builder.buildFunctionCall
-import org.cangnova.cangjie.cfir.expressions.builder.buildTypeConversion
-import org.cangnova.cangjie.cfir.expressions.builder.buildBinaryOp
-import org.cangnova.cangjie.cfir.expressions.builder.buildComparisonExpression
-import org.cangnova.cangjie.cfir.expressions.builder.buildIfExpression
-import org.cangnova.cangjie.cfir.expressions.builder.buildTupleLiteral
-import org.cangnova.cangjie.cfir.expressions.builder.buildUnsafeExpression
-import org.cangnova.cangjie.cfir.expressions.builder.buildInoutArgumentExpression
-import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
 import org.cangnova.cangjie.cfir.expressions.builder.buildAnnotationCall
 import org.cangnova.cangjie.cfir.expressions.builder.buildArgumentList
-import org.cangnova.cangjie.cfir.expressions.builder.buildArrayLiteral
-import org.cangnova.cangjie.cfir.expressions.builder.buildExpressionStub
-import org.cangnova.cangjie.cfir.expressions.builder.buildLiteralExpression
 import org.cangnova.cangjie.cfir.expressions.builder.buildNamedArgumentExpression
-import org.cangnova.cangjie.cfir.expressions.builder.buildNamedAccessExpression
 import org.cangnova.cangjie.cfir.expressions.impl.CfirAnnotationArgumentMappingImpl
 import org.cangnova.cangjie.cfir.patterns.CfirPattern
-import org.cangnova.cangjie.cfir.patterns.bindingVariables
 import org.cangnova.cangjie.cfir.patterns.builder.*
 import org.cangnova.cangjie.cfir.references.builder.buildNamedReference
 import org.cangnova.cangjie.cfir.references.builder.buildResolvedNamedReference
-import org.cangnova.cangjie.cfir.scopes.impl.CfirClassDeclaredMemberScope
 import org.cangnova.cangjie.cfir.session.CfirInteropTarget
-import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.symbols.*
 import org.cangnova.cangjie.cfir.types.*
 import org.cangnova.cangjie.cfir.types.builder.buildImplicitTypeRef
@@ -106,10 +78,9 @@ import org.cangnova.cangjie.cfir.types.impl.CfirResolvedTypeRefImpl
 import org.cangnova.cangjie.descriptors.Modality
 import org.cangnova.cangjie.descriptors.Visibilities
 import org.cangnova.cangjie.descriptors.Visibility
-import org.cangnova.cangjie.metadata.model.Attribute
+import org.cangnova.cangjie.metadata.Attribute
 import org.cangnova.cangjie.name.*
 import org.cangnova.cangjie.name.OperatorNameConventions.asOperatorName
-import java.math.BigInteger
 import java.util.IdentityHashMap
 
 /**
@@ -512,18 +483,34 @@ class CfirDeclDeserializer private constructor(
         try {
             if (owner == null) return action()
             return withContainingDeclarationSymbol(owner.symbol) {
-                if (owner is CfirClassDeclaration) {
-                    val index = context.declarations.entries.single { it.value === owner }.key
-                    val wire = checkNotNull(context.pkg.allDecls(index))
-                    withClassLikeOwner(ClassLikeOwnerContext(owner.symbol.classId, owner.typeParameters,
-                        typeDeserializer.deserializeTypeFromField(wire.type))) {
-                        if (owner is CfirEnum) withEnumOwner(EnumOwnerContext(owner.symbol.classId,
-                            owner.typeParameters, owner.isRefEnum)) { action() }
-                        else action()
+                when (owner) {
+                    is CfirClassDeclaration -> {
+                        val index = context.declarations.entries.single { it.value === owner }.key
+                        val wire = checkNotNull(context.pkg.allDecls(index))
+                        withClassLikeOwner(
+                            ClassLikeOwnerContext(
+                                owner.symbol.classId,
+                                owner.typeParameters,
+                                typeDeserializer.deserializeTypeFromField(wire.type),
+                            ),
+                        ) {
+                            if (owner is CfirEnum) withEnumOwner(
+                                EnumOwnerContext(
+                                    owner.symbol.classId,
+                                    owner.typeParameters,
+                                    owner.isRefEnum,
+                                ),
+                            ) { action() }
+                            else action()
+                        }
                     }
-                } else if (owner is CfirExtend) {
-                    withExtendReceiverType(owner.extendedTypeRef.coneTypeOrNull as? ConeSimpleCangJieType, action)
-                } else action()
+
+                    is CfirExtend -> {
+                        withExtendReceiverType(owner.extendedTypeRef.coneTypeOrNull as? ConeSimpleCangJieType, action)
+                    }
+
+                    else -> action()
+                }
             }
         } finally {
             sourceDeclarationIsLocal = previousLocal
@@ -1248,7 +1235,7 @@ class CfirDeclDeserializer private constructor(
                         check(values.keys == omittedParameters.toSet()) { "External defaults changed their actual parameter identities" }
                     }
                 }
-                val externalSnapshots = java.util.IdentityHashMap<org.cangnova.cangjie.cfir.CfirContentSource.Published, org.cangnova.cangjie.cfir.CfirPublishedContentSnapshot>()
+                val externalSnapshots = IdentityHashMap<org.cangnova.cangjie.cfir.CfirContentSource.Published, org.cangnova.cangjie.cfir.CfirPublishedContentSnapshot>()
                 val defaultValues = defaultParameters.associateWith { parameter ->
                     when (val source = parameter.contentSource) {
                         context.publishedContentSource -> context.bodyState.defaults[parameter]
@@ -1533,7 +1520,7 @@ class CfirDeclDeserializer private constructor(
             annotationSourceName = StandardNames.FqNames.annotation.shortName().asString()
             annotationKind = org.cangnova.cangjie.annotations.BuiltInAnnotationKind.ANNOTATION
             annotationIdentity = CangjieAnnotationIdentity.LanguageBuiltIn(
-                org.cangnova.cangjie.annotations.BuiltInAnnotationKind.ANNOTATION,
+                BuiltInAnnotationKind.ANNOTATION,
                 StandardNames.FqNames.annotation.shortName().asString(),
             )
             annotationOrigin = CangjieAnnotationOrigin.LANGUAGE_BUILT_IN
