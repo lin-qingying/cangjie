@@ -17,7 +17,7 @@ import java.io.File
  * 生成文件统一使用的版权头文本。
  */
 private val COPYRIGHT by lazy {
-    val relativePath = "license/COPYRIGHT_HEADER.txt"
+    val relativePath = "COPYRIGHT_HEADER.txt"
     val start = File(".").canonicalFile
     val headerFile = generateSequence(start) { it.parentFile }
         .map { File(it, relativePath) }

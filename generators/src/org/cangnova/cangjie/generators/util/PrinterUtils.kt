@@ -101,7 +101,7 @@ private val defaultImportedPackages = setOf(
 /**
  * 仓库版权头文本。
  */
-private val COPYRIGHT = File("license/COPYRIGHT_HEADER.txt").readText()
+private val COPYRIGHT = File("COPYRIGHT_HEADER.txt").readText()
 
 /**
  * 打印版权头。

@@ -162,7 +162,7 @@ class MacroSdkSelectionTest {
         configuration.macroSdkHome = root.toString()
         configuration.addHostSdkStdlibRoot()
         val expectedModulesRoot = root.resolve("modules/$sdkHost")
-        assertTrue(classpathRoots(configuration).any { Path.of(it.path).normalize() == expectedModulesRoot })
+        assertTrue(configuration.classpathRoots.any { Path.of(it.path).normalize() == expectedModulesRoot })
     }
 
     @Test
