@@ -2,6 +2,8 @@ package org.cangnova.cangjie.analysis.api.platform.declarations
 
 import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiManager
+import com.intellij.psi.util.CachedValueProvider
+import com.intellij.psi.util.CachedValuesManager
 import org.cangnova.cangjie.analysis.api.CaPlatformInterface
 import org.cangnova.cangjie.fileClasses.cangjieFileFacadeFqName
 import org.cangnova.cangjie.name.CallableId
@@ -12,6 +14,8 @@ import org.cangnova.cangjie.psi.CjCallableDeclaration
 import org.cangnova.cangjie.psi.CjClassLikeDeclaration
 import org.cangnova.cangjie.psi.CjDeclaration
 import org.cangnova.cangjie.psi.CjDeclarationContainer
+import org.cangnova.cangjie.psi.CjEnum
+import org.cangnova.cangjie.psi.CjEnumConstructor
 import org.cangnova.cangjie.psi.CjExtend
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjMacroDeclaration
@@ -88,18 +92,41 @@ class CangJieFileBasedDeclarationProvider private constructor(
         }
 
     /**
+     * 索引只包含当前文件代次的 PSI 声明与语法名称，不保存解析结果或其他文件的符号。
+     * 缓存挂在每次恢复出的实际 PSI 文件上；文件修改时由平台失效，provider reload 后不会复用旧 PSI。
+     */
+    private val declarationIndex: FileDeclarationIndex
+        get() {
+            val file = currentCangJieFile
+            return CachedValuesManager.getCachedValue(file) {
+                CachedValueProvider.Result.create(FileDeclarationIndex(file.declarations), file)
+            }
+        }
+
+    /** 同名声明按源码顺序保留完整集合，不能以单个声明覆盖重载或重定义。 */
+    private class FileDeclarationIndex(
+        val declarations: List<CjDeclaration>,
+    ) {
+        val declarationsByName: Map<Name, List<CjNamedDeclaration>> =
+            declarations
+                .filterIsInstance<CjNamedDeclaration>()
+                .mapNotNull { declaration -> declaration.nameAsName?.let { it to declaration } }
+                .groupBy({ it.first }, { it.second })
+
+        /** 顶层枚举项只扫描本文件一次，避免每个 callable 查询都反向枚举整包分类器。 */
+        val enumConstructorsByName: Map<Name, List<CjEnumConstructor>> =
+            declarations
+                .filterIsInstance<CjEnum>()
+                .flatMap(CjEnum::constructor)
+                .mapNotNull { constructor -> constructor.nameAsName?.let { it to constructor } }
+                .groupBy({ it.first }, { it.second })
+    }
+
+    /**
      * 当前文件的顶层声明序列。
      */
     private val topLevelDeclarations: Sequence<CjDeclaration>
-        get() {
-            return sequence {
-                for (child in currentCangJieFile.declarations) {
-
-                    yield(child)
-
-                }
-            }
-        }
+        get() = declarationIndex.declarations.asSequence()
 
     /**
      * 查找指定 class id 对应的首个类状声明。
@@ -138,7 +165,7 @@ class CangJieFileBasedDeclarationProvider private constructor(
              * 从 class id 中拆出的相对类名片段。
              */
             val startingChunks = classId.relativeClassName.pathSegments()
-            for (declaration in topLevelDeclarations) {
+            for (declaration in declarationIndex.declarationsByName[startingChunks.first()].orEmpty()) {
                 tasks.addLast(Task(startingChunks, declaration))
             }
 
@@ -211,6 +238,16 @@ class CangJieFileBasedDeclarationProvider private constructor(
      */
     override fun getTopLevelMacros(callableId: CallableId): Collection<CjMacroDeclaration> {
         return getTopLevelCallables(callableId)
+    }
+
+    override fun getTopLevelEnumConstructors(callableId: CallableId): Collection<CjEnumConstructor> {
+        if (filePackageFqName != callableId.packageName || callableId.classId != null) return emptyList()
+        return declarationIndex.enumConstructorsByName[callableId.callableName].orEmpty()
+    }
+
+    override fun getTopLevelEnumConstructorNamesInPackage(packageFqName: FqName): Set<Name> {
+        if (filePackageFqName != packageFqName) return emptySet()
+        return declarationIndex.enumConstructorsByName.keys
     }
 
     /**
@@ -360,13 +397,7 @@ class CangJieFileBasedDeclarationProvider private constructor(
             return emptyList()
         }
 
-        return buildList {
-            for (declaration in topLevelDeclarations) {
-                if (declaration is T && declaration.nameAsName == name) {
-                    add(declaration)
-                }
-            }
-        }
+        return declarationIndex.declarationsByName[name].orEmpty().filterIsInstance<T>()
     }
 
     /**
@@ -381,9 +412,9 @@ class CangJieFileBasedDeclarationProvider private constructor(
         }
 
         return buildSet {
-            for (declaration in topLevelDeclarations) {
-                if (declaration is T && predicate(declaration)) {
-                    addIfNotNull(declaration.nameAsName)
+            for ((name, declarations) in declarationIndex.declarationsByName) {
+                if (declarations.any { it is T && predicate(it) }) {
+                    add(name)
                 }
             }
         }
