@@ -83,6 +83,22 @@ class MacroParsingJournalMarkerTest : CjParsingTestCase(
         equal(original, journal.factsAt(0))
     }
 
+    /** 区间删除包含左边界、排除右边界；登记顺序与偏移顺序不同也必须完整恢复。 */
+    @Test
+    fun collapseRangePreservesNeighboursAndRollbackRestoresFacts() {
+        val journal = MacroParsingJournal()
+        val offsets = listOf(20, 5, 0, 11, 9, 10)
+        for (offset in offsets) journal.register(offset, original)
+        val checkpoint = journal.checkpoint
+        journal.discardCollapsedChildren(5, 11)
+        for (offset in listOf(5, 9, 10)) absent(journal.factsAt(offset))
+        for (offset in listOf(0, 11, 20)) identical(original, journal.factsAt(offset))
+        journal.discardCollapsedChildren(11, 11)
+        identical(original, journal.factsAt(11))
+        journal.rollback(checkpoint)
+        for (offset in offsets) identical(original, journal.factsAt(offset))
+    }
+
     @Test
     fun truncatedViewSharesRootTransaction() {
         val builder = builder("@M() trailing")
