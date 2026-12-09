@@ -1,6 +1,5 @@
 FILE: accessControlMemberModifiers.cj
     internal? class AccessControlMemberModifiers {
-        init()
         private let privateValue: R|Int64| = ...
             initializer:
                 <element: CfirLazyExpression>
@@ -24,5 +23,7 @@ FILE: accessControlMemberModifiers.cj
         }
         internal? func implicitFn(): R|Unit| {
             <element: CfirLazyBlock>
+        }
+        init() {
         }
     }

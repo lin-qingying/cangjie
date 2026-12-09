@@ -1,6 +1,6 @@
 FILE: ifAvailableExpression.cj
     internal? func ifAvailableDemo(): R|Int64| {
-        <element: CfirIfAvailableExpression>
+        ERROR_EXPR(Macro expression `@IfAvailable(level: 12, { => 1 }, { => 2 })` is a construction-only surface and must be replaced before final provider registration.)
         RETURN {
             INT(1)
         }

@@ -1,11 +1,14 @@
 FILE: genericOptionField.cj
     internal? class Box<T> {
-        init()
-        private var value: R|Option<R|T|>|
+        private var value: R|Option<R|T|>| = ...
+            initializer:
+                <element: CfirLazyExpression>
         public func get(): R|Option<R|T|>| {
             <element: CfirLazyBlock>
         }
         public func put(item: R|T|): R|Unit| {
             <element: CfirLazyBlock>
+        }
+        init() {
         }
     }

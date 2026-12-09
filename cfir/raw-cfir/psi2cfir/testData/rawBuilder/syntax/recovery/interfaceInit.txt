@@ -1,5 +1,7 @@
 FILE: interfaceInit.cj
     internal? interface WithInit {
+        init() {
+        }
     }
     internal? class C <: R|WithInit| {
         init() {

@@ -3,11 +3,11 @@ FILE: rangeChainedOperators.cj
         local? let a: <implicit> = ...
             initializer:
                 RANGE(..) {
-                    INT(1)
                     RANGE(..) {
+                        INT(1)
                         INT(10)
-                        INT(2)
                     }
+                    INT(2)
                 }
         local? let _: <implicit> = ...
             initializer:

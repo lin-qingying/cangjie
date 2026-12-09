@@ -28,7 +28,6 @@ FILE: genericForms.cj
     internal? enum Opt<T> {
         Some(R|T|)
         None
-        init()
     }
     internal? typealias Alias<T> = R|Array<R|T|>|
     internal? func genericUses(): R|Unit| {

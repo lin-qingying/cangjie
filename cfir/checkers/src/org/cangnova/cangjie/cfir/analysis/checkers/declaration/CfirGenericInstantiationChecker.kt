@@ -93,6 +93,7 @@ import org.cangnova.cangjie.cfir.symbols.toLookupTag
 import org.cangnova.cangjie.cfir.types.CfirErrorTypeRef
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
+import org.cangnova.cangjie.cfir.types.CfirTypeRefOrigin
 import org.cangnova.cangjie.cfir.types.CfirUserTypeRef
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.types.ConeClassLikeType
@@ -412,6 +413,10 @@ private class GenericInstantiationAnalyzer(
         }
 
         override fun visitResolvedTypeRef(resolvedTypeRef: CfirResolvedTypeRef) {
+            if (resolvedTypeRef.typeUseOrigin == CfirTypeRefOrigin.SEMANTIC) {
+                super.visitResolvedTypeRef(resolvedTypeRef)
+                return
+            }
             if (resolvedTypeRef is CfirErrorTypeRef || resolvedTypeRef.coneType.containsErrorType()) {
                 super.visitResolvedTypeRef(resolvedTypeRef)
                 return
@@ -535,6 +540,12 @@ private class GenericInstantiationAnalyzer(
         }
 
         private fun collectQualifiedAccessTrigger(expression: CfirQualifiedAccessExpression) {
+            // 隐式合成的 super() 委托调用不代表用户书写的泛型实例化；父类型本身已由 superTypeRefs 检查。
+            if (expression is CfirFunctionCall &&
+                expression.origin == org.cangnova.cangjie.cfir.expressions.CfirFunctionCallOrigin.ImplicitConstructorDelegationSuper
+            ) {
+                return
+            }
             val hasUnsuccessfulResolvedCandidate = expression.hasUnsuccessfulResolvedCandidate()
             val qualifier = expression.explicitReceiver
             if (qualifier?.resolvedQualifierClassifier(checkerContext.session) != null) {

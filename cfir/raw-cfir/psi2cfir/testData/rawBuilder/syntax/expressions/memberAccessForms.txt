@@ -25,7 +25,6 @@ FILE: memberAccessForms.cj
     internal? enum E {
         A
         B
-        init()
         public static func make(): R|E| {
             RETURN {
                 NAMED_ACCESS(A)

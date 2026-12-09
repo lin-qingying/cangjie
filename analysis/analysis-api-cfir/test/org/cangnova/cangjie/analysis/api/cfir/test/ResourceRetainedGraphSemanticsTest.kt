@@ -453,7 +453,12 @@ class ResourceRetainedGraphSemanticsTest : AbstractAnalysisApiExecutionTest(
         }
         val entries = declarations.map { (id, declaration) ->
             val api = cfirSymbolBuilder.buildSymbol(declaration.symbol)
-            val psi = checkNotNull(declaration.findPsi(fixture.file.project), "declaration PSI: " + id)
+            val psiAnchor =
+                when (val owner = (declaration as? CfirPatternBindingVariable)?.patternTreeOwner) {
+                    is org.cangnova.cangjie.cfir.expressions.CfirCatch -> owner.pattern
+                    else -> declaration
+                }
+            val psi = checkNotNull(psiAnchor.findPsi(fixture.file.project), "declaration PSI: " + id)
             checkSame(psi, api.psi)
             checkSame(declaration.symbol, cfirSymbol(api))
             assertType(checkIs<CaCallableSymbol>(api).returnType, fixture.specs.single { it.anchor == id }.type, box)

@@ -12,6 +12,7 @@ import com.intellij.psi.util.PsiTreeUtil
 import java.util.Collections
 import java.util.IdentityHashMap
 import org.cangnova.cangjie.analysis.api.cfir.CaCfirSession
+import org.cangnova.cangjie.analysis.api.cfir.findPsi
 import org.cangnova.cangjie.analysis.api.impl.base.test.configurators.CaAnalysisApiDecompiledTestServiceRegistrar
 import org.cangnova.cangjie.analysis.api.standalone.cfir.test.configurators.CaCfirStandaloneAnalysisApiTestConfigurator
 import org.cangnova.cangjie.analysis.api.standalone.projectStructure.AnalysisApiServiceRegistrar
@@ -219,7 +220,7 @@ class IfCfgSourceSemanticsTest : AbstractAnalysisApiExecutionTest(
         }
         fun ifAt(marker: String): CfirIfExpression {
             val target = psi<CjIfExpression>(marker)
-            return elements.filterIsInstance<CfirIfExpression>().single { it.source?.psi === target }
+            return elements.filterIsInstance<CfirIfExpression>().single { it.findPsi(file.project) === target }
         }
         fun enter(expression: CfirIfExpression): IfEnterNode =
             nodes.filterIsInstance<IfEnterNode>().single { it.fir === expression }
@@ -227,22 +228,22 @@ class IfCfgSourceSemanticsTest : AbstractAnalysisApiExecutionTest(
             nodes.filterIsInstance<IfExitNode>().single { it.fir === expression }
         fun callAt(marker: String): FunctionCallExitNode {
             val target = psi<CjCallExpression>(marker)
-            val call = elements.filterIsInstance<CfirFunctionCall>().single { it.source?.psi === target }
+            val call = elements.filterIsInstance<CfirFunctionCall>().single { it.findPsi(file.project) === target }
             return nodes.filterIsInstance<FunctionCallExitNode>().single { it.fir === call }
         }
         fun throwAt(marker: String): ThrowExceptionNode {
             val target = psi<CjThrowExpression>(marker)
-            val statement = elements.filterIsInstance<CfirThrowExpression>().single { it.source?.psi === target }
+            val statement = elements.filterIsInstance<CfirThrowExpression>().single { it.findPsi(file.project) === target }
             return nodes.filterIsInstance<ThrowExceptionNode>().single { it.fir === statement }
         }
         fun returnAt(marker: String): JumpNode {
             val target = psi<CjReturnExpression>(marker)
-            val statement = elements.filterIsInstance<CfirReturnExpression>().single { it.source?.psi === target }
+            val statement = elements.filterIsInstance<CfirReturnExpression>().single { it.findPsi(file.project) === target }
             return nodes.filterIsInstance<JumpNode>().single { it.fir === statement }
         }
         fun variableUseAt(marker: String): CfirQualifiedAccessExpression {
             val target = psi<CjSimpleNameExpression>(marker)
-            return elements.filterIsInstance<CfirQualifiedAccessExpression>().single { it.source?.psi === target }
+            return elements.filterIsInstance<CfirQualifiedAccessExpression>().single { it.findPsi(file.project) === target }
         }
     }
 

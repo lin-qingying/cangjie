@@ -100,13 +100,15 @@ FILE: controlFlowExprForms.cj
                         NAMED_ACCESS(None)
                 }
         }
-        FOR_IN(<anonymous>: <implicit>) {
+        FOR_IN(<element: CfirTuplePattern>
+        : ) {
             iterable:
                 NAMED_ACCESS(pairs)
             body:
                 <element: CfirAugmentedAssignment>
         }
-        FOR_IN(<anonymous>: <implicit>) {
+        FOR_IN(<element: CfirVarOrEnumPattern>
+        : ) {
             iterable:
                 RANGE(..) {
                     INT(1)

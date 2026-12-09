@@ -1,12 +1,24 @@
 FILE: classBodyForms.cj
     internal? class Members {
-        internal? var instanceField: R|Int64|
+        internal? var instanceField: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         internal? let immutableField: R|String|
-        private var privateField: R|Int64|
-        protected var protectedField: R|Int64|
-        internal var internalField: R|Int64|
-        internal? static var staticField: R|Int64|
-        internal? static let STATIC_CONST: R|Int64|
+        private var privateField: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        protected var protectedField: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal var internalField: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? static var staticField: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? static let STATIC_CONST: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         internal? prop readOnly: R|Int64|
         internal? mut prop readWrite: R|Int64|
         internal? static prop staticReadOnly: R|Int64|

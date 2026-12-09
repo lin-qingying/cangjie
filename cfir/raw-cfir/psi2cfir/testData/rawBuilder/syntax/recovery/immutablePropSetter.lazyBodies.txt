@@ -1,6 +1,8 @@
 FILE: immutablePropSetter.cj
     internal? class C {
-        private var v: R|Int64|
+        private var v: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         public prop p: R|Int64|
         init() {
             <element: CfirLazyBlock>

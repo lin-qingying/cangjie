@@ -121,7 +121,6 @@ FILE: operatorOverloadForms.cj
         }
     }
     internal? class IndexSet {
-        init()
         internal? var values: R|Array<R|Int64|>| = ...
             initializer:
                 ARRAY_LITERAL {
@@ -150,12 +149,15 @@ FILE: operatorOverloadForms.cj
                     NAMED_ACCESS(value)
             }
         }
+        init() {
+        }
     }
     internal? struct Pt {
-        init()
         internal? var x: R|Int64| = ...
             initializer:
                 INT(0)
+        init() {
+        }
     }
     extend R|Pt| {
         public operator func *operator_plus(o: R|Pt|): R|Pt| {
@@ -178,7 +180,6 @@ FILE: operatorOverloadForms.cj
     }
     internal? enum Op {
         A
-        init()
         public operator func *operator_plus(o: R|Op|): R|Op| {
             RETURN {
                 NAMED_ACCESS(o)

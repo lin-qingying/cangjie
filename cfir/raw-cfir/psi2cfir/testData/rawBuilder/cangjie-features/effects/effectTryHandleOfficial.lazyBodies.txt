@@ -1,5 +1,6 @@
 FILE: effectTryHandleOfficial.cj
     internal? class TextCommand {
-        init()
+        init() {
+        }
     }
     <element: CfirMainFunction>

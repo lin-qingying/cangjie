@@ -3,13 +3,11 @@ FILE: forLetPattern.cj
         local? var t: <implicit> = ...
             initializer:
                 INT(0)
-        FOR_IN(<anonymous>: <implicit>) {
+        FOR_IN(<element: CfirWildcardPattern>
+        : ) {
             iterable:
                 ERROR_EXPR(Missing for-in iterable)
             body:
-        }
-        LAMBDA() {
-            <element: CfirAugmentedAssignment>
         }
         RETURN {
             NAMED_ACCESS(t)

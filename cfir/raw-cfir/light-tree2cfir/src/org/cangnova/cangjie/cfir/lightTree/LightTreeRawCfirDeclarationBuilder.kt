@@ -2760,29 +2760,32 @@ class LightTreeRawCfirDeclarationBuilder(
     private fun macroExpressionAttributePayloadTokens(attrNode: LighterASTNode?): List<MacroSurfaceToken> {
         if (attrNode == null) return emptyList()
         val leftDelimiter = tree.findChildByType(attrNode, CjTokens.LBRACKET) ?: return emptyList()
-        val rightDelimiter = tree.findChildByType(attrNode, CjTokens.RBRACKET) ?: return emptyList()
-        return tokenizeSourceSlice(
-            tree.getEndOffset(leftDelimiter),
-            minOf(
-                tree.getStartOffset(rightDelimiter),
-                tree.firstDirectParserErrorOffset(tree.findChildByType(attrNode, CjNodeTypes.QUOTE_TOKENS), source)
-                    ?: Int.MAX_VALUE,
-            ),
-        )
+        val rightDelimiter = tree.findChildByType(attrNode, CjTokens.RBRACKET)
+        val startOffset = tree.getEndOffset(leftDelimiter)
+        val errorOffset = tree.firstDirectParserErrorOffset(tree.findChildByType(attrNode, CjNodeTypes.QUOTE_TOKENS), source)
+        val endOffset =
+            when {
+                rightDelimiter != null -> minOf(tree.getStartOffset(rightDelimiter), errorOffset ?: Int.MAX_VALUE)
+                errorOffset != null && errorOffset >= startOffset -> errorOffset
+                else -> return emptyList()
+            }
+        return tokenizeSourceSlice(startOffset, endOffset)
     }
 
     /** annotation VALUE_ARGUMENT_LIST 使用方括号；executor payload 不包含 wrapper delimiter。 */
     private fun valueArgumentListAttributePayloadTokens(attrNode: LighterASTNode?): List<MacroSurfaceToken> {
         if (attrNode == null) return emptyList()
         val leftDelimiter = tree.findChildByType(attrNode, CjTokens.LBRACKET) ?: return emptyList()
-        val rightDelimiter = tree.findChildByType(attrNode, CjTokens.RBRACKET) ?: return emptyList()
-        return tokenizeSourceSlice(
-            tree.getEndOffset(leftDelimiter),
-            minOf(
-                tree.getStartOffset(rightDelimiter),
-                tree.firstDirectParserErrorOffset(attrNode, source) ?: Int.MAX_VALUE,
-            ),
-        )
+        val rightDelimiter = tree.findChildByType(attrNode, CjTokens.RBRACKET)
+        val startOffset = tree.getEndOffset(leftDelimiter)
+        val errorOffset = tree.firstDirectParserErrorOffset(attrNode, source)
+        val endOffset =
+            when {
+                rightDelimiter != null -> minOf(tree.getStartOffset(rightDelimiter), errorOffset ?: Int.MAX_VALUE)
+                errorOffset != null && errorOffset >= startOffset -> errorOffset
+                else -> return emptyList()
+            }
+        return tokenizeSourceSlice(startOffset, endOffset)
     }
 
     /**

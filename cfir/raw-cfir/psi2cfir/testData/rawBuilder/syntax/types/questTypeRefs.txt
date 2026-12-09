@@ -14,7 +14,7 @@ FILE: questTypeRefs.cj
             NAMED_ACCESS(None)
         }
     }
-    internal? func optFuncParen(a: R|Option<R|(R|Int64|) -> R|Unit||>|): R|Option<R|(R|Int64|) -> R|Unit||>| {
+    internal? func optFuncParen(a: R|Option<R|(R|(R|Int64|) -> R|Unit||)|>|): R|Option<R|(R|(R|Int64|) -> R|Unit||)|>| {
         RETURN {
             NAMED_ACCESS(a)
         }

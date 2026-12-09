@@ -1476,6 +1476,7 @@ open class CfirExpressionsResolveTransformer(
             callee.name,
             receiverType,
             argumentTypes,
+            session,
         ) ?: return functionCall.invalidExponentiationOperatorOrNull(callee, receiverType, argumentTypes)
         val returnType = if (callee.name == OperatorNameConventions.EXPONENTIATION) {
             builtinMatch.returnType

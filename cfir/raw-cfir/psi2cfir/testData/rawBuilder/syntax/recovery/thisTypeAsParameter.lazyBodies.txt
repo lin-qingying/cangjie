@@ -3,7 +3,7 @@ FILE: thisTypeAsParameter.cj
         init() {
             <element: CfirLazyBlock>
         }
-        public func f(o: R|This|): R|This| {
+        public func f(o: R|<ERROR:Invalid type>|): R|This| {
             <element: CfirLazyBlock>
         }
     }

@@ -1,5 +1,5 @@
 FILE: letPatternNestedOption.cj
-    internal? func f(o: R|Option<R|Option<R|Int64|>|>|): R|Int64| {
+    internal? func f(o: R|Option<R|(R|Option<R|Int64|>|)|>|): R|Int64| {
         IF {
             condition:
                 <element: CfirLetPatternExpression>

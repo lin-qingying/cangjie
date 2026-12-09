@@ -1,7 +1,8 @@
 FILE: invalidModifierMutFunc.cj
     internal? class InvalidMut {
-        init()
         public mut mut func bump(): R|Int64| {
             <element: CfirLazyBlock>
+        }
+        init() {
         }
     }

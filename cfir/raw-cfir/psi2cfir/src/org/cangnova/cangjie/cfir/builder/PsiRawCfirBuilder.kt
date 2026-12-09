@@ -773,7 +773,7 @@ open class PsiRawCfirBuilder(
                 parsingFacts = checkNotNull(sourceBoundParsingFacts(psi.parsingFacts, psi)) {
                     "A declaration macro surface must retain facts from the parser root that created it."
                 },
-                hasParenthesis = headSyntax.hasParenthesizedInput,
+                hasParenthesis = psi.input?.hasParenthesizedInput == true,
                 attrTokens = MacroPayloadTokenizer.tokenize(
                     psi.attr?.payload?.text,
                     psi.attr?.payload?.startOffset ?: 0,
@@ -947,7 +947,7 @@ open class PsiRawCfirBuilder(
                     isQualifiedName = false,
                     kind = surfaceKind,
                     parsingFacts = sourceBoundParsingFacts(psi.parsingFacts, psi),
-                    hasParenthesis = headSyntax.hasParenthesizedInput,
+                    hasParenthesis = psi.input?.hasParenthesizedInput == true,
                     attrTokens = attrTokens,
                     hasAttr = psi.attr != null,
                     inputTokens = inputTokens,
@@ -971,7 +971,7 @@ open class PsiRawCfirBuilder(
                 parsingFacts = checkNotNull(sourceBoundParsingFacts(psi.parsingFacts, psi)) {
                     "A declaration macro surface must retain facts from the parser root that created it."
                 },
-                hasParenthesis = headSyntax.hasParenthesizedInput,
+                hasParenthesis = psi.input?.hasParenthesizedInput == true,
                 attrTokens = attrTokens,
                 hasAttr = psi.attr != null,
                 inputTokens = inputTokens,
@@ -1525,7 +1525,12 @@ open class PsiRawCfirBuilder(
                         isLocal = context.inLocalContext
                         dispatchReceiverType = currentDispatchReceiverType()
                         status = convertDeclarationStatus(psi)
-                        returnTypeRef = convertTypeRef(psi.typeReference)
+                        returnTypeRef =
+                            if (psi.typeReference != null) {
+                                convertTypeRef(psi.typeReference)
+                            } else {
+                                buildDefaultMacroReturnTypeRef(psi.toRawSourceElement())
+                            }
                         this.name = name
                         valueParameters.addAll(valueParams)
                         this.body = body
@@ -3822,7 +3827,7 @@ open class PsiRawCfirBuilder(
                 isQualifiedName = headSyntax.segmentRanges.size > 1,
                 kind = if (isForced) MacroSurface.Kind.FORCED else MacroSurface.Kind.PLAIN,
                 parsingFacts = parsingFacts,
-                hasParenthesis = headSyntax.hasParenthesizedInput,
+                hasParenthesis = psi.input?.hasParenthesizedInput == true,
                 attrTokens = MacroPayloadTokenizer.tokenize(
                     attributePayload?.text,
                     attributePayload?.startOffset ?: 0,
@@ -4348,7 +4353,9 @@ open class PsiRawCfirBuilder(
                 isRedef = hasModifier(CjTokens.REDEF_KEYWORD),
                 isOperator = hasModifier(CjTokens.OPERATOR_KEYWORD),
                 isUnsafe = hasModifier(CjTokens.UNSAFE_KEYWORD),
-                isForeign = hasModifier(CjTokens.FOREIGN_KEYWORD) || declaration.parent is CjForeignBody,
+                isForeign =
+                    hasModifier(CjTokens.FOREIGN_KEYWORD) ||
+                        (declarationModifiers(owner) == null && declaration.parent is CjForeignBody),
                 isDefault = isDefaultInterfaceMember(declaration),
                 isCommon = role.isCommon,
                 isSpecific = role.isSpecific,
@@ -4407,7 +4414,9 @@ open class PsiRawCfirBuilder(
                 scopeKind = scopeKind,
                 hasBody = hasBody,
                 hasAccessors = declaration is CjProperty && (declaration.getter != null || declaration.setter != null),
-                isForeign = hasEffectiveModifier(owner, CjTokens.FOREIGN_KEYWORD) || declaration.parent is CjForeignBody,
+                isForeign =
+                    hasEffectiveModifier(owner, CjTokens.FOREIGN_KEYWORD) ||
+                        (declarationModifiers(owner) == null && declaration.parent is CjForeignBody),
                 isIntrinsic = declaration.hasBuiltinAnnotation(BuiltInAnnotationKind.INTRINSIC),
                 isDeclarationFile = declaration.sourceKind.isDeclaration,
                 cjmp = CjmpOverlayFacts(
@@ -4468,8 +4477,9 @@ open class PsiRawCfirBuilder(
                     CjMemberBodyFacts(
                         scopeKind = CjScopeKind.INTERFACE_BODY,
                         hasBody = declaration.hasBody(),
-                        isForeign = hasEffectiveModifier(declaration, CjTokens.FOREIGN_KEYWORD) ||
-                            declaration.parent is CjForeignBody,
+                        isForeign =
+                            hasEffectiveModifier(declaration, CjTokens.FOREIGN_KEYWORD) ||
+                                (declarationModifiers(declaration) == null && declaration.parent is CjForeignBody),
                         isDeclarationFile = declaration.sourceKind.isDeclaration,
                     ),
                     isExplicitAbstract = hasEffectiveModifier(declaration, CjTokens.ABSTRACT_KEYWORD),

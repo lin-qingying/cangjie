@@ -1,11 +1,12 @@
 FILE: abstractAndStructForms.cj
     internal? abstract class Shape {
-        init()
         public abstract? func area(): R|Int64|
         public func describe(): R|String| {
             RETURN {
                 STRING("shape")
             }
+        }
+        init() {
         }
     }
     internal? class Square <: R|Shape| {
@@ -43,10 +44,12 @@ FILE: abstractAndStructForms.cj
         }
     }
     internal? class Left <: R|Root| {
-        init()
+        init() {
+        }
     }
     internal? class Right <: R|Root| {
-        init()
+        init() {
+        }
     }
     internal? struct Point {
         internal? let x: R|Int64|

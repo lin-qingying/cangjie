@@ -62,7 +62,8 @@ class AnalysisApiRendererPresetTest : AbstractAnalysisApiExecutionTest(
             val sideEffectSymbol = fileScope.callableSymbol("sideEffect")
             val intValueSymbol = fileScope.callableSymbol("intValue")
             val floatValueSymbol = fileScope.callableSymbol("floatValue")
-            val cachedLocalSymbol = cachedValueReference.resolveToSymbol() as CaLocalVariableSymbol
+            val cachedLocalSymbol =
+                cachedValueReference.resolveToSymbol() as org.cangnova.cangjie.analysis.api.symbols.CaVariableSymbol
             val cachedTransformSymbol = cachedTransformDeclaration.symbol
             val stateProperty = holderSymbol.declaredMemberScope.propertySymbol("state")
 

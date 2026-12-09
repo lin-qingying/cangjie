@@ -1,6 +1,5 @@
 FILE: classWithThisReference.cj
     internal? class Box {
-        init()
         internal? var value: R|Int64| = ...
             initializer:
                 <element: CfirLazyExpression>
@@ -9,5 +8,7 @@ FILE: classWithThisReference.cj
         }
         internal? func setValue(v: R|Int64|): R|Unit| {
             <element: CfirLazyBlock>
+        }
+        init() {
         }
     }

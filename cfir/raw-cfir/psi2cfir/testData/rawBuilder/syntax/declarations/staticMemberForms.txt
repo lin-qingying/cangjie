@@ -19,7 +19,6 @@ FILE: staticMemberForms.cj
     }
     internal? enum EnumStatic {
         A
-        init()
         public static prop n: R|Int64|
     }
     internal? struct WithConst {

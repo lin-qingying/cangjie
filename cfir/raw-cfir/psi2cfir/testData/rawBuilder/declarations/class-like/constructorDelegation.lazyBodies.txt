@@ -1,12 +1,16 @@
 FILE: constructorDelegation.cj
     internal? open class DelegBase {
-        public var v: R|Int64|
+        public var v: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(x: R|Int64|) {
             <element: CfirLazyBlock>
         }
     }
     internal? class DelegDerived <: R|DelegBase| {
-        internal? var w: R|Int64|
+        internal? var w: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init() {
             <element: CfirLazyBlock>
         }

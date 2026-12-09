@@ -1,26 +1,35 @@
 FILE: builtinAnnotationForms.cj
     @R|Attribute|("a", "b", "s") internal? class BuiltinAnnoClass {
-        init()
+        init() {
+        }
     }
-    @R|Attribute|("State") internal? var builtinAnnoVarA: R|Int64|
-    @R|Attribute|("Binding") internal? var builtinAnnoVarB: R|Int64|
+    @R|Attribute|("State") internal? var builtinAnnoVarA: R|Int64| = ...
+        initializer:
+            <element: CfirLazyExpression>
+    @R|Attribute|("Binding") internal? var builtinAnnoVarB: R|Int64| = ...
+        initializer:
+            <element: CfirLazyExpression>
     @R|Attribute|("public", "open") internal? class BuiltinAnnoCtxKeyword {
-        init()
+        init() {
+        }
     }
     @R|Attribute|() internal? class BuiltinAnnoEmpty {
-        init()
+        init() {
+        }
     }
     @R|Attribute|("BuiltinAnnoBare", "Attribute", "State") internal? interface BuiltinAnnoIface {
         public? abstract? func f(): R|Int64|
     }
     @R|Attribute|("State") internal? struct BuiltinAnnoStruct {
-        init()
-        internal? var v: R|Int64|
+        internal? var v: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        init() {
+        }
     }
     @R|Attribute|("State") internal? enum BuiltinAnnoEnum {
         A
         B
-        init()
     }
     @R|Attribute|("State") internal? func builtinAnnoFunc(x: R|Int64|): R|Int64| {
         <element: CfirLazyBlock>
@@ -29,7 +38,9 @@ FILE: builtinAnnotationForms.cj
         <element: CfirLazyBlock>
     }
     internal? class BuiltinAnnoMember {
-        @R|Attribute|("State") internal? var v: R|Int64|
+        @R|Attribute|("State") internal? var v: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         @R|Attribute|("Binding", "other") internal? func m(@R|Attribute|("In") x: R|Int64|): R|Int64| {
             <element: CfirLazyBlock>
         }
@@ -44,25 +55,30 @@ FILE: builtinAnnotationForms.cj
         }
     }
     @R|EnsurePreparedToMock|() internal? class BuiltinAnnoMockClass {
-        init()
+        init() {
+        }
     }
     @R|EnsurePreparedToMock|() internal? func builtinAnnoMockFunc(): R|Int64| {
         <element: CfirLazyBlock>
     }
     internal? class BuiltinAnnoMockMember {
-        init()
         @R|EnsurePreparedToMock|() internal? func f(): R|Int64| {
             <element: CfirLazyBlock>
         }
+        init() {
+        }
     }
     @R|Deprecated|() internal? class BuiltinAnnoDepEmpty {
-        init()
+        init() {
+        }
     }
     @R|Deprecated|(<expr>) internal? class BuiltinAnnoDepNamed {
-        init()
+        init() {
+        }
     }
     @R|Deprecated|() internal? class BuiltinAnnoDepBare {
-        init()
+        init() {
+        }
     }
     @R|OverflowWrapping|(wrapping) internal? func builtinAnnoOverflowWrapping(x: R|UInt8|): R|UInt8| {
         <element: CfirLazyBlock>
@@ -71,7 +87,8 @@ FILE: builtinAnnotationForms.cj
         <element: CfirLazyBlock>
     }
     @R|When|(cjc_version >= "1.0.0") internal? class BuiltinAnnoWhenVersion {
-        init()
+        init() {
+        }
     }
     @R|When|(backend == "cjnative") internal? func builtinAnnoWhenBackend(): R|Int64| {
         <element: CfirLazyBlock>
@@ -83,10 +100,12 @@ FILE: builtinAnnotationForms.cj
         <element: CfirLazyBlock>
     }
     @R|When|(test) internal? class BuiltinAnnoWhenTest {
-        init()
+        init() {
+        }
     }
     @R|When|(*operator_not()) internal? class BuiltinAnnoWhenNotTest {
-        init()
+        init() {
+        }
     }
     @R|When|(os == "Windows" || os == "Linux" && *operator_not()) internal? func builtinAnnoWhenCombo(): R|Int64| {
         <element: CfirLazyBlock>
@@ -97,17 +116,23 @@ FILE: builtinAnnotationForms.cj
         }
     }
     @R|BuiltinAnnoMarked|() internal? class BuiltinAnnoMarkedBare {
-        init()
+        init() {
+        }
     }
     @R|BuiltinAnnoMarked|() internal? class BuiltinAnnoMarkedEmpty {
-        init()
+        init() {
+        }
     }
-    internal? let builtinAnnoSrcFile: R|String|
-    internal? let builtinAnnoSrcPackage: R|String|
+    internal? let builtinAnnoSrcFile: R|String| = ...
+        initializer:
+            <element: CfirLazyExpression>
+    internal? let builtinAnnoSrcPackage: R|String| = ...
+        initializer:
+            <element: CfirLazyExpression>
     internal? func builtinAnnoSrcExpr(line: R|Int64|): R|Int64| {
         <element: CfirLazyBlock>
     }
-    internal? func builtinAnnoSrcDefault(line: R|Int64| = ERROR_EXPR(Macro expression `@sourceLine()` is a construction-only surface and must be replaced before final provider registration.)
+    internal? func builtinAnnoSrcDefault(line: R|Int64| = <element: CfirLazyExpression>
     ): R|Int64| {
         <element: CfirLazyBlock>
     }
@@ -115,5 +140,6 @@ FILE: builtinAnnotationForms.cj
         <element: CfirLazyBlock>
     }
     @R|When|(*operator_not()) @R|Attribute|("State") @R|Deprecated|("gone", <expr>) @R|EnsurePreparedToMock|() internal? class BuiltinAnnoStacked {
-        init()
+        init() {
+        }
     }

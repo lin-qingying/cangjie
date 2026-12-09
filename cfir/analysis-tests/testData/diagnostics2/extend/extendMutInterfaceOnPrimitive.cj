@@ -17,13 +17,13 @@ interface MutInterface {
     <!REDUNDANT_MODIFIER_FOR_TARGET!>public<!> mut prop p: Int64
 }
 
-<!NEED_MEMBER_IMPLEMENTATION!><!EXTEND_INTERFACE_NOT_EXTENDABLE!>extend<!> Int64 <: MutInterface {
+<!EXTEND_INTERFACE_NOT_EXTENDABLE!><!NEED_MEMBER_IMPLEMENTATION!>e<!>xtend<!> Int64 <: MutInterface {
     <!PROPERTY_MUST_HAVE_ACCESSORS!><!EXTEND_IMMUTABLE_MUT_PROPERTY!>mut<!> prop q: Int64 {
         get() {
             return 1
         }
     }<!>
-}<!>
+}
 
 // FILE: needMemberOnly.cj
 // 对照：官方 cjc 1.0.5 / 1.1.3 实测 `interface PlainInterface { func i(): Int64 }` +
@@ -32,7 +32,7 @@ interface PlainInterface {
     func i(): Int64
 }
 
-<!NEED_MEMBER_IMPLEMENTATION!>extend Int64 <: PlainInterface {}<!>
+<!NEED_MEMBER_IMPLEMENTATION!>e<!>xtend Int64 <: PlainInterface {}
 
 // FILE: structExtend.cj
 struct SBox {

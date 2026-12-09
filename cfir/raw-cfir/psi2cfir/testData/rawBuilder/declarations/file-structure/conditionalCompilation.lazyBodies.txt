@@ -6,8 +6,9 @@ FILE: conditionalCompilation.cj
         <element: CfirLazyBlock>
     }
     internal? class C {
-        init()
         @R|When|(os == "Windows") internal? func member(): R|Int64| {
             <element: CfirLazyBlock>
+        }
+        init() {
         }
     }

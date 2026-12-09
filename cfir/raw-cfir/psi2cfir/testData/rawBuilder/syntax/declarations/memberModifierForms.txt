@@ -192,7 +192,6 @@ FILE: memberModifierForms.cj
     internal? enum MemberModEnum {
         A
         B(R|Int64|)
-        init()
         internal? func base(): R|Int64| {
             RETURN {
                 INT(1)

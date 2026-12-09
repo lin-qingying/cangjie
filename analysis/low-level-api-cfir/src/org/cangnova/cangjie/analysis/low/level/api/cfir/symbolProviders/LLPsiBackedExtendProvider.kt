@@ -2,7 +2,6 @@ package org.cangnova.cangjie.analysis.low.level.api.cfir.symbolProviders
 
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.roots.ProjectRootModificationTracker
-import com.intellij.psi.util.PsiModificationTracker
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirFile
@@ -30,9 +29,14 @@ internal class LLPsiBackedExtendProvider(
     private val project: Project,
     private val materialize: (CfirExtend) -> CfirExtend?,
 ) : CfirExtendProvider {
-    /** CJO 索引建成，以及 PSI 与项目根变更，都会使 IDE 扩展查询的缓存失效。 */
+    /**
+     * CJO 索引与项目根变更会使二进制扩展缓存失效。
+     * 真实源码 PSI 修改由 `LLCfirSessionInvalidationService` 整体重建 session；
+     * 不绑定 `PsiModificationTracker`，避免 BODY_RESOLVE 惰性反编译库 PSI 误触发 scope 缓存抖动。
+     */
     override val modificationCount: Long
-        get() = binaryProvider.modificationCount + PsiModificationTracker.getInstance(project).modificationCount +
+        get() =
+            binaryProvider.modificationCount +
                 ProjectRootModificationTracker.getInstance(project).modificationCount
 
     /** 二进制声明（去重、含所属包），不触发物化。 */
@@ -91,20 +95,21 @@ internal class LLPsiBackedExtendProvider(
     /** 按需物化单条二进制 extend（结果与包、成员归属一起缓存）。 */
     private fun effective(binary: CfirExtend): CfirExtend {
         effectiveCache[binary]?.let { return it }
-        val value = if (binary.source != null) {
-            binary
-        } else {
-            materialize(binary)?.also { materializedExtend ->
-                binaryProvider.getPackageFqName(binary)?.let { packageFqName ->
-                    materializedPackages[materializedExtend] = packageFqName
-                }
-                materializedExtend.declarations.forEach { declaration ->
-                    (declaration as? CfirCallableDeclaration)?.let { callable ->
-                        materializedCallableOwners[callable.symbol] = materializedExtend
+        val value =
+            if (binary.source != null) {
+                binary
+            } else {
+                materialize(binary)?.also { materializedExtend ->
+                    binaryProvider.getPackageFqName(binary)?.let { packageFqName ->
+                        materializedPackages[materializedExtend] = packageFqName
                     }
-                }
-            } ?: binary
-        }
+                    materializedExtend.declarations.forEach { declaration ->
+                        (declaration as? CfirCallableDeclaration)?.let { callable ->
+                            materializedCallableOwners[callable.symbol] = materializedExtend
+                        }
+                    }
+                } ?: binary
+            }
         effectiveCache[binary] = value
         return value
     }
@@ -118,11 +123,9 @@ internal class LLPsiBackedExtendProvider(
     override fun getExtendsForTarget(targetKey: CfirExtendTargetKey): List<CfirExtend> =
         index.byTargetKey[targetKey].orEmpty().map(::effective)
 
-    override fun getExtendsForClass(classId: ClassId): List<CfirExtend> =
-        getExtendsForTarget(CfirExtendTargetKey.ClassLike(classId))
+    override fun getExtendsForClass(classId: ClassId): List<CfirExtend> = getExtendsForTarget(CfirExtendTargetKey.ClassLike(classId))
 
-    override fun getExtendsInPackage(packageFqName: FqName): List<CfirExtend> =
-        index.byPackage[packageFqName].orEmpty().map(::effective)
+    override fun getExtendsInPackage(packageFqName: FqName): List<CfirExtend> = index.byPackage[packageFqName].orEmpty().map(::effective)
 
     override fun getExtendsForBuiltinType(kind: PrimitiveTypeKind): List<CfirExtend> =
         kind.extendLookupKinds.flatMap { lookupKind -> getExtendsForClass(lookupKind.classId) }.distinct()
@@ -133,8 +136,7 @@ internal class LLPsiBackedExtendProvider(
     override fun getPackageFqName(extend: CfirExtend): FqName? =
         index.byDeclarationPackage[extend] ?: materializedPackages[extend] ?: binaryProvider.getPackageFqName(extend)
 
-    override fun getContainingFile(extend: CfirExtend): CfirFile? =
-        binaryProvider.getContainingFile(extend)
+    override fun getContainingFile(extend: CfirExtend): CfirFile? = binaryProvider.getContainingFile(extend)
 
     override fun getExtendByStructuralKey(key: String): CfirExtend? =
         index.byStructuralKey[key]?.let(::effective) ?: binaryProvider.getExtendByStructuralKey(key)

@@ -1,8 +1,9 @@
 FILE: structFinalizer.cj
     internal? struct WithFinalizer {
-        init()
         internal? var v: R|Int64| = ...
             initializer:
                 INT(0)
         <element: CfirFinalizer>
+        init() {
+        }
     }

@@ -3,7 +3,8 @@ FILE: forWithWhereGuard.cj
         local? var total: <implicit> = ...
             initializer:
                 INT(0)
-        FOR_IN(<anonymous>: <implicit>) {
+        FOR_IN(<element: CfirVarOrEnumPattern>
+        : ) {
             iterable:
                 NAMED_ACCESS(arr)
             patternGuard:

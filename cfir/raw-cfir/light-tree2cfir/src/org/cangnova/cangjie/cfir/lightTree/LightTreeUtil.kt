@@ -2,12 +2,12 @@ package org.cangnova.cangjie.cfir.lightTree
 
 import com.intellij.lang.LighterASTNode
 import com.intellij.openapi.util.Ref
-import org.cangnova.cangjie.parsing.isParsingErrorElementType
 import com.intellij.psi.TokenType
 import com.intellij.psi.tree.IElementType
 import com.intellij.psi.tree.TokenSet
 import com.intellij.util.diff.FlyweightCapableTreeStructure
 import org.cangnova.cangjie.lexer.CjTokens
+import org.cangnova.cangjie.parsing.isParsingErrorElementType
 import org.cangnova.cangjie.psi.CjMacroTokenPayload
 
 /**
@@ -23,9 +23,7 @@ import org.cangnova.cangjie.psi.CjMacroTokenPayload
  * 使用 [Ref] + [FlyweightCapableTreeStructure.getChildren] API，
  * 这是 IntelliJ LightTree 标准的子节点访问方式。
  */
-fun FlyweightCapableTreeStructure<LighterASTNode>.getChildrenArray(
-    node: LighterASTNode,
-): Array<out LighterASTNode?> {
+fun FlyweightCapableTreeStructure<LighterASTNode>.getChildrenArray(node: LighterASTNode): Array<out LighterASTNode?> {
     val ref = Ref<Array<LighterASTNode?>>()
     getChildren(node, ref)
     return ref.get() ?: emptyArray()
@@ -52,21 +50,47 @@ fun FlyweightCapableTreeStructure<LighterASTNode>.firstDirectParserErrorOffset(
 ): Int? {
     if (node == null) return null
     val children = getChildrenArray(node).filterNotNull()
-    return children.indices.asSequence()
-        .filter { index -> children[index].tokenType == TokenType.ERROR_ELEMENT }
+    return children.indices
+        .asSequence()
+        .filter { index -> children[index].tokenType.isParsingErrorElementType() }
         .map { index ->
-            val error = children[index]
-            val startOffset = getStartOffset(error)
-            val errorText = StringBuilder(source.subSequence(startOffset, getEndOffset(error)))
-            var nextIndex = index + 1
-            while (nextIndex < children.size && CjTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(children[nextIndex].tokenType)) {
-                val trivia = children[nextIndex]
-                errorText.append(source.subSequence(getStartOffset(trivia), getEndOffset(trivia)))
-                nextIndex++
+            var previousIndex = index - 1
+            while (previousIndex >= 0 &&
+                CjTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(children[previousIndex].tokenType)
+            ) {
+                previousIndex--
             }
-            CjMacroTokenPayload.firstNonTriviaOffset(errorText, startOffset)
-        }
-        .minOrNull()
+            val failedEscapePrefix =
+                if (previousIndex >= 0) {
+                    val candidate = children[previousIndex]
+                    val candidateStart = getStartOffset(candidate)
+                    val isBackslashPrefix =
+                        (
+                            candidate.tokenType == TokenType.BAD_CHARACTER ||
+                                candidate.tokenType == CjTokens.UNKNOWN_TOKEN_START
+                        ) &&
+                            source.subSequence(candidateStart, getEndOffset(candidate)).toString() == "\\"
+                    candidateStart.takeIf { isBackslashPrefix }
+                } else {
+                    null
+                }
+            if (failedEscapePrefix != null) {
+                failedEscapePrefix
+            } else {
+                val error = children[index]
+                val startOffset = getStartOffset(error)
+                val errorText = StringBuilder(source.subSequence(startOffset, getEndOffset(error)))
+                var nextIndex = index + 1
+                while (nextIndex < children.size &&
+                    CjTokens.WHITE_SPACE_OR_COMMENT_BIT_SET.contains(children[nextIndex].tokenType)
+                ) {
+                    val trivia = children[nextIndex]
+                    errorText.append(source.subSequence(getStartOffset(trivia), getEndOffset(trivia)))
+                    nextIndex++
+                }
+                CjMacroTokenPayload.firstNonTriviaOffset(errorText, startOffset)
+            }
+        }.minOrNull()
 }
 
 /**
@@ -97,16 +121,17 @@ fun FlyweightCapableTreeStructure<LighterASTNode>.findChildByType(
 }
 
 /** 只穿透当前语法层的 ERROR 包装，保留非法修饰符与声明关键字，不读取嵌套语义节点。 */
-fun FlyweightCapableTreeStructure<LighterASTNode>.childrenThroughErrors(node: LighterASTNode): Sequence<LighterASTNode> = sequence {
-    for (child in getChildrenArray(node)) {
-        if (child == null) break
-        if (child.tokenType.isParsingErrorElementType()) {
-            yieldAll(childrenThroughErrors(child))
-        } else {
-            yield(child)
+fun FlyweightCapableTreeStructure<LighterASTNode>.childrenThroughErrors(node: LighterASTNode): Sequence<LighterASTNode> =
+    sequence {
+        for (child in getChildrenArray(node)) {
+            if (child == null) break
+            if (child.tokenType.isParsingErrorElementType()) {
+                yieldAll(childrenThroughErrors(child))
+            } else {
+                yield(child)
+            }
         }
     }
-}
 
 /**
  * 获取所有匹配指定类型集合的子节点。
@@ -114,13 +139,12 @@ fun FlyweightCapableTreeStructure<LighterASTNode>.childrenThroughErrors(node: Li
 fun FlyweightCapableTreeStructure<LighterASTNode>.getChildrenByType(
     node: LighterASTNode,
     types: TokenSet,
-): List<LighterASTNode> {
-    return forEachChildrenReturnList(node) { child, list ->
+): List<LighterASTNode> =
+    forEachChildrenReturnList(node) { child, list ->
         if (types.contains(child.tokenType)) {
             list.add(child)
         }
     }
-}
 
 /**
  * 获取所有匹配指定类型的子节点。
@@ -128,22 +152,19 @@ fun FlyweightCapableTreeStructure<LighterASTNode>.getChildrenByType(
 fun FlyweightCapableTreeStructure<LighterASTNode>.getChildrenByType(
     node: LighterASTNode,
     type: IElementType,
-): List<LighterASTNode> {
-    return forEachChildrenReturnList(node) { child, list ->
+): List<LighterASTNode> =
+    forEachChildrenReturnList(node) { child, list ->
         if (child.tokenType == type) {
             list.add(child)
         }
     }
-}
 
 /**
  * 获取第一个作为表达式的子节点。
  *
  * 简单判断：非叶子节点即为表达式候选。
  */
-fun FlyweightCapableTreeStructure<LighterASTNode>.getFirstChildExpression(
-    node: LighterASTNode,
-): LighterASTNode? {
+fun FlyweightCapableTreeStructure<LighterASTNode>.getFirstChildExpression(node: LighterASTNode): LighterASTNode? {
     forEachChildren(node) { child ->
         if (child.tokenType !is com.intellij.psi.TokenType && child.endOffset > child.startOffset) {
             return child
@@ -155,9 +176,7 @@ fun FlyweightCapableTreeStructure<LighterASTNode>.getFirstChildExpression(
 /**
  * 获取最后一个作为表达式的子节点。
  */
-fun FlyweightCapableTreeStructure<LighterASTNode>.getLastChildExpression(
-    node: LighterASTNode,
-): LighterASTNode? {
+fun FlyweightCapableTreeStructure<LighterASTNode>.getLastChildExpression(node: LighterASTNode): LighterASTNode? {
     var result: LighterASTNode? = null
     forEachChildren(node) { child ->
         if (child.tokenType !is com.intellij.psi.TokenType && child.endOffset > child.startOffset) {

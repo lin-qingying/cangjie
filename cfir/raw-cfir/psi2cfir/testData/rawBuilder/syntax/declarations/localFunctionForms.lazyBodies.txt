@@ -3,7 +3,9 @@ FILE: localFunctionForms.cj
         <element: CfirLazyBlock>
     }
     internal? class LocalFunctionFormsHolder {
-        private var value: R|Int64|
+        private var value: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(x: R|Int64|) {
             <element: CfirLazyBlock>
         }
@@ -12,10 +14,13 @@ FILE: localFunctionForms.cj
         }
     }
     internal? class LocalFunctionFormsProps {
-        init()
-        private var store: R|Int64|
+        private var store: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         internal? prop doubled: R|Int64|
         internal? mut prop value: R|Int64|
+        init() {
+        }
     }
     internal? func localFunctionFormsRecursion(): R|Int64| {
         <element: CfirLazyBlock>
@@ -47,7 +52,6 @@ FILE: localFunctionForms.cj
     internal? enum LocalFunctionFormsChoice {
         First
         Second
-        init()
     }
     internal? func localFunctionFormsInTry(choice: R|LocalFunctionFormsChoice|): R|Int64| {
         <element: CfirLazyBlock>

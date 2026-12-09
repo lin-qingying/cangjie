@@ -1,6 +1,9 @@
 FILE: propUsingThis.cj
     internal? class A {
-        init()
-        internal? var base: R|Int64|
+        internal? var base: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         internal? prop derived: R|Int64|
+        init() {
+        }
     }

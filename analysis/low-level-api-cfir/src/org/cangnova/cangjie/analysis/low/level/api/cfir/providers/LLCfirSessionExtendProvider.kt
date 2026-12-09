@@ -11,6 +11,7 @@ import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.resolvePhase
+import org.cangnova.cangjie.cfir.declarations.utils.hasImplicitDefaultUpperBound
 import org.cangnova.cangjie.cfir.declarations.CfirTypeAlias
 import org.cangnova.cangjie.cfir.declarations.CfirCjmpExtendKey
 import org.cangnova.cangjie.cfir.ScopeSession
@@ -32,6 +33,8 @@ import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.types.ConeErrorType
 import org.cangnova.cangjie.cfir.types.ConeTypeAliasType
 import org.cangnova.cangjie.cfir.types.PrimitiveTypeKind
+import org.cangnova.cangjie.cfir.types.StdlibClassIds
+import org.cangnova.cangjie.cfir.types.classIdOrPrimitiveClassId
 import org.cangnova.cangjie.cfir.types.coneTypeOrNull
 import org.cangnova.cangjie.cfir.types.containsErrorType
 import org.cangnova.cangjie.cfir.types.expandedExtendTargetKey
@@ -91,6 +94,12 @@ internal class LLCfirSessionExtendProvider(
 
     /** 全部 extend 都已完成 TYPES 查询和索引重建。 */
     private var allExtendsResolved = false
+
+    /** 当前文件快照下已写入 indexStore 的 extend 集合；定向未命中不重复触发全量重建。 */
+    private val indexedExtends = hashSetOf<CfirExtend>()
+
+    /** 当前文件快照下是否已完成至少一次 indexStore.rebuild 发布。 */
+    private var hasBuiltIndexForCurrentFiles = false
 
     /** 防止类型头解析查询 extend provider 时重入当前构建。 */
     private var indexBuildInProgress = false
@@ -260,6 +269,8 @@ internal class LLCfirSessionExtendProvider(
                 resolvedTargetQueries.clear()
                 failedIndexQueries.clear()
                 allExtendsResolved = false
+                indexedExtends.clear()
+                hasBuiltIndexForCurrentFiles = false
                 degradedExtends.clear()
             }
             if (allExtendsResolved || targetQuery in failedIndexQueries ||
@@ -312,7 +323,23 @@ internal class LLCfirSessionExtendProvider(
 
                 checkUnrelatedExtendsRemainBeforeTypes("head resolution")
                 // 未完成 TYPES 的声明也保留文件和包归属；它们没有可索引的目标键。
-                indexStore.rebuild(files, session.typeResolver)
+                // 仅当全量重建、当前文件快照首次建索引、或本轮新解析出尚未入库的 extend 时才重建索引，
+                // 避免定向查询未命中（如 stdlib 类型）无意义递增 modificationCount 导致 scope 缓存失效。
+                val needsRebuild =
+                    targetQuery == null ||
+                        !hasBuiltIndexForCurrentFiles ||
+                        resolvedTargetExtends.any { it !in indexedExtends }
+                if (needsRebuild) {
+                    indexStore.rebuild(files, session.typeResolver)
+                    hasBuiltIndexForCurrentFiles = true
+                    if (targetQuery == null) {
+                        for (file in files) {
+                            indexedExtends += file.declarations.filterIsInstance<CfirExtend>()
+                        }
+                    } else {
+                        indexedExtends += resolvedTargetExtends
+                    }
+                }
                 checkUnrelatedExtendsRemainBeforeTypes("index rebuild")
                 if (indexStore.lastRebuildFailureCount > 0) {
                     LOG.warn(
@@ -406,9 +433,15 @@ internal class LLCfirSessionExtendProvider(
 
         val target = resolveTypeRef(extendedTypeRef) ?: return@synchronized null
         val interfaces = superTypeRefs.map { resolveTypeRef(it) ?: return@synchronized null }
-        val bounds = typeParameters.map { parameter ->
-            parameter.bounds.map { resolveTypeRef(it) ?: return@synchronized null }
-        }
+        val bounds =
+            typeParameters.map { parameter ->
+                val resolved = parameter.bounds.map { resolveTypeRef(it) ?: return@synchronized null }
+                if (parameter.hasImplicitDefaultUpperBound) {
+                    resolved.filterNot { it.classIdOrPrimitiveClassId == StdlibClassIds.Any }
+                } else {
+                    resolved
+                }
+            }
         CfirCjmpExtendKey(target, typeParameters.map { it.symbol }, interfaces, bounds)
     }
 

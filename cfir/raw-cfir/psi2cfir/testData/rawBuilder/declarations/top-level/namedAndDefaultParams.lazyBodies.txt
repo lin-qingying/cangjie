@@ -1,5 +1,5 @@
 FILE: namedAndDefaultParams.cj
-    internal? func f(a: R|Int64|, b: R|Int64| = INT(2)
+    internal? func f(a: R|Int64|, b: R|Int64| = <element: CfirLazyExpression>
     ): R|Int64| {
         <element: CfirLazyBlock>
     }

@@ -4,6 +4,7 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.api.targets.LLCfirResolv
 import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirResolvableModuleSession
 import org.cangnova.cangjie.cfir.CfirElementWithResolveState
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirExtend
 import org.cangnova.cangjie.cfir.declarations.CfirFile
 import org.cangnova.cangjie.cfir.declarations.CfirResolvePhase
 import org.cangnova.cangjie.cfir.declarations.replaceResolvePhase
@@ -46,6 +47,12 @@ private class LLCfirExtensionsTargetResolver(
      * 在加目标锁前刷新当前会话的 extend 索引。
      */
     override fun doResolveWithoutLock(target: CfirElementWithResolveState): Boolean {
+        // LL 会话的 extend 索引由 LLCfirSessionExtendProvider 按需维护；
+        // 非 extend 声明或已入库的 extend 进入 EXTENSIONS 阶段不应重复重建索引，
+        // 避免无意义递增 modificationCount 导致既有 scope 缓存失效。
+        if (target !is CfirExtend) return false
+        val indexStore = resolveTargetSession.extendIndexStoreOrNull ?: return false
+        if (indexStore.modelForDeclaration(target) != null) return false
         val files = (resolveTargetSession as? LLCfirResolvableModuleSession)
             ?.moduleComponents
             ?.cache
@@ -53,7 +60,7 @@ private class LLCfirExtensionsTargetResolver(
             ?.toList()
             .orEmpty()
         if (files.isNotEmpty()) {
-            resolveTargetSession.extendIndexStoreOrNull?.rebuild(files, resolveTargetSession.typeResolver)
+            indexStore.rebuild(files, resolveTargetSession.typeResolver)
         }
         return false
     }

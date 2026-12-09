@@ -4,6 +4,13 @@ FILE: lambdaDefaultValue.cj
             initializer:
                 LAMBDA() {
                     NAMED_ACCESS(a)
+                    NAMED_ACCESS(Int64)
+                    ASSIGNMENT {
+                        lValue:
+                            NAMED_ACCESS(Int64)
+                        rValue:
+                            INT(2)
+                    }
                 }
         local? let _: <implicit> = ...
             initializer:

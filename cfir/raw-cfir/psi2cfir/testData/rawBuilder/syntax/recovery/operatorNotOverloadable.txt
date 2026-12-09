@@ -1,7 +1,6 @@
 FILE: operatorNotOverloadable.cj
     internal? class NotOverloadable {
-        init()
-        public operator func <no name provided>(i: R|Int64|): R|Int64| {
+        public operator func get(i: R|Int64|): R|Int64| {
             RETURN {
                 INT(0)
             }
@@ -15,5 +14,7 @@ FILE: operatorNotOverloadable.cj
             RETURN {
                 INT(0)
             }
+        }
+        init() {
         }
     }

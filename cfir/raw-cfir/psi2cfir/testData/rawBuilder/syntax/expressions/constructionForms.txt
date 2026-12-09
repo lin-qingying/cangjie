@@ -87,12 +87,10 @@ FILE: constructionForms.cj
     internal? enum Color {
         Red
         Custom(R|Int64|)
-        init()
     }
     internal? enum GenericEnum<T> {
         Some(R|T|)
         None
-        init()
     }
     internal? class Callable {
         init() {

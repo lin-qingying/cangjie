@@ -7,7 +7,7 @@ callableId: sample.scope.User.rename
 
 CaCfirConstructorSymbol
 name: <anonymous>
-origin: SOURCE
+origin: SYNTHETIC
 location: CLASS
 psi: CjClass
 callableId: sample.scope.User.<init>

@@ -16,7 +16,6 @@ FILE: whenConditions.cj
     }
     @R|When|(os == "Windows" || os == "Linux") internal? enum Desktop {
         A
-        init()
     }
     @R|When|(os != "Linux") internal? func notLinux(): R|Int64| {
         RETURN {

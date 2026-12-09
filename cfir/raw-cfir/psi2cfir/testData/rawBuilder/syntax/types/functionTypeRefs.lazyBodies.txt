@@ -11,13 +11,16 @@ FILE: functionTypeRefs.cj
     internal? func namedArgs(f: R|(R|Int64|, R|String|) -> R|Bool||): R|Bool| {
         <element: CfirLazyBlock>
     }
-    internal? func returningFunction(): R|(R|Int64|) -> R|(R|String|) -> R|Int64||| {
+    internal? func returningFunction(a: R|Int64|, b: R|String|): R|(R|Int64|) -> R|(R|String|) -> R|Int64||| {
         <element: CfirLazyBlock>
     }
     internal? class WithFuncProp {
-        init()
-        private var handler: R|(R|Int64|) -> R|Int64||
+        private var handler: R|(R|Int64|) -> R|Int64|| = ...
+            initializer:
+                <element: CfirLazyExpression>
         internal? mut prop handlerProp: R|(R|Int64|) -> R|Int64||
+        init() {
+        }
     }
     internal? typealias Callback = R|(R|Int64|) -> R|Unit||
     internal? typealias HigherOrder = R|(R|(R|Int64|) -> R|Int64||) -> R|Int64||

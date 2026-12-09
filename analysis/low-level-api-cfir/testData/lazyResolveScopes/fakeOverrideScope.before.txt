@@ -6,4 +6,5 @@ overridden:
   CfirNamedFunctionSymbol: sample/lowlevel/lazy/scopes/Printable.render
 
 CfirConstructorSymbol: sample/lowlevel/lazy/scopes/PrettyDocument.<init>
-[ResolvedTo(STATUS)] init()
+[ResolvedTo(STATUS)] init() {
+}

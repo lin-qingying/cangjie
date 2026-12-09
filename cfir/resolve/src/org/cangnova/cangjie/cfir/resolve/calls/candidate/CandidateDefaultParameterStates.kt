@@ -7,13 +7,13 @@ import org.cangnova.cangjie.cfir.declarations.CfirFunction
 import org.cangnova.cangjie.cfir.declarations.CfirProperty
 import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
 import org.cangnova.cangjie.cfir.declarations.CfirVariable
-import org.cangnova.cangjie.cfir.unwrapFakeOverridesOrDelegated
-import org.cangnova.cangjie.cfir.unwrapSubstitutionOverrides
-import org.cangnova.cangjie.cfir.session.declaredCjmpDefaultParameterState
-import org.cangnova.cangjie.cfir.session.cjmpDefaultParameterState
 import org.cangnova.cangjie.cfir.session.CfirCjmpDeclarationRole
+import org.cangnova.cangjie.cfir.session.cjmpDefaultParameterState
+import org.cangnova.cangjie.cfir.session.declaredCjmpDefaultParameterState
 import org.cangnova.cangjie.cfir.session.isCjmpMatchingCandidate
 import org.cangnova.cangjie.cfir.session.isCjmpSpecificCompilationEnabled
+import org.cangnova.cangjie.cfir.unwrapFakeOverridesOrDelegated
+import org.cangnova.cangjie.cfir.unwrapSubstitutionOverrides
 
 /**
  * 单个调用候选的不可变默认参数视图。
@@ -36,20 +36,25 @@ internal class CandidateDefaultParameterStates private constructor(
     }
 
     companion object {
-        fun forCandidate(candidate: Candidate, parameters: List<CfirValueParameter>): CandidateDefaultParameterStates {
+        fun forCandidate(
+            candidate: Candidate,
+            parameters: List<CfirValueParameter>,
+        ): CandidateDefaultParameterStates {
             val parameterSnapshot = parameters.toList()
             val declaredDefaults = parameterSnapshot.map { it.declaredCjmpDefaultParameterState().hasInitial }
-            val owner = parameterSnapshot.firstOrNull()?.let { parameter ->
-                parameter.containingDeclarationSymbol.cfir as? CfirCallableDeclaration
-                    ?: error("A mapped value parameter must belong to a bound callable")
-            }
+            val owner =
+                parameterSnapshot.firstOrNull()?.let { parameter ->
+                    parameter.containingDeclarationSymbol.cfir as? CfirCallableDeclaration
+                        ?: error("A mapped value parameter must belong to a bound callable")
+                }
             val candidateDeclaration = candidate.symbol.takeIf { it.isBound }?.cfir
             // 继承/替换覆盖可能用包装声明暴露原声明参数，归一化双方身份后再校验所有权。
-            val candidateParameterOwner = when (candidateDeclaration) {
-                is CfirFunction -> candidateDeclaration.unwrapFakeOverridesOrDelegated().unwrapSubstitutionOverrides()
-                is CfirEnumConstructor -> candidateDeclaration.unwrapFakeOverridesOrDelegated().unwrapSubstitutionOverrides()
-                else -> null
-            }
+            val candidateParameterOwner =
+                when (candidateDeclaration) {
+                    is CfirFunction -> candidateDeclaration.unwrapFakeOverridesOrDelegated().unwrapSubstitutionOverrides()
+                    is CfirEnumConstructor -> candidateDeclaration.unwrapFakeOverridesOrDelegated().unwrapSubstitutionOverrides()
+                    else -> null
+                }
             if (candidateParameterOwner != null && owner != null) {
                 check(candidateParameterOwner === owner.unwrapFakeOverridesOrDelegated().unwrapSubstitutionOverrides()) {
                     "Callable parameters must belong to the candidate's original declaration"
@@ -63,29 +68,39 @@ internal class CandidateDefaultParameterStates private constructor(
                     is CfirFunction, is CfirEnumConstructor -> {
                         // 覆盖视图可复用同一 owner 的参数对象，不要求它们再次出现在包装声明的参数列表中。
                     }
+
                     is CfirProperty, is CfirVariable -> {
                         // callable-value 的实参映射参数由 Candidate 按函数类型合成，不承载声明默认值。
-                        check(parameterSnapshot.all { parameter ->
-                            parameter.isLocal && parameter.origin == CfirDeclarationOrigin.Synthetic.Error
-                        }) {
+                        check(
+                            parameterSnapshot.all { parameter ->
+                                parameter.isLocal && parameter.origin == CfirDeclarationOrigin.Synthetic.Error
+                            },
+                        ) {
                             "Callable-value parameters must be synthetic local parameters"
                         }
                     }
-                    else -> error("A value-parameter candidate must belong to a callable declaration")
+
+                    else -> {
+                        error("A value-parameter candidate must belong to a callable declaration")
+                    }
                 }
             }
 
-            val specificCallable = owner?.takeIf { it is CfirFunction || it is CfirEnumConstructor }?.takeIf {
-                !it.isLocal &&
+            val unwrappedOwner = owner?.unwrapFakeOverridesOrDelegated()?.unwrapSubstitutionOverrides()
+            val isCopiedSignature = owner != null && unwrappedOwner !== owner
+            val specificCallable =
+                unwrappedOwner?.takeIf { it is CfirFunction || it is CfirEnumConstructor }?.takeIf {
+                    !it.isLocal &&
                         it.isCjmpMatchingCandidate(CfirCjmpDeclarationRole.SPECIFIC) &&
                         it.moduleData.session.isCjmpSpecificCompilationEnabled()
-            }
-            val effectiveDefaults = lazy(LazyThreadSafetyMode.NONE) {
-                if (specificCallable == null) return@lazy declaredDefaults
-                parameterSnapshot.mapIndexed { index, parameter ->
-                    declaredDefaults[index] || parameter.cjmpDefaultParameterState().hasInitial
                 }
-            }
+            val effectiveDefaults =
+                lazy(LazyThreadSafetyMode.NONE) {
+                    if (!isCopiedSignature && specificCallable == null) return@lazy declaredDefaults
+                    parameterSnapshot.mapIndexed { index, parameter ->
+                        declaredDefaults[index] || parameter.cjmpDefaultParameterState().hasInitial
+                    }
+                }
 
             return CandidateDefaultParameterStates(parameterSnapshot, declaredDefaults, effectiveDefaults)
         }

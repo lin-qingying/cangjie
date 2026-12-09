@@ -1,10 +1,13 @@
 FILE: extendWhereNonGeneric.cj
     internal? struct Plain {
-        init()
-        internal? var x: R|Int64|
+        internal? var x: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        init() {
+        }
     }
     extend R|Plain| {
-        public func extra(): R|Int64| {
-            <element: CfirLazyBlock>
-        }
+    }
+    public func extra(): R|Int64| {
+        <element: CfirLazyBlock>
     }

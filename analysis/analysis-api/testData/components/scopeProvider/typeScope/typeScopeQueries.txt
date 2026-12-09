@@ -14,7 +14,7 @@ callableId: sample.scope.Base.inherited
 
 CaCfirConstructorSymbol
 name: <anonymous>
-origin: SOURCE
+origin: SYNTHETIC
 location: CLASS
 psi: CjClass
 callableId: sample.scope.User.<init>

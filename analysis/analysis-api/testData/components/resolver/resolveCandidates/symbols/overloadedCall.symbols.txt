@@ -1,4 +1,9 @@
-symbolsSize: 1
+symbolsSize: 2
+symbolClass: CaCfirConstructorSymbol
+callableId: sample.resolver.candidates.Point.<init>
+receiverType: null
+returnType: sample.resolver.candidates.Point
+
 symbolClass: CaCfirConstructorSymbol
 callableId: sample.resolver.candidates.Point.<init>
 receiverType: null

@@ -755,7 +755,8 @@ protected open fun transformFunctionContent(
         })
         if (hasSuperCall) return
         // Native AddDefaultSuperCall：没有 this/super 首委托的实例 init 在正常解析前插入父调用。
-        val generatedSource = owner.source?.fakeElement(CjFakeSourceElementKind.DelegatingConstructorCall)
+        // 显式构造器使用构造器自身 source（定位到 init/主构造器名）；隐式默认构造器 source 本身即 owner.source。
+        val generatedSource = (constructor.source ?: owner.source)?.fakeElement(CjFakeSourceElementKind.DelegatingConstructorCall)
         val call = buildFunctionCall {
             source = generatedSource
             origin = CfirFunctionCallOrigin.ImplicitConstructorDelegationSuper

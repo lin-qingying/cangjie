@@ -1,137 +1,155 @@
-IMPORTS:
+RAW_CFIR:
 [ResolvedTo(IMPORTS)] FILE: simpleClass.cj
     package sample.lowlevel.lazy
-    [ResolvedTo(IMPORTS)] internal? class Box<T> {
-        [ResolvedTo(IMPORTS)] public abstract? prop value: R|T|
-        [ResolvedTo(IMPORTS)] init([ResolvedTo(IMPORTS)] value: R|T|) {
+    [ResolvedTo(RAW_CFIR)] internal? class Box<T> {
+        [ResolvedTo(RAW_CFIR)] public abstract? prop value: R|T|
+        [ResolvedTo(RAW_CFIR)] init([ResolvedTo(RAW_CFIR)] value: R|T|) {
             <element: CfirLazyBlock>
         }
-        [ResolvedTo(IMPORTS)] public func unwrap(): R|T| {
+        [ResolvedTo(RAW_CFIR)] public func unwrap(): R|T| {
             <element: CfirLazyBlock>
         }
     }
-    [ResolvedTo(IMPORTS)] internal? func consume([ResolvedTo(IMPORTS)] box: R|Box<R|Int64|>|): R|Int64| {
+    [ResolvedTo(RAW_CFIR)] internal? func consume([ResolvedTo(RAW_CFIR)] box: R|Box<R|Int64|>|): R|Int64| {
+        <element: CfirLazyBlock>
+    }
+
+IMPORTS:
+[ResolvedTo(IMPORTS)] FILE: simpleClass.cj
+    package sample.lowlevel.lazy
+    [ResolvedTo(RAW_CFIR)] internal? class Box<T> {
+        [ResolvedTo(RAW_CFIR)] public abstract? prop value: R|T|
+        [ResolvedTo(RAW_CFIR)] init([ResolvedTo(RAW_CFIR)] value: R|T|) {
+            <element: CfirLazyBlock>
+        }
+        [ResolvedTo(RAW_CFIR)] public func unwrap(): R|T| {
+            <element: CfirLazyBlock>
+        }
+    }
+    [ResolvedTo(RAW_CFIR)] internal? func consume([ResolvedTo(RAW_CFIR)] box: R|Box<R|Int64|>|): R|Int64| {
         <element: CfirLazyBlock>
     }
 
 SUPER_TYPES:
 [ResolvedTo(IMPORTS)] FILE: simpleClass.cj
     package sample.lowlevel.lazy
-    [ResolvedTo(SUPER_TYPES)] internal? class Box<T> {
-        [ResolvedTo(IMPORTS)] public abstract? prop value: R|T|
-        [ResolvedTo(IMPORTS)] init([ResolvedTo(IMPORTS)] value: R|T|) {
+    [ResolvedTo(SUPER_TYPES)] internal? class Box<T> <: R|Object| {
+        [ResolvedTo(RAW_CFIR)] public abstract? prop value: R|T|
+        [ResolvedTo(RAW_CFIR)] init([ResolvedTo(RAW_CFIR)] value: R|T|) {
             <element: CfirLazyBlock>
         }
-        [ResolvedTo(IMPORTS)] public func unwrap(): R|T| {
+        [ResolvedTo(RAW_CFIR)] public func unwrap(): R|T| {
             <element: CfirLazyBlock>
         }
     }
-    [ResolvedTo(IMPORTS)] internal? func consume([ResolvedTo(IMPORTS)] box: R|Box<R|Int64|>|): R|Int64| {
+    [ResolvedTo(RAW_CFIR)] internal? func consume([ResolvedTo(RAW_CFIR)] box: R|Box<R|Int64|>|): R|Int64| {
         <element: CfirLazyBlock>
     }
 
 TYPES:
 [ResolvedTo(IMPORTS)] FILE: simpleClass.cj
     package sample.lowlevel.lazy
-    [ResolvedTo(TYPES)] internal? class Box<T> {
-        [ResolvedTo(IMPORTS)] public abstract? prop value: R|T|
-        [ResolvedTo(IMPORTS)] init([ResolvedTo(IMPORTS)] value: R|T|) {
+    [ResolvedTo(TYPES)] internal? class Box<T> <: R|Object| {
+        [ResolvedTo(RAW_CFIR)] public abstract? prop value: R|T|
+        [ResolvedTo(RAW_CFIR)] init([ResolvedTo(RAW_CFIR)] value: R|T|) {
             <element: CfirLazyBlock>
         }
-        [ResolvedTo(IMPORTS)] public func unwrap(): R|T| {
+        [ResolvedTo(RAW_CFIR)] public func unwrap(): R|T| {
             <element: CfirLazyBlock>
         }
     }
-    [ResolvedTo(IMPORTS)] internal? func consume([ResolvedTo(IMPORTS)] box: R|Box<R|Int64|>|): R|Int64| {
+    [ResolvedTo(RAW_CFIR)] internal? func consume([ResolvedTo(RAW_CFIR)] box: R|Box<R|Int64|>|): R|Int64| {
         <element: CfirLazyBlock>
     }
 
 STATUS:
 [ResolvedTo(IMPORTS)] FILE: simpleClass.cj
     package sample.lowlevel.lazy
-    [ResolvedTo(STATUS)] internal? class Box<T> {
-        [ResolvedTo(IMPORTS)] public abstract? prop value: R|T|
-        [ResolvedTo(IMPORTS)] init([ResolvedTo(IMPORTS)] value: R|T|) {
+    [ResolvedTo(STATUS)] internal? class Box<T> <: R|Object| {
+        [ResolvedTo(RAW_CFIR)] public abstract? prop value: R|T|
+        [ResolvedTo(RAW_CFIR)] init([ResolvedTo(RAW_CFIR)] value: R|T|) {
             <element: CfirLazyBlock>
         }
-        [ResolvedTo(IMPORTS)] public func unwrap(): R|T| {
+        [ResolvedTo(RAW_CFIR)] public func unwrap(): R|T| {
             <element: CfirLazyBlock>
         }
     }
-    [ResolvedTo(IMPORTS)] internal? func consume([ResolvedTo(IMPORTS)] box: R|Box<R|Int64|>|): R|Int64| {
+    [ResolvedTo(RAW_CFIR)] internal? func consume([ResolvedTo(RAW_CFIR)] box: R|Box<R|Int64|>|): R|Int64| {
         <element: CfirLazyBlock>
     }
 
 EXTENSIONS:
 [ResolvedTo(IMPORTS)] FILE: simpleClass.cj
     package sample.lowlevel.lazy
-    [ResolvedTo(EXTENSIONS)] internal? class Box<T> {
-        [ResolvedTo(IMPORTS)] public abstract? prop value: R|T|
-        [ResolvedTo(IMPORTS)] init([ResolvedTo(IMPORTS)] value: R|T|) {
+    [ResolvedTo(EXTENSIONS)] internal? class Box<T> <: R|Object| {
+        [ResolvedTo(RAW_CFIR)] public abstract? prop value: R|T|
+        [ResolvedTo(RAW_CFIR)] init([ResolvedTo(RAW_CFIR)] value: R|T|) {
             <element: CfirLazyBlock>
         }
-        [ResolvedTo(IMPORTS)] public func unwrap(): R|T| {
+        [ResolvedTo(RAW_CFIR)] public func unwrap(): R|T| {
             <element: CfirLazyBlock>
         }
     }
-    [ResolvedTo(IMPORTS)] internal? func consume([ResolvedTo(IMPORTS)] box: R|Box<R|Int64|>|): R|Int64| {
+    [ResolvedTo(RAW_CFIR)] internal? func consume([ResolvedTo(RAW_CFIR)] box: R|Box<R|Int64|>|): R|Int64| {
         <element: CfirLazyBlock>
     }
 
 CJMP_MATCHING:
 [ResolvedTo(IMPORTS)] FILE: simpleClass.cj
     package sample.lowlevel.lazy
-    [ResolvedTo(CJMP_MATCHING)] internal? class Box<T> {
-        [ResolvedTo(IMPORTS)] public abstract? prop value: R|T|
-        [ResolvedTo(IMPORTS)] init([ResolvedTo(IMPORTS)] value: R|T|) {
+    [ResolvedTo(CJMP_MATCHING)] internal? class Box<T> <: R|Object| {
+        [ResolvedTo(RAW_CFIR)] public abstract? prop value: R|T|
+        [ResolvedTo(RAW_CFIR)] init([ResolvedTo(RAW_CFIR)] value: R|T|) {
             <element: CfirLazyBlock>
         }
-        [ResolvedTo(IMPORTS)] public func unwrap(): R|T| {
+        [ResolvedTo(RAW_CFIR)] public func unwrap(): R|T| {
             <element: CfirLazyBlock>
         }
     }
-    [ResolvedTo(IMPORTS)] internal? func consume([ResolvedTo(IMPORTS)] box: R|Box<R|Int64|>|): R|Int64| {
+    [ResolvedTo(RAW_CFIR)] internal? func consume([ResolvedTo(RAW_CFIR)] box: R|Box<R|Int64|>|): R|Int64| {
         <element: CfirLazyBlock>
     }
 
 IMPLICIT_TYPES:
 [ResolvedTo(IMPORTS)] FILE: simpleClass.cj
     package sample.lowlevel.lazy
-    [ResolvedTo(IMPLICIT_TYPES)] internal? class Box<T> {
-        [ResolvedTo(IMPORTS)] public abstract? prop value: R|T|
-        [ResolvedTo(IMPORTS)] init([ResolvedTo(IMPORTS)] value: R|T|) {
+    [ResolvedTo(IMPLICIT_TYPES)] internal? class Box<T> <: R|Object| {
+        [ResolvedTo(RAW_CFIR)] public abstract? prop value: R|T|
+        [ResolvedTo(RAW_CFIR)] init([ResolvedTo(RAW_CFIR)] value: R|T|) {
             <element: CfirLazyBlock>
         }
-        [ResolvedTo(IMPORTS)] public func unwrap(): R|T| {
+        [ResolvedTo(RAW_CFIR)] public func unwrap(): R|T| {
             <element: CfirLazyBlock>
         }
     }
-    [ResolvedTo(IMPORTS)] internal? func consume([ResolvedTo(IMPORTS)] box: R|Box<R|Int64|>|): R|Int64| {
+    [ResolvedTo(RAW_CFIR)] internal? func consume([ResolvedTo(RAW_CFIR)] box: R|Box<R|Int64|>|): R|Int64| {
         <element: CfirLazyBlock>
     }
 
 CJMP_FINAL_MATCHING:
 [ResolvedTo(IMPORTS)] FILE: simpleClass.cj
     package sample.lowlevel.lazy
-    [ResolvedTo(CJMP_FINAL_MATCHING)] internal? class Box<T> {
-        [ResolvedTo(IMPORTS)] public abstract? prop value: R|T|
-        [ResolvedTo(IMPORTS)] init([ResolvedTo(IMPORTS)] value: R|T|) {
+    [ResolvedTo(CJMP_FINAL_MATCHING)] internal? class Box<T> <: R|Object| {
+        [ResolvedTo(RAW_CFIR)] public abstract? prop value: R|T|
+        [ResolvedTo(RAW_CFIR)] init([ResolvedTo(RAW_CFIR)] value: R|T|) {
             <element: CfirLazyBlock>
         }
-        [ResolvedTo(IMPORTS)] public func unwrap(): R|T| {
+        [ResolvedTo(RAW_CFIR)] public func unwrap(): R|T| {
             <element: CfirLazyBlock>
         }
     }
-    [ResolvedTo(IMPORTS)] internal? func consume([ResolvedTo(IMPORTS)] box: R|Box<R|Int64|>|): R|Int64| {
+    [ResolvedTo(RAW_CFIR)] internal? func consume([ResolvedTo(RAW_CFIR)] box: R|Box<R|Int64|>|): R|Int64| {
         <element: CfirLazyBlock>
     }
 
 BODY_RESOLVE:
 [ResolvedTo(IMPORTS)] FILE: simpleClass.cj
     package sample.lowlevel.lazy
-    [ResolvedTo(BODY_RESOLVE)] internal? class Box<T> {
+    [ResolvedTo(BODY_RESOLVE)] internal? class Box<T> <: R|Object| {
         [ResolvedTo(BODY_RESOLVE)] public abstract? prop value: R|T|
         [ResolvedTo(BODY_RESOLVE)] init([ResolvedTo(BODY_RESOLVE)] value: R|T|) {
+            FUNCTION_CALL(Object -> CfirConstructorSymbol) {
+            }
             ASSIGNMENT {
                 lValue:
                     NAMED_ACCESS(value -> CfirPropertySymbol(value)) {
@@ -148,16 +166,18 @@ BODY_RESOLVE:
             }
         }
     }
-    [ResolvedTo(IMPORTS)] internal? func consume([ResolvedTo(IMPORTS)] box: R|Box<R|Int64|>|): R|Int64| {
+    [ResolvedTo(RAW_CFIR)] internal? func consume([ResolvedTo(RAW_CFIR)] box: R|Box<R|Int64|>|): R|Int64| {
         <element: CfirLazyBlock>
     }
 
 FILE RAW TO BODY:
 [ResolvedTo(BODY_RESOLVE)] FILE: simpleClass.cj
     package sample.lowlevel.lazy
-    [ResolvedTo(BODY_RESOLVE)] internal? class Box<T> {
+    [ResolvedTo(BODY_RESOLVE)] internal? class Box<T> <: R|Object| {
         [ResolvedTo(BODY_RESOLVE)] public abstract? prop value: R|T|
         [ResolvedTo(BODY_RESOLVE)] init([ResolvedTo(BODY_RESOLVE)] value: R|T|) {
+            FUNCTION_CALL(Object -> CfirConstructorSymbol) {
+            }
             ASSIGNMENT {
                 lValue:
                     NAMED_ACCESS(value -> CfirPropertySymbol(value)) {

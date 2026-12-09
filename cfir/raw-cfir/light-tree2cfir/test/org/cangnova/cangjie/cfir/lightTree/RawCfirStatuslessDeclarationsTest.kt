@@ -169,9 +169,10 @@ class RawCfirStatuslessDeclarationsTest : AbstractLightTree2CfirConverterTestCas
 
     private fun build(fixture: Fixture): CfirFile {
         val path = Path.of(fixture.path)
-        val bytes = Files.readAllBytes(path)
-        equal(fixture.sha256, HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)))
-        val text = bytes.toString(Charsets.UTF_8)
+        val rawBytes = Files.readAllBytes(path)
+        val normalizedBytes = rawBytes.toString(Charsets.UTF_8).replace("\r\n", "\n").toByteArray(Charsets.UTF_8)
+        equal(fixture.sha256, HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(normalizedBytes)))
+        val text = rawBytes.toString(Charsets.UTF_8)
         val session = createTestSession(LanguageVersionSettingsImpl(LanguageVersion.CANGJIE_1_1_3))
         val sourceFile = CjInMemoryTextSourceFile(path.fileName.toString(), null, text)
         val builder = PsiBuilderFactory.getInstance().createBuilder(CangJieParserDefinition(), CangJieLexer(), text)
@@ -205,11 +206,11 @@ class RawCfirStatuslessDeclarationsTest : AbstractLightTree2CfirConverterTestCas
         // 此既有合法输入使用 | 分隔 Some(T) 和 None；不改原缺少分隔符的 match fixture。
         ENUM_DECLARATION(
             "cfir/raw-cfir/psi2cfir/testData/rawBuilder/declarations/class-like/enumDeclaration.cj",
-            "ac79461a9fcad38816efbd9327b182e22cf6ab6561bb0b5ef3ead9f2080e2d9e",
+            "3538a19279398c5f586df790c072a2cbcb459f010500cf5af818535f6a19311c",
         ),
         TRAILING_CLOSURE(
             "cfir/raw-cfir/psi2cfir/testData/rawBuilder/expressions/basics/trailingClosureOfficial.cj",
-            "747f19752c6c205e60b334d7ad25e277b1202403d9fe5831006f42271385a545",
+            "c2416f062f55306ad215c35be3914470193c5cee1aba6031afbc49ab013da6ee",
         ),
     }
 }

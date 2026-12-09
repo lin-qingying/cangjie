@@ -1,6 +1,5 @@
 FILE: accessControlVisibilityDisplay.cj
     internal class ExplicitInternal {
-        init()
         internal func explicitInternal(): R|Unit| {
             <element: CfirLazyBlock>
         }
@@ -10,13 +9,16 @@ FILE: accessControlVisibilityDisplay.cj
         private func privateVisible(): R|Unit| {
             <element: CfirLazyBlock>
         }
+        init() {
+        }
     }
     internal? class ImplicitInternal {
-        init()
         internal func explicitInternalMember(): R|Unit| {
             <element: CfirLazyBlock>
         }
         internal? func implicitInternalMember(): R|Unit| {
             <element: CfirLazyBlock>
+        }
+        init() {
         }
     }

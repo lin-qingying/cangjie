@@ -18,7 +18,6 @@ import org.cangnova.cangjie.cfir.types.extendLookupKinds
 import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.FqName
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicLong
 
 /**
  * 反序列化 extend provider。
@@ -40,7 +39,6 @@ class CfirDeserializedExtendProvider(
     private val byCallableSymbol = linkedMapOf<CfirCallableSymbol<*>, CfirExtend>()
     private val byDeclarationPackage = linkedMapOf<CfirExtend, FqName>()
     private val byStructuralKey = linkedMapOf<String, CfirExtend>()
-    private val versionCounter = AtomicLong(0L)
     private val targetRoutingIndex: ExtendTargetRoutingIndex by lazy(LazyThreadSafetyMode.PUBLICATION) {
         buildTargetRoutingIndex()
     }
@@ -48,9 +46,9 @@ class CfirDeserializedExtendProvider(
     @Volatile
     private var allPackagesLoaded = false
 
-    /** 每次新包 extend 写入索引时递增版本号，通知上游 scope 缓存刷新。 */
+    /** 反序列化 `.cjo` 元数据在 session 生命周期内不可变，且每次目标查询同步加载全部候选包，版本保持恒定。 */
     override val modificationCount: Long
-        get() = versionCounter.get()
+        get() = 0L
 
     override fun getAllExtends(): List<CfirExtend> {
         ensureAllPackagesLoaded()
@@ -149,7 +147,6 @@ class CfirDeserializedExtendProvider(
                         byCallableSymbol[callableDeclaration.symbol] = extend
                     }
                 }
-                versionCounter.incrementAndGet()
             }
             return frozen
         }

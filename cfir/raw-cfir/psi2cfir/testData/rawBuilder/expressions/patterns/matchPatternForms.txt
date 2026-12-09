@@ -2,7 +2,6 @@ FILE: matchPatternForms.cj
     internal? enum Shape {
         Circle(R|Int64|)
         Rect(R|Int64|, R|Int64|)
-        init()
         internal? func selfArea(): R|Int64| {
             RETURN {
                 MATCH {
@@ -87,17 +86,16 @@ FILE: matchPatternForms.cj
     internal? enum E {
         A
         B(R|Int64|)
-        init()
     }
     internal? func varOrEnum(e: R|E|): R|Int64| {
         RETURN {
             MATCH {
                 subject:
                     NAMED_ACCESS(e)
-                BRANCH(E.A()) {
+                BRANCH(A()) {
                     INT(1)
                 }
-                BRANCH(E.B(deferred(x))) {
+                BRANCH(B(deferred(x))) {
                     NAMED_ACCESS(x)
                 }
             }

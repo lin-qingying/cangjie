@@ -1,17 +1,25 @@
 FILE: questForms.cj
     internal? class Node {
-        init()
-        internal? var value: R|Int64|
-        internal? var next: R|Option<R|Node|>|
+        internal? var value: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var next: R|Option<R|Node|>| = ...
+            initializer:
+                <element: CfirLazyExpression>
         internal? func get(): R|Int64| {
             <element: CfirLazyBlock>
         }
+        init() {
+        }
     }
     internal? struct Holder {
-        init()
-        internal? var items: R|Array<R|Int64|>|
+        internal? var items: R|Array<R|Int64|>| = ...
+            initializer:
+                <element: CfirLazyExpression>
         public operator func *operator_get(i: R|Int64|): R|Int64| {
             <element: CfirLazyBlock>
+        }
+        init() {
         }
     }
     internal? func questForms(n: R|Option<R|Node|>|, h: R|Option<R|Holder|>|, o: R|Option<R|Int64|>|): R|Unit| {

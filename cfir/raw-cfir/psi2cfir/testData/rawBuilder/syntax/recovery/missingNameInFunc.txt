@@ -1,2 +1,6 @@
 FILE: missingNameInFunc.cj
-    internal? func <no name provided>(): <implicit>
+    internal? func <no name provided>(a: R|Int64|): R|Int64| {
+        RETURN {
+            NAMED_ACCESS(a)
+        }
+    }

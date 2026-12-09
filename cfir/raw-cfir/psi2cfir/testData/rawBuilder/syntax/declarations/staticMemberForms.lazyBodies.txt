@@ -1,8 +1,14 @@
 FILE: staticMemberForms.cj
     internal? class Statics {
-        internal? static let A: R|Int64|
-        internal? static let B: R|String|
-        internal? static var v: R|Int64|
+        internal? static let A: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? static let B: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? static var v: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         internal? static mut prop p: R|Int64|
         init() {
             <element: CfirLazyBlock>
@@ -14,11 +20,12 @@ FILE: staticMemberForms.cj
     }
     internal? enum EnumStatic {
         A
-        init()
         public static prop n: R|Int64|
     }
     internal? struct WithConst {
-        public static let A: R|Int64|
+        public static let A: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init() {
             <element: CfirLazyBlock>
         }

@@ -1,6 +1,5 @@
 FILE: staticInitAssign.cj
     internal? class C {
-        init()
         internal? static var x: R|Int64| = ...
             initializer:
                 INT(0)
@@ -14,5 +13,7 @@ FILE: staticInitAssign.cj
                 rValue:
                     INT(2)
             }
+        }
+        init() {
         }
     }

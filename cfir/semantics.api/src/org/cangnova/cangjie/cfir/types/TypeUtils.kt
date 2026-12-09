@@ -175,8 +175,9 @@ sealed interface ConeOperatorOperandClassification {
 fun ConeCangJieType.classifyOperatorOperand(session: CfirSession): ConeOperatorOperandClassification {
     if (this is ConeErrorType) return ConeOperatorOperandClassification.Error(this)
 
-    BuiltinPrimitiveOperators.primitiveOperandKind(this)?.let { kind ->
-        return ConeOperatorOperandClassification.Primitive(this, kind)
+    val expanded = fullyExpandedType(session)
+    BuiltinPrimitiveOperators.primitiveOperandKind(expanded)?.let { kind ->
+        return ConeOperatorOperandClassification.Primitive(expanded, kind)
     }
 
     val lookupTag = when (this) {

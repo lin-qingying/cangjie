@@ -29,9 +29,10 @@ FILE: staticInitAndFinalizer.cj
         <element: CfirFinalizer>
     }
     internal? class OnlyFinalizer {
-        init()
         internal? var v: R|Int64| = ...
             initializer:
                 INT(0)
         <element: CfirFinalizer>
+        init() {
+        }
     }

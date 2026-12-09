@@ -1,8 +1,13 @@
 FILE: indexAndSliceForms.cj
     internal? class Item {
-        init()
-        internal? var id: R|Int64|
-        internal? var name: R|String|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        init() {
+        }
     }
     internal? func indexAndSliceForms(matrix: R|Array<R|Array<R|Int64|>|>|, items: R|Array<R|Item|>|, s: R|String|): R|Unit| {
         <element: CfirLazyBlock>

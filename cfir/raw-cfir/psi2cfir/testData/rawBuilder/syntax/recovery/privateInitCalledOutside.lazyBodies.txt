@@ -1,6 +1,8 @@
 FILE: privateInitCalledOutside.cj
     internal? class C {
-        internal? var v: R|Int64|
+        internal? var v: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(v: R|Int64|) {
             <element: CfirLazyBlock>
         }

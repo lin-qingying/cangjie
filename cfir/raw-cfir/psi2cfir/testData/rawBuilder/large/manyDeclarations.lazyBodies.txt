@@ -1,8 +1,14 @@
 FILE: manyDeclarations.cj
     internal? class Node01 {
-        internal? var id: R|Int64|
-        internal? var name: R|String|
-        internal? let tag: R|Int64|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? let tag: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(id: R|Int64|, name: R|String|) {
             <element: CfirLazyBlock>
         }
@@ -18,9 +24,15 @@ FILE: manyDeclarations.cj
         }
     }
     internal? class Node02 {
-        internal? var id: R|Int64|
-        internal? var name: R|String|
-        internal? let tag: R|Int64|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? let tag: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(id: R|Int64|, name: R|String|) {
             <element: CfirLazyBlock>
         }
@@ -36,9 +48,15 @@ FILE: manyDeclarations.cj
         }
     }
     internal? class Node03 {
-        internal? var id: R|Int64|
-        internal? var name: R|String|
-        internal? let tag: R|Int64|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? let tag: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(id: R|Int64|, name: R|String|) {
             <element: CfirLazyBlock>
         }
@@ -54,9 +72,15 @@ FILE: manyDeclarations.cj
         }
     }
     internal? class Node04 {
-        internal? var id: R|Int64|
-        internal? var name: R|String|
-        internal? let tag: R|Int64|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? let tag: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(id: R|Int64|, name: R|String|) {
             <element: CfirLazyBlock>
         }
@@ -72,9 +96,15 @@ FILE: manyDeclarations.cj
         }
     }
     internal? class Node05 {
-        internal? var id: R|Int64|
-        internal? var name: R|String|
-        internal? let tag: R|Int64|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? let tag: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(id: R|Int64|, name: R|String|) {
             <element: CfirLazyBlock>
         }
@@ -90,9 +120,15 @@ FILE: manyDeclarations.cj
         }
     }
     internal? class Node06 {
-        internal? var id: R|Int64|
-        internal? var name: R|String|
-        internal? let tag: R|Int64|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? let tag: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(id: R|Int64|, name: R|String|) {
             <element: CfirLazyBlock>
         }
@@ -108,9 +144,15 @@ FILE: manyDeclarations.cj
         }
     }
     internal? class Node07 {
-        internal? var id: R|Int64|
-        internal? var name: R|String|
-        internal? let tag: R|Int64|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? let tag: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(id: R|Int64|, name: R|String|) {
             <element: CfirLazyBlock>
         }
@@ -126,9 +168,15 @@ FILE: manyDeclarations.cj
         }
     }
     internal? class Node08 {
-        internal? var id: R|Int64|
-        internal? var name: R|String|
-        internal? let tag: R|Int64|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? let tag: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(id: R|Int64|, name: R|String|) {
             <element: CfirLazyBlock>
         }
@@ -144,9 +192,15 @@ FILE: manyDeclarations.cj
         }
     }
     internal? class Node09 {
-        internal? var id: R|Int64|
-        internal? var name: R|String|
-        internal? let tag: R|Int64|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? let tag: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(id: R|Int64|, name: R|String|) {
             <element: CfirLazyBlock>
         }
@@ -162,9 +216,15 @@ FILE: manyDeclarations.cj
         }
     }
     internal? class Node10 {
-        internal? var id: R|Int64|
-        internal? var name: R|String|
-        internal? let tag: R|Int64|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? let tag: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(id: R|Int64|, name: R|String|) {
             <element: CfirLazyBlock>
         }
@@ -180,9 +240,15 @@ FILE: manyDeclarations.cj
         }
     }
     internal? class Node11 {
-        internal? var id: R|Int64|
-        internal? var name: R|String|
-        internal? let tag: R|Int64|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? let tag: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(id: R|Int64|, name: R|String|) {
             <element: CfirLazyBlock>
         }
@@ -198,9 +264,15 @@ FILE: manyDeclarations.cj
         }
     }
     internal? class Node12 {
-        internal? var id: R|Int64|
-        internal? var name: R|String|
-        internal? let tag: R|Int64|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? let tag: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(id: R|Int64|, name: R|String|) {
             <element: CfirLazyBlock>
         }
@@ -216,9 +288,15 @@ FILE: manyDeclarations.cj
         }
     }
     internal? class Node13 {
-        internal? var id: R|Int64|
-        internal? var name: R|String|
-        internal? let tag: R|Int64|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? let tag: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(id: R|Int64|, name: R|String|) {
             <element: CfirLazyBlock>
         }
@@ -234,9 +312,15 @@ FILE: manyDeclarations.cj
         }
     }
     internal? class Node14 {
-        internal? var id: R|Int64|
-        internal? var name: R|String|
-        internal? let tag: R|Int64|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? let tag: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(id: R|Int64|, name: R|String|) {
             <element: CfirLazyBlock>
         }
@@ -252,9 +336,15 @@ FILE: manyDeclarations.cj
         }
     }
     internal? class Node15 {
-        internal? var id: R|Int64|
-        internal? var name: R|String|
-        internal? let tag: R|Int64|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? let tag: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(id: R|Int64|, name: R|String|) {
             <element: CfirLazyBlock>
         }
@@ -270,9 +360,15 @@ FILE: manyDeclarations.cj
         }
     }
     internal? class Node16 {
-        internal? var id: R|Int64|
-        internal? var name: R|String|
-        internal? let tag: R|Int64|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? let tag: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(id: R|Int64|, name: R|String|) {
             <element: CfirLazyBlock>
         }
@@ -288,9 +384,15 @@ FILE: manyDeclarations.cj
         }
     }
     internal? class Node17 {
-        internal? var id: R|Int64|
-        internal? var name: R|String|
-        internal? let tag: R|Int64|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? let tag: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(id: R|Int64|, name: R|String|) {
             <element: CfirLazyBlock>
         }
@@ -306,9 +408,15 @@ FILE: manyDeclarations.cj
         }
     }
     internal? class Node18 {
-        internal? var id: R|Int64|
-        internal? var name: R|String|
-        internal? let tag: R|Int64|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? let tag: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(id: R|Int64|, name: R|String|) {
             <element: CfirLazyBlock>
         }
@@ -324,9 +432,15 @@ FILE: manyDeclarations.cj
         }
     }
     internal? class Node19 {
-        internal? var id: R|Int64|
-        internal? var name: R|String|
-        internal? let tag: R|Int64|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? let tag: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(id: R|Int64|, name: R|String|) {
             <element: CfirLazyBlock>
         }
@@ -342,9 +456,15 @@ FILE: manyDeclarations.cj
         }
     }
     internal? class Node20 {
-        internal? var id: R|Int64|
-        internal? var name: R|String|
-        internal? let tag: R|Int64|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? let tag: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(id: R|Int64|, name: R|String|) {
             <element: CfirLazyBlock>
         }
@@ -360,9 +480,15 @@ FILE: manyDeclarations.cj
         }
     }
     internal? class Node21 {
-        internal? var id: R|Int64|
-        internal? var name: R|String|
-        internal? let tag: R|Int64|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? let tag: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(id: R|Int64|, name: R|String|) {
             <element: CfirLazyBlock>
         }
@@ -378,9 +504,15 @@ FILE: manyDeclarations.cj
         }
     }
     internal? class Node22 {
-        internal? var id: R|Int64|
-        internal? var name: R|String|
-        internal? let tag: R|Int64|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? let tag: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(id: R|Int64|, name: R|String|) {
             <element: CfirLazyBlock>
         }
@@ -396,9 +528,15 @@ FILE: manyDeclarations.cj
         }
     }
     internal? class Node23 {
-        internal? var id: R|Int64|
-        internal? var name: R|String|
-        internal? let tag: R|Int64|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? let tag: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(id: R|Int64|, name: R|String|) {
             <element: CfirLazyBlock>
         }
@@ -414,9 +552,15 @@ FILE: manyDeclarations.cj
         }
     }
     internal? class Node24 {
-        internal? var id: R|Int64|
-        internal? var name: R|String|
-        internal? let tag: R|Int64|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? let tag: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(id: R|Int64|, name: R|String|) {
             <element: CfirLazyBlock>
         }
@@ -432,9 +576,15 @@ FILE: manyDeclarations.cj
         }
     }
     internal? class Node25 {
-        internal? var id: R|Int64|
-        internal? var name: R|String|
-        internal? let tag: R|Int64|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? let tag: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(id: R|Int64|, name: R|String|) {
             <element: CfirLazyBlock>
         }
@@ -450,9 +600,15 @@ FILE: manyDeclarations.cj
         }
     }
     internal? class Node26 {
-        internal? var id: R|Int64|
-        internal? var name: R|String|
-        internal? let tag: R|Int64|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? let tag: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(id: R|Int64|, name: R|String|) {
             <element: CfirLazyBlock>
         }
@@ -468,9 +624,15 @@ FILE: manyDeclarations.cj
         }
     }
     internal? class Node27 {
-        internal? var id: R|Int64|
-        internal? var name: R|String|
-        internal? let tag: R|Int64|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? let tag: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(id: R|Int64|, name: R|String|) {
             <element: CfirLazyBlock>
         }
@@ -486,9 +648,15 @@ FILE: manyDeclarations.cj
         }
     }
     internal? class Node28 {
-        internal? var id: R|Int64|
-        internal? var name: R|String|
-        internal? let tag: R|Int64|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? let tag: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(id: R|Int64|, name: R|String|) {
             <element: CfirLazyBlock>
         }
@@ -504,9 +672,15 @@ FILE: manyDeclarations.cj
         }
     }
     internal? class Node29 {
-        internal? var id: R|Int64|
-        internal? var name: R|String|
-        internal? let tag: R|Int64|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? let tag: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(id: R|Int64|, name: R|String|) {
             <element: CfirLazyBlock>
         }
@@ -522,9 +696,15 @@ FILE: manyDeclarations.cj
         }
     }
     internal? class Node30 {
-        internal? var id: R|Int64|
-        internal? var name: R|String|
-        internal? let tag: R|Int64|
+        internal? var id: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var name: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? let tag: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init(id: R|Int64|, name: R|String|) {
             <element: CfirLazyBlock>
         }
@@ -540,8 +720,12 @@ FILE: manyDeclarations.cj
         }
     }
     internal? struct Rec01 {
-        internal? var a: R|Int64|
-        internal? var b: R|String|
+        internal? var a: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var b: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init() {
             <element: CfirLazyBlock>
         }
@@ -553,8 +737,12 @@ FILE: manyDeclarations.cj
         }
     }
     internal? struct Rec02 {
-        internal? var a: R|Int64|
-        internal? var b: R|String|
+        internal? var a: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var b: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init() {
             <element: CfirLazyBlock>
         }
@@ -566,8 +754,12 @@ FILE: manyDeclarations.cj
         }
     }
     internal? struct Rec03 {
-        internal? var a: R|Int64|
-        internal? var b: R|String|
+        internal? var a: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var b: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init() {
             <element: CfirLazyBlock>
         }
@@ -579,8 +771,12 @@ FILE: manyDeclarations.cj
         }
     }
     internal? struct Rec04 {
-        internal? var a: R|Int64|
-        internal? var b: R|String|
+        internal? var a: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var b: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init() {
             <element: CfirLazyBlock>
         }
@@ -592,8 +788,12 @@ FILE: manyDeclarations.cj
         }
     }
     internal? struct Rec05 {
-        internal? var a: R|Int64|
-        internal? var b: R|String|
+        internal? var a: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var b: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init() {
             <element: CfirLazyBlock>
         }
@@ -605,8 +805,12 @@ FILE: manyDeclarations.cj
         }
     }
     internal? struct Rec06 {
-        internal? var a: R|Int64|
-        internal? var b: R|String|
+        internal? var a: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var b: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init() {
             <element: CfirLazyBlock>
         }
@@ -618,8 +822,12 @@ FILE: manyDeclarations.cj
         }
     }
     internal? struct Rec07 {
-        internal? var a: R|Int64|
-        internal? var b: R|String|
+        internal? var a: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var b: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init() {
             <element: CfirLazyBlock>
         }
@@ -631,8 +839,12 @@ FILE: manyDeclarations.cj
         }
     }
     internal? struct Rec08 {
-        internal? var a: R|Int64|
-        internal? var b: R|String|
+        internal? var a: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var b: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init() {
             <element: CfirLazyBlock>
         }
@@ -644,8 +856,12 @@ FILE: manyDeclarations.cj
         }
     }
     internal? struct Rec09 {
-        internal? var a: R|Int64|
-        internal? var b: R|String|
+        internal? var a: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var b: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init() {
             <element: CfirLazyBlock>
         }
@@ -657,8 +873,12 @@ FILE: manyDeclarations.cj
         }
     }
     internal? struct Rec10 {
-        internal? var a: R|Int64|
-        internal? var b: R|String|
+        internal? var a: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var b: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init() {
             <element: CfirLazyBlock>
         }
@@ -670,8 +890,12 @@ FILE: manyDeclarations.cj
         }
     }
     internal? struct Rec11 {
-        internal? var a: R|Int64|
-        internal? var b: R|String|
+        internal? var a: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var b: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init() {
             <element: CfirLazyBlock>
         }
@@ -683,8 +907,12 @@ FILE: manyDeclarations.cj
         }
     }
     internal? struct Rec12 {
-        internal? var a: R|Int64|
-        internal? var b: R|String|
+        internal? var a: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var b: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init() {
             <element: CfirLazyBlock>
         }
@@ -696,8 +924,12 @@ FILE: manyDeclarations.cj
         }
     }
     internal? struct Rec13 {
-        internal? var a: R|Int64|
-        internal? var b: R|String|
+        internal? var a: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var b: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init() {
             <element: CfirLazyBlock>
         }
@@ -709,8 +941,12 @@ FILE: manyDeclarations.cj
         }
     }
     internal? struct Rec14 {
-        internal? var a: R|Int64|
-        internal? var b: R|String|
+        internal? var a: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var b: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init() {
             <element: CfirLazyBlock>
         }
@@ -722,8 +958,12 @@ FILE: manyDeclarations.cj
         }
     }
     internal? struct Rec15 {
-        internal? var a: R|Int64|
-        internal? var b: R|String|
+        internal? var a: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? var b: R|String| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init() {
             <element: CfirLazyBlock>
         }
@@ -738,7 +978,6 @@ FILE: manyDeclarations.cj
         A01
         B01(R|Int64|)
         C01(R|Int64|, R|String|)
-        init()
         public func value(): R|Int64| {
             <element: CfirLazyBlock>
         }
@@ -747,7 +986,6 @@ FILE: manyDeclarations.cj
         A02
         B02(R|Int64|)
         C02(R|Int64|, R|String|)
-        init()
         public func value(): R|Int64| {
             <element: CfirLazyBlock>
         }
@@ -756,7 +994,6 @@ FILE: manyDeclarations.cj
         A03
         B03(R|Int64|)
         C03(R|Int64|, R|String|)
-        init()
         public func value(): R|Int64| {
             <element: CfirLazyBlock>
         }
@@ -765,7 +1002,6 @@ FILE: manyDeclarations.cj
         A04
         B04(R|Int64|)
         C04(R|Int64|, R|String|)
-        init()
         public func value(): R|Int64| {
             <element: CfirLazyBlock>
         }
@@ -774,7 +1010,6 @@ FILE: manyDeclarations.cj
         A05
         B05(R|Int64|)
         C05(R|Int64|, R|String|)
-        init()
         public func value(): R|Int64| {
             <element: CfirLazyBlock>
         }
@@ -783,7 +1018,6 @@ FILE: manyDeclarations.cj
         A06
         B06(R|Int64|)
         C06(R|Int64|, R|String|)
-        init()
         public func value(): R|Int64| {
             <element: CfirLazyBlock>
         }
@@ -792,7 +1026,6 @@ FILE: manyDeclarations.cj
         A07
         B07(R|Int64|)
         C07(R|Int64|, R|String|)
-        init()
         public func value(): R|Int64| {
             <element: CfirLazyBlock>
         }
@@ -801,7 +1034,6 @@ FILE: manyDeclarations.cj
         A08
         B08(R|Int64|)
         C08(R|Int64|, R|String|)
-        init()
         public func value(): R|Int64| {
             <element: CfirLazyBlock>
         }
@@ -810,7 +1042,6 @@ FILE: manyDeclarations.cj
         A09
         B09(R|Int64|)
         C09(R|Int64|, R|String|)
-        init()
         public func value(): R|Int64| {
             <element: CfirLazyBlock>
         }
@@ -819,7 +1050,6 @@ FILE: manyDeclarations.cj
         A10
         B10(R|Int64|)
         C10(R|Int64|, R|String|)
-        init()
         public func value(): R|Int64| {
             <element: CfirLazyBlock>
         }

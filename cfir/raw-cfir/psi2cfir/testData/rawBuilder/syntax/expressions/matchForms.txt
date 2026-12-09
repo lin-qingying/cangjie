@@ -3,12 +3,10 @@ FILE: matchForms.cj
         Circle(R|Int64|)
         Rect(R|Int64|, R|Int64|)
         Empty
-        init()
     }
     internal? enum E2 {
         A
         B
-        init()
     }
     internal? func matchForms(x: R|Any|, n: R|Int64|, s: R|String|, r: R|Rune|, flag: R|Bool|, t: R|(R|Int64|, R|(R|String|, R|Bool|)|)|, o: R|Option<R|Int64|>|, sh: R|Shape|, e: R|E2|): R|Unit| {
         local? let byAny: <implicit> = ...
@@ -16,10 +14,10 @@ FILE: matchForms.cj
                 MATCH {
                     subject:
                         NAMED_ACCESS(x)
-                    BRANCH(is R|Int64| v) {
+                    BRANCH(is R|Int64| v: R|Int64|) {
                         NAMED_ACCESS(v)
                     }
-                    BRANCH(is R|String| v) {
+                    BRANCH(is R|String| v: R|String|) {
                         INT(1)
                     }
                     BRANCH(_) {
@@ -31,7 +29,7 @@ FILE: matchForms.cj
                 MATCH {
                     subject:
                         NAMED_ACCESS(x)
-                    BRANCH(is R|Int64| v where v > 0) {
+                    BRANCH(is R|Int64| v: R|Int64| where v > 0) {
                         NAMED_ACCESS(v)
                     }
                     BRANCH(_) {
@@ -138,7 +136,7 @@ FILE: matchForms.cj
                 MATCH {
                     subject:
                         NAMED_ACCESS(e)
-                    BRANCH(E2.A() | E2.B()) {
+                    BRANCH(A() | B()) {
                         INT(1)
                     }
                 }
@@ -208,7 +206,6 @@ FILE: matchForms.cj
                 }
     }
     internal? class WithMatch {
-        init()
         internal? var kind: R|Int64| = ...
             initializer:
                 INT(1)
@@ -228,5 +225,7 @@ FILE: matchForms.cj
                     }
                 }
             }
+        }
+        init() {
         }
     }

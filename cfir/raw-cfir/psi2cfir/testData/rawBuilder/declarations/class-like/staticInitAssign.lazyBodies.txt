@@ -1,9 +1,14 @@
 FILE: staticInitAssign.cj
     internal? class C {
-        init()
-        internal? static var x: R|Int64|
-        internal? static let y: R|Int64|
+        internal? static var x: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
+        internal? static let y: R|Int64| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init() {
             <element: CfirLazyBlock>
+        }
+        init() {
         }
     }

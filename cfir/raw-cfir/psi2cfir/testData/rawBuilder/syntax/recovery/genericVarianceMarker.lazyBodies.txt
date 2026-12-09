@@ -1,6 +1,7 @@
 FILE: genericVarianceMarker.cj
     internal? class Variance<<error>> {
-        init()
+        init() {
+        }
     }
     internal? interface VarianceOut<out> {
     }

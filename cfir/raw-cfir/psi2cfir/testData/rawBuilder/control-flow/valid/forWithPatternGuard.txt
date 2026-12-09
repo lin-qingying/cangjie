@@ -1,6 +1,7 @@
 FILE: forWithPatternGuard.cj
     internal? func iterateWithGuards(scoreList: R|Array<R|Int64|>|): R|Unit| {
-        FOR_IN(<anonymous>: <implicit>) {
+        FOR_IN(<element: CfirVarOrEnumPattern>
+        : ) {
             iterable:
                 NAMED_ACCESS(scoreList)
             patternGuard:
@@ -13,7 +14,8 @@ FILE: forWithPatternGuard.cj
                     initializer:
                         NAMED_ACCESS(item)
         }
-        FOR_IN(<anonymous>: <implicit>) {
+        FOR_IN(<element: CfirWildcardPattern>
+        : ) {
             iterable:
                 NAMED_ACCESS(scoreList)
             body:

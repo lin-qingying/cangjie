@@ -104,7 +104,7 @@ class CfirSourceScopeCacheLifecycleTest : AbstractAnalysisApiExecutionTest(
         val extend = file.declarations.filterIsInstance<CfirExtend>().single()
         val alias = file.declarations.filterIsInstance<CfirTypeAlias>().single()
         val sourceProvider = session.ownExtendProvider
-        assertSame(extend, sourceProvider.getAllExtends().single())
+        assertSame(extend, sourceProvider.getExtendsForClass(leaf.symbol.classId).single())
         assertNoErrors(mainFile)
         alias.symbol.lazyResolveToPhase(CfirResolvePhase.TYPES)
         val type = checkNotNull(alias.expandedTypeRef.coneTypeOrNull).fullyExpandedType(session)

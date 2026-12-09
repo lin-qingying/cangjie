@@ -5,12 +5,11 @@ FILE: arrayPattern.cj
                 subject:
                     NAMED_ACCESS(xs)
                 BRANCH(_) {
-                    ARRAY_LITERAL {
-                        INT(1)
-                        RANGE(..) {
-                            ERROR_EXPR(Missing range start)
-                            NAMED_ACCESS(rest)
+                    RANGE(..) {
+                        ARRAY_LITERAL {
+                            INT(1)
                         }
+                        NAMED_ACCESS(rest)
                     }
                 }
                 BRANCH(_) {

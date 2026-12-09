@@ -625,7 +625,25 @@ object CfirCreateFreshTypeVariableSubstitutorStage : ResolutionStage() {
         }
         // 构造器/enum 构造项借用的 constructed-class 引用不是自有泛型；owner 参数仍由下方
         // qualifier、别名与 owner 查询路径决定，保持与显式类型实参计数一致。
-        val ownTypeParameters: List<CfirTypeParameterRef> = declaredTypeParameters.ownTypeParameters
+        // substitution scope 复制构造器时会把原 CfirConstructedClassTypeParameterRef 重建为
+        // copy 自有 CfirTypeParameter（见 CfirFakeOverrideGenerator），因此必须按原声明区分
+        // 哪些位置是借用的 constructed-class 参数，避免为已由 scope 实例化的 owner 参数再造 fresh 变量。
+        val originalTypeParameters =
+            ((declaration as? CfirCallableDeclaration)?.unwrapSubstitutionOverrides() as? CfirTypeParameterRefsOwner)
+                ?.typeParameters
+        val ownTypeParameters: List<CfirTypeParameterRef> =
+            if (
+                declaration is CfirConstructor &&
+                originalTypeParameters != null &&
+                originalTypeParameters.size == declaredTypeParameters.size
+            ) {
+                declaredTypeParameters.filterIndexed { index, ref ->
+                    ref !is CfirConstructedClassTypeParameterRef &&
+                        originalTypeParameters[index] !is CfirConstructedClassTypeParameterRef
+                }
+            } else {
+                declaredTypeParameters.ownTypeParameters
+            }
         if (declaration is CfirEnumConstructor) {
             // 声明 refs 与 payload/return signature 共用实际 enum 参数，不丢成 ClassId 后重查。
             val receiver = candidate.bareStaticQualifierExpression()

@@ -1,7 +1,8 @@
 FILE: thisTypeInStruct.cj
     internal? struct S {
-        init()
-        public func me(): R|This| {
+        public func me(): R|<ERROR:Invalid type>| {
             <element: CfirLazyBlock>
+        }
+        init() {
         }
     }

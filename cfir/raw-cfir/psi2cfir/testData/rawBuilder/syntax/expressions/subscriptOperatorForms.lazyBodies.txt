@@ -1,6 +1,8 @@
 FILE: subscriptOperatorForms.cj
     internal? class M {
-        private var values: R|Array<R|Int64|>|
+        private var values: R|Array<R|Int64|>| = ...
+            initializer:
+                <element: CfirLazyExpression>
         init() {
             <element: CfirLazyBlock>
         }

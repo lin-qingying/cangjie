@@ -3,7 +3,8 @@ FILE: rangeStepForms.cj
         local? var t: <implicit> = ...
             initializer:
                 INT(0)
-        FOR_IN(<anonymous>: <implicit>) {
+        FOR_IN(<element: CfirVarOrEnumPattern>
+        : ) {
             iterable:
                 RANGE(..) {
                     INT(1)
@@ -12,7 +13,8 @@ FILE: rangeStepForms.cj
             body:
                 <element: CfirAugmentedAssignment>
         }
-        FOR_IN(<anonymous>: <implicit>) {
+        FOR_IN(<element: CfirVarOrEnumPattern>
+        : ) {
             iterable:
                 RANGE(..=) {
                     INT(1)
@@ -21,7 +23,8 @@ FILE: rangeStepForms.cj
             body:
                 <element: CfirAugmentedAssignment>
         }
-        FOR_IN(<anonymous>: <implicit>) {
+        FOR_IN(<element: CfirVarOrEnumPattern>
+        : ) {
             iterable:
                 RANGE(..) {
                     INT(1)
@@ -30,7 +33,8 @@ FILE: rangeStepForms.cj
             body:
                 <element: CfirAugmentedAssignment>
         }
-        FOR_IN(<anonymous>: <implicit>) {
+        FOR_IN(<element: CfirVarOrEnumPattern>
+        : ) {
             iterable:
                 RANGE(..=) {
                     INT(1)
