@@ -22,7 +22,7 @@ FILE: libraryBinaryDeclarations.cj
     }
     internal? func wrap(value: R|Int64|): R|Box<Int64>| {
         RETURN {
-            FUNCTION_CALL(Box -> CfirConstructorSymbol) {
+            FUNCTION_CALL(Box -> CfirConstructorSymbol<R|Int64|>) {
                 NAMED_ACCESS(value -> CfirValueParameterSymbol(value))
             }
         }
@@ -62,7 +62,7 @@ FILE: libraryBinaryDeclarations.cj
     }
     internal? func wrap(value: R|Int64|): R|Box<Int64>| {
         RETURN {
-            FUNCTION_CALL(Box -> CfirConstructorSymbol) {
+            FUNCTION_CALL(Box -> CfirConstructorSymbol<R|Int64|>) {
                 NAMED_ACCESS(value -> CfirValueParameterSymbol(value))
             }
         }
@@ -106,7 +106,7 @@ FILE: libraryBinaryDeclarations.cj
     }
     internal? func wrap(value: R|Int64|): R|Box<Int64>| {
         RETURN {
-            FUNCTION_CALL(Box -> CfirConstructorSymbol) {
+            FUNCTION_CALL(Box -> CfirConstructorSymbol<R|Int64|>) {
                 NAMED_ACCESS(value -> CfirValueParameterSymbol(value))
             }
         }
@@ -148,7 +148,7 @@ FILE: libraryBinaryDeclarations.cj
     }
     internal? func wrap(value: R|Int64|): R|Box<Int64>| {
         RETURN {
-            FUNCTION_CALL(Box -> CfirConstructorSymbol) {
+            FUNCTION_CALL(Box -> CfirConstructorSymbol<R|Int64|>) {
                 NAMED_ACCESS(value -> CfirValueParameterSymbol(value))
             }
         }
