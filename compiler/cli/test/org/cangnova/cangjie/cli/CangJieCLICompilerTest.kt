@@ -32,7 +32,6 @@ import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.model.ChirPackage
 import org.cangnova.cangjie.chir.core.model.ChirPackageAccessLevel
 import org.cangnova.cangjie.chir.core.serializer.ChirPackageCodec
-import org.cangnova.cangjie.chir.core.serializer.OfficialChirV113SemanticPackage
 import org.cangnova.cangjie.chir.core.serializer.OfficialStdxChirSemanticPackage
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
