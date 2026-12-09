@@ -120,7 +120,6 @@ class JvmTypeDeclarationCodegen(
                     classWriter = writer,
                     function = function,
                     methodAccess = Opcodes.ACC_PUBLIC,
-                    isStaticMethod = false,
                     moduleFacadeInternalName = moduleFacadeInternalName,
                 ).generate()
             } else {
@@ -202,17 +201,11 @@ class JvmTypeDeclarationCodegen(
      * 为接口成员方法写入 `ACC_PUBLIC|ACC_ABSTRACT` 的抽象方法头。
      */
     private fun generateInterfaceAbstractMethod(writer: ClassWriter, function: ChirFunctionDeclaration) {
-        val name = JvmAbiAttributes.optionalString(function.attributes, JvmAbiAttributes.NAME)
-            ?: context.namePolicy.functionJvmName(function)
-        val descriptor = JvmAbiAttributes.optionalString(function.attributes, JvmAbiAttributes.DESCRIPTOR)
-            ?: Type.getMethodDescriptor(
-                context.typeMapper.mapReturnType(function.returnType),
-                *function.parameters.map { context.typeMapper.mapValueType(it.type) }.toTypedArray(),
-            )
+        val signature = context.methodSignatureMapper.mapSignature(function)
         writer.visitMethod(
             Opcodes.ACC_PUBLIC or Opcodes.ACC_ABSTRACT,
-            name,
-            descriptor,
+            signature.name,
+            signature.descriptor,
             null,
             null,
         ).visitEnd()
@@ -269,7 +262,6 @@ class JvmTypeDeclarationCodegen(
                 classWriter = writer,
                 function = constructor,
                 methodAccess = Opcodes.ACC_PUBLIC,
-                isStaticMethod = false,
                 isConstructor = true,
                 superInternalName = superInternalName,
                 moduleFacadeInternalName = moduleFacadeInternalName,
@@ -284,7 +276,6 @@ class JvmTypeDeclarationCodegen(
                     classWriter = writer,
                     function = function,
                     methodAccess = Opcodes.ACC_PUBLIC,
-                    isStaticMethod = false,
                     moduleFacadeInternalName = moduleFacadeInternalName,
                 ).generate()
             } else {
@@ -331,7 +322,6 @@ class JvmTypeDeclarationCodegen(
                     classWriter = writer,
                     function = function,
                     methodAccess = Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
-                    isStaticMethod = true,
                     moduleFacadeInternalName = moduleFacadeInternalName,
                 ).generate()
             }
@@ -392,7 +382,6 @@ class JvmTypeDeclarationCodegen(
                     classWriter = writer,
                     function = function,
                     methodAccess = Opcodes.ACC_PUBLIC,
-                    isStaticMethod = false,
                     moduleFacadeInternalName = moduleFacadeInternalName,
                 ).generate()
             }
@@ -486,31 +475,16 @@ class JvmTypeDeclarationCodegen(
      * 计算普通成员函数最终落到 classfile 中的 JVM 方法签名。
      */
     private fun jvmMethodSignature(function: ChirFunctionDeclaration): JvmMemberSignature {
-        val name = JvmAbiAttributes.optionalString(function.attributes, JvmAbiAttributes.NAME)
-            ?: context.namePolicy.functionJvmName(function)
-        return JvmMemberSignature(name, jvmMethodDescriptor(function, isConstructor = false))
+        val signature = context.methodSignatureMapper.mapSignature(function)
+        return JvmMemberSignature(signature.name, signature.descriptor)
     }
 
     /**
      * 计算构造器函数最终落到 classfile 中的 JVM `<init>` 签名。
      */
     private fun jvmConstructorSignature(function: ChirFunctionDeclaration): JvmMemberSignature {
-        val name = JvmAbiAttributes.optionalString(function.attributes, JvmAbiAttributes.NAME)
-            ?: "<init>"
-        return JvmMemberSignature(name, jvmMethodDescriptor(function, isConstructor = true))
-    }
-
-    /**
-     * 计算成员函数或构造器的 JVM method descriptor。
-     *
-     * 构造器 descriptor 固定返回 void；普通函数按 CHIR 返回类型映射。
-     */
-    private fun jvmMethodDescriptor(function: ChirFunctionDeclaration, isConstructor: Boolean): String {
-        return JvmAbiAttributes.optionalString(function.attributes, JvmAbiAttributes.DESCRIPTOR)
-            ?: Type.getMethodDescriptor(
-                if (isConstructor) Type.VOID_TYPE else context.typeMapper.mapReturnType(function.returnType),
-                *function.parameters.map { context.typeMapper.mapValueType(it.type) }.toTypedArray(),
-            )
+        val signature = context.methodSignatureMapper.mapSignature(function)
+        return JvmMemberSignature(signature.name, signature.descriptor)
     }
 
     /**
