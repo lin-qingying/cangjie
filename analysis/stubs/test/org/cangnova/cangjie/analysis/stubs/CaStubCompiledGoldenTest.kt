@@ -40,11 +40,7 @@ class CaStubCompiledGoldenTest : AbstractAnalysisApiBasedTest() {
      */
     @Test
     fun builtinsObjectPoolSummary() {
-        CjoCompiledTestEnvironment.withSlimStdlibFixture(
-            "std.cjo",
-            "std/std.core.cjo",
-            "std/std.objectpool.cjo",
-        ) {
+        CjoCompiledTestEnvironment.withObjectPoolStdlibFixture {
             val testDataFile = CjoCompiledTestEnvironment.locateRepositoryRoot()
                 .resolve("analysis")
                 .resolve("stubs")

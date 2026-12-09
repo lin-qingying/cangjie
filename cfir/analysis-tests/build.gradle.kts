@@ -20,6 +20,7 @@ dependencies {
     testFixturesApi(project(":macro:macro-common"))
     testFixturesApi(project(":macro:macro-process"))
     testFixturesApi(testFixtures(project(":tests:test-infrastructure")))
+    testFixturesImplementation(testFixtures(project(":analysis:analysis-api-impl-base")))
     testFixturesImplementation(libs.kotlinx.serialization.json)
 
     testImplementation(testFixtures(project(":cfir:analysis-tests")))
@@ -29,7 +30,6 @@ dependencies {
     testCompileOnly(intellijTestFramework()) { isTransitive = false }
     testRuntimeOnly(libs.junit.jupiter.engine)
     testRuntimeOnly(libs.junit.platform.launcher)
-
 }
 
 sourceSets {

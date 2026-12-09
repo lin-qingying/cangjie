@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceReferenceFormsTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-01T23:50:04.635Z" hostname="fe66f76f080c" time="0.038">
+  <properties/>
+  <testcase name="builtinExtendThisWithoutTargetKeepsFieldMissing(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceReferenceFormsTest" time="0.005"/>
+  <testcase name="builtinExtendThisWithMinusOneKeepsTheExplicitSentinel(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceReferenceFormsTest" time="0.002"/>
+  <testcase name="superMemberReceiverRetainsItsDeclarationAndMatchedParentType(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceReferenceFormsTest" time="0.006"/>
+  <testcase name="exportPreparationFollowsCanonicalHiddenReferenceWithoutBorrowingInitializer(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceReferenceFormsTest" time="0.014"/>
+  <testcase name="packageQualifierRemainsPackageBeforeClassAndStaticFieldDeclarations(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceReferenceFormsTest" time="0.006"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

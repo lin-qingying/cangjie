@@ -57,8 +57,10 @@ internal object ChirObjectConstructionValidator {
                         error(expression.semanticId, "raw construction handle cannot be used as an ordinary value")
                     }
                 }
-                if (operands(block.terminator).any { it.semanticId in handles }) {
-                    error(block.terminator.semanticId, "raw construction handle cannot escape through a terminator")
+                block.terminator?.let { terminator ->
+                    if (operands(terminator).any { it.semanticId in handles }) {
+                        error(terminator.semanticId, "raw construction handle cannot escape through a terminator")
+                    }
                 }
             }
             allocations.forEach { allocation ->
@@ -95,7 +97,8 @@ internal object ChirObjectConstructionValidator {
         val seen = hashSetOf<Pair<ChirSemanticId, Boolean>>()
         val queue = ArrayDeque<Pair<ChirSemanticId, Boolean>>()
         val reported = hashSetOf<ChirSemanticId>()
-        queue.add(fn.entryBlockId to false)
+        val entry = fn.entryBlockId ?: return
+        queue.add(entry to false)
         while (queue.isNotEmpty()) {
             val state = queue.removeFirst()
             if (!seen.add(state)) continue

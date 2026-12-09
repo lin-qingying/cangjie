@@ -1,3 +1,6 @@
+// TEST_SDK_SUITE: macro-lsp
+// TEST_TAGS: sdkRequired
+// TEST_SDK_COMPONENTS: cjc stdlib macro-server macro-runtime
 // 官方 896235c9: ParseDecl.cpp 的枚举项作用域必须贯穿 ParseMacro.cpp 的注解链。
 // 枚举项、payload 调用及普通成员共同约束 lowering 的声明归属与类型信息。
 

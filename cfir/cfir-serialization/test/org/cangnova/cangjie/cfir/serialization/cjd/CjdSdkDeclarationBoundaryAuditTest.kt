@@ -6,6 +6,7 @@ import org.cangnova.cangjie.cfir.common.CfirPlatform
 import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoManager
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoSearchPath
+import org.cangnova.cangjie.cfir.serialization.cjo.CjoFormatVersionPolicy
 import org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationContext
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.lang.declarations.CangJieDeclarationFileType
@@ -42,6 +43,14 @@ class CjdSdkDeclarationBoundaryAuditTest :
     @BeforeEach fun setupFixture() { setUp() }
     @AfterEach fun teardownFixture() { tearDown() }
 
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjd-sidecar")
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjd-sidecar",
+        components = ["cjc", "stdlib", "cjd-sidecars"],
+        sdkCompatibility = true,
+    )
     @Test fun testConfiguredSdkDeclarationBoundaryAudit() {
         val directory = System.getenv("CANGJIE_CJD_SDK_DIR")
         assumeTrue(!directory.isNullOrBlank(), "Set CANGJIE_CJD_SDK_DIR to enable real SDK validation")
@@ -78,7 +87,10 @@ class CjdSdkDeclarationBoundaryAuditTest :
         for (path in paths) {
             val sidecar = CjdSidecarParser.create().parse(path)
             assertTrue(sidecar.isUsable, "$path: ${sidecar.diagnostics}")
-            val manager = CjoManager(CjoSearchPath { if (it == "CANGJIE_STDLIB_MODULE") directory else null })
+            val manager = CjoManager(
+                CjoSearchPath { if (it == "CANGJIE_STDLIB_MODULE") directory else null },
+                CjoFormatVersionPolicy.Compilation(org.cangnova.cangjie.LanguageVersionSettingsImpl.DEFAULT),
+            )
             val loaded = assertNotNull(
                 manager.loadPackageSnapshot(sidecar.annotationContext.packageFqName),
                 "$path: no CJO for ${sidecar.annotationContext.packageFqName}",

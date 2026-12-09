@@ -6,7 +6,7 @@ plugins {
 }
 
 sourceSets {
-    "main" { none() }
+    "main" { projectDefault() }
     "test" { none() }
     "testFixtures" { projectDefault() }
 }
@@ -21,12 +21,10 @@ dependencies {
     testFixturesApi(project(":cfir:entrypoint"))
     testFixturesApi(project(":cfir:cfir-cones"))
 
-
     testFixturesApi(project(":compiler:config"))
     testFixturesApi(project(":psi"))
     testFixturesApi(intellijCore())
     testFixturesApi(libs.junit4)
-
 
     testFixturesApi(platform(libs.junit.bom))
     testFixturesApi(libs.junit.jupiter.api)

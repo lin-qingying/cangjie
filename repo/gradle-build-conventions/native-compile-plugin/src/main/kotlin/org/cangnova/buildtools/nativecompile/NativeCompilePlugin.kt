@@ -220,6 +220,13 @@ abstract class NativeCompileTask
                 listOf(File(llvmRoot, "lib"), File(llvmRoot, "lib64"))
                     .filter { it.exists() && it.isDirectory }
                     .map { "-L${it.absolutePath}" }
+            val llvmImportLibrary =
+                if (platform.os == "windows") {
+                    listOf(File(llvmRoot, "lib/LLVM-C.lib"), File(llvmRoot, "lib64/LLVM-C.lib"))
+                        .firstOrNull { it.isFile }
+                } else {
+                    null
+                }
             val llvmStaticLibs =
                 if (platform.os == "windows" && sharedLinkFlags.contains("-shared")) {
                     File(llvmRoot, "lib")
@@ -234,6 +241,12 @@ abstract class NativeCompileTask
                     emptyList()
                 }
 
+            if (platform.os == "windows" && llvmImportLibrary == null && llvmStaticLibs.isEmpty()) {
+                throw GradleException(
+                    "LLVM C API link library not found; expected LLVM-C.lib or libLLVM*.a under ${llvmRoot.absolutePath}",
+                )
+            }
+
             execOperations.exec {
                 executable = compiler
                 args(
@@ -243,6 +256,7 @@ abstract class NativeCompileTask
                             addAll(linkerArgs.get())
                             addAll(llvmLibDirs)
                             addAll(objects.map { it.absolutePath })
+                            llvmImportLibrary?.let { add(it.absolutePath) }
                             if (llvmStaticLibs.isNotEmpty()) {
                                 add("-Wl,--start-group")
                                 addAll(llvmStaticLibs)

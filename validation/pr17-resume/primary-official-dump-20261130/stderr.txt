@@ -1,0 +1,40 @@
+{
+    "Diags":[
+            {
+                "DiagKind": "sema_missing_entry",
+                "Severity": "error",
+                "WarnGroup": "none",
+                "DiagCategory": "sema",
+                "Message": "'main' is missing",
+                "Location": {
+                    "File": "C:\\Users\\lin17\\.codex\\worktrees\\cjmp-pr17-regression\\cangjie\\cfir\\raw-cfir\\psi2cfir\\testData\\rawBuilder\\syntax\\declarations\\primaryConstructorForms.cj",
+                    "Line": 1,
+                    "Column": 1
+                },
+                "MainHint": {
+                    "Content": "",
+                    "Range": {
+                        "Begin": {
+                            "File": "C:\\Users\\lin17\\.codex\\worktrees\\cjmp-pr17-regression\\cangjie\\cfir\\raw-cfir\\psi2cfir\\testData\\rawBuilder\\syntax\\declarations\\primaryConstructorForms.cj",
+                            "Line": 1,
+                            "Column": 1
+                        },
+                        "End": {
+                            "File": "C:\\Users\\lin17\\.codex\\worktrees\\cjmp-pr17-regression\\cangjie\\cfir\\raw-cfir\\psi2cfir\\testData\\rawBuilder\\syntax\\declarations\\primaryConstructorForms.cj",
+                            "Line": 1,
+                            "Column": 2
+                        }
+                    }
+                },
+                "OtherHints": [],
+                "Notes": [],
+                "Helps": []
+            }
+    ],
+    "Num":{
+        "Errors": 1,
+        "PrintedErrors": 1,
+        "Warnings": 0,
+        "PrintedWarnings": 0
+    }
+}

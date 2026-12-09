@@ -73,7 +73,7 @@ internal object DefaultJniNativeFacade : JniNativeFacade {
      * 读取已加载原生库使用的 LLVM 版本，避免系统属性伪造工具链能力。
      */
     override val llvmVersion: String?
-        get() = if (LlvmNative.isAvailable) LlvmNative.llvmVersion() else null
+        get() = if (isAvailable) LlvmNative.llvmVersion() else null
 
     /**
      * 安装 JNI 绑定符号。
@@ -244,6 +244,8 @@ private fun CodegenOptimizationLevel.toLlvmOptimizationLevel(): LlvmCodeGenOptim
         CodegenOptimizationLevel.LESS -> LlvmCodeGenOptimizationLevel.LESS
         CodegenOptimizationLevel.DEFAULT -> LlvmCodeGenOptimizationLevel.DEFAULT
         CodegenOptimizationLevel.AGGRESSIVE -> LlvmCodeGenOptimizationLevel.AGGRESSIVE
+        CodegenOptimizationLevel.SIZE -> LlvmCodeGenOptimizationLevel.SIZE
+        CodegenOptimizationLevel.SIZE_AGGRESSIVE -> LlvmCodeGenOptimizationLevel.SIZE_AGGRESSIVE
     }
 
 /**

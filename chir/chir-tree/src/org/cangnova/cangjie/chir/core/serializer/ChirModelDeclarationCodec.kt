@@ -36,6 +36,11 @@ import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.model.ChirPackage
 import org.cangnova.cangjie.chir.core.model.ChirPackageMembers
 import org.cangnova.cangjie.chir.core.type.ChirTypeRef
+import org.cangnova.cangjie.chir.core.type.ChirTypeDeclarationId
+import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
+import org.cangnova.cangjie.chir.core.type.ChirClassType
+import org.cangnova.cangjie.chir.core.type.ChirStructType
+import org.cangnova.cangjie.chir.core.type.ChirEnumType
 import org.cangnova.cangjie.chir.core.value.ChirTypedConstant
 
 /** Declaration ownership is independent of the executable value table. */
@@ -84,6 +89,7 @@ internal object ChirModelDeclarationCodec {
             is ChirClassDeclaration -> {
                 Shape(
                     ModelDeclarationKind.CLASS,
+                    type = ChirResolvedTypeRef(ChirClassType(d.typeDeclarationId, typeArguments = d.typeParameterTypes)),
                     typeParameters = d.typeParameters,
                     members = d.memberDeclarations,
                     supers = d.superTypes,
@@ -104,6 +110,7 @@ internal object ChirModelDeclarationCodec {
             is ChirStructDeclaration -> {
                 Shape(
                     ModelDeclarationKind.STRUCT,
+                    type = ChirResolvedTypeRef(ChirStructType(d.typeDeclarationId, typeArguments = d.typeParameterTypes)),
                     typeParameters = d.typeParameters,
                     members = d.memberDeclarations,
                     fields = d.fieldDeclarations,
@@ -113,6 +120,7 @@ internal object ChirModelDeclarationCodec {
             is ChirEnumDeclaration -> {
                 Shape(
                     ModelDeclarationKind.ENUM,
+                    type = ChirResolvedTypeRef(ChirEnumType(d.typeDeclarationId, d.caseTypes, d.typeParameterTypes)),
                     typeParameters = d.typeParameters,
                     members = d.memberDeclarations,
                     cases = d.cases,
@@ -329,11 +337,11 @@ internal object ChirModelDeclarationCodec {
 
                     ModelDeclarationKind.FUNCTION -> {
                         if (s.parameters.any { it.initializer != null }) fail("static parameter initializer")
-                        val entry = s.entry ?: fail("missing function entry identity")
+                        val entry = s.entry
                         val blocks = bodies[id] ?: emptyList()
                         if (id in bodies) usedBodies.add(id)
                         if (blocks.isNotEmpty() && blocks.none { it.semanticId == entry }) fail("unknown function entry block")
-                        DefaultChirFunctionDeclaration(id, name, requiredType(), s.parameters, blocks, entry, attributes, s.constructedType)
+                        DefaultChirFunctionDeclaration(id, name, requiredType(), s.parameters, blocks, entry, attributes, s.constructedType, hasBody = entry != null)
                     }
 
                     ModelDeclarationKind.TYPE -> {
@@ -341,7 +349,8 @@ internal object ChirModelDeclarationCodec {
                     }
 
                     ModelDeclarationKind.CLASS -> {
-                        DefaultChirClassDeclaration(id, name, s.typeParameters, s.supers, s.implementations, s.members, attributes, s.directSuperclass)
+                        val nominal = (requiredType() as? ChirResolvedTypeRef)?.type as? ChirClassType ?: fail("missing class identity")
+                        DefaultChirClassDeclaration(id, name, nominal.declarationId, s.typeParameters, s.supers, s.implementations, s.members, attributes, s.directSuperclass, typeParameterTypes = nominal.typeArguments)
                     }
 
                     ModelDeclarationKind.INTERFACE -> {
@@ -349,11 +358,13 @@ internal object ChirModelDeclarationCodec {
                     }
 
                     ModelDeclarationKind.STRUCT -> {
-                        DefaultChirStructDeclaration(id, name, s.typeParameters, s.fields, s.members, attributes)
+                        val nominal = (requiredType() as? ChirResolvedTypeRef)?.type as? ChirStructType ?: fail("missing struct identity")
+                        DefaultChirStructDeclaration(id, name, nominal.declarationId, s.typeParameters, s.fields, s.members, attributes, typeParameterTypes = nominal.typeArguments)
                     }
 
                     ModelDeclarationKind.ENUM -> {
-                        DefaultChirEnumDeclaration(id, name, s.typeParameters, s.cases, s.members, attributes)
+                        val nominal = (requiredType() as? ChirResolvedTypeRef)?.type as? ChirEnumType ?: fail("missing enum identity")
+                        DefaultChirEnumDeclaration(id, name, nominal.declarationId, s.typeParameters, s.cases, s.members, attributes, typeParameterTypes = nominal.typeArguments, caseTypes = nominal.cases)
                     }
 
                     ModelDeclarationKind.EXTEND -> {

@@ -1,0 +1,48 @@
+{
+  "xml_files": 5,
+  "counts": {
+    "tests": 31,
+    "skipped": 0,
+    "failures": 0,
+    "errors": 0
+  },
+  "classes": [
+    {
+      "class": "org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportUnexportedSignatureTest",
+      "tests": 1,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportUnexportedSignatureLightTreeTest",
+      "tests": 1,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportTest",
+      "tests": 7,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExportLightTreeTest",
+      "tests": 7,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    {
+      "class": "org.cangnova.cangjie.cfir.analysis.tests.CfirCjmpStoredMemberInstantiationCjoTest",
+      "tests": 15,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    }
+  ],
+  "failed": [],
+  "build_successful": true
+}

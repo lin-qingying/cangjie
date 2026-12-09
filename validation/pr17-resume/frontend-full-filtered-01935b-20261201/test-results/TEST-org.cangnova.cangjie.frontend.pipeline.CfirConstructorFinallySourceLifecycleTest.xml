@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.frontend.pipeline.CfirConstructorFinallySourceLifecycleTest" tests="26" skipped="0" failures="0" errors="0" timestamp="2026-12-02T00:09:10.071Z" hostname="fe66f76f080c" time="66.377">
+  <properties/>
+  <testcase name="lightTreePendingThrowSurvivesFinallyReturn()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstructorFinallySourceLifecycleTest" time="2.25"/>
+  <testcase name="lightTreeOuterFinallyReturnPreservesInnerPendingThrow()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstructorFinallySourceLifecycleTest" time="2.195"/>
+  <testcase name="lightTreeSequentialFinallyKeepsCompletedFieldState()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstructorFinallySourceLifecycleTest" time="2.666"/>
+  <testcase name="psiEarlyReturnRunsFinallyBeforeNormalExit()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstructorFinallySourceLifecycleTest" time="2.842"/>
+  <testcase name="psiNestedFinallyInitializesBothFieldsBeforeReturn()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstructorFinallySourceLifecycleTest" time="2.979"/>
+  <testcase name="psiBreakFinallyKeepsTheRealMissingFieldError()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstructorFinallySourceLifecycleTest" time="2.924"/>
+  <testcase name="psiFinallyReturnReplacesPendingReturnOnce()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstructorFinallySourceLifecycleTest" time="2.741"/>
+  <testcase name="psiOuterFinallyReturnPreservesInnerPendingThrow()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstructorFinallySourceLifecycleTest" time="2.529"/>
+  <testcase name="lightTreeOuterFinallyThrowRemovesTheNormalExit()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstructorFinallySourceLifecycleTest" time="2.739"/>
+  <testcase name="lightTreeBreakCarriesFinallyFieldsToLoopExit()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstructorFinallySourceLifecycleTest" time="2.803"/>
+  <testcase name="psiOuterFinallyThrowRemovesTheNormalExit()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstructorFinallySourceLifecycleTest" time="2.177"/>
+  <testcase name="lightTreeFinallyReturnWithoutAssignmentKeepsOneNormalExit()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstructorFinallySourceLifecycleTest" time="2.516"/>
+  <testcase name="psiFinallyReturnWithoutAssignmentKeepsOneNormalExit()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstructorFinallySourceLifecycleTest" time="2.655"/>
+  <testcase name="lightTreeBreakFinallyKeepsTheRealMissingFieldError()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstructorFinallySourceLifecycleTest" time="2.641"/>
+  <testcase name="psiContinueRunsFinallyWhoseBreakExitsTheLoop()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstructorFinallySourceLifecycleTest" time="2.665"/>
+  <testcase name="lightTreeNestedFinallyInitializesBothFieldsBeforeReturn()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstructorFinallySourceLifecycleTest" time="2.634"/>
+  <testcase name="lightTreeEarlyReturnRunsFinallyBeforeNormalExit()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstructorFinallySourceLifecycleTest" time="2.553"/>
+  <testcase name="lightTreePendingThrowWithFinallyReturnHasNoNormalFieldObligation()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstructorFinallySourceLifecycleTest" time="2.277"/>
+  <testcase name="psiPendingThrowSurvivesFinallyReturn()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstructorFinallySourceLifecycleTest" time="2.205"/>
+  <testcase name="psiBreakCarriesFinallyFieldsToLoopExit()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstructorFinallySourceLifecycleTest" time="2.539"/>
+  <testcase name="psiSequentialFinallyKeepsCompletedFieldState()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstructorFinallySourceLifecycleTest" time="2.604"/>
+  <testcase name="lightTreeFinallyReturnReplacesPendingReturnOnce()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstructorFinallySourceLifecycleTest" time="2.643"/>
+  <testcase name="psiPendingThrowWithFinallyReturnHasNoNormalFieldObligation()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstructorFinallySourceLifecycleTest" time="2.172"/>
+  <testcase name="psiFinallyThrowCancelsPendingReturn()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstructorFinallySourceLifecycleTest" time="2.249"/>
+  <testcase name="lightTreeFinallyThrowCancelsPendingReturn()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstructorFinallySourceLifecycleTest" time="2.438"/>
+  <testcase name="lightTreeContinueRunsFinallyWhoseBreakExitsTheLoop()" classname="org.cangnova.cangjie.frontend.pipeline.CfirConstructorFinallySourceLifecycleTest" time="2.702"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

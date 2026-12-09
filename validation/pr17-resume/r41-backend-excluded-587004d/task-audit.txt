@@ -1,0 +1,4 @@
+Current target dry-run: 56 actionable tasks; 18 task records are from backend projects: :chir:chir-tree (6), :chir:cfir2chir (6), :compiler:jvm-codegen (6). The test invocation excluded all 18 exact paths.
+Actual Gradle task stream: 431 task records; 0 task records from :chir:, :compiler:jvm-codegen, :compiler:codegen, :compiler:wasm, :llvm-interop, or :native.
+Target test: 1 executed, 1 failure, 0 errors/skips. Gradle terminal: BUILD FAILED in 2m 28s; 191 actionable tasks, 9 executed and 182 up-to-date.
+The prior unfiltered, interrupted attempt is separately recorded: it started :chir:cfir2chir:compileKotlin; the R41 test did not run. No backend task was executed in this filtered run.

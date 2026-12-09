@@ -20,36 +20,51 @@ import org.junit.jupiter.api.Test
  * 对齐 binary 反序列化：static 成员没有 dispatch receiver，owner 必须显式记录在
  * `containingClassForStaticMemberAttr`；enum constructor 同理。
  */
-class StaticMembersStubsTest : AbstractOriginDiagnosticsTest(
-    "analysis/analysis-api-cfir/testData/diagnostics",
-    CaDeserializedDeclarationsOrigin.STUBS,
-) {
-    override val configurator = CaCfirAnalysisApiTestConfiguratorFactory.createConfigurator(
-        AnalysisApiTestConfiguratorFactoryData(
-            frontend = FrontendKind.Cfir,
-            moduleKind = TestModuleKind.Source,
-            analysisSessionMode = AnalysisSessionMode.Normal,
-            analysisApiMode = AnalysisApiMode.Ide,
-        ),
-    )
+class StaticMembersStubsTest :
+    AbstractOriginDiagnosticsTest(
+        "analysis/analysis-api-cfir/testData/diagnostics",
+        CaDeserializedDeclarationsOrigin.STUBS,
+    ) {
+    override val configurator =
+        CaCfirAnalysisApiTestConfiguratorFactory.createConfigurator(
+            AnalysisApiTestConfiguratorFactoryData(
+                frontend = FrontendKind.Cfir,
+                moduleKind = TestModuleKind.Source,
+                analysisSessionMode = AnalysisSessionMode.Normal,
+                analysisApiMode = AnalysisApiMode.Ide,
+            ),
+        )
 
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun staticMembersStubs(mainFile: CjFile) {
         assertExpectedOrigin(mainFile)
 
-        val (resolvedByName, diagnostics) = analyzeForTest(mainFile) {
-            val diagnostics = mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
-                .map { diagnostic -> diagnostic.factoryName }
-            val members = PsiTreeUtil.findChildrenOfType(mainFile, CjSimpleNameExpression::class.java)
-                .filter { expression -> expression.text in setOf("bump", "total", "tag", "Red") }
-                .groupBy(
-                    keySelector = { expression -> expression.text },
-                    valueTransform = { expression ->
-                        expression.resolveToSymbols().map { symbol -> symbol::class.simpleName ?: "?" }
-                    },
-                )
-            members to diagnostics
-        }
+        val (resolvedByName, diagnostics) =
+            analyzeForTest(mainFile) {
+                val diagnostics =
+                    mainFile
+                        .collectDiagnostics(CaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS)
+                        .map { diagnostic -> diagnostic.factoryName }
+                val members =
+                    PsiTreeUtil
+                        .findChildrenOfType(mainFile, CjSimpleNameExpression::class.java)
+                        .filter { expression -> expression.text in setOf("bump", "total", "tag", "Red") }
+                        .groupBy(
+                            keySelector = { expression -> expression.text },
+                            valueTransform = { expression ->
+                                expression.resolveToSymbols().map { symbol -> symbol::class.simpleName ?: "?" }
+                            },
+                        )
+                members to diagnostics
+            }
 
         fun symbolsOf(name: String): List<String> = resolvedByName[name].orEmpty().flatten()
 

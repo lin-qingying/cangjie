@@ -16,8 +16,16 @@ interface Cfir2ChirConverter {
     fun convert(files: List<CfirFile>): ChirPackage
 }
 
-/** Default package-level CFIR to CHIR converter. */
-class DefaultCfir2ChirConverter : Cfir2ChirConverter {
+/**
+ * 默认 CFIR 到 CHIR 转换器实现。
+ */
+class DefaultCfir2ChirConverter(
+    private val semanticIdentityProvider: Cfir2ChirSemanticIdentityProvider =
+        Cfir2ChirSemanticIdentityProvider { null },
+) : Cfir2ChirConverter {
+    /**
+     * 先注册所有文件和声明 header，再逐文件转换 CHIR module。
+     */
     override fun convert(files: List<CfirFile>): ChirPackage {
         if (files.isEmpty()) {
             throw Cfir2ChirConversionException("CFIR to CHIR conversion requires at least one file")
@@ -38,7 +46,7 @@ class DefaultCfir2ChirConverter : Cfir2ChirConverter {
                 ),
             )
 
-        val components = Cfir2ChirComponents()
+        val components = Cfir2ChirComponents(semanticIdentityProvider = semanticIdentityProvider)
         val converters = orderedFiles.associateWith { Cfir2ChirFileConverter(components, packageName) }
         orderedFiles.forEach { file -> converters.getValue(file).registerFileAndDeclarations(file) }
 

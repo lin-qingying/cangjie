@@ -2,21 +2,22 @@ FILE: genericWhereTypeDeclarations.cj
     internal? interface Constraint {
     }
     internal? class GenericClass<T> {
-        init()
         internal? var value: R|T| = ...
             initializer:
                 NAMED_ACCESS(seed)
+        init() {
+        }
     }
     internal? interface GenericInterface<T> {
         public? var value: R|T|
     }
     internal? struct GenericStruct<T> {
-        init()
         internal? var value: R|T| = ...
             initializer:
                 NAMED_ACCESS(seed)
+        init() {
+        }
     }
     internal? enum GenericEnum<T> {
         Value(R|T|)
-        init()
     }

@@ -1,6 +1,7 @@
 package org.cangnova.cangjie.lsp.server
 
 import org.cangnova.cangjie.lsp.framework.AbstractLspIntegrationTest
+import org.cangnova.cangjie.lsp.testkit.LspWorkspaceFixtureBuilder
 import org.eclipse.lsp4j.DocumentFormattingParams
 import org.eclipse.lsp4j.FormattingOptions
 import org.eclipse.lsp4j.Position
@@ -15,6 +16,8 @@ import org.junit.jupiter.api.Test
  * 该测试通过真实 LSP 会话发送 formatting 请求，确认格式化结果使用客户端提供的缩进宽度。
  */
 class CangjieFormattingIntegrationTest : AbstractLspIntegrationTest() {
+    override val autoCreateDefaultSession: Boolean = false
+
     /**
      * 校验整篇文档格式化会返回覆盖全文的单个编辑。
      *
@@ -22,33 +25,34 @@ class CangjieFormattingIntegrationTest : AbstractLspIntegrationTest() {
      */
     @Test
     fun `document formatting returns shared formatter edit and respects indent width`() {
-        val uri = "file:///workspace/formatting.cj"
-        session.openDocument(
-            uri,
-            """
+        val source = """
             func main(){
             let value=1+2
             }
-            """.trimIndent(),
-        )
+        """.trimIndent()
+        LspWorkspaceFixtureBuilder().source("formatting.cj", source).build().use { fixture ->
+            createSession(fixture.initializeParams()).use { session ->
+                val uri = fixture.uri("src/formatting.cj")
+                session.openDocument(uri, source)
+                val edits = session.formatting(
+                    DocumentFormattingParams(
+                        TextDocumentIdentifier(uri),
+                        FormattingOptions(2, true),
+                    ),
+                )
 
-        val edits = session.formatting(
-            DocumentFormattingParams(
-                TextDocumentIdentifier(uri),
-                FormattingOptions(2, true),
-            ),
-        )
-
-        assertFalse(edits.isEmpty())
-        assertEquals(1, edits.size)
-        assertEquals(Position(0, 0), edits.single().range.start)
-        assertEquals(
-            """
-            func main() {
-              let value = 1 + 2
+                assertFalse(edits.isEmpty())
+                assertEquals(1, edits.size)
+                assertEquals(Position(0, 0), edits.single().range.start)
+                assertEquals(
+                    """
+                    func main() {
+                      let value = 1 + 2
+                    }
+                    """.trimIndent(),
+                    edits.single().newText.trimEnd(),
+                )
             }
-            """.trimIndent(),
-            edits.single().newText.trimEnd(),
-        )
+        }
     }
 }

@@ -164,7 +164,7 @@ private class TestGeneratorForJUnit4Instance(
         val out = StringBuilder()
         val p = Printer(out, indentUnit = Printer.TWO_SPACE_INDENT)
 
-        val copyright = File("license/COPYRIGHT_HEADER.txt").readText()
+        val copyright = File("COPYRIGHT_HEADER.txt").readText()
         p.println(copyright)
         p.println()
         p.println("package ", suiteClassPackage, ";")

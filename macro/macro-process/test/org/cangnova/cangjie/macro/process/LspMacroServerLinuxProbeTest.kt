@@ -1,6 +1,7 @@
 package org.cangnova.cangjie.macro.process
 
 import org.cangnova.cangjie.macro.MacroLibraryLoadResult
+import org.cangnova.cangjie.test.sdk.SdkToolchainIdentity
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.condition.EnabledOnOs
@@ -14,18 +15,28 @@ import java.io.File
  */
 @EnabledOnOs(OS.LINUX)
 class LspMacroServerLinuxProbeTest {
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-macro-lsp")
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "macro-lsp",
+        components = ["cjc", "stdlib", "macro-server", "macro-runtime"],
+        sdkCompatibility = true,
+    )
     @Test
     fun loadsSdkMacroLibrary() {
-        val sdk = System.getenv("CANGJIE_HOME") ?: error("CANGJIE_HOME 未设置")
+        val toolchain = SdkToolchainIdentity.resolve()
+        val sdk = toolchain.sdkHome.toString()
         val exe = File(sdk, "tools/bin/LSPMacroServer").path
-        val lib = File(sdk, "runtime/lib/linux_x86_64_cjnative/libcangjie-std-deriving.so").path
+        val lib = toolchain.requireComponent("macro-runtime").toString()
         check(File(exe).exists()) { "缺少 $exe" }
         check(File(lib).exists()) { "缺少 $lib" }
-        val executor = LspMacroServerMacroExecutor(
-            macroServerPath = exe,
-            sdkHome = sdk,
-            processEnvironment = emptyMap(),
-        )
+        val executor =
+            LspMacroServerMacroExecutor(
+                macroServerPath = exe,
+                sdkHome = sdk,
+                processEnvironment = emptyMap(),
+            )
         try {
             val result = executor.loadLibraries(listOf(lib))
             println("LINUX_PROBE_RESULT: $result")

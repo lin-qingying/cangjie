@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceContentSelectionTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-01T17:16:13.523Z" hostname="fe66f76f080c" time="0.146">
+  <properties/>
+  <testcase name="nestedFunctionInGlobalPatternInitializerUsesTheBinding()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceContentSelectionTest" time="0.061"/>
+  <testcase name="macroPackageCannotEnterPreContent()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceContentSelectionTest" time="0.006"/>
+  <testcase name="firstSaveAtFinalCannotBePromotedToPreContent()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceContentSelectionTest" time="0.004"/>
+  <testcase name="finalSaveReusesThePreContentRootAndStage()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceContentSelectionTest" time="0.005"/>
+  <testcase name="lambdaBodyUsesTheActualSaveStage()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceContentSelectionTest" time="0.004"/>
+  <testcase name="toolAddedDefaultDoesNotRequireUnknownConstFacts()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceContentSelectionTest" time="0.004"/>
+  <testcase name="constOwnerAndCalleeDoNotSetTheOriginalAssignmentsConstFlag()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceContentSelectionTest" time="0.023"/>
+  <testcase name="lexicalFrozenAssignmentOverridesTheNestedFunctionsOwnFlag()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceContentSelectionTest" time="0.008"/>
+  <testcase name="parameterDefaultsDoNotUseTheFunctionContentSwitch()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceContentSelectionTest" time="0.004"/>
+  <testcase name="nestedFunctionInLocalLambdaInitializerUsesTheOuterFunction()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceContentSelectionTest" time="0.008"/>
+  <testcase name="reservingADeclarationDoesNotSelectItsContent()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceContentSelectionTest" time="0.007"/>
+  <testcase name="unrecordedOriginalAssignmentCannotBeInferredFromALiteralAfterNormalization()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceContentSelectionTest" time="0.004"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

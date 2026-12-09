@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageHeaderTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-01T21:15:09.430Z" hostname="fe66f76f080c" time="0.004">
+  <properties/>
+  <testcase name="top level anonymous extend is indexed independently from declaration names()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageHeaderTest" time="0.0"/>
+  <testcase name="export id and declaration name retain their own lookup keys()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageHeaderTest" time="0.001"/>
+  <testcase name="all files are preserved for decompiled multifile inference()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageHeaderTest" time="0.001"/>
+  <testcase name="file import entries preserve alias and star imports()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageHeaderTest" time="0.0"/>
+  <testcase name="file import entries preserve double colon organization separator()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageHeaderTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

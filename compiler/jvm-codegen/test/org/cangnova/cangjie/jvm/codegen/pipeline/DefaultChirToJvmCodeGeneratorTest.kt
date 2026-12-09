@@ -1,14 +1,13 @@
 package org.cangnova.cangjie.jvm.codegen.pipeline
 
 import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
-import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirBranchTerminator
+import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirCatchDispatchEntry
 import org.cangnova.cangjie.chir.core.controlflow.ChirConditionalBranchTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirThrowTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirUnwindTerminator
-import org.cangnova.cangjie.chir.core.declaration.ChirDeclaration
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirClassDeclaration
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirEnumDeclaration
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirExtendDeclaration
@@ -18,14 +17,19 @@ import org.cangnova.cangjie.chir.core.declaration.DefaultChirStructDeclaration
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirVariableDeclaration
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
+import org.cangnova.cangjie.chir.core.expression.ChirConstantExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
+import org.cangnova.cangjie.chir.core.expression.ChirOtherOperation
 import org.cangnova.cangjie.chir.core.expression.ChirUnaryExpression
+import org.cangnova.cangjie.chir.core.expression.ChirVirtualMethodContext
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.model.ChirPackage
 import org.cangnova.cangjie.chir.core.model.ChirPackageMembers
+import org.cangnova.cangjie.chir.core.declaration.ChirDeclaration
 import org.cangnova.cangjie.chir.core.type.ChirCPointerType
+import org.cangnova.cangjie.chir.core.type.ChirClassType
 import org.cangnova.cangjie.chir.core.type.ChirFunctionType
 import org.cangnova.cangjie.chir.core.type.ChirNamedType
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
@@ -33,8 +37,10 @@ import org.cangnova.cangjie.chir.core.type.ChirRawArrayType
 import org.cangnova.cangjie.chir.core.type.ChirRefType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.type.ChirTupleType
+import org.cangnova.cangjie.chir.core.type.ChirTypeDeclarationId
 import org.cangnova.cangjie.chir.core.type.ChirVArrayType
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
+import org.cangnova.cangjie.chir.core.value.ChirConstantKind
 import org.cangnova.cangjie.chir.core.value.ChirFunctionValue
 import org.cangnova.cangjie.chir.core.value.ChirGlobalValue
 import org.cangnova.cangjie.chir.core.value.ChirImportedFunctionValue
@@ -74,36 +80,32 @@ class DefaultChirToJvmCodeGeneratorTest {
     @Test
     fun `generates verifier-loadable class and executable static function`() {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
-        val function =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:sum"),
-                name = "sum",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:entry"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirBinaryExpression(
-                                        semanticId = ChirSemanticId("expr:add"),
-                                        operator = "+",
-                                        left = ChirConstantValue(ChirSemanticId("const:one"), intType, "1"),
-                                        right = ChirConstantValue(ChirSemanticId("const:two"), intType, "2"),
-                                        resultType = intType,
-                                    ),
-                                ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:return"),
-                                    returnValue = ChirLocalValue(ChirSemanticId("local:sum"), intType, "expr_add"),
-                                ),
+        val function = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:sum"),
+            name = "sum",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:entry"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirBinaryExpression(
+                            semanticId = ChirSemanticId("expr:add"),
+                            operator = "+",
+                            left = ChirConstantValue(ChirSemanticId("const:one"), intType, "1"),
+                            right = ChirConstantValue(ChirSemanticId("const:two"), intType, "2"),
+                            resultType = intType,
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:entry"),
-            )
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:return"),
+                        returnValue = ChirLocalValue(ChirSemanticId("local:sum"), intType, "expr_add"),
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:entry"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(function))
         val artifact = output.classes.single()
@@ -113,67 +115,173 @@ class DefaultChirToJvmCodeGeneratorTest {
         assertEquals(3, generatedClass.getMethod("sum").invoke(null))
     }
 
+    /** JVM 后端将官方无溢出语义的类引用转换发射为可验证的引用适配。 */
+    @Test
+    fun `lowers no-overflow class reference cast`() {
+        val stringType = ChirResolvedTypeRef(
+            ChirRefType(
+                ChirResolvedTypeRef(ChirClassType(ChirTypeDeclarationId("java.lang", "String"))),
+                mutable = true,
+            ),
+        )
+        val charSequenceType = ChirResolvedTypeRef(
+            ChirRefType(
+                ChirResolvedTypeRef(ChirClassType(ChirTypeDeclarationId("java.lang", "CharSequence"))),
+                mutable = true,
+            ),
+        )
+        val functionId = ChirSemanticId("fn:referenceCast")
+        val parameter = DefaultChirVariableDeclaration(
+            semanticId = ChirSemanticId("param:referenceCast.value"),
+            name = "value",
+            type = stringType,
+            mutable = false,
+        )
+        val parameterValue = ChirParameterValue(
+            semanticId = parameter.semanticId,
+            type = stringType,
+            name = parameter.name,
+            ownerFunctionId = functionId,
+        )
+        val castId = ChirSemanticId("expr:referenceCast")
+        val function = DefaultChirFunctionDeclaration(
+            semanticId = functionId,
+            name = "referenceCast",
+            returnType = charSequenceType,
+            parameters = listOf(parameter),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:referenceCast"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirOtherExpression(
+                            semanticId = castId,
+                            operation = ChirOtherOperation.CANGJIE_TYPE_CAST_NA.canonicalName,
+                            operands = listOf(parameterValue),
+                            resultType = charSequenceType,
+                        ),
+                    ),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:referenceCast:return"),
+                        returnValue = ChirLocalValue(castId, charSequenceType, "expr_reference_cast"),
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:referenceCast"),
+        )
+
+        val output = DefaultChirToJvmCodeGenerator().generate(inputWith(function))
+        val artifact = output.classes.single()
+
+        verifyClass(artifact)
+        val generatedClass = GeneratedClassLoader().define(artifact)
+        assertEquals("text", generatedClass.getMethod("referenceCast", Any::class.java).invoke(null, "text"))
+    }
+
+    /**
+     * JVM lowering rejects official CHIR compatibility that would require boxing without an explicit conversion.
+     */
+    @Test
+    fun `rejects primitive constant with reference result type before emitting invalid bytecode`() {
+        val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
+        val anyReferenceType = ChirResolvedTypeRef(
+            ChirRefType(
+                ChirResolvedTypeRef(ChirClassType(ChirTypeDeclarationId.CORE_ANY)),
+            ),
+        )
+        val resultId = ChirSemanticId("expr:primitive-as-any")
+        val resultValue = ChirLocalValue(
+            semanticId = resultId,
+            type = anyReferenceType,
+            name = "primitive_as_any",
+            associatedExpressionId = resultId,
+        )
+        val function = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:primitiveAsAny"),
+            name = "primitiveAsAny",
+            returnType = anyReferenceType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:primitiveAsAny"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirConstantExpression(
+                            semanticId = resultId,
+                            value = ChirConstantValue(ChirSemanticId("const:int32"), intType, "1"),
+                            resultType = anyReferenceType,
+                            resultLocalValue = resultValue,
+                        ),
+                    ),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:primitiveAsAny:return"),
+                        returnValue = resultValue,
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:primitiveAsAny"),
+        )
+
+        val exception = assertThrows(JvmCodegenException::class.java) {
+            DefaultChirToJvmCodeGenerator().generate(inputWith(function))
+        }
+
+        assertTrue(requireNotNull(exception.message).contains("without a value conversion"), exception.message)
+    }
+
     /**
      * 验证同一个 module facade 内的静态函数调用会解析到同一生成类上的目标方法。
      */
     @Test
     fun `generates same-facade static function calls`() {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
-        val callee =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:callee"),
-                name = "callee",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:callee"),
-                            name = "entry",
-                            expressions = emptyList(),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:callee:return"),
-                                    returnValue = ChirConstantValue(ChirSemanticId("const:forty"), intType, "40"),
-                                ),
+        val callee = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:callee"),
+            name = "callee",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:callee"),
+                    name = "entry",
+                    expressions = emptyList(),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:callee:return"),
+                        returnValue = ChirConstantValue(ChirSemanticId("const:forty"), intType, "40"),
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:callee"),
+        )
+        val caller = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:caller"),
+            name = "caller",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:caller"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirCallExpression(
+                            semanticId = ChirSemanticId("expr:call"),
+                            callee = ChirFunctionValue(
+                                semanticId = ChirSemanticId("value:callee"),
+                                type = ChirResolvedTypeRef(ChirFunctionType(emptyList(), intType)),
+                                name = "callee",
+                            ),
+                            arguments = emptyList(),
+                            resultType = intType,
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:callee"),
-            )
-        val caller =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:caller"),
-                name = "caller",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:caller"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirCallExpression(
-                                        semanticId = ChirSemanticId("expr:call"),
-                                        callee =
-                                            ChirFunctionValue(
-                                                semanticId = ChirSemanticId("value:callee"),
-                                                type = ChirResolvedTypeRef(ChirFunctionType(emptyList(), intType)),
-                                                name = "callee",
-                                            ),
-                                        arguments = emptyList(),
-                                        resultType = intType,
-                                    ),
-                                ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:caller:return"),
-                                    returnValue = ChirLocalValue(ChirSemanticId("local:call"), intType, "expr_call"),
-                                ),
-                        ),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:caller:return"),
+                        returnValue = ChirLocalValue(ChirSemanticId("local:call"), intType, "expr_call"),
                     ),
-                entryBlockId = ChirSemanticId("block:caller"),
-            )
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:caller"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(callee, caller))
         val artifact = output.classes.single()
@@ -189,70 +297,61 @@ class DefaultChirToJvmCodeGeneratorTest {
     @Test
     fun `uses explicit JVM ABI names on local declarations`() {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
-        val callee =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:abiNamedCallee"),
-                name = "abiNamedCallee",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:abiNamedCallee"),
-                            name = "entry",
-                            expressions = emptyList(),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:abiNamedCallee:return"),
-                                    returnValue = ChirConstantValue(ChirSemanticId("const:abiNamedCallee"), intType, "73"),
-                                ),
+        val callee = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:abiNamedCallee"),
+            name = "abiNamedCallee",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:abiNamedCallee"),
+                    name = "entry",
+                    expressions = emptyList(),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:abiNamedCallee:return"),
+                        returnValue = ChirConstantValue(ChirSemanticId("const:abiNamedCallee"), intType, "73"),
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:abiNamedCallee"),
+            attributes = setOf(ChirStringAttribute(JvmAbiAttributes.NAME, "abi_named_callee")),
+        )
+        val caller = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:abiNamedCaller"),
+            name = "abiNamedCaller",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:abiNamedCaller"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirCallExpression(
+                            semanticId = ChirSemanticId("expr:abi-named-call"),
+                            callee = ChirFunctionValue(
+                                semanticId = ChirSemanticId("value:abiNamedCallee"),
+                                type = ChirResolvedTypeRef(ChirFunctionType(emptyList(), intType)),
+                                name = "abiNamedCallee",
+                            ),
+                            arguments = emptyList(),
+                            resultType = intType,
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:abiNamedCallee"),
-                attributes = setOf(ChirStringAttribute(JvmAbiAttributes.NAME, "abi_named_callee")),
-            )
-        val caller =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:abiNamedCaller"),
-                name = "abiNamedCaller",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:abiNamedCaller"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirCallExpression(
-                                        semanticId = ChirSemanticId("expr:abi-named-call"),
-                                        callee =
-                                            ChirFunctionValue(
-                                                semanticId = ChirSemanticId("value:abiNamedCallee"),
-                                                type = ChirResolvedTypeRef(ChirFunctionType(emptyList(), intType)),
-                                                name = "abiNamedCallee",
-                                            ),
-                                        arguments = emptyList(),
-                                        resultType = intType,
-                                    ),
-                                ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:abiNamedCaller:return"),
-                                    returnValue = ChirLocalValue(ChirSemanticId("expr:abi-named-call"), intType, "expr_abi_named_call"),
-                                ),
-                        ),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:abiNamedCaller:return"),
+                        returnValue = ChirLocalValue(ChirSemanticId("expr:abi-named-call"), intType, "expr_abi_named_call"),
                     ),
-                entryBlockId = ChirSemanticId("block:abiNamedCaller"),
-            )
-        val global =
-            DefaultChirVariableDeclaration(
-                semanticId = ChirSemanticId("global:abiField"),
-                name = "abiField",
-                type = intType,
-                mutable = true,
-                attributes = setOf(ChirStringAttribute(JvmAbiAttributes.NAME, "abi_field")),
-            )
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:abiNamedCaller"),
+        )
+        val global = DefaultChirVariableDeclaration(
+            semanticId = ChirSemanticId("global:abiField"),
+            name = "abiField",
+            type = intType,
+            mutable = true,
+            attributes = setOf(ChirStringAttribute(JvmAbiAttributes.NAME, "abi_field")),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWithDeclarations(global, callee, caller))
         val artifact = output.classes.single()
@@ -271,88 +370,76 @@ class DefaultChirToJvmCodeGeneratorTest {
     @Test
     fun `calls local static JVM functions through explicit owner ABI across modules`() {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
-        val callee =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:crossModuleAnswer"),
-                name = "answer",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:crossModuleAnswer"),
-                            name = "entry",
-                            expressions = emptyList(),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:crossModuleAnswer:return"),
-                                    returnValue = ChirConstantValue(ChirSemanticId("const:crossModuleAnswer"), intType, "66"),
-                                ),
-                        ),
+        val callee = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:crossModuleAnswer"),
+            name = "answer",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:crossModuleAnswer"),
+                    name = "entry",
+                    expressions = emptyList(),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:crossModuleAnswer:return"),
+                        returnValue = ChirConstantValue(ChirSemanticId("const:crossModuleAnswer"), intType, "66"),
                     ),
-                entryBlockId = ChirSemanticId("block:crossModuleAnswer"),
-            )
-        val caller =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:crossModuleCaller"),
-                name = "crossModuleCaller",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:crossModuleCaller"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirCallExpression(
-                                        semanticId = ChirSemanticId("expr:cross-module-call"),
-                                        callee =
-                                            ChirFunctionValue(
-                                                semanticId = ChirSemanticId("value:crossModuleAnswer"),
-                                                type = ChirResolvedTypeRef(ChirFunctionType(emptyList(), intType)),
-                                                name = "answer",
-                                                attributes = setOf(ChirStringAttribute(JvmAbiAttributes.OWNER, "demo/pkg/AlphaCj")),
-                                            ),
-                                        arguments = emptyList(),
-                                        resultType = intType,
-                                    ),
-                                ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:crossModuleCaller:return"),
-                                    returnValue =
-                                        ChirLocalValue(
-                                            ChirSemanticId("expr:cross-module-call"),
-                                            intType,
-                                            "expr_cross_module_call",
-                                        ),
-                                ),
-                        ),
-                    ),
-                entryBlockId = ChirSemanticId("block:crossModuleCaller"),
-            )
-        val input =
-            ChirJvmCodegenInput(
-                chirPackage =
-                    ChirPackage(
-                        semanticId = ChirSemanticId("pkg:crossModule"),
-                        name = "demo.pkg",
-                        modules =
-                            listOf(
-                                ChirModule(
-                                    semanticId = ChirSemanticId("mod:alpha"),
-                                    name = "alpha",
-                                    declarations = listOf(callee),
-                                ),
-                                ChirModule(
-                                    semanticId = ChirSemanticId("mod:beta"),
-                                    name = "beta",
-                                    declarations = listOf(caller),
-                                ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:crossModuleAnswer"),
+        )
+        val caller = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:crossModuleCaller"),
+            name = "crossModuleCaller",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:crossModuleCaller"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirCallExpression(
+                            semanticId = ChirSemanticId("expr:cross-module-call"),
+                            callee = ChirFunctionValue(
+                                semanticId = ChirSemanticId("value:crossModuleAnswer"),
+                                type = ChirResolvedTypeRef(ChirFunctionType(emptyList(), intType)),
+                                name = "answer",
+                                attributes = setOf(ChirStringAttribute(JvmAbiAttributes.OWNER, "demo/pkg/AlphaCj")),
                             ),
+                            arguments = emptyList(),
+                            resultType = intType,
+                        ),
                     ),
-            )
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:crossModuleCaller:return"),
+                        returnValue = ChirLocalValue(
+                            ChirSemanticId("expr:cross-module-call"),
+                            intType,
+                            "expr_cross_module_call",
+                        ),
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:crossModuleCaller"),
+        )
+        val input = ChirJvmCodegenInput(
+            chirPackage = ChirPackage(
+                semanticId = ChirSemanticId("pkg:crossModule"),
+                name = "demo.pkg",
+                modules = listOf(
+                    ChirModule(
+                        semanticId = ChirSemanticId("mod:alpha"),
+                        name = "alpha",
+                        declarations = listOf(callee),
+                    ),
+                    ChirModule(
+                        semanticId = ChirSemanticId("mod:beta"),
+                        name = "beta",
+                        declarations = listOf(caller),
+                    ),
+                ),
+            ),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(input)
         val artifactsByName = output.classes.associateBy { it.internalName }
@@ -370,46 +457,40 @@ class DefaultChirToJvmCodeGeneratorTest {
     @Test
     fun `rejects duplicate JVM class artifacts instead of silently dropping one`() {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
-        val first =
-            functionReturningValue(
-                name = "firstCollisionValue",
-                returnType = intType,
-                expressions = emptyList(),
-                returnValue = ChirConstantValue(ChirSemanticId("const:firstCollisionValue"), intType, "1"),
-            )
-        val second =
-            functionReturningValue(
-                name = "secondCollisionValue",
-                returnType = intType,
-                expressions = emptyList(),
-                returnValue = ChirConstantValue(ChirSemanticId("const:secondCollisionValue"), intType, "2"),
-            )
-        val input =
-            ChirJvmCodegenInput(
-                chirPackage =
-                    ChirPackage(
-                        semanticId = ChirSemanticId("pkg:duplicateJvmArtifacts"),
-                        name = "demo.pkg",
-                        modules =
-                            listOf(
-                                ChirModule(
-                                    semanticId = ChirSemanticId("mod:duplicateJvmArtifacts:lower"),
-                                    name = "demo",
-                                    declarations = listOf(first),
-                                ),
-                                ChirModule(
-                                    semanticId = ChirSemanticId("mod:duplicateJvmArtifacts:upper"),
-                                    name = "Demo",
-                                    declarations = listOf(second),
-                                ),
-                            ),
+        val first = functionReturningValue(
+            name = "firstCollisionValue",
+            returnType = intType,
+            expressions = emptyList(),
+            returnValue = ChirConstantValue(ChirSemanticId("const:firstCollisionValue"), intType, "1"),
+        )
+        val second = functionReturningValue(
+            name = "secondCollisionValue",
+            returnType = intType,
+            expressions = emptyList(),
+            returnValue = ChirConstantValue(ChirSemanticId("const:secondCollisionValue"), intType, "2"),
+        )
+        val input = ChirJvmCodegenInput(
+            chirPackage = ChirPackage(
+                semanticId = ChirSemanticId("pkg:duplicateJvmArtifacts"),
+                name = "demo.pkg",
+                modules = listOf(
+                    ChirModule(
+                        semanticId = ChirSemanticId("mod:duplicateJvmArtifacts:lower"),
+                        name = "demo",
+                        declarations = listOf(first),
                     ),
-            )
+                    ChirModule(
+                        semanticId = ChirSemanticId("mod:duplicateJvmArtifacts:upper"),
+                        name = "Demo",
+                        declarations = listOf(second),
+                    ),
+                ),
+            ),
+        )
 
-        val exception =
-            assertThrows(JvmCodegenException::class.java) {
-                DefaultChirToJvmCodeGenerator().generate(input)
-            }
+        val exception = assertThrows(JvmCodegenException::class.java) {
+            DefaultChirToJvmCodeGenerator().generate(input)
+        }
         assertTrue(requireNotNull(exception.message).contains("duplicate JVM class artifact 'demo/pkg/DemoCj'"))
     }
 
@@ -419,25 +500,22 @@ class DefaultChirToJvmCodeGeneratorTest {
     @Test
     fun `rejects duplicate JVM method signatures in module facade`() {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
-        val first =
-            functionReturningValue(
-                name = "firstMethodCollision",
-                returnType = intType,
-                expressions = emptyList(),
-                returnValue = ChirConstantValue(ChirSemanticId("const:firstMethodCollision"), intType, "1"),
-            ).copy(attributes = setOf(ChirStringAttribute(JvmAbiAttributes.NAME, "collision")))
-        val second =
-            functionReturningValue(
-                name = "secondMethodCollision",
-                returnType = intType,
-                expressions = emptyList(),
-                returnValue = ChirConstantValue(ChirSemanticId("const:secondMethodCollision"), intType, "2"),
-            ).copy(attributes = setOf(ChirStringAttribute(JvmAbiAttributes.NAME, "collision")))
+        val first = functionReturningValue(
+            name = "firstMethodCollision",
+            returnType = intType,
+            expressions = emptyList(),
+            returnValue = ChirConstantValue(ChirSemanticId("const:firstMethodCollision"), intType, "1"),
+        ).copy(attributes = setOf(ChirStringAttribute(JvmAbiAttributes.NAME, "collision")))
+        val second = functionReturningValue(
+            name = "secondMethodCollision",
+            returnType = intType,
+            expressions = emptyList(),
+            returnValue = ChirConstantValue(ChirSemanticId("const:secondMethodCollision"), intType, "2"),
+        ).copy(attributes = setOf(ChirStringAttribute(JvmAbiAttributes.NAME, "collision")))
 
-        val exception =
-            assertThrows(JvmCodegenException::class.java) {
-                DefaultChirToJvmCodeGenerator().generate(inputWith(first, second))
-            }
+        val exception = assertThrows(JvmCodegenException::class.java) {
+            DefaultChirToJvmCodeGenerator().generate(inputWith(first, second))
+        }
         assertTrue(requireNotNull(exception.message).contains("duplicate JVM method 'collision()I' in class 'demo/pkg/DemoCj'"))
     }
 
@@ -447,33 +525,30 @@ class DefaultChirToJvmCodeGeneratorTest {
     @Test
     fun `rejects duplicate JVM field signatures in generated type class`() {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
-        val firstField =
-            DefaultChirVariableDeclaration(
-                semanticId = ChirSemanticId("field:DuplicateFields.first"),
-                name = "first",
-                type = intType,
-                mutable = true,
-                attributes = setOf(ChirStringAttribute(JvmAbiAttributes.NAME, "slot")),
-            )
-        val secondField =
-            DefaultChirVariableDeclaration(
-                semanticId = ChirSemanticId("field:DuplicateFields.second"),
-                name = "second",
-                type = intType,
-                mutable = true,
-                attributes = setOf(ChirStringAttribute(JvmAbiAttributes.NAME, "slot")),
-            )
-        val duplicateFields =
-            DefaultChirStructDeclaration(
-                semanticId = ChirSemanticId("struct:DuplicateFields"),
-                name = "DuplicateFields",
-                fieldDeclarations = listOf(firstField, secondField),
-            )
+        val firstField = DefaultChirVariableDeclaration(
+            semanticId = ChirSemanticId("field:DuplicateFields.first"),
+            name = "first",
+            type = intType,
+            mutable = true,
+            attributes = setOf(ChirStringAttribute(JvmAbiAttributes.NAME, "slot")),
+        )
+        val secondField = DefaultChirVariableDeclaration(
+            semanticId = ChirSemanticId("field:DuplicateFields.second"),
+            name = "second",
+            type = intType,
+            mutable = true,
+            attributes = setOf(ChirStringAttribute(JvmAbiAttributes.NAME, "slot")),
+        )
+        val duplicateFields = DefaultChirStructDeclaration(
+            semanticId = ChirSemanticId("struct:DuplicateFields"),
+            name = "DuplicateFields",
+            typeDeclarationId = ChirTypeDeclarationId("", "DuplicateFields"),
+            fieldDeclarations = listOf(firstField, secondField),
+        )
 
-        val exception =
-            assertThrows(JvmCodegenException::class.java) {
-                DefaultChirToJvmCodeGenerator().generate(inputWithDeclarations(duplicateFields))
-            }
+        val exception = assertThrows(JvmCodegenException::class.java) {
+            DefaultChirToJvmCodeGenerator().generate(inputWithDeclarations(duplicateFields))
+        }
         assertTrue(requireNotNull(exception.message).contains("duplicate JVM field 'slotI' in class 'demo/pkg/DuplicateFields'"))
     }
 
@@ -485,111 +560,93 @@ class DefaultChirToJvmCodeGeneratorTest {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
         val stringType = ChirResolvedTypeRef(ChirNamedType("String"))
         val abiDescriptor = "(Ljava/lang/CharSequence;)I"
-        val parameter =
-            DefaultChirVariableDeclaration(
-                semanticId = ChirSemanticId("param:abiDescriptorCallee.value"),
-                name = "value",
-                type = stringType,
-                mutable = false,
-            )
-        val parameterValue =
-            ChirParameterValue(
-                semanticId = parameter.semanticId,
-                type = stringType,
-                name = parameter.name,
-                ownerFunctionId = ChirSemanticId("fn:abiDescriptorCallee"),
-            )
-        val callee =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:abiDescriptorCallee"),
-                name = "abiDescriptorCallee",
-                returnType = intType,
-                parameters = listOf(parameter),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:abiDescriptorCallee"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirCallExpression(
-                                        semanticId = ChirSemanticId("expr:abi-descriptor-param-length"),
-                                        callee =
-                                            ChirImportedFunctionValue(
-                                                semanticId = ChirSemanticId("import:abiDescriptor:String.length"),
-                                                type =
-                                                    ChirResolvedTypeRef(
-                                                        ChirFunctionType(
-                                                            parameterTypes = emptyList(),
-                                                            returnType = intType,
-                                                            receiverType = stringType,
-                                                        ),
-                                                    ),
-                                                name = "String.length",
-                                                attributes = jvmImport("java/lang/String", "length", "virtual"),
-                                            ),
-                                        arguments = listOf(parameterValue),
-                                        resultType = intType,
+        val parameter = DefaultChirVariableDeclaration(
+            semanticId = ChirSemanticId("param:abiDescriptorCallee.value"),
+            name = "value",
+            type = stringType,
+            mutable = false,
+        )
+        val parameterValue = ChirParameterValue(
+            semanticId = parameter.semanticId,
+            type = stringType,
+            name = parameter.name,
+            ownerFunctionId = ChirSemanticId("fn:abiDescriptorCallee"),
+        )
+        val callee = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:abiDescriptorCallee"),
+            name = "abiDescriptorCallee",
+            returnType = intType,
+            parameters = listOf(parameter),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:abiDescriptorCallee"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirCallExpression(
+                            semanticId = ChirSemanticId("expr:abi-descriptor-param-length"),
+                            callee = ChirImportedFunctionValue(
+                                semanticId = ChirSemanticId("import:abiDescriptor:String.length"),
+                                type = ChirResolvedTypeRef(
+                                    ChirFunctionType(
+                                        parameterTypes = emptyList(),
+                                        returnType = intType,
+                                        receiverType = stringType,
                                     ),
                                 ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:abiDescriptorCallee:return"),
-                                    returnValue =
-                                        ChirLocalValue(
-                                            ChirSemanticId("expr:abi-descriptor-param-length"),
-                                            intType,
-                                            "expr_abi_descriptor_param_length",
-                                        ),
-                                ),
+                                name = "String.length",
+                                attributes = jvmImport("java/lang/String", "length", "virtual"),
+                            ),
+                            arguments = listOf(parameterValue),
+                            resultType = intType,
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:abiDescriptorCallee"),
-                attributes = setOf(ChirStringAttribute(JvmAbiAttributes.DESCRIPTOR, abiDescriptor)),
-            )
-        val caller =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:abiDescriptorCaller"),
-                name = "abiDescriptorCaller",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:abiDescriptorCaller"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirCallExpression(
-                                        semanticId = ChirSemanticId("expr:abi-descriptor-call"),
-                                        callee =
-                                            ChirFunctionValue(
-                                                semanticId = ChirSemanticId("value:abiDescriptorCallee"),
-                                                type = ChirResolvedTypeRef(ChirFunctionType(listOf(stringType), intType)),
-                                                name = "abiDescriptorCallee",
-                                                attributes = setOf(ChirStringAttribute(JvmAbiAttributes.DESCRIPTOR, abiDescriptor)),
-                                            ),
-                                        arguments =
-                                            listOf(
-                                                ChirConstantValue(ChirSemanticId("const:abi-descriptor-arg"), stringType, "text"),
-                                            ),
-                                        resultType = intType,
-                                    ),
-                                ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:abiDescriptorCaller:return"),
-                                    returnValue =
-                                        ChirLocalValue(
-                                            ChirSemanticId("expr:abi-descriptor-call"),
-                                            intType,
-                                            "expr_abi_descriptor_call",
-                                        ),
-                                ),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:abiDescriptorCallee:return"),
+                        returnValue = ChirLocalValue(
+                            ChirSemanticId("expr:abi-descriptor-param-length"),
+                            intType,
+                            "expr_abi_descriptor_param_length",
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:abiDescriptorCaller"),
-            )
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:abiDescriptorCallee"),
+            attributes = setOf(ChirStringAttribute(JvmAbiAttributes.DESCRIPTOR, abiDescriptor)),
+        )
+        val caller = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:abiDescriptorCaller"),
+            name = "abiDescriptorCaller",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:abiDescriptorCaller"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirCallExpression(
+                            semanticId = ChirSemanticId("expr:abi-descriptor-call"),
+                            callee = ChirFunctionValue(
+                                semanticId = ChirSemanticId("value:abiDescriptorCallee"),
+                                type = ChirResolvedTypeRef(ChirFunctionType(listOf(stringType), intType)),
+                                name = "abiDescriptorCallee",
+                                attributes = setOf(ChirStringAttribute(JvmAbiAttributes.DESCRIPTOR, abiDescriptor)),
+                            ),
+                            arguments = listOf(ChirConstantValue(ChirSemanticId("const:abi-descriptor-arg"), stringType, "text")),
+                            resultType = intType,
+                        ),
+                    ),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:abiDescriptorCaller:return"),
+                        returnValue = ChirLocalValue(
+                            ChirSemanticId("expr:abi-descriptor-call"),
+                            intType,
+                            "expr_abi_descriptor_call",
+                        ),
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:abiDescriptorCaller"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(callee, caller))
         val artifact = output.classes.single()
@@ -608,94 +665,81 @@ class DefaultChirToJvmCodeGeneratorTest {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
         val charSequenceType = ChirResolvedTypeRef(ChirNamedType("java.lang.CharSequence"))
         val abiDescriptor = "(Ljava/lang/String;)I"
-        val calleeParameter =
-            DefaultChirVariableDeclaration(
-                semanticId = ChirSemanticId("param:abiArgumentDescriptorCallee.value"),
-                name = "value",
-                type = charSequenceType,
-                mutable = false,
-            )
-        val callee =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:abiArgumentDescriptorCallee"),
-                name = "abiArgumentDescriptorCallee",
-                returnType = intType,
-                parameters = listOf(calleeParameter),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:abiArgumentDescriptorCallee"),
-                            name = "entry",
-                            expressions = emptyList(),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:abiArgumentDescriptorCallee:return"),
-                                    returnValue =
-                                        ChirConstantValue(
-                                            ChirSemanticId("const:abi-argument-descriptor-result"),
-                                            intType,
-                                            "17",
-                                        ),
-                                ),
+        val calleeParameter = DefaultChirVariableDeclaration(
+            semanticId = ChirSemanticId("param:abiArgumentDescriptorCallee.value"),
+            name = "value",
+            type = charSequenceType,
+            mutable = false,
+        )
+        val callee = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:abiArgumentDescriptorCallee"),
+            name = "abiArgumentDescriptorCallee",
+            returnType = intType,
+            parameters = listOf(calleeParameter),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:abiArgumentDescriptorCallee"),
+                    name = "entry",
+                    expressions = emptyList(),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:abiArgumentDescriptorCallee:return"),
+                        returnValue = ChirConstantValue(
+                            ChirSemanticId("const:abi-argument-descriptor-result"),
+                            intType,
+                            "17",
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:abiArgumentDescriptorCallee"),
-                attributes = setOf(ChirStringAttribute(JvmAbiAttributes.DESCRIPTOR, abiDescriptor)),
-            )
-        val callerParameter =
-            DefaultChirVariableDeclaration(
-                semanticId = ChirSemanticId("param:abiArgumentDescriptorCaller.value"),
-                name = "value",
-                type = charSequenceType,
-                mutable = false,
-            )
-        val callerParameterValue =
-            ChirParameterValue(
-                semanticId = callerParameter.semanticId,
-                type = charSequenceType,
-                name = callerParameter.name,
-                ownerFunctionId = ChirSemanticId("fn:abiArgumentDescriptorCaller"),
-            )
-        val caller =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:abiArgumentDescriptorCaller"),
-                name = "abiArgumentDescriptorCaller",
-                returnType = intType,
-                parameters = listOf(callerParameter),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:abiArgumentDescriptorCaller"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirCallExpression(
-                                        semanticId = ChirSemanticId("expr:abi-argument-descriptor-call"),
-                                        callee =
-                                            ChirFunctionValue(
-                                                semanticId = ChirSemanticId("value:abiArgumentDescriptorCallee"),
-                                                type = ChirResolvedTypeRef(ChirFunctionType(listOf(charSequenceType), intType)),
-                                                name = "abiArgumentDescriptorCallee",
-                                                attributes = setOf(ChirStringAttribute(JvmAbiAttributes.DESCRIPTOR, abiDescriptor)),
-                                            ),
-                                        arguments = listOf(callerParameterValue),
-                                        resultType = intType,
-                                    ),
-                                ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:abiArgumentDescriptorCaller:return"),
-                                    returnValue =
-                                        ChirLocalValue(
-                                            ChirSemanticId("expr:abi-argument-descriptor-call"),
-                                            intType,
-                                            "expr_abi_argument_descriptor_call",
-                                        ),
-                                ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:abiArgumentDescriptorCallee"),
+            attributes = setOf(ChirStringAttribute(JvmAbiAttributes.DESCRIPTOR, abiDescriptor)),
+        )
+        val callerParameter = DefaultChirVariableDeclaration(
+            semanticId = ChirSemanticId("param:abiArgumentDescriptorCaller.value"),
+            name = "value",
+            type = charSequenceType,
+            mutable = false,
+        )
+        val callerParameterValue = ChirParameterValue(
+            semanticId = callerParameter.semanticId,
+            type = charSequenceType,
+            name = callerParameter.name,
+            ownerFunctionId = ChirSemanticId("fn:abiArgumentDescriptorCaller"),
+        )
+        val caller = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:abiArgumentDescriptorCaller"),
+            name = "abiArgumentDescriptorCaller",
+            returnType = intType,
+            parameters = listOf(callerParameter),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:abiArgumentDescriptorCaller"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirCallExpression(
+                            semanticId = ChirSemanticId("expr:abi-argument-descriptor-call"),
+                            callee = ChirFunctionValue(
+                                semanticId = ChirSemanticId("value:abiArgumentDescriptorCallee"),
+                                type = ChirResolvedTypeRef(ChirFunctionType(listOf(charSequenceType), intType)),
+                                name = "abiArgumentDescriptorCallee",
+                                attributes = setOf(ChirStringAttribute(JvmAbiAttributes.DESCRIPTOR, abiDescriptor)),
+                            ),
+                            arguments = listOf(callerParameterValue),
+                            resultType = intType,
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:abiArgumentDescriptorCaller"),
-            )
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:abiArgumentDescriptorCaller:return"),
+                        returnValue = ChirLocalValue(
+                            ChirSemanticId("expr:abi-argument-descriptor-call"),
+                            intType,
+                            "expr_abi_argument_descriptor_call",
+                        ),
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:abiArgumentDescriptorCaller"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(callee, caller))
         val artifact = output.classes.single()
@@ -714,99 +758,86 @@ class DefaultChirToJvmCodeGeneratorTest {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
         val stringType = ChirResolvedTypeRef(ChirNamedType("String"))
         val abiDescriptor = "()Ljava/lang/CharSequence;"
-        val callValue =
-            ChirLocalValue(
-                semanticId = ChirSemanticId("expr:abi-return-descriptor-call"),
-                type = stringType,
-                name = "expr_abi_return_descriptor_call",
-            )
-        val lengthValue =
-            ChirLocalValue(
-                semanticId = ChirSemanticId("expr:abi-return-descriptor-length"),
-                type = intType,
-                name = "expr_abi_return_descriptor_length",
-            )
-        val callee =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:abiReturnDescriptorCallee"),
-                name = "abiReturnDescriptorCallee",
-                returnType = stringType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:abiReturnDescriptorCallee"),
-                            name = "entry",
-                            expressions = emptyList(),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:abiReturnDescriptorCallee:return"),
-                                    returnValue =
-                                        ChirConstantValue(
-                                            ChirSemanticId("const:abi-return-descriptor-value"),
-                                            stringType,
-                                            "cangjie",
-                                        ),
-                                ),
+        val callValue = ChirLocalValue(
+            semanticId = ChirSemanticId("expr:abi-return-descriptor-call"),
+            type = stringType,
+            name = "expr_abi_return_descriptor_call",
+        )
+        val lengthValue = ChirLocalValue(
+            semanticId = ChirSemanticId("expr:abi-return-descriptor-length"),
+            type = intType,
+            name = "expr_abi_return_descriptor_length",
+        )
+        val callee = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:abiReturnDescriptorCallee"),
+            name = "abiReturnDescriptorCallee",
+            returnType = stringType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:abiReturnDescriptorCallee"),
+                    name = "entry",
+                    expressions = emptyList(),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:abiReturnDescriptorCallee:return"),
+                        returnValue = ChirConstantValue(
+                            ChirSemanticId("const:abi-return-descriptor-value"),
+                            stringType,
+                            "cangjie",
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:abiReturnDescriptorCallee"),
-                attributes = setOf(ChirStringAttribute(JvmAbiAttributes.DESCRIPTOR, abiDescriptor)),
-            )
-        val caller =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:abiReturnDescriptorCaller"),
-                name = "abiReturnDescriptorCaller",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:abiReturnDescriptorCaller"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirCallExpression(
-                                        semanticId = ChirSemanticId("expr:abi-return-descriptor-call"),
-                                        callee =
-                                            ChirFunctionValue(
-                                                semanticId = ChirSemanticId("value:abiReturnDescriptorCallee"),
-                                                type = ChirResolvedTypeRef(ChirFunctionType(emptyList(), stringType)),
-                                                name = "abiReturnDescriptorCallee",
-                                                attributes = setOf(ChirStringAttribute(JvmAbiAttributes.DESCRIPTOR, abiDescriptor)),
-                                            ),
-                                        arguments = emptyList(),
-                                        resultType = stringType,
-                                    ),
-                                    ChirCallExpression(
-                                        semanticId = ChirSemanticId("expr:abi-return-descriptor-length"),
-                                        callee =
-                                            ChirImportedFunctionValue(
-                                                semanticId = ChirSemanticId("import:abiReturnDescriptor:String.length"),
-                                                type =
-                                                    ChirResolvedTypeRef(
-                                                        ChirFunctionType(
-                                                            parameterTypes = emptyList(),
-                                                            returnType = intType,
-                                                            receiverType = stringType,
-                                                        ),
-                                                    ),
-                                                name = "String.length",
-                                                attributes = jvmImport("java/lang/String", "length", "virtual"),
-                                            ),
-                                        arguments = listOf(callValue),
-                                        resultType = intType,
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:abiReturnDescriptorCallee"),
+            attributes = setOf(ChirStringAttribute(JvmAbiAttributes.DESCRIPTOR, abiDescriptor)),
+        )
+        val caller = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:abiReturnDescriptorCaller"),
+            name = "abiReturnDescriptorCaller",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:abiReturnDescriptorCaller"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirCallExpression(
+                            semanticId = ChirSemanticId("expr:abi-return-descriptor-call"),
+                            callee = ChirFunctionValue(
+                                semanticId = ChirSemanticId("value:abiReturnDescriptorCallee"),
+                                type = ChirResolvedTypeRef(ChirFunctionType(emptyList(), stringType)),
+                                name = "abiReturnDescriptorCallee",
+                                attributes = setOf(ChirStringAttribute(JvmAbiAttributes.DESCRIPTOR, abiDescriptor)),
+                            ),
+                            arguments = emptyList(),
+                            resultType = stringType,
+                        ),
+                        ChirCallExpression(
+                            semanticId = ChirSemanticId("expr:abi-return-descriptor-length"),
+                            callee = ChirImportedFunctionValue(
+                                semanticId = ChirSemanticId("import:abiReturnDescriptor:String.length"),
+                                type = ChirResolvedTypeRef(
+                                    ChirFunctionType(
+                                        parameterTypes = emptyList(),
+                                        returnType = intType,
+                                        receiverType = stringType,
                                     ),
                                 ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:abiReturnDescriptorCaller:return"),
-                                    returnValue = lengthValue,
-                                ),
+                                name = "String.length",
+                                attributes = jvmImport("java/lang/String", "length", "virtual"),
+                            ),
+                            arguments = listOf(callValue),
+                            resultType = intType,
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:abiReturnDescriptorCaller"),
-            )
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:abiReturnDescriptorCaller:return"),
+                        returnValue = lengthValue,
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:abiReturnDescriptorCaller"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(callee, caller))
         val artifact = output.classes.single()
@@ -824,41 +855,36 @@ class DefaultChirToJvmCodeGeneratorTest {
     fun `adapts explicit JVM ABI descriptor carrier on function returns`() {
         val charSequenceType = ChirResolvedTypeRef(ChirNamedType("java.lang.CharSequence"))
         val abiDescriptor = "(Ljava/lang/CharSequence;)Ljava/lang/String;"
-        val parameter =
-            DefaultChirVariableDeclaration(
-                semanticId = ChirSemanticId("param:abiReturnValueDescriptor.value"),
-                name = "value",
-                type = charSequenceType,
-                mutable = false,
-            )
-        val function =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:abiReturnValueDescriptor"),
-                name = "abiReturnValueDescriptor",
-                returnType = charSequenceType,
-                parameters = listOf(parameter),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:abiReturnValueDescriptor"),
-                            name = "entry",
-                            expressions = emptyList(),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:abiReturnValueDescriptor:return"),
-                                    returnValue =
-                                        ChirParameterValue(
-                                            semanticId = parameter.semanticId,
-                                            type = charSequenceType,
-                                            name = parameter.name,
-                                            ownerFunctionId = ChirSemanticId("fn:abiReturnValueDescriptor"),
-                                        ),
-                                ),
+        val parameter = DefaultChirVariableDeclaration(
+            semanticId = ChirSemanticId("param:abiReturnValueDescriptor.value"),
+            name = "value",
+            type = charSequenceType,
+            mutable = false,
+        )
+        val function = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:abiReturnValueDescriptor"),
+            name = "abiReturnValueDescriptor",
+            returnType = charSequenceType,
+            parameters = listOf(parameter),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:abiReturnValueDescriptor"),
+                    name = "entry",
+                    expressions = emptyList(),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:abiReturnValueDescriptor:return"),
+                        returnValue = ChirParameterValue(
+                            semanticId = parameter.semanticId,
+                            type = charSequenceType,
+                            name = parameter.name,
+                            ownerFunctionId = ChirSemanticId("fn:abiReturnValueDescriptor"),
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:abiReturnValueDescriptor"),
-                attributes = setOf(ChirStringAttribute(JvmAbiAttributes.DESCRIPTOR, abiDescriptor)),
-            )
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:abiReturnValueDescriptor"),
+            attributes = setOf(ChirStringAttribute(JvmAbiAttributes.DESCRIPTOR, abiDescriptor)),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(function))
         val artifact = output.classes.single()
@@ -875,80 +901,70 @@ class DefaultChirToJvmCodeGeneratorTest {
     fun `adapts explicit JVM ABI descriptor carrier on static fields`() {
         val charSequenceType = ChirResolvedTypeRef(ChirNamedType("java.lang.CharSequence"))
         val stringDescriptor = "Ljava/lang/String;"
-        val global =
-            DefaultChirVariableDeclaration(
-                semanticId = ChirSemanticId("global:abiStaticField.slot"),
-                name = "slot",
-                type = charSequenceType,
-                mutable = true,
-                attributes = jvmField("slot", descriptor = stringDescriptor),
-            )
-        val parameter =
-            DefaultChirVariableDeclaration(
-                semanticId = ChirSemanticId("param:abiStaticFieldRoundTrip.value"),
-                name = "value",
-                type = charSequenceType,
-                mutable = false,
-            )
-        val parameterValue =
-            ChirParameterValue(
-                semanticId = parameter.semanticId,
-                type = charSequenceType,
-                name = parameter.name,
-                ownerFunctionId = ChirSemanticId("fn:abiStaticFieldRoundTrip"),
-            )
-        val fieldValue =
-            ChirLocalValue(
-                semanticId = ChirSemanticId("expr:abi-static-field-get"),
-                type = charSequenceType,
-                name = "expr_abi_static_field_get",
-            )
-        val function =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:abiStaticFieldRoundTrip"),
-                name = "abiStaticFieldRoundTrip",
-                returnType = charSequenceType,
-                parameters = listOf(parameter),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:abiStaticFieldRoundTrip"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:abi-static-field-put"),
-                                        operation = "jvm.putStatic",
-                                        operands = listOf(parameterValue),
-                                        attributes =
-                                            setOf(
-                                                ChirStringAttribute(JvmAbiAttributes.OWNER, "demo/pkg/DemoCj"),
-                                                ChirStringAttribute(JvmAbiAttributes.NAME, "slot"),
-                                                ChirStringAttribute(JvmAbiAttributes.DESCRIPTOR, stringDescriptor),
-                                            ),
-                                    ),
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:abi-static-field-get"),
-                                        operation = "jvm.getStatic",
-                                        operands = emptyList(),
-                                        resultType = charSequenceType,
-                                        attributes =
-                                            setOf(
-                                                ChirStringAttribute(JvmAbiAttributes.OWNER, "demo/pkg/DemoCj"),
-                                                ChirStringAttribute(JvmAbiAttributes.NAME, "slot"),
-                                                ChirStringAttribute(JvmAbiAttributes.DESCRIPTOR, stringDescriptor),
-                                            ),
-                                    ),
-                                ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:abiStaticFieldRoundTrip:return"),
-                                    returnValue = fieldValue,
-                                ),
+        val global = DefaultChirVariableDeclaration(
+            semanticId = ChirSemanticId("global:abiStaticField.slot"),
+            name = "slot",
+            type = charSequenceType,
+            mutable = true,
+            attributes = jvmField("slot", descriptor = stringDescriptor),
+        )
+        val parameter = DefaultChirVariableDeclaration(
+            semanticId = ChirSemanticId("param:abiStaticFieldRoundTrip.value"),
+            name = "value",
+            type = charSequenceType,
+            mutable = false,
+        )
+        val parameterValue = ChirParameterValue(
+            semanticId = parameter.semanticId,
+            type = charSequenceType,
+            name = parameter.name,
+            ownerFunctionId = ChirSemanticId("fn:abiStaticFieldRoundTrip"),
+        )
+        val fieldValue = ChirLocalValue(
+            semanticId = ChirSemanticId("expr:abi-static-field-get"),
+            type = charSequenceType,
+            name = "expr_abi_static_field_get",
+        )
+        val function = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:abiStaticFieldRoundTrip"),
+            name = "abiStaticFieldRoundTrip",
+            returnType = charSequenceType,
+            parameters = listOf(parameter),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:abiStaticFieldRoundTrip"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:abi-static-field-put"),
+                            operation = "jvm.putStatic",
+                            operands = listOf(parameterValue),
+                            attributes = setOf(
+                                ChirStringAttribute(JvmAbiAttributes.OWNER, "demo/pkg/DemoCj"),
+                                ChirStringAttribute(JvmAbiAttributes.NAME, "slot"),
+                                ChirStringAttribute(JvmAbiAttributes.DESCRIPTOR, stringDescriptor),
+                            ),
+                        ),
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:abi-static-field-get"),
+                            operation = "jvm.getStatic",
+                            operands = emptyList(),
+                            resultType = charSequenceType,
+                            attributes = setOf(
+                                ChirStringAttribute(JvmAbiAttributes.OWNER, "demo/pkg/DemoCj"),
+                                ChirStringAttribute(JvmAbiAttributes.NAME, "slot"),
+                                ChirStringAttribute(JvmAbiAttributes.DESCRIPTOR, stringDescriptor),
+                            ),
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:abiStaticFieldRoundTrip"),
-            )
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:abiStaticFieldRoundTrip:return"),
+                        returnValue = fieldValue,
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:abiStaticFieldRoundTrip"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWithDeclarations(global, function))
         val artifact = output.classes.single()
@@ -969,154 +985,129 @@ class DefaultChirToJvmCodeGeneratorTest {
         val objectDescriptor = "Ljava/lang/Object;"
         val primitiveReturnDescriptor = "(I)$objectDescriptor"
         val objectArgumentDescriptor = "($objectDescriptor)I"
-        val identityParameter =
-            DefaultChirVariableDeclaration(
-                semanticId = ChirSemanticId("param:primitiveReturnAsObject.value"),
-                name = "value",
-                type = intType,
-                mutable = false,
-            )
-        val primitiveReturnAsObject =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:primitiveReturnAsObject"),
-                name = "primitiveReturnAsObject",
-                returnType = intType,
-                parameters = listOf(identityParameter),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:primitiveReturnAsObject"),
-                            name = "entry",
-                            expressions = emptyList(),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:primitiveReturnAsObject:return"),
-                                    returnValue =
-                                        ChirParameterValue(
-                                            semanticId = identityParameter.semanticId,
-                                            type = intType,
-                                            name = identityParameter.name,
-                                            ownerFunctionId = ChirSemanticId("fn:primitiveReturnAsObject"),
-                                        ),
-                                ),
+        val identityParameter = DefaultChirVariableDeclaration(
+            semanticId = ChirSemanticId("param:primitiveReturnAsObject.value"),
+            name = "value",
+            type = intType,
+            mutable = false,
+        )
+        val primitiveReturnAsObject = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:primitiveReturnAsObject"),
+            name = "primitiveReturnAsObject",
+            returnType = intType,
+            parameters = listOf(identityParameter),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:primitiveReturnAsObject"),
+                    name = "entry",
+                    expressions = emptyList(),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:primitiveReturnAsObject:return"),
+                        returnValue = ChirParameterValue(
+                            semanticId = identityParameter.semanticId,
+                            type = intType,
+                            name = identityParameter.name,
+                            ownerFunctionId = ChirSemanticId("fn:primitiveReturnAsObject"),
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:primitiveReturnAsObject"),
-                attributes = setOf(ChirStringAttribute(JvmAbiAttributes.DESCRIPTOR, primitiveReturnDescriptor)),
-            )
-        val objectArgumentParameter =
-            DefaultChirVariableDeclaration(
-                semanticId = ChirSemanticId("param:objectArgumentCallee.value"),
-                name = "value",
-                type = intType,
-                mutable = false,
-            )
-        val objectArgumentParameterValue =
-            ChirParameterValue(
-                semanticId = objectArgumentParameter.semanticId,
-                type = intType,
-                name = objectArgumentParameter.name,
-                ownerFunctionId = ChirSemanticId("fn:objectArgumentCallee"),
-            )
-        val objectArgumentCallee =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:objectArgumentCallee"),
-                name = "objectArgumentCallee",
-                returnType = intType,
-                parameters = listOf(objectArgumentParameter),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:objectArgumentCallee"),
-                            name = "entry",
-                            expressions = emptyList(),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:objectArgumentCallee:return"),
-                                    returnValue = objectArgumentParameterValue,
-                                ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:primitiveReturnAsObject"),
+            attributes = setOf(ChirStringAttribute(JvmAbiAttributes.DESCRIPTOR, primitiveReturnDescriptor)),
+        )
+        val objectArgumentParameter = DefaultChirVariableDeclaration(
+            semanticId = ChirSemanticId("param:objectArgumentCallee.value"),
+            name = "value",
+            type = intType,
+            mutable = false,
+        )
+        val objectArgumentParameterValue = ChirParameterValue(
+            semanticId = objectArgumentParameter.semanticId,
+            type = intType,
+            name = objectArgumentParameter.name,
+            ownerFunctionId = ChirSemanticId("fn:objectArgumentCallee"),
+        )
+        val objectArgumentCallee = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:objectArgumentCallee"),
+            name = "objectArgumentCallee",
+            returnType = intType,
+            parameters = listOf(objectArgumentParameter),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:objectArgumentCallee"),
+                    name = "entry",
+                    expressions = emptyList(),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:objectArgumentCallee:return"),
+                        returnValue = objectArgumentParameterValue,
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:objectArgumentCallee"),
+            attributes = setOf(ChirStringAttribute(JvmAbiAttributes.DESCRIPTOR, objectArgumentDescriptor)),
+        )
+        val unboxedCall = ChirLocalValue(
+            semanticId = ChirSemanticId("expr:primitive-return-as-object-call"),
+            type = intType,
+            name = "expr_primitive_return_as_object_call",
+        )
+        val boxedArgumentCall = ChirLocalValue(
+            semanticId = ChirSemanticId("expr:object-argument-call"),
+            type = intType,
+            name = "expr_object_argument_call",
+        )
+        val caller = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:primitiveCarrierBridge"),
+            name = "primitiveCarrierBridge",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:primitiveCarrierBridge"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirCallExpression(
+                            semanticId = ChirSemanticId("expr:primitive-return-as-object-call"),
+                            callee = ChirFunctionValue(
+                                semanticId = ChirSemanticId("value:primitiveReturnAsObject"),
+                                type = ChirResolvedTypeRef(ChirFunctionType(listOf(intType), intType)),
+                                name = "primitiveReturnAsObject",
+                                attributes = setOf(ChirStringAttribute(JvmAbiAttributes.DESCRIPTOR, primitiveReturnDescriptor)),
+                            ),
+                            arguments = listOf(ChirConstantValue(ChirSemanticId("const:primitive-carrier-arg"), intType, "42")),
+                            resultType = intType,
+                        ),
+                        ChirCallExpression(
+                            semanticId = ChirSemanticId("expr:object-argument-call"),
+                            callee = ChirFunctionValue(
+                                semanticId = ChirSemanticId("value:objectArgumentCallee"),
+                                type = ChirResolvedTypeRef(ChirFunctionType(listOf(intType), intType)),
+                                name = "objectArgumentCallee",
+                                attributes = setOf(ChirStringAttribute(JvmAbiAttributes.DESCRIPTOR, objectArgumentDescriptor)),
+                            ),
+                            arguments = listOf(unboxedCall),
+                            resultType = intType,
+                        ),
+                        ChirBinaryExpression(
+                            semanticId = ChirSemanticId("expr:primitive-carrier-sum"),
+                            operator = "+",
+                            left = unboxedCall,
+                            right = boxedArgumentCall,
+                            resultType = intType,
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:objectArgumentCallee"),
-                attributes = setOf(ChirStringAttribute(JvmAbiAttributes.DESCRIPTOR, objectArgumentDescriptor)),
-            )
-        val unboxedCall =
-            ChirLocalValue(
-                semanticId = ChirSemanticId("expr:primitive-return-as-object-call"),
-                type = intType,
-                name = "expr_primitive_return_as_object_call",
-            )
-        val boxedArgumentCall =
-            ChirLocalValue(
-                semanticId = ChirSemanticId("expr:object-argument-call"),
-                type = intType,
-                name = "expr_object_argument_call",
-            )
-        val caller =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:primitiveCarrierBridge"),
-                name = "primitiveCarrierBridge",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:primitiveCarrierBridge"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirCallExpression(
-                                        semanticId = ChirSemanticId("expr:primitive-return-as-object-call"),
-                                        callee =
-                                            ChirFunctionValue(
-                                                semanticId = ChirSemanticId("value:primitiveReturnAsObject"),
-                                                type = ChirResolvedTypeRef(ChirFunctionType(listOf(intType), intType)),
-                                                name = "primitiveReturnAsObject",
-                                                attributes =
-                                                    setOf(
-                                                        ChirStringAttribute(JvmAbiAttributes.DESCRIPTOR, primitiveReturnDescriptor),
-                                                    ),
-                                            ),
-                                        arguments = listOf(ChirConstantValue(ChirSemanticId("const:primitive-carrier-arg"), intType, "42")),
-                                        resultType = intType,
-                                    ),
-                                    ChirCallExpression(
-                                        semanticId = ChirSemanticId("expr:object-argument-call"),
-                                        callee =
-                                            ChirFunctionValue(
-                                                semanticId = ChirSemanticId("value:objectArgumentCallee"),
-                                                type = ChirResolvedTypeRef(ChirFunctionType(listOf(intType), intType)),
-                                                name = "objectArgumentCallee",
-                                                attributes =
-                                                    setOf(
-                                                        ChirStringAttribute(JvmAbiAttributes.DESCRIPTOR, objectArgumentDescriptor),
-                                                    ),
-                                            ),
-                                        arguments = listOf(unboxedCall),
-                                        resultType = intType,
-                                    ),
-                                    ChirBinaryExpression(
-                                        semanticId = ChirSemanticId("expr:primitive-carrier-sum"),
-                                        operator = "+",
-                                        left = unboxedCall,
-                                        right = boxedArgumentCall,
-                                        resultType = intType,
-                                    ),
-                                ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:primitiveCarrierBridge:return"),
-                                    returnValue =
-                                        ChirLocalValue(
-                                            ChirSemanticId("expr:primitive-carrier-sum"),
-                                            intType,
-                                            "expr_primitive_carrier_sum",
-                                        ),
-                                ),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:primitiveCarrierBridge:return"),
+                        returnValue = ChirLocalValue(
+                            ChirSemanticId("expr:primitive-carrier-sum"),
+                            intType,
+                            "expr_primitive_carrier_sum",
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:primitiveCarrierBridge"),
-            )
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:primitiveCarrierBridge"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(primitiveReturnAsObject, objectArgumentCallee, caller))
         val artifact = output.classes.single()
@@ -1135,54 +1126,51 @@ class DefaultChirToJvmCodeGeneratorTest {
     fun `lowers CHIR memory local slots to JVM locals`() {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
         val refIntType = ChirResolvedTypeRef(ChirRefType(intType, mutable = true))
-        val localAddress = ChirLocalValue(ChirSemanticId("addr:x"), refIntType, "x")
+        val localAddress = ChirLocalValue(ChirSemanticId("expr:alloca-x"), refIntType, "x")
         val loadResult = ChirLocalValue(ChirSemanticId("expr:load-x"), intType, "expr_load_x")
-        val function =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:local"),
-                name = "localValue",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:entry"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirMemoryExpression(
-                                        semanticId = ChirSemanticId("expr:alloca-x"),
-                                        operation = "alloca",
-                                        address = localAddress,
-                                    ),
-                                    ChirMemoryExpression(
-                                        semanticId = ChirSemanticId("expr:store-initial-x"),
-                                        operation = "store",
-                                        address = localAddress,
-                                        value = ChirConstantValue(ChirSemanticId("const:five"), intType, "5"),
-                                    ),
-                                    ChirMemoryExpression(
-                                        semanticId = ChirSemanticId("expr:store-updated-x"),
-                                        operation = "store",
-                                        address = localAddress,
-                                        value = ChirConstantValue(ChirSemanticId("const:nine"), intType, "9"),
-                                    ),
-                                    ChirMemoryExpression(
-                                        semanticId = ChirSemanticId("expr:load-x"),
-                                        operation = "load",
-                                        address = localAddress,
-                                        resultType = intType,
-                                    ),
-                                ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:return"),
-                                    returnValue = loadResult,
-                                ),
+        val function = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:local"),
+            name = "localValue",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:entry"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirMemoryExpression(
+                            semanticId = ChirSemanticId("expr:alloca-x"),
+                            operation = "alloca",
+                            address = ChirConstantValue(ChirSemanticId("const:alloca-size-x"), intType, "1"),
+                            resultType = refIntType,
+                        ),
+                        ChirMemoryExpression(
+                            semanticId = ChirSemanticId("expr:store-initial-x"),
+                            operation = "store",
+                            address = localAddress,
+                            value = ChirConstantValue(ChirSemanticId("const:five"), intType, "5"),
+                        ),
+                        ChirMemoryExpression(
+                            semanticId = ChirSemanticId("expr:store-updated-x"),
+                            operation = "store",
+                            address = localAddress,
+                            value = ChirConstantValue(ChirSemanticId("const:nine"), intType, "9"),
+                        ),
+                        ChirMemoryExpression(
+                            semanticId = ChirSemanticId("expr:load-x"),
+                            operation = "load",
+                            address = localAddress,
+                            resultType = intType,
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:entry"),
-            )
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:return"),
+                        returnValue = loadResult,
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:entry"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(function))
         val artifact = output.classes.single()
@@ -1199,66 +1187,58 @@ class DefaultChirToJvmCodeGeneratorTest {
     fun `lowers CHIR unsigned integer operations to JVM intrinsics`() {
         val uintType = ChirResolvedTypeRef(ChirPrimitiveType.UINT32)
         val boolType = ChirResolvedTypeRef(ChirPrimitiveType.BOOL)
-        val unsignedGreater =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:unsignedGreater"),
-                name = "unsignedGreater",
-                returnType = boolType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:unsignedGreater"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirBinaryExpression(
-                                        semanticId = ChirSemanticId("expr:ugt"),
-                                        operator = "ugt",
-                                        left = ChirConstantValue(ChirSemanticId("const:minusOne"), uintType, "-1"),
-                                        right = ChirConstantValue(ChirSemanticId("const:one"), uintType, "1"),
-                                        resultType = boolType,
-                                    ),
-                                ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:unsignedGreater:return"),
-                                    returnValue = ChirLocalValue(ChirSemanticId("expr:ugt"), boolType, "expr_ugt"),
-                                ),
+        val unsignedGreater = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:unsignedGreater"),
+            name = "unsignedGreater",
+            returnType = boolType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:unsignedGreater"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirBinaryExpression(
+                            semanticId = ChirSemanticId("expr:ugt"),
+                            operator = "ugt",
+                            left = ChirConstantValue(ChirSemanticId("const:minusOne"), uintType, "-1"),
+                            right = ChirConstantValue(ChirSemanticId("const:one"), uintType, "1"),
+                            resultType = boolType,
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:unsignedGreater"),
-            )
-        val unsignedDiv =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:unsignedDiv"),
-                name = "unsignedDiv",
-                returnType = uintType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:unsignedDiv"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirBinaryExpression(
-                                        semanticId = ChirSemanticId("expr:udiv"),
-                                        operator = "udiv",
-                                        left = ChirConstantValue(ChirSemanticId("const:minusTwo"), uintType, "-2"),
-                                        right = ChirConstantValue(ChirSemanticId("const:two"), uintType, "2"),
-                                        resultType = uintType,
-                                    ),
-                                ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:unsignedDiv:return"),
-                                    returnValue = ChirLocalValue(ChirSemanticId("expr:udiv"), uintType, "expr_udiv"),
-                                ),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:unsignedGreater:return"),
+                        returnValue = ChirLocalValue(ChirSemanticId("expr:ugt"), boolType, "expr_ugt"),
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:unsignedGreater"),
+        )
+        val unsignedDiv = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:unsignedDiv"),
+            name = "unsignedDiv",
+            returnType = uintType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:unsignedDiv"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirBinaryExpression(
+                            semanticId = ChirSemanticId("expr:udiv"),
+                            operator = "udiv",
+                            left = ChirConstantValue(ChirSemanticId("const:minusTwo"), uintType, "-2"),
+                            right = ChirConstantValue(ChirSemanticId("const:two"), uintType, "2"),
+                            resultType = uintType,
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:unsignedDiv"),
-            )
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:unsignedDiv:return"),
+                        returnValue = ChirLocalValue(ChirSemanticId("expr:udiv"), uintType, "expr_udiv"),
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:unsignedDiv"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(unsignedGreater, unsignedDiv))
         val artifact = output.classes.single()
@@ -1288,59 +1268,45 @@ class DefaultChirToJvmCodeGeneratorTest {
         )
 
         val boolType = ChirResolvedTypeRef(ChirPrimitiveType.BOOL)
-        val operandCases =
-            listOf(
-                FloatingOperandCase("float", ChirResolvedTypeRef(ChirPrimitiveType.FLOAT32), "NaN", "1.0"),
-                FloatingOperandCase("double", ChirResolvedTypeRef(ChirPrimitiveType.FLOAT64), "NaN", "1.0"),
-            )
-        val comparisonCases =
-            listOf(
-                FloatingComparisonCase("feq", "FEQ", false),
-                FloatingComparisonCase("fne", "FNE", true),
-                FloatingComparisonCase("flt", "FLT", false),
-                FloatingComparisonCase("fle", "FLE", false),
-                FloatingComparisonCase("fgt", "FGT", false),
-                FloatingComparisonCase("fge", "FGE", false),
-                FloatingComparisonCase("==", "EQ", false),
-                FloatingComparisonCase("!=", "NE", true),
-                FloatingComparisonCase("<", "LT", false),
-                FloatingComparisonCase("<=", "LE", false),
-                FloatingComparisonCase(">", "GT", false),
-                FloatingComparisonCase(">=", "GE", false),
-            )
+        val operandCases = listOf(
+            FloatingOperandCase("float", ChirResolvedTypeRef(ChirPrimitiveType.FLOAT32), "NaN", "1.0"),
+            FloatingOperandCase("double", ChirResolvedTypeRef(ChirPrimitiveType.FLOAT64), "NaN", "1.0"),
+        )
+        val comparisonCases = listOf(
+            FloatingComparisonCase("feq", "FEQ", false),
+            FloatingComparisonCase("fne", "FNE", true),
+            FloatingComparisonCase("flt", "FLT", false),
+            FloatingComparisonCase("fle", "FLE", false),
+            FloatingComparisonCase("fgt", "FGT", false),
+            FloatingComparisonCase("fge", "FGE", false),
+            FloatingComparisonCase("==", "EQ", false),
+            FloatingComparisonCase("!=", "NE", true),
+            FloatingComparisonCase("<", "LT", false),
+            FloatingComparisonCase("<=", "LE", false),
+            FloatingComparisonCase(">", "GT", false),
+            FloatingComparisonCase(">=", "GE", false),
+        )
         val expectedByFunctionName = linkedMapOf<String, Boolean>()
-        val functions =
-            operandCases.flatMap { operandCase ->
-                comparisonCases.map { comparisonCase ->
-                    val functionName = "${operandCase.namePrefix}${comparisonCase.suffix}Nan"
-                    expectedByFunctionName[functionName] = comparisonCase.expected
-                    functionReturningValue(
-                        name = functionName,
-                        returnType = boolType,
-                        expressions =
-                            listOf(
-                                ChirBinaryExpression(
-                                    semanticId = ChirSemanticId("expr:$functionName"),
-                                    operator = comparisonCase.operator,
-                                    left =
-                                        ChirConstantValue(
-                                            ChirSemanticId("const:$functionName:nan"),
-                                            operandCase.type,
-                                            operandCase.nanLiteral,
-                                        ),
-                                    right =
-                                        ChirConstantValue(
-                                            ChirSemanticId("const:$functionName:one"),
-                                            operandCase.type,
-                                            operandCase.oneLiteral,
-                                        ),
-                                    resultType = boolType,
-                                ),
-                            ),
-                        returnValue = ChirLocalValue(ChirSemanticId("expr:$functionName"), boolType, "expr_$functionName"),
-                    )
-                }
+        val functions = operandCases.flatMap { operandCase ->
+            comparisonCases.map { comparisonCase ->
+                val functionName = "${operandCase.namePrefix}${comparisonCase.suffix}Nan"
+                expectedByFunctionName[functionName] = comparisonCase.expected
+                functionReturningValue(
+                    name = functionName,
+                    returnType = boolType,
+                    expressions = listOf(
+                        ChirBinaryExpression(
+                            semanticId = ChirSemanticId("expr:$functionName"),
+                            operator = comparisonCase.operator,
+                            left = ChirConstantValue(ChirSemanticId("const:$functionName:nan"), operandCase.type, operandCase.nanLiteral),
+                            right = ChirConstantValue(ChirSemanticId("const:$functionName:one"), operandCase.type, operandCase.oneLiteral),
+                            resultType = boolType,
+                        ),
+                    ),
+                    returnValue = ChirLocalValue(ChirSemanticId("expr:$functionName"), boolType, "expr_$functionName"),
+                )
             }
+        }
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(*functions.toTypedArray()))
         val artifact = output.classes.single()
@@ -1359,20 +1325,18 @@ class DefaultChirToJvmCodeGeneratorTest {
     fun `materializes CHIR unsigned integer max literals as JVM carrier values`() {
         val uint32Type = ChirResolvedTypeRef(ChirPrimitiveType.UINT32)
         val uint64Type = ChirResolvedTypeRef(ChirPrimitiveType.UINT64)
-        val uint32Max =
-            functionReturningValue(
-                name = "uint32Max",
-                returnType = uint32Type,
-                expressions = emptyList(),
-                returnValue = ChirConstantValue(ChirSemanticId("const:uint32:max:literal"), uint32Type, "4294967295"),
-            )
-        val uint64Max =
-            functionReturningValue(
-                name = "uint64Max",
-                returnType = uint64Type,
-                expressions = emptyList(),
-                returnValue = ChirConstantValue(ChirSemanticId("const:uint64:max:literal"), uint64Type, "18446744073709551615"),
-            )
+        val uint32Max = functionReturningValue(
+            name = "uint32Max",
+            returnType = uint32Type,
+            expressions = emptyList(),
+            returnValue = ChirConstantValue(ChirSemanticId("const:uint32:max:literal"), uint32Type, "4294967295"),
+        )
+        val uint64Max = functionReturningValue(
+            name = "uint64Max",
+            returnType = uint64Type,
+            expressions = emptyList(),
+            returnValue = ChirConstantValue(ChirSemanticId("const:uint64:max:literal"), uint64Type, "18446744073709551615"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(uint32Max, uint64Max))
         val artifact = output.classes.single()
@@ -1394,66 +1358,58 @@ class DefaultChirToJvmCodeGeneratorTest {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
         val longType = ChirResolvedTypeRef(ChirPrimitiveType.INT64)
         val doubleType = ChirResolvedTypeRef(ChirPrimitiveType.FLOAT64)
-        val zextByte =
-            functionReturningValue(
-                name = "zextByte",
-                returnType = intType,
-                expressions =
-                    listOf(
-                        ChirOtherExpression(
-                            semanticId = ChirSemanticId("expr:zext-byte"),
-                            operation = "zext",
-                            operands = listOf(ChirConstantValue(ChirSemanticId("const:uint8:max"), uint8Type, "255")),
-                            resultType = intType,
-                        ),
-                    ),
-                returnValue = ChirLocalValue(ChirSemanticId("expr:zext-byte"), intType, "expr_zext_byte"),
-            )
-        val zextInt =
-            functionReturningValue(
-                name = "zextInt",
-                returnType = longType,
-                expressions =
-                    listOf(
-                        ChirOtherExpression(
-                            semanticId = ChirSemanticId("expr:zext-int"),
-                            operation = "zext",
-                            operands = listOf(ChirConstantValue(ChirSemanticId("const:uint32:max"), uint32Type, "-1")),
-                            resultType = longType,
-                        ),
-                    ),
-                returnValue = ChirLocalValue(ChirSemanticId("expr:zext-int"), longType, "expr_zext_int"),
-            )
-        val uintToDouble =
-            functionReturningValue(
-                name = "uintToDouble",
-                returnType = doubleType,
-                expressions =
-                    listOf(
-                        ChirOtherExpression(
-                            semanticId = ChirSemanticId("expr:uint-to-double"),
-                            operation = "uitofp",
-                            operands = listOf(ChirConstantValue(ChirSemanticId("const:uint32:max:double"), uint32Type, "-1")),
-                            resultType = doubleType,
-                        ),
-                    ),
-                returnValue = ChirLocalValue(ChirSemanticId("expr:uint-to-double"), doubleType, "expr_uint_to_double"),
-            )
-        val ulongToDouble =
-            functionReturningValue(
-                name = "ulongToDouble",
-                returnType = doubleType,
-                expressions =
-                    listOf(
-                        ChirOtherExpression(
-                            semanticId = ChirSemanticId("expr:ulong-to-double"),
-                            operation = "uitofp",
-                            operands = listOf(ChirConstantValue(ChirSemanticId("const:uint64:max:double"), uint64Type, "-1")),
-                            resultType = doubleType,
-                        ),
-                    ),
-                returnValue = ChirLocalValue(ChirSemanticId("expr:ulong-to-double"), doubleType, "expr_ulong_to_double"),
-            )
+        val zextByte = functionReturningValue(
+            name = "zextByte",
+            returnType = intType,
+            expressions = listOf(
+                ChirOtherExpression(
+                    semanticId = ChirSemanticId("expr:zext-byte"),
+                    operation = "zext",
+                    operands = listOf(ChirConstantValue(ChirSemanticId("const:uint8:max"), uint8Type, "255")),
+                    resultType = intType,
+                ),
+            ),
+            returnValue = ChirLocalValue(ChirSemanticId("expr:zext-byte"), intType, "expr_zext_byte"),
+        )
+        val zextInt = functionReturningValue(
+            name = "zextInt",
+            returnType = longType,
+            expressions = listOf(
+                ChirOtherExpression(
+                    semanticId = ChirSemanticId("expr:zext-int"),
+                    operation = "zext",
+                    operands = listOf(ChirConstantValue(ChirSemanticId("const:uint32:max"), uint32Type, "-1")),
+                    resultType = longType,
+                ),
+            ),
+            returnValue = ChirLocalValue(ChirSemanticId("expr:zext-int"), longType, "expr_zext_int"),
+        )
+        val uintToDouble = functionReturningValue(
+            name = "uintToDouble",
+            returnType = doubleType,
+            expressions = listOf(
+                ChirOtherExpression(
+                    semanticId = ChirSemanticId("expr:uint-to-double"),
+                    operation = "uitofp",
+                    operands = listOf(ChirConstantValue(ChirSemanticId("const:uint32:max:double"), uint32Type, "-1")),
+                    resultType = doubleType,
+                ),
+            ),
+            returnValue = ChirLocalValue(ChirSemanticId("expr:uint-to-double"), doubleType, "expr_uint_to_double"),
+        )
+        val ulongToDouble = functionReturningValue(
+            name = "ulongToDouble",
+            returnType = doubleType,
+            expressions = listOf(
+                ChirOtherExpression(
+                    semanticId = ChirSemanticId("expr:ulong-to-double"),
+                    operation = "uitofp",
+                    operands = listOf(ChirConstantValue(ChirSemanticId("const:uint64:max:double"), uint64Type, "-1")),
+                    resultType = doubleType,
+                ),
+            ),
+            returnValue = ChirLocalValue(ChirSemanticId("expr:ulong-to-double"), doubleType, "expr_ulong_to_double"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(zextByte, zextInt, uintToDouble, ulongToDouble))
         val artifact = output.classes.single()
@@ -1475,54 +1431,45 @@ class DefaultChirToJvmCodeGeneratorTest {
         val uint32Type = ChirResolvedTypeRef(ChirPrimitiveType.UINT32)
         val uint64Type = ChirResolvedTypeRef(ChirPrimitiveType.UINT64)
         val doubleType = ChirResolvedTypeRef(ChirPrimitiveType.FLOAT64)
-        val byteFromDouble =
-            functionReturningValue(
-                name = "byteFromDouble",
-                returnType = uint8Type,
-                expressions =
-                    listOf(
-                        ChirOtherExpression(
-                            semanticId = ChirSemanticId("expr:fptoui-byte"),
-                            operation = "fptoui",
-                            operands = listOf(ChirConstantValue(ChirSemanticId("const:double:256"), doubleType, "256.0")),
-                            resultType = uint8Type,
-                        ),
-                    ),
-                returnValue = ChirLocalValue(ChirSemanticId("expr:fptoui-byte"), uint8Type, "expr_fptoui_byte"),
-            )
-        val intFromDouble =
-            functionReturningValue(
-                name = "intFromDouble",
-                returnType = uint32Type,
-                expressions =
-                    listOf(
-                        ChirOtherExpression(
-                            semanticId = ChirSemanticId("expr:fptoui-int"),
-                            operation = "fptoui",
-                            operands = listOf(ChirConstantValue(ChirSemanticId("const:double:uint32-max"), doubleType, "4294967295.0")),
-                            resultType = uint32Type,
-                        ),
-                    ),
-                returnValue = ChirLocalValue(ChirSemanticId("expr:fptoui-int"), uint32Type, "expr_fptoui_int"),
-            )
-        val longFromDouble =
-            functionReturningValue(
-                name = "longFromDouble",
-                returnType = uint64Type,
-                expressions =
-                    listOf(
-                        ChirOtherExpression(
-                            semanticId = ChirSemanticId("expr:fptoui-long"),
-                            operation = "fptoui",
-                            operands =
-                                listOf(
-                                    ChirConstantValue(ChirSemanticId("const:double:uint64-high-bit"), doubleType, "9223372036854775808.0"),
-                                ),
-                            resultType = uint64Type,
-                        ),
-                    ),
-                returnValue = ChirLocalValue(ChirSemanticId("expr:fptoui-long"), uint64Type, "expr_fptoui_long"),
-            )
+        val byteFromDouble = functionReturningValue(
+            name = "byteFromDouble",
+            returnType = uint8Type,
+            expressions = listOf(
+                ChirOtherExpression(
+                    semanticId = ChirSemanticId("expr:fptoui-byte"),
+                    operation = "fptoui",
+                    operands = listOf(ChirConstantValue(ChirSemanticId("const:double:256"), doubleType, "256.0")),
+                    resultType = uint8Type,
+                ),
+            ),
+            returnValue = ChirLocalValue(ChirSemanticId("expr:fptoui-byte"), uint8Type, "expr_fptoui_byte"),
+        )
+        val intFromDouble = functionReturningValue(
+            name = "intFromDouble",
+            returnType = uint32Type,
+            expressions = listOf(
+                ChirOtherExpression(
+                    semanticId = ChirSemanticId("expr:fptoui-int"),
+                    operation = "fptoui",
+                    operands = listOf(ChirConstantValue(ChirSemanticId("const:double:uint32-max"), doubleType, "4294967295.0")),
+                    resultType = uint32Type,
+                ),
+            ),
+            returnValue = ChirLocalValue(ChirSemanticId("expr:fptoui-int"), uint32Type, "expr_fptoui_int"),
+        )
+        val longFromDouble = functionReturningValue(
+            name = "longFromDouble",
+            returnType = uint64Type,
+            expressions = listOf(
+                ChirOtherExpression(
+                    semanticId = ChirSemanticId("expr:fptoui-long"),
+                    operation = "fptoui",
+                    operands = listOf(ChirConstantValue(ChirSemanticId("const:double:uint64-high-bit"), doubleType, "9223372036854775808.0")),
+                    resultType = uint64Type,
+                ),
+            ),
+            returnValue = ChirLocalValue(ChirSemanticId("expr:fptoui-long"), uint64Type, "expr_fptoui_long"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(byteFromDouble, intFromDouble, longFromDouble))
         val artifactsByName = output.classes.associateBy { it.internalName }
@@ -1543,69 +1490,60 @@ class DefaultChirToJvmCodeGeneratorTest {
     fun `lowers CHIR unary bitnot and select expressions`() {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
         val boolType = ChirResolvedTypeRef(ChirPrimitiveType.BOOL)
-        val bitNot =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:bitNot"),
-                name = "bitNot",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:bitNot"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirUnaryExpression(
-                                        semanticId = ChirSemanticId("expr:bitnot"),
-                                        operator = "not",
-                                        operand = ChirConstantValue(ChirSemanticId("const:zero"), intType, "0"),
-                                        resultType = intType,
-                                    ),
-                                ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:bitNot:return"),
-                                    returnValue = ChirLocalValue(ChirSemanticId("expr:bitnot"), intType, "expr_bitnot"),
-                                ),
+        val bitNot = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:bitNot"),
+            name = "bitNot",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:bitNot"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirUnaryExpression(
+                            semanticId = ChirSemanticId("expr:bitnot"),
+                            operator = "not",
+                            operand = ChirConstantValue(ChirSemanticId("const:zero"), intType, "0"),
+                            resultType = intType,
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:bitNot"),
-            )
-        val select =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:selectValue"),
-                name = "selectValue",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:selectValue"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:select"),
-                                        operation = "select",
-                                        operands =
-                                            listOf(
-                                                ChirConstantValue(ChirSemanticId("const:true"), boolType, "true"),
-                                                ChirConstantValue(ChirSemanticId("const:seven"), intType, "7"),
-                                                ChirConstantValue(ChirSemanticId("const:nine"), intType, "9"),
-                                            ),
-                                        resultType = intType,
-                                    ),
-                                ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:selectValue:return"),
-                                    returnValue = ChirLocalValue(ChirSemanticId("expr:select"), intType, "expr_select"),
-                                ),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:bitNot:return"),
+                        returnValue = ChirLocalValue(ChirSemanticId("expr:bitnot"), intType, "expr_bitnot"),
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:bitNot"),
+        )
+        val select = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:selectValue"),
+            name = "selectValue",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:selectValue"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:select"),
+                            operation = "select",
+                            operands = listOf(
+                                ChirConstantValue(ChirSemanticId("const:true"), boolType, "true"),
+                                ChirConstantValue(ChirSemanticId("const:seven"), intType, "7"),
+                                ChirConstantValue(ChirSemanticId("const:nine"), intType, "9"),
+                            ),
+                            resultType = intType,
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:selectValue"),
-            )
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:selectValue:return"),
+                        returnValue = ChirLocalValue(ChirSemanticId("expr:select"), intType, "expr_select"),
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:selectValue"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(bitNot, select))
         val artifact = output.classes.single()
@@ -1623,73 +1561,59 @@ class DefaultChirToJvmCodeGeneratorTest {
     fun `lowers imported JVM functions and static fields from explicit ABI attributes`() {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
         val stringType = ChirResolvedTypeRef(ChirNamedType("String"))
-        val maxCall =
-            ChirCallExpression(
-                semanticId = ChirSemanticId("expr:math:max"),
-                callee =
-                    ChirImportedFunctionValue(
-                        semanticId = ChirSemanticId("import:java.lang.Math.max"),
-                        type = ChirResolvedTypeRef(ChirFunctionType(listOf(intType, intType), intType)),
-                        name = "Math.max",
-                        attributes = jvmImport("java/lang/Math", "max", "static"),
+        val maxCall = ChirCallExpression(
+            semanticId = ChirSemanticId("expr:math:max"),
+            callee = ChirImportedFunctionValue(
+                semanticId = ChirSemanticId("import:java.lang.Math.max"),
+                type = ChirResolvedTypeRef(ChirFunctionType(listOf(intType, intType), intType)),
+                name = "Math.max",
+                attributes = jvmImport("java/lang/Math", "max", "static"),
+            ),
+            arguments = listOf(
+                ChirConstantValue(ChirSemanticId("const:three"), intType, "3"),
+                ChirConstantValue(ChirSemanticId("const:nine"), intType, "9"),
+            ),
+            resultType = intType,
+        )
+        val stringLengthCall = ChirCallExpression(
+            semanticId = ChirSemanticId("expr:string:length"),
+            callee = ChirImportedFunctionValue(
+                semanticId = ChirSemanticId("import:java.lang.String.length"),
+                type = ChirResolvedTypeRef(
+                    ChirFunctionType(
+                        parameterTypes = emptyList(),
+                        returnType = intType,
+                        receiverType = stringType,
                     ),
-                arguments =
-                    listOf(
-                        ChirConstantValue(ChirSemanticId("const:three"), intType, "3"),
-                        ChirConstantValue(ChirSemanticId("const:nine"), intType, "9"),
-                    ),
-                resultType = intType,
-            )
-        val stringLengthCall =
-            ChirCallExpression(
-                semanticId = ChirSemanticId("expr:string:length"),
-                callee =
-                    ChirImportedFunctionValue(
-                        semanticId = ChirSemanticId("import:java.lang.String.length"),
-                        type =
-                            ChirResolvedTypeRef(
-                                ChirFunctionType(
-                                    parameterTypes = emptyList(),
-                                    returnType = intType,
-                                    receiverType = stringType,
-                                ),
-                            ),
-                        name = "String.length",
-                        attributes = jvmImport("java/lang/String", "length", "virtual"),
-                    ),
-                arguments = listOf(ChirConstantValue(ChirSemanticId("const:string"), stringType, "cangjie")),
-                resultType = intType,
-            )
-        val integerMaxValue =
-            ChirImportedVariableValue(
-                semanticId = ChirSemanticId("import:java.lang.Integer.MAX_VALUE"),
-                type = intType,
-                name = "Integer.MAX_VALUE",
-                attributes =
-                    setOf(
-                        ChirStringAttribute(JvmAbiAttributes.OWNER, "java/lang/Integer"),
-                        ChirStringAttribute(JvmAbiAttributes.NAME, "MAX_VALUE"),
-                    ),
-            )
-
-        val output =
-            DefaultChirToJvmCodeGenerator().generate(
-                inputWith(
-                    functionReturningValue(
-                        "maxValue",
-                        intType,
-                        listOf(maxCall),
-                        ChirLocalValue(ChirSemanticId("expr:math:max"), intType, "expr_math_max"),
-                    ),
-                    functionReturningValue(
-                        "stringLength",
-                        intType,
-                        listOf(stringLengthCall),
-                        ChirLocalValue(ChirSemanticId("expr:string:length"), intType, "expr_string_length"),
-                    ),
-                    functionReturningValue("integerMaxValue", intType, emptyList(), integerMaxValue),
                 ),
-            )
+                name = "String.length",
+                attributes = jvmImport("java/lang/String", "length", "virtual"),
+            ),
+            arguments = listOf(ChirConstantValue(ChirSemanticId("const:string"), stringType, "cangjie")),
+            resultType = intType,
+        )
+        val integerMaxValue = ChirImportedVariableValue(
+            semanticId = ChirSemanticId("import:java.lang.Integer.MAX_VALUE"),
+            type = intType,
+            name = "Integer.MAX_VALUE",
+            attributes = setOf(
+                ChirStringAttribute(JvmAbiAttributes.OWNER, "java/lang/Integer"),
+                ChirStringAttribute(JvmAbiAttributes.NAME, "MAX_VALUE"),
+            ),
+        )
+
+        val output = DefaultChirToJvmCodeGenerator().generate(
+            inputWith(
+                functionReturningValue("maxValue", intType, listOf(maxCall), ChirLocalValue(ChirSemanticId("expr:math:max"), intType, "expr_math_max")),
+                functionReturningValue(
+                    "stringLength",
+                    intType,
+                    listOf(stringLengthCall),
+                    ChirLocalValue(ChirSemanticId("expr:string:length"), intType, "expr_string_length"),
+                ),
+                functionReturningValue("integerMaxValue", intType, emptyList(), integerMaxValue),
+            ),
+        )
         val artifact = output.classes.single()
 
         verifyClass(artifact)
@@ -1706,31 +1630,27 @@ class DefaultChirToJvmCodeGeneratorTest {
     fun `lowers imported JVM constructor calls from explicit ABI attributes`() {
         val stringType = ChirResolvedTypeRef(ChirNamedType("String"))
         val runtimeExceptionType = ChirResolvedTypeRef(ChirNamedType("java.lang.RuntimeException"))
-        val constructorCall =
-            ChirCallExpression(
-                semanticId = ChirSemanticId("expr:runtime-exception:init"),
-                callee =
-                    ChirImportedFunctionValue(
-                        semanticId = ChirSemanticId("import:java.lang.RuntimeException.init"),
-                        type = ChirResolvedTypeRef(ChirFunctionType(listOf(stringType), runtimeExceptionType)),
-                        name = "RuntimeException.<init>",
-                        attributes = jvmImport("java/lang/RuntimeException", "<init>", "constructor"),
-                    ),
-                arguments = listOf(ChirConstantValue(ChirSemanticId("const:constructor-message"), stringType, "constructed")),
-                resultType = runtimeExceptionType,
-            )
-        val function =
-            functionReturningValue(
-                name = "newRuntimeException",
-                returnType = runtimeExceptionType,
-                expressions = listOf(constructorCall),
-                returnValue =
-                    ChirLocalValue(
-                        ChirSemanticId("expr:runtime-exception:init"),
-                        runtimeExceptionType,
-                        "expr_runtime_exception_init",
-                    ),
-            )
+        val constructorCall = ChirCallExpression(
+            semanticId = ChirSemanticId("expr:runtime-exception:init"),
+            callee = ChirImportedFunctionValue(
+                semanticId = ChirSemanticId("import:java.lang.RuntimeException.init"),
+                type = ChirResolvedTypeRef(ChirFunctionType(listOf(stringType), runtimeExceptionType)),
+                name = "RuntimeException.<init>",
+                attributes = jvmImport("java/lang/RuntimeException", "<init>", "constructor"),
+            ),
+            arguments = listOf(ChirConstantValue(ChirSemanticId("const:constructor-message"), stringType, "constructed")),
+            resultType = runtimeExceptionType,
+        )
+        val function = functionReturningValue(
+            name = "newRuntimeException",
+            returnType = runtimeExceptionType,
+            expressions = listOf(constructorCall),
+            returnValue = ChirLocalValue(
+                ChirSemanticId("expr:runtime-exception:init"),
+                runtimeExceptionType,
+                "expr_runtime_exception_init",
+            ),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(function))
         val artifact = output.classes.single()
@@ -1749,62 +1669,55 @@ class DefaultChirToJvmCodeGeneratorTest {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
         val boolType = ChirResolvedTypeRef(ChirPrimitiveType.BOOL)
         val functionType = ChirResolvedTypeRef(ChirFunctionType(emptyList(), intType))
-        val answerA =
-            functionReturningValue(
-                "answerA",
-                intType,
-                emptyList(),
-                ChirConstantValue(ChirSemanticId("const:answerA"), intType, "11"),
-            )
-        val answerB =
-            functionReturningValue(
-                "answerB",
-                intType,
-                emptyList(),
-                ChirConstantValue(ChirSemanticId("const:answerB"), intType, "29"),
-            )
+        val answerA = functionReturningValue(
+            "answerA",
+            intType,
+            emptyList(),
+            ChirConstantValue(ChirSemanticId("const:answerA"), intType, "11"),
+        )
+        val answerB = functionReturningValue(
+            "answerB",
+            intType,
+            emptyList(),
+            ChirConstantValue(ChirSemanticId("const:answerB"), intType, "29"),
+        )
         val selectHandle = ChirLocalValue(ChirSemanticId("expr:select-function"), functionType, "expr_select_function")
         val dynamicCall = ChirLocalValue(ChirSemanticId("expr:dynamic-call"), intType, "expr_dynamic_call")
-        val caller =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:callSelected"),
-                name = "callSelected",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:callSelected"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:select-function"),
-                                        operation = "select",
-                                        operands =
-                                            listOf(
-                                                ChirConstantValue(ChirSemanticId("const:false"), boolType, "false"),
-                                                ChirFunctionValue(ChirSemanticId("value:answerA"), functionType, "answerA"),
-                                                ChirFunctionValue(ChirSemanticId("value:answerB"), functionType, "answerB"),
-                                            ),
-                                        resultType = functionType,
-                                    ),
-                                    ChirCallExpression(
-                                        semanticId = ChirSemanticId("expr:dynamic-call"),
-                                        callee = selectHandle,
-                                        arguments = emptyList(),
-                                        resultType = intType,
-                                    ),
-                                ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:callSelected:return"),
-                                    returnValue = dynamicCall,
-                                ),
+        val caller = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:callSelected"),
+            name = "callSelected",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:callSelected"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:select-function"),
+                            operation = "select",
+                            operands = listOf(
+                                ChirConstantValue(ChirSemanticId("const:false"), boolType, "false"),
+                                ChirFunctionValue(ChirSemanticId("value:answerA"), functionType, "answerA"),
+                                ChirFunctionValue(ChirSemanticId("value:answerB"), functionType, "answerB"),
+                            ),
+                            resultType = functionType,
+                        ),
+                        ChirCallExpression(
+                            semanticId = ChirSemanticId("expr:dynamic-call"),
+                            callee = selectHandle,
+                            arguments = emptyList(),
+                            resultType = intType,
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:callSelected"),
-            )
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:callSelected:return"),
+                        returnValue = dynamicCall,
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:callSelected"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(answerA, answerB, caller))
         val artifact = output.classes.single()
@@ -1821,33 +1734,29 @@ class DefaultChirToJvmCodeGeneratorTest {
     fun `materializes imported JVM function values as method handles`() {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
         val functionType = ChirResolvedTypeRef(ChirFunctionType(listOf(intType, intType), intType))
-        val function =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:maxHandle"),
-                name = "maxHandle",
-                returnType = functionType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:maxHandle"),
-                            name = "entry",
-                            expressions = emptyList(),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:maxHandle:return"),
-                                    returnValue =
-                                        ChirImportedFunctionValue(
-                                            semanticId = ChirSemanticId("import:java.lang.Math.max.handle"),
-                                            type = functionType,
-                                            name = "Math.max",
-                                            attributes = jvmImport("java/lang/Math", "max", "static"),
-                                        ),
-                                ),
+        val function = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:maxHandle"),
+            name = "maxHandle",
+            returnType = functionType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:maxHandle"),
+                    name = "entry",
+                    expressions = emptyList(),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:maxHandle:return"),
+                        returnValue = ChirImportedFunctionValue(
+                            semanticId = ChirSemanticId("import:java.lang.Math.max.handle"),
+                            type = functionType,
+                            name = "Math.max",
+                            attributes = jvmImport("java/lang/Math", "max", "static"),
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:maxHandle"),
-            )
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:maxHandle"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(function))
         val artifact = output.classes.single()
@@ -1866,33 +1775,29 @@ class DefaultChirToJvmCodeGeneratorTest {
         val stringType = ChirResolvedTypeRef(ChirNamedType("String"))
         val runtimeExceptionType = ChirResolvedTypeRef(ChirNamedType("java.lang.RuntimeException"))
         val functionType = ChirResolvedTypeRef(ChirFunctionType(listOf(stringType), runtimeExceptionType))
-        val function =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:runtimeExceptionConstructorHandle"),
-                name = "runtimeExceptionConstructorHandle",
-                returnType = functionType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:runtimeExceptionConstructorHandle"),
-                            name = "entry",
-                            expressions = emptyList(),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:runtimeExceptionConstructorHandle:return"),
-                                    returnValue =
-                                        ChirImportedFunctionValue(
-                                            semanticId = ChirSemanticId("import:java.lang.RuntimeException.init.handle"),
-                                            type = functionType,
-                                            name = "RuntimeException.<init>",
-                                            attributes = jvmImport("java/lang/RuntimeException", "<init>", "constructor"),
-                                        ),
-                                ),
+        val function = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:runtimeExceptionConstructorHandle"),
+            name = "runtimeExceptionConstructorHandle",
+            returnType = functionType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:runtimeExceptionConstructorHandle"),
+                    name = "entry",
+                    expressions = emptyList(),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:runtimeExceptionConstructorHandle:return"),
+                        returnValue = ChirImportedFunctionValue(
+                            semanticId = ChirSemanticId("import:java.lang.RuntimeException.init.handle"),
+                            type = functionType,
+                            name = "RuntimeException.<init>",
+                            attributes = jvmImport("java/lang/RuntimeException", "<init>", "constructor"),
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:runtimeExceptionConstructorHandle"),
-            )
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:runtimeExceptionConstructorHandle"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(function))
         val artifact = output.classes.single()
@@ -1908,84 +1813,181 @@ class DefaultChirToJvmCodeGeneratorTest {
      * 验证带 receiver 的 CHIR 函数值会降低为 JVM 实例方法调用。
      */
     @Test
+    fun `dispatches CHIR virtual calls through the runtime receiver class`() {
+        val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
+        val baseType = ChirResolvedTypeRef(ChirClassType(ChirTypeDeclarationId("demo.pkg", "Base")))
+
+        fun valueMethod(id: String, value: Int) = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:$id"),
+            name = "value",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:$id"),
+                    name = "entry",
+                    expressions = emptyList(),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:$id:return"),
+                        returnValue = ChirConstantValue(ChirSemanticId("const:$id"), intType, value.toString()),
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:$id"),
+        )
+
+        val baseMethod = valueMethod("Base.value", 11)
+        val derivedMethod = valueMethod("Derived.value", 42)
+        val base = DefaultChirClassDeclaration(
+            semanticId = ChirSemanticId("class:Base"),
+            name = "Base",
+            typeDeclarationId = ChirTypeDeclarationId("demo.pkg", "Base"),
+            memberDeclarations = listOf(baseMethod),
+        )
+        val derived = DefaultChirClassDeclaration(
+            semanticId = ChirSemanticId("class:Derived"),
+            name = "Derived",
+            typeDeclarationId = ChirTypeDeclarationId("demo.pkg", "Derived"),
+            superTypes = listOf(baseType),
+            memberDeclarations = listOf(derivedMethod),
+        )
+
+        val callerId = ChirSemanticId("fn:callThroughBase")
+        val receiver = DefaultChirVariableDeclaration(
+            semanticId = ChirSemanticId("param:callThroughBase.receiver"),
+            name = "receiver",
+            type = baseType,
+            mutable = false,
+        )
+        val receiverValue = ChirParameterValue(
+            semanticId = receiver.semanticId,
+            type = receiver.type,
+            name = receiver.name,
+            ownerFunctionId = callerId,
+        )
+        val callId = ChirSemanticId("expr:callThroughBase.value")
+        val caller = DefaultChirFunctionDeclaration(
+            semanticId = callerId,
+            name = "callThroughBase",
+            returnType = intType,
+            parameters = listOf(receiver),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:callThroughBase"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirCallExpression(
+                            semanticId = callId,
+                            callee = ChirFunctionValue(
+                                semanticId = baseMethod.semanticId,
+                                type = ChirResolvedTypeRef(ChirFunctionType(emptyList(), intType, receiverType = baseType)),
+                                name = "value",
+                            ),
+                            arguments = emptyList(),
+                            resultType = intType,
+                            virtualMethodContext = ChirVirtualMethodContext(
+                                sourceCodeIdentifier = "value",
+                                originalFunctionType = ChirFunctionType(listOf(baseType), intType),
+                                genericTypeParameters = emptyList(),
+                            ),
+                            dispatchReceiver = receiverValue,
+                        ),
+                    ),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:callThroughBase:return"),
+                        returnValue = ChirLocalValue(callId, intType, "expr_callThroughBase_value"),
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:callThroughBase"),
+        )
+
+        val output = DefaultChirToJvmCodeGenerator().generate(inputWithDeclarations(base, derived, caller))
+        val artifactsByName = output.classes.associateBy { it.internalName }
+        val loader = GeneratedClassLoader(artifactsByName)
+        verifyClasses(output.classes, loader)
+        val baseClass = loader.load(requireNotNull(artifactsByName["demo/pkg/Base"]))
+        val derivedClass = loader.load(requireNotNull(artifactsByName["demo/pkg/Derived"]))
+        val facadeClass = loader.load(requireNotNull(artifactsByName["demo/pkg/DemoCj"]))
+        val call = facadeClass.getMethod("callThroughBase", baseClass)
+
+        assertEquals(11, call.invoke(null, baseClass.getConstructor().newInstance()))
+        assertEquals(42, call.invoke(null, derivedClass.getConstructor().newInstance()))
+    }
+
+    /**
+     * 验证带 receiver 的 CHIR 函数值会降低为 JVM 实例方法调用。
+     */
+    @Test
     fun `invokes CHIR receiver function values as JVM instance methods`() {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
         val boxType = ChirResolvedTypeRef(ChirNamedType("demo.pkg.Box"))
         val boxLocal = ChirLocalValue(ChirSemanticId("expr:new-receiver-box"), boxType, "expr_new_receiver_box")
-        val answer =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:Box.answer"),
-                name = "answer",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:Box.answer"),
-                            name = "entry",
-                            expressions = emptyList(),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:Box.answer:return"),
-                                    returnValue = ChirConstantValue(ChirSemanticId("const:Box.answer"), intType, "42"),
-                                ),
-                        ),
+        val answer = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:Box.answer"),
+            name = "answer",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:Box.answer"),
+                    name = "entry",
+                    expressions = emptyList(),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:Box.answer:return"),
+                        returnValue = ChirConstantValue(ChirSemanticId("const:Box.answer"), intType, "42"),
                     ),
-                entryBlockId = ChirSemanticId("block:Box.answer"),
-            )
-        val box =
-            DefaultChirClassDeclaration(
-                semanticId = ChirSemanticId("class:ReceiverBox"),
-                name = "Box",
-                memberDeclarations = listOf(answer),
-            )
-        val caller =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:callReceiver"),
-                name = "callReceiver",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:callReceiver"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:new-receiver-box"),
-                                        operation = "jvm.new",
-                                        operands = emptyList(),
-                                        resultType = boxType,
-                                    ),
-                                    ChirCallExpression(
-                                        semanticId = ChirSemanticId("expr:receiver-call"),
-                                        callee =
-                                            ChirFunctionValue(
-                                                semanticId = ChirSemanticId("value:Box.answer"),
-                                                type =
-                                                    ChirResolvedTypeRef(
-                                                        ChirFunctionType(
-                                                            parameterTypes = emptyList(),
-                                                            returnType = intType,
-                                                            receiverType = boxType,
-                                                        ),
-                                                    ),
-                                                name = "answer",
-                                            ),
-                                        arguments = listOf(boxLocal),
-                                        resultType = intType,
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:Box.answer"),
+        )
+        val box = DefaultChirClassDeclaration(
+            semanticId = ChirSemanticId("class:ReceiverBox"),
+            name = "Box",
+            typeDeclarationId = ChirTypeDeclarationId("", "Box"),
+            memberDeclarations = listOf(answer),
+        )
+        val caller = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:callReceiver"),
+            name = "callReceiver",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:callReceiver"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:new-receiver-box"),
+                            operation = "jvm.new",
+                            operands = emptyList(),
+                            resultType = boxType,
+                        ),
+                        ChirCallExpression(
+                            semanticId = ChirSemanticId("expr:receiver-call"),
+                            callee = ChirFunctionValue(
+                                semanticId = ChirSemanticId("value:Box.answer"),
+                                type = ChirResolvedTypeRef(
+                                    ChirFunctionType(
+                                        parameterTypes = emptyList(),
+                                        returnType = intType,
+                                        receiverType = boxType,
                                     ),
                                 ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:callReceiver:return"),
-                                    returnValue = ChirLocalValue(ChirSemanticId("expr:receiver-call"), intType, "expr_receiver_call"),
-                                ),
+                                name = "answer",
+                            ),
+                            arguments = listOf(boxLocal),
+                            resultType = intType,
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:callReceiver"),
-            )
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:callReceiver:return"),
+                        returnValue = ChirLocalValue(ChirSemanticId("expr:receiver-call"), intType, "expr_receiver_call"),
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:callReceiver"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWithDeclarations(box, caller))
         val artifactsByName = output.classes.associateBy { it.internalName }
@@ -2005,98 +2007,89 @@ class DefaultChirToJvmCodeGeneratorTest {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
         val boolType = ChirResolvedTypeRef(ChirPrimitiveType.BOOL)
         val boxType = ChirResolvedTypeRef(ChirNamedType("demo.pkg.Box"))
-        val receiverFunctionType =
-            ChirResolvedTypeRef(
-                ChirFunctionType(
-                    parameterTypes = emptyList(),
-                    returnType = intType,
-                    receiverType = boxType,
-                ),
-            )
+        val receiverFunctionType = ChirResolvedTypeRef(
+            ChirFunctionType(
+                parameterTypes = emptyList(),
+                returnType = intType,
+                receiverType = boxType,
+            ),
+        )
         val boxLocal = ChirLocalValue(ChirSemanticId("expr:receiver-handle-box"), boxType, "expr_receiver_handle_box")
         val handleLocal = ChirLocalValue(ChirSemanticId("expr:receiver-handle-select"), receiverFunctionType, "expr_receiver_handle_select")
         val dynamicCall = ChirLocalValue(ChirSemanticId("expr:receiver-handle-call"), intType, "expr_receiver_handle_call")
-        val answer =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:Box.answerHandleTarget"),
-                name = "answerHandleTarget",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:Box.answerHandleTarget"),
-                            name = "entry",
-                            expressions = emptyList(),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:Box.answerHandleTarget:return"),
-                                    returnValue = ChirConstantValue(ChirSemanticId("const:Box.answerHandleTarget"), intType, "51"),
+        val answer = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:Box.answerHandleTarget"),
+            name = "answerHandleTarget",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:Box.answerHandleTarget"),
+                    name = "entry",
+                    expressions = emptyList(),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:Box.answerHandleTarget:return"),
+                        returnValue = ChirConstantValue(ChirSemanticId("const:Box.answerHandleTarget"), intType, "51"),
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:Box.answerHandleTarget"),
+        )
+        val box = DefaultChirClassDeclaration(
+            semanticId = ChirSemanticId("class:Box.receiverHandle"),
+            name = "Box",
+            typeDeclarationId = ChirTypeDeclarationId("", "Box"),
+            memberDeclarations = listOf(answer),
+        )
+        val caller = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:callReceiverHandle"),
+            name = "callReceiverHandle",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:callReceiverHandle"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:receiver-handle-box"),
+                            operation = "jvm.new",
+                            operands = emptyList(),
+                            resultType = boxType,
+                        ),
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:receiver-handle-select"),
+                            operation = "select",
+                            operands = listOf(
+                                ChirConstantValue(ChirSemanticId("const:receiver-handle-select"), boolType, "true"),
+                                ChirFunctionValue(
+                                    semanticId = ChirSemanticId("value:Box.answerHandleTarget"),
+                                    type = receiverFunctionType,
+                                    name = "answerHandleTarget",
                                 ),
+                                ChirFunctionValue(
+                                    semanticId = ChirSemanticId("value:Box.answerHandleTarget.fallback"),
+                                    type = receiverFunctionType,
+                                    name = "answerHandleTarget",
+                                ),
+                            ),
+                            resultType = receiverFunctionType,
+                        ),
+                        ChirCallExpression(
+                            semanticId = ChirSemanticId("expr:receiver-handle-call"),
+                            callee = handleLocal,
+                            arguments = listOf(boxLocal),
+                            resultType = intType,
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:Box.answerHandleTarget"),
-            )
-        val box =
-            DefaultChirClassDeclaration(
-                semanticId = ChirSemanticId("class:Box.receiverHandle"),
-                name = "Box",
-                memberDeclarations = listOf(answer),
-            )
-        val caller =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:callReceiverHandle"),
-                name = "callReceiverHandle",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:callReceiverHandle"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:receiver-handle-box"),
-                                        operation = "jvm.new",
-                                        operands = emptyList(),
-                                        resultType = boxType,
-                                    ),
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:receiver-handle-select"),
-                                        operation = "select",
-                                        operands =
-                                            listOf(
-                                                ChirConstantValue(ChirSemanticId("const:receiver-handle-select"), boolType, "true"),
-                                                ChirFunctionValue(
-                                                    semanticId = ChirSemanticId("value:Box.answerHandleTarget"),
-                                                    type = receiverFunctionType,
-                                                    name = "answerHandleTarget",
-                                                ),
-                                                ChirFunctionValue(
-                                                    semanticId = ChirSemanticId("value:Box.answerHandleTarget.fallback"),
-                                                    type = receiverFunctionType,
-                                                    name = "answerHandleTarget",
-                                                ),
-                                            ),
-                                        resultType = receiverFunctionType,
-                                    ),
-                                    ChirCallExpression(
-                                        semanticId = ChirSemanticId("expr:receiver-handle-call"),
-                                        callee = handleLocal,
-                                        arguments = listOf(boxLocal),
-                                        resultType = intType,
-                                    ),
-                                ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:callReceiverHandle:return"),
-                                    returnValue = dynamicCall,
-                                ),
-                        ),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:callReceiverHandle:return"),
+                        returnValue = dynamicCall,
                     ),
-                entryBlockId = ChirSemanticId("block:callReceiverHandle"),
-            )
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:callReceiverHandle"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWithDeclarations(box, caller))
         val artifactsByName = output.classes.associateBy { it.internalName }
@@ -2114,73 +2107,60 @@ class DefaultChirToJvmCodeGeneratorTest {
     fun `invokes imported virtual JVM method handles dynamically`() {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
         val stringType = ChirResolvedTypeRef(ChirNamedType("String"))
-        val functionType =
-            ChirResolvedTypeRef(
-                ChirFunctionType(
-                    parameterTypes = emptyList(),
-                    returnType = intType,
-                    receiverType = stringType,
-                ),
-            )
+        val functionType = ChirResolvedTypeRef(
+            ChirFunctionType(
+                parameterTypes = emptyList(),
+                returnType = intType,
+                receiverType = stringType,
+            ),
+        )
         val handleLocal = ChirLocalValue(ChirSemanticId("expr:string-length-handle"), functionType, "expr_string_length_handle")
         val callResult = ChirLocalValue(ChirSemanticId("expr:string-length-dynamic-call"), intType, "expr_string_length_dynamic_call")
-        val function =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:dynamicStringLength"),
-                name = "dynamicStringLength",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:dynamicStringLength"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:string-length-handle"),
-                                        operation = "select",
-                                        operands =
-                                            listOf(
-                                                ChirConstantValue(
-                                                    ChirSemanticId("const:select-length"),
-                                                    ChirResolvedTypeRef(ChirPrimitiveType.BOOL),
-                                                    "true",
-                                                ),
-                                                ChirImportedFunctionValue(
-                                                    semanticId = ChirSemanticId("import:java.lang.String.length.handle"),
-                                                    type = functionType,
-                                                    name = "String.length",
-                                                    attributes = jvmImport("java/lang/String", "length", "virtual", descriptor = "()I"),
-                                                ),
-                                                ChirImportedFunctionValue(
-                                                    semanticId = ChirSemanticId("import:java.lang.String.length.handle.fallback"),
-                                                    type = functionType,
-                                                    name = "String.length",
-                                                    attributes = jvmImport("java/lang/String", "length", "virtual", descriptor = "()I"),
-                                                ),
-                                            ),
-                                        resultType = functionType,
-                                    ),
-                                    ChirCallExpression(
-                                        semanticId = ChirSemanticId("expr:string-length-dynamic-call"),
-                                        callee = handleLocal,
-                                        arguments =
-                                            listOf(
-                                                ChirConstantValue(ChirSemanticId("const:dynamic-string"), stringType, "cangjie"),
-                                            ),
-                                        resultType = intType,
-                                    ),
+        val function = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:dynamicStringLength"),
+            name = "dynamicStringLength",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:dynamicStringLength"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:string-length-handle"),
+                            operation = "select",
+                            operands = listOf(
+                                ChirConstantValue(ChirSemanticId("const:select-length"), ChirResolvedTypeRef(ChirPrimitiveType.BOOL), "true"),
+                                ChirImportedFunctionValue(
+                                    semanticId = ChirSemanticId("import:java.lang.String.length.handle"),
+                                    type = functionType,
+                                    name = "String.length",
+                                    attributes = jvmImport("java/lang/String", "length", "virtual", descriptor = "()I"),
                                 ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:dynamicStringLength:return"),
-                                    returnValue = callResult,
+                                ChirImportedFunctionValue(
+                                    semanticId = ChirSemanticId("import:java.lang.String.length.handle.fallback"),
+                                    type = functionType,
+                                    name = "String.length",
+                                    attributes = jvmImport("java/lang/String", "length", "virtual", descriptor = "()I"),
                                 ),
+                            ),
+                            resultType = functionType,
+                        ),
+                        ChirCallExpression(
+                            semanticId = ChirSemanticId("expr:string-length-dynamic-call"),
+                            callee = handleLocal,
+                            arguments = listOf(ChirConstantValue(ChirSemanticId("const:dynamic-string"), stringType, "cangjie")),
+                            resultType = intType,
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:dynamicStringLength"),
-            )
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:dynamicStringLength:return"),
+                        returnValue = callResult,
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:dynamicStringLength"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(function))
         val artifact = output.classes.single()
@@ -2196,91 +2176,82 @@ class DefaultChirToJvmCodeGeneratorTest {
     @Test
     fun `generates CHIR class struct and enum declarations as JVM classes`() {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
-        val memberFunction =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:box:answer"),
-                name = "answer",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
+        val memberFunction = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:box:answer"),
+            name = "answer",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:box:answer"),
+                    name = "entry",
+                    expressions = emptyList(),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:box:answer:return"),
+                        returnValue = ChirConstantValue(ChirSemanticId("const:box:answer"), intType, "42"),
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:box:answer"),
+        )
+        val box = DefaultChirClassDeclaration(
+            semanticId = ChirSemanticId("class:Box"),
+            name = "Box",
+            typeDeclarationId = ChirTypeDeclarationId("", "Box"),
+            memberDeclarations = listOf(
+                DefaultChirVariableDeclaration(
+                    semanticId = ChirSemanticId("field:Box.value"),
+                    name = "value",
+                    type = intType,
+                    mutable = true,
+                    attributes = setOf(ChirStringAttribute(JvmAbiAttributes.NAME, "abi_value")),
+                ),
+                memberFunction,
+            ),
+        )
+        val pair = DefaultChirStructDeclaration(
+            semanticId = ChirSemanticId("struct:Pair"),
+            name = "Pair",
+            typeDeclarationId = ChirTypeDeclarationId("", "Pair"),
+            fieldDeclarations = listOf(
+                DefaultChirVariableDeclaration(ChirSemanticId("field:Pair.left"), "left", intType, mutable = false),
+            ),
+            memberDeclarations = listOf(
+                DefaultChirVariableDeclaration(ChirSemanticId("field:Pair.right"), "right", intType, mutable = false),
+            ),
+        )
+        val color = DefaultChirEnumDeclaration(
+            semanticId = ChirSemanticId("enum:Color"),
+            name = "Color",
+            typeDeclarationId = ChirTypeDeclarationId("", "Color"),
+            cases = listOf("RED", "GREEN"),
+            memberDeclarations = listOf(
+                DefaultChirVariableDeclaration(
+                    semanticId = ChirSemanticId("field:Color.rgb"),
+                    name = "rgb",
+                    type = intType,
+                    mutable = true,
+                ),
+                DefaultChirFunctionDeclaration(
+                    semanticId = ChirSemanticId("fn:Color.code"),
+                    name = "code",
+                    returnType = intType,
+                    parameters = emptyList(),
+                    blocks = listOf(
                         ChirBlock(
-                            semanticId = ChirSemanticId("block:box:answer"),
+                            semanticId = ChirSemanticId("block:Color.code"),
                             name = "entry",
                             expressions = emptyList(),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:box:answer:return"),
-                                    returnValue = ChirConstantValue(ChirSemanticId("const:box:answer"), intType, "42"),
-                                ),
+                            terminator = ChirReturnTerminator(
+                                semanticId = ChirSemanticId("term:Color.code:return"),
+                                returnValue = ChirConstantValue(ChirSemanticId("const:Color.code"), intType, "5"),
+                            ),
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:box:answer"),
-            )
-        val box =
-            DefaultChirClassDeclaration(
-                semanticId = ChirSemanticId("class:Box"),
-                name = "Box",
-                memberDeclarations =
-                    listOf(
-                        DefaultChirVariableDeclaration(
-                            semanticId = ChirSemanticId("field:Box.value"),
-                            name = "value",
-                            type = intType,
-                            mutable = true,
-                            attributes = setOf(ChirStringAttribute(JvmAbiAttributes.NAME, "abi_value")),
-                        ),
-                        memberFunction,
-                    ),
-            )
-        val pair =
-            DefaultChirStructDeclaration(
-                semanticId = ChirSemanticId("struct:Pair"),
-                name = "Pair",
-                fieldDeclarations =
-                    listOf(
-                        DefaultChirVariableDeclaration(ChirSemanticId("field:Pair.left"), "left", intType, mutable = false),
-                    ),
-                memberDeclarations =
-                    listOf(
-                        DefaultChirVariableDeclaration(ChirSemanticId("field:Pair.right"), "right", intType, mutable = false),
-                    ),
-            )
-        val color =
-            DefaultChirEnumDeclaration(
-                semanticId = ChirSemanticId("enum:Color"),
-                name = "Color",
-                cases = listOf("RED", "GREEN"),
-                memberDeclarations =
-                    listOf(
-                        DefaultChirVariableDeclaration(
-                            semanticId = ChirSemanticId("field:Color.rgb"),
-                            name = "rgb",
-                            type = intType,
-                            mutable = true,
-                        ),
-                        DefaultChirFunctionDeclaration(
-                            semanticId = ChirSemanticId("fn:Color.code"),
-                            name = "code",
-                            returnType = intType,
-                            parameters = emptyList(),
-                            blocks =
-                                listOf(
-                                    ChirBlock(
-                                        semanticId = ChirSemanticId("block:Color.code"),
-                                        name = "entry",
-                                        expressions = emptyList(),
-                                        terminator =
-                                            ChirReturnTerminator(
-                                                semanticId = ChirSemanticId("term:Color.code:return"),
-                                                returnValue = ChirConstantValue(ChirSemanticId("const:Color.code"), intType, "5"),
-                                            ),
-                                    ),
-                                ),
-                            entryBlockId = ChirSemanticId("block:Color.code"),
-                        ),
-                    ),
-            )
+                    entryBlockId = ChirSemanticId("block:Color.code"),
+                ),
+            ),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWithDeclarations(box, pair, color))
         val artifactsByName = output.classes.associateBy { it.internalName }
@@ -2318,26 +2289,25 @@ class DefaultChirToJvmCodeGeneratorTest {
     @Test
     fun `generates nested CHIR custom type member declarations as JVM classes`() {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
-        val nested =
-            DefaultChirStructDeclaration(
-                semanticId = ChirSemanticId("struct:Outer.Nested"),
-                name = "demo.pkg.Outer.Nested",
-                fieldDeclarations =
-                    listOf(
-                        DefaultChirVariableDeclaration(
-                            semanticId = ChirSemanticId("field:Outer.Nested.value"),
-                            name = "value",
-                            type = intType,
-                            mutable = false,
-                        ),
-                    ),
-            )
-        val outer =
-            DefaultChirClassDeclaration(
-                semanticId = ChirSemanticId("class:Outer"),
-                name = "Outer",
-                memberDeclarations = listOf(nested),
-            )
+        val nested = DefaultChirStructDeclaration(
+            semanticId = ChirSemanticId("struct:Outer.Nested"),
+            name = "demo.pkg.Outer.Nested",
+            typeDeclarationId = ChirTypeDeclarationId("demo.pkg", "Outer.Nested"),
+            fieldDeclarations = listOf(
+                DefaultChirVariableDeclaration(
+                    semanticId = ChirSemanticId("field:Outer.Nested.value"),
+                    name = "value",
+                    type = intType,
+                    mutable = false,
+                ),
+            ),
+        )
+        val outer = DefaultChirClassDeclaration(
+            semanticId = ChirSemanticId("class:Outer"),
+            name = "Outer",
+            typeDeclarationId = ChirTypeDeclarationId("demo.pkg", "Outer"),
+            memberDeclarations = listOf(nested),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWithDeclarations(outer))
         val artifactsByName = output.classes.associateBy { it.internalName }
@@ -2358,66 +2328,60 @@ class DefaultChirToJvmCodeGeneratorTest {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
         val boxType = ChirResolvedTypeRef(ChirNamedType("demo.pkg.Box"))
         val boxLocal = ChirLocalValue(ChirSemanticId("expr:new-box"), boxType, "expr_new_box")
-        val box =
-            DefaultChirClassDeclaration(
-                semanticId = ChirSemanticId("class:Box"),
-                name = "Box",
-                memberDeclarations =
-                    listOf(
-                        DefaultChirVariableDeclaration(
-                            semanticId = ChirSemanticId("field:Box.value"),
-                            name = "value",
-                            type = intType,
-                            mutable = true,
+        val box = DefaultChirClassDeclaration(
+            semanticId = ChirSemanticId("class:Box"),
+            name = "Box",
+            typeDeclarationId = ChirTypeDeclarationId("", "Box"),
+            memberDeclarations = listOf(
+                DefaultChirVariableDeclaration(
+                    semanticId = ChirSemanticId("field:Box.value"),
+                    name = "value",
+                    type = intType,
+                    mutable = true,
+                ),
+            ),
+        )
+        val function = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:boxField"),
+            name = "boxField",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:boxField"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:new-box"),
+                            operation = "jvm.new",
+                            operands = emptyList(),
+                            resultType = boxType,
+                        ),
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:set-value"),
+                            operation = "jvm.putField",
+                            operands = listOf(
+                                boxLocal,
+                                ChirConstantValue(ChirSemanticId("const:thirteen"), intType, "13"),
+                            ),
+                            attributes = jvmField("value"),
+                        ),
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:get-value"),
+                            operation = "jvm.getField",
+                            operands = listOf(boxLocal),
+                            resultType = intType,
+                            attributes = jvmField("value"),
                         ),
                     ),
-            )
-        val function =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:boxField"),
-                name = "boxField",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:boxField"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:new-box"),
-                                        operation = "jvm.new",
-                                        operands = emptyList(),
-                                        resultType = boxType,
-                                    ),
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:set-value"),
-                                        operation = "jvm.putField",
-                                        operands =
-                                            listOf(
-                                                boxLocal,
-                                                ChirConstantValue(ChirSemanticId("const:thirteen"), intType, "13"),
-                                            ),
-                                        attributes = jvmField("value"),
-                                    ),
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:get-value"),
-                                        operation = "jvm.getField",
-                                        operands = listOf(boxLocal),
-                                        resultType = intType,
-                                        attributes = jvmField("value"),
-                                    ),
-                                ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:boxField:return"),
-                                    returnValue = ChirLocalValue(ChirSemanticId("expr:get-value"), intType, "expr_get_value"),
-                                ),
-                        ),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:boxField:return"),
+                        returnValue = ChirLocalValue(ChirSemanticId("expr:get-value"), intType, "expr_get_value"),
                     ),
-                entryBlockId = ChirSemanticId("block:boxField"),
-            )
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:boxField"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWithDeclarations(box, function))
         val artifactsByName = output.classes.associateBy { it.internalName }
@@ -2438,105 +2402,94 @@ class DefaultChirToJvmCodeGeneratorTest {
         val unitType = ChirResolvedTypeRef(ChirPrimitiveType.UNIT)
         val boxType = ChirResolvedTypeRef(ChirNamedType("demo.pkg.Box"))
         val constructorId = ChirSemanticId("fn:Box.init")
-        val constructorParameter =
-            DefaultChirVariableDeclaration(
-                semanticId = ChirSemanticId("param:Box.init.initial"),
-                name = "initial",
-                type = intType,
-                mutable = false,
-            )
-        val constructor =
-            DefaultChirFunctionDeclaration(
-                semanticId = constructorId,
-                name = "init",
-                returnType = unitType,
-                parameters = listOf(constructorParameter),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:Box.init"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:constructor-set-value"),
-                                        operation = "jvm.putField",
-                                        operands =
-                                            listOf(
-                                                ChirLocalValue(ChirSemanticId("value:Box.this"), boxType, "this"),
-                                                ChirParameterValue(
-                                                    semanticId = constructorParameter.semanticId,
-                                                    type = intType,
-                                                    name = "initial",
-                                                    ownerFunctionId = constructorId,
-                                                ),
-                                            ),
-                                        attributes = jvmField("value"),
-                                    ),
+        val constructorParameter = DefaultChirVariableDeclaration(
+            semanticId = ChirSemanticId("param:Box.init.initial"),
+            name = "initial",
+            type = intType,
+            mutable = false,
+        )
+        val constructor = DefaultChirFunctionDeclaration(
+            semanticId = constructorId,
+            name = "init",
+            returnType = unitType,
+            parameters = listOf(constructorParameter),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:Box.init"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:constructor-set-value"),
+                            operation = "jvm.putField",
+                            operands = listOf(
+                                ChirLocalValue(ChirSemanticId("value:Box.this"), boxType, "this"),
+                                ChirParameterValue(
+                                    semanticId = constructorParameter.semanticId,
+                                    type = intType,
+                                    name = "initial",
+                                    ownerFunctionId = constructorId,
                                 ),
-                            terminator = ChirReturnTerminator(ChirSemanticId("term:Box.init:return")),
+                            ),
+                            attributes = jvmField("value"),
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:Box.init"),
-                attributes = setOf(ChirStringAttribute(JvmAbiAttributes.NAME, "<init>")),
-            )
-        val box =
-            DefaultChirClassDeclaration(
-                semanticId = ChirSemanticId("class:BoxWithConstructor"),
-                name = "Box",
-                memberDeclarations =
-                    listOf(
-                        DefaultChirVariableDeclaration(
-                            semanticId = ChirSemanticId("field:Box.value"),
-                            name = "value",
-                            type = intType,
-                            mutable = true,
-                        ),
-                        constructor,
-                    ),
-            )
+                    terminator = ChirReturnTerminator(ChirSemanticId("term:Box.init:return")),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:Box.init"),
+            attributes = setOf(ChirStringAttribute(JvmAbiAttributes.NAME, "<init>")),
+        )
+        val box = DefaultChirClassDeclaration(
+            semanticId = ChirSemanticId("class:BoxWithConstructor"),
+            name = "Box",
+            typeDeclarationId = ChirTypeDeclarationId("", "Box"),
+            memberDeclarations = listOf(
+                DefaultChirVariableDeclaration(
+                    semanticId = ChirSemanticId("field:Box.value"),
+                    name = "value",
+                    type = intType,
+                    mutable = true,
+                ),
+                constructor,
+            ),
+        )
         val boxLocal = ChirLocalValue(ChirSemanticId("expr:new-box-with-constructor"), boxType, "expr_new_box_with_constructor")
-        val function =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:boxConstructorValue"),
-                name = "boxConstructorValue",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:boxConstructorValue"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:new-box-with-constructor"),
-                                        operation = "jvm.new",
-                                        operands = listOf(ChirConstantValue(ChirSemanticId("const:constructor-value"), intType, "21")),
-                                        resultType = boxType,
-                                    ),
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:get-constructor-value"),
-                                        operation = "jvm.getField",
-                                        operands = listOf(boxLocal),
-                                        resultType = intType,
-                                        attributes = jvmField("value"),
-                                    ),
-                                ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:boxConstructorValue:return"),
-                                    returnValue =
-                                        ChirLocalValue(
-                                            ChirSemanticId("expr:get-constructor-value"),
-                                            intType,
-                                            "expr_get_constructor_value",
-                                        ),
-                                ),
+        val function = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:boxConstructorValue"),
+            name = "boxConstructorValue",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:boxConstructorValue"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:new-box-with-constructor"),
+                            operation = "jvm.new",
+                            operands = listOf(ChirConstantValue(ChirSemanticId("const:constructor-value"), intType, "21")),
+                            resultType = boxType,
+                        ),
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:get-constructor-value"),
+                            operation = "jvm.getField",
+                            operands = listOf(boxLocal),
+                            resultType = intType,
+                            attributes = jvmField("value"),
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:boxConstructorValue"),
-            )
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:boxConstructorValue:return"),
+                        returnValue = ChirLocalValue(
+                            ChirSemanticId("expr:get-constructor-value"),
+                            intType,
+                            "expr_get_constructor_value",
+                        ),
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:boxConstructorValue"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWithDeclarations(box, function))
         val artifactsByName = output.classes.associateBy { it.internalName }
@@ -2558,140 +2511,123 @@ class DefaultChirToJvmCodeGeneratorTest {
     fun `lowers class member access to module globals and top level functions through facade owner`() {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
         val boxType = ChirResolvedTypeRef(ChirNamedType("demo.pkg.Box"))
-        val global =
-            DefaultChirVariableDeclaration(
-                semanticId = ChirSemanticId("global:counter"),
-                name = "counter",
-                type = intType,
-                mutable = true,
-            )
-        val topAnswer =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:topAnswer"),
-                name = "topAnswer",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:topAnswer"),
-                            name = "entry",
-                            expressions = emptyList(),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:topAnswer:return"),
-                                    returnValue = ChirConstantValue(ChirSemanticId("const:topAnswer"), intType, "8"),
-                                ),
+        val global = DefaultChirVariableDeclaration(
+            semanticId = ChirSemanticId("global:counter"),
+            name = "counter",
+            type = intType,
+            mutable = true,
+        )
+        val topAnswer = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:topAnswer"),
+            name = "topAnswer",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:topAnswer"),
+                    name = "entry",
+                    expressions = emptyList(),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:topAnswer:return"),
+                        returnValue = ChirConstantValue(ChirSemanticId("const:topAnswer"), intType, "8"),
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:topAnswer"),
+        )
+        val member = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:Box.sumGlobalAndTop"),
+            name = "sumGlobalAndTop",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:Box.sumGlobalAndTop"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirCallExpression(
+                            semanticId = ChirSemanticId("expr:member-call-top"),
+                            callee = ChirFunctionValue(
+                                semanticId = ChirSemanticId("value:topAnswer"),
+                                type = ChirResolvedTypeRef(ChirFunctionType(emptyList(), intType)),
+                                name = "topAnswer",
+                            ),
+                            arguments = emptyList(),
+                            resultType = intType,
+                        ),
+                        ChirBinaryExpression(
+                            semanticId = ChirSemanticId("expr:member-sum"),
+                            operator = "+",
+                            left = ChirLocalValue(ChirSemanticId("expr:member-call-top"), intType, "expr_member_call_top"),
+                            right = ChirGlobalValue(ChirSemanticId("value:counter"), intType, "counter"),
+                            resultType = intType,
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:topAnswer"),
-            )
-        val member =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:Box.sumGlobalAndTop"),
-                name = "sumGlobalAndTop",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:Box.sumGlobalAndTop"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirCallExpression(
-                                        semanticId = ChirSemanticId("expr:member-call-top"),
-                                        callee =
-                                            ChirFunctionValue(
-                                                semanticId = ChirSemanticId("value:topAnswer"),
-                                                type = ChirResolvedTypeRef(ChirFunctionType(emptyList(), intType)),
-                                                name = "topAnswer",
-                                            ),
-                                        arguments = emptyList(),
-                                        resultType = intType,
-                                    ),
-                                    ChirBinaryExpression(
-                                        semanticId = ChirSemanticId("expr:member-sum"),
-                                        operator = "+",
-                                        left = ChirLocalValue(ChirSemanticId("expr:member-call-top"), intType, "expr_member_call_top"),
-                                        right = ChirGlobalValue(ChirSemanticId("value:counter"), intType, "counter"),
-                                        resultType = intType,
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:Box.sumGlobalAndTop:return"),
+                        returnValue = ChirLocalValue(ChirSemanticId("expr:member-sum"), intType, "expr_member_sum"),
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:Box.sumGlobalAndTop"),
+        )
+        val box = DefaultChirClassDeclaration(
+            semanticId = ChirSemanticId("class:BoxWithFacadeAccess"),
+            name = "Box",
+            typeDeclarationId = ChirTypeDeclarationId("", "Box"),
+            memberDeclarations = listOf(member),
+        )
+        val caller = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:callMemberFacadeAccess"),
+            name = "callMemberFacadeAccess",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:callMemberFacadeAccess"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:new-facade-access-box"),
+                            operation = "jvm.new",
+                            operands = emptyList(),
+                            resultType = boxType,
+                        ),
+                        ChirCallExpression(
+                            semanticId = ChirSemanticId("expr:call-member-facade-access"),
+                            callee = ChirFunctionValue(
+                                semanticId = ChirSemanticId("value:Box.sumGlobalAndTop"),
+                                type = ChirResolvedTypeRef(
+                                    ChirFunctionType(
+                                        parameterTypes = emptyList(),
+                                        returnType = intType,
+                                        receiverType = boxType,
                                     ),
                                 ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:Box.sumGlobalAndTop:return"),
-                                    returnValue = ChirLocalValue(ChirSemanticId("expr:member-sum"), intType, "expr_member_sum"),
+                                name = "sumGlobalAndTop",
+                            ),
+                            arguments = listOf(
+                                ChirLocalValue(
+                                    ChirSemanticId("expr:new-facade-access-box"),
+                                    boxType,
+                                    "expr_new_facade_access_box",
                                 ),
+                            ),
+                            resultType = intType,
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:Box.sumGlobalAndTop"),
-            )
-        val box =
-            DefaultChirClassDeclaration(
-                semanticId = ChirSemanticId("class:BoxWithFacadeAccess"),
-                name = "Box",
-                memberDeclarations = listOf(member),
-            )
-        val caller =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:callMemberFacadeAccess"),
-                name = "callMemberFacadeAccess",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:callMemberFacadeAccess"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:new-facade-access-box"),
-                                        operation = "jvm.new",
-                                        operands = emptyList(),
-                                        resultType = boxType,
-                                    ),
-                                    ChirCallExpression(
-                                        semanticId = ChirSemanticId("expr:call-member-facade-access"),
-                                        callee =
-                                            ChirFunctionValue(
-                                                semanticId = ChirSemanticId("value:Box.sumGlobalAndTop"),
-                                                type =
-                                                    ChirResolvedTypeRef(
-                                                        ChirFunctionType(
-                                                            parameterTypes = emptyList(),
-                                                            returnType = intType,
-                                                            receiverType = boxType,
-                                                        ),
-                                                    ),
-                                                name = "sumGlobalAndTop",
-                                            ),
-                                        arguments =
-                                            listOf(
-                                                ChirLocalValue(
-                                                    ChirSemanticId("expr:new-facade-access-box"),
-                                                    boxType,
-                                                    "expr_new_facade_access_box",
-                                                ),
-                                            ),
-                                        resultType = intType,
-                                    ),
-                                ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:callMemberFacadeAccess:return"),
-                                    returnValue =
-                                        ChirLocalValue(
-                                            ChirSemanticId("expr:call-member-facade-access"),
-                                            intType,
-                                            "expr_call_member_facade_access",
-                                        ),
-                                ),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:callMemberFacadeAccess:return"),
+                        returnValue = ChirLocalValue(
+                            ChirSemanticId("expr:call-member-facade-access"),
+                            intType,
+                            "expr_call_member_facade_access",
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:callMemberFacadeAccess"),
-            )
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:callMemberFacadeAccess"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWithDeclarations(global, topAnswer, box, caller))
         val artifactsByName = output.classes.associateBy { it.internalName }
@@ -2713,94 +2649,81 @@ class DefaultChirToJvmCodeGeneratorTest {
         val boxType = ChirResolvedTypeRef(ChirNamedType("demo.pkg.Box"))
         val firstBox = ChirLocalValue(ChirSemanticId("expr:new-first-box"), boxType, "expr_new_first_box")
         val secondBox = ChirLocalValue(ChirSemanticId("expr:new-second-box"), boxType, "expr_new_second_box")
-        val box =
-            DefaultChirClassDeclaration(
-                semanticId = ChirSemanticId("class:EqualityBox"),
-                name = "Box",
-            )
-        val sameReference =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:sameReference"),
-                name = "sameReference",
-                returnType = boolType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:sameReference"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:new-first-box"),
-                                        operation = "jvm.new",
-                                        operands = emptyList(),
-                                        resultType = boxType,
-                                    ),
-                                    ChirBinaryExpression(
-                                        semanticId = ChirSemanticId("expr:same-reference"),
-                                        operator = "==",
-                                        left = firstBox,
-                                        right = firstBox,
-                                        resultType = boolType,
-                                    ),
-                                ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:sameReference:return"),
-                                    returnValue = ChirLocalValue(ChirSemanticId("expr:same-reference"), boolType, "expr_same_reference"),
-                                ),
+        val box = DefaultChirClassDeclaration(
+            semanticId = ChirSemanticId("class:EqualityBox"),
+            name = "Box",
+            typeDeclarationId = ChirTypeDeclarationId("", "Box"),
+        )
+        val sameReference = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:sameReference"),
+            name = "sameReference",
+            returnType = boolType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:sameReference"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:new-first-box"),
+                            operation = "jvm.new",
+                            operands = emptyList(),
+                            resultType = boxType,
+                        ),
+                        ChirBinaryExpression(
+                            semanticId = ChirSemanticId("expr:same-reference"),
+                            operator = "==",
+                            left = firstBox,
+                            right = firstBox,
+                            resultType = boolType,
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:sameReference"),
-            )
-        val distinctReferences =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:distinctReferences"),
-                name = "distinctReferences",
-                returnType = boolType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:distinctReferences"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:new-first-box"),
-                                        operation = "jvm.new",
-                                        operands = emptyList(),
-                                        resultType = boxType,
-                                    ),
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:new-second-box"),
-                                        operation = "jvm.new",
-                                        operands = emptyList(),
-                                        resultType = boxType,
-                                    ),
-                                    ChirBinaryExpression(
-                                        semanticId = ChirSemanticId("expr:distinct-references"),
-                                        operator = "!=",
-                                        left = firstBox,
-                                        right = secondBox,
-                                        resultType = boolType,
-                                    ),
-                                ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:distinctReferences:return"),
-                                    returnValue =
-                                        ChirLocalValue(
-                                            ChirSemanticId("expr:distinct-references"),
-                                            boolType,
-                                            "expr_distinct_references",
-                                        ),
-                                ),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:sameReference:return"),
+                        returnValue = ChirLocalValue(ChirSemanticId("expr:same-reference"), boolType, "expr_same_reference"),
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:sameReference"),
+        )
+        val distinctReferences = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:distinctReferences"),
+            name = "distinctReferences",
+            returnType = boolType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:distinctReferences"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:new-first-box"),
+                            operation = "jvm.new",
+                            operands = emptyList(),
+                            resultType = boxType,
+                        ),
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:new-second-box"),
+                            operation = "jvm.new",
+                            operands = emptyList(),
+                            resultType = boxType,
+                        ),
+                        ChirBinaryExpression(
+                            semanticId = ChirSemanticId("expr:distinct-references"),
+                            operator = "!=",
+                            left = firstBox,
+                            right = secondBox,
+                            resultType = boolType,
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:distinctReferences"),
-            )
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:distinctReferences:return"),
+                        returnValue = ChirLocalValue(ChirSemanticId("expr:distinct-references"), boolType, "expr_distinct_references"),
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:distinctReferences"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWithDeclarations(box, sameReference, distinctReferences))
         val artifactsByName = output.classes.associateBy { it.internalName }
@@ -2823,68 +2746,62 @@ class DefaultChirToJvmCodeGeneratorTest {
         val arrayLocal = ChirLocalValue(ChirSemanticId("expr:new-array"), arrayType, "expr_new_array")
         val loadedLocal = ChirLocalValue(ChirSemanticId("expr:array-load"), intType, "expr_array_load")
         val lengthLocal = ChirLocalValue(ChirSemanticId("expr:array-length"), intType, "expr_array_length")
-        val function =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:arrayRoundTrip"),
-                name = "arrayRoundTrip",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:arrayRoundTrip"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:new-array"),
-                                        operation = "jvm.newArray",
-                                        operands = listOf(ChirConstantValue(ChirSemanticId("const:size"), intType, "3")),
-                                        resultType = arrayType,
-                                    ),
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:array-store"),
-                                        operation = "jvm.arrayStore",
-                                        operands =
-                                            listOf(
-                                                arrayLocal,
-                                                ChirConstantValue(ChirSemanticId("const:index"), intType, "1"),
-                                                ChirConstantValue(ChirSemanticId("const:stored"), intType, "77"),
-                                            ),
-                                    ),
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:array-load"),
-                                        operation = "jvm.arrayLoad",
-                                        operands =
-                                            listOf(
-                                                arrayLocal,
-                                                ChirConstantValue(ChirSemanticId("const:load-index"), intType, "1"),
-                                            ),
-                                        resultType = intType,
-                                    ),
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:array-length"),
-                                        operation = "jvm.arrayLength",
-                                        operands = listOf(arrayLocal),
-                                        resultType = intType,
-                                    ),
-                                    ChirBinaryExpression(
-                                        semanticId = ChirSemanticId("expr:sum-array-result"),
-                                        operator = "+",
-                                        left = loadedLocal,
-                                        right = lengthLocal,
-                                        resultType = intType,
-                                    ),
-                                ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:arrayRoundTrip:return"),
-                                    returnValue = ChirLocalValue(ChirSemanticId("expr:sum-array-result"), intType, "expr_sum_array_result"),
-                                ),
+        val function = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:arrayRoundTrip"),
+            name = "arrayRoundTrip",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:arrayRoundTrip"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:new-array"),
+                            operation = "jvm.newArray",
+                            operands = listOf(ChirConstantValue(ChirSemanticId("const:size"), intType, "3")),
+                            resultType = arrayType,
+                        ),
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:array-store"),
+                            operation = "jvm.arrayStore",
+                            operands = listOf(
+                                arrayLocal,
+                                ChirConstantValue(ChirSemanticId("const:index"), intType, "1"),
+                                ChirConstantValue(ChirSemanticId("const:stored"), intType, "77"),
+                            ),
+                        ),
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:array-load"),
+                            operation = "jvm.arrayLoad",
+                            operands = listOf(
+                                arrayLocal,
+                                ChirConstantValue(ChirSemanticId("const:load-index"), intType, "1"),
+                            ),
+                            resultType = intType,
+                        ),
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:array-length"),
+                            operation = "jvm.arrayLength",
+                            operands = listOf(arrayLocal),
+                            resultType = intType,
+                        ),
+                        ChirBinaryExpression(
+                            semanticId = ChirSemanticId("expr:sum-array-result"),
+                            operator = "+",
+                            left = loadedLocal,
+                            right = lengthLocal,
+                            resultType = intType,
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:arrayRoundTrip"),
-            )
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:arrayRoundTrip:return"),
+                        returnValue = ChirLocalValue(ChirSemanticId("expr:sum-array-result"), intType, "expr_sum_array_result"),
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:arrayRoundTrip"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(function))
         val artifact = output.classes.single()
@@ -2906,74 +2823,66 @@ class DefaultChirToJvmCodeGeneratorTest {
         val arrayLocal = ChirLocalValue(ChirSemanticId("expr:new-object-array"), arrayType, "expr_new_object_array")
         val loadedLocal = ChirLocalValue(ChirSemanticId("expr:object-array-load"), stringType, "expr_object_array_load")
         val lengthLocal = ChirLocalValue(ChirSemanticId("expr:object-array-length"), intType, "expr_object_array_length")
-        val function =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:objectArrayStringLength"),
-                name = "objectArrayStringLength",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:objectArrayStringLength"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:new-object-array"),
-                                        operation = "jvm.newArray",
-                                        operands = listOf(ChirConstantValue(ChirSemanticId("const:object-array-size"), intType, "1")),
-                                        resultType = arrayType,
-                                    ),
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:object-array-store"),
-                                        operation = "jvm.arrayStore",
-                                        operands =
-                                            listOf(
-                                                arrayLocal,
-                                                ChirConstantValue(ChirSemanticId("const:object-array-store-index"), intType, "0"),
-                                                ChirConstantValue(ChirSemanticId("const:object-array-string"), stringType, "text"),
-                                            ),
-                                    ),
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:object-array-load"),
-                                        operation = "jvm.arrayLoad",
-                                        operands =
-                                            listOf(
-                                                arrayLocal,
-                                                ChirConstantValue(ChirSemanticId("const:object-array-load-index"), intType, "0"),
-                                            ),
-                                        resultType = stringType,
-                                    ),
-                                    ChirCallExpression(
-                                        semanticId = ChirSemanticId("expr:object-array-length"),
-                                        callee =
-                                            ChirImportedFunctionValue(
-                                                semanticId = ChirSemanticId("import:objectArray:String.length"),
-                                                type =
-                                                    ChirResolvedTypeRef(
-                                                        ChirFunctionType(
-                                                            parameterTypes = emptyList(),
-                                                            returnType = intType,
-                                                            receiverType = stringType,
-                                                        ),
-                                                    ),
-                                                name = "String.length",
-                                                attributes = jvmImport("java/lang/String", "length", "virtual"),
-                                            ),
-                                        arguments = listOf(loadedLocal),
-                                        resultType = intType,
+        val function = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:objectArrayStringLength"),
+            name = "objectArrayStringLength",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:objectArrayStringLength"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:new-object-array"),
+                            operation = "jvm.newArray",
+                            operands = listOf(ChirConstantValue(ChirSemanticId("const:object-array-size"), intType, "1")),
+                            resultType = arrayType,
+                        ),
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:object-array-store"),
+                            operation = "jvm.arrayStore",
+                            operands = listOf(
+                                arrayLocal,
+                                ChirConstantValue(ChirSemanticId("const:object-array-store-index"), intType, "0"),
+                                ChirConstantValue(ChirSemanticId("const:object-array-string"), stringType, "text"),
+                            ),
+                        ),
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:object-array-load"),
+                            operation = "jvm.arrayLoad",
+                            operands = listOf(
+                                arrayLocal,
+                                ChirConstantValue(ChirSemanticId("const:object-array-load-index"), intType, "0"),
+                            ),
+                            resultType = stringType,
+                        ),
+                        ChirCallExpression(
+                            semanticId = ChirSemanticId("expr:object-array-length"),
+                            callee = ChirImportedFunctionValue(
+                                semanticId = ChirSemanticId("import:objectArray:String.length"),
+                                type = ChirResolvedTypeRef(
+                                    ChirFunctionType(
+                                        parameterTypes = emptyList(),
+                                        returnType = intType,
+                                        receiverType = stringType,
                                     ),
                                 ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:objectArrayStringLength:return"),
-                                    returnValue = lengthLocal,
-                                ),
+                                name = "String.length",
+                                attributes = jvmImport("java/lang/String", "length", "virtual"),
+                            ),
+                            arguments = listOf(loadedLocal),
+                            resultType = intType,
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:objectArrayStringLength"),
-            )
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:objectArrayStringLength:return"),
+                        returnValue = lengthLocal,
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:objectArrayStringLength"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(function))
         val artifact = output.classes.single()
@@ -2994,69 +2903,61 @@ class DefaultChirToJvmCodeGeneratorTest {
         val matrixLocal = ChirLocalValue(ChirSemanticId("expr:new-matrix"), matrixType, "expr_new_matrix")
         val rowLocal = ChirLocalValue(ChirSemanticId("expr:matrix-row"), rowType, "expr_matrix_row")
         val loadedLocal = ChirLocalValue(ChirSemanticId("expr:matrix-load"), intType, "expr_matrix_load")
-        val function =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:matrixRoundTrip"),
-                name = "matrixRoundTrip",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:matrixRoundTrip"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:new-matrix"),
-                                        operation = "jvm.newArray",
-                                        operands =
-                                            listOf(
-                                                ChirConstantValue(ChirSemanticId("const:matrix-rows"), intType, "2"),
-                                                ChirConstantValue(ChirSemanticId("const:matrix-cols"), intType, "3"),
-                                            ),
-                                        resultType = matrixType,
-                                    ),
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:matrix-row"),
-                                        operation = "jvm.arrayLoad",
-                                        operands =
-                                            listOf(
-                                                matrixLocal,
-                                                ChirConstantValue(ChirSemanticId("const:matrix-row-index"), intType, "1"),
-                                            ),
-                                        resultType = rowType,
-                                    ),
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:matrix-store"),
-                                        operation = "jvm.arrayStore",
-                                        operands =
-                                            listOf(
-                                                rowLocal,
-                                                ChirConstantValue(ChirSemanticId("const:matrix-col-index"), intType, "2"),
-                                                ChirConstantValue(ChirSemanticId("const:matrix-value"), intType, "34"),
-                                            ),
-                                    ),
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:matrix-load"),
-                                        operation = "jvm.arrayLoad",
-                                        operands =
-                                            listOf(
-                                                rowLocal,
-                                                ChirConstantValue(ChirSemanticId("const:matrix-load-index"), intType, "2"),
-                                            ),
-                                        resultType = intType,
-                                    ),
-                                ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:matrixRoundTrip:return"),
-                                    returnValue = loadedLocal,
-                                ),
+        val function = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:matrixRoundTrip"),
+            name = "matrixRoundTrip",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:matrixRoundTrip"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:new-matrix"),
+                            operation = "jvm.newArray",
+                            operands = listOf(
+                                ChirConstantValue(ChirSemanticId("const:matrix-rows"), intType, "2"),
+                                ChirConstantValue(ChirSemanticId("const:matrix-cols"), intType, "3"),
+                            ),
+                            resultType = matrixType,
+                        ),
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:matrix-row"),
+                            operation = "jvm.arrayLoad",
+                            operands = listOf(
+                                matrixLocal,
+                                ChirConstantValue(ChirSemanticId("const:matrix-row-index"), intType, "1"),
+                            ),
+                            resultType = rowType,
+                        ),
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:matrix-store"),
+                            operation = "jvm.arrayStore",
+                            operands = listOf(
+                                rowLocal,
+                                ChirConstantValue(ChirSemanticId("const:matrix-col-index"), intType, "2"),
+                                ChirConstantValue(ChirSemanticId("const:matrix-value"), intType, "34"),
+                            ),
+                        ),
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:matrix-load"),
+                            operation = "jvm.arrayLoad",
+                            operands = listOf(
+                                rowLocal,
+                                ChirConstantValue(ChirSemanticId("const:matrix-load-index"), intType, "2"),
+                            ),
+                            resultType = intType,
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:matrixRoundTrip"),
-            )
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:matrixRoundTrip:return"),
+                        returnValue = loadedLocal,
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:matrixRoundTrip"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(function))
         val artifact = output.classes.single()
@@ -3076,55 +2977,49 @@ class DefaultChirToJvmCodeGeneratorTest {
         val arrayType = ChirResolvedTypeRef(ChirRawArrayType(intType))
         val arrayLocal = ChirLocalValue(ChirSemanticId("expr:new-long-index-array"), arrayType, "expr_new_long_index_array")
         val loadedLocal = ChirLocalValue(ChirSemanticId("expr:long-index-array-load"), intType, "expr_long_index_array_load")
-        val function =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:longArrayIndex"),
-                name = "longArrayIndex",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:longArrayIndex"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:new-long-index-array"),
-                                        operation = "jvm.newArray",
-                                        operands = listOf(ChirConstantValue(ChirSemanticId("const:long-array-size"), longType, "4")),
-                                        resultType = arrayType,
-                                    ),
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:long-index-array-store"),
-                                        operation = "jvm.arrayStore",
-                                        operands =
-                                            listOf(
-                                                arrayLocal,
-                                                ChirConstantValue(ChirSemanticId("const:long-array-index"), longType, "2"),
-                                                ChirConstantValue(ChirSemanticId("const:long-array-value"), intType, "91"),
-                                            ),
-                                    ),
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:long-index-array-load"),
-                                        operation = "jvm.arrayLoad",
-                                        operands =
-                                            listOf(
-                                                arrayLocal,
-                                                ChirConstantValue(ChirSemanticId("const:long-array-load-index"), longType, "2"),
-                                            ),
-                                        resultType = intType,
-                                    ),
-                                ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:longArrayIndex:return"),
-                                    returnValue = loadedLocal,
-                                ),
+        val function = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:longArrayIndex"),
+            name = "longArrayIndex",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:longArrayIndex"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:new-long-index-array"),
+                            operation = "jvm.newArray",
+                            operands = listOf(ChirConstantValue(ChirSemanticId("const:long-array-size"), longType, "4")),
+                            resultType = arrayType,
+                        ),
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:long-index-array-store"),
+                            operation = "jvm.arrayStore",
+                            operands = listOf(
+                                arrayLocal,
+                                ChirConstantValue(ChirSemanticId("const:long-array-index"), longType, "2"),
+                                ChirConstantValue(ChirSemanticId("const:long-array-value"), intType, "91"),
+                            ),
+                        ),
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:long-index-array-load"),
+                            operation = "jvm.arrayLoad",
+                            operands = listOf(
+                                arrayLocal,
+                                ChirConstantValue(ChirSemanticId("const:long-array-load-index"), longType, "2"),
+                            ),
+                            resultType = intType,
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:longArrayIndex"),
-            )
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:longArrayIndex:return"),
+                        returnValue = loadedLocal,
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:longArrayIndex"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(function))
         val artifact = output.classes.single()
@@ -3143,58 +3038,109 @@ class DefaultChirToJvmCodeGeneratorTest {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
         val stringType = ChirResolvedTypeRef(ChirNamedType("String"))
         val boxType = ChirResolvedTypeRef(ChirNamedType("demo.pkg.Box"))
+        val boxReferenceType = ChirResolvedTypeRef(
+            ChirRefType(
+                ChirResolvedTypeRef(ChirClassType(ChirTypeDeclarationId("demo.pkg", "Box"))),
+                mutable = true,
+            ),
+        )
         val stringLength = ChirLocalValue(ChirSemanticId("expr:string-null-length"), intType, "expr_string_null_length")
-        val box =
-            DefaultChirClassDeclaration(
-                semanticId = ChirSemanticId("class:NullBox"),
-                name = "Box",
-            )
-        val isNullBox =
-            functionReturningValue(
-                name = "isNullBox",
-                returnType = boolType,
-                expressions =
-                    listOf(
-                        ChirBinaryExpression(
-                            semanticId = ChirSemanticId("expr:null-box-equality"),
-                            operator = "==",
-                            left = ChirConstantValue(ChirSemanticId("const:null-box-left"), boxType, "null"),
-                            right = ChirConstantValue(ChirSemanticId("const:null-box-right"), boxType, "nullptr"),
-                            resultType = boolType,
+        val box = DefaultChirClassDeclaration(
+            semanticId = ChirSemanticId("class:NullBox"),
+            name = "Box",
+            typeDeclarationId = ChirTypeDeclarationId("", "Box"),
+        )
+        val isNullBox = functionReturningValue(
+            name = "isNullBox",
+            returnType = boolType,
+            expressions = listOf(
+                ChirBinaryExpression(
+                    semanticId = ChirSemanticId("expr:null-box-equality"),
+                    operator = "==",
+                    left = ChirConstantValue(ChirSemanticId("const:null-box-left"), boxType, "null"),
+                    right = ChirConstantValue(ChirSemanticId("const:null-box-right"), boxType, "nullptr"),
+                    resultType = boolType,
+                ),
+            ),
+            returnValue = ChirLocalValue(ChirSemanticId("expr:null-box-equality"), boolType, "expr_null_box_equality"),
+        )
+        val stringNullLength = functionReturningValue(
+            name = "stringNullLength",
+            returnType = intType,
+            expressions = listOf(
+                ChirCallExpression(
+                    semanticId = ChirSemanticId("expr:string-null-length"),
+                    callee = ChirImportedFunctionValue(
+                        semanticId = ChirSemanticId("import:String.length.nullLiteral"),
+                        type = ChirResolvedTypeRef(
+                            ChirFunctionType(
+                                parameterTypes = emptyList(),
+                                returnType = intType,
+                                receiverType = stringType,
+                            ),
                         ),
+                        name = "String.length",
+                        attributes = jvmImport("java/lang/String", "length", "virtual"),
                     ),
-                returnValue = ChirLocalValue(ChirSemanticId("expr:null-box-equality"), boolType, "expr_null_box_equality"),
-            )
-        val stringNullLength =
-            functionReturningValue(
-                name = "stringNullLength",
-                returnType = intType,
-                expressions =
-                    listOf(
-                        ChirCallExpression(
-                            semanticId = ChirSemanticId("expr:string-null-length"),
-                            callee =
-                                ChirImportedFunctionValue(
-                                    semanticId = ChirSemanticId("import:String.length.nullLiteral"),
-                                    type =
-                                        ChirResolvedTypeRef(
-                                            ChirFunctionType(
-                                                parameterTypes = emptyList(),
-                                                returnType = intType,
-                                                receiverType = stringType,
-                                            ),
-                                        ),
-                                    name = "String.length",
-                                    attributes = jvmImport("java/lang/String", "length", "virtual"),
-                                ),
-                            arguments = listOf(ChirConstantValue(ChirSemanticId("const:string-null-literal"), stringType, "null")),
-                            resultType = intType,
-                        ),
+                    arguments = listOf(ChirConstantValue(ChirSemanticId("const:string-null-literal"), stringType, "null")),
+                    resultType = intType,
+                ),
+            ),
+            returnValue = stringLength,
+        )
+        val stringNullConstantId = ChirSemanticId("expr:string-null-constant")
+        val stringNullConstantValue = ChirLocalValue(
+            semanticId = stringNullConstantId,
+            type = stringType,
+            name = "expr_string_null_constant",
+            associatedExpressionId = stringNullConstantId,
+        )
+        val stringNullConstant = functionReturningValue(
+            name = "stringNullConstant",
+            returnType = stringType,
+            expressions = listOf(
+                ChirConstantExpression(
+                    semanticId = stringNullConstantId,
+                    value = ChirConstantValue(
+                        semanticId = ChirSemanticId("const:string-null-expression"),
+                        type = stringType,
+                        literal = "null",
                     ),
-                returnValue = stringLength,
-            )
+                    resultType = stringType,
+                    resultLocalValue = stringNullConstantValue,
+                ),
+            ),
+            returnValue = stringNullConstantValue,
+        )
+        val nullConstantId = ChirSemanticId("expr:null-constant")
+        val nullConstantValue = ChirLocalValue(
+            semanticId = nullConstantId,
+            type = boxReferenceType,
+            name = "expr_null_constant",
+            associatedExpressionId = nullConstantId,
+        )
+        val nullConstant = functionReturningValue(
+            name = "nullConstant",
+            returnType = boxReferenceType,
+            expressions = listOf(
+                ChirConstantExpression(
+                    semanticId = nullConstantId,
+                    value = ChirConstantValue(
+                        semanticId = ChirSemanticId("const:null-expression"),
+                        type = boxReferenceType,
+                        literal = "null",
+                        constantKind = ChirConstantKind.NULL,
+                    ),
+                    resultType = boxReferenceType,
+                    resultLocalValue = nullConstantValue,
+                ),
+            ),
+            returnValue = nullConstantValue,
+        )
 
-        val output = DefaultChirToJvmCodeGenerator().generate(inputWithDeclarations(box, isNullBox, stringNullLength))
+        val output = DefaultChirToJvmCodeGenerator().generate(
+            inputWithDeclarations(box, isNullBox, stringNullLength, stringNullConstant, nullConstant),
+        )
         val artifactsByName = output.classes.associateBy { it.internalName }
 
         val loader = GeneratedClassLoader(artifactsByName)
@@ -3203,6 +3149,8 @@ class DefaultChirToJvmCodeGeneratorTest {
         val facadeClass = loader.load(requireNotNull(artifactsByName["demo/pkg/DemoCj"]))
         assertEquals(true, facadeClass.getMethod("isNullBox").invoke(null))
         assertEquals(4, facadeClass.getMethod("stringNullLength").invoke(null))
+        assertEquals("null", facadeClass.getMethod("stringNullConstant").invoke(null))
+        assertEquals(null, facadeClass.getMethod("nullConstant").invoke(null))
     }
 
     /**
@@ -3213,78 +3161,64 @@ class DefaultChirToJvmCodeGeneratorTest {
         val boolType = ChirResolvedTypeRef(ChirPrimitiveType.BOOL)
         val unitType = ChirResolvedTypeRef(ChirPrimitiveType.UNIT)
         val runtimeExceptionType = ChirResolvedTypeRef(ChirNamedType("java.lang.RuntimeException"))
-        val exceptionLocal =
-            ChirLocalValue(ChirSemanticId("expr:new-runtime-exception"), runtimeExceptionType, "expr_new_runtime_exception")
-        val isThrowable =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:isThrowable"),
-                name = "isThrowable",
-                returnType = boolType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:isThrowable"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:new-runtime-exception"),
-                                        operation = "jvm.new",
-                                        operands = emptyList(),
-                                        resultType = runtimeExceptionType,
-                                    ),
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:instanceof-throwable"),
-                                        operation = "jvm.instanceOf",
-                                        operands = listOf(exceptionLocal),
-                                        resultType = boolType,
-                                        attributes = jvmType("java/lang/Throwable"),
-                                    ),
-                                ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:isThrowable:return"),
-                                    returnValue =
-                                        ChirLocalValue(
-                                            ChirSemanticId("expr:instanceof-throwable"),
-                                            boolType,
-                                            "expr_instanceof_throwable",
-                                        ),
-                                ),
+        val exceptionLocal = ChirLocalValue(ChirSemanticId("expr:new-runtime-exception"), runtimeExceptionType, "expr_new_runtime_exception")
+        val isThrowable = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:isThrowable"),
+            name = "isThrowable",
+            returnType = boolType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:isThrowable"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:new-runtime-exception"),
+                            operation = "jvm.new",
+                            operands = emptyList(),
+                            resultType = runtimeExceptionType,
+                        ),
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:instanceof-throwable"),
+                            operation = "jvm.instanceOf",
+                            operands = listOf(exceptionLocal),
+                            resultType = boolType,
+                            attributes = jvmType("java/lang/Throwable"),
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:isThrowable"),
-            )
-        val throwRuntimeException =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:throwRuntimeException"),
-                name = "throwRuntimeException",
-                returnType = unitType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:throwRuntimeException"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:new-runtime-exception"),
-                                        operation = "jvm.new",
-                                        operands = emptyList(),
-                                        resultType = runtimeExceptionType,
-                                    ),
-                                ),
-                            terminator =
-                                ChirThrowTerminator(
-                                    semanticId = ChirSemanticId("term:throwRuntimeException:throw"),
-                                    exceptionValue = exceptionLocal,
-                                ),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:isThrowable:return"),
+                        returnValue = ChirLocalValue(ChirSemanticId("expr:instanceof-throwable"), boolType, "expr_instanceof_throwable"),
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:isThrowable"),
+        )
+        val throwRuntimeException = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:throwRuntimeException"),
+            name = "throwRuntimeException",
+            returnType = unitType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:throwRuntimeException"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:new-runtime-exception"),
+                            operation = "jvm.new",
+                            operands = emptyList(),
+                            resultType = runtimeExceptionType,
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:throwRuntimeException"),
-            )
+                    terminator = ChirThrowTerminator(
+                        semanticId = ChirSemanticId("term:throwRuntimeException:throw"),
+                        exceptionValue = exceptionLocal,
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:throwRuntimeException"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(isThrowable, throwRuntimeException))
         val artifact = output.classes.single()
@@ -3292,10 +3226,9 @@ class DefaultChirToJvmCodeGeneratorTest {
         verifyClass(artifact)
         val generatedClass = GeneratedClassLoader().define(artifact)
         assertEquals(true, generatedClass.getMethod("isThrowable").invoke(null))
-        val thrown =
-            assertThrows(java.lang.reflect.InvocationTargetException::class.java) {
-                generatedClass.getMethod("throwRuntimeException").invoke(null)
-            }
+        val thrown = assertThrows(java.lang.reflect.InvocationTargetException::class.java) {
+            generatedClass.getMethod("throwRuntimeException").invoke(null)
+        }
         assertTrue(thrown.cause is RuntimeException)
     }
 
@@ -3309,73 +3242,67 @@ class DefaultChirToJvmCodeGeneratorTest {
         val thenBlockId = ChirSemanticId("block:then")
         val elseBlockId = ChirSemanticId("block:else")
         val mergeBlockId = ChirSemanticId("block:merge")
-        val function =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:phiValue"),
-                name = "phiValue",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:entry"),
-                            name = "entry",
-                            expressions = emptyList(),
-                            terminator =
-                                ChirConditionalBranchTerminator(
-                                    semanticId = ChirSemanticId("term:entry:branch"),
-                                    condition = ChirConstantValue(ChirSemanticId("const:true"), boolType, "true"),
-                                    trueTargetBlockId = thenBlockId,
-                                    falseTargetBlockId = elseBlockId,
+        val function = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:phiValue"),
+            name = "phiValue",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:entry"),
+                    name = "entry",
+                    expressions = emptyList(),
+                    terminator = ChirConditionalBranchTerminator(
+                        semanticId = ChirSemanticId("term:entry:branch"),
+                        condition = ChirConstantValue(ChirSemanticId("const:true"), boolType, "true"),
+                        trueTargetBlockId = thenBlockId,
+                        falseTargetBlockId = elseBlockId,
+                    ),
+                ),
+                ChirBlock(
+                    semanticId = thenBlockId,
+                    name = "then",
+                    expressions = emptyList(),
+                    terminator = ChirBranchTerminator(ChirSemanticId("term:then:branch"), mergeBlockId),
+                ),
+                ChirBlock(
+                    semanticId = elseBlockId,
+                    name = "else",
+                    expressions = emptyList(),
+                    terminator = ChirBranchTerminator(ChirSemanticId("term:else:branch"), mergeBlockId),
+                ),
+                ChirBlock(
+                    semanticId = mergeBlockId,
+                    name = "merge",
+                    expressions = listOf(
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:phi"),
+                            operation = "phi",
+                            operands = listOf(
+                                ChirConstantValue(
+                                    semanticId = ChirSemanticId("const:phi:then"),
+                                    type = intType,
+                                    literal = "41",
+                                    attributes = setOf(ChirStringAttribute("pred", thenBlockId.value)),
                                 ),
-                        ),
-                        ChirBlock(
-                            semanticId = thenBlockId,
-                            name = "then",
-                            expressions = emptyList(),
-                            terminator = ChirBranchTerminator(ChirSemanticId("term:then:branch"), mergeBlockId),
-                        ),
-                        ChirBlock(
-                            semanticId = elseBlockId,
-                            name = "else",
-                            expressions = emptyList(),
-                            terminator = ChirBranchTerminator(ChirSemanticId("term:else:branch"), mergeBlockId),
-                        ),
-                        ChirBlock(
-                            semanticId = mergeBlockId,
-                            name = "merge",
-                            expressions =
-                                listOf(
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:phi"),
-                                        operation = "phi",
-                                        operands =
-                                            listOf(
-                                                ChirConstantValue(
-                                                    semanticId = ChirSemanticId("const:phi:then"),
-                                                    type = intType,
-                                                    literal = "41",
-                                                    attributes = setOf(ChirStringAttribute("pred", thenBlockId.value)),
-                                                ),
-                                                ChirConstantValue(
-                                                    semanticId = ChirSemanticId("const:phi:else"),
-                                                    type = intType,
-                                                    literal = "9",
-                                                    attributes = setOf(ChirStringAttribute("pred", elseBlockId.value)),
-                                                ),
-                                            ),
-                                        resultType = intType,
-                                    ),
+                                ChirConstantValue(
+                                    semanticId = ChirSemanticId("const:phi:else"),
+                                    type = intType,
+                                    literal = "9",
+                                    attributes = setOf(ChirStringAttribute("pred", elseBlockId.value)),
                                 ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:merge:return"),
-                                    returnValue = ChirLocalValue(ChirSemanticId("expr:phi"), intType, "expr_phi"),
-                                ),
+                            ),
+                            resultType = intType,
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:entry"),
-            )
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:merge:return"),
+                        returnValue = ChirLocalValue(ChirSemanticId("expr:phi"), intType, "expr_phi"),
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:entry"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(function))
         val artifact = output.classes.single()
@@ -3394,73 +3321,64 @@ class DefaultChirToJvmCodeGeneratorTest {
         val runtimeExceptionType = ChirResolvedTypeRef(ChirNamedType("java.lang.RuntimeException"))
         val entryBlockId = ChirSemanticId("block:throwUnwind:entry")
         val handlerBlockId = ChirSemanticId("block:throwUnwind:handler")
-        val exceptionLocal =
-            ChirLocalValue(
-                semanticId = ChirSemanticId("expr:throwUnwind:new-runtime-exception"),
-                type = runtimeExceptionType,
-                name = "expr_throwUnwind_new_runtime_exception",
-            )
-        val function =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:throwUnwind"),
-                name = "throwUnwind",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = entryBlockId,
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:throwUnwind:new-runtime-exception"),
-                                        operation = "jvm.new",
-                                        operands = emptyList(),
-                                        resultType = runtimeExceptionType,
-                                    ),
-                                ),
-                            terminator =
-                                ChirThrowTerminator(
-                                    semanticId = ChirSemanticId("term:throwUnwind:throw"),
-                                    exceptionValue = exceptionLocal,
-                                    unwindTargetBlockId = handlerBlockId,
-                                ),
-                        ),
-                        ChirBlock(
-                            semanticId = handlerBlockId,
-                            name = "handler",
-                            expressions =
-                                listOf(
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:throwUnwind:phi"),
-                                        operation = "phi",
-                                        operands =
-                                            listOf(
-                                                ChirConstantValue(
-                                                    semanticId = ChirSemanticId("const:throwUnwind:handled"),
-                                                    type = intType,
-                                                    literal = "77",
-                                                    attributes = setOf(ChirStringAttribute("pred", entryBlockId.value)),
-                                                ),
-                                            ),
-                                        resultType = intType,
-                                    ),
-                                ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:throwUnwind:return"),
-                                    returnValue =
-                                        ChirLocalValue(
-                                            semanticId = ChirSemanticId("expr:throwUnwind:phi"),
-                                            type = intType,
-                                            name = "expr_throwUnwind_phi",
-                                        ),
-                                ),
+        val exceptionLocal = ChirLocalValue(
+            semanticId = ChirSemanticId("expr:throwUnwind:new-runtime-exception"),
+            type = runtimeExceptionType,
+            name = "expr_throwUnwind_new_runtime_exception",
+        )
+        val function = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:throwUnwind"),
+            name = "throwUnwind",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = entryBlockId,
+                    name = "entry",
+                    expressions = listOf(
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:throwUnwind:new-runtime-exception"),
+                            operation = "jvm.new",
+                            operands = emptyList(),
+                            resultType = runtimeExceptionType,
                         ),
                     ),
-                entryBlockId = entryBlockId,
-            )
+                    terminator = ChirThrowTerminator(
+                        semanticId = ChirSemanticId("term:throwUnwind:throw"),
+                        exceptionValue = exceptionLocal,
+                        unwindTargetBlockId = handlerBlockId,
+                    ),
+                ),
+                ChirBlock(
+                    semanticId = handlerBlockId,
+                    name = "handler",
+                    expressions = listOf(
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:throwUnwind:phi"),
+                            operation = "phi",
+                            operands = listOf(
+                                ChirConstantValue(
+                                    semanticId = ChirSemanticId("const:throwUnwind:handled"),
+                                    type = intType,
+                                    literal = "77",
+                                    attributes = setOf(ChirStringAttribute("pred", entryBlockId.value)),
+                                ),
+                            ),
+                            resultType = intType,
+                        ),
+                    ),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:throwUnwind:return"),
+                        returnValue = ChirLocalValue(
+                            semanticId = ChirSemanticId("expr:throwUnwind:phi"),
+                            type = intType,
+                            name = "expr_throwUnwind_phi",
+                        ),
+                    ),
+                ),
+            ),
+            entryBlockId = entryBlockId,
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(function))
         val artifact = output.classes.single()
@@ -3478,58 +3396,51 @@ class DefaultChirToJvmCodeGeneratorTest {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
         val entryBlockId = ChirSemanticId("block:unwindTerminator:entry")
         val handlerBlockId = ChirSemanticId("block:unwindTerminator:handler")
-        val function =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:unwindTerminator"),
-                name = "unwindTerminator",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = entryBlockId,
-                            name = "entry",
-                            expressions = emptyList(),
-                            terminator =
-                                ChirUnwindTerminator(
-                                    semanticId = ChirSemanticId("term:unwindTerminator:unwind"),
-                                    targetBlockId = handlerBlockId,
+        val function = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:unwindTerminator"),
+            name = "unwindTerminator",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = entryBlockId,
+                    name = "entry",
+                    expressions = emptyList(),
+                    terminator = ChirUnwindTerminator(
+                        semanticId = ChirSemanticId("term:unwindTerminator:unwind"),
+                        targetBlockId = handlerBlockId,
+                    ),
+                ),
+                ChirBlock(
+                    semanticId = handlerBlockId,
+                    name = "handler",
+                    expressions = listOf(
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:unwindTerminator:phi"),
+                            operation = "phi",
+                            operands = listOf(
+                                ChirConstantValue(
+                                    semanticId = ChirSemanticId("const:unwindTerminator:handled"),
+                                    type = intType,
+                                    literal = "93",
+                                    attributes = setOf(ChirStringAttribute("pred", entryBlockId.value)),
                                 ),
-                        ),
-                        ChirBlock(
-                            semanticId = handlerBlockId,
-                            name = "handler",
-                            expressions =
-                                listOf(
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:unwindTerminator:phi"),
-                                        operation = "phi",
-                                        operands =
-                                            listOf(
-                                                ChirConstantValue(
-                                                    semanticId = ChirSemanticId("const:unwindTerminator:handled"),
-                                                    type = intType,
-                                                    literal = "93",
-                                                    attributes = setOf(ChirStringAttribute("pred", entryBlockId.value)),
-                                                ),
-                                            ),
-                                        resultType = intType,
-                                    ),
-                                ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:unwindTerminator:return"),
-                                    returnValue =
-                                        ChirLocalValue(
-                                            semanticId = ChirSemanticId("expr:unwindTerminator:phi"),
-                                            type = intType,
-                                            name = "expr_unwindTerminator_phi",
-                                        ),
-                                ),
+                            ),
+                            resultType = intType,
                         ),
                     ),
-                entryBlockId = entryBlockId,
-            )
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:unwindTerminator:return"),
+                        returnValue = ChirLocalValue(
+                            semanticId = ChirSemanticId("expr:unwindTerminator:phi"),
+                            type = intType,
+                            name = "expr_unwindTerminator_phi",
+                        ),
+                    ),
+                ),
+            ),
+            entryBlockId = entryBlockId,
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(function))
         val artifact = output.classes.single()
@@ -3551,59 +3462,55 @@ class DefaultChirToJvmCodeGeneratorTest {
         val address = ChirLocalValue(ChirSemanticId("expr:ptrtoint"), int64Type, "expr_ptrtoint")
         val restoredPointer = ChirLocalValue(ChirSemanticId("expr:inttoptr"), pointerType, "expr_inttoptr")
         val loaded = ChirLocalValue(ChirSemanticId("expr:pointer-load"), intType, "expr_pointer_load")
-        val function =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:pointerRoundTrip"),
-                name = "pointerRoundTrip",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:pointer"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirMemoryExpression(
-                                        semanticId = ChirSemanticId("expr:alloca-pointer"),
-                                        operation = "alloca",
-                                        address = ChirConstantValue(ChirSemanticId("const:pointer:size"), intType, "4"),
-                                        resultType = pointerType,
-                                    ),
-                                    ChirMemoryExpression(
-                                        semanticId = ChirSemanticId("expr:pointer-store"),
-                                        operation = "store",
-                                        address = pointer,
-                                        value = ChirConstantValue(ChirSemanticId("const:pointer:value"), intType, "123"),
-                                    ),
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:ptrtoint"),
-                                        operation = "ptrtoint",
-                                        operands = listOf(pointer),
-                                        resultType = int64Type,
-                                    ),
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:inttoptr"),
-                                        operation = "inttoptr",
-                                        operands = listOf(address),
-                                        resultType = pointerType,
-                                    ),
-                                    ChirMemoryExpression(
-                                        semanticId = ChirSemanticId("expr:pointer-load"),
-                                        operation = "load",
-                                        address = restoredPointer,
-                                        resultType = intType,
-                                    ),
-                                ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:pointer:return"),
-                                    returnValue = loaded,
-                                ),
+        val function = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:pointerRoundTrip"),
+            name = "pointerRoundTrip",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:pointer"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirMemoryExpression(
+                            semanticId = ChirSemanticId("expr:alloca-pointer"),
+                            operation = "alloca",
+                            address = ChirConstantValue(ChirSemanticId("const:pointer:size"), intType, "4"),
+                            resultType = pointerType,
+                        ),
+                        ChirMemoryExpression(
+                            semanticId = ChirSemanticId("expr:pointer-store"),
+                            operation = "store",
+                            address = pointer,
+                            value = ChirConstantValue(ChirSemanticId("const:pointer:value"), intType, "123"),
+                        ),
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:ptrtoint"),
+                            operation = "ptrtoint",
+                            operands = listOf(pointer),
+                            resultType = int64Type,
+                        ),
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:inttoptr"),
+                            operation = "inttoptr",
+                            operands = listOf(address),
+                            resultType = pointerType,
+                        ),
+                        ChirMemoryExpression(
+                            semanticId = ChirSemanticId("expr:pointer-load"),
+                            operation = "load",
+                            address = restoredPointer,
+                            resultType = intType,
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:pointer"),
-            )
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:pointer:return"),
+                        returnValue = loaded,
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:pointer"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(function))
         val artifactsByName = output.classes.associateBy { it.internalName }
@@ -3624,73 +3531,69 @@ class DefaultChirToJvmCodeGeneratorTest {
         val nextPointer = ChirLocalValue(ChirSemanticId("expr:pointer-gep-next"), pointerType, "expr_pointer_gep_next")
         val baseValue = ChirLocalValue(ChirSemanticId("expr:pointer-gep-base-load"), intType, "expr_pointer_gep_base_load")
         val nextValue = ChirLocalValue(ChirSemanticId("expr:pointer-gep-next-load"), intType, "expr_pointer_gep_next_load")
-        val function =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:pointerGep"),
-                name = "pointerGep",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:pointerGep"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirMemoryExpression(
-                                        semanticId = ChirSemanticId("expr:alloca-gep-pointer"),
-                                        operation = "alloca",
-                                        address = ChirConstantValue(ChirSemanticId("const:gep-pointer:size"), intType, "8"),
-                                        resultType = pointerType,
-                                    ),
-                                    ChirMemoryExpression(
-                                        semanticId = ChirSemanticId("expr:pointer-gep-next"),
-                                        operation = "gep",
-                                        address = pointer,
-                                        value = ChirConstantValue(ChirSemanticId("const:pointer-gep-index"), intType, "1"),
-                                        resultType = pointerType,
-                                    ),
-                                    ChirMemoryExpression(
-                                        semanticId = ChirSemanticId("expr:pointer-gep-base-store"),
-                                        operation = "store",
-                                        address = pointer,
-                                        value = ChirConstantValue(ChirSemanticId("const:pointer-gep-base-value"), intType, "11"),
-                                    ),
-                                    ChirMemoryExpression(
-                                        semanticId = ChirSemanticId("expr:pointer-gep-next-store"),
-                                        operation = "store",
-                                        address = nextPointer,
-                                        value = ChirConstantValue(ChirSemanticId("const:pointer-gep-next-value"), intType, "22"),
-                                    ),
-                                    ChirMemoryExpression(
-                                        semanticId = ChirSemanticId("expr:pointer-gep-base-load"),
-                                        operation = "load",
-                                        address = pointer,
-                                        resultType = intType,
-                                    ),
-                                    ChirMemoryExpression(
-                                        semanticId = ChirSemanticId("expr:pointer-gep-next-load"),
-                                        operation = "load",
-                                        address = nextPointer,
-                                        resultType = intType,
-                                    ),
-                                    ChirBinaryExpression(
-                                        semanticId = ChirSemanticId("expr:pointer-gep-sum"),
-                                        operator = "+",
-                                        left = baseValue,
-                                        right = nextValue,
-                                        resultType = intType,
-                                    ),
-                                ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:pointerGep:return"),
-                                    returnValue = ChirLocalValue(ChirSemanticId("expr:pointer-gep-sum"), intType, "expr_pointer_gep_sum"),
-                                ),
+        val function = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:pointerGep"),
+            name = "pointerGep",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:pointerGep"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirMemoryExpression(
+                            semanticId = ChirSemanticId("expr:alloca-gep-pointer"),
+                            operation = "alloca",
+                            address = ChirConstantValue(ChirSemanticId("const:gep-pointer:size"), intType, "8"),
+                            resultType = pointerType,
+                        ),
+                        ChirMemoryExpression(
+                            semanticId = ChirSemanticId("expr:pointer-gep-next"),
+                            operation = "gep",
+                            address = pointer,
+                            value = ChirConstantValue(ChirSemanticId("const:pointer-gep-index"), intType, "1"),
+                            resultType = pointerType,
+                        ),
+                        ChirMemoryExpression(
+                            semanticId = ChirSemanticId("expr:pointer-gep-base-store"),
+                            operation = "store",
+                            address = pointer,
+                            value = ChirConstantValue(ChirSemanticId("const:pointer-gep-base-value"), intType, "11"),
+                        ),
+                        ChirMemoryExpression(
+                            semanticId = ChirSemanticId("expr:pointer-gep-next-store"),
+                            operation = "store",
+                            address = nextPointer,
+                            value = ChirConstantValue(ChirSemanticId("const:pointer-gep-next-value"), intType, "22"),
+                        ),
+                        ChirMemoryExpression(
+                            semanticId = ChirSemanticId("expr:pointer-gep-base-load"),
+                            operation = "load",
+                            address = pointer,
+                            resultType = intType,
+                        ),
+                        ChirMemoryExpression(
+                            semanticId = ChirSemanticId("expr:pointer-gep-next-load"),
+                            operation = "load",
+                            address = nextPointer,
+                            resultType = intType,
+                        ),
+                        ChirBinaryExpression(
+                            semanticId = ChirSemanticId("expr:pointer-gep-sum"),
+                            operator = "+",
+                            left = baseValue,
+                            right = nextValue,
+                            resultType = intType,
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:pointerGep"),
-            )
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:pointerGep:return"),
+                        returnValue = ChirLocalValue(ChirSemanticId("expr:pointer-gep-sum"), intType, "expr_pointer_gep_sum"),
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:pointerGep"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(function))
         val artifactsByName = output.classes.associateBy { it.internalName }
@@ -3706,71 +3609,62 @@ class DefaultChirToJvmCodeGeneratorTest {
     @Test
     fun `lowers CHIR facade globals and extend declarations`() {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
-        val global =
-            DefaultChirVariableDeclaration(
-                semanticId = ChirSemanticId("global:counter"),
-                name = "counter",
-                type = intType,
-                mutable = true,
-            )
-        val readGlobal =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:readGlobal"),
-                name = "readGlobal",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:readGlobal"),
-                            name = "entry",
-                            expressions = emptyList(),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:readGlobal:return"),
-                                    returnValue = ChirGlobalValue(ChirSemanticId("value:counter"), intType, "counter"),
-                                ),
-                        ),
+        val global = DefaultChirVariableDeclaration(
+            semanticId = ChirSemanticId("global:counter"),
+            name = "counter",
+            type = intType,
+            mutable = true,
+        )
+        val readGlobal = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:readGlobal"),
+            name = "readGlobal",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:readGlobal"),
+                    name = "entry",
+                    expressions = emptyList(),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:readGlobal:return"),
+                        returnValue = ChirGlobalValue(ChirSemanticId("value:counter"), intType, "counter"),
                     ),
-                entryBlockId = ChirSemanticId("block:readGlobal"),
-            )
-        val extensionFunction =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:extensionAnswer"),
-                name = "extensionAnswer",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:extensionAnswer"),
-                            name = "entry",
-                            expressions = emptyList(),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:extensionAnswer:return"),
-                                    returnValue = ChirConstantValue(ChirSemanticId("const:extensionAnswer"), intType, "64"),
-                                ),
-                        ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:readGlobal"),
+        )
+        val extensionFunction = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:extensionAnswer"),
+            name = "extensionAnswer",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:extensionAnswer"),
+                    name = "entry",
+                    expressions = emptyList(),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:extensionAnswer:return"),
+                        returnValue = ChirConstantValue(ChirSemanticId("const:extensionAnswer"), intType, "64"),
                     ),
-                entryBlockId = ChirSemanticId("block:extensionAnswer"),
-            )
-        val extend =
-            DefaultChirExtendDeclaration(
-                semanticId = ChirSemanticId("extend:IntExtensions"),
-                name = "IntExtensions",
-                targetType = intType,
-                memberDeclarations =
-                    listOf(
-                        DefaultChirVariableDeclaration(
-                            semanticId = ChirSemanticId("extend-field:IntExtensions.cache"),
-                            name = "cache",
-                            type = intType,
-                            mutable = true,
-                        ),
-                        extensionFunction,
-                    ),
-            )
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:extensionAnswer"),
+        )
+        val extend = DefaultChirExtendDeclaration(
+            semanticId = ChirSemanticId("extend:IntExtensions"),
+            name = "IntExtensions",
+            targetType = intType,
+            memberDeclarations = listOf(
+                DefaultChirVariableDeclaration(
+                    semanticId = ChirSemanticId("extend-field:IntExtensions.cache"),
+                    name = "cache",
+                    type = intType,
+                    mutable = true,
+                ),
+                extensionFunction,
+            ),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWithDeclarations(global, readGlobal, extend))
         val artifactsByName = output.classes.associateBy { it.internalName }
@@ -3793,80 +3687,69 @@ class DefaultChirToJvmCodeGeneratorTest {
     fun `generates JVM class initializer from CHIR package init function`() {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
         val unitType = ChirResolvedTypeRef(ChirPrimitiveType.UNIT)
-        val global =
-            DefaultChirVariableDeclaration(
-                semanticId = ChirSemanticId("global:initialized"),
-                name = "initialized",
-                type = intType,
-                mutable = true,
-            )
-        val initializer =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:packageInit"),
-                name = "packageInit",
-                returnType = unitType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:packageInit"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:init-put-static"),
-                                        operation = "jvm.putStatic",
-                                        operands = listOf(ChirConstantValue(ChirSemanticId("const:init-value"), intType, "45")),
-                                        attributes =
-                                            setOf(
-                                                ChirStringAttribute(JvmAbiAttributes.OWNER, "demo/pkg/DemoCj"),
-                                                ChirStringAttribute(JvmAbiAttributes.NAME, "initialized"),
-                                            ),
-                                    ),
-                                ),
-                            terminator = ChirReturnTerminator(ChirSemanticId("term:packageInit:return")),
-                        ),
-                    ),
-                entryBlockId = ChirSemanticId("block:packageInit"),
-            )
-        val readInitialized =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:readInitialized"),
-                name = "readInitialized",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:readInitialized"),
-                            name = "entry",
-                            expressions = emptyList(),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:readInitialized:return"),
-                                    returnValue = ChirGlobalValue(ChirSemanticId("value:initialized"), intType, "initialized"),
-                                ),
-                        ),
-                    ),
-                entryBlockId = ChirSemanticId("block:readInitialized"),
-            )
-        val input =
-            ChirJvmCodegenInput(
-                chirPackage =
-                    ChirPackage(
-                        semanticId = ChirSemanticId("pkg:init"),
-                        name = "demo.pkg",
-                        modules =
-                            listOf(
-                                ChirModule(
-                                    semanticId = ChirSemanticId("mod:demo"),
-                                    name = "demo",
-                                    declarations = listOf(global, initializer, readInitialized),
-                                ),
+        val global = DefaultChirVariableDeclaration(
+            semanticId = ChirSemanticId("global:initialized"),
+            name = "initialized",
+            type = intType,
+            mutable = true,
+        )
+        val initializer = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:packageInit"),
+            name = "packageInit",
+            returnType = unitType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:packageInit"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:init-put-static"),
+                            operation = "jvm.putStatic",
+                            operands = listOf(ChirConstantValue(ChirSemanticId("const:init-value"), intType, "45")),
+                            attributes = setOf(
+                                ChirStringAttribute(JvmAbiAttributes.OWNER, "demo/pkg/DemoCj"),
+                                ChirStringAttribute(JvmAbiAttributes.NAME, "initialized"),
                             ),
-                        packageInitFunctionId = initializer.semanticId,
+                        ),
                     ),
-            )
+                    terminator = ChirReturnTerminator(ChirSemanticId("term:packageInit:return")),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:packageInit"),
+        )
+        val readInitialized = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:readInitialized"),
+            name = "readInitialized",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:readInitialized"),
+                    name = "entry",
+                    expressions = emptyList(),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:readInitialized:return"),
+                        returnValue = ChirGlobalValue(ChirSemanticId("value:initialized"), intType, "initialized"),
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:readInitialized"),
+        )
+        val input = ChirJvmCodegenInput(
+            chirPackage = ChirPackage(
+                semanticId = ChirSemanticId("pkg:init"),
+                name = "demo.pkg",
+                modules = listOf(
+                    ChirModule(
+                        semanticId = ChirSemanticId("mod:demo"),
+                        name = "demo",
+                        declarations = listOf(global, initializer, readInitialized),
+                    ),
+                ),
+                packageInitFunctionId = initializer.semanticId,
+            ),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(input)
         val artifact = output.classes.single()
@@ -3882,48 +3765,41 @@ class DefaultChirToJvmCodeGeneratorTest {
     @Test
     fun `generates JVM package facade for CHIR package members`() {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
-        val packageGlobal =
-            DefaultChirVariableDeclaration(
-                semanticId = ChirSemanticId("pkg-global:shared"),
-                name = "shared",
-                type = intType,
-                mutable = true,
-            )
-        val packageFunction =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("pkg-fn:readShared"),
-                name = "readShared",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:readShared"),
-                            name = "entry",
-                            expressions = emptyList(),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:readShared:return"),
-                                    returnValue = ChirGlobalValue(ChirSemanticId("value:shared"), intType, "shared"),
-                                ),
-                        ),
+        val packageGlobal = DefaultChirVariableDeclaration(
+            semanticId = ChirSemanticId("pkg-global:shared"),
+            name = "shared",
+            type = intType,
+            mutable = true,
+        )
+        val packageFunction = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("pkg-fn:readShared"),
+            name = "readShared",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:readShared"),
+                    name = "entry",
+                    expressions = emptyList(),
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:readShared:return"),
+                        returnValue = ChirGlobalValue(ChirSemanticId("value:shared"), intType, "shared"),
                     ),
-                entryBlockId = ChirSemanticId("block:readShared"),
-            )
-        val input =
-            ChirJvmCodegenInput(
-                chirPackage =
-                    ChirPackage(
-                        semanticId = ChirSemanticId("pkg:members"),
-                        name = "demo.pkg",
-                        modules = emptyList(),
-                        members =
-                            ChirPackageMembers(
-                                globalVariables = listOf(packageGlobal),
-                                globalFunctions = listOf(packageFunction),
-                            ),
-                    ),
-            )
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:readShared"),
+        )
+        val input = ChirJvmCodegenInput(
+            chirPackage = ChirPackage(
+                semanticId = ChirSemanticId("pkg:members"),
+                name = "demo.pkg",
+                modules = emptyList(),
+                members = ChirPackageMembers(
+                    globalVariables = listOf(packageGlobal),
+                    globalFunctions = listOf(packageFunction),
+                ),
+            ),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(input)
         val artifact = output.classes.single { it.internalName == "demo/pkg/PkgPackageCj" }
@@ -3938,37 +3814,31 @@ class DefaultChirToJvmCodeGeneratorTest {
      * 验证包级 main 函数会生成 Java main bridge，并在 jar manifest 中登记入口类。
      */
     @Test
-    fun `generates Java main bridge and jar manifest for package-level main`(
-        @TempDir tempDir: Path,
-    ) {
+    fun `generates Java main bridge and jar manifest for package-level main`(@TempDir tempDir: Path) {
         val unitType = ChirResolvedTypeRef(ChirPrimitiveType.UNIT)
-        val main =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("pkg-fn:main"),
-                name = "main",
-                returnType = unitType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:pkg-main"),
-                            name = "entry",
-                            expressions = emptyList(),
-                            terminator = ChirReturnTerminator(ChirSemanticId("term:pkg-main:return")),
-                        ),
-                    ),
-                entryBlockId = ChirSemanticId("block:pkg-main"),
-            )
-        val input =
-            ChirJvmCodegenInput(
-                chirPackage =
-                    ChirPackage(
-                        semanticId = ChirSemanticId("pkg:main"),
-                        name = "demo.pkg",
-                        modules = emptyList(),
-                        members = ChirPackageMembers(globalFunctions = listOf(main)),
-                    ),
-            )
+        val main = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("pkg-fn:main"),
+            name = "main",
+            returnType = unitType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:pkg-main"),
+                    name = "entry",
+                    expressions = emptyList(),
+                    terminator = ChirReturnTerminator(ChirSemanticId("term:pkg-main:return")),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:pkg-main"),
+        )
+        val input = ChirJvmCodegenInput(
+            chirPackage = ChirPackage(
+                semanticId = ChirSemanticId("pkg:main"),
+                name = "demo.pkg",
+                modules = emptyList(),
+                members = ChirPackageMembers(globalFunctions = listOf(main)),
+            ),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(input)
         val artifact = output.classes.single { it.internalName == "demo/pkg/PkgPackageCj" }
@@ -3990,49 +3860,45 @@ class DefaultChirToJvmCodeGeneratorTest {
      */
     @Test
     fun `rejects multiple generated Java main bridges`() {
-        fun mainFunction(moduleName: String): DefaultChirFunctionDeclaration =
-            DefaultChirFunctionDeclaration(
+        fun mainFunction(moduleName: String): DefaultChirFunctionDeclaration {
+            return DefaultChirFunctionDeclaration(
                 semanticId = ChirSemanticId("fn:$moduleName:main"),
                 name = "main",
                 returnType = ChirResolvedTypeRef(ChirPrimitiveType.UNIT),
                 parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:$moduleName:main"),
-                            name = "entry",
-                            expressions = emptyList(),
-                            terminator = ChirReturnTerminator(ChirSemanticId("term:$moduleName:main:return")),
-                        ),
+                blocks = listOf(
+                    ChirBlock(
+                        semanticId = ChirSemanticId("block:$moduleName:main"),
+                        name = "entry",
+                        expressions = emptyList(),
+                        terminator = ChirReturnTerminator(ChirSemanticId("term:$moduleName:main:return")),
                     ),
+                ),
                 entryBlockId = ChirSemanticId("block:$moduleName:main"),
             )
-        val input =
-            ChirJvmCodegenInput(
-                chirPackage =
-                    ChirPackage(
-                        semanticId = ChirSemanticId("pkg:multiple-main"),
-                        name = "demo.pkg",
-                        modules =
-                            listOf(
-                                ChirModule(
-                                    semanticId = ChirSemanticId("mod:alpha-main"),
-                                    name = "alpha",
-                                    declarations = listOf(mainFunction("alpha")),
-                                ),
-                                ChirModule(
-                                    semanticId = ChirSemanticId("mod:beta-main"),
-                                    name = "beta",
-                                    declarations = listOf(mainFunction("beta")),
-                                ),
-                            ),
+        }
+        val input = ChirJvmCodegenInput(
+            chirPackage = ChirPackage(
+                semanticId = ChirSemanticId("pkg:multiple-main"),
+                name = "demo.pkg",
+                modules = listOf(
+                    ChirModule(
+                        semanticId = ChirSemanticId("mod:alpha-main"),
+                        name = "alpha",
+                        declarations = listOf(mainFunction("alpha")),
                     ),
-            )
+                    ChirModule(
+                        semanticId = ChirSemanticId("mod:beta-main"),
+                        name = "beta",
+                        declarations = listOf(mainFunction("beta")),
+                    ),
+                ),
+            ),
+        )
 
-        val exception =
-            assertThrows(JvmCodegenException::class.java) {
-                DefaultChirToJvmCodeGenerator().generate(input)
-            }
+        val exception = assertThrows(JvmCodegenException::class.java) {
+            DefaultChirToJvmCodeGenerator().generate(input)
+        }
         val message = requireNotNull(exception.message)
         assertTrue(message.contains("multiple JVM main classes generated for CHIR package 'demo.pkg'"))
         assertTrue(message.contains("demo/pkg/AlphaCj"))
@@ -4043,27 +3909,23 @@ class DefaultChirToJvmCodeGeneratorTest {
      * 验证默认输入下的 Java main bridge 和 jar manifest 生成路径。
      */
     @Test
-    fun `generates Java main bridge and jar manifest`(
-        @TempDir tempDir: Path,
-    ) {
+    fun `generates Java main bridge and jar manifest`(@TempDir tempDir: Path) {
         val unitType = ChirResolvedTypeRef(ChirPrimitiveType.UNIT)
-        val main =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:main"),
-                name = "main",
-                returnType = unitType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:entry"),
-                            name = "entry",
-                            expressions = emptyList(),
-                            terminator = ChirReturnTerminator(ChirSemanticId("term:return")),
-                        ),
-                    ),
-                entryBlockId = ChirSemanticId("block:entry"),
-            )
+        val main = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:main"),
+            name = "main",
+            returnType = unitType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:entry"),
+                    name = "entry",
+                    expressions = emptyList(),
+                    terminator = ChirReturnTerminator(ChirSemanticId("term:return")),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:entry"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(main))
         val artifact = output.classes.single()
@@ -4086,34 +3948,30 @@ class DefaultChirToJvmCodeGeneratorTest {
     @Test
     fun `generates CHIR interface declarations as JVM interfaces`() {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
-        val drawableInterface =
-            DefaultChirInterfaceDeclaration(
-                semanticId = ChirSemanticId("interface:Drawable"),
-                name = "Drawable",
-                memberDeclarations =
-                    listOf(
-                        DefaultChirFunctionDeclaration(
-                            semanticId = ChirSemanticId("fn:Drawable.area"),
-                            name = "area",
-                            returnType = intType,
-                            parameters = emptyList(),
-                            blocks =
-                                listOf(
-                                    ChirBlock(
-                                        semanticId = ChirSemanticId("block:Drawable.area"),
-                                        name = "entry",
-                                        expressions = emptyList(),
-                                        terminator =
-                                            ChirReturnTerminator(
-                                                semanticId = ChirSemanticId("term:Drawable.area:return"),
-                                                returnValue = ChirConstantValue(ChirSemanticId("const:Drawable.area"), intType, "1"),
-                                            ),
-                                    ),
-                                ),
-                            entryBlockId = ChirSemanticId("block:Drawable.area"),
+        val drawableInterface = DefaultChirInterfaceDeclaration(
+            semanticId = ChirSemanticId("interface:Drawable"),
+            name = "Drawable",
+            memberDeclarations = listOf(
+                DefaultChirFunctionDeclaration(
+                    semanticId = ChirSemanticId("fn:Drawable.area"),
+                    name = "area",
+                    returnType = intType,
+                    parameters = emptyList(),
+                    blocks = listOf(
+                        ChirBlock(
+                            semanticId = ChirSemanticId("block:Drawable.area"),
+                            name = "entry",
+                            expressions = emptyList(),
+                            terminator = ChirReturnTerminator(
+                                semanticId = ChirSemanticId("term:Drawable.area:return"),
+                                returnValue = ChirConstantValue(ChirSemanticId("const:Drawable.area"), intType, "1"),
+                            ),
                         ),
                     ),
-            )
+                    entryBlockId = ChirSemanticId("block:Drawable.area"),
+                ),
+            ),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWithDeclarations(drawableInterface))
         val artifactsByName = output.classes.associateBy { it.internalName }
@@ -4136,25 +3994,22 @@ class DefaultChirToJvmCodeGeneratorTest {
     @Test
     fun `rejects CHIR interface instance fields instead of degrading to concrete class`() {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
-        val interfaceWithField =
-            DefaultChirInterfaceDeclaration(
-                semanticId = ChirSemanticId("interface:Stateful"),
-                name = "Stateful",
-                memberDeclarations =
-                    listOf(
-                        DefaultChirVariableDeclaration(
-                            semanticId = ChirSemanticId("field:Stateful.cache"),
-                            name = "cache",
-                            type = intType,
-                            mutable = true,
-                        ),
-                    ),
-            )
+        val interfaceWithField = DefaultChirInterfaceDeclaration(
+            semanticId = ChirSemanticId("interface:Stateful"),
+            name = "Stateful",
+            memberDeclarations = listOf(
+                DefaultChirVariableDeclaration(
+                    semanticId = ChirSemanticId("field:Stateful.cache"),
+                    name = "cache",
+                    type = intType,
+                    mutable = true,
+                ),
+            ),
+        )
 
-        val exception =
-            assertThrows(JvmCodegenException::class.java) {
-                DefaultChirToJvmCodeGenerator().generate(inputWithDeclarations(interfaceWithField))
-            }
+        val exception = assertThrows(JvmCodegenException::class.java) {
+            DefaultChirToJvmCodeGenerator().generate(inputWithDeclarations(interfaceWithField))
+        }
         assertTrue(requireNotNull(exception.message).contains("JVM interface 'Stateful' cannot declare instance field 'cache'"))
     }
 
@@ -4168,101 +4023,87 @@ class DefaultChirToJvmCodeGeneratorTest {
         val argumentExceptionType = ChirResolvedTypeRef(ChirNamedType("java.lang.IllegalArgumentException"))
         val stateExceptionType = ChirResolvedTypeRef(ChirNamedType("java.lang.IllegalStateException"))
 
-        fun dispatchFunction(
-            name: String,
-            thrownType: ChirResolvedTypeRef,
-            expected: Int,
-        ): DefaultChirFunctionDeclaration {
+        fun dispatchFunction(name: String, thrownType: ChirResolvedTypeRef, expected: Int): DefaultChirFunctionDeclaration {
             val entryBlockId = ChirSemanticId("block:$name:entry")
             val catchArgumentBlockId = ChirSemanticId("block:$name:catch_argument")
             val catchStateBlockId = ChirSemanticId("block:$name:catch_state")
-            val exceptionLocal =
-                ChirLocalValue(
-                    semanticId = ChirSemanticId("expr:$name:new-exception"),
-                    type = thrownType,
-                    name = "expr_${name}_new_exception",
-                )
+            val exceptionLocal = ChirLocalValue(
+                semanticId = ChirSemanticId("expr:$name:new-exception"),
+                type = thrownType,
+                name = "expr_${name}_new_exception",
+            )
             return DefaultChirFunctionDeclaration(
                 semanticId = ChirSemanticId("fn:$name"),
                 name = name,
                 returnType = intType,
                 parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = entryBlockId,
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:$name:new-exception"),
-                                        operation = "jvm.new",
-                                        operands = emptyList(),
-                                        resultType = thrownType,
-                                    ),
-                                ),
-                            terminator =
-                                ChirThrowTerminator(
-                                    semanticId = ChirSemanticId("term:$name:throw"),
-                                    exceptionValue = exceptionLocal,
-                                    unwindTargetBlockId = catchArgumentBlockId,
-                                    catchDispatches =
-                                        listOf(
-                                            ChirCatchDispatchEntry(
-                                                catchBlockId = catchArgumentBlockId,
-                                                exceptionBinding = "argumentErr",
-                                                exceptionTypeName = "java.lang.IllegalArgumentException",
-                                            ),
-                                            ChirCatchDispatchEntry(
-                                                catchBlockId = catchStateBlockId,
-                                                exceptionBinding = "stateErr",
-                                                exceptionTypeName = "java.lang.IllegalStateException",
-                                            ),
-                                        ),
-                                ),
+                blocks = listOf(
+                    ChirBlock(
+                        semanticId = entryBlockId,
+                        name = "entry",
+                        expressions = listOf(
+                            ChirOtherExpression(
+                                semanticId = ChirSemanticId("expr:$name:new-exception"),
+                                operation = "jvm.new",
+                                operands = emptyList(),
+                                resultType = thrownType,
+                            ),
                         ),
-                        ChirBlock(
-                            semanticId = catchArgumentBlockId,
-                            name = "catch_argument",
-                            expressions = emptyList(),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:$name:return_argument"),
-                                    returnValue =
-                                        ChirConstantValue(
-                                            semanticId = ChirSemanticId("const:$name:argument_result"),
-                                            type = intType,
-                                            literal = "11",
-                                        ),
+                        terminator = ChirThrowTerminator(
+                            semanticId = ChirSemanticId("term:$name:throw"),
+                            exceptionValue = exceptionLocal,
+                            unwindTargetBlockId = catchArgumentBlockId,
+                            catchDispatches = listOf(
+                                ChirCatchDispatchEntry(
+                                    catchBlockId = catchArgumentBlockId,
+                                    exceptionBinding = "argumentErr",
+                                    exceptionTypeName = "java.lang.IllegalArgumentException",
                                 ),
-                        ),
-                        ChirBlock(
-                            semanticId = catchStateBlockId,
-                            name = "catch_state",
-                            expressions = emptyList(),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:$name:return_state"),
-                                    returnValue =
-                                        ChirConstantValue(
-                                            semanticId = ChirSemanticId("const:$name:state_result"),
-                                            type = intType,
-                                            literal = "22",
-                                        ),
+                                ChirCatchDispatchEntry(
+                                    catchBlockId = catchStateBlockId,
+                                    exceptionBinding = "stateErr",
+                                    exceptionTypeName = "java.lang.IllegalStateException",
                                 ),
+                            ),
                         ),
                     ),
+                    ChirBlock(
+                        semanticId = catchArgumentBlockId,
+                        name = "catch_argument",
+                        expressions = emptyList(),
+                        terminator = ChirReturnTerminator(
+                            semanticId = ChirSemanticId("term:$name:return_argument"),
+                            returnValue = ChirConstantValue(
+                                semanticId = ChirSemanticId("const:$name:argument_result"),
+                                type = intType,
+                                literal = "11",
+                            ),
+                        ),
+                    ),
+                    ChirBlock(
+                        semanticId = catchStateBlockId,
+                        name = "catch_state",
+                        expressions = emptyList(),
+                        terminator = ChirReturnTerminator(
+                            semanticId = ChirSemanticId("term:$name:return_state"),
+                            returnValue = ChirConstantValue(
+                                semanticId = ChirSemanticId("const:$name:state_result"),
+                                type = intType,
+                                literal = "22",
+                            ),
+                        ),
+                    ),
+                ),
                 entryBlockId = entryBlockId,
             )
         }
 
-        val output =
-            DefaultChirToJvmCodeGenerator().generate(
-                inputWith(
-                    dispatchFunction("dispatchIllegalArgument", argumentExceptionType, 11),
-                    dispatchFunction("dispatchIllegalState", stateExceptionType, 22),
-                ),
-            )
+        val output = DefaultChirToJvmCodeGenerator().generate(
+            inputWith(
+                dispatchFunction("dispatchIllegalArgument", argumentExceptionType, 11),
+                dispatchFunction("dispatchIllegalState", stateExceptionType, 22),
+            ),
+        )
         val artifact = output.classes.single()
 
         verifyClass(artifact)
@@ -4282,60 +4123,52 @@ class DefaultChirToJvmCodeGeneratorTest {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
         val boolType = ChirResolvedTypeRef(ChirPrimitiveType.BOOL)
         val tupleType = ChirResolvedTypeRef(ChirTupleType(listOf(intType, boolType)))
-        val packLocal =
-            ChirLocalValue(
-                semanticId = ChirSemanticId("expr:tuple:pack"),
-                type = tupleType,
-                name = "expr_tuple_pack",
-            )
-        val function =
-            DefaultChirFunctionDeclaration(
-                semanticId = ChirSemanticId("fn:tupleExtractFirst"),
-                name = "tupleExtractFirst",
-                returnType = intType,
-                parameters = emptyList(),
-                blocks =
-                    listOf(
-                        ChirBlock(
-                            semanticId = ChirSemanticId("block:tuple:entry"),
-                            name = "entry",
-                            expressions =
-                                listOf(
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:tuple:pack"),
-                                        operation = "chir.tuple_pack",
-                                        operands =
-                                            listOf(
-                                                ChirConstantValue(ChirSemanticId("const:tuple:seven"), intType, "7"),
-                                                ChirConstantValue(ChirSemanticId("const:tuple:yes"), boolType, "true"),
-                                            ),
-                                        resultType = tupleType,
-                                    ),
-                                    ChirOtherExpression(
-                                        semanticId = ChirSemanticId("expr:tuple:extract"),
-                                        operation = "chir.tuple_extract",
-                                        operands =
-                                            listOf(
-                                                packLocal,
-                                                ChirConstantValue(ChirSemanticId("const:tuple:index"), intType, "0"),
-                                            ),
-                                        resultType = intType,
-                                    ),
-                                ),
-                            terminator =
-                                ChirReturnTerminator(
-                                    semanticId = ChirSemanticId("term:tuple:return"),
-                                    returnValue =
-                                        ChirLocalValue(
-                                            semanticId = ChirSemanticId("expr:tuple:extract"),
-                                            type = intType,
-                                            name = "expr_tuple_extract",
-                                        ),
-                                ),
+        val packLocal = ChirLocalValue(
+            semanticId = ChirSemanticId("expr:tuple:pack"),
+            type = tupleType,
+            name = "expr_tuple_pack",
+        )
+        val function = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:tupleExtractFirst"),
+            name = "tupleExtractFirst",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:tuple:entry"),
+                    name = "entry",
+                    expressions = listOf(
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:tuple:pack"),
+                            operation = "chir.tuple_pack",
+                            operands = listOf(
+                                ChirConstantValue(ChirSemanticId("const:tuple:seven"), intType, "7"),
+                                ChirConstantValue(ChirSemanticId("const:tuple:yes"), boolType, "true"),
+                            ),
+                            resultType = tupleType,
+                        ),
+                        ChirOtherExpression(
+                            semanticId = ChirSemanticId("expr:tuple:extract"),
+                            operation = "chir.tuple_extract",
+                            operands = listOf(
+                                packLocal,
+                                ChirConstantValue(ChirSemanticId("const:tuple:index"), intType, "0"),
+                            ),
+                            resultType = intType,
                         ),
                     ),
-                entryBlockId = ChirSemanticId("block:tuple:entry"),
-            )
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:tuple:return"),
+                        returnValue = ChirLocalValue(
+                            semanticId = ChirSemanticId("expr:tuple:extract"),
+                            type = intType,
+                            name = "expr_tuple_extract",
+                        ),
+                    ),
+                ),
+            ),
+            entryBlockId = ChirSemanticId("block:tuple:entry"),
+        )
 
         val output = DefaultChirToJvmCodeGenerator().generate(inputWith(function))
         val artifact = output.classes.single()
@@ -4348,22 +4181,21 @@ class DefaultChirToJvmCodeGeneratorTest {
     /**
      * 构造只包含单个 demo 模块和给定函数列表的 JVM codegen 输入。
      */
-    private fun inputWith(vararg functions: DefaultChirFunctionDeclaration): ChirJvmCodegenInput =
-        ChirJvmCodegenInput(
-            chirPackage =
-                ChirPackage(
-                    semanticId = ChirSemanticId("pkg:demo"),
-                    name = "demo.pkg",
-                    modules =
-                        listOf(
-                            ChirModule(
-                                semanticId = ChirSemanticId("mod:demo"),
-                                name = "demo",
-                                declarations = functions.toList(),
-                            ),
-                        ),
+    private fun inputWith(vararg functions: DefaultChirFunctionDeclaration): ChirJvmCodegenInput {
+        return ChirJvmCodegenInput(
+            chirPackage = ChirPackage(
+                semanticId = ChirSemanticId("pkg:demo"),
+                name = "demo.pkg",
+                modules = listOf(
+                    ChirModule(
+                        semanticId = ChirSemanticId("mod:demo"),
+                        name = "demo",
+                        declarations = functions.toList(),
+                    ),
                 ),
+            ),
         )
+    }
 
     /**
      * 构造一个无参、单入口块、返回指定 value 的 CHIR 函数。
@@ -4373,27 +4205,26 @@ class DefaultChirToJvmCodeGeneratorTest {
         returnType: ChirResolvedTypeRef,
         expressions: List<org.cangnova.cangjie.chir.core.expression.ChirExpression>,
         returnValue: org.cangnova.cangjie.chir.core.value.ChirValue,
-    ): DefaultChirFunctionDeclaration =
-        DefaultChirFunctionDeclaration(
+    ): DefaultChirFunctionDeclaration {
+        return DefaultChirFunctionDeclaration(
             semanticId = ChirSemanticId("fn:$name"),
             name = name,
             returnType = returnType,
             parameters = emptyList(),
-            blocks =
-                listOf(
-                    ChirBlock(
-                        semanticId = ChirSemanticId("block:$name"),
-                        name = "entry",
-                        expressions = expressions,
-                        terminator =
-                            ChirReturnTerminator(
-                                semanticId = ChirSemanticId("term:$name:return"),
-                                returnValue = returnValue,
-                            ),
+            blocks = listOf(
+                ChirBlock(
+                    semanticId = ChirSemanticId("block:$name"),
+                    name = "entry",
+                    expressions = expressions,
+                    terminator = ChirReturnTerminator(
+                        semanticId = ChirSemanticId("term:$name:return"),
+                        returnValue = returnValue,
                     ),
                 ),
+            ),
             entryBlockId = ChirSemanticId("block:$name"),
         )
+    }
 
     /**
      * 构造导入 JVM 函数所需的 owner/name/invokeKind/descriptor ABI 属性集合。
@@ -4414,10 +4245,7 @@ class DefaultChirToJvmCodeGeneratorTest {
     /**
      * 构造 JVM 字段名称与可选 descriptor ABI 属性集合。
      */
-    private fun jvmField(
-        name: String,
-        descriptor: String? = null,
-    ): Set<ChirStringAttribute> =
+    private fun jvmField(name: String, descriptor: String? = null): Set<ChirStringAttribute> =
         listOfNotNull(
             ChirStringAttribute(JvmAbiAttributes.NAME, name),
             descriptor?.let { ChirStringAttribute(JvmAbiAttributes.DESCRIPTOR, it) },
@@ -4432,22 +4260,21 @@ class DefaultChirToJvmCodeGeneratorTest {
     /**
      * 构造只包含单个 demo 模块和任意 CHIR 声明列表的 JVM codegen 输入。
      */
-    private fun inputWithDeclarations(vararg declarations: ChirDeclaration): ChirJvmCodegenInput =
-        ChirJvmCodegenInput(
-            chirPackage =
-                ChirPackage(
-                    semanticId = ChirSemanticId("pkg:demo"),
-                    name = "demo.pkg",
-                    modules =
-                        listOf(
-                            ChirModule(
-                                semanticId = ChirSemanticId("mod:demo"),
-                                name = "demo",
-                                declarations = declarations.toList(),
-                            ),
-                        ),
+    private fun inputWithDeclarations(vararg declarations: ChirDeclaration): ChirJvmCodegenInput {
+        return ChirJvmCodegenInput(
+            chirPackage = ChirPackage(
+                semanticId = ChirSemanticId("pkg:demo"),
+                name = "demo.pkg",
+                modules = listOf(
+                    ChirModule(
+                        semanticId = ChirSemanticId("mod:demo"),
+                        name = "demo",
+                        declarations = declarations.toList(),
+                    ),
                 ),
+            ),
         )
+    }
 
     /**
      * 使用 ASM CheckClassAdapter 验证单个生成 classfile。
@@ -4461,10 +4288,7 @@ class DefaultChirToJvmCodeGeneratorTest {
     /**
      * 使用指定 classloader 上下文验证一组生成 classfile。
      */
-    private fun verifyClasses(
-        artifacts: List<JvmClassFileArtifact>,
-        classLoader: ClassLoader,
-    ) {
+    private fun verifyClasses(artifacts: List<JvmClassFileArtifact>, classLoader: ClassLoader) {
         artifacts.forEach { artifact ->
             val output = StringWriter()
             CheckClassAdapter.verify(ClassReader(artifact.bytes), classLoader, false, PrintWriter(output))
@@ -4484,13 +4308,16 @@ class DefaultChirToJvmCodeGeneratorTest {
         /**
          * 直接把 artifact 字节定义为 JVM class。
          */
-        fun define(artifact: JvmClassFileArtifact): Class<*> =
-            defineClass(artifact.internalName.replace('/', '.'), artifact.bytes, 0, artifact.bytes.size)
+        fun define(artifact: JvmClassFileArtifact): Class<*> {
+            return defineClass(artifact.internalName.replace('/', '.'), artifact.bytes, 0, artifact.bytes.size)
+        }
 
         /**
          * 通过标准 classloader 解析流程加载 artifact 对应的类名。
          */
-        fun load(artifact: JvmClassFileArtifact): Class<*> = loadClass(artifact.internalName.replace('/', '.'))
+        fun load(artifact: JvmClassFileArtifact): Class<*> {
+            return loadClass(artifact.internalName.replace('/', '.'))
+        }
 
         /**
          * 当父加载器找不到类时，从 artifact 映射中按 internal name 定义生成类。

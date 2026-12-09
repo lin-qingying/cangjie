@@ -1,12 +1,13 @@
 FILE: optionalChainInvoke.cj
     internal? class A {
-        init()
         internal? func f(): R|Int64| {
             RETURN {
                 INT(1)
             }
         }
         internal? prop p: R|Int64|
+        init() {
+        }
     }
     internal? func useOptionalChain(a: R|Option<R|A|>|): R|Unit| {
         local? let x: <implicit> = ...

@@ -1,0 +1,5 @@
+Gradle task lines: 291
+CHIR/JVM-codegen/nativeCompile/Wasm/LLVM task-path matches: 0
+Build-convention native-compile-plugin rows: 7; these are plugin setup tasks only (SKIPPED/UP-TO-DATE/NO-SOURCE), not native compilation.
+Actual CHIR, JVM-codegen, Wasm, LLVM or native compile/test task actions: 0.
+Filtered backend-path test classes: EmitJvmExecutionTest, ChirJvmCodegenPipelinePhaseTest.

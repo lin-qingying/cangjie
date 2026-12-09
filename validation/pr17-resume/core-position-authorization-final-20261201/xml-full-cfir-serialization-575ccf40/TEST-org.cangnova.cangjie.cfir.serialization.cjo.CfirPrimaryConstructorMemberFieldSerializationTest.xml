@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.cjo.CfirPrimaryConstructorMemberFieldSerializationTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-01T23:01:31.489Z" hostname="fe66f76f080c" time="4.045">
+  <properties/>
+  <testcase name="readerPreservesParameterAndFieldFlagsIndependently()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirPrimaryConstructorMemberFieldSerializationTest" time="0.096"/>
+  <testcase name="producerRoundTripsMemberFieldsAndParametersWithoutAccessors()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirPrimaryConstructorMemberFieldSerializationTest" time="3.948"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

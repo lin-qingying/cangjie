@@ -28,6 +28,7 @@ import org.cangnova.cangjie.psi.CjExpression
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjElement
 import org.cangnova.cangjie.psi.CangJieReferenceProvidersService
+import org.cangnova.cangjie.psi.CjMacroCodeFragment
 import org.cangnova.cangjie.psi.CjNamedDeclaration
 import org.cangnova.cangjie.psi.CjReferenceExpression
 import org.cangnova.cangjie.psi.CjSimpleNameExpression
@@ -345,7 +346,7 @@ internal class AnalysisApiLspSemanticSupport(
      * 将公开符号或源码声明规约成可跨文档比较的稳定语义键。
      */
     fun CaSession.targetKeyFor(reference: CjReferenceExpression): AnalysisApiLspTargetKey? =
-        reference.resolveToSymbol()?.toTargetKey()
+        reference.resolveToSymbol()?.let { symbolTargetKey(it) }
 
     /**
      * 优先用当前位置的引用表达式解析目标键。
@@ -385,10 +386,10 @@ internal class AnalysisApiLspSemanticSupport(
      * 将声明 PSI 元素规约成可跨文档比较的目标键。
      */
     fun CaSession.targetKeyFor(declaration: PsiElement?): AnalysisApiLspTargetKey? {
-        if (declaration is CjFile) return declaration.symbol.toTargetKey()
+        if (declaration is CjFile) return symbolTargetKey(declaration.symbol)
         val canonical = declaration?.let(::namedDeclarationTarget) as? CjElement ?: return null
         val success = canonical.tryResolveSymbols() as? CaSymbolResolutionSuccess ?: return null
-        return success.symbols.singleOrNull()?.toTargetKey()
+        return success.symbols.singleOrNull()?.let { symbolTargetKey(it) }
     }
 
     /**
@@ -398,23 +399,42 @@ internal class AnalysisApiLspSemanticSupport(
     fun CaSession.referenceNavigationTargets(
         element: PsiElement,
         targets: Collection<AnalysisApiLspTargetKey>,
-    ): List<PsiElement> = element.references.asSequence()
-        .flatMap { reference ->
-            when (reference) {
-                is PsiPolyVariantReference -> reference.multiResolve(false).asSequence()
-                else -> reference.resolve()?.let { sequenceOf(PsiElementResolveResult(it)) } ?: emptySequence()
+    ): List<PsiElement> {
+        // A macro declaration's canonical PSI may be a CjMacroCodeFragment root. Its public
+        // symbol is already available from the use-site reference; resolving that detached
+        // fragment PSI again attempts to build an ordinary CfirCodeFragment and fails because
+        // macro fragments deliberately contain direct declaration roots.
+        val referenceTargetsByPsi = element.parentsWithSelf()
+            .filterIsInstance<CjReferenceExpression>()
+            .firstOrNull()
+            ?.resolveToSymbols()
+            .orEmpty()
+            .mapNotNull { symbol -> symbol.psi?.let { it to symbolTargetKey(symbol) } }
+
+        return element.references.asSequence()
+            .flatMap { reference ->
+                when (reference) {
+                    is PsiPolyVariantReference -> reference.multiResolve(false).asSequence()
+                    else -> reference.resolve()?.let { sequenceOf(PsiElementResolveResult(it)) } ?: emptySequence()
+                }
             }
-        }
-        .filter { it.isValidResult }
-        .filter { result ->
-            val canonical = result.cangJieCanonicalTarget as? CjElement
-            val success = canonical?.tryResolveSymbols() as? CaSymbolResolutionSuccess
-            val canonicalKey = success?.symbols?.singleOrNull()?.toTargetKey()
-            targets.any { it.matches(this, canonicalKey) }
-        }
-        .mapNotNull { it.element }
-        .distinct()
-        .toList()
+            .filter { it.isValidResult }
+            .filter { result ->
+                val canonical = result.cangJieCanonicalTarget as? CjElement
+                val canonicalKey = if (canonical?.containingFile is CjMacroCodeFragment) {
+                    referenceTargetsByPsi.firstOrNull { (psi, _) ->
+                        psi === canonical || element.manager.areElementsEquivalent(psi, canonical)
+                    }?.second
+                } else {
+                    val success = canonical?.tryResolveSymbols() as? CaSymbolResolutionSuccess
+                    success?.symbols?.singleOrNull()?.let { symbolTargetKey(it) }
+                }
+                targets.any { it.matches(this, canonicalKey) }
+            }
+            .mapNotNull { it.element }
+            .distinct()
+            .toList()
+    }
 
     /** references 的声明位置只收窄到具名声明的名字；definition 保留正式导航 target 的完整范围。 */
     fun CaSession.referenceDeclarationTargets(
@@ -475,8 +495,15 @@ internal class AnalysisApiLspSemanticSupport(
     }
 
     /** 身份由 Analysis API 的声明模块和专用 pointer 承载，不在 LSP 重建名称或文本坐标。 */
-    private fun CaSymbol.toTargetKey(): AnalysisApiLspTargetKey =
-        AnalysisApiLspTargetKey(containingModule, createPointer(), this is CaPackageSymbol, this is CaPatternVariableSymbol)
+    private fun CaSession.symbolTargetKey(symbol: CaSymbol): AnalysisApiLspTargetKey =
+        AnalysisApiLspTargetKey(
+            sourceSession = this,
+            sourceSymbol = symbol,
+            containingModule = symbol.containingModule,
+            pointer = symbol.createPointer(),
+            packageSymbol = symbol is CaPackageSymbol,
+            patternDeclaration = symbol is CaPatternVariableSymbol,
+        )
 
     /**
      * 从当前 PSI 元素向父节点方向遍历自身和祖先。
@@ -490,6 +517,8 @@ internal class AnalysisApiLspSemanticSupport(
  * LSP 层跨文档比较引用目标时使用的稳定语义键。
  */
 internal class AnalysisApiLspTargetKey(
+    private val sourceSession: CaSession,
+    private val sourceSymbol: CaSymbol,
     private val containingModule: CaModule,
     private val pointer: CaSymbolPointer<CaSymbol>,
     private val packageSymbol: Boolean,
@@ -509,6 +538,10 @@ internal class AnalysisApiLspTargetKey(
         if (packageSymbol != other.packageSymbol || patternDeclaration != other.patternDeclaration) return false
         // package 是查询上下文聚合；其余声明身份必须先保持实际声明 owner。
         if (!packageSymbol && containingModule != other.containingModule) return false
+        // 同一 Analysis session 内已持有真实符号，直接比较它们可避免恢复 detached macro PSI。
+        if (session === sourceSession && session === other.sourceSession) {
+            return sourceSymbol == other.sourceSymbol
+        }
         val symbol = restore(session) ?: return false
         val otherSymbol = other.restore(session) ?: return false
         return symbol == otherSymbol

@@ -142,7 +142,8 @@ internal object ChirInstanceInitializationValidator {
         val byId = function.blocks.associateBy { it.semanticId }
         val seen = hashSetOf<Pair<ChirSemanticId, Boolean>>()
         val queue = ArrayDeque<Pair<ChirSemanticId, Boolean>>()
-        queue.add(function.entryBlockId to false)
+        val entry = function.entryBlockId ?: return
+        queue.add(entry to false)
         val reported = hashSetOf<ChirSemanticId>()
         while (queue.isNotEmpty()) {
             val state = queue.removeFirst()

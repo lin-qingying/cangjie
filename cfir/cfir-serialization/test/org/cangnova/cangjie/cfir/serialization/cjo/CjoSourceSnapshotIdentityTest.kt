@@ -76,12 +76,20 @@ class CjoSourceSnapshotIdentityTest {
     @Test
     fun wireWorkingEditsDoNotChangeTheRecordedSourceBytes() = withFixture { f ->
         val actual = f.manager.loadPackageSnapshot(NAME, f.source, f.bytes)
-        val targetIndex = (actual.pkg.allExprs(1)!!.info(ReferenceInfo()) as ReferenceInfo).target!!.index
-        editReference(actual.pkg.byteBuffer)
+        val original = actual.pkg.allExprs(1)!!.info(ReferenceInfo()) as ReferenceInfo
+        val spelling = original.reference
+        val targetIndex = original.target!!.index
+        val workingBytes = f.bytes.copyOf()
+        editReference(ByteBuffer.wrap(workingBytes))
+        val working = PackageFormat.Package.getRootAsPackage(ByteBuffer.wrap(workingBytes))
+        val edited = working.allExprs(1)!!.info(ReferenceInfo()) as ReferenceInfo
+        assertEquals("other", edited.reference)
+        assertEquals(targetIndex, edited.target!!.index)
+        assertFailsWith<IllegalStateException> { f.manager.loadPackageSnapshot(NAME, f.source, workingBytes) }
         assertSame(actual, f.manager.loadPackageSnapshot(NAME, f.source, f.bytes))
         assertSame(actual, f.manager.loadPackageSnapshot(NAME))
         val reference = actual.pkg.allExprs(1)!!.info(ReferenceInfo()) as ReferenceInfo
-        assertEquals("other", reference.reference)
+        assertEquals(spelling, reference.reference)
         assertEquals(targetIndex, reference.target!!.index)
     }
 

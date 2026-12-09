@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.cjo.CfirInitializationDependencySerializationTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-12-01T21:14:56.791Z" hostname="fe66f76f080c" time="7.111">
+  <properties/>
+  <testcase name="commonDeserializerKeepsOnlyInstanceFieldEdgesFromSharedCjoDependencyVectors()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirInitializationDependencySerializationTest" time="0.033"/>
+  <testcase name="commonProducerRejectsExternalTypeWithoutProviderDeclaration()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirInitializationDependencySerializationTest" time="0.446"/>
+  <testcase name="commonDeserializerRestoresDependencyToCanonicalOwnerChildAfterClassMaterialization()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirInitializationDependencySerializationTest" time="0.409"/>
+  <testcase name="specificProducerAndDeserializerKeepInitializationDependenciesUncollectedOnCjoBoundary()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirInitializationDependencySerializationTest" time="0.369"/>
+  <testcase name="commonDeserializerRestoresImportedDependencyThroughProviderCanonicalOwner(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirInitializationDependencySerializationTest" time="0.01"/>
+  <testcase name="commonProducerProjectsDependenciesThroughDeclarationsOutsideThePackageIndex()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirInitializationDependencySerializationTest" time="0.441"/>
+  <testcase name="stdCoreProducerInjectsProviderBuiltinsAsPackageRoots()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirInitializationDependencySerializationTest" time="1.729"/>
+  <testcase name="producerRejectsUnexpandedFieldInitializer()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirInitializationDependencySerializationTest" time="0.674"/>
+  <testcase name="commonProducerRoundTripsStandardLibraryExportIdsFromCjo()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirInitializationDependencySerializationTest" time="0.71"/>
+  <testcase name="stdCoreCurrentDefinitionsDoNotPromoteUnselectedSamePackageTypes()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirInitializationDependencySerializationTest" time="1.61"/>
+  <testcase name="exportPreparationRetainsUnplannedInitializationDependencyTargets()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirInitializationDependencySerializationTest" time="0.334"/>
+  <testcase name="commonProducerWritesPublishedInstanceDependencyAsCurrentPackageFullId()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirInitializationDependencySerializationTest" time="0.335"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

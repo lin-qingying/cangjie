@@ -24,8 +24,15 @@
 
 package org.cangnova.cangjie.analysis.api.cfir.components
 
+import org.cangnova.cangjie.cfir.types.typeContext
+
+import org.cangnova.cangjie.cfir.resolve.substitution.createTypeSubstitutorByTypeConstructor
+
+import org.cangnova.cangjie.cfir.types.asCone
+
 import org.cangnova.cangjie.analysis.api.cfir.CaCfirSession
 import org.cangnova.cangjie.analysis.api.cfir.references.CaCfirReference
+import org.cangnova.cangjie.analysis.api.cfir.restoreCurrentCompiledPsi
 import org.cangnova.cangjie.analysis.api.cfir.diagnostics.CJ_DIAGNOSTIC_CONVERTER
 import org.cangnova.cangjie.analysis.api.cfir.components.resolver.resolveSymbol
 import org.cangnova.cangjie.analysis.api.components.asSignature
@@ -53,6 +60,7 @@ import org.cangnova.cangjie.cfir.expressions.CfirResolvable
 import org.cangnova.cangjie.cfir.analysis.diagnostics.toCfirDiagnostics
 import org.cangnova.cangjie.cfir.declarations.CfirDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirEnumConstructor
+import org.cangnova.cangjie.cfir.declarations.CfirProperty
 import org.cangnova.cangjie.cfir.declarations.CfirTypeParameterRef
 import org.cangnova.cangjie.cfir.declarations.CfirValueParameter
 import org.cangnova.cangjie.cfir.declarations.CfirVariable
@@ -81,12 +89,11 @@ import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterTypeImpl
 import org.cangnova.cangjie.cfir.types.ConeDiagnostic
 import org.cangnova.cangjie.cfir.types.ConeUnreportedDuplicateDiagnostic
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
-import org.cangnova.cangjie.cfir.types.CfirTypeSubstitutorByMap
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
+import org.cangnova.cangjie.cfir.resolve.substitution.asCone
 import org.cangnova.cangjie.cfir.types.ConeClassLikeType
 import org.cangnova.cangjie.cfir.types.ConeStubType
 import org.cangnova.cangjie.cfir.types.ConeTypeVariableType
-import org.cangnova.cangjie.cfir.types.asCone
 import org.cangnova.cangjie.cfir.types.coneType
 import org.cangnova.cangjie.cfir.types.contains
 import org.cangnova.cangjie.cfir.types.resolvedType
@@ -246,7 +253,7 @@ internal class CaCfirResolver(
             return buildSuccessfulEnumConstructorCall(functionCall, enumConstructorSymbol)
         }
 
-        functionCall.calleeReference.resolvedFunctionValueSymbol()?.let { variableSymbol ->
+        functionCall.resolvedFunctionValueSymbol()?.let { variableSymbol ->
             return buildFunctionValueCall(variableSymbol)
         }
 
@@ -318,19 +325,10 @@ internal class CaCfirResolver(
     }
 
     /** 从已解析引用中恢复函数值调用的变量符号。 */
-    private fun CfirReference.resolvedFunctionValueSymbol(): CfirCallableSymbol<*>? {
-        val callableSymbol = when (this) {
-            is CfirResolvedAppliedCallableReference -> {
-                if (!isFunctionValue) return null
-                resolvedSymbol as? CfirCallableSymbol<*>
-            }
-
-            is CfirResolvedNamedReference -> resolvedSymbol as? CfirCallableSymbol<*>
-            else -> null
-        } ?: return null
-
-        return callableSymbol.takeIf { it.cfir is CfirVariable }
-    }
+    private fun CfirFunctionCall.resolvedFunctionValueSymbol(): CfirCallableSymbol<*>? =
+        (calleeReference as? CfirResolvedNamedReference)?.resolvedSymbol
+            ?.let { it as? CfirCallableSymbol<*> }
+            ?.takeIf { it.cfir is CfirVariable || it.cfir is CfirProperty }
 
     /** 从解析后的 CFIR 引用中提取枚举构造器符号。 */
     private fun CfirReference.resolvedEnumConstructorSymbol(): CfirEnumConstructorSymbol? = when (this) {
@@ -395,7 +393,7 @@ internal class CaCfirResolver(
         return CallTypeArguments(
             publicMapping = publicMapping,
             publicSubstitutor = analysisSession.cfirSymbolBuilder.typeBuilder.buildSubstitutor(
-                CfirTypeSubstitutorByMap(cfirMappings)
+                createTypeSubstitutorByTypeConstructor(cfirMappings, analysisSession.cfirSession.typeContext, false)
             ),
         )
     }
@@ -426,7 +424,7 @@ internal class CaCfirResolver(
             }
         }
         val publicSubstitutor = analysisSession.cfirSymbolBuilder.typeBuilder.buildSubstitutor(
-            CfirTypeSubstitutorByMap(cfirMappings),
+            createTypeSubstitutorByTypeConstructor(cfirMappings, analysisSession.cfirSession.typeContext, false),
         )
         return CallTypeArguments(publicMapping, publicSubstitutor)
     }
@@ -434,6 +432,7 @@ internal class CaCfirResolver(
     /** 从通用候选约束状态恢复声明类型参数的最终 CFIR 类型实参。 */
     private fun candidateTypeArgumentMappings(
         candidate: Candidate,
+        // 只读取 symbol：构造器/enum 构造项的 constructed-class 引用与自有声明同序参与实参映射。
         typeParameters: List<CfirTypeParameterRef>,
     ): Map<TypeConstructorMarker, ConeCangJieType> {
         if (typeParameters.isEmpty()) return emptyMap()
@@ -462,7 +461,7 @@ internal class CaCfirResolver(
     ): CallTypeArguments {
         val cfirMappings = candidateTypeArgumentMappings(candidate, resolvedSymbol.cfir.typeParameters)
         val publicSubstitutor = cfirMappings.takeIf { it.isNotEmpty() }?.let { mappings ->
-            analysisSession.cfirSymbolBuilder.typeBuilder.buildSubstitutor(CfirTypeSubstitutorByMap(mappings))
+            analysisSession.cfirSymbolBuilder.typeBuilder.buildSubstitutor(createTypeSubstitutorByTypeConstructor(mappings, analysisSession.cfirSession.typeContext, false))
         }
         return CallTypeArguments(emptyMap(), publicSubstitutor)
     }
@@ -489,7 +488,7 @@ internal class CaCfirResolver(
         }
         return CallTypeArguments(
             emptyMap(),
-            analysisSession.cfirSymbolBuilder.typeBuilder.buildSubstitutor(CfirTypeSubstitutorByMap(cfirMappings)),
+            analysisSession.cfirSymbolBuilder.typeBuilder.buildSubstitutor(createTypeSubstitutorByTypeConstructor(cfirMappings, analysisSession.cfirSession.typeContext, false)),
         )
     }
 
@@ -564,7 +563,7 @@ internal class CaCfirResolver(
         val parameterIndexes = valueParameters.withIndex().associate { (index, parameter) -> parameter.symbol to index }
         return buildMap {
             for ((argument, parameter) in argumentMapping) {
-                val psiExpression = (argument.realPsi ?: argument.psi) as? CjExpression ?: continue
+                val psiExpression = argument.toPublicArgumentPsi() ?: continue
                 val index = parameterIndexes[parameter.symbol] ?: continue
                 val payloadType = payloadTypes.getOrNull(index) ?: continue
                 put(psiExpression, payloadType)
@@ -574,7 +573,9 @@ internal class CaCfirResolver(
 
     /** 构造错误 attempt 中一个可公开表示的真实候选调用。 */
     private fun buildCandidateCall(candidate: Candidate): CaCall? {
-        if (candidate.callInfo.isImplicitInvoke && candidate.symbol.cfir is CfirVariable) {
+        if (candidate.callInfo.isImplicitInvoke &&
+            (candidate.symbol.cfir is CfirVariable || candidate.symbol.cfir is CfirProperty)
+        ) {
             val callableSymbol = candidate.symbol as? CfirCallableSymbol<*> ?: return null
             return buildFunctionValueCall(callableSymbol)
         }
@@ -618,13 +619,16 @@ internal class CaCfirResolver(
                 // 公开映射按**值表达式**取键（期望类型与补全都按值表达式查），因此先拆到值表达式。
                 // 不拆的后果是命名实参被整段静默跳过——实测：只剩命名实参的调用映射为空。
                 val valueArgument = (argument as? CfirNamedArgumentExpression)?.expression ?: argument
-                val psiExpression = (valueArgument.realPsi ?: valueArgument.psi) as? CjExpression ?: continue
+                val psiExpression = valueArgument.toPublicArgumentPsi() ?: continue
                 val parameterIndex = valueParametersBySymbol[parameter.symbol] ?: continue
                 val parameterSignature = signature.valueParameters.getOrNull(parameterIndex) ?: continue
                 put(psiExpression, parameterSignature)
             }
         }
     }
+
+    private fun CfirExpression.toPublicArgumentPsi(): CjExpression? =
+        (realPsi ?: psi)?.restoreCurrentCompiledPsi(analysisSession.project) as? CjExpression
 
     /**
      * 将 CFIR receiver 表达式转换为公开 receiver value。

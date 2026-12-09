@@ -1,0 +1,36 @@
+gradle.projectsEvaluated {
+    def filters = [
+        ':cfir:cfir-serialization': [
+            'org.cangnova.cangjie.cfir.serialization.cjo.CfirInitializationDependencySerializationTest',
+            'org.cangnova.cangjie.cfir.serialization.cjo.CjoDefinitionSnapshotTest',
+            'org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdResolverTest',
+            'org.cangnova.cangjie.cfir.serialization.deserialize.CjoFullIdWireSymbolTest',
+            'org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriterTest',
+            'org.cangnova.cangjie.cfir.serialization.cjo.CjoBodyDeserializerIntegrationTest',
+            'org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceEncoderTest',
+            'org.cangnova.cangjie.cfir.serialization.cjo.CjoSourceContentSelectionTest',
+            'org.cangnova.cangjie.cfir.serialization.cjo.CjoSourcePackageGraphTest'
+        ],
+        ':cfir:providers': [
+            'org.cangnova.cangjie.cfir.resolve.providers.CfirExportAnalysisInputSnapshotTest'
+        ],
+        ':cfir:analysis-tests': [
+            'org.cangnova.cangjie.cfir.analysis.tests.CfirCjmpStoredMemberInstantiationCjo*Test',
+            'org.cangnova.cangjie.cfir.analysis.tests.CfirSourceExpressionExport*Test',
+            'org.cangnova.cangjie.cfir.analysis.tests.CfirSourceCanonicalGraph*Test',
+            'org.cangnova.cangjie.cfir.analysis.tests.CfirSourceFrozenTypes*Test'
+        ]
+    ]
+    filters.each { path, patterns ->
+        def target = gradle.rootProject.findProject(path)
+        if (target != null) {
+            target.tasks.named('test') {
+                filter {
+                    patterns.each { includeTestsMatching(it) }
+                }
+                maxHeapSize = '2g'
+                outputs.upToDateWhen { false }
+            }
+        }
+    }
+}

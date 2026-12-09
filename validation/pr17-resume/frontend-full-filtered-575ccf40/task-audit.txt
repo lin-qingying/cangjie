@@ -1,0 +1,17 @@
+Dry-run command: command.sh with --dry-run equivalent task graph; Gradle 9.4.0.
+Dry-run result: BUILD SUCCESSFUL; 56 actionable tasks.
+
+Excluded backend project task families:
+- :compiler:jvm-codegen (Kotlin/Java compile, processResources, classes, jar, plugin configuration check)
+- :chir:cfir2chir (Kotlin/Java compile, processResources, classes, jar, plugin configuration check)
+- :chir:chir-tree (Kotlin/Java compile, processResources, classes, jar, plugin configuration check)
+
+Filtered backend-path test classes:
+- org.cangnova.cangjie.frontend.pipeline.EmitJvmExecutionTest
+- org.cangnova.cangjie.frontend.pipeline.ChirJvmCodegenPipelinePhaseTest
+
+Audit result:
+- No :compiler:jvm-codegen, :chir:cfir2chir, or :chir:chir-tree task records appeared in the dry-run or actual Gradle log.
+- No XML reports were produced for either filtered test class.
+- No Wasm, LLVM, Cangjie native-backend, or backend test task was run.
+- The only dry-run lines containing the word "native" belong to Gradle's native-compile-plugin build convention setup; they are not compiler backend work.

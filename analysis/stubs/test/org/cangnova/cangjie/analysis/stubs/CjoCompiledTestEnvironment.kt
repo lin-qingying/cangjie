@@ -83,6 +83,19 @@ internal object CjoCompiledTestEnvironment {
         return withStdlibFixtureProperty(tempRoot, action)
     }
 
+    /** Includes the saved imports of std.objectpool and its concrete classifier dependencies. */
+    fun <T> withObjectPoolStdlibFixture(action: (stdlibRoot: Path) -> T): T = withSlimStdlibFixture(
+        "std.cjo",
+        "std/std.core.cjo",
+        "std/std.objectpool.cjo",
+        "std/std.collection.concurrent.cjo",
+        "std/std.collection.cjo",
+        "std/std.sync.cjo",
+        "std/std.time.cjo",
+        "std/std.convert.cjo",
+        action = action,
+    )
+
     /**
      * 使用仓库内完整 stdlib fixture 根执行测试动作。
      */

@@ -1,3 +1,6 @@
+// TEST_SDK_SUITE: macro-lsp
+// TEST_TAGS: sdkRequired
+// TEST_SDK_COMPONENTS: cjc stdlib macro-server macro-runtime
 // RUN_PIPELINE_TILL: FRONTEND
 // `foreign func` / `CFunc<…>` 签名规则语义夹具（具名形参、Unit 形参、非 CType 形参、`CFunc` 非函数类型实参、
 // 返回类型、`CFunc` 构造器实参个数）。

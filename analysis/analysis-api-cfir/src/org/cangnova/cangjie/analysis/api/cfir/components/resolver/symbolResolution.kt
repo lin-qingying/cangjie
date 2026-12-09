@@ -6,6 +6,7 @@ import org.cangnova.cangjie.analysis.api.cfir.references.getCaCandidateSymbols
 import org.cangnova.cangjie.analysis.api.cfir.references.toCaTargetSymbol
 import org.cangnova.cangjie.analysis.api.cfir.references.toCaTargetSymbolOrNull
 import org.cangnova.cangjie.analysis.api.cfir.references.toCaTargetSymbols
+import org.cangnova.cangjie.analysis.api.cfir.restoreCurrentCompiledPsi
 import org.cangnova.cangjie.analysis.api.diagnostics.CaDiagnostic
 import org.cangnova.cangjie.analysis.api.diagnostics.CaSeverity
 import org.cangnova.cangjie.analysis.api.impl.base.resolution.CaBaseSymbolResolutionError
@@ -69,7 +70,8 @@ private fun CaCfirSession.resolveValueArgumentName(expression: CjNameReferenceEx
 
     return when (callElement) {
         is CjCallExpression -> {
-            val argumentExpression = valueArgument.getArgumentExpression() ?: return null
+            val argumentExpression =
+                valueArgument.getArgumentExpression()?.restoreCurrentCompiledPsi(project) as? CjExpression ?: return null
             val callInfo = with(this) { callElement.resolveToCall() } ?: return null
             when (callInfo) {
                 is CaSuccessCallInfo -> callInfo.call.parameterForArgument(argumentExpression)
@@ -130,7 +132,7 @@ private fun CfirElement.toCaSymbolResolutionAttempt(analysisSession: CaCfirSessi
     is org.cangnova.cangjie.cfir.declarations.CfirDeclaration ->
         analysisSession.cfirSymbolBuilder.buildSymbol(symbol).toSymbolResolutionSuccessOrNull()
     is org.cangnova.cangjie.cfir.patterns.CfirEnumPattern ->
-        constructorReference.toCaSymbolResolutionAttempt(analysisSession)
+        constructorReference?.toCaSymbolResolutionAttempt(analysisSession)
     is CfirAssignment -> lValue.toCaSymbolResolutionAttempt(analysisSession)
     is CfirResolvable -> calleeReference.toCaSymbolResolutionAttempt(analysisSession)
     is CfirReference -> toCaTargetSymbols(analysisSession.cfirSymbolBuilder).toSymbolResolutionSuccessOrNull()

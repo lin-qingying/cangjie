@@ -1,0 +1,18 @@
+Gradle task records: 454
+Task records without non-executed status: 10
+Backend-named task records: 0
+
+Task records without UP-TO-DATE/NO-SOURCE/SKIPPED/FROM-CACHE:
+> Task :flatbuffers-gen:locateFlatc
+> Task :flatbuffers-gen:generateJavaFlatBuffersObjectApi
+> Task :flatbuffers-gen:generateKotlinFlatBuffers
+> Task :flatbuffers-gen:generateOfficialChirV113ReflectionSchema
+> Task :cfir:cfir-serialization:compileTestKotlin
+> Task :cfir:cfir-serialization:test
+> Task :cfir:cfir-serialization:test FAILED
+> Task :cfir:providers:test
+> Task :cfir:analysis-tests:test
+> Task :cfir:analysis-tests:enhanceTestFailureReports
+
+Backend-named task records:
+(none)

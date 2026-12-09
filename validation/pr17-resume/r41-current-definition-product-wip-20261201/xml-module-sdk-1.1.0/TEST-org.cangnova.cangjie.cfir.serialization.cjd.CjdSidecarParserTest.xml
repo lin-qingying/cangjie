@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.cjd.CjdSidecarParserTest" tests="14" skipped="1" failures="0" errors="0" timestamp="2026-12-01T21:14:33.152Z" hostname="fe66f76f080c" time="0.223">
+  <properties/>
+  <testcase name="testNamedParameterOrderSyntaxDiagnosticMatchesBothTrees()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdSidecarParserTest" time="0.035"/>
+  <testcase name="testReturnModifiersDefaultsDoNotAffectKey()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdSidecarParserTest" time="0.009"/>
+  <testcase name="testDocumentationSubgrammarDoesNotProduceDeclarationErrors()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdSidecarParserTest" time="0.009"/>
+  <testcase name="testDiskCrLfAndLfSidecarsHaveEquivalentDeclarationsAndAnnotations()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdSidecarParserTest" time="0.016"/>
+  <testcase name="testSyntaxErrorsAreObservable()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdSidecarParserTest" time="0.009"/>
+  <testcase name="testConfiguredSdk()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdSidecarParserTest" time="0.009">
+    <skipped message="org.opentest4j.TestAbortedException: Assumption failed: Set CANGJIE_CJD_SDK_DIR to enable real SDK validation" type="org.opentest4j.TestAbortedException">org.opentest4j.TestAbortedException: Assumption failed: Set CANGJIE_CJD_SDK_DIR to enable real SDK validation
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:321)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:120)
+	at org.cangnova.cangjie.cfir.serialization.cjd.CjdSidecarParserTest.testConfiguredSdk(CjdSidecarParserTest.kt:304)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+</skipped>
+  </testcase>
+  <testcase name="testSignaturesAndNestedTypes()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdSidecarParserTest" time="0.057"/>
+  <testcase name="testSystemAnnotationSyntaxAndDuplicates()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdSidecarParserTest" time="0.014"/>
+  <testcase name="testPatternsVArrayAndAliasRemainStructural()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdSidecarParserTest" time="0.016"/>
+  <testcase name="testAnnotationContextAndExpressionSnapshot()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdSidecarParserTest" time="0.012"/>
+  <testcase name="testSoftKeywordInImportPath()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdSidecarParserTest" time="0.008"/>
+  <testcase name="testGroupedImportsKeepOrganizationAndRelativeSegments()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdSidecarParserTest" time="0.008"/>
+  <testcase name="testParserOwnedArgumentsAreNotDropped()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdSidecarParserTest" time="0.008"/>
+  <testcase name="testBodylessMacroDeclarations()" classname="org.cangnova.cangjie.cfir.serialization.cjd.CjdSidecarParserTest" time="0.008"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

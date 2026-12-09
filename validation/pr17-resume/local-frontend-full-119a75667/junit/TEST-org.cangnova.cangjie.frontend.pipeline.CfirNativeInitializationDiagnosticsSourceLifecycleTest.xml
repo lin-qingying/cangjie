@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.frontend.pipeline.CfirNativeInitializationDiagnosticsSourceLifecycleTest" tests="16" skipped="0" failures="0" errors="0" timestamp="2026-12-01T17:35:00.531Z" hostname="fe66f76f080c" time="54.428">
+  <properties/>
+  <testcase name="psiInitializedOwnReadDoesNotAcquireUbi()" classname="org.cangnova.cangjie.frontend.pipeline.CfirNativeInitializationDiagnosticsSourceLifecycleTest" time="3.824"/>
+  <testcase name="psiOwnReadStillReportsUbiWhileCrossOwnerSuperReadDoesNot()" classname="org.cangnova.cangjie.frontend.pipeline.CfirNativeInitializationDiagnosticsSourceLifecycleTest" time="3.432"/>
+  <testcase name="lightTreeTrueSuperArgumentDoesNotSpecializeParentObligations()" classname="org.cangnova.cangjie.frontend.pipeline.CfirNativeInitializationDiagnosticsSourceLifecycleTest" time="3.803"/>
+  <testcase name="lightTreeParentFailureDoesNotSuppressChildOwnObligation()" classname="org.cangnova.cangjie.frontend.pipeline.CfirNativeInitializationDiagnosticsSourceLifecycleTest" time="3.375"/>
+  <testcase name="lightTreeFalseSuperArgumentKeepsCanonicalAndStaticProductsSeparate()" classname="org.cangnova.cangjie.frontend.pipeline.CfirNativeInitializationDiagnosticsSourceLifecycleTest" time="3.225"/>
+  <testcase name="lightTreeChildFirstSourceRootsPreserveActualParentAndOwnObligation()" classname="org.cangnova.cangjie.frontend.pipeline.CfirNativeInitializationDiagnosticsSourceLifecycleTest" time="3.099"/>
+  <testcase name="lightTreeParentFirstSourceRootsPreserveActualParentAndOwnObligation()" classname="org.cangnova.cangjie.frontend.pipeline.CfirNativeInitializationDiagnosticsSourceLifecycleTest" time="3.111"/>
+  <testcase name="psiInitializedEarlyReturnHasNoFailedReturnObligation()" classname="org.cangnova.cangjie.frontend.pipeline.CfirNativeInitializationDiagnosticsSourceLifecycleTest" time="3.3"/>
+  <testcase name="psiFalseSuperArgumentKeepsCanonicalAndStaticProductsSeparate()" classname="org.cangnova.cangjie.frontend.pipeline.CfirNativeInitializationDiagnosticsSourceLifecycleTest" time="3.354"/>
+  <testcase name="psiChildFirstSourceRootsPreserveActualParentAndOwnObligation()" classname="org.cangnova.cangjie.frontend.pipeline.CfirNativeInitializationDiagnosticsSourceLifecycleTest" time="3.493"/>
+  <testcase name="psiParentFirstSourceRootsPreserveActualParentAndOwnObligation()" classname="org.cangnova.cangjie.frontend.pipeline.CfirNativeInitializationDiagnosticsSourceLifecycleTest" time="3.43"/>
+  <testcase name="lightTreeInitializedOwnReadDoesNotAcquireUbi()" classname="org.cangnova.cangjie.frontend.pipeline.CfirNativeInitializationDiagnosticsSourceLifecycleTest" time="3.482"/>
+  <testcase name="psiParentFailureDoesNotSuppressChildOwnObligation()" classname="org.cangnova.cangjie.frontend.pipeline.CfirNativeInitializationDiagnosticsSourceLifecycleTest" time="3.497"/>
+  <testcase name="lightTreeInitializedEarlyReturnHasNoFailedReturnObligation()" classname="org.cangnova.cangjie.frontend.pipeline.CfirNativeInitializationDiagnosticsSourceLifecycleTest" time="3.522"/>
+  <testcase name="lightTreeOwnReadStillReportsUbiWhileCrossOwnerSuperReadDoesNot()" classname="org.cangnova.cangjie.frontend.pipeline.CfirNativeInitializationDiagnosticsSourceLifecycleTest" time="3.138"/>
+  <testcase name="psiTrueSuperArgumentDoesNotSpecializeParentObligations()" classname="org.cangnova.cangjie.frontend.pipeline.CfirNativeInitializationDiagnosticsSourceLifecycleTest" time="3.314"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

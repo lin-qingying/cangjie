@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.frontend.pipeline.MacroSdkSelectionTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-01T22:01:54.387Z" hostname="fe66f76f080c" time="0.009">
+  <properties/>
+  <testcase name="configurationCanClearExplicitHomeAndEachPreparationCapturesItsOwnSelection()" classname="org.cangnova.cangjie.frontend.pipeline.MacroSdkSelectionTest" time="0.001"/>
+  <testcase name="pathWrapperOutsideBinIsRejectedWithoutChoosingALaterSdk()" classname="org.cangnova.cangjie.frontend.pipeline.MacroSdkSelectionTest" time="0.001"/>
+  <testcase name="homeMustBeADirectoryButDoesNotRequireUnusedCompilerOrExecutorComponents()" classname="org.cangnova.cangjie.frontend.pipeline.MacroSdkSelectionTest" time="0.0"/>
+  <testcase name="environmentAndPropertyAreSelectedOnlyWhenHigherPriorityHomesAreUnspecified()" classname="org.cangnova.cangjie.frontend.pipeline.MacroSdkSelectionTest" time="0.0"/>
+  <testcase name="processEnvironmentUsesSelectedRootAndPreservesParentSearchPath()" classname="org.cangnova.cangjie.frontend.pipeline.MacroSdkSelectionTest" time="0.001"/>
+  <testcase name="blankAndMalformedExplicitHomesAreInvalidInsteadOfUnspecified()" classname="org.cangnova.cangjie.frontend.pipeline.MacroSdkSelectionTest" time="0.001"/>
+  <testcase name="configuredHomeWinsOverEveryOtherValidSource()" classname="org.cangnova.cangjie.frontend.pipeline.MacroSdkSelectionTest" time="0.001"/>
+  <testcase name="pathChoosesTheFirstSdkBinAndDerivesTheSharedRoot()" classname="org.cangnova.cangjie.frontend.pipeline.MacroSdkSelectionTest" time="0.001"/>
+  <testcase name="emptyInputSnapshotDoesNotDiscoverAmbientOrUserDirectoryInstallations()" classname="org.cangnova.cangjie.frontend.pipeline.MacroSdkSelectionTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

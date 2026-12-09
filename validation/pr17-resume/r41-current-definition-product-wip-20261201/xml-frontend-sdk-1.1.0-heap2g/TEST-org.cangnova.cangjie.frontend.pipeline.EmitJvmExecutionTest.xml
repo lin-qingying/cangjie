@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.frontend.pipeline.EmitJvmExecutionTest" tests="2" skipped="0" failures="1" errors="0" timestamp="2026-12-01T22:01:48.587Z" hostname="fe66f76f080c" time="0.134">
+  <properties/>
+  <testcase name="compiledProgramExecutesThroughFunctionCallArithmeticAndBranch(Path)" classname="org.cangnova.cangjie.frontend.pipeline.EmitJvmExecutionTest" time="0.085"/>
+  <testcase name="compiledProgramExecutesClassMethodAndWhileLoop(Path)" classname="org.cangnova.cangjie.frontend.pipeline.EmitJvmExecutionTest" time="0.048">
+    <failure message="java.lang.AssertionError: 管线执行失败：org.cangnova.cangjie.frontend.pipeline.PipelineStepException&#10;消息收集器内容：" type="java.lang.AssertionError">java.lang.AssertionError: 管线执行失败：org.cangnova.cangjie.frontend.pipeline.PipelineStepException
+消息收集器内容：
+	at org.cangnova.cangjie.frontend.pipeline.EmitJvmExecutionTest.compiledProgramExecutesClassMethodAndWhileLoop(EmitJvmExecutionTest.kt:170)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+Caused by: org.cangnova.cangjie.frontend.pipeline.PipelineStepException
+	at org.cangnova.cangjie.frontend.pipeline.CheckCompilationErrors$CheckDiagnosticCollector.invoke(CheckCompilationErrors.kt:27)
+	at org.cangnova.cangjie.frontend.pipeline.CheckCompilationErrors$CheckDiagnosticCollector.invoke(CheckCompilationErrors.kt:17)
+	at org.cangnova.cangjie.frontend.pipeline.PipelinePhaseKt.toPostAction$lambda$0(PipelinePhase.kt:98)
+	at org.cangnova.cangjie.phaser.NamedCompilerPhase.runAfter(NamedCompilerPhase.kt:106)
+	at org.cangnova.cangjie.phaser.NamedCompilerPhase.invoke(NamedCompilerPhase.kt:70)
+	at org.cangnova.cangjie.frontend.pipeline.CompoundPipelinePhase.invoke(FrontendPipelineComposition.kt:56)
+	at org.cangnova.cangjie.frontend.pipeline.CompoundPipelinePhase.invoke(FrontendPipelineComposition.kt:41)
+	at org.cangnova.cangjie.frontend.pipeline.CompoundPipelinePhase.invoke(FrontendPipelineComposition.kt:56)
+	at org.cangnova.cangjie.frontend.pipeline.CompoundPipelinePhase.invoke(FrontendPipelineComposition.kt:41)
+	at org.cangnova.cangjie.phaser.CompilerPhaseKt.invokeToplevel(CompilerPhase.kt:25)
+	at org.cangnova.cangjie.frontend.pipeline.EmitJvmExecutionTest.compiledProgramExecutesClassMethodAndWhileLoop(EmitJvmExecutionTest.kt:164)
+	... 3 more
+</failure>
+  </testcase>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

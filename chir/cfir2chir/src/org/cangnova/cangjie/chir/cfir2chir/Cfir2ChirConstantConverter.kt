@@ -158,7 +158,7 @@ internal class Cfir2ChirConstantConverter(
                 rune(codePoint, source)
             }
 
-            CfirLiteralKind.STRING -> {
+            CfirLiteralKind.STRING, CfirLiteralKind.JSTRING -> {
                 val text = value as? String ?: fail("invalid text literal", source)
                 when (resolved) {
                     ChirPrimitiveType.RUNE -> rune(singleCodePoint(text, source), source)

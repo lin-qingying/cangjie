@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourcePackageGraphTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-12-01T17:16:13.672Z" hostname="fe66f76f080c" time="0.244">
+  <properties/>
+  <testcase name="localTuplePatternKeepsItsBindingSymbolAndInitializerInThePackageGraph(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourcePackageGraphTest" time="0.052"/>
+  <testcase name="globalMemberPropertyAndParameterQueriesShareTheSamePackageGraph(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourcePackageGraphTest" time="0.088"/>
+  <testcase name="bodylessNamedFunctionsExposePackageHeadersWithoutInventingBodies(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourcePackageGraphTest" time="0.023"/>
+  <testcase name="identicalRawIndicesInDifferentPathsKeepTheirOwnedPackageGraphs(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourcePackageGraphTest" time="0.013"/>
+  <testcase name="globalConstInitializerWithoutAnyFunctionHasACanonicalPackageGraph(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourcePackageGraphTest" time="0.007"/>
+  <testcase name="independentManagersReadingTheSamePathRejectEachOthersDeclarations(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourcePackageGraphTest" time="0.012"/>
+  <testcase name="replacingAFileAtTheSamePathDoesNotChangeTheOriginalSnapshotGraph(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourcePackageGraphTest" time="0.011"/>
+  <testcase name="differentLibrarySessionsSharingAManagerRejectForeignCanonicalDeclarations(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourcePackageGraphTest" time="0.008"/>
+  <testcase name="aRealEnumConstructorWithoutAnFHasNoHeaderButItsPackageIsReadable(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourcePackageGraphTest" time="0.011"/>
+  <testcase name="invalidSelectedBodyFailsPackageQueriesAndPreservesTheCompletedHeader(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoSourcePackageGraphTest" time="0.01"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

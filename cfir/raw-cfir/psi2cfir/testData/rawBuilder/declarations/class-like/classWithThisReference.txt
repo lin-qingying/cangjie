@@ -1,6 +1,5 @@
 FILE: classWithThisReference.cj
     internal? class Box {
-        init()
         internal? var value: R|Int64| = ...
             initializer:
                 INT(0)
@@ -22,5 +21,7 @@ FILE: classWithThisReference.cj
                 rValue:
                     NAMED_ACCESS(v)
             }
+        }
+        init() {
         }
     }

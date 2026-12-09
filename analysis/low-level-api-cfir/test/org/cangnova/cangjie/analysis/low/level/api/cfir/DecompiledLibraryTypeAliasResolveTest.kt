@@ -16,7 +16,7 @@ import org.cangnova.cangjie.cfir.types.ConeClassifierType
 import org.cangnova.cangjie.cfir.types.ConePointerType
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.types.coneType
-import org.cangnova.cangjie.cfir.session.symbolProvider
+import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.declarations.CfirNamedFunction
 import org.cangnova.cangjie.cfir.psi
 import org.cangnova.cangjie.name.FqName
@@ -60,6 +60,14 @@ class DecompiledLibraryTypeAliasResolveTest : AbstractAnalysisApiExecutionTest(
     /**
      * 验证源码中的 library typealias 引用不会在 low-level CFIR 构建中崩溃，并保留声明侧 alias 名称。
      */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun decompiledTypeAliasReference(
         mainFile: CjFile,
@@ -106,6 +114,14 @@ class DecompiledLibraryTypeAliasResolveTest : AbstractAnalysisApiExecutionTest(
     /**
      * 通过 stub-based library provider 加载 callable，确认其 CPointer pointee ClassId 完整保留。
      */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun decompiledCPointerSignature(mainFile: CjFile) {
         val session = mainFile.getResolvableSessionForTest()

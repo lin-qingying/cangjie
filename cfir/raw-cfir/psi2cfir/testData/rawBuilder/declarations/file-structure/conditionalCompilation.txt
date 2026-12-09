@@ -23,10 +23,11 @@ FILE: conditionalCompilation.cj
         }
     }
     internal? class C {
-        init()
         @R|When|(os == "Windows") internal? func member(): R|Int64| {
             RETURN {
                 INT(1)
             }
+        }
+        init() {
         }
     }

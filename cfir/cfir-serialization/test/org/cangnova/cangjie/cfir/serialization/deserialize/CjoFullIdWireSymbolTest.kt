@@ -2,6 +2,7 @@ package org.cangnova.cangjie.cfir.serialization.deserialize
 
 import org.cangnova.cangjie.test.cjoFixtureModuleDataProvider
 import org.cangnova.cangjie.test.bindCjoFixture
+import PackageFormat.CompositeTyInfo
 import PackageFormat.ReferenceInfo
 import PackageFormat.PropInfo
 import PackageFormat.GenericTyInfo
@@ -43,6 +44,7 @@ import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.platform.CangJiePlatforms
 import org.junit.jupiter.api.Test
+import java.nio.ByteBuffer
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Base64
@@ -63,22 +65,25 @@ class CjoFullIdWireSymbolTest {
         val symbol = assertIs<CfirPatternBindingSymbol>(reader.deserializeSymbol(0))
         assertSame(symbol, assertIs<CfirResolvedNamedReference>(reference.calleeReference).resolvedSymbol)
         assertSame(symbol, f.provider.getTopLevelCallableSymbols(FqName("wire.current"), Name.identifier("first")).single())
-        assertSame(context.declCache.getValue(0).wireSymbol, symbol)
+        assertSame(checkNotNull(context.headerRecordOrNull(0)).wireSymbol, symbol)
         assertSame(root, root.pattern.bindingVariables().single().patternTreeOwner)
         assertSame(root.initializer, root.pattern.bindingVariables().single().initializer)
         assertEquals(context.createTypeDeserializer().deserializeTypeFromField(context.pkg.allExprs(1)!!.type), reference.coneTypeOrNull)
     }
 
     @Test
-    fun currentDisplayTextDoesNotSelectTheTarget() = fixture { f ->
+    fun currentDisplayTextDoesNotSelectTheTarget() = fixture(prepareInput = { name, pkg ->
+        if (name == "wire.current") {
+            val info = pkg.allExprs(1)!!.info(ReferenceInfo()) as ReferenceInfo
+            val spelling = info.referenceAsByteBuffer
+            "other".toByteArray(Charsets.UTF_8).forEachIndexed { i, b -> spelling.put(spelling.position() + i, b) }
+        }
+    }) { f ->
         val context = f.context("wire.current")
-        val info = context.pkg.allExprs(1)!!.info(ReferenceInfo()) as ReferenceInfo
-        val spelling = info.referenceAsByteBuffer
-        "other".toByteArray(Charsets.UTF_8).forEachIndexed { i, b -> spelling.put(spelling.position() + i, b) }
         val root = assertIs<CfirPatternVariable>(context.createDeclDeserializer().deserializeDecl(1))
         val reference = assertIs<CfirResolvedNamedReference>(assertIs<CfirNamedAccessExpression>(root.initializer).calleeReference)
         assertEquals("other", reference.name.asString())
-        assertSame(context.declCache.getValue(0).wireSymbol, reference.resolvedSymbol)
+        assertSame(checkNotNull(context.headerRecordOrNull(0)).wireSymbol, reference.resolvedSymbol)
     }
 
     @Test
@@ -89,7 +94,7 @@ class CjoFullIdWireSymbolTest {
         val reference = assertIs<CfirResolvedNamedReference>(access.calleeReference)
         assertEquals("visibleAlias", reference.name.asString())
         assertEquals("first", assertIs<CfirPatternBindingSymbol>(reference.resolvedSymbol).name.asString())
-        assertSame(f.context("wire.current").declCache.getValue(0).wireSymbol, reference.resolvedSymbol)
+        assertSame(checkNotNull(f.context("wire.current").headerRecordOrNull(0)).wireSymbol, reference.resolvedSymbol)
         assertSame(reference.resolvedSymbol, f.provider.getTopLevelCallableSymbols(FqName("wire.current"), Name.identifier("first")).single())
         val wire = context.pkg.allExprs(0)!!.info(ReferenceInfo()) as ReferenceInfo
         assertEquals("_CN12wire.current5firstE", wire.target!!.decl)
@@ -127,10 +132,13 @@ class CjoFullIdWireSymbolTest {
     }
 
     @Test
-    fun enumDisplayCanNameOneMemberWhileFullIdTargetsAnother() = fixture { f ->
+    fun enumDisplayCanNameOneMemberWhileFullIdTargetsAnother() = fixture(prepareInput = { name, pkg ->
+        if (name == "wire.current") {
+            val info = pkg.allExprs(2)!!.info(ReferenceInfo()) as ReferenceInfo
+            assertTrue(info.target!!.mutateIndex(6u))
+        }
+    }) { f ->
         val context = f.context("wire.current")
-        val info = context.pkg.allExprs(2)!!.info(ReferenceInfo()) as ReferenceInfo
-        assertTrue(info.target!!.mutateIndex(6u))
         val reader = context.createDeclDeserializer()
         val root = assertIs<CfirPatternVariable>(reader.deserializeDecl(2))
         val reference = assertIs<CfirResolvedNamedReference>(assertIs<CfirNamedAccessExpression>(root.initializer).calleeReference)
@@ -172,8 +180,10 @@ class CjoFullIdWireSymbolTest {
             val signatures = full.withMode(CjoDeserializationMode.SIGNATURE_ONLY)
             val order = if (signatureFirst) listOf(signatures, full) else listOf(full, signatures)
             order.forEach { assertIs<CfirPatternVariable>(it.createDeclDeserializer().deserializeDecl(0)) }
-            val fullRecord = full.declCache.getValue(0)
-            val signatureRecord = signatures.declCache.getValue(0)
+            val fullRecord = assertNotNull(full.headerRecordOrNull(0))
+            val signatureRecord = assertNotNull(signatures.headerRecordOrNull(0))
+            assertSame(fullRecord.declarationRoot, full.declCache[0])
+            assertSame(signatureRecord.declarationRoot, signatures.declCache[0])
             assertNotSame(fullRecord.wireSymbol, signatureRecord.wireSymbol)
             assertIs<CfirNamedAccessExpression>(assertIs<CfirPatternVariable>(fullRecord.declarationRoot).initializer)
             assertNull(assertIs<CfirPatternVariable>(signatureRecord.declarationRoot).initializer)
@@ -182,9 +192,9 @@ class CjoFullIdWireSymbolTest {
             val targetSignatures = targetFull.withMode(CjoDeserializationMode.SIGNATURE_ONLY)
             val stub = CfirDeclDeserializer.forCompiledFileStub(targetFull, targetFull.createTypeDeserializer())
             assertIs<CfirPatternVariable>(stub.deserializeDecl(0))
-            assertNull(assertIs<CfirPatternVariable>(targetSignatures.declCache.getValue(0).declarationRoot).initializer)
-            assertNotSame(targetFull.declCache.getValue(0).wireSymbol, targetSignatures.declCache.getValue(0).wireSymbol)
-            assertSame(targetSignatures.declCache.getValue(0).wireSymbol, stub.deserializeSymbol(0))
+            assertNull(assertIs<CfirPatternVariable>(checkNotNull(targetSignatures.headerRecordOrNull(0)).declarationRoot).initializer)
+            assertNotSame(checkNotNull(targetFull.headerRecordOrNull(0)).wireSymbol, checkNotNull(targetSignatures.headerRecordOrNull(0)).wireSymbol)
+            assertSame(checkNotNull(targetSignatures.headerRecordOrNull(0)).wireSymbol, stub.deserializeSymbol(0))
         }
     }
 
@@ -215,15 +225,18 @@ class CjoFullIdWireSymbolTest {
             assertFailsWith<java.util.concurrent.TimeoutException> { second.get(100, TimeUnit.MILLISECONDS) }
             release.countDown()
             assertSame(first.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS))
-            assertIs<CfirNamedAccessExpression>(assertIs<CfirPatternVariable>(context.declCache.getValue(1).declarationRoot).initializer)
+            assertIs<CfirNamedAccessExpression>(assertIs<CfirPatternVariable>(checkNotNull(context.headerRecordOrNull(1)).declarationRoot).initializer)
         } finally { release.countDown(); callers.shutdownNow() }
     }
 
     @Test
-    fun invalidFullIdRetainsFailureAndDoesNotPoisonTheSignatureView() = fixture { f ->
+    fun invalidFullIdRetainsFailureAndDoesNotPoisonTheSignatureView() = fixture(prepareInput = { name, pkg ->
+        if (name == "wire.current") {
+            val info = pkg.allExprs(1)!!.info(ReferenceInfo()) as ReferenceInfo
+            assertTrue(info.target!!.mutateIndex(999u))
+        }
+    }) { f ->
         val context = f.context("wire.current")
-        val info = context.pkg.allExprs(1)!!.info(ReferenceInfo()) as ReferenceInfo
-        assertTrue(info.target!!.mutateIndex(999u))
         val reader = context.createDeclDeserializer()
         assertFailsWith<IllegalStateException> { reader.deserializeDecl(1) }
         val failed = assertIs<CjoDeclarationCacheEntry.Failed>(context.declarationEntries[1])
@@ -285,7 +298,7 @@ class CjoFullIdWireSymbolTest {
             val bound = assertIs<ConeClassLikeType>(parameter.cfir.bounds.single().coneType)
             assertEquals("Link", bound.classId.shortClassName.asString())
             assertSame(parameter, assertIs<ConeTypeParameterType>(bound.typeArguments.single().type).lookupTag.typeParameterSymbol)
-            assertSame(context.declCache.getValue(3).wireSymbol, parameter)
+            assertSame(checkNotNull(context.headerRecordOrNull(3)).wireSymbol, parameter)
             assertSame(type, context.createTypeDeserializer().deserializeType(3))
             parameter
         }
@@ -323,7 +336,7 @@ class CjoFullIdWireSymbolTest {
             val owner = assertIs<CfirInterface>(target.createDeclDeserializer().deserializeDecl(0))
             assertSame(parameter, type.lookupTag.typeParameterSymbol)
             assertSame(owner.symbol, parameter.cfir.containingDeclarationSymbol)
-            assertSame(target.declCache.getValue(1).wireSymbol, parameter)
+            assertSame(checkNotNull(target.headerRecordOrNull(1)).wireSymbol, parameter)
             val selfBound = assertIs<ConeClassLikeType>(parameter.cfir.bounds.single().coneType)
             assertSame(parameter, assertIs<ConeTypeParameterType>(selfBound.typeArguments.single().type).lookupTag.typeParameterSymbol)
         }
@@ -332,6 +345,8 @@ class CjoFullIdWireSymbolTest {
     @Test
     fun genericTypeCacheHitCannotEscapeAnActiveOwnerCompletion() = fixture { f ->
         val context = f.context("wire.generic")
+        // typeCache 是完整事务提交后的公开产品；先通过正式类型读取完成上一代缓存，再测试活动事务的命中隔离。
+        val cachedType = assertIs<ConeTypeParameterType>(context.createTypeDeserializer().deserializeType(1))
         val entered = CountDownLatch(1)
         val release = CountDownLatch(1)
         val secondStarted = CountDownLatch(1)
@@ -340,6 +355,10 @@ class CjoFullIdWireSymbolTest {
             val first = callers.submit<CfirTypeParameterSymbol> {
                 context.materialization.read {
                     val symbol = assertIs<CfirTypeParameterSymbol>(context.createDeclDeserializer().deserializeSymbolForReference(1))
+                    // named/FullId header 查询不保证类型缓存已填；本例先通过真实类型入口建立待测 cache hit。
+                    val type = assertIs<ConeTypeParameterType>(context.createTypeDeserializer().deserializeType(1))
+                    assertSame(cachedType, type)
+                    assertSame(symbol, type.lookupTag.typeParameterSymbol)
                     assertNotNull(context.typeCache[1])
                     context.materialization.postCompute {
                         entered.countDown()
@@ -348,7 +367,9 @@ class CjoFullIdWireSymbolTest {
                     symbol
                 }
             }
-            assertTrue(entered.await(10, TimeUnit.SECONDS))
+            val enteredInTime = entered.await(10, TimeUnit.SECONDS)
+            if (!enteredInTime && first.isDone) first.get()
+            assertTrue(enteredInTime)
             val second = callers.submit<ConeTypeParameterType> {
                 secondStarted.countDown()
                 assertIs<ConeTypeParameterType>(context.createTypeDeserializer().deserializeType(1))
@@ -362,10 +383,13 @@ class CjoFullIdWireSymbolTest {
     }
 
     @Test
-    fun genericTargetsRejectWrongFamiliesAndIdentifierAliases() = fixture { f ->
+    fun genericTargetsRejectWrongFamiliesAndIdentifierAliases() = fixture(prepareInput = { name, pkg ->
+        if (name == "wire.generic") {
+            val info = pkg.allTypes(3)!!.info(GenericTyInfo()) as GenericTyInfo
+            assertTrue(info.declPtr!!.mutateIndex(3u)) // Box，不是 GenericParamDecl。
+        }
+    }) { f ->
         val context = f.context("wire.generic")
-        val info = context.pkg.allTypes(3)!!.info(GenericTyInfo()) as GenericTyInfo
-        assertTrue(info.declPtr!!.mutateIndex(3u)) // Box，不是 GenericParamDecl。
         val type = assertIs<ConeErrorType>(context.createTypeDeserializer().deserializeType(3))
         assertTrue(type.diagnostic.reason.contains("not a GenericParamDecl"))
         assertTrue(context.declarationEntries.isEmpty())
@@ -387,7 +411,7 @@ class CjoFullIdWireSymbolTest {
                 assertSame(target, consumer.importedContext("wire.current"))
                 assertSame(split.targetModule, symbol.cfir.moduleData)
                 assertNotSame(consumer.moduleData, symbol.cfir.moduleData)
-                assertSame(target.declCache.getValue(0).wireSymbol, symbol)
+                assertSame(checkNotNull(target.headerRecordOrNull(0)).wireSymbol, symbol)
                 assertSame(symbol, before ?: named.getTopLevelCallableSymbols(FqName("wire.current"), Name.identifier("first")).single())
                 if (mode == CjoDeserializationMode.FULL) {
                     val root = assertIs<CfirPatternVariable>(consumer.createDeclDeserializer().deserializeDecl(0))
@@ -417,7 +441,7 @@ class CjoFullIdWireSymbolTest {
         assertSame(split.sdkModule, named.cfir.moduleData)
         assertSame(sdk, consumer.importedContext("std.core"))
         val index = sdk.header.fullIdReferenceKeyToIndex.getValue("_CNat14AnnotationKind4TypeKE")
-        assertSame(sdk.declCache.getValue(index).wireSymbol, named)
+        assertSame(checkNotNull(sdk.headerRecordOrNull(index)).wireSymbol, named)
     }
 
     @Test
@@ -433,7 +457,7 @@ class CjoFullIdWireSymbolTest {
             assertSame(parameter, type.lookupTag.typeParameterSymbol)
             assertSame(owner.symbol, parameter.cfir.containingDeclarationSymbol)
             assertSame(split.targetModule, parameter.cfir.moduleData)
-            assertSame(parameter, target.declCache.getValue(1).wireSymbol)
+            assertSame(parameter, checkNotNull(target.headerRecordOrNull(1)).wireSymbol)
             assertSame(parameter, assertIs<ConeTypeParameterType>(
                 assertIs<ConeClassLikeType>(parameter.cfir.bounds.single().coneType).typeArguments.single().type).lookupTag.typeParameterSymbol)
             assertSame(target, consumer.importedContext("wire.generic"))
@@ -627,13 +651,17 @@ class CjoFullIdWireSymbolTest {
         val consumer = importedGenericContext(f, "_CN12wire.generic4LinkIG_E_TG1T", CjoDeserializationMode.FULL,
             split.consumer, split.consumerModule, split.consumerManager)
         val target = assertNotNull(split.target.getOwnPackageContext("wire.generic", CjoDeserializationMode.FULL))
-        assertFailsWith<IllegalStateException> {
+        val failure = assertFailsWith<IllegalStateException> {
             consumer.materialization.read {
-                assertIs<ConeTypeParameterType>(consumer.createTypeDeserializer().deserializeType(0))
-                assertTrue(target.typeCache.isNotEmpty())
+                val imported = assertIs<ConeTypeParameterType>(consumer.createTypeDeserializer().deserializeType(0))
+                val staged = assertIs<ConeTypeParameterType>(target.createTypeDeserializer().deserializeType(1))
+                assertSame(imported.lookupTag.typeParameterSymbol, staged.lookupTag.typeParameterSymbol)
+                assertTrue(consumer.typeCache.isEmpty())
+                assertTrue(target.typeCache.isEmpty())
                 consumer.materialization.postCompute { error("injected metadata completion failure") }
             }
         }
+        assertEquals("injected metadata completion failure", failure.message)
         assertTrue(consumer.typeCache.isEmpty())
         assertTrue(target.typeCache.isEmpty())
         assertIs<CjoDeclarationCacheEntry.Failed>(target.declarationEntries[1])
@@ -656,7 +684,10 @@ class CjoFullIdWireSymbolTest {
         val consumerModule = Module()
         val targetModule = Module()
         val sdkModule = Module()
-        fun manager(directory: Path) = CjoManager(CjoSearchPath.forRoots(emptyList(), listOf(directory.toFile())), transaction)
+        fun manager(directory: Path) = CjoManager(
+            CjoSearchPath.forRoots(emptyList(), listOf(directory.toFile())),
+            declarationMaterialization = transaction,
+        )
         val sdkManager = manager(sdkDirectory)
         val sdk = CfirDeserializedSymbolProvider(sdkModule.session, sdkManager, CfirCangJieScopeProvider(), sdkModule,
             moduleDataProvider = cjoFixtureModuleDataProvider(sdkModule, setOf(sdkDirectory)))
@@ -694,9 +725,16 @@ class CjoFullIdWireSymbolTest {
         val builder = FlatBufferBuilder()
         val key = builder.createString(exportKey)
         val target = FullId.createFullId(builder, 0, key, 0u)
-        val generic = GenericTyInfo.createGenericTyInfo(builder, target, 0)
+        // The native Link<T> parameter's semantic bound is Link<T>, whose argument refers back to this T.
+        val upperBounds = GenericTyInfo.createUpperBoundsVector(builder, uintArrayOf(2u))
+        val generic = GenericTyInfo.createGenericTyInfo(builder, target, upperBounds)
         val type = SemaTy.createSemaTy(builder, TypeKind.Generic, 0, SemaTyInfo.GenericTyInfo, generic)
-        val types = PackageFormat.Package.createAllTypesVector(builder, intArrayOf(type))
+        val linkKey = builder.createString("_CN12wire.generic4LinkIG_E")
+        val linkTarget = FullId.createFullId(builder, 0, linkKey, 0u)
+        val linkInfo = CompositeTyInfo.createCompositeTyInfo(builder, linkTarget, false)
+        val linkArguments = SemaTy.createTypeArgsVector(builder, uintArrayOf(1u))
+        val linkType = SemaTy.createSemaTy(builder, TypeKind.Interface, linkArguments, SemaTyInfo.CompositeTyInfo, linkInfo)
+        val types = PackageFormat.Package.createAllTypesVector(builder, intArrayOf(type, linkType))
         val imports = PackageFormat.Package.createImportsVector(builder, intArrayOf(builder.createString("wire.generic")))
         val name = builder.createString("wire.generic.imported")
         PackageFormat.Package.startPackage(builder)
@@ -711,12 +749,17 @@ class CjoFullIdWireSymbolTest {
             packageContextProvider = packageProvider).canonical()
     }
 
-    private fun fixture(action: (Fixture) -> Unit) {
+    /** 输入变体在管理器读入前完成；已发布代的字节与原失败/身份断言保持不变。 */
+    private fun fixture(
+        prepareInput: (String, PackageFormat.Package) -> Unit = { _, _ -> },
+        action: (Fixture) -> Unit,
+    ) {
         val directory = Files.createTempDirectory("cjo-fullid-wire-")
         try {
             for (packageName in listOf("wire.current", "wire.imported", "wire.reentry", "wire.generic")) {
                 val bytes = javaClass.classLoader.getResourceAsStream("cjo-wire/$packageName.cjo.b64")!!
                     .use { Base64.getDecoder().decode(it.reader(Charsets.UTF_8).readText().trim()) }
+                prepareInput(packageName, PackageFormat.Package.getRootAsPackage(java.nio.ByteBuffer.wrap(bytes)))
                 Files.write(directory.resolve("$packageName.cjo"), bytes)
             }
             action(Fixture(directory))

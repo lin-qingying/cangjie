@@ -34,7 +34,7 @@ class LightTreeRawBuildTimingObserverTest : AbstractLightTree2CfirConverterTestC
 
         // 走「源码文本 → LightTree → CFIR」入口，解析发生在本项目内，必须可计时。
         LightTree2Cfir(session, session.cangjieScopeProvider)
-            .buildCfirFileWithSurfaces(SOURCE, sourceFile("parseAndConvert"), SOURCE.toSourceLinesMapping())
+            .buildPreMacroCfirFile(SOURCE, sourceFile("parseAndConvert"), SOURCE.toSourceLinesMapping())
 
         assertEquals(
             listOf(

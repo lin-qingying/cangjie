@@ -1,10 +1,11 @@
 FILE: commentForms.cj
     internal? class Documented {
-        init()
         public func f(x: R|Int64|): R|Int64| {
             RETURN {
                 NAMED_ACCESS(x)
             }
+        }
+        init() {
         }
     }
     internal? func deprecatedDoc(): R|Unit| {

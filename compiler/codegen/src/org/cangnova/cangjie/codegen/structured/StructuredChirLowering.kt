@@ -39,6 +39,7 @@ import org.cangnova.cangjie.chir.core.type.ChirEnumType
 import org.cangnova.cangjie.chir.core.type.ChirFunctionType
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirRawArrayType
+import org.cangnova.cangjie.chir.core.type.ChirVArrayType
 import org.cangnova.cangjie.chir.core.type.ChirRefType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.type.ChirStructType
@@ -216,7 +217,7 @@ internal class StructuredChirLowering(
             val type =
                 when (it) {
                     is ChirStructDeclaration -> {
-                        ChirStructType(it.name, it.fieldDeclarations.map { field -> field.type })
+                        ChirStructType(it.typeDeclarationId, it.fieldDeclarations.map { field -> field.type })
                     }
 
                     // Class references never materialize an aggregate value or
@@ -330,7 +331,7 @@ internal class StructuredChirLowering(
         for (field in owner.fieldDeclarations) {
             val pending = ArrayDeque<Pair<ChirSemanticId, Boolean>>()
             val seen = hashSetOf<Pair<ChirSemanticId, Boolean>>()
-            pending.add(function.entryBlockId to false)
+            pending.add((function.entryBlockId ?: unsupported(function.semanticId, "missing constructor entry block")) to false)
             while (pending.isNotEmpty()) {
                 val state = pending.removeFirst()
                 if (!seen.add(state)) continue
@@ -345,6 +346,7 @@ internal class StructuredChirLowering(
                         if (!initialized) unsupported(function.semanticId, "struct constructor can return without initializing field ${field.semanticId}")
                         emptyList()
                     }
+                    null -> unsupported(block.semanticId, "missing struct constructor terminator")
                     else -> unsupported(term.semanticId, "struct constructor terminator")
                 }
                 successors.forEach { pending.add(it to initialized) }
@@ -458,17 +460,17 @@ internal class StructuredChirLowering(
         private val structs =
             structDeclarations.associateBy {
                 llvmNominalTypeName(
-                    ChirStructType(it.name),
+                    ChirStructType(it.typeDeclarationId),
                 )
             }
         private val classes =
             declarations.filterIsInstance<ChirClassDeclaration>().associateBy {
                 llvmNominalTypeName(
-                    ChirClassType(it.name),
+                    ChirClassType(it.typeDeclarationId),
                 )
             }
         private val classLayouts = ClassFieldLayouts(classes.values.toList(), packageName)
-        private val enums = declarations.filterIsInstance<ChirEnumDeclaration>().associateBy { llvmNominalTypeName(ChirEnumType(it.name)) }
+        private val enums = declarations.filterIsInstance<ChirEnumDeclaration>().associateBy { llvmNominalTypeName(ChirEnumType(it.typeDeclarationId)) }
         private val resolving = mutableSetOf<String>()
         private val enumCases = mutableMapOf<String, List<String>>()
 
@@ -526,12 +528,12 @@ internal class StructuredChirLowering(
         }
 
         fun structLayout(owner: ChirStructDeclaration, id: ChirSemanticId): PlanTypeId =
-            resolve(ChirResolvedTypeRef(ChirStructType(owner.name, owner.fieldDeclarations.map { it.type })), id)
+            resolve(ChirResolvedTypeRef(ChirStructType(owner.typeDeclarationId, owner.fieldDeclarations.map { it.type })), id)
 
         fun matchesStruct(owner: ChirStructDeclaration, type: ChirTypeRef): Boolean {
             val struct = (type as? ChirResolvedTypeRef)?.type as? ChirStructType ?: return false
             return struct.typeArguments.isEmpty() &&
-                (struct.name == owner.name || (packageName.isNotBlank() && struct.name == "$packageName.${owner.name}")) &&
+                struct.declarationId == owner.typeDeclarationId &&
                 (struct.fieldTypes.isEmpty() || struct.fieldTypes == owner.fieldDeclarations.map { it.type })
         }
 
@@ -562,11 +564,13 @@ internal class StructuredChirLowering(
         ): PlanTypeId {
             val primitive = (ref as? ChirResolvedTypeRef)?.type
             when (primitive) {
-                is ChirRawArrayType -> {
-                    val length = primitive.size ?: unsupported(id, "dynamic array type")
-                    if (length < 0) unsupported(id, "negative array length")
-                    return aggregate(PlanTypeKind.ARRAY, listOf(resolve(primitive.elementType, id)), length = length)
+                is ChirVArrayType -> {
+                    val length = primitive.size
+                    if (length !in 0..Int.MAX_VALUE.toLong()) unsupported(id, "VArray length exceeds structured LLVM plan range")
+                    return aggregate(PlanTypeKind.ARRAY, listOf(resolve(primitive.elementType, id)), length = length.toInt())
                 }
+
+                is ChirRawArrayType -> unsupported(id, "dynamic RawArray requires runtime allocation ABI")
 
                 is ChirTupleType -> {
                     return aggregate(PlanTypeKind.STRUCT, primitive.elementTypes.map { resolve(it, id) })
@@ -612,9 +616,9 @@ internal class StructuredChirLowering(
                 is ChirStructType -> {
                     if (primitive.typeArguments.isNotEmpty()) unsupported(id, "generic struct")
                     val owner = structDeclarations.singleOrNull {
-                        primitive.name == it.name || (packageName.isNotBlank() && primitive.name == "$packageName.${it.name}")
+                        primitive.declarationId == it.typeDeclarationId
                     }
-                    val name = llvmNominalTypeName(if (owner == null) primitive else ChirStructType(owner.name))
+                    val name = llvmNominalTypeName(if (owner == null) primitive else ChirStructType(owner.typeDeclarationId))
                     if (!resolving.add(name)) unsupported(id, "recursive by-value struct $name")
                     try {
                         val declared = owner?.fieldDeclarations?.map { it.type }
@@ -1137,6 +1141,7 @@ internal class StructuredChirLowering(
                         is ChirBranchTerminator -> listOf(terminator.targetBlockId)
                         is ChirConditionalBranchTerminator -> listOf(terminator.trueTargetBlockId, terminator.falseTargetBlockId)
                         is ChirReturnTerminator -> emptyList()
+                        null -> unsupported(block.semanticId, "missing reachable terminator")
                         else -> unsupported(terminator.semanticId, "terminator ${terminator::class.simpleName}")
                     }
                 for (target in targets.asReversed()) {
@@ -1283,6 +1288,7 @@ internal class StructuredChirLowering(
                         )
                 }
 
+                null -> unsupported(block.semanticId, "missing reachable terminator")
                 else -> {
                     unsupported(terminator.semanticId, "terminator ${terminator::class.simpleName}")
                 }
@@ -1504,6 +1510,8 @@ internal class StructuredChirLowering(
                         )
                     }
 
+                    ChirMemoryOperation.GET_ELEMENT_BY_NAME, ChirMemoryOperation.STORE_ELEMENT_BY_NAME ->
+                        unsupported(id, "named member access requires native object/field ABI")
                     ChirMemoryOperation.GET_ELEMENT_PTR, ChirMemoryOperation.GET_ELEMENT_PTR_INBOUNDS -> {
                         val index = value ?: unsupported(id, "missing GEP index")
                         val element = element(address.type)

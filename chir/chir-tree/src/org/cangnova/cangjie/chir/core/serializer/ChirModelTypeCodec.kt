@@ -23,6 +23,7 @@ import org.cangnova.cangjie.chir.core.type.ChirStructType
 import org.cangnova.cangjie.chir.core.type.ChirThisType
 import org.cangnova.cangjie.chir.core.type.ChirTupleType
 import org.cangnova.cangjie.chir.core.type.ChirTypeRef
+import org.cangnova.cangjie.chir.core.type.ChirTypeDeclarationId
 import org.cangnova.cangjie.chir.core.type.ChirUnresolvedTypeRef
 import org.cangnova.cangjie.chir.core.type.ChirVArrayType
 
@@ -78,7 +79,7 @@ internal object ChirModelTypeCodec {
                     }
 
                     is ChirNamedType -> {
-                        Record(ModelTypeKind.NAMED, name = type.renderName, arguments = type.typeArguments)
+                        Record(ModelTypeKind.NAMED, name = type.name, arguments = type.typeArguments)
                     }
 
                     is ChirTupleType -> {
@@ -96,13 +97,13 @@ internal object ChirModelTypeCodec {
                     }
 
                     is ChirStructType -> {
-                        Record(ModelTypeKind.STRUCT, name = type.name, elements = type.fieldTypes, arguments = type.typeArguments)
+                        Record(ModelTypeKind.STRUCT, name = type.declarationId.qualifiedName, elements = type.fieldTypes, arguments = type.typeArguments)
                     }
 
                     is ChirClassType -> {
                         Record(
                             ModelTypeKind.CLASS,
-                            name = type.name,
+                            name = type.declarationId.qualifiedName,
                             elements = type.fieldTypes,
                             arguments = type.typeArguments,
                             supers = type.superTypes,
@@ -110,11 +111,11 @@ internal object ChirModelTypeCodec {
                     }
 
                     is ChirEnumType -> {
-                        Record(ModelTypeKind.ENUM, name = type.name, arguments = type.typeArguments, cases = type.cases)
+                        Record(ModelTypeKind.ENUM, name = type.declarationId.qualifiedName, arguments = type.typeArguments, cases = type.cases, flag = type.nonExhaustive)
                     }
 
                     is ChirRawArrayType -> {
-                        Record(ModelTypeKind.RAW_ARRAY, elements = listOf(type.elementType), size = type.size?.toLong() ?: -1)
+                        Record(ModelTypeKind.RAW_ARRAY, elements = listOf(type.elementType), size = type.dimensions.toLong())
                     }
 
                     is ChirVArrayType -> {
@@ -239,6 +240,11 @@ internal object ChirModelTypeCodec {
 
             fun name() = r.name ?: throw ChirSerializationException("missing type name")
 
+            fun nominalId(): ChirTypeDeclarationId {
+                val qualified = name()
+                return ChirTypeDeclarationId(qualified.substringBeforeLast("/", ""), qualified.substringAfterLast("/"))
+            }
+
             fun element() = r.elements.singleOrNull() ?: throw ChirSerializationException("expected exactly one element type")
 
             fun resolved(type: org.cangnova.cangjie.chir.core.type.ChirType) = ChirResolvedTypeRef(type)
@@ -268,20 +274,20 @@ internal object ChirModelTypeCodec {
                     }
 
                     ModelTypeKind.STRUCT -> {
-                        resolved(ChirStructType(name(), r.elements, r.arguments))
+                        resolved(ChirStructType(nominalId(), r.elements, r.arguments))
                     }
 
                     ModelTypeKind.CLASS -> {
-                        resolved(ChirClassType(name(), r.elements, r.supers, r.arguments))
+                        resolved(ChirClassType(nominalId(), r.elements, r.supers, r.arguments))
                     }
 
                     ModelTypeKind.ENUM -> {
-                        resolved(ChirEnumType(name(), r.cases, r.arguments))
+                        resolved(ChirEnumType(nominalId(), r.cases, r.arguments, r.flag))
                     }
 
                     ModelTypeKind.RAW_ARRAY -> {
-                        if (r.size !in -1L..Int.MAX_VALUE.toLong()) throw ChirSerializationException("invalid array size")
-                        resolved(ChirRawArrayType(element(), r.size.takeIf { it >= 0 }?.toInt()))
+                        if (r.size !in 1L..UInt.MAX_VALUE.toLong()) throw ChirSerializationException("invalid RawArray dimensions")
+                        resolved(ChirRawArrayType(element(), r.size.toUInt()))
                     }
 
                     ModelTypeKind.VARRAY -> {

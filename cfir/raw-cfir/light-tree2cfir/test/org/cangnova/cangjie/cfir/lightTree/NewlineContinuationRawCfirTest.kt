@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
 class NewlineContinuationRawCfirTest : AbstractLightTree2CfirConverterTestCase() {
 
     fun testPsiIfLetChainContinuesAcrossNewlineBeforeLet() {
-        val cfir = PsiRawCfirBuilder(createTestSession(), BodyBuildingMode.NORMAL)
+        val cfir = PsiRawCfirBuilder(createTestSession(), bodyBuildingMode = BodyBuildingMode.NORMAL)
             .buildCfirFile(createCjFile("ifLetNewlineBeforeLet", IF_LET_SOURCE))
         assertIfLetChain(cfir)
     }
@@ -34,7 +34,7 @@ class NewlineContinuationRawCfirTest : AbstractLightTree2CfirConverterTestCase()
     }
 
     fun testPsiLeadingPlusStringConcatenationIsKept() {
-        val cfir = PsiRawCfirBuilder(createTestSession(), BodyBuildingMode.NORMAL)
+        val cfir = PsiRawCfirBuilder(createTestSession(), bodyBuildingMode = BodyBuildingMode.NORMAL)
             .buildCfirFile(createCjFile("concatLeadingPlus", CONCAT_SOURCE))
         assertConcat(cfir)
     }

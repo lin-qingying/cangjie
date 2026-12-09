@@ -1,14 +1,14 @@
 FILE: classWithSuperReference.cj
     internal? open class Base {
-        init()
         internal? open func value(): R|Int64| {
             RETURN {
                 INT(1)
             }
         }
+        init() {
+        }
     }
     internal? class Box <: R|Base| {
-        init()
         internal? override func value(): R|Int64| {
             RETURN {
                 FUNCTION_CALL(value) {
@@ -16,5 +16,7 @@ FILE: classWithSuperReference.cj
                         QUALIFIED_ACCESS(super)
                 }
             }
+        }
+        init() {
         }
     }

@@ -291,7 +291,7 @@ object CangJieSemanticTokenCollector {
         tokenType in stringTokens || tokenType in stringEscapeTokens -> CangJieSemanticTokenType.STRING
         tokenType == CjTokens.INTEGER_LITERAL || tokenType == CjTokens.FLOAT_LITERAL -> CangJieSemanticTokenType.NUMBER
         tokenType in operatorTokens -> CangJieSemanticTokenType.OPERATOR
-        tokenType == TokenType.BAD_CHARACTER -> CangJieSemanticTokenType.OPERATOR
+        tokenType == TokenType.BAD_CHARACTER || tokenType == CjTokens.UNKNOWN_TOKEN_START -> CangJieSemanticTokenType.OPERATOR
         else -> null
     }
 
@@ -535,6 +535,9 @@ object CangJieSemanticTokenCollector {
 
             override fun visitMacroExpression(expression: CjMacroExpression) {
                 CangJieSemanticHighlightingRules.macroEscapeTokenElements(expression).forEach { escapedToken ->
+                    for (part in escapedToken.node.getChildren(null)) {
+                        destination.remove(part.textRange.key())
+                    }
                     addSemanticToken(
                         destination,
                         escapedToken,

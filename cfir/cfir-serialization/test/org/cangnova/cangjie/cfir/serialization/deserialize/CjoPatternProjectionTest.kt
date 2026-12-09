@@ -8,6 +8,7 @@ import org.cangnova.cangjie.cfir.declarations.*
 import org.cangnova.cangjie.cfir.declarations.utils.hasSerializedInitializer
 import org.cangnova.cangjie.cfir.patterns.bindingVariables
 import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
+import org.cangnova.cangjie.cfir.serialization.CjoConstants
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoManager
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoSearchPath
 import org.cangnova.cangjie.cfir.session.CfirLanguageSettingsComponent
@@ -30,7 +31,15 @@ class CjoPatternProjectionTest {
         val directory = Files.createTempDirectory("cjo-pattern-projection-")
         try {
             Files.write(directory.resolve("goal.patterns.library.cjo"), bytes)
-            val manager = CjoManager(CjoSearchPath { key -> if (key == "CANGJIE_LIBRARY") directory.toString() else null })
+            val corePath = CjoConstants.packageNameToPath("std.core")
+            val coreFile = directory.resolve(corePath)
+            Files.createDirectories(coreFile.parent)
+            val coreResource = "cjo-sdk/windows_x86_64_cjnative/std/std.core.cjo"
+            checkNotNull(javaClass.classLoader.getResourceAsStream(coreResource)).use { Files.copy(it, coreFile) }
+            val manager = CjoManager(CjoSearchPath.forRoots(
+                builtinsRoots = listOf(directory.toFile()),
+                libraryRoots = listOf(directory.toFile()),
+            ))
             val loaded = assertNotNull(manager.loadPackageSnapshot("goal.patterns.library"))
             val module = Module()
             val metadataBinding = bindCjoFixture(module, manager, setOf(directory))
@@ -47,8 +56,8 @@ class CjoPatternProjectionTest {
                 assertEquals(name, binding.name.asString())
                 assertSame(root, reader.deserializeDecl(index))
                 assertSame(symbol, reader.deserializeSymbol(index))
-                assertSame(root, context.declCache[index]!!.declarationRoot)
-                assertSame(symbol, context.declCache[index]!!.wireSymbol)
+                assertSame(root, checkNotNull(context.headerRecordOrNull(index)).declarationRoot)
+                assertSame(symbol, checkNotNull(context.headerRecordOrNull(index)).wireSymbol)
                 assertNull(root.initializer, "signature-only mode must preserve wire facts independently of an initializer subtree")
                 if (name == "globalLimit") assertTrue(binding.hasSerializedInitializer)
             }

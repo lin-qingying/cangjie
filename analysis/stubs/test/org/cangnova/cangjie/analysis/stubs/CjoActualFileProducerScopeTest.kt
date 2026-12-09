@@ -257,8 +257,8 @@ class CjoActualFileProducerScopeTest : AbstractAnalysisApiBasedTest() {
             val symbol = assertNotNull(actual.classSymbolLookup.getClassLikeSymbolByClassId(id))
             val index = actual.header.topLevelClassifierNameToIndices.getValue("AnnotationKind").single()
             val record = actual.declCache.getValue(index)
-            assertSame<Any>(symbol, record.wireSymbol)
-            assertSame(symbol.cfir, record.declarationRoot)
+            assertSame<Any>(symbol, record.symbol)
+            assertSame(symbol.cfir, record)
             assertEquals(mode, actual.mode)
             assertEquals(sdk.resolve("std/std.core.cjo").toAbsolutePath().normalize(), actual.sourcePath)
             actual

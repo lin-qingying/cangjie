@@ -1,3 +1,6 @@
+// TEST_SDK_SUITE: cjo-binary
+// TEST_TAGS: sdkRequired sdkCompatibility
+// TEST_SDK_COMPONENTS: cjc stdlib
 // MODULE: libAlias
 // MODULE_KIND: LibraryBinaryDecompiled
 // FILE: alias.cj

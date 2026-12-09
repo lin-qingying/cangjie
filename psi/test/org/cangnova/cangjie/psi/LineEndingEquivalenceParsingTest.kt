@@ -112,7 +112,7 @@ class LineEndingEquivalenceParsingTest : CjParsingTestCase(
                 var declarations = 0
                 while (lexer.tokenType != null) {
                     if (lexer.tokenType == CjTokens.DANGLING_NEWLINE) danglingNewlines++
-                    if (lexer.tokenType == CjTokens.WHITE_SPACE && lexer.tokenText.contains(lineBreak)) {
+                    if (lexer.tokenType == CjTokens.NL) {
                         lineBreaks += lexer.tokenText
                     }
                     if (lexer.tokenType == CjTokens.LET_KEYWORD) declarations++

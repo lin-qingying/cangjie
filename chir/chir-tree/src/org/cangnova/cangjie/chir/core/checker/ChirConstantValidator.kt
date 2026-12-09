@@ -185,7 +185,8 @@ object ChirConstantValidator {
                 val queue = ArrayDeque<Pair<ChirSemanticId, Boolean>>()
                 val seen = hashSetOf<Pair<ChirSemanticId, Boolean>>()
                 val reported = hashSetOf<ChirSemanticId>()
-                queue.add(function.entryBlockId to false)
+                val entry = function.entryBlockId ?: return
+                queue.add(entry to false)
 
                 fun report(id: ChirSemanticId, message: String) {
                     if (reported.add(id)) error(id, "INVALID_GLOBAL_INITIALIZATION", message)
@@ -340,12 +341,8 @@ object ChirConstantValidator {
                             }
 
                             is ChirRawArrayType -> {
-                                val count = type.size
-                                if (count == null || count < 0 || count != constant.elements.size) {
-                                    invalid("array requires a matching fixed length")
-                                    return
-                                }
-                                List(count) { type.elementType }
+                                invalid("RawArray has runtime length; fixed aggregate constants require VArray")
+                                return
                             }
 
                             is ChirVArrayType -> {

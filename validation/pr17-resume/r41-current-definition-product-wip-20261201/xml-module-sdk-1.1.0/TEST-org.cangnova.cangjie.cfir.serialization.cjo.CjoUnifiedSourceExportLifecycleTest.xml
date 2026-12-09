@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceExportLifecycleTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-01T21:15:15.205Z" hostname="fe66f76f080c" time="1.771">
+  <properties/>
+  <testcase name="sharedStringAndArrayPayloadsKeepSeparateInlineRootsWhileCompositeZeroStaysShared(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceExportLifecycleTest" time="0.81"/>
+  <testcase name="partialFreshHeadersKeepTheUnexportedSignature(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceExportLifecycleTest" time="0.056"/>
+  <testcase name="enumCallableHeaderSurvivesReencodingWithoutInventingAHeaderForTheVarInfoCase(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceExportLifecycleTest" time="0.026"/>
+  <testcase name="patternValueOrdinalsKeepIndependentOccurrencesAndTheirSelectorUse(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceExportLifecycleTest" time="0.013"/>
+  <testcase name="sourceTupleStorageIsRejectedEvenWhenItsSourceAndCompletedValueAreValid(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceExportLifecycleTest" time="0.011"/>
+  <testcase name="completedSourceScalarAndVArrayValuesUseTheExplicitTypedSchemaContract(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceExportLifecycleTest" time="0.051"/>
+  <testcase name="preContentAndFinalUseTheRealMixedStatementAndDoWhileSaveOrder(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceExportLifecycleTest" time="0.041"/>
+  <testcase name="headerOnlyExportsDefaultsHelpersAndAnnotationsWithoutDecodingAnUnrelatedBadBlock(Path)" classname="org.cangnova.cangjie.cfir.serialization.cjo.CjoUnifiedSourceExportLifecycleTest" time="0.756"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

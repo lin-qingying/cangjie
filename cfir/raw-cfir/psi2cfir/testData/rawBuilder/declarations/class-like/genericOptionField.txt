@@ -1,6 +1,5 @@
 FILE: genericOptionField.cj
     internal? class Box<T> {
-        init()
         private var value: R|Option<R|T|>| = ...
             initializer:
                 NAMED_ACCESS(None)
@@ -24,5 +23,7 @@ FILE: genericOptionField.cj
                         NAMED_ACCESS(item)
                     }
             }
+        }
+        init() {
         }
     }

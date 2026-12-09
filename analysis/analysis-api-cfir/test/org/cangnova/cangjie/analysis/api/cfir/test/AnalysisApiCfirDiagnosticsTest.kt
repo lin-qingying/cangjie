@@ -1,11 +1,34 @@
 package org.cangnova.cangjie.analysis.api.cfir.test
 
 import com.intellij.psi.util.PsiTreeUtil
+import org.cangnova.cangjie.LanguageVersionSettingsImpl
+import org.cangnova.cangjie.analysis.api.cfir.CaCfirSession
+import org.cangnova.cangjie.analysis.api.cfir.diagnostics.CaCfirDiagnostic
 import org.cangnova.cangjie.analysis.api.components.CaDiagnosticCheckerFilter
 import org.cangnova.cangjie.analysis.api.diagnostics.CaDiagnosticWithPsi
+import org.cangnova.cangjie.analysis.api.diagnostics.CaSeverity
 import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExecutionTest
 import org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics.DiagnosticCollectionFailures
 import org.cangnova.cangjie.analysis.api.standalone.cfir.test.configurators.CaCfirStandaloneAnalysisApiTestConfigurator
+import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirSession
+import org.cangnova.cangjie.analysis.low.level.api.cfir.api.getOrBuildCfirFile
+import org.cangnova.cangjie.cfir.common.CfirBinaryDependenciesModuleData
+import org.cangnova.cangjie.cfir.resolve.providers.CfirCompositeSymbolProvider
+import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProvider
+import org.cangnova.cangjie.cfir.scopes.CfirCangJieScopeProvider
+import org.cangnova.cangjie.cfir.serialization.CjoConstants
+import org.cangnova.cangjie.cfir.serialization.cjo.CjoFormatVersionPolicy
+import org.cangnova.cangjie.cfir.serialization.cjo.CjoManager
+import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageMetadata
+import org.cangnova.cangjie.cfir.serialization.cjo.CjoPackageWriter
+import org.cangnova.cangjie.cfir.serialization.cjo.CjoSearchPath
+import org.cangnova.cangjie.cfir.serialization.provider.CfirDeserializedSymbolProvider
+import org.cangnova.cangjie.cfir.session.CfirSession
+import org.cangnova.cangjie.cfir.session.registerCliCompilerAndCommonComponents
+import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
+import org.cangnova.cangjie.name.ClassId
+import org.cangnova.cangjie.name.FqName
+import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjNamedFunction
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -17,6 +40,7 @@ import org.cangnova.cangjie.analysis.api.symbols.CaClassSymbol
 import org.cangnova.cangjie.analysis.api.symbols.CaClassKind
 import org.cangnova.cangjie.psi.CjSimpleNameExpression
 import org.junit.jupiter.api.Test
+import java.nio.file.Files
 
 /**
  * CFIR Analysis API diagnostics facade 的回归测试。
@@ -68,6 +92,76 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
             "EXTENDED_AND_COMMON_CHECKERS 应恰好是 common 与 extended 的并集。",
         )
         assertTrue(experimentalDiagnostics.isEmpty())
+    }
+
+    /** Analysis API 的文件级 diagnostics 必须转换并返回 provider 产生的 CJMP 加载诊断。 */
+    @Test
+    fun collectCjmpLoadDiagnostics(mainFile: CjFile) {
+        val libraryRoot = Files.createTempDirectory("cjmp-load-diagnostic-analysis-api")
+        try {
+            val requestedPackage = FqName("loadlib")
+            val cjoPath = libraryRoot.resolve(CjoConstants.packageNameToPath(requestedPackage.asString()))
+            Files.createDirectories(cjoPath.parent)
+            Files.write(
+                cjoPath,
+                CjoPackageWriter.toByteArray(
+                    CjoPackageMetadata(
+                        fullPackageName = "different.package",
+                        moduleName = "invalid-library",
+                    ),
+                ),
+            )
+
+            val diagnostics = analyzeForTest(mainFile) {
+                val analysisSession = this as CaCfirSession
+                val cfirFile = mainFile.getOrBuildCfirFile(analysisSession.resolutionFacade)
+                val sourceSession = cfirFile.moduleData.session as LLCfirSession
+                val previousProvider = sourceSession.symbolProvider
+
+                val librarySession = object : CfirSession(CfirSession.Kind.Library) {}.also {
+                    it.registerCliCompilerAndCommonComponents(LanguageVersionSettingsImpl.DEFAULT)
+                }
+                val libraryModule = CfirBinaryDependenciesModuleData(Name.special("<cjmp-load-diagnostic-library>"))
+                    .apply { bindSession(librarySession) }
+                val libraryProvider = CfirDeserializedSymbolProvider(
+                    session = librarySession,
+                    cjoManager = CjoManager(
+                        CjoSearchPath { moduleName ->
+                            if (moduleName == "CANGJIE_LIBRARY") libraryRoot.toString() else null
+                        },
+                        CjoFormatVersionPolicy.Compilation(LanguageVersionSettingsImpl.DEFAULT),
+                    ),
+                    cangjieScopeProvider = CfirCangJieScopeProvider(),
+                    libraryModuleData = libraryModule,
+                )
+
+                libraryProvider.getClassLikeSymbolsByClassId(
+                    ClassId(requestedPackage, Name.identifier("Unavailable")),
+                )
+                sourceSession.register(
+                    CfirSymbolProvider::class,
+                    CfirCompositeSymbolProvider(sourceSession, listOf(previousProvider, libraryProvider)),
+                )
+
+                mainFile.collectDiagnostics(CaDiagnosticCheckerFilter.ONLY_COMMON_CHECKERS)
+            }
+
+            val loadDiagnostic = diagnostics.singleOrNull {
+                it.factoryName == "CJMP_COMMON_CJO_PACKAGE_MISMATCH"
+            } ?: error("Expected CJMP load diagnostic, got ${diagnostics.map { it.factoryName }}")
+            assertTrue(loadDiagnostic is CaCfirDiagnostic.CjmpCommonCjoPackageMismatch)
+            val typedLoadDiagnostic = loadDiagnostic as CaCfirDiagnostic.CjmpCommonCjoPackageMismatch
+            assertEquals(CaSeverity.ERROR, loadDiagnostic.severity)
+            assertEquals("loadlib", loadDiagnostic.psi.text, "diagnostic points at the failed import package")
+            assertEquals("loadlib", typedLoadDiagnostic.expectedPackage)
+            assertEquals("different.package", typedLoadDiagnostic.actualPackage)
+            assertFalse(
+                diagnostics.any { it.factoryName == "UNRESOLVED_IMPORT" },
+                "a known CJO rejection must not degrade into an unresolved-import symptom",
+            )
+        } finally {
+            libraryRoot.toFile().deleteRecursively()
+        }
     }
 
     /**
@@ -267,6 +361,8 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
             val peerPsi = requireNotNull(peerNote.psi)
             assertNotNull(peerNote.textRange)
             assertEquals(mainFile, peerPsi.containingFile)
+            assertEquals("<", peerPsi.text, "the generic extend note anchors at the official identifier token")
+            assertEquals(peerPsi.textLength, peerNote.textRange?.length)
             assertNotEquals(diagnostic.psi, peerPsi, "the note navigates to the peer declaration range")
             assertTrue(peerNote.message.contains("I1"))
             assertTrue(peerNote.message.contains("I3"))
@@ -306,6 +402,14 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
      * 反编译 stub 链。对应症状：`RETURN_TYPE_MISMATCH(Array<UInt8> vs Array<MyByte>)` 与
      * `NOT_MEMBER_OF('size')`。
      */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun decompiledLibraryAliasExtendMembers(mainFile: CjFile) {
         val diagnostics = analyzeForTest(mainFile) {
@@ -332,6 +436,14 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
      * 若别名无法在 use-site 解析（Kotlin KDoc 里的 `M1` 不依赖 `L2` 场景），这里会暴露
      * 「别名永远展不开」的问题；通过则说明依赖闭包仍能提供别名声明。
      */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun decompiledCrossPackageAliasTransitive(mainFile: CjFile) {
         val diagnostics = analyzeForTest(mainFile) {
@@ -349,6 +461,14 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
      *
      * STUBS 链路若只在本文件里找别名，这条必然报 RETURN_TYPE_MISMATCH / NOT_MEMBER_OF。
      */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun decompiledCrossPackageAlias(mainFile: CjFile) {
         val diagnostics = analyzeForTest(mainFile) {
@@ -366,6 +486,14 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
      *
      * 只断言“穷尽 match 无诊断”是 vacuous 的——检查器在别名未展开时会整体 Skipped。
      */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun decompiledLibraryAliasNonexhaustiveMatch(mainFile: CjFile) {
         val diagnostics = analyzeForTest(mainFile) {
@@ -383,6 +511,14 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
      *
      * 对齐 std.core 的 `Array<T> <: Collection<T>` 机制；STUBS 丢失 extend 超类型/成员时这里会报 NOT_MEMBER_OF。
      */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun decompiledLibraryExtendSupertypeMember(mainFile: CjFile) {
         val diagnostics = analyzeForTest(mainFile) {
@@ -400,6 +536,14 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
      *
      * 这三条只要别名的展开语义有任何缺失就会直接报诊断（未知构造器 / 不可调用 / 找不到成员）。
      */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun decompiledLibraryAliasUseSites(mainFile: CjFile) {
         val diagnostics = analyzeForTest(mainFile) {
@@ -416,6 +560,14 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
      * decompiled 库签名里的声明种类矩阵：interface / class / struct / enum / typealias
      * 以及函数类型、Option、tuple、VArray 等类型形态都必须被 stub 链路正确重建。
      */
+    @org.cangnova.cangjie.test.sdk.SdkTestMetadata(
+        suite = "cjo-binary",
+        components = ["cjc", "stdlib"],
+        sdkCompatibility = true,
+    )
+    @org.junit.jupiter.api.Tag("sdkRequired")
+    @org.junit.jupiter.api.Tag("sdkCompatibility")
+    @org.junit.jupiter.api.Tag("sdkSuite-cjo-binary")
     @Test
     fun decompiledLibraryTypeMatrix(mainFile: CjFile) {
         val (diagnostics, kinds) = analyzeForTest(mainFile) {
@@ -461,8 +613,3 @@ class AnalysisApiCfirDiagnosticsTest : AbstractAnalysisApiExecutionTest(
         )
     }
 }
-
-
-
-
-

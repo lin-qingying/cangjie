@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowPositionLifecycleTest" tests="17" skipped="0" failures="0" errors="0" timestamp="2026-12-01T21:02:40.597Z" hostname="fe66f76f080c" time="26.337">
+  <properties/>
+  <testcase name="namedOptionalChainScalarKeepsOriginalChainEntryAndControlReadySuccessors()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowPositionLifecycleTest" time="6.159"/>
+  <testcase name="ordinarySequencePublishesSemanticReadyWithRealValueVersionChange()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowPositionLifecycleTest" time="0.05"/>
+  <testcase name="namedLambdaUsesSameNaturalDeferredBodyAndKeepsWrapperIdentity()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowPositionLifecycleTest" time="2.523"/>
+  <testcase name="unfinishedTupleNativeIteratorSourceCallAndOptionCastKeepSuccessorsControlReady()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowPositionLifecycleTest" time="1.942"/>
+  <testcase name="namedOptionalChainOfOptionScalarRetainsNestedOptionWithoutFlattening()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowPositionLifecycleTest" time="1.551"/>
+  <testcase name="namedLambdaOwnedRebuildAbortsInsteadOfPublishingDriverControlProducts()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowPositionLifecycleTest" time="1.957"/>
+  <testcase name="snapshotRestoresExactReceiverCursorSharesFrozenFlowsAndForksIndependently()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowPositionLifecycleTest" time="1.421"/>
+  <testcase name="innerFinallyNormalCompletionKeepsOuterPendingAlternateSeparateFromInnerBreak()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowPositionLifecycleTest" time="0.064"/>
+  <testcase name="successfulSpeculationRestoresExplicitReceiverPositionImmediately()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowPositionLifecycleTest" time="1.437"/>
+  <testcase name="passingThrowingClosureToIgnoringFunctionKeepsCallAndOuterSuccessorLive()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowPositionLifecycleTest" time="1.567"/>
+  <testcase name="inoutLambdaModelUsesSameDeferredEventsWithoutClaimingSemaLegality()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowPositionLifecycleTest" time="1.549"/>
+  <testcase name="completedScalarCallKeepsSuccessfulResultOutOfExceptionalContinuation()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowPositionLifecycleTest" time="1.311"/>
+  <testcase name="directLambdaUsesNaturalDeferredBodyBetweenCallEnterAndExit()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowPositionLifecycleTest" time="1.549"/>
+  <testcase name="exceptionalSpeculationRestoresExplicitReceiverPositionImmediately()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowPositionLifecycleTest" time="1.675"/>
+  <testcase name="consecutiveFinallyEntriesPreserveSelectedBreakFlow()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowPositionLifecycleTest" time="0.035"/>
+  <testcase name="ordinaryIfBranchesInFinallyPreservePendingBreakAlternate()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowPositionLifecycleTest" time="0.028"/>
+  <testcase name="failedSpeculationRestoresExplicitReceiverPositionImmediately()" classname="org.cangnova.cangjie.cfir.serialization.cjo.CfirDataFlowPositionLifecycleTest" time="1.3"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[WARN: Attempt to load key 'psi.track.invalidation' for not yet loaded registry
+]]></system-err>
+</testsuite>

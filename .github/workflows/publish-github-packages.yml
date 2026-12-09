@@ -44,6 +44,9 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Prepare verified flatc
+        uses: ./.github/actions/prepare-flatc
+
       - name: Resolve publish version
         id: version
         shell: bash

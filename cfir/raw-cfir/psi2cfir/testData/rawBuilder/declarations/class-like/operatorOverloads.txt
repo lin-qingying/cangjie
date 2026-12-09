@@ -1,6 +1,5 @@
 FILE: operatorOverloads.cj
     internal? class Vec {
-        init()
         private let data: R|Array<R|Int64|>| = ...
             initializer:
                 ARRAY_LITERAL {
@@ -53,9 +52,12 @@ FILE: operatorOverloads.cj
                 }
             }
         }
+        init() {
+        }
     }
     internal? struct Point {
-        init()
+        init() {
+        }
     }
     extend R|Point| {
         internal? operator func *operator_plus(other: R|Point|): R|Point| {

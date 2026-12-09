@@ -1,0 +1,8 @@
+Actual tested source SHA: 587004dfa6b2d24f94850919ad152d139f4bdc11
+Branch: codex/cjmp-main-integration
+Result: 1 test, 0 passed, 1 failed, 0 errors, 0 skipped.
+Failure: CfirInitializationDependencySerializationTest.stdCoreProducerInjectsProviderBuiltinsAsPackageRoots at line 255, the retained metadata.imports.isEmpty() assertion.
+The assertion, source fixture, Core bytes, and consistency checks were unchanged.
+Core fixture: cfir/cfir-serialization/testResources/cjo-sdk/windows_x86_64_cjnative/std/std.core.cjo
+Core fixture SHA-256: e02d58b8af3ba450860c6d14edd37a927e54da3c88c037e0c86dfd7bf10351ad
+No backend task ran during this filtered test invocation.

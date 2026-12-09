@@ -1,6 +1,5 @@
 FILE: publicVisibilityDisplay.cj
     public class ExplicitPublic {
-        init()
         public func explicitPublic(): R|Unit| {
         }
         internal? func implicitInternal(): R|Unit| {
@@ -11,9 +10,12 @@ FILE: publicVisibilityDisplay.cj
         internal? let implicitInternalValue: R|Int64| = ...
             initializer:
                 INT(2)
+        init() {
+        }
     }
     internal? class ImplicitInternalFromClassDefault {
-        init()
         public func publicMember(): R|Unit| {
+        }
+        init() {
         }
     }
