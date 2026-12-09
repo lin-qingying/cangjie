@@ -496,18 +496,32 @@ class CfirDeclDeserializer private constructor(
         try {
             if (owner == null) return action()
             return withContainingDeclarationSymbol(owner.symbol) {
-                if (owner is CfirClassLikeDeclaration) {
-                    val index = context.declarations.entries.single { it.value === owner }.key
-                    val wire = checkNotNull(context.pkg.allDecls(index))
-                    withClassLikeOwner(ClassLikeOwnerContext(owner.symbol.classId, owner.typeParameters,
-                        typeDeserializer.deserializeTypeFromField(wire.type))) {
-                        if (owner is CfirEnum) withEnumOwner(EnumOwnerContext(owner.symbol.classId,
-                            owner.typeParameters, owner.isRefEnum)) { action() }
-                        else action()
+                when (owner) {
+                    is CfirClassLikeDeclaration -> {
+                        val index = context.declarations.entries.single { it.value === owner }.key
+                        val wire = checkNotNull(context.pkg.allDecls(index))
+                        withClassLikeOwner(
+                            ClassLikeOwnerContext(
+                                owner.symbol.classId, owner.typeParameters,
+                                typeDeserializer.deserializeTypeFromField(wire.type)
+                            )
+                        ) {
+                            if (owner is CfirEnum) withEnumOwner(
+                                EnumOwnerContext(
+                                    owner.symbol.classId,
+                                    owner.typeParameters, owner.isRefEnum
+                                )
+                            ) { action() }
+                            else action()
+                        }
                     }
-                } else if (owner is CfirExtend) {
-                    withExtendReceiverType(owner.extendedTypeRef.coneTypeOrNull as? ConeSimpleCangJieType, action)
-                } else action()
+
+                    is CfirExtend -> {
+                        withExtendReceiverType(owner.extendedTypeRef.coneTypeOrNull as? ConeSimpleCangJieType, action)
+                    }
+
+                    else -> action()
+                }
             }
         } finally {
             sourceDeclarationIsLocal = previousLocal
@@ -1231,7 +1245,7 @@ class CfirDeclDeserializer private constructor(
                         check(values.keys == omittedParameters.toSet()) { "External defaults changed their actual parameter identities" }
                     }
                 }
-                val externalSnapshots = java.util.IdentityHashMap<org.cangnova.cangjie.cfir.CfirContentSource.Published, org.cangnova.cangjie.cfir.CfirPublishedContentSnapshot>()
+                val externalSnapshots = IdentityHashMap<org.cangnova.cangjie.cfir.CfirContentSource.Published, org.cangnova.cangjie.cfir.CfirPublishedContentSnapshot>()
                 val defaultValues = defaultParameters.associateWith { parameter ->
                     when (val source = parameter.contentSource) {
                         context.publishedContentSource -> context.bodyState.defaults[parameter]
@@ -1516,7 +1530,7 @@ class CfirDeclDeserializer private constructor(
             annotationSourceName = StandardNames.FqNames.annotation.shortName().asString()
             annotationKind = org.cangnova.cangjie.annotations.BuiltInAnnotationKind.ANNOTATION
             annotationIdentity = CangjieAnnotationIdentity.LanguageBuiltIn(
-                org.cangnova.cangjie.annotations.BuiltInAnnotationKind.ANNOTATION,
+                BuiltInAnnotationKind.ANNOTATION,
                 StandardNames.FqNames.annotation.shortName().asString(),
             )
             annotationOrigin = CangjieAnnotationOrigin.LANGUAGE_BUILT_IN
