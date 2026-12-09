@@ -41,6 +41,7 @@ interface ChirExpression : ChirNode {
      * 表达式定义的局部值身份。它与表达式表中的 [semanticId] 属于不同 ID 域，官方 CHIR 不要求两者相同。
      */
     val resultLocalValue: ChirLocalValue?
+        get() = defaultResultLocalValue(semanticId, resultType)
 }
 
 private fun defaultResultLocalValue(semanticId: ChirSemanticId, resultType: ChirTypeRef?): ChirLocalValue? =
@@ -177,6 +178,93 @@ data class ChirMemoryExpression(
      * 内存表达式的固定语义域。
      */
     override val domain: ChirExpressionDomain = ChirExpressionDomain.MEMORY
+}
+
+/**
+ * Initialize package storage with an executable value, distinct from ordinary
+ * assignment. The target is a declaration identity, not an SSA address or a
+ * backend symbol name. Only the package initializer may contain this instruction.
+ */
+data class ChirGlobalInitializeExpression(
+    override val semanticId: ChirSemanticId,
+    val target: ChirSemanticId,
+    val value: ChirValue,
+) : ChirExpression {
+    override val domain: ChirExpressionDomain = ChirExpressionDomain.MEMORY
+    override val resultType: ChirTypeRef? = null
+}
+
+/**
+ * Initialize a directly owned instance field of the current constructor receiver.
+ * The field is identified by its declaration, not a backend layout or field name.
+ * This instruction can initialize immutable storage; it is not ordinary assignment.
+ * Its placement in the constructor CFG determines when evaluation and storage occur.
+ */
+data class ChirInstanceInitializeExpression(
+    override val semanticId: ChirSemanticId,
+    val target: ChirSemanticId,
+    val value: ChirValue,
+) : ChirExpression {
+    override val domain: ChirExpressionDomain = ChirExpressionDomain.MEMORY
+    override val resultType: ChirTypeRef? = null
+}
+
+/** Calls a constructor on the current receiver without allocating new storage. */
+sealed interface ChirConstructorDelegationExpression : ChirExpression {
+    val constructor: ChirSemanticId
+    val arguments: List<ChirValue>
+    override val domain: ChirExpressionDomain get() = ChirExpressionDomain.CALL
+    override val resultType: ChirTypeRef? get() = null
+}
+
+/**
+ * Delegate construction to another constructor of the current instance.
+ * This is a call on the existing, not yet initialized receiver, not an
+ * allocation and not an ordinary function call. Only the callee initializes
+ * declaration-owned instance fields.
+ */
+data class ChirThisConstructorCallExpression(
+    override val semanticId: ChirSemanticId,
+    override val constructor: ChirSemanticId,
+    override val arguments: List<ChirValue>,
+) : ChirConstructorDelegationExpression
+
+/**
+ * Initialize the direct superclass subobject of the current receiver.
+ * The target is a constructor declaration, never a backend symbol or an allocation.
+ */
+data class ChirSuperConstructorCallExpression(
+    override val semanticId: ChirSemanticId,
+    override val constructor: ChirSemanticId,
+    override val arguments: List<ChirValue>,
+) : ChirConstructorDelegationExpression
+
+/**
+ * Reserve storage for one instance. Its semantic identity is a construction
+ * handle, not an ordinary SSA value. Placement and allocation strategy are
+ * backend decisions (including value-type storage and allocation elision).
+ */
+data class ChirObjectAllocateExpression(
+    override val semanticId: ChirSemanticId,
+    val allocatedTypeId: ChirSemanticId,
+    val instanceType: ChirTypeRef,
+) : ChirExpression {
+    override val domain: ChirExpressionDomain = ChirExpressionDomain.MEMORY
+    override val resultType: ChirTypeRef? = null
+}
+
+/**
+ * Consume a construction handle exactly once and produce an initialized value
+ * on normal completion. No reference to the raw storage can escape as a value.
+ */
+data class ChirObjectConstructExpression(
+    override val semanticId: ChirSemanticId,
+    val allocation: ChirSemanticId,
+    val constructor: ChirSemanticId,
+    val arguments: List<ChirValue>,
+    override val resultType: ChirTypeRef,
+) : ChirExpression {
+    override val domain: ChirExpressionDomain = ChirExpressionDomain.CALL
 }
 
 /**

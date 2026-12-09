@@ -19,5 +19,6 @@ class DeclKind private constructor() {
         const val TypeAliasDecl: UShort = 11u
         const val GenericParamDecl: UShort = 12u
         const val BuiltInDecl: UShort = 13u
+        const val ThisParam: UShort = 14u
     }
 }

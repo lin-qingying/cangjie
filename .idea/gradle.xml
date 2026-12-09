@@ -79,9 +79,11 @@
             <option value="$PROJECT_DIR$/cfir/raw-cfir/raw-cfir-common" />
             <option value="$PROJECT_DIR$/cfir/resolve" />
             <option value="$PROJECT_DIR$/cfir/semantics" />
+            <option value="$PROJECT_DIR$/cfir/semantics.api" />
             <option value="$PROJECT_DIR$/chir" />
             <option value="$PROJECT_DIR$/chir/cfir2chir" />
             <option value="$PROJECT_DIR$/chir/chir-tree" />
+            <option value="$PROJECT_DIR$/chir/cjmp-linker" />
             <option value="$PROJECT_DIR$/code-insight" />
             <option value="$PROJECT_DIR$/code-insight/api" />
             <option value="$PROJECT_DIR$/code-insight/code-actions" />
@@ -97,6 +99,7 @@
             <option value="$PROJECT_DIR$/compiler/cli" />
             <option value="$PROJECT_DIR$/compiler/cli/cli-base" />
             <option value="$PROJECT_DIR$/compiler/codegen" />
+            <option value="$PROJECT_DIR$/compiler/compiler.version" />
             <option value="$PROJECT_DIR$/compiler/config" />
             <option value="$PROJECT_DIR$/compiler/frontend" />
             <option value="$PROJECT_DIR$/compiler/frontend-arguments-generator" />
@@ -241,9 +244,11 @@
                   <project path="$PROJECT_DIR$/cfir/raw-cfir/raw-cfir-common" />
                   <project path="$PROJECT_DIR$/cfir/resolve" />
                   <project path="$PROJECT_DIR$/cfir/semantics" />
+                  <project path="$PROJECT_DIR$/cfir/semantics.api" />
                   <project path="$PROJECT_DIR$/chir" />
                   <project path="$PROJECT_DIR$/chir/cfir2chir" />
                   <project path="$PROJECT_DIR$/chir/chir-tree" />
+                  <project path="$PROJECT_DIR$/chir/cjmp-linker" />
                   <project path="$PROJECT_DIR$/code-insight" />
                   <project path="$PROJECT_DIR$/code-insight/api" />
                   <project path="$PROJECT_DIR$/code-insight/code-actions" />
@@ -259,6 +264,7 @@
                   <project path="$PROJECT_DIR$/compiler/cli" />
                   <project path="$PROJECT_DIR$/compiler/cli/cli-base" />
                   <project path="$PROJECT_DIR$/compiler/codegen" />
+                  <project path="$PROJECT_DIR$/compiler/compiler.version" />
                   <project path="$PROJECT_DIR$/compiler/config" />
                   <project path="$PROJECT_DIR$/compiler/frontend" />
                   <project path="$PROJECT_DIR$/compiler/frontend-arguments-generator" />
@@ -382,9 +388,11 @@
             <option value="$PROJECT_DIR$/cfir/raw-cfir/raw-cfir-common" />
             <option value="$PROJECT_DIR$/cfir/resolve" />
             <option value="$PROJECT_DIR$/cfir/semantics" />
+            <option value="$PROJECT_DIR$/cfir/semantics.api" />
             <option value="$PROJECT_DIR$/chir" />
             <option value="$PROJECT_DIR$/chir/cfir2chir" />
             <option value="$PROJECT_DIR$/chir/chir-tree" />
+            <option value="$PROJECT_DIR$/chir/cjmp-linker" />
             <option value="$PROJECT_DIR$/code-insight" />
             <option value="$PROJECT_DIR$/code-insight/api" />
             <option value="$PROJECT_DIR$/code-insight/code-actions" />
@@ -400,6 +408,7 @@
             <option value="$PROJECT_DIR$/compiler/cli" />
             <option value="$PROJECT_DIR$/compiler/cli/cli-base" />
             <option value="$PROJECT_DIR$/compiler/codegen" />
+            <option value="$PROJECT_DIR$/compiler/compiler.version" />
             <option value="$PROJECT_DIR$/compiler/config" />
             <option value="$PROJECT_DIR$/compiler/frontend" />
             <option value="$PROJECT_DIR$/compiler/frontend-arguments-generator" />

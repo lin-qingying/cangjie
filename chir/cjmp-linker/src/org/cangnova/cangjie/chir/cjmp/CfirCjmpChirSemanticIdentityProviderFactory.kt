@@ -5,8 +5,8 @@ import org.cangnova.cangjie.chir.cfir2chir.Cfir2ChirSemanticIdentityProvider
 import org.cangnova.cangjie.chir.cfir2chir.Cfir2ChirSemanticIdentityProvider.Companion.typeParameterIndex
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.declaration.ChirTypeDefinitionKind
-import org.cangnova.cangjie.chir.core.serializer.OfficialChirV113FunctionSourceIdentity
-import org.cangnova.cangjie.chir.core.serializer.OfficialChirV113NominalTypeIdentity
+import org.cangnova.cangjie.chir.core.serializer.OfficialStdxChirFunctionSourceIdentity
+import org.cangnova.cangjie.chir.core.serializer.OfficialStdxChirNominalTypeIdentity
 import org.cangnova.cangjie.chir.core.type.ChirTypeDeclarationId
 import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
 import org.cangnova.cangjie.cfir.declarations.CfirClass
@@ -22,7 +22,7 @@ import org.cangnova.cangjie.cfir.serialization.cjo.CjoLoadedPackage
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoLoadedPackageSnapshotProvider
 import org.cangnova.cangjie.cfir.session.CfirCjmpFamilySnapshot
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
-import org.cangnova.cangjie.metadata.model.Attribute
+import org.cangnova.cangjie.metadata.Attribute
 import java.nio.file.Path
 
 /**
@@ -70,7 +70,7 @@ object CfirCjmpChirSemanticIdentityProviderFactory {
                 }
             }
         }
-        val commonFunctionSourceIdentities = linkedMapOf<ChirSemanticId, OfficialChirV113FunctionSourceIdentity>()
+        val commonFunctionSourceIdentities = linkedMapOf<ChirSemanticId, OfficialStdxChirFunctionSourceIdentity>()
         val declarationPairs = acceptedRelations.mapTo(linkedSetOf()) { (_, specific, common) ->
             val commonIdentity = declarationIdentity(common.symbol, dependencies)
                 ?: throw Cfir2ChirConversionException(
@@ -83,7 +83,7 @@ object CfirCjmpChirSemanticIdentityProviderFactory {
                 specificIdentity = specificIdentityProvider.semanticIdentityOf(specific.symbol),
             )
         }
-        val commonNominalTypeIdentities = linkedMapOf<ChirSemanticId, OfficialChirV113NominalTypeIdentity>()
+        val commonNominalTypeIdentities = linkedMapOf<ChirSemanticId, OfficialStdxChirNominalTypeIdentity>()
         acceptedRelations.forEach { (_, _, common) ->
             val declaration = common.symbol.cfir as? CfirClassLikeDeclaration ?: return@forEach
             val definitionKind = when (declaration) {
@@ -99,7 +99,7 @@ object CfirCjmpChirSemanticIdentityProviderFactory {
                 )
             recordFunctionSourceIdentity(commonFunctionSourceIdentities, commonIdentity)
             val classId = declaration.classId
-            val sourceIdentity = OfficialChirV113NominalTypeIdentity(
+            val sourceIdentity = OfficialStdxChirNominalTypeIdentity(
                 typeDeclarationId = ChirTypeDeclarationId(
                     packageName = classId.packageFqName.asString(),
                     declarationName = classId.relativeClassName.asString(),
@@ -250,7 +250,7 @@ object CfirCjmpChirSemanticIdentityProviderFactory {
             null
         }
         if (kind == PackageFormat.DeclKind.FuncDecl) {
-            val sourceIdentity = rawMangledName?.let(::OfficialChirV113FunctionSourceIdentity)
+            val sourceIdentity = rawMangledName?.let(::OfficialStdxChirFunctionSourceIdentity)
             val exportIdentity = exportId?.takeIf(String::isNotBlank)
             val semanticIdentity = exportIdentity?.let { ChirSemanticId(OFFICIAL_CHIR_DECLARATION_PREFIX + it) }
                 ?: sourceIdentity?.toCjoFunctionSemanticId()
@@ -268,7 +268,7 @@ object CfirCjmpChirSemanticIdentityProviderFactory {
     }
 
     private fun recordFunctionSourceIdentity(
-        identities: MutableMap<ChirSemanticId, OfficialChirV113FunctionSourceIdentity>,
+        identities: MutableMap<ChirSemanticId, OfficialStdxChirFunctionSourceIdentity>,
         declarationIdentity: CfirCjmpDeclarationIdentity,
     ) {
         val sourceIdentity = declarationIdentity.functionSourceIdentity ?: return
@@ -282,7 +282,7 @@ object CfirCjmpChirSemanticIdentityProviderFactory {
 
     private data class CfirCjmpDeclarationIdentity(
         val semanticId: ChirSemanticId,
-        val functionSourceIdentity: OfficialChirV113FunctionSourceIdentity? = null,
+        val functionSourceIdentity: OfficialStdxChirFunctionSourceIdentity? = null,
     )
 
     /**
@@ -291,7 +291,7 @@ object CfirCjmpChirSemanticIdentityProviderFactory {
      */
     private fun PackageFormat.Decl.nominalTypeIdentity(
         packageName: String,
-    ): OfficialChirV113NominalTypeIdentity? {
+    ): OfficialStdxChirNominalTypeIdentity? {
         val definitionKind = when (kind) {
             PackageFormat.DeclKind.ClassDecl,
             PackageFormat.DeclKind.InterfaceDecl,
@@ -303,7 +303,7 @@ object CfirCjmpChirSemanticIdentityProviderFactory {
         }
         val sourceName = identifier?.takeIf(String::isNotBlank)
             ?: throw Cfir2ChirConversionException("CJO nominal declaration has no source identifier")
-        return OfficialChirV113NominalTypeIdentity(
+        return OfficialStdxChirNominalTypeIdentity(
             typeDeclarationId = ChirTypeDeclarationId(packageName, sourceName),
             definitionKind = definitionKind,
         )
@@ -315,7 +315,7 @@ object CfirCjmpChirSemanticIdentityProviderFactory {
      * The linker consumes this source-shaped key and replaces it with the exact imported RAW CHIR definition ID.
      * Length-prefixed fields keep package and declaration names unambiguous.
      */
-    private fun OfficialChirV113NominalTypeIdentity.toCjoNominalSemanticId(): ChirSemanticId {
+    private fun OfficialStdxChirNominalTypeIdentity.toCjoNominalSemanticId(): ChirSemanticId {
         val typeId = typeDeclarationId
         return ChirSemanticId(
             buildString {
@@ -333,7 +333,7 @@ object CfirCjmpChirSemanticIdentityProviderFactory {
         )
     }
 
-    private fun OfficialChirV113FunctionSourceIdentity.toCjoFunctionSemanticId(): ChirSemanticId =
+    private fun OfficialStdxChirFunctionSourceIdentity.toCjoFunctionSemanticId(): ChirSemanticId =
         ChirSemanticId(
             buildString {
                 append(CJO_RAW_MANGLED_FUNCTION_PREFIX)

@@ -4,6 +4,8 @@ import org.cangnova.cangjie.chir.core.checker.ChirValidationReportFormatter
 import org.cangnova.cangjie.chir.core.checker.DefaultChirValidator
 import org.cangnova.cangjie.chir.core.declaration.ChirFunctionDeclaration
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
+import org.cangnova.cangjie.chir.core.declaration.ChirVariableDeclaration
+import org.cangnova.cangjie.chir.core.model.allDeclarations
 import org.cangnova.cangjie.chir.core.model.ChirPackageAccessLevel
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
@@ -43,6 +45,10 @@ class DefaultChirToWasmCodeGenerator(
             )
         }
 
+        input.chirPackage.allDeclarations.filterIsInstance<ChirVariableDeclaration>()
+            .firstOrNull { it.initializer != null }?.let {
+                throw WasmCodegenException("typed static initializer requires backend migration", it.semanticId)
+            }
         val plan = WasmCodegenPlan(input)
         val definedFunctions = plan.definedFunctions.map { ChirFunctionLowerer(plan, it).lower() }.toMutableList()
         val exports = mutableListOf<WasmExport>()

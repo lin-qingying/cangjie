@@ -11,12 +11,13 @@ import org.cangnova.cangjie.chir.core.declaration.ChirFunctionDeclaration
  */
 fun validateMinimalControlFlow(function: ChirFunctionDeclaration): List<String> {
     if (!function.hasBody) {
-        return if (function.isImported && function.blocks.isEmpty() && function.entryBlockId == null) {
+        return if ((function.isImported || function.isAbstract) && function.blocks.isEmpty() && function.entryBlockId == null) {
             emptyList()
         } else {
-            listOf("only imported functions may omit a body, blocks, and entry block")
+            listOf("only imported or abstract functions may omit a body, blocks, and entry block")
         }
     }
+    if (function.isAbstract) return listOf("abstract function ${function.name} must not contain a body")
     if (function.isImported) return listOf("imported function ${function.name} must not contain a body")
     if (function.blocks.isEmpty()) return listOf("function ${function.name} has no blocks")
     val entryBlockId = function.entryBlockId

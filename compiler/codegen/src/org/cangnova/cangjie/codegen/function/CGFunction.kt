@@ -84,11 +84,10 @@ class CGFunction(
     private val stringLiteralValues: Map<String, String> = emptyMap(),
 ) {
     /**
-     * CHIR 参数 semanticId 到 LLVM 参数名的映射。
+     * 参数、块标签和 SSA 结果共享 LLVM 函数局部命名空间。
      */
-    private val parameterNameById: Map<ChirSemanticId, String> = declaration.parameters.associate { parameter ->
-        parameter.semanticId to sanitizeIdentifier(parameter.name, "param")
-    }
+    private val localNames: FunctionLocalNames by lazy(::buildFunctionLocalNames)
+    private val parameterNameById: Map<ChirSemanticId, String> get() = localNames.parameters
     /** 函数 ABI 中按声明顺序传入的运行时泛型 TypeInfo 参数。 */
     private val genericTypeInfoParameters: List<Pair<ChirGenericType, String>> = declaration.genericTypeParameters.mapIndexed { index, typeRef ->
         val type = (typeRef as? ChirResolvedTypeRef)?.type as? ChirGenericType
@@ -122,7 +121,7 @@ class CGFunction(
     /**
      * CHIR block semanticId 到 LLVM label 的映射。
      */
-    private val blockLabelById: Map<ChirSemanticId, String> by lazy(::buildBlockLabels)
+    private val blockLabelById: Map<ChirSemanticId, String> get() = localNames.blocks
     /** Raw LLVM blocks introduced by multi-block expression lowering. */
     private val syntheticLabelsByKey = linkedMapOf<Pair<ChirSemanticId, String>, String>()
 
@@ -214,7 +213,8 @@ class CGFunction(
     /**
      * 生成表达式结果的 LLVM SSA 引用名。
      */
-    internal fun resultRef(semanticId: ChirSemanticId): String = "%${sanitizeIdentifier(semanticId.value, "tmp")}"
+    internal fun resultRef(semanticId: ChirSemanticId): String =
+        "%${localNames.results[semanticId] ?: sanitizeIdentifier(semanticId.value, "tmp")}"
 
     /**
      * 生成表达式结果局部值的 LLVM SSA 引用名。
@@ -274,7 +274,7 @@ class CGFunction(
                 }
             }
             is ChirParameterValue -> {
-                val paramName = parameterNameById[value.semanticId] ?: throw CodegenLoweringException(
+                val paramName = localNames.parameters[value.semanticId] ?: throw CodegenLoweringException(
                     "parameter value ${value.semanticId.value} is not declared in function ${declaration.name}",
                     value.semanticId,
                 )
@@ -480,7 +480,7 @@ class CGFunction(
      * 解析基本块 id 对应的 LLVM label。
      */
     internal fun blockLabel(blockId: ChirSemanticId): String {
-        return blockLabelById[blockId] ?: throw CodegenLoweringException(
+        return localNames.blocks[blockId] ?: throw CodegenLoweringException(
             "function ${declaration.name} references missing block ${blockId.value}",
             blockId,
         )
@@ -490,13 +490,13 @@ class CGFunction(
      * 按 semanticId 字符串或 block 名称解析 LLVM label。
      */
     internal fun resolveBlockLabel(reference: String): String? {
-        val byId = blockLabelById[ChirSemanticId(reference)]
+        val byId = localNames.blocks[ChirSemanticId(reference)]
         if (byId != null) return byId
         val normalizedRef = sanitizeIdentifier(reference, "bb")
         val byName = declaration.blocks
             .firstOrNull { sanitizeIdentifier(it.name.ifBlank { it.semanticId.value }, "bb") == normalizedRef }
             ?.semanticId
-        return byName?.let(blockLabelById::get)
+        return byName?.let(localNames.blocks::get)
     }
 
     /**
@@ -571,7 +571,7 @@ class CGFunction(
 
         val params = (declaration.parameters.map { parameter ->
             val parameterType = lowerType(parameter.type)
-            val parameterName = parameterNameById[parameter.semanticId] ?: sanitizeIdentifier(parameter.name, "param")
+            val parameterName = localNames.parameters.getValue(parameter.semanticId)
             val attrs = collectAttributeTokens(parameter.attributes)
             if (attrs.isEmpty()) {
                 "$parameterType %$parameterName"
@@ -685,17 +685,45 @@ class CGFunction(
     }
 
     /**
-     * 为函数中所有基本块构建唯一 LLVM label。
+     * 按参数、声明块顺序和表达式发射顺序确定性分配局部名。
      */
-    private fun buildBlockLabels(): Map<ChirSemanticId, String> {
-        val usedLabels = linkedMapOf<String, Int>()
-        val labels = linkedMapOf<ChirSemanticId, String>()
-        declaration.blocks.forEach { block ->
-            val base = sanitizeIdentifier(block.name.ifBlank { block.semanticId.value }, "bb")
-            labels[block.semanticId] = uniquifyIdentifier(base, usedLabels)
+    private fun buildFunctionLocalNames(): FunctionLocalNames {
+        val usedNames = mutableSetOf<String>()
+        val nextSuffix = mutableMapOf<String, Int>()
+        fun allocate(raw: String, prefix: String): String {
+            val base = sanitizeIdentifier(raw, prefix)
+            var suffix = nextSuffix[base] ?: 0
+            var candidate = if (suffix == 0) base else "${base}_$suffix"
+            // 跟踪实际输出名，避免生成的 x_1 与自然名称 x_1 二次碰撞。
+            while (!usedNames.add(candidate)) {
+                suffix++
+                candidate = "${base}_$suffix"
+            }
+            nextSuffix[base] = suffix + 1
+            return candidate
         }
-        return labels
+
+        val parameters = declaration.parameters.associate { parameter ->
+            parameter.semanticId to allocate(parameter.name, "param")
+        }
+        val blocks = declaration.blocks.associate { block ->
+            block.semanticId to allocate(block.name.ifBlank { block.semanticId.value }, "bb")
+        }
+        val results = orderedBlocks().asSequence()
+            .flatMap { it.expressions.asSequence() }
+            .filter { expression -> expression.resultLocalValue?.semanticId in expressionResultIds }
+            .associate { expression ->
+                val id = resultLocalValueId(expression)
+                id to allocate(id.value, "tmp")
+            }
+        return FunctionLocalNames(parameters, blocks, results)
     }
+
+    private data class FunctionLocalNames(
+        val parameters: Map<ChirSemanticId, String>,
+        val blocks: Map<ChirSemanticId, String>,
+        val results: Map<ChirSemanticId, String>,
+    )
 
     /**
      * 在写出函数前校验基本控制流引用。

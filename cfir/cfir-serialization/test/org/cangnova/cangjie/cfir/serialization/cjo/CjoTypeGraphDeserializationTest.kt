@@ -38,7 +38,7 @@ import org.cangnova.cangjie.cfir.types.ConeTupleType
 import org.cangnova.cangjie.cfir.types.ConeVArrayType
 import org.cangnova.cangjie.cfir.types.coneType
 import org.cangnova.cangjie.cfir.types.type
-import org.cangnova.cangjie.metadata.model.Attribute
+import org.cangnova.cangjie.metadata.Attribute
 import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
@@ -753,7 +753,13 @@ class CjoTypeGraphDeserializationTest {
         CjoTypeMetadata(TypeKind.Func, parameters, semanticInfo = CjoFunctionTypeInfoMetadata(result, false, false))
 
     private fun functionInfo(parameters: List<UInt>, result: UInt) =
-        CjoFunctionInfo(body = CjoFunctionBodyInfo(listOf(parameters), listOf(emptyList()), result))
+        CjoFunctionInfo(
+            body = CjoFunctionBodyInfo(
+                parameterLists = listOf(parameters),
+                desugaredParameterLists = listOf(emptyList()),
+                returnType = result,
+            ),
+        )
 
     /** 固定 1.1.3 schema；CJO header 的 0.1.0 是格式版本，不是语言版本。 */
     private fun metadata(

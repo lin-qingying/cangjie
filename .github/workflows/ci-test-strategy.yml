@@ -274,7 +274,7 @@ jobs:
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v4
       - name: Install LLVM runtime libraries
-        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libllvm14
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libllvm14 llvm-14
       - uses: actions/download-artifact@v4
         with:
           name: llvm-jni-linux-x86_64
@@ -285,6 +285,8 @@ jobs:
           chmod +x ./gradlew
           export LD_LIBRARY_PATH="/usr/lib/llvm-14/lib:${LD_LIBRARY_PATH:-}"
           export CANGJIE_LLVM_JNI_INTEGRATION=true
+          export CANGJIE_LLVM_JNI_EXPECTED_MAJOR_VERSION=14
+          export CANGJIE_LLVM_JNI_TOOLCHAIN_HOME=/usr/lib/llvm-14
           export CANGJIE_LLVM_JNI_LIBRARY_PATH="$GITHUB_WORKSPACE/llvm-interop/llvm-interop-jni/build/prebuilt-native/libcangjie_llvm_jni.so"
           test -s "$CANGJIE_LLVM_JNI_LIBRARY_PATH"
           ./gradlew ciBackendNativeTest --continue --no-daemon --stacktrace \

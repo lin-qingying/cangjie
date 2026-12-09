@@ -34,16 +34,18 @@ val llvmLinkerArgs =
             if (!llvmConfig.isFile) {
                 emptyList()
             } else {
-                val process =
-                    ProcessBuilder(
-                        llvmConfig.absolutePath,
-                        "--link-shared",
-                        "--ldflags",
-                        "--libs",
-                        "--system-libs",
-                    ).redirectErrorStream(true).start()
-                val output = process.inputStream.bufferedReader().readText()
-                check(process.waitFor() == 0) { "llvm-config failed to resolve linker arguments: $output" }
+                val output =
+                    providers
+                        .exec {
+                            commandLine(
+                                llvmConfig.absolutePath,
+                                "--link-shared",
+                                "--ldflags",
+                                "--libs",
+                                "--system-libs",
+                            )
+                        }.standardOutput.asText
+                        .get()
 
                 val platformArgs =
                     if (osName.contains("linux")) {
@@ -116,6 +118,7 @@ val aggregateNativeArtifacts by tasks.registering(Sync::class) {
                     // 保留 JNI 动态依赖及 Windows 系统运行库，避免把 LLDB、clang 等工具库当作 JNI 依赖预加载。
                     include(
                         "LLVM-C.dll",
+                        "deps.order",
                         "libgcc_s_*.dll",
                         "libstdc++-*.dll",
                         "libwinpthread-*.dll",
@@ -126,7 +129,7 @@ val aggregateNativeArtifacts by tasks.registering(Sync::class) {
                         "ucrtbase.dll",
                     )
                 } else {
-                    include("*.dll", "*.so", "*.dylib")
+                    include("*.dll", "*.so", "*.so.*", "*.dylib", "deps.order")
                 }
                 exclude(nativeLibraryFileName)
             }

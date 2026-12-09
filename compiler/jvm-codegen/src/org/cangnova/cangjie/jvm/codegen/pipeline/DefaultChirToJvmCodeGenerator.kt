@@ -3,6 +3,8 @@ package org.cangnova.cangjie.jvm.codegen.pipeline
 import org.cangnova.cangjie.chir.core.checker.ChirValidationReportFormatter
 import org.cangnova.cangjie.chir.core.checker.DefaultChirValidator
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
+import org.cangnova.cangjie.chir.core.declaration.ChirVariableDeclaration
+import org.cangnova.cangjie.chir.core.model.allDeclarations
 import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.model.ChirPackage
 import org.cangnova.cangjie.jvm.codegen.api.ChirJvmCodegenInput
@@ -35,8 +37,14 @@ class DefaultChirToJvmCodeGenerator : ChirToJvmCodeGenerator {
             }
         }
 
+        input.chirPackage.allDeclarations.filterIsInstance<ChirVariableDeclaration>()
+            .firstOrNull { it.initializer != null }?.let {
+                throw JvmCodegenException("typed static initializer requires backend migration", it.semanticId)
+            }
         val context = JvmBackendContext(input.chirPackage, input.options)
-        val moduleResults = input.chirPackage.jvmCodegenModules().map { module ->
+        val modules = input.chirPackage.jvmCodegenModules()
+        context.methodSignatureMapper.registerDeclarations(modules)
+        val moduleResults = modules.map { module ->
             JvmModuleCodegen(context, module).generate()
         }
         val trace = if (input.options.emitLoweringTrace) {

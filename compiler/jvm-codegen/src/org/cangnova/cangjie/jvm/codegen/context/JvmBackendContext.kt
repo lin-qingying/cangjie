@@ -1,8 +1,11 @@
 package org.cangnova.cangjie.jvm.codegen.context
 
 import org.cangnova.cangjie.chir.core.model.ChirPackage
+import org.cangnova.cangjie.chir.core.model.allDeclarations
+import org.cangnova.cangjie.chir.core.declaration.ChirClassDeclaration
 import org.cangnova.cangjie.jvm.codegen.api.JvmCodegenOptions
 import org.cangnova.cangjie.jvm.codegen.naming.JvmNamePolicy
+import org.cangnova.cangjie.jvm.codegen.mapping.MethodSignatureMapper
 import org.cangnova.cangjie.jvm.codegen.types.JvmTypeMapper
 
 /**
@@ -24,5 +27,12 @@ class JvmBackendContext(
     /**
      * CHIR 类型到 JVM ASM 类型的映射器。
      */
-    val typeMapper: JvmTypeMapper = JvmTypeMapper(inputPackage.name),
-)
+    val typeMapper: JvmTypeMapper = JvmTypeMapper(
+        inputPackage.name,
+        namePolicy,
+        inputPackage.allDeclarations.filterIsInstance<ChirClassDeclaration>(),
+    ),
+) {
+    /** 所有声明生成、调用和句柄生成共用的方法签名映射。 */
+    val methodSignatureMapper: MethodSignatureMapper = MethodSignatureMapper(this)
+}

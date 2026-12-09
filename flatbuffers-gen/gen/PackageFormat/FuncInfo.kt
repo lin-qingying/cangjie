@@ -116,6 +116,20 @@ class FuncInfo : Table() {
             false
         }
     }
+    val isExclave : Boolean
+        get() {
+            val o = __offset(18)
+            return if(o != 0) 0.toByte() != bb.get(o + bb_pos) else false
+        }
+    fun mutateIsExclave(isExclave: Boolean) : Boolean {
+        val o = __offset(18)
+        return if (o != 0) {
+            bb.put(o + bb_pos, (if(isExclave) 1 else 0).toByte())
+            true
+        } else {
+            false
+        }
+    }
     companion object {
         fun validateVersion() = Constants.FLATBUFFERS_25_2_10()
         fun getRootAsFuncInfo(_bb: ByteBuffer): FuncInfo = getRootAsFuncInfo(_bb, FuncInfo())
@@ -123,10 +137,11 @@ class FuncInfo : Table() {
             _bb.order(ByteOrder.LITTLE_ENDIAN)
             return (obj.__assign(_bb.getInt(_bb.position()) + _bb.position(), _bb))
         }
-        fun createFuncInfo(builder: FlatBufferBuilder, funcBodyOffset: Int, overflowPolicy: UByte, op: UByte, adInfoOffset: Int, isConst: Boolean, isInline: Boolean, isFastNative: Boolean) : Int {
-            builder.startTable(7)
+        fun createFuncInfo(builder: FlatBufferBuilder, funcBodyOffset: Int, overflowPolicy: UByte, op: UByte, adInfoOffset: Int, isConst: Boolean, isInline: Boolean, isFastNative: Boolean, isExclave: Boolean) : Int {
+            builder.startTable(8)
             addAdInfo(builder, adInfoOffset)
             addFuncBody(builder, funcBodyOffset)
+            addIsExclave(builder, isExclave)
             addIsFastNative(builder, isFastNative)
             addIsInline(builder, isInline)
             addIsConst(builder, isConst)
@@ -134,7 +149,7 @@ class FuncInfo : Table() {
             addOverflowPolicy(builder, overflowPolicy)
             return endFuncInfo(builder)
         }
-        fun startFuncInfo(builder: FlatBufferBuilder) = builder.startTable(7)
+        fun startFuncInfo(builder: FlatBufferBuilder) = builder.startTable(8)
         fun addFuncBody(builder: FlatBufferBuilder, funcBody: Int) = builder.addOffset(0, funcBody, 0)
         fun addOverflowPolicy(builder: FlatBufferBuilder, overflowPolicy: UByte) = builder.addByte(1, overflowPolicy.toByte(), 0)
         fun addOp(builder: FlatBufferBuilder, op: UByte) = builder.addByte(2, op.toByte(), 0)
@@ -142,6 +157,7 @@ class FuncInfo : Table() {
         fun addIsConst(builder: FlatBufferBuilder, isConst: Boolean) = builder.addBoolean(4, isConst, false)
         fun addIsInline(builder: FlatBufferBuilder, isInline: Boolean) = builder.addBoolean(5, isInline, false)
         fun addIsFastNative(builder: FlatBufferBuilder, isFastNative: Boolean) = builder.addBoolean(6, isFastNative, false)
+        fun addIsExclave(builder: FlatBufferBuilder, isExclave: Boolean) = builder.addBoolean(7, isExclave, false)
         fun endFuncInfo(builder: FlatBufferBuilder) : Int {
             val o = builder.endTable()
             return o

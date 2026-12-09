@@ -1,6 +1,7 @@
 ﻿package org.cangnova.cangjie.chir.core.checker
 
 import org.cangnova.cangjie.chir.core.context.DefaultChirContext
+import org.cangnova.cangjie.chir.core.attribute.ChirBooleanAttribute
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirBranchTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirConditionalBranchTerminator
@@ -47,6 +48,61 @@ import org.junit.jupiter.api.Test
  * 该测试固定验证报告、格式化输出和流水线入口的失败契约，确保非法 CHIR 图不会进入后续阶段。
  */
 class ChirValidatorTest {
+    /** 仓颉允许 static abstract 签名，它没有 CFG，也不属于 imported 函数。 */
+    @Test
+    fun `validator accepts bodyless static abstract function without treating it as imported`() {
+        val function = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:static-abstract-signature"),
+            name = "staticAbstractSignature",
+            returnType = ChirResolvedTypeRef(ChirPrimitiveType.INT32),
+            parameters = emptyList(),
+            blocks = emptyList(),
+            entryBlockId = null,
+            hasBody = false,
+            isStatic = true,
+            attributes = setOf(ChirBooleanAttribute("abstract", true)),
+        )
+
+        val report = DefaultChirValidator().validatePackage(packageWith(function), DefaultChirContext())
+
+        assertTrue(function.isStatic)
+        assertTrue(function.isAbstract)
+        assertFalse(function.isImported)
+        assertFalse(report.hasErrors)
+    }
+
+    /** abstract 签名不能携带可执行函数体，完整的普通 CFG 也不能改变该语义。 */
+    @Test
+    fun `validator rejects abstract function with executable body`() {
+        val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
+        val blockId = ChirSemanticId("block:abstract-with-body")
+        val function = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:abstract-with-body"),
+            name = "abstractWithBody",
+            returnType = intType,
+            parameters = emptyList(),
+            blocks = listOf(
+                ChirBlock(
+                    blockId,
+                    "entry",
+                    emptyList(),
+                    ChirReturnTerminator(
+                        ChirSemanticId("term:abstract-with-body"),
+                        ChirConstantValue(ChirSemanticId("const:abstract-with-body"), intType, "1"),
+                    ),
+                ),
+            ),
+            entryBlockId = blockId,
+            attributes = setOf(ChirBooleanAttribute("abstract", true)),
+        )
+
+        val report = DefaultChirValidator().validatePackage(packageWith(function), DefaultChirContext())
+
+        assertTrue(report.hasErrors)
+        assertTrue(report.issues.any {
+            it.code == "INVALID_CFG" && it.nodeId == function.semanticId
+        })
+    }
 
     @Test
     fun `validator requires Int64 size for raw array allocation`() {

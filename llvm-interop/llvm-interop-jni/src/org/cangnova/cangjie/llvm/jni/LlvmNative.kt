@@ -37,7 +37,9 @@ object LlvmNative {
         installLlvmBindings(JniLlvmBindings)
     }
 
+    /** 返回当前 JNI 库编译时使用的 LLVM 版本，供发射入口校验工具链契约。 */
     @JvmStatic external fun llvmVersion(): String
+
     @JvmStatic external fun targetInitializeAll()
     @JvmStatic external fun targetDefaultTriple(): String
     @JvmStatic external fun targetCreateMachine(

@@ -1,10 +1,12 @@
 package org.cangnova.cangjie.chir.core.declaration
 
 import org.cangnova.cangjie.chir.core.attribute.ChirAttribute
+import org.cangnova.cangjie.chir.core.attribute.ChirBooleanAttribute
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.model.ChirNode
 import org.cangnova.cangjie.chir.core.type.ChirTypeRef
+import org.cangnova.cangjie.chir.core.value.ChirTypedConstant
 import org.cangnova.cangjie.chir.core.type.ChirTypeDeclarationId
 import org.cangnova.cangjie.chir.core.type.ChirEnumCaseType
 import org.cangnova.cangjie.chir.core.type.ChirFunctionType
@@ -84,6 +86,12 @@ interface ChirVariableDeclaration : ChirDeclaration {
      * 变量是否可变。
      */
     val mutable: Boolean
+
+    /** Static storage initializer. Dynamic initialization belongs to executable CHIR. */
+    val initializer: ChirTypedConstant? get() = null
+
+    /** Owning type of a shared static field; null for non-member storage. */
+    val staticOwnerId: ChirSemanticId? get() = null
 }
 
 /**
@@ -118,12 +126,16 @@ interface ChirFunctionDeclaration : ChirDeclaration {
     val isStatic: Boolean
         get() = false
 
+    /** 官方 CHIR 的 abstract 声明属性；抽象函数只保留签名，不具有 CFG。 */
+    val isAbstract: Boolean
+        get() = ChirBooleanAttribute("abstract", true) in attributes
+
     /**
      * 函数控制流基本块列表。
      */
     val blocks: List<ChirBlock>
 
-    /** 函数是否具有可执行的 CFG；仅有签名的导入声明必须明确标记为 false。 */
+    /** 函数是否具有可执行的 CFG；抽象函数和仅有签名的导入声明必须标记为 false。 */
     val hasBody: Boolean
         get() = true
 
@@ -135,6 +147,13 @@ interface ChirFunctionDeclaration : ChirDeclaration {
      * 函数入口基本块语义标识。
      */
     val entryBlockId: ChirSemanticId?
+
+    /**
+     * The declaration identity of the class or struct constructed by this
+     * function. A constructor operates on its own implicit instance receiver.
+     * Ordinary functions have no constructed type.
+     */
+    val constructedTypeId: ChirSemanticId?
 }
 
 /**
@@ -145,6 +164,9 @@ interface ChirClassDeclaration : ChirNominalTypeDeclaration {
      * 类直接父类型列表。
      */
     val superTypes: List<ChirTypeRef>
+
+    /** Canonical declaration identity of the direct concrete superclass, or null for a root class. */
+    val directSuperclassId: ChirSemanticId?
 
     /**
      * 类实现的接口或扩展类型列表。
@@ -319,6 +341,7 @@ data class DefaultChirClassDeclaration(
      * 类声明属性集合。
      */
     override val attributes: Set<ChirAttribute> = emptySet(),
+    override val directSuperclassId: ChirSemanticId? = null,
 
     /** 声明期泛型参数引用，保留其稳定身份与上界。 */
     override val typeParameterTypes: List<ChirTypeRef> = emptyList(),
@@ -550,6 +573,9 @@ data class DefaultChirVariableDeclaration(
      * 变量声明属性集合。
      */
     override val attributes: Set<ChirAttribute> = emptySet(),
+
+    override val initializer: ChirTypedConstant? = null,
+    override val staticOwnerId: ChirSemanticId? = null,
 ) : ChirVariableDeclaration
 
 /**
@@ -580,6 +606,8 @@ data class DefaultChirPropertyDeclaration(
      * 属性声明属性集合。
      */
     override val attributes: Set<ChirAttribute> = emptySet(),
+
+    override val initializer: ChirTypedConstant? = null,
 ) : ChirPropertyDeclaration
 
 /**
@@ -620,6 +648,7 @@ data class DefaultChirFunctionDeclaration(
      * 函数声明属性集合。
      */
     override val attributes: Set<ChirAttribute> = emptySet(),
+    override val constructedTypeId: ChirSemanticId? = null,
 
     /** 此函数是否携带可执行 CFG。 */
     override val hasBody: Boolean = true,

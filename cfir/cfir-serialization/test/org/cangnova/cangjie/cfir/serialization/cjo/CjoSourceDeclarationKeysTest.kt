@@ -5,7 +5,7 @@ package org.cangnova.cangjie.cfir.serialization.cjo
 import PackageFormat.DeclKind
 import PackageFormat.Package
 import PackageFormat.TypeKind
-import org.cangnova.cangjie.metadata.model.Attribute
+import org.cangnova.cangjie.metadata.Attribute
 import java.nio.ByteBuffer
 import kotlin.test.Test
 import kotlin.test.assertEquals

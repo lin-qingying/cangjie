@@ -260,11 +260,7 @@ class JvmClassCodegen(
      * 显式 ABI descriptor 优先；否则根据函数返回类型与参数类型通过类型映射器生成。
      */
     private fun jvmMethodDescriptor(function: ChirFunctionDeclaration): String {
-        return JvmAbiAttributes.optionalString(function.attributes, JvmAbiAttributes.DESCRIPTOR)
-            ?: context.typeMapper.methodDescriptor(
-                function.returnType,
-                function.parameters.map(ChirVariableDeclaration::type),
-            )
+        return context.methodSignatureMapper.mapSignature(function).descriptor
     }
 
     /**

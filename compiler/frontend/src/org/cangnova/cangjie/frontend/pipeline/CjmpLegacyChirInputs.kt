@@ -1,6 +1,6 @@
 package org.cangnova.cangjie.frontend.pipeline
 
-import org.cangnova.cangjie.chir.core.serializer.OfficialChirV113SemanticPackage
+import org.cangnova.cangjie.chir.core.serializer.OfficialStdxChirSemanticPackage
 import org.cangnova.cangjie.config.CompilerConfiguration
 import org.cangnova.cangjie.config.CompilerConfigurationKey
 import java.nio.file.Path
@@ -8,7 +8,7 @@ import java.nio.file.Path
 /** 已按当前 legacy driver 协议导入的位置 CHIR 输入。 */
 data class CjmpLegacyChirInput(
     val sourcePath: Path,
-    val semanticPackage: OfficialChirV113SemanticPackage,
+    val semanticPackage: OfficialStdxChirSemanticPackage,
 )
 
 private val LEGACY_CJMP_CHIR_INPUTS =

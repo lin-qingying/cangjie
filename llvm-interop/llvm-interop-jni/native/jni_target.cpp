@@ -1,32 +1,33 @@
 // JNI 目标机器与目标文件生成桥接实现。
 #include "jni_utils.h"
+#include "llvm_target_support.h"
 
 #include <llvm-c/Core.h>
 #include <llvm-c/Support.h>
 #include <llvm-c/Target.h>
 #include <llvm-c/TargetMachine.h>
-#include <llvm/Config/llvm-config.h>
+#include <mutex>
 
-extern "C" JNIEXPORT jstring JNICALL Java_org_cangnova_cangjie_llvm_jni_LlvmNative_llvmVersion(
-    JNIEnv* env,
-    jclass
-) {
-    const std::string version =
-        std::to_string(LLVM_VERSION_MAJOR) + "." +
-        std::to_string(LLVM_VERSION_MINOR) + "." +
-        std::to_string(LLVM_VERSION_PATCH);
-    return env->NewStringUTF(version.c_str());
+namespace cangjie::llvm_native {
+
+void initializeLLVMTargets() {
+    static std::once_flag registered;
+    std::call_once(registered, [] {
+        LLVMInitializeAllTargetInfos();
+        LLVMInitializeAllTargets();
+        LLVMInitializeAllTargetMCs();
+        LLVMInitializeAllAsmParsers();
+        LLVMInitializeAllAsmPrinters();
+    });
 }
+
+} // namespace cangjie::llvm_native
 
 extern "C" JNIEXPORT void JNICALL Java_org_cangnova_cangjie_llvm_jni_LlvmNative_targetInitializeAll(
     JNIEnv*,
     jclass
 ) {
-    LLVMInitializeAllTargetInfos();
-    LLVMInitializeAllTargets();
-    LLVMInitializeAllTargetMCs();
-    LLVMInitializeAllAsmParsers();
-    LLVMInitializeAllAsmPrinters();
+    cangjie::llvm_native::initializeLLVMTargets();
 }
 
 extern "C" JNIEXPORT jstring JNICALL Java_org_cangnova_cangjie_llvm_jni_LlvmNative_targetDefaultTriple(
