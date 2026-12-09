@@ -2017,6 +2017,8 @@ class CfirCallResolver(
             }
             explicitReceiver = functionCall.explicitReceiver
             typeArguments.addAll(functionCall.typeArguments)
+        }.also { access ->
+            transformer.context.implicitTypeComputationScope?.registerDerivedElement(functionCall, access)
         }
 
     /**
@@ -2052,6 +2054,8 @@ class CfirCallResolver(
                 as? CfirCallableDeclaration
             val valueReceiver = buildNamedAccessExpressionCopy(valueAccess) {
                 coneTypeOrNull = valueDeclaration?.returnTypeRef?.coneTypeOrNull
+            }.also { receiver ->
+                transformer.context.implicitTypeComputationScope?.registerDerivedElement(functionCall, receiver)
             }
             // common invoke 的内层值访问是独立选定产品，必须先完成自己的 receiver 来源。
             // 外层 D 是携带该 candidate 的非 leaf atom，外层更新不会代做内层更新。

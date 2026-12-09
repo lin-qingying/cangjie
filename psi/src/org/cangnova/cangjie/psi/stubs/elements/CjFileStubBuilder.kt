@@ -40,15 +40,17 @@ import org.cangnova.cangjie.parsing.CjmpParsedRoleEventId
 import org.cangnova.cangjie.parsing.CjParsedDeclarationModifiers
 import org.cangnova.cangjie.parsing.declarationModifiersFromActualRegion
 import org.cangnova.cangjie.psi.CjDeclaration
+import org.cangnova.cangjie.psi.CjNodeTypes
 import org.cangnova.cangjie.psi.stubs.cjmpPathIn
 
 /**
  * 表示 `CjFileStubBuilder`，承载PSI Stub中的语法节点、索引桩或辅助模型。
  */
 class CjFileStubBuilder : DefaultStubBuilder() {
-    /** InvalidDecl 没有语义签名；恢复子树不能成为持久化参数或成员。 */
+    /** InvalidDecl 没有语义签名；lambda 参数列表属于函数体局部表达式，不能挂到外层声明 stub。 */
     override fun skipChildProcessingWhenBuildingStubs(parent: ASTNode, child: ASTNode): Boolean =
         parent.elementType == CjStubElementTypes.INVALID_DECLARATION ||
+            (parent.elementType == CjNodeTypes.FUNCTION_LITERAL && child.elementType == CjStubElementTypes.VALUE_PARAMETER_LIST) ||
             super.skipChildProcessingWhenBuildingStubs(parent, child)
 
     /**

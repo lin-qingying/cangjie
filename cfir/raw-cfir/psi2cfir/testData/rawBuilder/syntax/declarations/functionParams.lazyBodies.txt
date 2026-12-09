@@ -21,6 +21,6 @@ FILE: functionParams.cj
     internal? func functionParam(f: R|(R|Int64|) -> R|Int64||, g: R|(R|Int64|, R|Int64|) -> R|Unit||): R|Unit| {
         <element: CfirLazyBlock>
     }
-    internal? func returns(a: R|Int64|): R|(R|Int64|) -> R|Int64|| {
+    internal? func returns(): R|(R|Int64|) -> R|Int64|| {
         <element: CfirLazyBlock>
     }

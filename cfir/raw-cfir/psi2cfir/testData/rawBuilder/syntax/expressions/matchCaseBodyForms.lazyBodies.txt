@@ -42,7 +42,7 @@ FILE: matchCaseBodyForms.cj
     internal? func matchBodyControlFlow(n: R|Int64|): R|Int64| {
         <element: CfirLazyBlock>
     }
-    internal? func matchBodyLambda(n: R|Int64|, f: R|Int64|): R|Int64| {
+    internal? func matchBodyLambda(n: R|Int64|): R|Int64| {
         <element: CfirLazyBlock>
     }
     internal? func matchBodyAsStatement(n: R|Int64|): R|Unit| {

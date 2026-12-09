@@ -8,6 +8,6 @@ FILE: lambdaForms.cj
     internal? func lambdaForms(): R|Unit| {
         <element: CfirLazyBlock>
     }
-    internal? func returnsLambda(a: R|Int64|, b: R|String|): R|(R|Int64|) -> R|(R|String|) -> R|Int64||| {
+    internal? func returnsLambda(): R|(R|Int64|) -> R|(R|String|) -> R|Int64||| {
         <element: CfirLazyBlock>
     }

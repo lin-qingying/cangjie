@@ -11,6 +11,7 @@ import org.cangnova.cangjie.cfir.resolve.providers.mergeSuperTypes
 import org.cangnova.cangjie.cfir.resolve.providers.stableKey
 import org.cangnova.cangjie.cfir.session.CfirSessionComponent
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
+import org.cangnova.cangjie.cfir.symbols.CfirTypeAliasSymbol
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.name.ClassId
@@ -70,12 +71,18 @@ class CfirSuperTypeGraphStore : CfirSessionComponent, CfirDirectSupertypeProvide
         extendedSuperTypesByOwner.clear()
     }
 
-    /** AST、引用与循环状态完成后统一发布；相同完整产品重发不递增。 */
+    /** AST、引用与循环状态完成后统一发布；相同完整产品重发与懒加载新 typealias 首次发布不递增版本。 */
     fun publishCompletedProducts() {
         if (publishedDeclarations == declarationProducts &&
             publishedExtendedEdges == extendedSuperTypesByOwner
         ) return
 
+        val shouldAdvanceRevision =
+            publishedExtendedEdges != extendedSuperTypesByOwner ||
+                publishedDeclarations.any { (symbol, previous) -> declarationProducts[symbol] != previous } ||
+                declarationProducts.keys.any { symbol ->
+                    symbol !in publishedDeclarations && symbol !is CfirTypeAliasSymbol
+                }
         publishedDeclarations = declarationProducts.toMap()
         publishedExtendedEdges = extendedSuperTypesByOwner.toMap()
         // marker-only 循环发布保留原始引用和状态；尚未完成的语法引用不授予完整父图产品。
@@ -85,7 +92,9 @@ class CfirSuperTypeGraphStore : CfirSessionComponent, CfirDirectSupertypeProvide
             CfirCompletedSupertypeProduct(symbol, product.refs, product.edges,
                 publishedExtendedEdges[symbol].orEmpty(), product.isInReferenceCycle)
         }
-        modificationCount++
+        if (shouldAdvanceRevision) {
+            modificationCount++
+        }
     }
 
     /** 断环计算读取保留原来源的工作拓扑，不能改用已剪边的普通成员闭包。 */

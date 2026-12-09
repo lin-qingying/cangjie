@@ -11,7 +11,7 @@ FILE: functionTypeRefs.cj
     internal? func namedArgs(f: R|(R|Int64|, R|String|) -> R|Bool||): R|Bool| {
         <element: CfirLazyBlock>
     }
-    internal? func returningFunction(a: R|Int64|, b: R|String|): R|(R|Int64|) -> R|(R|String|) -> R|Int64||| {
+    internal? func returningFunction(): R|(R|Int64|) -> R|(R|String|) -> R|Int64||| {
         <element: CfirLazyBlock>
     }
     internal? class WithFuncProp {
