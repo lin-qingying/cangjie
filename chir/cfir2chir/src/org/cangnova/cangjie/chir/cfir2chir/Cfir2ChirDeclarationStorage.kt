@@ -243,6 +243,8 @@ data class ChirFunctionHeader(
     val ownerType: ChirTypeRef? = null,
     /** 函数声明是否带有静态成员语义。 */
     val isStatic: Boolean = false,
+    /** 抽象函数只发布签名，不能合成 absent-body CFG。 */
+    val isAbstract: Boolean = false,
     /** 函数自身声明的泛型参数身份。 */
     val genericTypeParameters: List<ChirTypeRef> = emptyList(),
 ) {

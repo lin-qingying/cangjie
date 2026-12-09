@@ -37,7 +37,7 @@ import org.cangnova.cangjie.descriptors.Visibility
 import org.cangnova.cangjie.descriptors.Visibilities
 import org.cangnova.cangjie.lexer.CjKeywordToken
 import org.cangnova.cangjie.lexer.CjTokens
-import org.cangnova.cangjie.metadata.model.Attribute
+import org.cangnova.cangjie.metadata.Attribute
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.psi.CjEnumConstructor
 import org.cangnova.cangjie.psi.CjExtend

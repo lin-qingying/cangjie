@@ -21,6 +21,7 @@ import org.cangnova.cangjie.analysis.test.framework.base.AbstractAnalysisApiExec
 import org.cangnova.cangjie.analysis.api.standalone.cfir.test.configurators.CaCfirStandaloneAnalysisApiTestConfigurator
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.psi.CjBindingPattern
+import org.cangnova.cangjie.psi.CjDeclaration
 import org.cangnova.cangjie.psi.CjEnumConstructor
 import org.cangnova.cangjie.psi.CjExtend
 import org.cangnova.cangjie.psi.CjFieldVariable
@@ -83,6 +84,15 @@ class AnalysisApiSymbolProviderEntryTest : AbstractAnalysisApiExecutionTest(
                 val originalPsi = symbol.psi
                 assertNotNull(originalPsi, "Symbol `${symbol::class.simpleName}` should keep original PSI.")
                 assertSame(psi, originalPsi)
+
+                // 用 CjDeclaration 静态类型验证通用分派；绑定模式不是声明，保留具体入口。
+                if (psi is CjDeclaration) {
+                    val declaration: CjDeclaration = psi
+                    val declarationSymbol = declaration.symbol
+                    assertEquals(symbol, declarationSymbol)
+                    assertEquals(symbol::class, declarationSymbol::class)
+                    assertSame(psi, declarationSymbol.psi)
+                }
             }
 
             val macroSymbol = macroDeclaration.symbol as CaMacroSymbol

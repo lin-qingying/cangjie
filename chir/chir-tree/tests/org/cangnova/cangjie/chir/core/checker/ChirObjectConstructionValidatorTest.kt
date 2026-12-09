@@ -1,5 +1,7 @@
 package org.cangnova.cangjie.chir.core.checker
 
+import org.cangnova.cangjie.chir.core.type.ChirTypeDeclarationId
+
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirClassDeclaration
@@ -22,12 +24,12 @@ import org.junit.jupiter.api.Test
 
 class ChirObjectConstructionValidatorTest {
     private fun id(s: String) = ChirSemanticId(s)
-    private val type = ChirResolvedTypeRef(ChirClassType("Record"))
+    private val type = ChirResolvedTypeRef(ChirClassType(ChirTypeDeclarationId("", "Record")))
     private val unit = ChirResolvedTypeRef(ChirPrimitiveType.UNIT)
     private val ctorBlock = ChirBlock(id("block:ctor"), "entry", emptyList(), ChirReturnTerminator(id("return:ctor")))
     private val ctor = DefaultChirFunctionDeclaration(id("fn:ctor"), "init", unit, emptyList(), listOf(ctorBlock),
         ctorBlock.semanticId, constructedTypeId = id("type:Record"))
-    private val owner = DefaultChirClassDeclaration(id("type:Record"), "Record", memberDeclarations = listOf(ctor))
+    private val owner = DefaultChirClassDeclaration(id("type:Record"), "Record", ChirTypeDeclarationId("", "Record"), memberDeclarations = listOf(ctor))
     private val alloc = ChirObjectAllocateExpression(id("expr:alloc"), owner.semanticId, type)
     private val construct = ChirObjectConstructExpression(id("expr:construct"), alloc.semanticId, ctor.semanticId, emptyList(), type)
 

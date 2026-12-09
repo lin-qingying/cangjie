@@ -85,6 +85,7 @@ import org.cangnova.cangjie.cfir.CfirIterationOwner
 import org.cangnova.cangjie.cfir.patterns.CfirCatchPattern
 import org.cangnova.cangjie.cfir.patterns.simpleVariableBindingOrNull
 import org.cangnova.cangjie.chir.core.attribute.ChirAttribute
+import org.cangnova.cangjie.chir.core.attribute.ChirBooleanAttribute
 import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirBranchTerminator
@@ -245,7 +246,7 @@ internal class Cfir2ChirFunctionBodyConverter(
      *
      * 每层是当前 try 的完整 catch 分派列表；`lowerThrowExpression` 依此为
      * `ChirThrowTerminator` 附加 unwind 目标、绑定与类型分派表。
-     * 单 catch 时分派表只有一条（catch-all 快捷形态由 unwind 目标+绑定承载）。
+     * 单类型 catch 也保留一条完整的类型匹配记录。
      */
     private val activeCatchHandlers = ArrayDeque<List<ActiveCatchDispatch>>()
 
@@ -253,6 +254,23 @@ internal class Cfir2ChirFunctionBodyConverter(
      * 执行完整函数体 lowering，并生成 CHIR 函数声明。
      */
     fun convert(): DefaultChirFunctionDeclaration {
+        if (header.isAbstract) {
+            if (body != null) {
+                throw Cfir2ChirConversionException("abstract function ${header.name} must not have a body", bodySource)
+            }
+            return DefaultChirFunctionDeclaration(
+                semanticId = header.semanticId,
+                name = header.name,
+                returnType = header.returnType,
+                parameters = header.abiParameters,
+                blocks = emptyList(),
+                entryBlockId = null,
+                hasBody = false,
+                isStatic = header.isStatic,
+                genericTypeParameters = header.genericTypeParameters,
+                attributes = setOf(ChirBooleanAttribute("abstract", true)),
+            )
+        }
         val entry = builder.enterNewBlock("entry")
         val result =
             when {
@@ -1191,32 +1209,17 @@ internal class Cfir2ChirFunctionBodyConverter(
     }
 
     /**
-     * Lower super 接收者表达式。
+     * super 共享当前实例的 ABI 形参，再显式转换到已解析的父类型视图。
      *
-     * super 语境的 receiver 就是当前实例：成员函数体内 header 携带 receiverType 时，
-     * 降级为名为 `this` 的局部值引用（与 this 降级共用 JVM slot 0 绑定），
-     * 类型采用 super 表达式的解析类型（父类型视图）——后端实例调用
-     * （如 invokespecial）以 this 为 receiver，类型不参与 owner 推导。
-     * 静态上下文（header 无 receiverType）保留为 CFIR 专有操作。
+     * 与官方 TranslateThisOrSuperRefAsLeftValue 一致，不创建新的 this 身份；
+     * 缺少实例形参的静态上下文由接收者不变量检查拒绝。
      */
-    private fun lowerSuperReceiverExpression(expression: CfirSuperReceiverExpression): ChirValue {
-        if (header.receiverType != null) {
-            return ChirLocalValue(
-                semanticId = builder.nextElementId("super", expression),
-                type = expression.requireResultType(),
-                name = "this",
-            )
-        }
-        return emitOtherValue(
-            operation = Cfir2ChirOperation.CFIR_SUPER_RECEIVER,
-            source = expression,
-            operands = expression.receiverOperands(),
-            resultType = expression.requireResultType(),
-            attributes =
-                referenceAttributes(expression.calleeReference) +
-                    attributes("cfir.this.fallbackReason" to "no-receiver"),
-        ) ?: throw Cfir2ChirConversionException("super receiver expression produced no value", expression)
-    }
+    private fun lowerSuperReceiverExpression(expression: CfirSuperReceiverExpression): ChirValue =
+        adaptDispatchReceiver(
+            currentDispatchReceiverValue(header.receiverOwnerSymbol, expression),
+            expression.requireResultType(),
+            expression,
+        )
 
     /**
      * Lower this 接收者表达式。
@@ -2092,10 +2095,8 @@ internal class Cfir2ChirFunctionBodyConverter(
     /**
      * Lower try 表达式。
      *
-     * 单 catch 场景：try 块 lowering 期间把 (catch 块 ID, 绑定名) 压入
-     * 活跃 handler 栈，try 内的 throw 据此携带 unwind 目标与异常绑定；
-     * catch 块入口把异常对象绑定到 pattern 的 binding variable local，
-     * catch 体通过既有局部变量机制读取。catch 类型分派是后续演进项。
+     * 每个 catch 只创建一个处理块，其类型头中的各异常类型共享该块和绑定变量。
+     * try 内的 throw 保留完整、有序的匹配类型集合；绑定变量的共同父类型不参与分派。
      */
     private fun lowerTryExpression(expression: CfirTryExpression): ChirValue? {
         val resourceValues =
@@ -2107,16 +2108,16 @@ internal class Cfir2ChirFunctionBodyConverter(
         val tryBlockId = builder.nextId("try")
         val continuationBlockId = builder.nextId("try_cont")
 
-        // 每个 catch 预建目标块；类型/绑定信息进入分派表，
-        // try 内的 throw 据此携带完整 catch 分派。
-        val catchDispatchEntries =
-            expression.catches.map { catch ->
+        val catchBlockIds = expression.catches.map { builder.nextId("catch") }
+        val catchDispatchEntries = expression.catches.flatMapIndexed { index, catch ->
+            catchTypeNames(catch).map { typeName ->
                 ActiveCatchDispatch(
-                    catchBlockId = builder.nextId("catch"),
+                    catchBlockId = catchBlockIds[index],
                     exceptionBindingName = catchExceptionBindingNameOrNull(catch),
-                    exceptionTypeName = catchTypeNameOrNull(catch),
+                    exceptionTypeName = typeName,
                 )
             }
+        }
         builder.terminate(ChirBranchTerminator(builder.nextId("try_enter"), tryBlockId))
 
         builder.enterBlock(tryBlockId, "try")
@@ -2141,7 +2142,7 @@ internal class Cfir2ChirFunctionBodyConverter(
             incoming += IncomingValue(tryValue, tryPred, expression.tryBlock)
         }
         expression.catches.forEachIndexed { index, catch ->
-            builder.enterBlock(catchDispatchEntries[index].catchBlockId, "catch_$index")
+            builder.enterBlock(catchBlockIds[index], "catch_$index")
             val value = lowerCatchExpression(catch)
             val pred = builder.currentBlockId
             if (builder.hasOpenCurrentBlock) {
@@ -2198,44 +2199,26 @@ internal class Cfir2ChirFunctionBodyConverter(
     /**
      * Lower throw 表达式并终结当前 block。
      *
-     * 活跃 catch 语境（try 块内）下，throw 携带 unwind 分派：
-     * 单 catch 时用 unwind 目标 + 绑定的快捷形态（兼容既有消费方）；
-     * 多 catch 时携带完整类型分派表，后端按类型生成多条异常表条目。
+     * 活跃 catch 语境下，单类型和多类型 catch 均保留完整类型分派，
+     * 防止单个有类型约束的处理器被误作 catch-all。
      */
     private fun lowerThrowExpression(expression: CfirThrowExpression) {
-        val exception =
-            lowerExpression(expression.exception)
-                ?: throw Cfir2ChirConversionException("throw expression exception does not produce a value", expression.exception)
-        val dispatches = activeCatchHandlers.lastOrNull()
-        val terminator =
-            if (dispatches == null) {
-                ChirThrowTerminator(
-                    semanticId = builder.nextId("throw"),
-                    exceptionValue = exception,
+        val exception = lowerExpression(expression.exception)
+            ?: throw Cfir2ChirConversionException("throw expression exception does not produce a value", expression.exception)
+        val dispatches = activeCatchHandlers.lastOrNull().orEmpty()
+        val terminator = ChirThrowTerminator(
+            semanticId = builder.nextId("throw"),
+            exceptionValue = exception,
+            unwindTargetBlockId = dispatches.firstOrNull()?.catchBlockId,
+            unwindExceptionBinding = dispatches.singleOrNull()?.exceptionBindingName,
+            catchDispatches = dispatches.map { entry ->
+                ChirCatchDispatchEntry(
+                    catchBlockId = entry.catchBlockId,
+                    exceptionBinding = entry.exceptionBindingName,
+                    exceptionTypeName = entry.exceptionTypeName,
                 )
-            } else if (dispatches.size == 1) {
-                val single = dispatches.single()
-                ChirThrowTerminator(
-                    semanticId = builder.nextId("throw"),
-                    exceptionValue = exception,
-                    unwindTargetBlockId = single.catchBlockId,
-                    unwindExceptionBinding = single.exceptionBindingName,
-                )
-            } else {
-                ChirThrowTerminator(
-                    semanticId = builder.nextId("throw"),
-                    exceptionValue = exception,
-                    unwindTargetBlockId = dispatches.firstOrNull()?.catchBlockId,
-                    catchDispatches =
-                        dispatches.map { entry ->
-                            ChirCatchDispatchEntry(
-                                catchBlockId = entry.catchBlockId,
-                                exceptionBinding = entry.exceptionBindingName,
-                                exceptionTypeName = entry.exceptionTypeName,
-                            )
-                        },
-                )
-            }
+            },
+        )
         builder.terminate(terminator)
     }
 
@@ -2944,20 +2927,33 @@ internal class Cfir2ChirFunctionBodyConverter(
         (catch.pattern as? CfirCatchPattern)?.nestedPattern?.simpleVariableBindingOrNull()?.name?.asString()
 
     /**
-     * 读取 catch 的异常类型点分名，用于多 catch 类型分派。
+     * 读取 catch 类型头中的实际匹配类型，保留多类型模式的源码顺序。
      *
-     * 类型来自 catch pattern 的 resolvedTypeRef 映射后的 CHIR 类型
-     * （class-like 点分名）；无解析类型（catch-all 语义）返回 null。
+     * semanticTypeRef 是绑定变量的共同父类型；只有独立 wildcard 模式使用它，
+     * 其解析类型是官方的 Exception。已解析的空类型头和错误模式不能扩大为 catch-all。
      */
-    private fun catchTypeNameOrNull(catch: CfirCatch): String? {
-        val resolvedTypeRef = catch.pattern.semanticTypeRef ?: return null
-        val chirType = (typeMapper.mapTypeRef(resolvedTypeRef) as? ChirResolvedTypeRef)?.type ?: return null
-        return when (chirType) {
-            is ChirClassType -> chirType.name
-            is ChirStructType -> chirType.name
-            is ChirEnumType -> chirType.name
-            is ChirNamedType -> chirType.renderName
-            else -> null
+    private fun catchTypeNames(catch: CfirCatch): List<String> {
+        val pattern = catch.pattern
+        val typeRefs = when (pattern) {
+            is CfirCatchPattern -> pattern.typeRefs.also { references ->
+                if (references.isEmpty()) {
+                    throw Cfir2ChirConversionException("resolved catch pattern has no exception types", pattern)
+                }
+            }
+            is CfirWildcardPattern -> listOf(
+                pattern.semanticTypeRef
+                    ?: throw Cfir2ChirConversionException("wildcard catch has no resolved exception type", pattern),
+            )
+            else -> throw Cfir2ChirConversionException("invalid resolved catch pattern", pattern)
+        }
+        return typeRefs.map { typeRef ->
+            val chirType = typeMapper.mapHierarchyTypeRef(typeRef) as ChirResolvedTypeRef
+            val declarationId = (chirType.type as ChirClassType).declarationId
+            if (declarationId.packageName.isEmpty()) {
+                declarationId.declarationName
+            } else {
+                "${declarationId.packageName}.${declarationId.declarationName}"
+            }
         }
     }
 
@@ -3367,6 +3363,8 @@ internal class Cfir2ChirFunctionBodyConverter(
                 parameters = parameters,
                 dispatchReceiverParameter = components.dispatchReceiverParameter(function, functionId),
                 receiverType = function.dispatchReceiverType?.let(typeMapper::mapConeTypeRef),
+                isStatic = function.status.isStatic,
+                isAbstract = function.status.isAbstract,
                 genericTypeParameters = typeMapper.mapTypeParameters(function.typeParameters),
             ),
         )
@@ -3554,9 +3552,9 @@ internal class Cfir2ChirFunctionBodyConverter(
          */
         val exceptionBindingName: String?,
         /**
-         * 分派的异常类型点分名；null 表示 catch-all 兜底。
+         * 分派的异常类型点分名；所有已解析的仓颉 catch 均保留实际匹配类型。
          */
-        val exceptionTypeName: String?,
+        val exceptionTypeName: String,
     )
 
     /**

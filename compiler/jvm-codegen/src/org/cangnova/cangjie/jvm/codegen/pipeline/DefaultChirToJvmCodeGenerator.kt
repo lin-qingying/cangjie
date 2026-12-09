@@ -42,7 +42,9 @@ class DefaultChirToJvmCodeGenerator : ChirToJvmCodeGenerator {
                 throw JvmCodegenException("typed static initializer requires backend migration", it.semanticId)
             }
         val context = JvmBackendContext(input.chirPackage, input.options)
-        val moduleResults = input.chirPackage.jvmCodegenModules().map { module ->
+        val modules = input.chirPackage.jvmCodegenModules()
+        context.methodSignatureMapper.registerDeclarations(modules)
+        val moduleResults = modules.map { module ->
             JvmModuleCodegen(context, module).generate()
         }
         val trace = if (input.options.emitLoweringTrace) {

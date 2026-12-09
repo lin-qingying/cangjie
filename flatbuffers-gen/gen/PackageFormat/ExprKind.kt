@@ -44,5 +44,6 @@ class ExprKind private constructor() {
         const val IfAvailableExpr: UShort = 36u
         const val PerformExpr: UShort = 37u
         const val ResumeExpr: UShort = 38u
+        const val ExclaveExpr: UShort = 39u
     }
 }

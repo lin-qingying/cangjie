@@ -1,9 +1,10 @@
 package org.cangnova.cangjie.jvm.codegen.types
 
+import org.cangnova.cangjie.chir.core.type.ChirClassType
+import org.cangnova.cangjie.chir.core.declaration.ChirClassDeclaration
 import org.cangnova.cangjie.chir.core.type.ChirBoxType
 import org.cangnova.cangjie.chir.core.type.ChirCPointerType
 import org.cangnova.cangjie.chir.core.type.ChirCStringType
-import org.cangnova.cangjie.chir.core.type.ChirClassType
 import org.cangnova.cangjie.chir.core.type.ChirEnumType
 import org.cangnova.cangjie.chir.core.type.ChirFunctionType
 import org.cangnova.cangjie.chir.core.type.ChirGenericType
@@ -36,7 +37,34 @@ class JvmTypeMapper(
      * 用于把 CHIR 类型名转换为 JVM internal name 的命名策略。
      */
     private val namePolicy: JvmNamePolicy = JvmNamePolicy(JvmCodegenOptions()),
+    /** 输入声明图中的类层次，用于证明引用上转型无需运行时 checkcast。 */
+    private val classDeclarations: List<ChirClassDeclaration> = emptyList(),
 ) {
+    /** 保留已知子类型的 verifier 类型，尤其避免 super 调用的 this 被 checkcast 擦成父类。 */
+    fun isReferenceAssignable(actual: Type, expected: Type): Boolean {
+        if (actual == expected) return true
+        if ((actual.sort == Type.OBJECT || actual.sort == Type.ARRAY) && expected == Type.getObjectType("java/lang/Object")) {
+            return true
+        }
+        if (actual.sort != Type.OBJECT || expected.sort != Type.OBJECT) return false
+        val pending = ArrayDeque<Type>()
+        val visited = mutableSetOf<Type>()
+        pending.add(actual)
+        while (pending.isNotEmpty()) {
+            val current = pending.removeFirst()
+            if (!visited.add(current)) continue
+            val declaration = classDeclarations.singleOrNull {
+                namePolicy.typeInternalName(defaultPackageName, it.typeDeclarationId) == current.internalName
+            } ?: continue
+            (declaration.superTypes + declaration.implementedTypes).forEach { parent ->
+                val parentType = mapValueType(parent)
+                if (parentType == expected) return true
+                pending.add(parentType)
+            }
+        }
+        return false
+    }
+
     /**
      * 将 CHIR 返回类型映射为 JVM 返回类型，Unit/Void/Nothing 都映射为 void。
      */
@@ -85,9 +113,14 @@ class JvmTypeMapper(
             is ChirRawArrayType -> mapRawArrayType(resolved)
             is ChirVArrayType -> Type.getType("[${mapValueType(resolved.elementType).descriptor}")
             is ChirCPointerType -> Type.getObjectType("java/nio/ByteBuffer")
-
-            is ChirRefType -> Type.getObjectType("java/lang/Object")
-
+            is ChirRefType -> {
+                val referenced = mapValueType(resolved.referencedType)
+                if (referenced.sort == Type.OBJECT || referenced.sort == Type.ARRAY) {
+                    referenced
+                } else {
+                    throw JvmCodegenException("CHIR storage reference ${resolved.renderName} cannot be materialized as a JVM object value")
+                }
+            }
             is ChirBoxType -> Type.getObjectType("java/lang/Object")
 
             is ChirTupleType -> Type.getType("[Ljava/lang/Object;")

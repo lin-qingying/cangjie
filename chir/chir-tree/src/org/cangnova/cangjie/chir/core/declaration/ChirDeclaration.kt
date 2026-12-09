@@ -1,6 +1,7 @@
 package org.cangnova.cangjie.chir.core.declaration
 
 import org.cangnova.cangjie.chir.core.attribute.ChirAttribute
+import org.cangnova.cangjie.chir.core.attribute.ChirBooleanAttribute
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.model.ChirNode
@@ -125,12 +126,16 @@ interface ChirFunctionDeclaration : ChirDeclaration {
     val isStatic: Boolean
         get() = false
 
+    /** 官方 CHIR 的 abstract 声明属性；抽象函数只保留签名，不具有 CFG。 */
+    val isAbstract: Boolean
+        get() = ChirBooleanAttribute("abstract", true) in attributes
+
     /**
      * 函数控制流基本块列表。
      */
     val blocks: List<ChirBlock>
 
-    /** 函数是否具有可执行的 CFG；仅有签名的导入声明必须明确标记为 false。 */
+    /** 函数是否具有可执行的 CFG；抽象函数和仅有签名的导入声明必须标记为 false。 */
     val hasBody: Boolean
         get() = true
 

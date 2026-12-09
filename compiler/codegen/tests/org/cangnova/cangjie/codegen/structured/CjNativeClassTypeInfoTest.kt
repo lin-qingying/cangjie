@@ -1,5 +1,7 @@
 package org.cangnova.cangjie.codegen.structured
 
+import org.cangnova.cangjie.chir.core.type.ChirTypeDeclarationId
+
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirClassDeclaration
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirStructDeclaration
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirVariableDeclaration
@@ -127,8 +129,8 @@ class CjNativeClassTypeInfoTest {
     private val derivedId = id("type:Derived")
     private val emptyId = id("type:Empty")
     private val wideId = id("type:Wide")
-    private val baseRef = ChirResolvedTypeRef(ChirClassType("sample.Base"))
-    private val derivedRef = ChirResolvedTypeRef(ChirClassType("sample.Derived"))
+    private val baseRef = ChirResolvedTypeRef(ChirClassType(ChirTypeDeclarationId("sample", "Base")))
+    private val derivedRef = ChirResolvedTypeRef(ChirClassType(ChirTypeDeclarationId("sample", "Derived")))
 
     private fun field(
         owner: String,
@@ -145,9 +147,7 @@ class CjNativeClassTypeInfoTest {
 
     private fun fixture(): ChirPackage {
         val base =
-            DefaultChirClassDeclaration(
-                baseId,
-                "Base",
+            DefaultChirClassDeclaration(baseId, "Base", ChirTypeDeclarationId("sample", "Base"),
                 memberDeclarations =
                     listOf(
                         field("Base", "number", int),
@@ -156,29 +156,23 @@ class CjNativeClassTypeInfoTest {
                     ),
             )
         val holder =
-            DefaultChirStructDeclaration(
-                id("type:Holder"),
-                "Holder",
+            DefaultChirStructDeclaration(id("type:Holder"), "Holder", ChirTypeDeclarationId("sample", "Holder"),
                 fieldDeclarations =
                     listOf(
                         field("Holder", "pair", ChirResolvedTypeRef(ChirTupleType(listOf(int, derivedRef)))),
                     ),
             )
         val derived =
-            DefaultChirClassDeclaration(
-                derivedId,
-                "Derived",
+            DefaultChirClassDeclaration(derivedId, "Derived", ChirTypeDeclarationId("sample", "Derived"),
                 superTypes = listOf(baseRef),
                 directSuperclassId = baseId,
                 memberDeclarations =
                     listOf(
-                        field("Derived", "nested", ChirResolvedTypeRef(ChirStructType("sample.Holder"))),
+                        field("Derived", "nested", ChirResolvedTypeRef(ChirStructType(ChirTypeDeclarationId("sample", "Holder")))),
                     ),
             )
         val wide =
-            DefaultChirClassDeclaration(
-                wideId,
-                "Wide",
+            DefaultChirClassDeclaration(wideId, "Wide", ChirTypeDeclarationId("sample", "Wide"),
                 memberDeclarations =
                     (0 until 63).map { field("Wide", "scalar$it", long) } + field("Wide", "reference", derivedRef),
             )
@@ -189,7 +183,7 @@ class CjNativeClassTypeInfoTest {
                 ChirModule(
                     id("mod:types"),
                     "types",
-                    listOf(derived, holder, wide, base, DefaultChirClassDeclaration(emptyId, "Empty")),
+                    listOf(derived, holder, wide, base, DefaultChirClassDeclaration(emptyId, "Empty", ChirTypeDeclarationId("sample", "Empty"))),
                 ),
             ),
         )
@@ -256,7 +250,7 @@ class CjNativeClassTypeInfoTest {
                 long to "Int64.ti",
                 baseRef to "sample:Base.ti",
                 derivedRef to "sample:Derived.ti",
-                ChirResolvedTypeRef(ChirStructType("sample.Holder")) to "sample:Holder.ti",
+                ChirResolvedTypeRef(ChirStructType(ChirTypeDeclarationId("sample", "Holder"))) to "sample:Holder.ti",
             )
         val options =
             CodegenOptions(
@@ -503,8 +497,8 @@ class CjNativeClassTypeInfoTest {
     @Test
     fun `extension flags preserve organization and root package boundaries`() {
         requireNative()
-        val base = DefaultChirClassDeclaration(baseId, "Base")
-        val child = DefaultChirClassDeclaration(derivedId, "Derived", directSuperclassId = baseId)
+        val base = DefaultChirClassDeclaration(baseId, "Base", ChirTypeDeclarationId("sample", "Base"))
+        val child = DefaultChirClassDeclaration(derivedId, "Derived", ChirTypeDeclarationId("sample", "Derived"), directSuperclassId = baseId)
         val pkg =
             ChirPackage(
                 id("pkg:organization"),

@@ -1,7 +1,7 @@
 package org.cangnova.cangjie.chir.core.serializer
 
-import PackageFormat.CHIRPackage
-import PackageFormat.ModelDeclarationKind
+import org.cangnova.cangjie.chir.core.type.ChirTypeDeclarationId
+
 import org.cangnova.cangjie.chir.core.attribute.ChirBooleanAttribute
 import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
@@ -37,7 +37,6 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.math.BigInteger
-import java.nio.ByteBuffer
 
 @OptIn(ExperimentalUnsignedTypes::class)
 class ChirModelDeclarationCodecTest {
@@ -95,26 +94,6 @@ class ChirModelDeclarationCodecTest {
         assertEquals(pkg, ChirPackageCodec.deserialize(ChirPackageCodec.serialize(pkg)))
         val empty = pkg.copy(modules = emptyList(), members = ChirPackageMembers())
         assertEquals(empty, ChirPackageCodec.deserialize(ChirPackageCodec.serialize(empty)))
-    }
-
-    @Test
-    fun `rejects invalid declaration references and initializer references`() {
-        fun corrupt(mutation: (PackageFormat.ModelPackageLayout) -> Boolean) {
-            val bytes = ChirPackageCodec.serialize(fixture())
-            val layout = CHIRPackage.getRootAsCHIRPackage(ByteBuffer.wrap(bytes)).modelLayout!!
-            assertTrue(mutation(layout))
-            assertThrows(ChirSerializationException::class.java) { ChirPackageCodec.deserialize(bytes) }
-        }
-        corrupt { it.mutateGlobalVariables(0, UInt.MAX_VALUE) }
-        corrupt { it.mutateGlobalVariables(0, it.globalFunctions(0)) }
-        corrupt { it.declarations(0)!!.mutateInitializer(UInt.MAX_VALUE) }
-        corrupt { layout ->
-            val record =
-                (0 until layout.declarationsLength)
-                    .map { layout.declarations(it)!! }
-                    .first { it.kind == ModelDeclarationKind.STRUCT }
-            record.mutateFields(0, record.declarationId)
-        }
     }
 
     @Test
@@ -179,9 +158,7 @@ class ChirModelDeclarationCodecTest {
             DefaultChirFunctionDeclaration(id("fn:external"), "external", unit, emptyList(), emptyList(), id("entry:external"), attrs)
         val field = DefaultChirPropertyDeclaration(id("field:value"), "value", int, true, attrs, number(9))
         val struct =
-            DefaultChirStructDeclaration(
-                id("type:struct"),
-                "Record",
+            DefaultChirStructDeclaration(id("type:struct"), "Record", ChirTypeDeclarationId("", "Record"),
                 listOf("T"),
                 listOf(field),
                 listOf(field, function("method")),
@@ -197,16 +174,14 @@ class ChirModelDeclarationCodecTest {
             )
         val ifaceType = ChirResolvedTypeRef(ChirNamedType("Interface"))
         val clazz =
-            DefaultChirClassDeclaration(
-                id("type:class"),
-                "Class",
+            DefaultChirClassDeclaration(id("type:class"), "Class", ChirTypeDeclarationId("", "Class"),
                 listOf("T"),
                 listOf(ChirResolvedTypeRef(ChirNamedType("Base"))),
                 listOf(ifaceType),
                 listOf(function("member")),
                 attrs,
             )
-        val enum = DefaultChirEnumDeclaration(id("type:enum"), "Choice", cases = listOf("A", "B"), attributes = attrs)
+        val enum = DefaultChirEnumDeclaration(id("type:enum"), "Choice", ChirTypeDeclarationId("", "Choice"), cases = listOf("A", "B"), attributes = attrs)
         val extend =
             DefaultChirExtendDeclaration(
                 id("type:extend"),

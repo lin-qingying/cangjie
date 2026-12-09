@@ -38,7 +38,6 @@ import org.cangnova.cangjie.cfir.declarations.builder.buildValueParameterCopy
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotationArgumentStatus
 import org.cangnova.cangjie.cfir.expressions.CfirAnnotationCall
 import org.cangnova.cangjie.cfir.expressions.CfirLiteralExpression
-import org.cangnova.cangjie.cfir.expressions.CfirNamedArgumentExpression
 import org.cangnova.cangjie.cfir.expressions.builder.buildAnnotationCallCopy
 import org.cangnova.cangjie.cfir.expressions.builder.buildLiteralExpressionCopy
 import org.cangnova.cangjie.cfir.references.CfirResolvedNamedReference
@@ -71,12 +70,11 @@ import org.cangnova.cangjie.cfir.types.ConeStructType
 import org.cangnova.cangjie.cfir.types.StdlibClassIds
 import org.cangnova.cangjie.cfir.types.coneType
 import org.cangnova.cangjie.cfir.types.type
-import org.cangnova.cangjie.metadata.model.Attribute
+import org.cangnova.cangjie.metadata.Attribute
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.platform.CangJiePlatforms
 import org.cangnova.cangjie.resolve.calls.mpp.CjmpInitializationDependencies
 import org.junit.jupiter.api.io.TempDir
-import java.nio.ByteBuffer
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.test.Test

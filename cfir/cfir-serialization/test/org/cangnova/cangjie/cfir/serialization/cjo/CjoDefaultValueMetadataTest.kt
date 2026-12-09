@@ -7,7 +7,6 @@ import org.cangnova.cangjie.test.bindCjoFixture
 import PackageFormat.DeclKind
 import PackageFormat.FuncInfo
 import PackageFormat.Package
-import PackageFormat.ParamInfo
 import PackageFormat.TypeKind
 import org.cangnova.cangjie.LanguageVersionSettingsImpl
 import org.cangnova.cangjie.cfir.CfirImplementationDetail
@@ -42,7 +41,7 @@ import org.cangnova.cangjie.cfir.containingClassForStaticMemberAttr
 import org.cangnova.cangjie.cfir.types.ConeClassLikeType
 import org.cangnova.cangjie.cfir.types.ConePrimitiveType
 import org.cangnova.cangjie.cfir.types.ConeTupleType
-import org.cangnova.cangjie.metadata.model.Attribute
+import org.cangnova.cangjie.metadata.Attribute
 import org.cangnova.cangjie.name.CallableId
 import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.FqName

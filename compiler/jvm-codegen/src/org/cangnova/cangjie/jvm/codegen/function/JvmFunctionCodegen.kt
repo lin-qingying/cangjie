@@ -79,11 +79,7 @@ class JvmFunctionCodegen(
     /**
      * 写入 JVM method 时使用的访问标记。
      */
-    private val methodAccess: Int = Opcodes.ACC_PUBLIC or Opcodes.ACC_STATIC,
-    /**
-     * 指示当前方法是否按静态方法布局 local slot。
-     */
-    private val isStaticMethod: Boolean = true,
+    private val methodAccess: Int = Opcodes.ACC_PUBLIC,
     /**
      * 指示当前 CHIR 函数是否按 JVM 构造器 `<init>` 生成。
      */
@@ -97,6 +93,9 @@ class JvmFunctionCodegen(
      */
     private val moduleFacadeInternalName: String = ownerInternalName,
 ) {
+    /** 声明签名、slot 布局和调用共享同一个已登记的方法事实。 */
+    private val mappedFunction = context.methodSignatureMapper.mapFunction(function)
+    private val isStaticMethod: Boolean = mappedFunction.isStatic
     /**
      * 当前方法在 JVM classfile 中的最终名称。
      */
@@ -148,7 +147,7 @@ class JvmFunctionCodegen(
     fun generate() {
         verifyFunctionShape()
         val method = classWriter.visitMethod(
-            methodAccess,
+            methodAccess or (if (isStaticMethod) Opcodes.ACC_STATIC else 0),
             methodName,
             methodDescriptor,
             null,
@@ -198,17 +197,19 @@ class JvmFunctionCodegen(
     private fun initializeParameterSlots() {
         if (!isStaticMethod) {
             val thisSlot = LocalSlot(0, Type.getObjectType(ownerInternalName))
+            val receiver = checkNotNull(mappedFunction.dispatchReceiverParameter)
+            bindLocal(receiver.semanticId, receiver.name, thisSlot)
             localSlotsByName["this"] = thisSlot
             localSlotsByName["self"] = thisSlot
             nextLocalSlot = 1
         }
-        if (parameterTypes.size != function.parameters.size) {
+        if (parameterTypes.size != mappedFunction.parameters.size) {
             throw JvmCodegenException(
-                "JVM function '${function.name}' descriptor parameter count ${parameterTypes.size} does not match CHIR parameters ${function.parameters.size}",
+                "JVM function '${function.name}' descriptor parameter count ${parameterTypes.size} does not match CHIR value parameters ${mappedFunction.parameters.size}",
                 function.semanticId,
             )
         }
-        function.parameters.forEachIndexed { index, parameter ->
+        mappedFunction.parameters.forEachIndexed { index, parameter ->
             val type = parameterTypes[index]
             bindLocal(parameter.semanticId, parameter.name, LocalSlot(nextLocalSlot, type))
             nextLocalSlot += type.size
@@ -335,28 +336,30 @@ class JvmFunctionCodegen(
         val resultType = context.typeMapper.mapReturnType(expression.resultType)
         val actualStackType = when (callee) {
             is ChirFunctionValue -> {
-                val descriptor = JvmAbiAttributes.optionalString(callee.attributes, JvmAbiAttributes.DESCRIPTOR) ?: chirDescriptor
-                if (functionType.receiverType != null) {
-                    emitLocalReceiverFunctionCall(method, expression, callee, functionType, descriptor)
-                } else {
-                    val owner = JvmAbiAttributes.optionalString(callee.attributes, JvmAbiAttributes.OWNER)
-                    val explicitName = JvmAbiAttributes.optionalString(callee.attributes, JvmAbiAttributes.NAME)
-                    val targetName = explicitName
-                        ?: if (owner == null) {
-                            jvmMethodName(resolveLocalFunction(callee.name, descriptor, expression.semanticId))
-                        } else {
-                            context.namePolicy.functionJvmName(callee.name)
-                        }
-                    emitArgumentsForDescriptor(method, expression.arguments, descriptor, expression.semanticId)
-                    method.visitMethodInsn(
-                        Opcodes.INVOKESTATIC,
-                        owner ?: moduleFacadeInternalName,
-                        targetName,
-                        descriptor,
-                        false,
+                val target = context.methodSignatureMapper.mapToCallableMethod(callee, expression.isSuperCall)
+                val descriptor = target.signature.descriptor
+                if (!target.isStatic) {
+                    val receiver = expression.arguments.firstOrNull()
+                        ?: throw JvmCodegenException("JVM instance call '${callee.name}' has no receiver", expression.semanticId)
+                    emitReceiverAndArgumentsForDescriptor(
+                        method = method,
+                        receiver = receiver,
+                        arguments = expression.arguments.drop(1),
+                        receiverType = Type.getObjectType(target.ownerInternalName),
+                        descriptor = descriptor,
+                        nodeId = expression.semanticId,
                     )
-                    Type.getReturnType(descriptor)
+                } else {
+                    emitArgumentsForDescriptor(method, expression.arguments, descriptor, expression.semanticId)
                 }
+                method.visitMethodInsn(
+                    target.invokeOpcode,
+                    target.ownerInternalName,
+                    target.signature.name,
+                    descriptor,
+                    target.isInterface,
+                )
+                Type.getReturnType(descriptor)
             }
             is ChirImportedFunctionValue -> emitImportedFunctionCall(method, expression, callee, functionType, chirDescriptor)
             else -> emitDynamicFunctionCall(method, expression, functionType)
@@ -377,18 +380,24 @@ class JvmFunctionCodegen(
         val signature = methodContext.originalFunctionType
         val declaredReceiverType = signature.parameterTypes.firstOrNull()
             ?: throw JvmCodegenException("JVM virtual method signature has no receiver parameter", expression.semanticId)
-        val descriptor = JvmAbiAttributes.optionalString(expression.callee.attributes, JvmAbiAttributes.DESCRIPTOR)
+        val target = (expression.callee as? ChirFunctionValue)?.let {
+            context.methodSignatureMapper.mapToCallableMethod(it)
+        }
+        val descriptor = target?.signature?.descriptor
+            ?: JvmAbiAttributes.optionalString(expression.callee.attributes, JvmAbiAttributes.DESCRIPTOR)
             ?: context.typeMapper.methodDescriptor(signature.returnType, signature.parameterTypes.drop(1))
         val receiverJvmType = context.typeMapper.mapValueType(declaredReceiverType)
         val ownerType = context.typeMapper.mapValueType(receiver.type)
-        val owner = JvmAbiAttributes.optionalString(expression.callee.attributes, JvmAbiAttributes.OWNER)
+        val owner = target?.ownerInternalName
+            ?: JvmAbiAttributes.optionalString(expression.callee.attributes, JvmAbiAttributes.OWNER)
             ?: objectInternalName(ownerType, expression.semanticId, "virtual call owner")
         val invokeKind = JvmAbiAttributes.optionalString(expression.callee.attributes, JvmAbiAttributes.INVOKE_KIND)
-        val isInterface = invokeKind == "interface" || isInterfaceType(owner)
+        val isInterface = target?.isInterface ?: (invokeKind == "interface" || isInterfaceType(owner))
         if (invokeKind != null && invokeKind != "interface" && invokeKind != "virtual") {
             throw JvmCodegenException("unsupported JVM virtual invoke kind '$invokeKind'", expression.semanticId)
         }
-        val methodName = JvmAbiAttributes.optionalString(expression.callee.attributes, JvmAbiAttributes.NAME)
+        val methodName = target?.signature?.name
+            ?: JvmAbiAttributes.optionalString(expression.callee.attributes, JvmAbiAttributes.NAME)
             ?: context.namePolicy.functionJvmName(methodContext.sourceCodeIdentifier)
 
         emitReceiverAndArgumentsForDescriptor(
@@ -456,46 +465,6 @@ class JvmFunctionCodegen(
             emitCoerceObjectResult(method, expression.semanticId, resultType)
             return resultType
         }
-    }
-
-    /**
-     * 发射带接收者的本地函数调用。
-     *
-     * receiverType 决定实例调用的 owner，第一实参作为 receiver，其余实参按 JVM descriptor 发射。
-     */
-    private fun emitLocalReceiverFunctionCall(
-        method: MethodVisitor,
-        expression: ChirCallExpression,
-        callee: ChirFunctionValue,
-        functionType: ChirFunctionType,
-        descriptor: String,
-    ): Type {
-        val receiverType = functionType.receiverType
-            ?: throw JvmCodegenException("local receiver call '${callee.name}' requires receiver type", expression.semanticId)
-        if (expression.arguments.isEmpty()) {
-            throw JvmCodegenException("local receiver call '${callee.name}' requires receiver argument", expression.semanticId)
-        }
-        val owner = JvmAbiAttributes.optionalString(callee.attributes, JvmAbiAttributes.OWNER)
-            ?: objectInternalName(context.typeMapper.mapValueType(receiverType), expression.semanticId, "receiver call owner")
-        val name = JvmAbiAttributes.optionalString(callee.attributes, JvmAbiAttributes.NAME)
-            ?: context.namePolicy.functionJvmName(callee.name)
-        val invokeKind = JvmAbiAttributes.optionalString(callee.attributes, JvmAbiAttributes.INVOKE_KIND) ?: "virtual"
-        val opcode = when (invokeKind) {
-            "virtual" -> Opcodes.INVOKEVIRTUAL
-            "interface" -> Opcodes.INVOKEINTERFACE
-            "special" -> Opcodes.INVOKESPECIAL
-            else -> throw JvmCodegenException("unsupported JVM receiver invoke kind '$invokeKind'", expression.semanticId)
-        }
-        emitReceiverAndArgumentsForDescriptor(
-            method = method,
-            receiver = expression.arguments.first(),
-            arguments = expression.arguments.drop(1),
-            receiverType = Type.getObjectType(owner),
-            descriptor = descriptor,
-            nodeId = expression.semanticId,
-        )
-        method.visitMethodInsn(opcode, owner, name, descriptor, invokeKind == "interface")
-        return Type.getReturnType(descriptor)
     }
 
     /**
@@ -1004,7 +973,9 @@ class JvmFunctionCodegen(
             )
         }
         emitValue(method, source)
-        adaptStackValue(method, source.semanticId, sourceType, targetType, "reference type cast")
+        if (!context.typeMapper.isReferenceAssignable(sourceType, targetType)) {
+            adaptStackValue(method, source.semanticId, sourceType, targetType, "reference type cast")
+        }
         storeExpressionResult(method, expression.semanticId, targetType)
     }
 
@@ -1733,21 +1704,35 @@ class JvmFunctionCodegen(
     private fun emitFunctionHandle(method: MethodVisitor, value: ChirFunctionValue) {
         val functionType = (value.type as? ChirResolvedTypeRef)?.type as? ChirFunctionType
             ?: throw JvmCodegenException("JVM function value '${value.name}' must carry ChirFunctionType", value.semanticId)
-        val owner = JvmAbiAttributes.optionalString(value.attributes, JvmAbiAttributes.OWNER)
-            ?: functionType.receiverType?.let { objectInternalName(context.typeMapper.mapValueType(it), value.semanticId, "function handle owner") }
-            ?: moduleFacadeInternalName
-        val name = JvmAbiAttributes.optionalString(value.attributes, JvmAbiAttributes.NAME)
-            ?: context.namePolicy.functionJvmName(value.name)
-        val invokeKind = JvmAbiAttributes.optionalString(value.attributes, JvmAbiAttributes.INVOKE_KIND)
-            ?: if (functionType.receiverType == null) "static" else "virtual"
+        val target = context.methodSignatureMapper.mapToCallableMethod(value)
+        if (target.signature.name == "<init>") {
+            if (functionType.receiverType != null ||
+                functionType.parameterTypes.size != target.parameters.size ||
+                functionType.parameterTypes.zip(target.parameters).any { (actual, parameter) ->
+                    !ChirTypeRelations.areEquivalent(actual, parameter.type)
+                } ||
+                context.typeMapper.mapReturnType(functionType.returnType) != Type.getObjectType(target.ownerInternalName)
+            ) {
+                throw JvmCodegenException(
+                    "JVM constructor handle requires factory parameters without this and a return type of ${target.ownerInternalName}",
+                    value.semanticId,
+                )
+            }
+        }
+        val invokeKind = when (target.invokeOpcode) {
+            Opcodes.INVOKESTATIC -> "static"
+            Opcodes.INVOKEVIRTUAL -> "virtual"
+            Opcodes.INVOKEINTERFACE -> "interface"
+            Opcodes.INVOKESPECIAL -> "constructor"
+            else -> error("Unexpected registered JVM invoke opcode")
+        }
         emitMethodHandleLookup(
             method = method,
             nodeId = value.semanticId,
-            owner = owner,
-            name = name,
+            owner = target.ownerInternalName,
+            name = target.signature.name,
             invokeKind = invokeKind,
-            functionType = functionType,
-            descriptor = JvmAbiAttributes.optionalString(value.attributes, JvmAbiAttributes.DESCRIPTOR),
+            descriptor = target.signature.descriptor,
         )
     }
 
@@ -1762,14 +1747,27 @@ class JvmFunctionCodegen(
         val owner = JvmAbiAttributes.requireString(value.attributes, JvmAbiAttributes.OWNER, value.semanticId)
         val name = JvmAbiAttributes.requireString(value.attributes, JvmAbiAttributes.NAME, value.semanticId)
         val invokeKind = JvmAbiAttributes.requireString(value.attributes, JvmAbiAttributes.INVOKE_KIND, value.semanticId)
+        val normalizedKind = normalizeInvokeKind(invokeKind)
+        when (normalizedKind) {
+            "constructor", "static" -> if (functionType.receiverType != null) {
+                throw JvmCodegenException("$normalizedKind JVM function handle '$name' must not declare receiverType", value.semanticId)
+            }
+            "virtual", "interface", "special" -> requireImportedReceiver(functionType.receiverType, value.semanticId, name)
+            else -> throw JvmCodegenException("unsupported JVM method handle invoke kind '$invokeKind'", value.semanticId)
+        }
+        val descriptor = JvmAbiAttributes.optionalString(value.attributes, JvmAbiAttributes.DESCRIPTOR)
+            ?: if (normalizedKind == "constructor") {
+                constructorDescriptor(functionType)
+            } else {
+                context.typeMapper.methodDescriptor(functionType.returnType, functionType.parameterTypes)
+            }
         emitMethodHandleLookup(
             method = method,
             nodeId = value.semanticId,
             owner = owner,
             name = name,
             invokeKind = invokeKind,
-            functionType = functionType,
-            descriptor = JvmAbiAttributes.optionalString(value.attributes, JvmAbiAttributes.DESCRIPTOR),
+            descriptor = descriptor,
         )
     }
 
@@ -1777,7 +1775,7 @@ class JvmFunctionCodegen(
      * 发射 MethodHandles.Lookup 查找逻辑。
      *
      * 根据 invokeKind 选择 findConstructor、findStatic、findVirtual 或 findSpecial，
-     * 并按 CHIR 函数类型或显式 descriptor 构建 MethodType。
+     * 输入是已完成 CHIR 到 JVM 映射的方法事实，不重新构造 CHIR receiver 类型。
      */
     private fun emitMethodHandleLookup(
         method: MethodVisitor,
@@ -1785,8 +1783,7 @@ class JvmFunctionCodegen(
         owner: String,
         name: String,
         invokeKind: String,
-        functionType: ChirFunctionType,
-        descriptor: String?,
+        descriptor: String,
     ) {
         method.visitMethodInsn(
             Opcodes.INVOKESTATIC,
@@ -1798,17 +1795,10 @@ class JvmFunctionCodegen(
         method.visitLdcInsn(Type.getObjectType(owner))
         when (normalizeInvokeKind(invokeKind)) {
             "constructor" -> {
-                if (functionType.receiverType != null) {
-                    throw JvmCodegenException("constructor JVM function handle '$name' must not declare receiverType", nodeId)
-                }
                 if (name != "<init>") {
                     throw JvmCodegenException("constructor JVM function handle must use '<init>' method name", nodeId)
                 }
-                if (descriptor == null) {
-                    emitMethodType(method, ChirResolvedTypeRef(ChirPrimitiveType.VOID), functionType.parameterTypes)
-                } else {
-                    emitMethodTypeFromDescriptor(method, descriptor)
-                }
+                emitMethodTypeFromDescriptor(method, descriptor)
                 method.visitMethodInsn(
                     Opcodes.INVOKEVIRTUAL,
                     "java/lang/invoke/MethodHandles\$Lookup",
@@ -1818,15 +1808,8 @@ class JvmFunctionCodegen(
                 )
             }
             "static" -> {
-                if (functionType.receiverType != null) {
-                    throw JvmCodegenException("static JVM function handle '$name' must not declare receiverType", nodeId)
-                }
                 method.visitLdcInsn(name)
-                if (descriptor == null) {
-                    emitMethodType(method, functionType.returnType, functionType.parameterTypes)
-                } else {
-                    emitMethodTypeFromDescriptor(method, descriptor)
-                }
+                emitMethodTypeFromDescriptor(method, descriptor)
                 method.visitMethodInsn(
                     Opcodes.INVOKEVIRTUAL,
                     "java/lang/invoke/MethodHandles\$Lookup",
@@ -1836,13 +1819,8 @@ class JvmFunctionCodegen(
                 )
             }
             "virtual", "interface" -> {
-                requireImportedReceiver(functionType.receiverType, nodeId, name)
                 method.visitLdcInsn(name)
-                if (descriptor == null) {
-                    emitMethodType(method, functionType.returnType, functionType.parameterTypes)
-                } else {
-                    emitMethodTypeFromDescriptor(method, descriptor)
-                }
+                emitMethodTypeFromDescriptor(method, descriptor)
                 method.visitMethodInsn(
                     Opcodes.INVOKEVIRTUAL,
                     "java/lang/invoke/MethodHandles\$Lookup",
@@ -1852,13 +1830,8 @@ class JvmFunctionCodegen(
                 )
             }
             "special" -> {
-                requireImportedReceiver(functionType.receiverType, nodeId, name)
                 method.visitLdcInsn(name)
-                if (descriptor == null) {
-                    emitMethodType(method, functionType.returnType, functionType.parameterTypes)
-                } else {
-                    emitMethodTypeFromDescriptor(method, descriptor)
-                }
+                emitMethodTypeFromDescriptor(method, descriptor)
                 method.visitLdcInsn(Type.getObjectType(owner))
                 method.visitMethodInsn(
                     Opcodes.INVOKEVIRTUAL,
@@ -2716,32 +2689,6 @@ class JvmFunctionCodegen(
     }
 
     /**
-     * 根据 CHIR 函数返回类型和参数类型构建 JVM `MethodType`。
-     */
-    private fun emitMethodType(
-        method: MethodVisitor,
-        returnTypeRef: ChirTypeRef,
-        parameterTypeRefs: List<ChirTypeRef>,
-    ) {
-        emitClassLiteral(method, context.typeMapper.mapReturnType(returnTypeRef))
-        method.visitLdcInsn(parameterTypeRefs.size)
-        method.visitTypeInsn(Opcodes.ANEWARRAY, "java/lang/Class")
-        parameterTypeRefs.forEachIndexed { index, parameterTypeRef ->
-            method.visitInsn(Opcodes.DUP)
-            method.visitLdcInsn(index)
-            emitClassLiteral(method, context.typeMapper.mapValueType(parameterTypeRef))
-            method.visitInsn(Opcodes.AASTORE)
-        }
-        method.visitMethodInsn(
-            Opcodes.INVOKESTATIC,
-            "java/lang/invoke/MethodType",
-            "methodType",
-            "(Ljava/lang/Class;[Ljava/lang/Class;)Ljava/lang/invoke/MethodType;",
-            false,
-        )
-    }
-
-    /**
      * 发射 JVM class literal。
      *
      * void 与 primitive 使用对应 wrapper 的 `TYPE` 字段，引用和数组类型直接用 ASM `Type` 常量。
@@ -3055,24 +3002,10 @@ class JvmFunctionCodegen(
     }
 
     /**
-     * 在当前模块中按名称和 JVM descriptor 解析本地函数声明。
-     */
-    private fun resolveLocalFunction(name: String, descriptor: String, nodeId: ChirSemanticId): ChirFunctionDeclaration {
-        return module.declarations
-            .filterIsInstance<ChirFunctionDeclaration>()
-            .firstOrNull { candidate ->
-                candidate.name == name &&
-                    jvmMethodDescriptor(candidate) == descriptor
-            }
-            ?: throw JvmCodegenException("unresolved local JVM function '$name$descriptor'", nodeId)
-    }
-
-    /**
      * 计算函数的 JVM 方法名。
      */
     private fun jvmMethodName(function: ChirFunctionDeclaration): String {
-        return JvmAbiAttributes.optionalString(function.attributes, JvmAbiAttributes.NAME)
-            ?: context.namePolicy.functionJvmName(function)
+        return context.methodSignatureMapper.mapSignature(function).name
     }
 
     /**
@@ -3081,11 +3014,7 @@ class JvmFunctionCodegen(
      * 当前函数为构造器时返回类型固定为 void；其他函数按 CHIR 返回类型映射。
      */
     private fun jvmMethodDescriptor(function: ChirFunctionDeclaration): String {
-        return JvmAbiAttributes.optionalString(function.attributes, JvmAbiAttributes.DESCRIPTOR)
-            ?: Type.getMethodDescriptor(
-                if (isConstructor && function === this.function) Type.VOID_TYPE else context.typeMapper.mapReturnType(function.returnType),
-                *function.parameters.map { context.typeMapper.mapValueType(it.type) }.toTypedArray(),
-            )
+        return context.methodSignatureMapper.mapSignature(function).descriptor
     }
 
     /**

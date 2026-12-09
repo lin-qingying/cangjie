@@ -12,6 +12,7 @@ import org.cangnova.cangjie.cfir.serialization.deserialize.CfirDeserializationCo
 import org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeclarationMaterialization
 import org.cangnova.cangjie.cfir.serialization.deserialize.CjoDeserializationMode
 import org.cangnova.cangjie.cfir.session.*
+import org.cangnova.cangjie.metadata.Attribute
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.platform.CangJiePlatforms
@@ -47,9 +48,9 @@ internal class CjoBindingGateFixture(val directory: Path) {
 
     fun classDeclaration(name: String, exportId: String = "gate." + name): CjoPackageDeclaration =
         CjoPackageDeclaration(name, kind = DeclKind.ClassDecl, exportId = exportId, info = CjoClassInfo(),
-            attributes = List(org.cangnova.cangjie.metadata.model.Attribute.PUBLIC.ordinal / Long.SIZE_BITS + 1) { word ->
-                if (word == org.cangnova.cangjie.metadata.model.Attribute.PUBLIC.ordinal / Long.SIZE_BITS)
-                    1uL shl (org.cangnova.cangjie.metadata.model.Attribute.PUBLIC.ordinal % Long.SIZE_BITS) else 0uL
+            attributes = List(Attribute.PUBLIC.ordinal / Long.SIZE_BITS + 1) { word ->
+                if (word == Attribute.PUBLIC.ordinal / Long.SIZE_BITS)
+                    1uL shl (Attribute.PUBLIC.ordinal % Long.SIZE_BITS) else 0uL
             })
 
     fun frame(name: String, roots: Set<Path>, manager: CjoManager = manager(*roots.toTypedArray()),

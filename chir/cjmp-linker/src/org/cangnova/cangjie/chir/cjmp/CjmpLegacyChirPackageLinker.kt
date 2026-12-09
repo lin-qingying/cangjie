@@ -2,10 +2,10 @@ package org.cangnova.cangjie.chir.cjmp
 
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.model.ChirPackage
-import org.cangnova.cangjie.chir.core.serializer.DefaultOfficialChirV113ChirPackageImporter
-import org.cangnova.cangjie.chir.core.serializer.OfficialChirV113ChirPackageImporter
-import org.cangnova.cangjie.chir.core.serializer.OfficialChirV113ImportedChirPackage
-import org.cangnova.cangjie.chir.core.serializer.OfficialChirV113SemanticPackage
+import org.cangnova.cangjie.chir.core.serializer.DefaultOfficialStdxChirPackageImporter
+import org.cangnova.cangjie.chir.core.serializer.OfficialStdxChirPackageImporter
+import org.cangnova.cangjie.chir.core.serializer.OfficialStdxChirImportedChirPackage
+import org.cangnova.cangjie.chir.core.serializer.OfficialStdxChirSemanticPackage
 
 /** 将旧版 positional RAW CHIR 与已完成 CFIR matching 的 specific CHIR 连接到同一仓内包。 */
 interface CjmpLegacyChirPackageLinker {
@@ -13,14 +13,14 @@ interface CjmpLegacyChirPackageLinker {
      * 保留既有调用契约，完整导入官方 common 包并按共享稳定身份 actualize specific 包。
      */
     fun link(
-        commonSemanticPackage: OfficialChirV113SemanticPackage,
+        commonSemanticPackage: OfficialStdxChirSemanticPackage,
         specificPackage: ChirPackage,
         actualizedIdentities: Set<ChirSemanticId>,
     ): ChirPackage
 
     /** 按 CFIR matcher 冻结的声明及泛型关系链接官方 common 包与 specific 包。 */
     fun link(
-        commonSemanticPackage: OfficialChirV113SemanticPackage,
+        commonSemanticPackage: OfficialStdxChirSemanticPackage,
         specificPackage: ChirPackage,
         plan: CjmpChirActualizationPlan,
     ): ChirPackage = link(commonSemanticPackage, specificPackage, plan.asLegacyLinkerIdentities())
@@ -33,11 +33,11 @@ interface CjmpLegacyChirPackageLinker {
  * 并以官方 common 包的 access level 作为两侧共享的包级事实。
  */
 class DefaultCjmpLegacyChirPackageLinker(
-    private val importer: OfficialChirV113ChirPackageImporter = DefaultOfficialChirV113ChirPackageImporter(),
+    private val importer: OfficialStdxChirPackageImporter = DefaultOfficialStdxChirPackageImporter(),
     private val actualizer: CjmpChirPackageActualizer = DefaultCjmpChirPackageActualizer(),
 ) : CjmpLegacyChirPackageLinker {
     override fun link(
-        commonSemanticPackage: OfficialChirV113SemanticPackage,
+        commonSemanticPackage: OfficialStdxChirSemanticPackage,
         specificPackage: ChirPackage,
         plan: CjmpChirActualizationPlan,
     ): ChirPackage = linkActualizedPackage(commonSemanticPackage, specificPackage) { imported, specific ->
@@ -50,7 +50,7 @@ class DefaultCjmpLegacyChirPackageLinker(
 
     /** 旧 set 入口由 actualizer 根据实际包内名义类型构造精确配对。 */
     override fun link(
-        commonSemanticPackage: OfficialChirV113SemanticPackage,
+        commonSemanticPackage: OfficialStdxChirSemanticPackage,
         specificPackage: ChirPackage,
         actualizedIdentities: Set<ChirSemanticId>,
     ): ChirPackage = linkActualizedPackage(commonSemanticPackage, specificPackage) { imported, specific ->
@@ -58,9 +58,9 @@ class DefaultCjmpLegacyChirPackageLinker(
     }
 
     private fun linkActualizedPackage(
-        commonSemanticPackage: OfficialChirV113SemanticPackage,
+        commonSemanticPackage: OfficialStdxChirSemanticPackage,
         specificPackage: ChirPackage,
-        actualize: (OfficialChirV113ImportedChirPackage, ChirPackage) -> ChirPackage,
+        actualize: (OfficialStdxChirImportedChirPackage, ChirPackage) -> ChirPackage,
     ): ChirPackage {
         val importedCommonPackage = importer.importPackageWithIdentities(
             semanticPackage = commonSemanticPackage,
@@ -77,7 +77,7 @@ class DefaultCjmpLegacyChirPackageLinker(
 
     /** 在 importer/linker 边界将 matcher 源身份固化为已导入 DEFINITION 的精确仓内 ID。 */
     private fun resolveCommonDeclarationIdentities(
-        imported: OfficialChirV113ImportedChirPackage,
+        imported: OfficialStdxChirImportedChirPackage,
         plan: CjmpChirActualizationPlan,
     ): CjmpChirActualizationPlan {
         val resolvedCommonIdentities = linkedMapOf<ChirSemanticId, ChirSemanticId>()

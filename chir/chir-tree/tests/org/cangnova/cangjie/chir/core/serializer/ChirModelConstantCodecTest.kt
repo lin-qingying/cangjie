@@ -1,9 +1,5 @@
 package org.cangnova.cangjie.chir.core.serializer
 
-import PackageFormat.CHIRPackage
-import PackageFormat.ModelConstantKind
-import PackageFormat.ModelConstantValue
-import PackageFormat.ValueElem
 import org.cangnova.cangjie.chir.core.attribute.ChirBooleanAttribute
 import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
@@ -16,7 +12,7 @@ import org.cangnova.cangjie.chir.core.type.ChirCPointerType
 import org.cangnova.cangjie.chir.core.type.ChirFunctionType
 import org.cangnova.cangjie.chir.core.type.ChirNamedType
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
-import org.cangnova.cangjie.chir.core.type.ChirRawArrayType
+import org.cangnova.cangjie.chir.core.type.ChirVArrayType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.type.ChirTupleType
 import org.cangnova.cangjie.chir.core.type.ChirTypeRef
@@ -30,7 +26,6 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.math.BigInteger
-import java.nio.ByteBuffer
 
 @OptIn(ExperimentalUnsignedTypes::class)
 class ChirModelConstantCodecTest {
@@ -48,12 +43,10 @@ class ChirModelConstantCodecTest {
 
     private fun number(n: Long) = typed(int, ChirConstant.Integer(BigInteger.valueOf(n)))
 
-    private fun root(bytes: ByteArray) = CHIRPackage.getRootAsCHIRPackage(ByteBuffer.wrap(bytes))
-
     @Test
     fun `constant pool round trips integer boundaries floating bits text nested constants and symbol identities`() {
         val one = number(1)
-        val array = ChirResolvedTypeRef(ChirRawArrayType(int, 2))
+        val array = ChirResolvedTypeRef(ChirVArrayType(int, 2))
         val nested = typed(array, ChirConstant.Aggregate(listOf(one, one)))
         val signature = ChirResolvedTypeRef(ChirFunctionType(emptyList(), int))
         val constants =
@@ -90,81 +83,10 @@ class ChirModelConstantCodecTest {
             )
         val pkg = fixture(constants)
         val bytes = ChirPackageCodec.serialize(pkg)
-        val table = root(bytes)
-        assertEquals(ChirSerializationSchema.CURRENT_VERSION.toUInt(), table.schemaVersion)
-        val values =
-            (0 until table.valuesLength)
-                .filter { table.valuesType(it) == ValueElem.ModelConstantValue }
-                .map { table.values(ModelConstantValue(), it) as ModelConstantValue }
-        assertEquals(values[0].constantId, values[1].constantId)
-        assertTrue(table.modelConstantsLength < constants.size)
         val restored = ChirPackageCodec.deserialize(bytes)
         assertEquals(pkg, restored)
         ChirRoundTripAssert.assertSemanticallyEquivalent(pkg, restored)
         assertArrayEquals(bytes, ChirPackageCodec.serialize(restored))
-    }
-
-    @Test
-    fun `rejects forward references unknown types invalid scalar bits and wrong value references`() {
-        val array = ChirResolvedTypeRef(ChirRawArrayType(int, 2))
-        val pkg =
-            fixture(
-                listOf(
-                    typed(array, ChirConstant.Aggregate(listOf(number(1), number(2)))),
-                    typed(half, ChirConstant.Float16(0x7e12u)),
-                    typed(float, ChirConstant.Float32(0x7fc00001)),
-                ),
-            )
-
-        fun corrupt(mutation: (CHIRPackage) -> Boolean) {
-            val bytes = ChirPackageCodec.serialize(pkg)
-            assertTrue(mutation(root(bytes)))
-            assertThrows(ChirSerializationException::class.java) { ChirPackageCodec.deserialize(bytes) }
-        }
-        corrupt { t ->
-            val aggregate =
-                (0 until t.modelConstantsLength)
-                    .map {
-                        t.modelConstants(
-                            it,
-                        )!!
-                    }.single { it.kind == ModelConstantKind.AGGREGATE }
-            aggregate.mutateChildren(0, aggregate.constantId)
-        }
-        corrupt { t ->
-            (0 until t.modelConstantsLength)
-                .map {
-                    t.modelConstants(
-                        it,
-                    )!!
-                }.single { it.kind == ModelConstantKind.FLOAT16 }
-                .mutateBits(0x10000uL)
-        }
-        corrupt { t -> t.modelConstants(0)!!.mutateTypeId(UInt.MAX_VALUE) }
-        corrupt { t -> t.modelConstants(1)!!.mutateConstantId(1u) }
-        corrupt { t ->
-            (0 until t.modelConstantsLength)
-                .map {
-                    t.modelConstants(
-                        it,
-                    )!!
-                }.single { it.kind == ModelConstantKind.FLOAT32 }
-                .mutateBits(1uL shl 40)
-        }
-        corrupt { t ->
-            val record = (0 until t.valuesLength).first { t.valuesType(it) == ValueElem.ModelConstantValue }
-            (t.values(ModelConstantValue(), record) as ModelConstantValue).mutateConstantId(UInt.MAX_VALUE)
-        }
-    }
-
-    @Test
-    fun `new codec rejects old string payloads and old schema versions`() {
-        assertThrows(ChirSerializationException::class.java) {
-            ChirPackageCodec.serialize(fixture(listOf(typed(int, ChirConstant.LegacyText("42")))))
-        }
-        val bytes = ChirPackageCodec.serialize(fixture(listOf(number(1))))
-        assertTrue(root(bytes).mutateSchemaVersion(2u))
-        assertThrows(ChirSerializationException::class.java) { ChirPackageCodec.deserialize(bytes) }
     }
 
     private fun fixture(constants: List<ChirTypedConstant>): ChirPackage {

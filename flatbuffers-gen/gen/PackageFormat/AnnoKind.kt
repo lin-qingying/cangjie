@@ -16,5 +16,10 @@ class AnnoKind private constructor() {
         const val ForeignName: UShort = 8u
         const val JavaHasDefault: UShort = 9u
         const val Annotation: UShort = 10u
+        const val Java: UShort = 11u
+        const val ObjC: UShort = 12u
+        const val ArkTS: UShort = 13u
+        const val RawValue: UShort = 14u
+        const val HasThis: UShort = 15u
     }
 }

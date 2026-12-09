@@ -36,6 +36,7 @@ object ChirTestFixtures {
      */
     fun codecPackage(): ChirPackage {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
+        val uintType = ChirResolvedTypeRef(ChirPrimitiveType.UINT32)
         val boolType = ChirResolvedTypeRef(ChirPrimitiveType.BOOL)
         val unitType = ChirResolvedTypeRef(ChirPrimitiveType.UNIT)
         val refIntType = ChirResolvedTypeRef(ChirRefType(intType, mutable = true))
@@ -48,6 +49,8 @@ object ChirTestFixtures {
         val constOne = ChirConstantValue(ChirSemanticId("const:1"), intType, ChirConstant.Integer(BigInteger.valueOf(1)))
         val constTwo = ChirConstantValue(ChirSemanticId("const:2"), intType, ChirConstant.Integer(BigInteger.valueOf(2)))
         val condition = ChirConstantValue(ChirSemanticId("const:cond"), boolType, ChirConstant.Bool(true))
+        val unsignedOne = ChirConstantValue(ChirSemanticId("const:u1"), uintType, "1")
+        val unsignedTwo = ChirConstantValue(ChirSemanticId("const:u2"), uintType, "2")
         val slot = ChirLocalValue(ChirSemanticId("local:slot"), refIntType, "slot")
         val helper = ChirImportedFunctionValue(ChirSemanticId("import:helper"), helperType, "helper")
         val function = DefaultChirFunctionDeclaration(
@@ -76,9 +79,9 @@ object ChirTestFixtures {
                         ChirBinaryExpression(
                             semanticId = ChirSemanticId("expr:add"),
                             operator = "udiv",
-                            left = constTwo,
-                            right = constOne,
-                            resultType = intType,
+                            left = unsignedTwo,
+                            right = unsignedOne,
+                            resultType = uintType,
                         ),
                         ChirMemoryExpression(
                             semanticId = ChirSemanticId("expr:load"),
@@ -99,8 +102,6 @@ object ChirTestFixtures {
                             callee = helper,
                             arguments = listOf(constOne),
                             resultType = intType,
-                            instantiatedTypeArguments = listOf(intType),
-                            thisType = ChirResolvedTypeRef(ChirRefType(intType)),
                         ),
                         ChirTupleExpression(
                             semanticId = ChirSemanticId("expr:tuple"),

@@ -3873,4 +3873,3 @@ class CfirAnalysisMacroTestGenerated : AbstractCfirLightTreeMacroDiagnosticsTest
         }
     }
 }
-

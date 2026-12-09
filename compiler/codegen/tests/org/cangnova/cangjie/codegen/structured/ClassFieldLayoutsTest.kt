@@ -1,5 +1,7 @@
 package org.cangnova.cangjie.codegen.structured
 
+import org.cangnova.cangjie.chir.core.type.ChirTypeDeclarationId
+
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirClassDeclaration
@@ -42,7 +44,7 @@ class ClassFieldLayoutsTest {
     private val int = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
     private val unit = ChirResolvedTypeRef(ChirPrimitiveType.UNIT)
     private fun id(value: String) = ChirSemanticId(value)
-    private fun ref(name: String) = ChirResolvedTypeRef(ChirClassType("sample.$name"))
+    private fun ref(name: String) = ChirResolvedTypeRef(ChirClassType(ChirTypeDeclarationId("sample", "$name")))
     private val baseId = id("type:Base")
     private val childId = id("type:Child")
     private val leafId = id("type:Leaf")
@@ -50,10 +52,10 @@ class ClassFieldLayoutsTest {
     private val shared = DefaultChirVariableDeclaration(id("field:Base.shared"), "shared", int, true, staticOwnerId = baseId)
     private val childField = DefaultChirVariableDeclaration(id("field:Child.value"), "value", ref("Child"), true)
     private val leafField = DefaultChirVariableDeclaration(id("field:Leaf.base"), "base", ref("Base"), false)
-    private val base = DefaultChirClassDeclaration(baseId, "Base", memberDeclarations = listOf(baseField, shared))
-    private val child = DefaultChirClassDeclaration(childId, "Child", superTypes = listOf(ref("Base")),
+    private val base = DefaultChirClassDeclaration(baseId, "Base", ChirTypeDeclarationId("sample", "Base"), memberDeclarations = listOf(baseField, shared))
+    private val child = DefaultChirClassDeclaration(childId, "Child", ChirTypeDeclarationId("sample", "Child"), superTypes = listOf(ref("Base")),
         memberDeclarations = listOf(childField), directSuperclassId = baseId)
-    private val leaf = DefaultChirClassDeclaration(leafId, "Leaf", superTypes = listOf(ref("Child")),
+    private val leaf = DefaultChirClassDeclaration(leafId, "Leaf", ChirTypeDeclarationId("sample", "Leaf"), superTypes = listOf(ref("Child")),
         memberDeclarations = listOf(leafField), directSuperclassId = childId)
 
     @Test
@@ -68,7 +70,7 @@ class ClassFieldLayoutsTest {
         assertEquals(layouts.layout(childId).slot(childField.semanticId), layout.slot(childField.semanticId))
         assertEquals(1, layout.declaredSlots.size)
         assertNull(layout.slot(shared.semanticId))
-        assertEquals(layout, layouts.resolve(ChirClassType("sample.Leaf"), leafId))
+        assertEquals(layout, layouts.resolve(ChirClassType(ChirTypeDeclarationId("sample", "Leaf")), leafId))
         assertEquals(layout, ClassFieldLayouts(listOf(base, child, leaf), "sample").layout(leafId))
     }
 
@@ -86,10 +88,10 @@ class ClassFieldLayoutsTest {
         }
         val layouts = ClassFieldLayouts(listOf(base, child), "sample")
         assertThrows(CodegenLoweringException::class.java) {
-            layouts.resolve(ChirClassType("sample.Child", fieldTypes = listOf(int)), childId)
+            layouts.resolve(ChirClassType(ChirTypeDeclarationId("sample", "Child"), fieldTypes = listOf(int)), childId)
         }
         assertThrows(CodegenLoweringException::class.java) {
-            layouts.resolve(ChirClassType("sample.Missing"), childId)
+            layouts.resolve(ChirClassType(ChirTypeDeclarationId("sample", "Missing")), childId)
         }
     }
 
@@ -101,7 +103,7 @@ class ClassFieldLayoutsTest {
             id("term:identity"), ChirParameterValue(parameter.semanticId, parameter.type, parameter.name, fnId),
         ))
         val identity = DefaultChirFunctionDeclaration(fnId, "identity", parameter.type, listOf(parameter), listOf(block), block.semanticId)
-        val holder = DefaultChirStructDeclaration(id("type:Holder"), "Holder",
+        val holder = DefaultChirStructDeclaration(id("type:Holder"), "Holder", ChirTypeDeclarationId("sample", "Holder"),
             fieldDeclarations = listOf(DefaultChirVariableDeclaration(id("field:Holder.ref"), "ref", ref("Child"), false)))
         val pkg = ChirPackage(id("pkg:sample"), "sample", listOf(
             ChirModule(id("mod:types"), "types", listOf(leaf, child, base, holder)),
@@ -177,7 +179,7 @@ class ClassFieldLayoutsTest {
         assumeTrue(System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true")
         val library = System.getenv("CANGJIE_LLVM_JNI_LIBRARY_PATH")
         if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
-        val holder = DefaultChirStructDeclaration(id("type:Holder"), "Holder", fieldDeclarations = listOf(
+        val holder = DefaultChirStructDeclaration(id("type:Holder"), "Holder", ChirTypeDeclarationId("sample", "Holder"), fieldDeclarations = listOf(
             DefaultChirVariableDeclaration(id("field:Holder.tag"), "tag", ChirResolvedTypeRef(ChirPrimitiveType.UINT8), false),
             DefaultChirVariableDeclaration(id("field:Holder.tuple"), "tuple",
                 ChirResolvedTypeRef(ChirTupleType(listOf(int, ref("Base")))), false),
@@ -185,12 +187,12 @@ class ClassFieldLayoutsTest {
                 ChirResolvedTypeRef(ChirCPointerType(int)), false),
         ))
         val nested = DefaultChirVariableDeclaration(id("field:Leaf.nested"), "nested",
-            ChirResolvedTypeRef(ChirStructType("sample.Holder")), false)
+            ChirResolvedTypeRef(ChirStructType(ChirTypeDeclarationId("sample", "Holder"))), false)
         val derived = leaf.copy(memberDeclarations = leaf.memberDeclarations + nested)
         val emptyId = id("type:Empty")
         val pkg = ChirPackage(id("pkg:sample"), "sample", listOf(
             ChirModule(id("mod:types"), "types", listOf(derived, child, base, holder,
-                DefaultChirClassDeclaration(emptyId, "Empty"))),
+                DefaultChirClassDeclaration(emptyId, "Empty", ChirTypeDeclarationId("sample", "Empty")))),
         ))
         fun calculate(layout: String) =
             StructuredChirLowering(CGContext(pkg, CodegenOptions(emitRuntimeDeclarations = false, targetDataLayout = layout)))
@@ -225,7 +227,7 @@ class ClassFieldLayoutsTest {
     @Test
     fun `fixed payload computation rejects missing layout and unknown runtime dependent fields`() {
         val unknown = DefaultChirVariableDeclaration(id("field:Base.unknown"), "unknown",
-            ChirResolvedTypeRef(ChirStructType("Missing")), false)
+            ChirResolvedTypeRef(ChirStructType(ChirTypeDeclarationId("sample", "Missing"))), false)
         val module = ChirModule(id("mod:types"), "types", listOf(base.copy(memberDeclarations = listOf(unknown))))
         val pkg = ChirPackage(id("pkg:sample"), "sample", listOf(module))
         assertThrows(CodegenLoweringException::class.java) {

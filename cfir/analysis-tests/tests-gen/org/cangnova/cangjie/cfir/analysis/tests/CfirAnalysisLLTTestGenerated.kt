@@ -2052,7 +2052,9 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
                     @TestMetadata("testb.cj")
                     @Test
                     fun testTestb() {
-                        runTest("cfir/analysis-tests/testData/llt/Extend/extend_export/interface_extend/exported_extend_use_non_export_extend/testb.cj")
+                        runTest(
+                            "cfir/analysis-tests/testData/llt/Extend/extend_export/interface_extend/exported_extend_use_non_export_extend/testb.cj",
+                        )
                     }
                 }
 
@@ -2491,7 +2493,9 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
                 @TestMetadata("main.cj")
                 @Test
                 fun testMain() {
-                    runTest("cfir/analysis-tests/testData/llt/Extend/generic/use_internal_extend_in_external_generic_without_conflict/main.cj")
+                    runTest(
+                        "cfir/analysis-tests/testData/llt/Extend/generic/use_internal_extend_in_external_generic_without_conflict/main.cj",
+                    )
                 }
             }
 
@@ -2560,13 +2564,17 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
             @TestMetadata("same_sign_default_in_multi_extend_impl01.cj")
             @Test
             fun testSameSignDefaultInMultiExtendImpl01() {
-                runTest("cfir/analysis-tests/testData/llt/Extend/generic_param_decl_call_in_member_func/same_sign_default_in_multi_extend_impl01.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/llt/Extend/generic_param_decl_call_in_member_func/same_sign_default_in_multi_extend_impl01.cj",
+                )
             }
 
             @TestMetadata("same_sign_default_in_multi_extend_impl02.cj")
             @Test
             fun testSameSignDefaultInMultiExtendImpl02() {
-                runTest("cfir/analysis-tests/testData/llt/Extend/generic_param_decl_call_in_member_func/same_sign_default_in_multi_extend_impl02.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/llt/Extend/generic_param_decl_call_in_member_func/same_sign_default_in_multi_extend_impl02.cj",
+                )
             }
         }
 
@@ -8766,7 +8774,9 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
             @TestMetadata("privateFunctionsCauseGenericInstantiationAmbiguity.cj")
             @Test
             fun testPrivateFunctionsCauseGenericInstantiationAmbiguity() {
-                runTest("cfir/analysis-tests/testData/llt/class/class_instantiation_check/privateFunctionsCauseGenericInstantiationAmbiguity.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/llt/class/class_instantiation_check/privateFunctionsCauseGenericInstantiationAmbiguity.cj",
+                )
             }
 
             @TestMetadata("import_test")
@@ -8840,7 +8850,9 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
             @TestMetadata("class_no_override_modifier_invalid_9.cj")
             @Test
             fun testClassNoOverrideModifierInvalid9() {
-                runTest("cfir/analysis-tests/testData/llt/class/class_no_override_modifier_invalid_9/class_no_override_modifier_invalid_9.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/llt/class/class_no_override_modifier_invalid_9/class_no_override_modifier_invalid_9.cj",
+                )
             }
         }
 
@@ -12954,7 +12966,9 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
                     @TestMetadata("main.cj")
                     @Test
                     fun testMain() {
-                        runTest("cfir/analysis-tests/testData/llt/function/static_function/static_partially_instantiate_import_01/src/main.cj")
+                        runTest(
+                            "cfir/analysis-tests/testData/llt/function/static_function/static_partially_instantiate_import_01/src/main.cj",
+                        )
                     }
                 }
             }
@@ -14256,67 +14270,89 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
             @TestMetadata("generic_upper_constraint_inheritance_01.cj")
             @Test
             fun testGenericUpperConstraintInheritance01() {
-                runTest("cfir/analysis-tests/testData/llt/generics/generic_constraint_inheritance/generic_upper_constraint_inheritance_01.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/llt/generics/generic_constraint_inheritance/generic_upper_constraint_inheritance_01.cj",
+                )
             }
 
             @TestMetadata("generic_upper_constraint_inheritance_02.cj")
             @Test
             fun testGenericUpperConstraintInheritance02() {
-                runTest("cfir/analysis-tests/testData/llt/generics/generic_constraint_inheritance/generic_upper_constraint_inheritance_02.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/llt/generics/generic_constraint_inheritance/generic_upper_constraint_inheritance_02.cj",
+                )
             }
 
             @TestMetadata("generic_upper_constraint_inheritance_03.cj")
             @Test
             fun testGenericUpperConstraintInheritance03() {
-                runTest("cfir/analysis-tests/testData/llt/generics/generic_constraint_inheritance/generic_upper_constraint_inheritance_03.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/llt/generics/generic_constraint_inheritance/generic_upper_constraint_inheritance_03.cj",
+                )
             }
 
             @TestMetadata("generic_upper_constraint_inheritance_04.cj")
             @Test
             fun testGenericUpperConstraintInheritance04() {
-                runTest("cfir/analysis-tests/testData/llt/generics/generic_constraint_inheritance/generic_upper_constraint_inheritance_04.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/llt/generics/generic_constraint_inheritance/generic_upper_constraint_inheritance_04.cj",
+                )
             }
 
             @TestMetadata("generic_upper_constraint_inheritance_05.cj")
             @Test
             fun testGenericUpperConstraintInheritance05() {
-                runTest("cfir/analysis-tests/testData/llt/generics/generic_constraint_inheritance/generic_upper_constraint_inheritance_05.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/llt/generics/generic_constraint_inheritance/generic_upper_constraint_inheritance_05.cj",
+                )
             }
 
             @TestMetadata("generic_upper_constraint_inheritance_06.cj")
             @Test
             fun testGenericUpperConstraintInheritance06() {
-                runTest("cfir/analysis-tests/testData/llt/generics/generic_constraint_inheritance/generic_upper_constraint_inheritance_06.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/llt/generics/generic_constraint_inheritance/generic_upper_constraint_inheritance_06.cj",
+                )
             }
 
             @TestMetadata("generic_upper_constraint_inheritance_07.cj")
             @Test
             fun testGenericUpperConstraintInheritance07() {
-                runTest("cfir/analysis-tests/testData/llt/generics/generic_constraint_inheritance/generic_upper_constraint_inheritance_07.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/llt/generics/generic_constraint_inheritance/generic_upper_constraint_inheritance_07.cj",
+                )
             }
 
             @TestMetadata("generic_upper_constraint_inheritance_08.cj")
             @Test
             fun testGenericUpperConstraintInheritance08() {
-                runTest("cfir/analysis-tests/testData/llt/generics/generic_constraint_inheritance/generic_upper_constraint_inheritance_08.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/llt/generics/generic_constraint_inheritance/generic_upper_constraint_inheritance_08.cj",
+                )
             }
 
             @TestMetadata("generic_upper_constraint_inheritance_09.cj")
             @Test
             fun testGenericUpperConstraintInheritance09() {
-                runTest("cfir/analysis-tests/testData/llt/generics/generic_constraint_inheritance/generic_upper_constraint_inheritance_09.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/llt/generics/generic_constraint_inheritance/generic_upper_constraint_inheritance_09.cj",
+                )
             }
 
             @TestMetadata("generic_upper_constraint_inheritance_10.cj")
             @Test
             fun testGenericUpperConstraintInheritance10() {
-                runTest("cfir/analysis-tests/testData/llt/generics/generic_constraint_inheritance/generic_upper_constraint_inheritance_10.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/llt/generics/generic_constraint_inheritance/generic_upper_constraint_inheritance_10.cj",
+                )
             }
 
             @TestMetadata("generic_upper_constraint_inheritance_11.cj")
             @Test
             fun testGenericUpperConstraintInheritance11() {
-                runTest("cfir/analysis-tests/testData/llt/generics/generic_constraint_inheritance/generic_upper_constraint_inheritance_11.cj")
+                runTest(
+                    "cfir/analysis-tests/testData/llt/generics/generic_constraint_inheritance/generic_upper_constraint_inheritance_11.cj",
+                )
             }
         }
 
@@ -16298,7 +16334,9 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
                     @TestMetadata("case.cj")
                     @Test
                     fun testCase() {
-                        runTest("cfir/analysis-tests/testData/llt/interface/generic_interface_inheritance/generic_interface_import/generic_interface_import1/case.cj")
+                        runTest(
+                            "cfir/analysis-tests/testData/llt/interface/generic_interface_inheritance/generic_interface_import/generic_interface_import1/case.cj",
+                        )
                     }
                 }
 
@@ -16314,7 +16352,9 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
                     @TestMetadata("case.cj")
                     @Test
                     fun testCase() {
-                        runTest("cfir/analysis-tests/testData/llt/interface/generic_interface_inheritance/generic_interface_import/generic_interface_import2/case.cj")
+                        runTest(
+                            "cfir/analysis-tests/testData/llt/interface/generic_interface_inheritance/generic_interface_import/generic_interface_import2/case.cj",
+                        )
                     }
                 }
             }
@@ -22333,4 +22373,3 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
         }
     }
 }
-

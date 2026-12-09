@@ -85,6 +85,15 @@ class ReferenceInfo : Table() {
             false
         }
     }
+    val matchedParentTyMode : PackageFormat.Mode? get() = matchedParentTyMode(PackageFormat.Mode())
+    fun matchedParentTyMode(obj: PackageFormat.Mode) : PackageFormat.Mode? {
+        val o = __offset(12)
+        return if (o != 0) {
+            obj.__assign(__indirect(o + bb_pos), bb)
+        } else {
+            null
+        }
+    }
     companion object {
         fun validateVersion() = Constants.FLATBUFFERS_25_2_10()
         fun getRootAsReferenceInfo(_bb: ByteBuffer): ReferenceInfo = getRootAsReferenceInfo(_bb, ReferenceInfo())
@@ -92,15 +101,16 @@ class ReferenceInfo : Table() {
             _bb.order(ByteOrder.LITTLE_ENDIAN)
             return (obj.__assign(_bb.getInt(_bb.position()) + _bb.position(), _bb))
         }
-        fun createReferenceInfo(builder: FlatBufferBuilder, referenceOffset: Int, targetOffset: Int, instTysOffset: Int, matchedParentTy: UInt) : Int {
-            builder.startTable(4)
+        fun createReferenceInfo(builder: FlatBufferBuilder, referenceOffset: Int, targetOffset: Int, instTysOffset: Int, matchedParentTy: UInt, matchedParentTyModeOffset: Int) : Int {
+            builder.startTable(5)
+            addMatchedParentTyMode(builder, matchedParentTyModeOffset)
             addMatchedParentTy(builder, matchedParentTy)
             addInstTys(builder, instTysOffset)
             addTarget(builder, targetOffset)
             addReference(builder, referenceOffset)
             return endReferenceInfo(builder)
         }
-        fun startReferenceInfo(builder: FlatBufferBuilder) = builder.startTable(4)
+        fun startReferenceInfo(builder: FlatBufferBuilder) = builder.startTable(5)
         fun addReference(builder: FlatBufferBuilder, reference: Int) = builder.addOffset(0, reference, 0)
         fun addTarget(builder: FlatBufferBuilder, target: Int) = builder.addOffset(1, target, 0)
         fun addInstTys(builder: FlatBufferBuilder, instTys: Int) = builder.addOffset(2, instTys, 0)
@@ -114,6 +124,7 @@ class ReferenceInfo : Table() {
         }
         fun startInstTysVector(builder: FlatBufferBuilder, numElems: Int) = builder.startVector(4, numElems, 4)
         fun addMatchedParentTy(builder: FlatBufferBuilder, matchedParentTy: UInt) = builder.addInt(3, matchedParentTy.toInt(), 0)
+        fun addMatchedParentTyMode(builder: FlatBufferBuilder, matchedParentTyMode: Int) = builder.addOffset(4, matchedParentTyMode, 0)
         fun endReferenceInfo(builder: FlatBufferBuilder) : Int {
             val o = builder.endTable()
             return o

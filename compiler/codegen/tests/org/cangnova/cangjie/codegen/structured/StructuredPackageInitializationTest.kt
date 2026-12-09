@@ -1,5 +1,7 @@
 package org.cangnova.cangjie.codegen.structured
 
+import org.cangnova.cangjie.chir.core.type.ChirTypeDeclarationId
+
 import org.cangnova.cangjie.chir.core.checker.DefaultChirValidator
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
@@ -189,9 +191,8 @@ class StructuredPackageInitializationTest {
         )
         val second = DefaultChirVariableDeclaration(id("field:Second.shared"), "shared", int, false, staticOwnerId = secondOwner)
         val instance = DefaultChirVariableDeclaration(id("field:Second.instance"), "instance", int, true)
-        val firstClass = DefaultChirClassDeclaration(firstOwner, "First", memberDeclarations = listOf(first))
-        val secondStruct = DefaultChirStructDeclaration(
-            secondOwner, "Second", fieldDeclarations = listOf(instance), memberDeclarations = listOf(instance, second),
+        val firstClass = DefaultChirClassDeclaration(firstOwner, "First", ChirTypeDeclarationId("sample", "First"), memberDeclarations = listOf(first))
+        val secondStruct = DefaultChirStructDeclaration(secondOwner, "Second", ChirTypeDeclarationId("sample", "Second"), fieldDeclarations = listOf(instance), memberDeclarations = listOf(instance, second),
         )
         val before = load("literal_load", first)
         val increment = ChirBinaryExpression(id("expr:increment"), "+", value(before), constant("literal_one", 1), int)

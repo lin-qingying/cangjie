@@ -182,6 +182,19 @@ class Pattern : Table() {
             false
         }
     }
+    fun tyModes(j: Int) : PackageFormat.Mode? = tyModes(PackageFormat.Mode(), j)
+    fun tyModes(obj: PackageFormat.Mode, j: Int) : PackageFormat.Mode? {
+        val o = __offset(24)
+        return if (o != 0) {
+            obj.__assign(__indirect(__vector(o) + j * 4), bb)
+        } else {
+            null
+        }
+    }
+    val tyModesLength : Int
+        get() {
+            val o = __offset(24); return if (o != 0) __vector_len(o) else 0
+        }
     companion object {
         fun validateVersion() = Constants.FLATBUFFERS_25_2_10()
         fun getRootAsPattern(_bb: ByteBuffer): Pattern = getRootAsPattern(_bb, Pattern())
@@ -189,7 +202,7 @@ class Pattern : Table() {
             _bb.order(ByteOrder.LITTLE_ENDIAN)
             return (obj.__assign(_bb.getInt(_bb.position()) + _bb.position(), _bb))
         }
-        fun startPattern(builder: FlatBufferBuilder) = builder.startTable(10)
+        fun startPattern(builder: FlatBufferBuilder) = builder.startTable(11)
         fun addKind(builder: FlatBufferBuilder, kind: Byte) = builder.addByte(0, kind, 0)
         fun addBegin(builder: FlatBufferBuilder, begin: Int) = builder.addStruct(1, begin, 0)
         fun addEnd(builder: FlatBufferBuilder, end: Int) = builder.addStruct(2, end, 0)
@@ -243,6 +256,15 @@ class Pattern : Table() {
         fun startValuesVector(builder: FlatBufferBuilder, numElems: Int) = builder.startVector(4, numElems, 4)
         fun addMatchBeforeRuntime(builder: FlatBufferBuilder, matchBeforeRuntime: Boolean) = builder.addBoolean(8, matchBeforeRuntime, false)
         fun addNeedRuntimeTypeCheck(builder: FlatBufferBuilder, needRuntimeTypeCheck: Boolean) = builder.addBoolean(9, needRuntimeTypeCheck, false)
+        fun addTyModes(builder: FlatBufferBuilder, tyModes: Int) = builder.addOffset(10, tyModes, 0)
+        fun createTyModesVector(builder: FlatBufferBuilder, data: IntArray) : Int {
+            builder.startVector(4, data.size, 4)
+            for (i in data.size - 1 downTo 0) {
+                builder.addOffset(data[i])
+            }
+            return builder.endVector()
+        }
+        fun startTyModesVector(builder: FlatBufferBuilder, numElems: Int) = builder.startVector(4, numElems, 4)
         fun endPattern(builder: FlatBufferBuilder) : Int {
             val o = builder.endTable()
             return o

@@ -35,7 +35,7 @@ import org.cangnova.cangjie.cfir.types.StdlibClassIds
 import org.cangnova.cangjie.cfir.types.coneType
 import org.cangnova.cangjie.config.CompilerConfiguration
 import org.cangnova.cangjie.lang.CangJieFileType
-import org.cangnova.cangjie.metadata.model.Attribute
+import org.cangnova.cangjie.metadata.Attribute
 import org.cangnova.cangjie.name.CallableId
 import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.FqName

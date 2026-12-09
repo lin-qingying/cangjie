@@ -1,5 +1,9 @@
 package org.cangnova.cangjie.codegen.structured
 
+import org.cangnova.cangjie.chir.core.type.ChirTypeDeclarationId
+
+import org.cangnova.cangjie.chir.core.type.ChirVArrayType
+
 import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirBranchTerminator
@@ -286,7 +290,7 @@ class StructuredAggregateTypeTest {
     ): ChirPackage {
         val int = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
         val pair = ChirResolvedTypeRef(ChirTupleType(listOf(int, int)))
-        val array = ChirResolvedTypeRef(ChirRawArrayType(pair, 2))
+        val array = ChirResolvedTypeRef(ChirVArrayType(pair, 2))
         val record = ChirResolvedTypeRef(ChirTupleType(listOf(int, array)))
         val pointer = ChirResolvedTypeRef(ChirCPointerType(record))
         val intPointer = ChirResolvedTypeRef(ChirCPointerType(int))
@@ -492,7 +496,7 @@ class StructuredAggregateTypeTest {
     private fun createMergePackage(array: Boolean): ChirPackage {
         val int = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
         val bool = ChirResolvedTypeRef(ChirPrimitiveType.BOOL)
-        val aggregate = ChirResolvedTypeRef(if (array) ChirRawArrayType(int, 2) else ChirTupleType(listOf(int, int)))
+        val aggregate = ChirResolvedTypeRef(if (array) ChirVArrayType(int, 2) else ChirTupleType(listOf(int, int)))
         val fn = ChirSemanticId("fn:merge")
         val branch = DefaultChirVariableDeclaration(ChirSemanticId("param:branch"), "branch", bool, false)
         val choose = DefaultChirVariableDeclaration(ChirSemanticId("param:choose"), "choose", bool, false)
@@ -700,14 +704,14 @@ class StructuredAggregateTypeTest {
         val int = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
         val byte = ChirResolvedTypeRef(ChirPrimitiveType.INT8)
         val double = ChirResolvedTypeRef(ChirPrimitiveType.FLOAT64)
-        val node = ChirResolvedTypeRef(ChirStructType("Node"))
+        val node = ChirResolvedTypeRef(ChirStructType(ChirTypeDeclarationId("sample", "Node")))
         val ptr = ChirResolvedTypeRef(ChirCPointerType(node))
-        val array = ChirResolvedTypeRef(ChirRawArrayType(ChirResolvedTypeRef(ChirTupleType(listOf(byte, double))), length))
+        val array = ChirResolvedTypeRef(if (length == null) ChirRawArrayType(ChirResolvedTypeRef(ChirTupleType(listOf(byte, double)))) else ChirVArrayType(ChirResolvedTypeRef(ChirTupleType(listOf(byte, double))), length.toLong()))
         val fields =
             listOf(int, if (byValue) node else ptr, array).mapIndexed { index, type ->
                 DefaultChirVariableDeclaration(ChirSemanticId("field:$index"), "field$index", type, true)
             }
-        val declaration = DefaultChirStructDeclaration(ChirSemanticId("type:Node"), "Node", fieldDeclarations = fields)
+        val declaration = DefaultChirStructDeclaration(ChirSemanticId("type:Node"), "Node", ChirTypeDeclarationId("sample", "Node"), fieldDeclarations = fields)
         val root =
             DefaultChirVariableDeclaration(
                 ChirSemanticId("global:root"),

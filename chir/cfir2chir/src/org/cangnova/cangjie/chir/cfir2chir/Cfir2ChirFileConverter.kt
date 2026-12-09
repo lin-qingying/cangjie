@@ -256,6 +256,7 @@ internal class Cfir2ChirFileConverter(
             constructedTypeId = constructedTypeId,
             ownerType = receiverOwner?.let(components::ownerType),
             isStatic = function.status.isStatic,
+            isAbstract = function.status.isAbstract,
             genericTypeParameters = typeMapper.mapTypeParameters(function.typeParameters),
         )
         storage.registerFunctionHeader(function.symbol, header)

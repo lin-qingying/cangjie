@@ -2,7 +2,7 @@ package org.cangnova.cangjie.cfir.serialization.cjd
 
 import PackageFormat.DeclKind
 import PackageFormat.TypeKind
-import org.cangnova.cangjie.metadata.model.Attribute
+import org.cangnova.cangjie.metadata.Attribute
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 

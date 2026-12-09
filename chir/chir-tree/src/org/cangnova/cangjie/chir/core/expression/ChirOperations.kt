@@ -343,10 +343,10 @@ data class ChirIntrinsicKind(val schemaCode: UShort) {
         get() = "official.intrinsic.$schemaCode"
 
     companion object {
-        /** v1.1.3 与当前 CHIR schema 中 ARRAY_BUILT_IN_COPY_TO 的官方枚举值。 */
+        /** Stdx CHIR 与当前 CHIR schema 中 ARRAY_BUILT_IN_COPY_TO 的官方枚举值。 */
         val ARRAY_BUILT_IN_COPY_TO = ChirIntrinsicKind(7u)
 
-        /** v1.1.3 与当前 CHIR schema 中 ARRAY_GET_UNCHECKED 的官方枚举值。 */
+        /** Stdx CHIR 与当前 CHIR schema 中 ARRAY_GET_UNCHECKED 的官方枚举值。 */
         val ARRAY_GET_UNCHECKED = ChirIntrinsicKind(10u)
 
         /** 官方 CHIR schema 中 RawArray 引用身份比较的 intrinsic 值。 */

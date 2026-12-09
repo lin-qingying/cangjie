@@ -1,5 +1,7 @@
 package org.cangnova.cangjie.chir.core.checker
 
+import org.cangnova.cangjie.chir.core.type.ChirTypeDeclarationId
+
 import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirBranchTerminator
@@ -20,12 +22,11 @@ import org.cangnova.cangjie.chir.core.serializer.ChirPackageCodec
 import org.cangnova.cangjie.chir.core.type.ChirCPointerType
 import org.cangnova.cangjie.chir.core.type.ChirFunctionType
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
-import org.cangnova.cangjie.chir.core.type.ChirRawArrayType
+import org.cangnova.cangjie.chir.core.type.ChirVArrayType
 import org.cangnova.cangjie.chir.core.type.ChirRefType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.type.ChirTupleType
 import org.cangnova.cangjie.chir.core.type.ChirTypeRef
-import org.cangnova.cangjie.chir.core.type.ChirVArrayType
 import org.cangnova.cangjie.chir.core.value.ChirConstant
 import org.cangnova.cangjie.chir.core.value.ChirConstantSymbolKind
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
@@ -76,7 +77,7 @@ class ChirConstantValidatorTest {
 
     @Test
     fun `validates nested typed children and fixed array length`() {
-        val array = ChirResolvedTypeRef(ChirRawArrayType(int, 2))
+        val array = ChirResolvedTypeRef(ChirVArrayType(int, 2))
         val tuple = ChirResolvedTypeRef(ChirTupleType(listOf(array, pointer)))
         val validArray = typed(array, ChirConstant.Aggregate(listOf(typed(int, integer(1)), typed(int, integer(2)))))
         val address = typed(pointer, ChirConstant.SymbolAddress(target, ChirConstantSymbolKind.GLOBAL))
@@ -202,8 +203,7 @@ class ChirConstantValidatorTest {
     )
 
     private fun staticPackage(vararg blocks: ChirBlock): ChirPackage {
-        val owner = DefaultChirClassDeclaration(
-            staticOwner, "Owner", memberDeclarations = listOf(staticField),
+        val owner = DefaultChirClassDeclaration(staticOwner, "Owner", ChirTypeDeclarationId("", "Owner"), memberDeclarations = listOf(staticField),
         )
         val init = DefaultChirFunctionDeclaration(
             ChirSemanticId("fn:static_init"), "initialize", ChirResolvedTypeRef(ChirPrimitiveType.UNIT),
@@ -240,7 +240,7 @@ class ChirConstantValidatorTest {
         )
         assertInvalid(original.copy(members = original.members.copy(globalVariables = listOf(staticField))), "INVALID_STATIC_FIELD_OWNER")
         assertInvalid(
-            withOwner(DefaultChirStructDeclaration(staticOwner, "Owner", fieldDeclarations = listOf(staticField), memberDeclarations = listOf(staticField))),
+            withOwner(DefaultChirStructDeclaration(staticOwner, "Owner", ChirTypeDeclarationId("", "Owner"), fieldDeclarations = listOf(staticField), memberDeclarations = listOf(staticField))),
             "INVALID_STATIC_FIELD_OWNER",
         )
         assertInvalid(

@@ -1,5 +1,7 @@
 package org.cangnova.cangjie.codegen.structured
 
+import org.cangnova.cangjie.chir.core.type.ChirTypeDeclarationId
+
 import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
@@ -145,11 +147,9 @@ class StructuredNominalLayoutTest {
                 ),
             )
         val box = ChirResolvedTypeRef(ChirBoxType(int))
-        val record = ChirResolvedTypeRef(ChirStructType("Record"))
+        val record = ChirResolvedTypeRef(ChirStructType(ChirTypeDeclarationId("sample", "Record")))
         val decl =
-            DefaultChirStructDeclaration(
-                ChirSemanticId("type:Record"),
-                "Record",
+            DefaultChirStructDeclaration(ChirSemanticId("type:Record"), "Record", ChirTypeDeclarationId("sample", "Record"),
                 fieldDeclarations =
                     listOf(
                         DefaultChirVariableDeclaration(ChirSemanticId("field:choice"), "choice", enum, true),
@@ -157,7 +157,7 @@ class StructuredNominalLayoutTest {
                     ),
                 attributes = if (runtime) setOf(ChirStringAttribute("runtime", "managed")) else emptySet(),
             )
-        val choice = DefaultChirEnumDeclaration(ChirSemanticId("type:Choice"), "Choice", cases = listOf("A", "B"))
+        val choice = DefaultChirEnumDeclaration(ChirSemanticId("type:Choice"), "Choice", ChirTypeDeclarationId("sample", "Choice"), cases = listOf("A", "B"))
 
         fun c(n: Int) = ChirConstantValue(ChirSemanticId("const:$n"), int, n.toString())
         val global =

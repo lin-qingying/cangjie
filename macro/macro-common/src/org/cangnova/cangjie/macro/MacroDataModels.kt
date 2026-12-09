@@ -201,6 +201,8 @@ data class MacroLibraryLoadFailure(
  */
 enum class MacroLibraryLoadFailureKind {
     CANNOT_OPEN_LIB,
+    /** 宏执行器未能启动，尚未向服务端发送动态库加载请求。 */
+    EXECUTOR_UNAVAILABLE,
     PROTOCOL_ERROR,
     SERVER_DISCONNECTED,
     TIMEOUT,
@@ -214,6 +216,8 @@ enum class MacroExpansionFailureKind {
     CANNOT_FIND_METHOD,
     EVALUATE_FAILED,
     EXPAND_FAILED,
+    /** 宏执行器未能启动，调用尚未发送给服务端。 */
+    EXECUTOR_UNAVAILABLE,
     PROTOCOL_ERROR,
     SERVER_DISCONNECTED,
     TIMEOUT,

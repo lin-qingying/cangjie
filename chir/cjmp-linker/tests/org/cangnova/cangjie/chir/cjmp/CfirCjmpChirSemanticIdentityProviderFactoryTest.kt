@@ -1,7 +1,5 @@
 package org.cangnova.cangjie.chir.cjmp
 
-import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
-
 import PackageFormat.DeclKind
 import PackageFormat.Package
 import org.cangnova.cangjie.cfir.declarations.CfirCjoDeclarationOrigin
@@ -18,7 +16,7 @@ import org.cangnova.cangjie.cfir.resolve.providers.CfirSymbolProviderInternals
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.chir.cfir2chir.Cfir2ChirConversionException
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
-import org.cangnova.cangjie.metadata.model.Attribute
+import org.cangnova.cangjie.metadata.Attribute
 import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.FqName
 import org.cangnova.cangjie.name.Name

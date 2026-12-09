@@ -1,5 +1,7 @@
 package org.cangnova.cangjie.codegen.structured
 
+import org.cangnova.cangjie.chir.core.type.ChirTypeDeclarationId
+
 import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
 import org.cangnova.cangjie.chir.core.checker.DefaultChirValidator
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
@@ -49,7 +51,7 @@ class StructuredStructConstructionTest {
     private val int = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
     private val bool = ChirResolvedTypeRef(ChirPrimitiveType.BOOL)
     private val unit = ChirResolvedTypeRef(ChirPrimitiveType.UNIT)
-    private val pair = ChirResolvedTypeRef(ChirStructType("sample.Pair"))
+    private val pair = ChirResolvedTypeRef(ChirStructType(ChirTypeDeclarationId("sample", "Pair")))
     private val ownerId = id("type:Pair")
     private val rootId = id("fn:Pair:root")
     private val delegatedId = id("fn:Pair:delegated")
@@ -133,7 +135,7 @@ class StructuredStructConstructionTest {
         val delegated = DefaultChirFunctionDeclaration(
             delegatedId, "init", unit, listOf(n), listOf(delegatedBlock), delegatedBlock.semanticId, constructedTypeId = ownerId,
         )
-        val owner = DefaultChirStructDeclaration(ownerId, "Pair", fieldDeclarations = listOf(x, y), memberDeclarations = listOf(x, y, root, delegated))
+        val owner = DefaultChirStructDeclaration(ownerId, "Pair", ChirTypeDeclarationId("sample", "Pair"), fieldDeclarations = listOf(x, y), memberDeclarations = listOf(x, y, root, delegated))
         val entry = id("block:entry")
         val header = id("block:header")
         val body = id("block:body")
@@ -145,7 +147,7 @@ class StructuredStructConstructionTest {
                 local(next).copy(attributes = setOf(ChirStringAttribute("pred", body.value))),
             ), int,
         )
-        val type = if (wrongType) ChirResolvedTypeRef(ChirStructType("Other", listOf(int, int))) else pair
+        val type = if (wrongType) ChirResolvedTypeRef(ChirStructType(ChirTypeDeclarationId("sample", "Other"), listOf(int, int))) else pair
         val allocation = ChirObjectAllocateExpression(id("expr:alloc"), ownerId, type)
         val construction = ChirObjectConstructExpression(id("expr:construct"), allocation.semanticId, delegatedId, listOf(local("i")), type)
         val first = ChirOtherExpression(id("expr:first"), "extractvalue", listOf(local("construct", type), number("index_x", 0)), int)

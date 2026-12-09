@@ -24,13 +24,10 @@
 
 package org.cangnova.cangjie.cfir.tree.generator
 
-import org.cangnova.cangjie.cfir.tree.generator.CfirTree.anonymousFunction
-import org.cangnova.cangjie.cfir.tree.generator.CfirTree.function
-import org.cangnova.cangjie.cfir.tree.generator.CfirTree.typeRef
 import org.cangnova.cangjie.cfir.tree.generator.context.AbstractCfirTreeBuilder
-import org.cangnova.cangjie.cfir.tree.generator.model.Field
 import org.cangnova.cangjie.cfir.tree.generator.model.Element
 import org.cangnova.cangjie.cfir.tree.generator.model.Element.Kind.*
+import org.cangnova.cangjie.cfir.tree.generator.model.Field
 import org.cangnova.cangjie.cfir.tree.generator.model.fieldSet
 import org.cangnova.cangjie.cfir.tree.generator.util.generatedType
 import org.cangnova.cangjie.cfir.tree.generator.util.type

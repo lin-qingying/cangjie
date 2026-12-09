@@ -1,5 +1,7 @@
 package org.cangnova.cangjie.chir.core.checker
 
+import org.cangnova.cangjie.chir.core.type.ChirTypeDeclarationId
+
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirBranchTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirConditionalBranchTerminator
@@ -39,7 +41,7 @@ class ChirInstanceInitializationValidatorTest {
     )
 
     private fun pkg(fn: DefaultChirFunctionDeclaration = constructor): ChirPackage {
-        val owner = DefaultChirClassDeclaration(ownerId, "Record", memberDeclarations = listOf(field, fn))
+        val owner = DefaultChirClassDeclaration(ownerId, "Record", ChirTypeDeclarationId("", "Record"), memberDeclarations = listOf(field, fn))
         return ChirPackage(ChirSemanticId("pkg:test"), "test", listOf(ChirModule(ChirSemanticId("mod:test"), "test", listOf(owner))))
     }
 
@@ -77,7 +79,7 @@ class ChirInstanceInitializationValidatorTest {
     )
 
     private fun delegationPackage(vararg functions: DefaultChirFunctionDeclaration): ChirPackage {
-        val owner = DefaultChirClassDeclaration(ownerId, "Record", memberDeclarations = listOf(field) + functions)
+        val owner = DefaultChirClassDeclaration(ownerId, "Record", ChirTypeDeclarationId("", "Record"), memberDeclarations = listOf(field) + functions)
         return ChirPackage(ChirSemanticId("pkg:test"), "test", listOf(ChirModule(ChirSemanticId("mod:test"), "test", listOf(owner))))
     }
 
@@ -145,9 +147,8 @@ class ChirInstanceInitializationValidatorTest {
         directParent: ChirSemanticId? = parentId,
         extra: List<DefaultChirFunctionDeclaration> = emptyList(),
     ): ChirPackage {
-        val base = DefaultChirClassDeclaration(parentId, "Parent", memberDeclarations = listOf(parent))
-        val derived = DefaultChirClassDeclaration(
-            ownerId, "Record", superTypes = listOf(ChirResolvedTypeRef(ChirClassType("Parent"))),
+        val base = DefaultChirClassDeclaration(parentId, "Parent", ChirTypeDeclarationId("", "Parent"), memberDeclarations = listOf(parent))
+        val derived = DefaultChirClassDeclaration(ownerId, "Record", ChirTypeDeclarationId("", "Record"), superTypes = listOf(ChirResolvedTypeRef(ChirClassType(ChirTypeDeclarationId("", "Parent")))),
             memberDeclarations = listOf(field, child) + extra, directSuperclassId = directParent,
         )
         return ChirPackage(ChirSemanticId("pkg:test"), "test", listOf(ChirModule(ChirSemanticId("mod:test"), "test", listOf(base, derived))))

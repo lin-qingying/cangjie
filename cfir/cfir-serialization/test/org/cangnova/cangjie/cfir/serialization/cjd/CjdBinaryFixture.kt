@@ -3,7 +3,7 @@ package org.cangnova.cangjie.cfir.serialization.cjd
 import PackageFormat.*
 import PackageFormat.Package
 import com.google.flatbuffers.FlatBufferBuilder
-import org.cangnova.cangjie.metadata.model.Attribute
+import org.cangnova.cangjie.metadata.Attribute
 import java.nio.ByteBuffer
 
 /** 纯 FlatBuffers 夹具：不启动 IDE/session，不依赖本机 SDK 或宏进程。所有引用均为 1-based。 */
@@ -28,7 +28,7 @@ internal class CjdBinaryFixture {
     fun compound(kind: UShort, arguments: List<UInt>, size: Long = 0, result: UInt = 0u): UInt {
         val info = when (kind) {
             TypeKind.VArray -> ArrayTyInfo.createArrayTyInfo(builder, size)
-            TypeKind.Func -> FuncTyInfo.createFuncTyInfo(builder, result, false, false)
+            TypeKind.Func -> FuncTyInfo.createFuncTyInfo(builder, result, false, false, 0, 0)
             else -> 0
         }
         val infoKind = when (kind) {
@@ -66,10 +66,10 @@ internal class CjdBinaryFixture {
         annotations: List<Pair<UShort, String>> = emptyList(),
     ): UInt {
         val params = FuncParamList.createParamsVector(builder, parameters.toUIntArray())
-        val list = FuncParamList.createFuncParamList(builder, params, 0)
+        val list = FuncParamList.createFuncParamList(builder, params, 0, 0u)
         val lists = FuncBody.createParamListsVector(builder, intArrayOf(list))
-        val body = FuncBody.createFuncBody(builder, lists, 0u, 0u, false, 0u)
-        val info = FuncInfo.createFuncInfo(builder, body, 0u, 0u, 0, false, false, false)
+        val body = FuncBody.createFuncBody(builder, lists, 0u, 0u, false, 0u, 0)
+        val info = FuncInfo.createFuncInfo(builder, body, 0u, 0u, 0, false, false, false, false)
         val functionType = compound(TypeKind.Func, parameters.map { declarationTypes[it.toInt() - 1] })
         val annotationOffsets = annotations.map { (kind, identifier) ->
             val identifierOffset = builder.createString(identifier)
