@@ -277,8 +277,13 @@ class CfirDeserializationContext(
 
     private val completedMetadataDemands = ConcurrentHashMap<CjoSourceContentRoot, CompletedMetadataProof>()
 
+    /** 只记录本根写入的键，完成时读取最终绑定；同根中被替换的临时对象不能获得完成资格。 */
     private class RootCompletion {
         var succeeded: Boolean = false
+        val declarationIndices = HashSet<Int>()
+        val sourceFunctionIdentities = HashSet<CjoSourceFunctionIdentity>()
+        val sourceHeaderOwners =
+            java.util.Collections.newSetFromMap(java.util.IdentityHashMap<CfirCallableDeclaration, Boolean>())
     }
 
     /** 每个 callback 保存其所属包根的真实完成事实，不能在回滚时反查已被撤销的 pendingGraph。 */
@@ -837,7 +842,8 @@ class CfirDeserializationContext(
     internal val constDeserializer: CfirConstDeserializer by lazy { CfirConstDeserializer(this) }
 
     /** Header-first 的匿名 F 与后续 SOURCE 使用同一内联 table 身份；随完成图原子发布。 */
-    internal var sourceFunctions = HashMap<CjoSourceFunctionIdentity, org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration>()
+    private var workingSourceFunctions = HashMap<CjoSourceFunctionIdentity, CfirCallableDeclaration>()
+    internal val sourceFunctions: Map<CjoSourceFunctionIdentity, CfirCallableDeclaration> get() = workingSourceFunctions
 
     /** 单个 header 只来自已发表快照或本次读取中成功语义根的收据，不暴露可变全表。 */
     internal fun completedSourceHeader(
@@ -847,8 +853,10 @@ class CfirDeserializationContext(
             if (workspaceCreated) completedWorkHeaders[function] else completedGraph.sourceHeaders[function]
         }
 
-    internal var sourceHeaders =
+    private var workingSourceHeaders =
         HashMap<CfirCallableDeclaration, org.cangnova.cangjie.cfir.source.CfirSourceImportedFunctionHeader>()
+    internal val sourceHeaders: Map<CfirCallableDeclaration, org.cangnova.cangjie.cfir.source.CfirSourceImportedFunctionHeader>
+        get() = workingSourceHeaders
     internal val completedSourceGraph: CfirDeserializedSourceGraph?
         get() =
             if (materialization.lock.isHeldByCurrentThread && workspaceCreated) {
@@ -868,8 +876,8 @@ class CfirDeserializationContext(
         private set
     internal var types: MutableMap<Int, ConeCangJieType> = HashMap()
         private set
-    internal var declarations: MutableMap<Int, CfirDeclaration> = HashMap()
-        private set
+    private var workingDeclarations: MutableMap<Int, CfirDeclaration> = HashMap()
+    internal val declarations: Map<Int, CfirDeclaration> get() = workingDeclarations
     private var transactionDepth = 0
 
     /** 工作集归共同读取拥有；语义根的真实完成资格由下列收据单独保存。 */
@@ -929,12 +937,12 @@ class CfirDeserializationContext(
         )
         sourceMetadataSnapshots = completedGraph.metadataSnapshots.fork()
         types = HashMap(completedGraph.types)
-        declarations = HashMap(completedGraph.declarations)
+        workingDeclarations = HashMap(completedGraph.declarations)
         constraints = HashMap(completedGraph.constraints)
         sourceGraph = completedGraph.source
         headerSourceGraph = completedGraph.headerSource
-        sourceHeaders = HashMap(completedGraph.sourceHeaders)
-        sourceFunctions = HashMap(completedGraph.sourceFunctions)
+        workingSourceHeaders = HashMap(completedGraph.sourceHeaders)
+        workingSourceFunctions = HashMap(completedGraph.sourceFunctions)
         constantValues = HashMap(completedGraph.constantValues)
         constantRoots = HashMap(completedGraph.constantRoots)
         constantStorage = java.util.IdentityHashMap(completedGraph.constantStorage)
@@ -958,6 +966,48 @@ class CfirDeserializationContext(
         hasHeaderWork() || pendingAnnotationBindings.isNotEmpty() ||
             pendingDeclarationMetadata.isNotEmpty() || pendingConstantInitializers.isNotEmpty()
 
+    /** 工作表写入只登记本根的键；完成资格仍由根的 header/dependency 验证成功后发布。 */
+    private fun completionForWorkMutation(): RootCompletion {
+        check(transactionDepth > 0)
+        return checkNotNull(activeRootCompletion)
+    }
+
+    internal fun cacheWorkDeclaration(
+        index: Int,
+        declaration: CfirDeclaration,
+    ) {
+        val completion = completionForWorkMutation()
+        if (workingDeclarations.put(index, declaration) !== declaration) completion.declarationIndices += index
+    }
+
+    internal fun cacheWorkDeclarationIfAbsent(
+        index: Int,
+        declaration: CfirDeclaration,
+    ): CfirDeclaration? {
+        val completion = completionForWorkMutation()
+        return workingDeclarations.putIfAbsent(index, declaration).also { previous ->
+            if (previous == null) completion.declarationIndices += index
+        }
+    }
+
+    internal fun cacheWorkSourceFunctionIfAbsent(
+        identity: CjoSourceFunctionIdentity,
+        function: CfirCallableDeclaration,
+    ): CfirCallableDeclaration? {
+        val completion = completionForWorkMutation()
+        return workingSourceFunctions.putIfAbsent(identity, function).also { previous ->
+            if (previous == null) completion.sourceFunctionIdentities += identity
+        }
+    }
+
+    internal fun cacheWorkSourceHeader(
+        function: CfirCallableDeclaration,
+        header: org.cangnova.cangjie.cfir.source.CfirSourceImportedFunctionHeader,
+    ) {
+        val completion = completionForWorkMutation()
+        if (workingSourceHeaders.put(function, header) !== header) completion.sourceHeaderOwners += function
+    }
+
     /** 每个真实语义根仍完成自身 header 与依赖；工作集生命周期不代替 call depth 或根完成。 */
     internal fun <T> materialize(action: () -> T): T =
         materialization.read {
@@ -976,9 +1026,15 @@ class CfirDeserializationContext(
                 if (root) {
                     completeDeclarationHeaders()
                     requireCompletedPackageRoot()
-                    completedWorkDeclarations.addAll(declarations.values)
-                    completedWorkDeclarations.addAll(sourceFunctions.values)
-                    sourceHeaders.forEach { (function, header) ->
+                    val completion = checkNotNull(activeRootCompletion)
+                    completion.declarationIndices.forEach { index ->
+                        completedWorkDeclarations += checkNotNull(declarations[index])
+                    }
+                    completion.sourceFunctionIdentities.forEach { identity ->
+                        completedWorkDeclarations += checkNotNull(sourceFunctions[identity])
+                    }
+                    completion.sourceHeaderOwners.forEach { function ->
+                        val header = checkNotNull(sourceHeaders[function])
                         val previous = completedWorkHeaders.putIfAbsent(function, header)
                         check(previous == null || previous === header) { "A completed function header cannot be replaced" }
                     }
@@ -1110,12 +1166,12 @@ class CfirDeserializationContext(
         pendingGraph = null
         sourceMetadataSnapshots = publishedGraph.metadataSnapshots
         types = HashMap()
-        declarations = HashMap()
+        workingDeclarations = HashMap()
         constraints = HashMap()
         sourceGraph = null
         headerSourceGraph = null
-        sourceHeaders = HashMap()
-        sourceFunctions = HashMap()
+        workingSourceHeaders = HashMap()
+        workingSourceFunctions = HashMap()
         constantValues = HashMap()
         constantRoots = HashMap()
         constantStorage = java.util.IdentityHashMap()

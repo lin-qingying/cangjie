@@ -470,7 +470,7 @@ class CfirDeclDeserializer private constructor(
                 this.body = null
             }
             // 实际 F 先登记，参数/default 的合法重入只能取得这一真实 owner；根事务不发布未完成 header。
-            check(context.sourceFunctions.putIfAbsent(identity, function) == null)
+            check(context.cacheWorkSourceFunctionIfAbsent(identity, function) == null)
             context.recordAnonymousFunction(expressionIndex, function)
             withSourceDeclarationContext(lexicalOwner, isLocal = true) {
                 function.replaceValueParameters(deserializeFunctionParameters(body, symbol))
@@ -572,7 +572,7 @@ class CfirDeclDeserializer private constructor(
                 // attributes/FuncInfo instead of `Anno`.  Attach those facts
                 // before publishing the canonical declaration snapshot so
                 // binary consumers follow the same producer as source CFIR.
-                check(context.declarations.putIfAbsent(declIndex, result).let { it == null || it === result }) {
+                check(context.cacheWorkDeclarationIfAbsent(declIndex, result).let { it == null || it === result }) {
                     "A canonical declaration cannot be rebound while completing its header"
                 }
                 publishDeserializedDeclaration(declIndex, decl, result)
@@ -635,7 +635,7 @@ class CfirDeclDeserializer private constructor(
             if (decl.kind == DeclKind.FuncDecl) {
                 (decl.info(FuncInfo()) as FuncInfo).funcBody?.let { body ->
                     val identity = CjoSourceFunctionIdentity((decl.info(CjoSourceTable()) as CjoSourceTable).tablePosition(4))
-                    check(context.sourceFunctions.putIfAbsent(identity, callable).let { it == null || it === callable }) {
+                    check(context.cacheWorkSourceFunctionIfAbsent(identity, callable).let { it == null || it === callable }) {
                         "A saved FuncBody must retain its first bound callable owner"
                     }
                     CfirSourceGraphLoader(context, this).header(callable, body)
@@ -1704,7 +1704,7 @@ class CfirDeclDeserializer private constructor(
                 context.genericBounds[parameter.symbol]?.let(parameter::replaceBounds)
                 if (decl.kind == DeclKind.ExtendDecl) parameter.addDefaultBoundIfNecessary()
                 parameter.markResolved()
-                context.declarations[index] = parameter
+                context.cacheWorkDeclaration(index, parameter)
                 publishDeserializedDeclaration(index, checkNotNull(context.pkg.allDecls(index)), parameter)
                 context.reservedTypeParameters.remove(index)
             }
@@ -2453,7 +2453,7 @@ class CfirDeclDeserializer private constructor(
         }.also { accessor ->
             accessor.initContainingClassAttr()
             accessor.markResolved()
-            check(context.declarations.putIfAbsent(declIndex, accessor) == null)
+            check(context.cacheWorkDeclarationIfAbsent(declIndex, accessor) == null)
             publishDeserializedDeclaration(declIndex, decl, accessor)
         }
     }
@@ -2769,7 +2769,7 @@ class CfirDeclDeserializer private constructor(
             name = bindingName,
         ).also {
             it.hasSerializedInitializer = bindingInfo.initializer.isSavedInitializer()
-            check(context.declarations.putIfAbsent(bindingIndex, it) == null) {
+            check(context.cacheWorkDeclarationIfAbsent(bindingIndex, it) == null) {
                 "A pattern binding declaration was materialized twice"
             }
             publishDeserializedDeclaration(bindingIndex, bindingDecl, it)

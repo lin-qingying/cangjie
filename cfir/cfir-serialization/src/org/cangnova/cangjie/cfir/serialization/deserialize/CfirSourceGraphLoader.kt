@@ -47,7 +47,7 @@ internal class CfirSourceGraphLoader(private val context: CfirDeserializationCon
     override fun header(function: CfirCallableDeclaration, body: FuncBody): org.cangnova.cangjie.cfir.source.CfirSourceImportedFunctionHeader =
         context.materialize {
             context.sourceHeaders[function] ?: readSourceFunctionHeader(this, function, body).also {
-                context.sourceHeaders[function] = it
+                context.cacheWorkSourceHeader(function, it)
             }
         }
 
@@ -389,7 +389,7 @@ internal class CfirSourceGraphLoader(private val context: CfirDeserializationCon
                     val lambda = plan.expressionContexts.getValue(checkNotNull(entry.lambda)).single()
                     declarations.deserializeSourceLambda(identity, lambda.reference, entry.body, type(lambda.type) as ConeFunctionType, owner)
                 }
-                check(functions.putIfAbsent(identity, function).let { it == null || it === function }) {
+                check(context.cacheWorkSourceFunctionIfAbsent(identity, function).let { it == null || it === function }) {
                     "A saved FuncBody must retain its first bound callable owner"
                 }
                 return function
