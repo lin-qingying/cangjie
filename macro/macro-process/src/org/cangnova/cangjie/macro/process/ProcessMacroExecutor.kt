@@ -10,6 +10,7 @@
 
 package org.cangnova.cangjie.macro.process
 
+import com.sun.jna.LastErrorException
 import org.cangnova.cangjie.macro.MacroCallInfo
 import org.cangnova.cangjie.macro.MacroExecutor
 import org.cangnova.cangjie.macro.MacroExpansionFailureKind
@@ -82,6 +83,17 @@ abstract class ProcessMacroExecutor : MacroExecutor {
                 logger.fine("加载宏动态库: $unloaded")
             }
             ack
+        } catch (e: MacroExecutorStartupException) {
+            logger.log(Level.WARNING, "宏执行器启动失败", e)
+            MacroLibraryLoadResult.Failure(
+                listOf(
+                    MacroLibraryLoadFailure(
+                        libPath = unloaded.joinToString(";"),
+                        kind = MacroLibraryLoadFailureKind.EXECUTOR_UNAVAILABLE,
+                        message = e.message ?: "宏执行器启动失败",
+                    )
+                )
+            )
         } catch (e: IOException) {
             logger.log(Level.WARNING, "宏动态库加载通信失败", e)
             MacroLibraryLoadResult.Failure(
@@ -102,7 +114,17 @@ abstract class ProcessMacroExecutor : MacroExecutor {
     override fun execute(calls: List<MacroCallInfo>): List<MacroExpansionResult> = lock.withLock {
         if (calls.isEmpty()) return@withLock emptyList()
 
-        ensureStarted()
+        try {
+            ensureStarted()
+        } catch (e: MacroExecutorStartupException) {
+            logger.log(Level.WARNING, "宏执行器启动失败", e)
+            return@withLock calls.map {
+                MacroExpansionResult.Failure(
+                    message = e.message ?: "宏执行器启动失败",
+                    kind = MacroExpansionFailureKind.EXECUTOR_UNAVAILABLE,
+                )
+            }
+        }
         val t = connection?.transport ?: error("传输层未就绪")
 
         try {
@@ -200,7 +222,23 @@ abstract class ProcessMacroExecutor : MacroExecutor {
         connection?.close()
         connection = null
         loadedLibPaths = emptySet()
-        connection = startConnection()
+        connection = try {
+            startConnection()
+        } catch (failure: IOException) {
+            throw MacroExecutorStartupException(failure)
+        } catch (failure: LastErrorException) {
+            throw MacroExecutorStartupException(failure)
+        } catch (failure: SecurityException) {
+            throw MacroExecutorStartupException(failure)
+        } catch (failure: IllegalStateException) {
+            throw MacroExecutorStartupException(failure)
+        // JNA's first failed Native initialization throws UnsatisfiedLinkError;
+        // later uses of that erroneous class can throw NoClassDefFoundError.
+        } catch (failure: UnsatisfiedLinkError) {
+            throw MacroExecutorStartupException(failure)
+        } catch (failure: NoClassDefFoundError) {
+            throw MacroExecutorStartupException(failure)
+        }
     }
 
     /**
@@ -311,6 +349,12 @@ abstract class ProcessMacroExecutor : MacroExecutor {
         }
     }
 }
+
+/** 将宏服务启动边界上的可预期平台故障转成协议层可报告的启动失败。 */
+private class MacroExecutorStartupException(cause: Throwable) : IOException(
+    "宏执行器启动失败: ${cause.message ?: cause.javaClass.name}",
+    cause,
+)
 
 /**
  * 外部进程宏通信传输抽象。
