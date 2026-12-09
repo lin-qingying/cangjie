@@ -7,7 +7,10 @@ import org.cangnova.cangjie.cfir.resolve.providers.getContainingClass
 import org.cangnova.cangjie.cfir.resolve.providers.getContainingExtend
 import org.cangnova.cangjie.cfir.resolve.providers.unwrapForDeclarationMetadataLookup
 import org.cangnova.cangjie.cfir.scopes.*
-import org.cangnova.cangjie.cfir.types.*
+import org.cangnova.cangjie.cfir.types.ConeCangJieType
+import org.cangnova.cangjie.cfir.types.ConePrimitiveType
+import org.cangnova.cangjie.cfir.types.classId
+import org.cangnova.cangjie.cfir.types.coneTypeOrNull
 
 /** 已准备父 scope 的存储类型为函数权威值，非函数使用该 scope 已代换的 header。 */
 internal fun captureInheritanceScopeMembers(

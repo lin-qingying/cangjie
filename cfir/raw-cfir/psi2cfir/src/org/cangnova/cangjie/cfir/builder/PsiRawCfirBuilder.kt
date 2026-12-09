@@ -4355,7 +4355,7 @@ open class PsiRawCfirBuilder(
                 isUnsafe = hasModifier(CjTokens.UNSAFE_KEYWORD),
                 isForeign =
                     hasModifier(CjTokens.FOREIGN_KEYWORD) ||
-                        (declarationModifiers(owner) == null && declaration.parent is CjForeignBody),
+                        (owner !is CjParameter && declarationModifiers(owner) == null && declaration.parent is CjForeignBody),
                 isDefault = isDefaultInterfaceMember(declaration),
                 isCommon = role.isCommon,
                 isSpecific = role.isSpecific,
@@ -4416,7 +4416,7 @@ open class PsiRawCfirBuilder(
                 hasAccessors = declaration is CjProperty && (declaration.getter != null || declaration.setter != null),
                 isForeign =
                     hasEffectiveModifier(owner, CjTokens.FOREIGN_KEYWORD) ||
-                        (declarationModifiers(owner) == null && declaration.parent is CjForeignBody),
+                        (owner !is CjParameter && declarationModifiers(owner) == null && declaration.parent is CjForeignBody),
                 isIntrinsic = declaration.hasBuiltinAnnotation(BuiltInAnnotationKind.INTRINSIC),
                 isDeclarationFile = declaration.sourceKind.isDeclaration,
                 cjmp = CjmpOverlayFacts(
@@ -4479,7 +4479,11 @@ open class PsiRawCfirBuilder(
                         hasBody = declaration.hasBody(),
                         isForeign =
                             hasEffectiveModifier(declaration, CjTokens.FOREIGN_KEYWORD) ||
-                                (declarationModifiers(declaration) == null && declaration.parent is CjForeignBody),
+                                (
+                                    declaration !is CjParameter &&
+                                        declarationModifiers(declaration) == null &&
+                                        declaration.parent is CjForeignBody
+                                ),
                         isDeclarationFile = declaration.sourceKind.isDeclaration,
                     ),
                     isExplicitAbstract = hasEffectiveModifier(declaration, CjTokens.ABSTRACT_KEYWORD),

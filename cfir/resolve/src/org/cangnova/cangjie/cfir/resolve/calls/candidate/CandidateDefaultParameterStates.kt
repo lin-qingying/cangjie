@@ -87,7 +87,8 @@ internal class CandidateDefaultParameterStates private constructor(
             }
 
             val unwrappedOwner = owner?.unwrapFakeOverridesOrDelegated()?.unwrapSubstitutionOverrides()
-            val isCopiedSignature = owner != null && unwrappedOwner !== owner
+            val isCopiedSignature =
+                (owner is CfirFunction || owner is CfirEnumConstructor) && unwrappedOwner !== owner
             val specificCallable =
                 unwrappedOwner?.takeIf { it is CfirFunction || it is CfirEnumConstructor }?.takeIf {
                     !it.isLocal &&
