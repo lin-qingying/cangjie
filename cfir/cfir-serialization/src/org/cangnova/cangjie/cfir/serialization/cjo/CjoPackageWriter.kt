@@ -3,7 +3,7 @@
 package org.cangnova.cangjie.cfir.serialization.cjo
 
 import PackageFormat.CjoVersion
-import org.cangnova.cangjie.metadata.model.AttributePack
+import org.cangnova.cangjie.metadata.AttributePack
 import PackageFormat.Anno
 import PackageFormat.AnnoArg
 import PackageFormat.AnnoKind
@@ -40,7 +40,7 @@ import PackageFormat.FeatureId
 import PackageFormat.FeaturesDirective
 import PackageFormat.FeaturesSet
 import PackageFormat.CompilationOptions
-import PackageFormat.PackageAccessLevel
+import PackageFormat.AccessLevel
 import PackageFormat.PackageKind
 import PackageFormat.ReferenceInfo
 import PackageFormat.FuncInfo
@@ -948,6 +948,7 @@ object CjoPackageWriter {
                     targetOffset,
                     instantiationOffset,
                     reference.matchedParentType,
+                    reference.matchedParentTypeMode?.write(builder) ?: 0,
                 )
             }
             else -> ExprInfo.NONE to 0
@@ -1069,7 +1070,7 @@ data class CjoPackageMetadata(
     /** 包种类，默认普通包。 */
     val kind: UByte = PackageKind.Normal,
     /** 包访问级别，默认 public。 */
-    val access: UByte = PackageAccessLevel.PUBLIC,
+    val access: UByte = AccessLevel.Public,
     /** 旧格式版本字符串。 */
     val version: String? = null,
     /** 结构化 CJO 格式版本；缺省时写出官方 ModuleFormat 0.1.0。 */
@@ -1465,6 +1466,7 @@ data class CjoFunctionInfo(
     val isConst: Boolean = false,
     val isInline: Boolean = false,
     val isFastNative: Boolean = false,
+    val isExclave: Boolean = false,
     /** Preserve an imported CJO enum value even when this version has no source enum entry for it. */
     val encodedOverflowPolicy: UByte? = null,
 ) : CjoDeclarationInfo {
@@ -1478,6 +1480,7 @@ data class CjoFunctionInfo(
             isConst,
             isInline,
             isFastNative,
+            isExclave,
         )
 }
 
@@ -1486,14 +1489,20 @@ data class CjoFunctionBodyInfo(
     val parameterLists: List<List<UInt>> = emptyList(),
     /** Per-parameter-list desugared declaration references from FuncParamList.desugars. */
     val desugaredParameterLists: List<List<UInt>> = emptyList(),
+    /** Explicit receiver declaration references, aligned with [parameterLists]. */
+    val thisParameters: List<UInt?> = emptyList(),
     val returnType: UInt = 0u,
     val body: UInt = 0u,
     val always: Boolean = false,
     val captureKind: UByte = 0u,
+    val returnTypeMode: CjoModeMetadata? = null,
 ) {
     fun write(builder: FlatBufferBuilder): Int {
         require(desugaredParameterLists.size == parameterLists.size) {
             "FuncBody desugared parameter-list count must match parameter-list count"
+        }
+        require(thisParameters.isEmpty() || thisParameters.size == parameterLists.size) {
+            "FuncBody this-parameter count must match parameter-list count"
         }
         val lists = parameterLists.mapIndexed { listIndex, parameters ->
             val paramsOffset = FuncParamList.createParamsVector(builder, parameters.toUIntArray())
@@ -1505,10 +1514,23 @@ data class CjoFunctionBodyInfo(
                 ?.toUIntArray()
                 ?.let { FuncParamList.createDesugarsVector(builder, it) }
                 ?: 0
-            FuncParamList.createFuncParamList(builder, paramsOffset, desugarsOffset)
+            FuncParamList.createFuncParamList(
+                builder,
+                paramsOffset,
+                desugarsOffset,
+                thisParameters.getOrNull(listIndex) ?: 0u,
+            )
         }.toIntArray()
         val listsOffset = FuncBody.createParamListsVector(builder, lists)
-        return FuncBody.createFuncBody(builder, listsOffset, returnType, body, always, captureKind)
+        return FuncBody.createFuncBody(
+            builder,
+            listsOffset,
+            returnType,
+            body,
+            always,
+            captureKind,
+            returnTypeMode?.write(builder) ?: 0,
+        )
     }
 }
 
@@ -1567,9 +1589,26 @@ data class CjoFunctionTypeInfoMetadata(
     val returnType: UInt,
     val isC: Boolean,
     val hasVariableLenArg: Boolean,
+    /** Per-type-argument local modes; entries remain index-aligned when any mode is present. */
+    val typeArgumentModes: List<CjoModeMetadata?> = emptyList(),
+    val returnTypeMode: CjoModeMetadata? = null,
 ) : CjoTypeInfoMetadata {
-    override fun write(builder: FlatBufferBuilder): Pair<UByte, Int> =
-        SemaTyInfo.FuncTyInfo to FuncTyInfo.createFuncTyInfo(builder, returnType, isC, hasVariableLenArg)
+    override fun write(builder: FlatBufferBuilder): Pair<UByte, Int> {
+        val typeArgsModeOffset = if (typeArgumentModes.isEmpty() || typeArgumentModes.all { it == null }) {
+            0
+        } else {
+            val modes = typeArgumentModes.map { it?.write(builder) ?: CjoModeMetadata().write(builder) }.toIntArray()
+            FuncTyInfo.createTypeArgsModeVector(builder, modes)
+        }
+        return SemaTyInfo.FuncTyInfo to FuncTyInfo.createFuncTyInfo(
+            builder,
+            returnType,
+            isC,
+            hasVariableLenArg,
+            typeArgsModeOffset,
+            returnTypeMode?.write(builder) ?: 0,
+        )
+    }
 }
 
 data class CjoCompositeTypeInfoMetadata(
@@ -1619,9 +1658,17 @@ data class CjoVarWithPatternInfo(
 }
 
 /** Official BuiltInInfo union payload. */
-data class CjoBuiltInInfo(val builtInType: UByte) : CjoDeclarationInfo {
-    override fun write(builder: FlatBufferBuilder): Pair<UByte, Int> =
-        DeclInfo.BuiltInInfo to PackageFormat.BuiltInInfo.createBuiltInInfo(builder, builtInType)
+data class CjoBuiltInInfo(
+    val builtInType: UByte,
+    val body: List<UInt> = emptyList(),
+) : CjoDeclarationInfo {
+    override fun write(builder: FlatBufferBuilder): Pair<UByte, Int> {
+        val bodyOffset = body.takeIf(List<UInt>::isNotEmpty)
+            ?.toUIntArray()
+            ?.let { PackageFormat.BuiltInInfo.createBodyVector(builder, it) }
+            ?: 0
+        return DeclInfo.BuiltInInfo to PackageFormat.BuiltInInfo.createBuiltInInfo(builder, builtInType, bodyOffset)
+    }
 }
 
 data class CjoVariableInfo(
@@ -1630,6 +1677,7 @@ data class CjoVariableInfo(
     val isMemberParam: Boolean = false,
     val initializer: UInt = 0u,
     val constValue: CjoConstValueInfo? = null,
+    val demode: Boolean = false,
 ) : CjoDeclarationInfo {
     override fun write(builder: FlatBufferBuilder): Pair<UByte, Int> {
         val serializedValue = constValue?.write(builder)
@@ -1641,6 +1689,7 @@ data class CjoVariableInfo(
             initializer,
             serializedValue?.first ?: ConstValue.NONE,
             serializedValue?.second ?: 0,
+            demode,
         )
     }
 }
@@ -1975,7 +2024,13 @@ data class CjoReferenceExpressionMetadata(
     val target: CjoExpressionTargetMetadata? = null,
     val instantiatedTypes: List<UInt> = emptyList(),
     val matchedParentType: UInt = 0u,
+    val matchedParentTypeMode: CjoModeMetadata? = null,
 )
+
+/** Optional ModuleFormat local-mode payload. */
+data class CjoModeMetadata(val local: UByte = PackageFormat.LocalMode.NOT) {
+    fun write(builder: FlatBufferBuilder): Int = PackageFormat.Mode.createMode(builder, local)
+}
 
 /** expression reference target 的 FullId。 */
 data class CjoExpressionTargetMetadata(

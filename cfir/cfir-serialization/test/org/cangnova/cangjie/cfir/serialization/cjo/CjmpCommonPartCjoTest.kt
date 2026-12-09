@@ -9,7 +9,7 @@ import org.cangnova.cangjie.LanguageVersionSettingsImpl
 import org.cangnova.cangjie.cfir.serialization.CjoConstants
 import org.cangnova.cangjie.cfir.session.CfirCjmpLoadDiagnostic
 import org.cangnova.cangjie.cfir.session.CfirCjmpOptimizationLevel
-import org.cangnova.cangjie.metadata.model.Attribute
+import org.cangnova.cangjie.metadata.Attribute
 import java.nio.ByteBuffer
 import java.nio.file.Files
 import java.nio.file.Path

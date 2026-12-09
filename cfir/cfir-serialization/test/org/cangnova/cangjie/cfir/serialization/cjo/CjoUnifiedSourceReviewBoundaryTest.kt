@@ -47,7 +47,7 @@ import org.cangnova.cangjie.cfir.types.*
 import org.cangnova.cangjie.cfir.types.builder.buildImplicitTypeRef
 import org.cangnova.cangjie.descriptors.Visibilities
 import org.cangnova.cangjie.lang.CangJieFileType
-import org.cangnova.cangjie.metadata.model.Attribute
+import org.cangnova.cangjie.metadata.Attribute
 import org.cangnova.cangjie.name.CallableId
 import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.FqName
@@ -337,7 +337,13 @@ class CjoUnifiedSourceReviewBoundaryTest :
             CjoPackageDeclaration("partialA", type = 2u,
                 attributes = flags(Attribute.PUBLIC, Attribute.GLOBAL, Attribute.GENERIC_INSTANTIATED, Attribute.GENERIC),
                 generic = CjoGenericMetadata(emptyList()),
-                info = CjoFunctionInfo(body = CjoFunctionBodyInfo(listOf(listOf(2u)), listOf(listOf(0u)), 1u))),
+                info = CjoFunctionInfo(
+                    body = CjoFunctionBodyInfo(
+                        parameterLists = listOf(listOf(2u)),
+                        desugaredParameterLists = listOf(listOf(0u)),
+                        returnType = 1u,
+                    ),
+                )),
             CjoPackageDeclaration("omittedA", DeclKind.FuncParam, isTopLevel = false, type = 1u,
                 info = CjoParameterInfo(isNamed = false, isMember = false)),
             CjoPackageDeclaration("partialB", type = 2u,

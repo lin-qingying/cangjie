@@ -22,7 +22,7 @@
  *
  */
 
-package org.cangnova.cangjie.metadata.model
+package org.cangnova.cangjie.metadata
 
 /**
  * 节点属性：声明修饰符、无效状态等

@@ -13,7 +13,6 @@ import PackageFormat.ExprInfo
 import PackageFormat.ExprKind
 import PackageFormat.FuncInfo
 import PackageFormat.LitConstKind
-import PackageFormat.MatchCaseInfo
 import PackageFormat.Package
 import PackageFormat.PatternKind
 import PackageFormat.TypeKind
@@ -59,7 +58,7 @@ import org.cangnova.cangjie.cfir.types.*
 import org.cangnova.cangjie.cfir.types.builder.buildImplicitTypeRef
 import org.cangnova.cangjie.descriptors.Visibilities
 import org.cangnova.cangjie.lang.CangJieFileType
-import org.cangnova.cangjie.metadata.model.Attribute
+import org.cangnova.cangjie.metadata.Attribute
 import org.cangnova.cangjie.name.CallableId
 import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.FqName

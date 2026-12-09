@@ -1,7 +1,7 @@
 package org.cangnova.cangjie.cfir.serialization.cjo
 
 import PackageFormat.DeclKind
-import org.cangnova.cangjie.metadata.model.Attribute
+import org.cangnova.cangjie.metadata.Attribute
 
 /**
  * 为源码 CJO 的整个声明图发布对称的跨包引用身份。
