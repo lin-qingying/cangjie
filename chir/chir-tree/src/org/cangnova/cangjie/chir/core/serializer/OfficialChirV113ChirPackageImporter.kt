@@ -23,6 +23,7 @@ import org.cangnova.cangjie.chir.core.declaration.ChirNominalTypeDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirTypeDefinitionKind
 import org.cangnova.cangjie.chir.core.declaration.ChirVariableDeclaration
 import org.cangnova.cangjie.chir.core.attribute.ChirAttribute
+import org.cangnova.cangjie.chir.core.attribute.ChirBooleanAttribute
 import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
 import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirConstantExpression
@@ -673,6 +674,12 @@ class DefaultOfficialChirV113ChirPackageImporter : OfficialChirV113ChirPackageIm
                 ?.takeIf { it.table.schemaType == "Func" }
                 ?: throw CjmpOfficialChirImportException("function closure references missing Func VALUE#$functionId")
             val bodyId = function.table.requiredReference("body", OfficialChirV113TableDomain.VALUE)
+            if (function.table.requiredTable("base").hasAttribute(OfficialChirV113Attribute.ABSTRACT)) {
+                if (bodyId != 0u) {
+                    throw CjmpOfficialChirImportException("abstract Func VALUE#$functionId must not have a body")
+                }
+                continue
+            }
             if (bodyId == 0u) {
                 throw CjmpOfficialChirImportException(
                     "Func VALUE#$functionId has no body; declaration-only values must use ImportedFunc",
@@ -773,6 +780,21 @@ class DefaultOfficialChirV113ChirPackageImporter : OfficialChirV113ChirPackageIm
 
         fun import(): DefaultChirFunctionDeclaration {
             val bodyId = function.table.requiredReference("body", OfficialChirV113TableDomain.VALUE)
+            if (baseValue.hasAttribute(OfficialChirV113Attribute.ABSTRACT)) {
+                if (bodyId != 0u) fail("abstract Func VALUE#${function.id} must not have a body")
+                return DefaultChirFunctionDeclaration(
+                    semanticId = semanticId,
+                    name = function.table.requiredScalarString("srcCodeIdentifier"),
+                    returnType = functionType.returnType,
+                    parameters = parameterDeclarations,
+                    blocks = emptyList(),
+                    entryBlockId = null,
+                    hasBody = false,
+                    attributes = baseValue.toChirAttributes(),
+                    genericTypeParameters = genericTypeParameters,
+                    isStatic = baseValue.hasAttribute(OfficialChirV113Attribute.STATIC),
+                )
+            }
             if (bodyId == 0u) {
                 fail("Func VALUE#${function.id} has no body; declaration-only values must use ImportedFunc")
             }
@@ -2742,7 +2764,8 @@ private const val OFFICIAL_CHIR_ATTRIBUTE_BITS = "official.chir.attribute-bits"
 
 /** 官方 v1.1.3 CHIR 属性位的语义定义。 */
 enum class OfficialChirV113Attribute(val bitIndex: Int) {
-    STATIC(0);
+    STATIC(0),
+    ABSTRACT(4);
 
     val mask: ULong
         get() = 1uL shl bitIndex
@@ -2772,7 +2795,12 @@ private fun OfficialChirV113SemanticTable.hasAttribute(attribute: OfficialChirV1
 private fun OfficialChirV113SemanticTable.toChirAttributes(): Set<ChirAttribute> {
     val bits = attributeBits()
     if (bits == 0uL) return emptySet()
-    return setOf(ChirStringAttribute(OFFICIAL_CHIR_ATTRIBUTE_BITS, bits.toString()))
+    return buildSet {
+        add(ChirStringAttribute(OFFICIAL_CHIR_ATTRIBUTE_BITS, bits.toString()))
+        if (bits and OfficialChirV113Attribute.ABSTRACT.mask != 0uL) {
+            add(ChirBooleanAttribute("abstract", true))
+        }
+    }
 }
 
 private fun ChirTypeRef.typeOrNull() = (this as? ChirResolvedTypeRef)?.type

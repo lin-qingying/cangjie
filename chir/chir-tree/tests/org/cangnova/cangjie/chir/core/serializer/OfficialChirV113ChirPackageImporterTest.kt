@@ -1,6 +1,7 @@
 package org.cangnova.cangjie.chir.core.serializer
 
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
+import org.cangnova.cangjie.chir.core.attribute.ChirBooleanAttribute
 import org.cangnova.cangjie.chir.core.checker.DefaultChirValidator
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
@@ -22,6 +23,86 @@ import java.io.File
 import java.nio.file.Files
 
 class OfficialChirV113ChirPackageImporterTest {
+    /**
+     * RAW common fixture 没有类成员；这里复用其真实 Func 签名，验证官方 abstract 表角色。
+     * ABSTRACT 位表示本地无函数体声明，不能把它改成 ImportedFunc。
+     */
+    @Test
+    fun `imports local abstract Func signature without body or imported status`() {
+        val source = rawCommonSemanticPackage()
+        val function = source.values.single {
+            it.table.schemaType == "Func" &&
+                (it.table.fields["srcCodeIdentifier"] as? OfficialChirV113SemanticValue.Scalar)?.value == "Value"
+        }
+        val abstractFunction = function.withAbstractAttribute().let { indexed ->
+            indexed.copy(
+                table = indexed.table.copy(
+                    fields = indexed.table.fields + (
+                        "body" to OfficialChirV113SemanticValue.Reference(OfficialChirV113TableDomain.VALUE, 0L)
+                        ),
+                ),
+            )
+        }
+        val abstractPackage = source.copyWithValues(
+            source.values.map { if (it.id == function.id) abstractFunction else it },
+        )
+
+        val imported = DefaultOfficialChirV113ChirPackageImporter().importPackage(
+            semanticPackage = abstractPackage,
+            packageSemanticId = ChirSemanticId("test:official-v113-local-abstract-signature"),
+        )
+        val importedFunction = imported.modules.flatMap { it.declarations }
+            .filterIsInstance<DefaultChirFunctionDeclaration>().single { it.name == "Value" }
+        val parameterCount = (function.table.fields.getValue("params") as OfficialChirV113SemanticValue.Sequence).values.size
+
+        assertTrue(importedFunction.isAbstract)
+        assertTrue(ChirBooleanAttribute("abstract", true) in importedFunction.attributes)
+        assertEquals(false, importedFunction.hasBody)
+        assertEquals(false, importedFunction.isImported)
+        assertEquals(null, importedFunction.entryBlockId)
+        assertTrue(importedFunction.blocks.isEmpty())
+        assertEquals(parameterCount, importedFunction.parameters.size)
+        assertTrue(DefaultChirValidator().validatePackage(imported).issues.isEmpty())
+    }
+
+    /** ABSTRACT 的本地 Func 不能保留非零函数体引用，即使该引用原本指向合法 BlockGroup。 */
+    @Test
+    fun `rejects local abstract Func with a body reference`() {
+        val source = rawCommonSemanticPackage()
+        val function = source.values.single {
+            it.table.schemaType == "Func" &&
+                (it.table.fields["srcCodeIdentifier"] as? OfficialChirV113SemanticValue.Scalar)?.value == "Value"
+        }
+        val body = function.table.fields.getValue("body") as OfficialChirV113SemanticValue.Reference
+        assertTrue(body.id != 0L)
+        val abstractFunction = function.withAbstractAttribute()
+        val malformedPackage = source.copyWithValues(
+            source.values.map { if (it.id == function.id) abstractFunction else it },
+        )
+
+        val error = assertThrows(OfficialChirV113ImportException::class.java) {
+            DefaultOfficialChirV113ChirPackageImporter().importPackage(
+                semanticPackage = malformedPackage,
+                packageSemanticId = ChirSemanticId("test:official-v113-abstract-with-body"),
+            )
+        }
+
+        assertTrue(error.message.orEmpty().contains("abstract Func"))
+        assertTrue(error.message.orEmpty().contains("must not have a body"))
+    }
+
+    /** 官方 AttributeInfo.h 的 ABSTRACT 使用第 4 位，其余真实声明属性保持不变。 */
+    private fun OfficialChirV113IndexedTable.withAbstractAttribute(): OfficialChirV113IndexedTable {
+        val base = (table.fields.getValue("base") as OfficialChirV113SemanticValue.Table).value
+        val attributes = ((base.fields.getValue("attributes") as OfficialChirV113SemanticValue.Scalar).value as Number).toLong()
+        val abstractBase = base.copy(
+            fields = base.fields + ("attributes" to OfficialChirV113SemanticValue.Scalar(attributes or (1L shl 4))),
+        )
+        return copy(
+            table = table.copy(fields = table.fields + ("base" to OfficialChirV113SemanticValue.Table(abstractBase))),
+        )
+    }
+
     @Test
     fun `imports and round trips official constant expression value identities`() {
         val imported = DefaultOfficialChirV113ChirPackageImporter().importPackage(

@@ -1,6 +1,7 @@
 package org.cangnova.cangjie.chir.core.serializer
 
 import PackageFormat.CHIRPackage
+import PackageFormat.Func
 import PackageFormat.Block
 import PackageFormat.GenericType
 import PackageFormat.RawArrayType
@@ -8,6 +9,7 @@ import PackageFormat.TypeElem
 import PackageFormat.ValueElem
 import PackageFormat.VArrayType
 import com.google.flatbuffers.FlatBufferBuilder
+import org.cangnova.cangjie.chir.core.attribute.ChirBooleanAttribute
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirFunctionDeclaration
@@ -52,6 +54,49 @@ import java.nio.ByteBuffer
  * 该测试覆盖正常往返、schema 版本拒绝和损坏载荷拒绝，确保序列化入口不会静默接受不兼容数据。
  */
 class ChirPackageCodecCompatibilityTest {
+    /** 官方 STATIC 与 ABSTRACT 使用独立位，静态抽象声明往返后仍只保留签名。 */
+    @Test
+    fun `round trip preserves static abstract function without CFG or imported status`() {
+        val function = DefaultChirFunctionDeclaration(
+            semanticId = ChirSemanticId("fn:static-abstract"),
+            name = "staticAbstract",
+            returnType = ChirResolvedTypeRef(ChirPrimitiveType.INT32),
+            parameters = emptyList(),
+            blocks = emptyList(),
+            entryBlockId = null,
+            hasBody = false,
+            isStatic = true,
+            attributes = setOf(ChirBooleanAttribute("abstract", true)),
+        )
+        val source = ChirTestFixtures.codecPackage()
+        val module = source.modules.single()
+        val staticAbstractPackage = source.copy(
+            modules = listOf(module.copy(declarations = listOf(function))),
+            packageInitFunctionId = null,
+            packageLiteralInitFunctionId = null,
+        )
+
+        val bytes = ChirPackageCodec.serialize(staticAbstractPackage)
+        val root = CHIRPackage.getRootAsCHIRPackage(ByteBuffer.wrap(bytes))
+        val functionIndex = (0 until root.valuesLength).single { root.valuesType(it) == ValueElem.Func }
+        val encodedFunction = root.values(Func(), functionIndex) as Func
+        // AttributeInfo.h 中 STATIC 的序号为 0，ABSTRACT 的序号为 4。
+        assertEquals((1uL shl 0) or (1uL shl 4), encodedFunction.base!!.attributes)
+        assertEquals(0u, encodedFunction.body)
+        assertTrue((0 until root.valuesLength).none { root.valuesType(it) == ValueElem.Block })
+
+        val restored = ChirPackageCodec.deserialize(bytes)
+        val restoredFunction = restored.modules.single().declarations.single() as DefaultChirFunctionDeclaration
+        assertEquals(function.semanticId, restoredFunction.semanticId)
+        assertEquals(function.returnType, restoredFunction.returnType)
+        assertTrue(restoredFunction.isStatic)
+        assertTrue(restoredFunction.isAbstract)
+        assertTrue(ChirBooleanAttribute("abstract", true) in restoredFunction.attributes)
+        assertFalse(restoredFunction.hasBody)
+        assertFalse(restoredFunction.isImported)
+        assertEquals(null, restoredFunction.entryBlockId)
+        assertTrue(restoredFunction.blocks.isEmpty())
+    }
 
     /**
      * 校验当前 schema 下序列化再反序列化能够保持语义等价。

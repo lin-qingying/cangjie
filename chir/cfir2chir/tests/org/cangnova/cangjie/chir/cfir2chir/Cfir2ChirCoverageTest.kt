@@ -101,7 +101,6 @@ import org.cangnova.cangjie.cfir.symbols.ConeClassLikeLookupTagImpl
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.types.ConeFunctionType
-import org.cangnova.cangjie.cfir.types.ConeSimpleCangJieType
 import org.cangnova.cangjie.cfir.types.ConeAnyType
 import org.cangnova.cangjie.cfir.types.ConeClassLikeType
 import org.cangnova.cangjie.cfir.types.ConeEnumType
@@ -112,6 +111,7 @@ import org.cangnova.cangjie.cfir.types.ConeTypeAliasType
 import org.cangnova.cangjie.cfir.types.ConeVArrayType
 import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterTypeImpl
 import org.cangnova.cangjie.cfir.types.PrimitiveTypeKind
+import org.cangnova.cangjie.cfir.types.StdlibClassIds
 import org.cangnova.cangjie.cfir.types.builder.buildResolvedTypeRef
 import org.cangnova.cangjie.cfir.declarations.builder.buildPatternBindingVariable
 import org.cangnova.cangjie.cfir.patterns.builder.buildBindingPattern
@@ -119,6 +119,7 @@ import org.cangnova.cangjie.cfir.patterns.builder.buildCatchPattern
 import org.cangnova.cangjie.cfir.patterns.builder.buildWildcardPattern
 import org.cangnova.cangjie.cfir.symbols.CfirPatternBindingSymbol
 import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
+import org.cangnova.cangjie.chir.core.attribute.ChirBooleanAttribute
 import org.cangnova.cangjie.chir.core.controlflow.ChirCatchDispatchEntry
 import org.cangnova.cangjie.chir.core.controlflow.ChirThrowTerminator
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
@@ -126,7 +127,6 @@ import org.cangnova.cangjie.chir.core.declaration.ChirClassDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirExtendDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirFunctionDeclaration
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
-import org.cangnova.cangjie.chir.core.declaration.ChirInterfaceDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirStructDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirTypeDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirTypeDefinitionKind
@@ -164,6 +164,43 @@ import org.junit.jupiter.api.Test
  * 覆盖 CFIR 到 CHIR 转换中尚未接入真实 testData 的关键 lowering 分支。
  */
 class Cfir2ChirCoverageTest {
+    /** 接口抽象成员只降低签名与首个 ABI this 形参，不生成函数体或 absent-body 操作。 */
+    @Test
+    fun `lowers abstract interface member into bodyless signature with ABI receiver`() {
+        val ownerId = classId("AbstractDrawable")
+        val ownerSymbol = CfirInterfaceSymbol(ownerId)
+        val ownerType = ConeClassLikeType(ConeClassLikeLookupTagImpl(ownerId), isInterface = true)
+        val functionSymbol = CfirNamedFunctionSymbol(CallableId(ownerId, Name.identifier("area")))
+        val member = buildNamedFunction {
+            commonNamedFunctionDeclaration(functionSymbol)
+            name = Name.identifier("area")
+            status = CfirDeclarationStatusImpl().apply { isAbstract = true }
+            dispatchReceiverType = ownerType
+            returnTypeRef = intTypeRef()
+            body = null
+        }
+        val owner = buildInterface {
+            commonClassLikeDeclaration("AbstractDrawable", ownerSymbol)
+            declarations += member
+        }
+
+        val chirOwner = convertModule(owner).declarations.filterIsInstance<ChirClassDeclaration>().single()
+        val chirMember = chirOwner.memberDeclarations.filterIsInstance<ChirFunctionDeclaration>().single()
+        val receiver = chirMember.parameters.single()
+
+        assertTrue(chirOwner.isInterface)
+        assertTrue(chirMember.isAbstract)
+        assertTrue(ChirBooleanAttribute("abstract", true) in chirMember.attributes)
+        assertEquals(false, chirMember.hasBody)
+        assertEquals(false, chirMember.isImported)
+        assertEquals(null, chirMember.entryBlockId)
+        assertTrue(chirMember.blocks.isEmpty())
+        assertEquals("this", receiver.name)
+        assertEquals(Cfir2ChirIds.dispatchReceiverId(chirMember.semanticId), receiver.semanticId)
+        assertEquals(Cfir2ChirTypeMapper().mapConeTypeRef(ownerType), receiver.type)
+        assertTrue(Cfir2ChirOperation.CFIR_ABSENT_BODY.canonicalName !in chirMember.otherOperations())
+    }
+
     /**
      * 验证 common 声明和 specific 包中的导入调用使用 family actualization 提供的同一稳定身份。
      */
@@ -416,20 +453,25 @@ class Cfir2ChirCoverageTest {
      */
     @Test
     fun `lowers member function call with dispatch receiver into receiver-first call`() {
-        val boxType = ConeClassLikeType(ConeClassLikeLookupTagImpl(classId("Box")))
+        val boxSymbol = CfirClassSymbol(classId("Box"))
         val answer = memberFunctionReturningInt(
             name = "answer",
-            receiverType = boxType,
+            owner = boxSymbol,
             value = 42,
         )
         val caller = memberFunctionCallingMember(
             callerName = "callAnswer",
             callee = answer,
-            receiverType = boxType,
+            owner = boxSymbol,
         )
+        val box = buildClass {
+            commonClassLikeDeclaration("Box", boxSymbol)
+            declarations += answer
+            declarations += caller
+        }
 
-        val module = convertModule(answer, caller)
-        val chirCaller = module.declarations
+        val module = convertModule(box)
+        val chirCaller = module.declarations.filterIsInstance<ChirClassDeclaration>().single().memberDeclarations
             .filterIsInstance<ChirFunctionDeclaration>()
             .single { it.name == "callAnswer" }
 
@@ -441,52 +483,64 @@ class Cfir2ChirCoverageTest {
             .filterIsInstance<ChirCallExpression>()
             .single()
         val calleeType = (call.callee.type as ChirResolvedTypeRef).type as ChirFunctionType
-        assertTrue(calleeType.receiverType != null)
+        assertEquals(null, calleeType.receiverType)
         // receiver 是第一实参，其余实参为空（无参成员函数）。
         assertEquals(1, call.arguments.size)
-        assertEquals(calleeType.receiverType, call.arguments.single().type)
+        assertEquals(calleeType.parameterTypes.single(), call.arguments.single().type)
+        assertEquals(chirCaller.parameters.first().semanticId, call.arguments.single().semanticId)
     }
 
     /**
-     * 验证成员函数体内的 this 表达式会降级为名为 `this` 的局部值引用，
-     * 与成员函数 header 的 receiverType 一致；而不是保留为 cfir.this_receiver 占位操作。
+     * 验证成员函数体内的 this 表达式引用所属函数的首个 ABI 形参。
      */
     @Test
-    fun `lowers this receiver in member function into named this local value`() {
-        val boxType = ConeClassLikeType(ConeClassLikeLookupTagImpl(classId("Box")))
+    fun `lowers this receiver in member function into named this parameter value`() {
+        val boxSymbol = CfirClassSymbol(classId("Box"))
         val answer = memberFunctionReturningInt(
             name = "answer",
-            receiverType = boxType,
+            owner = boxSymbol,
             value = 42,
         )
         val caller = memberFunctionCallingMember(
             callerName = "callAnswer",
             callee = answer,
-            receiverType = boxType,
+            owner = boxSymbol,
         )
+        val box = buildClass {
+            commonClassLikeDeclaration("Box", boxSymbol)
+            declarations += answer
+            declarations += caller
+        }
 
-        val module = convertModule(answer, caller)
-        val chirCaller = module.declarations
+        val module = convertModule(box)
+        val chirCaller = module.declarations.filterIsInstance<ChirClassDeclaration>().single().memberDeclarations
             .filterIsInstance<ChirFunctionDeclaration>()
             .single { it.name == "callAnswer" }
 
         // this 已不再是占位操作。
         assertTrue(Cfir2ChirOperation.CFIR_THIS_RECEIVER.canonicalName !in chirCaller.otherOperations())
-        // 成员调用的第一实参就是名为 this 的局部值。
+        // 成员调用的第一实参引用当前函数的 this 形参。
         val call = chirCaller.blocks
             .flatMap { it.expressions }
             .filterIsInstance<ChirCallExpression>()
             .single()
-        val receiver = call.arguments.single() as ChirLocalValue
+        val receiver = call.arguments.single() as ChirParameterValue
         assertEquals("this", receiver.name)
-        assertEquals(ChirResolvedTypeRef(ChirClassType(classId("Box").toChirTypeDeclarationId())), receiver.type)
+        assertEquals(chirCaller.semanticId, receiver.ownerFunctionId)
+        assertEquals(chirCaller.parameters.first().semanticId, receiver.semanticId)
+        assertEquals(
+            ChirResolvedTypeRef(
+                ChirRefType(ChirResolvedTypeRef(ChirClassType(boxSymbol.classId.toChirTypeDeclarationId())), mutable = true),
+            ),
+            receiver.type,
+        )
     }
 
     /**
-     * 验证无 receiverType 的函数体内出现 this 时保留为占位操作，由后端诊断。
+     * 验证没有实例 ABI 形参的函数不能接受 this，阻止无效 CFIR 进入后端。
      */
     @Test
-    fun `keeps this receiver as placeholder outside member function`() {
+    fun `rejects this receiver outside member function`() {
         val function = functionReturningExpression(
             name = "staticThis",
             returnType = ConePrimitiveType.INT32,
@@ -499,9 +553,10 @@ class Cfir2ChirCoverageTest {
             },
         )
 
-        val chirFunction = convertSingleFunction(function)
-
-        assertTrue(Cfir2ChirOperation.CFIR_THIS_RECEIVER.canonicalName in chirFunction.otherOperations())
+        val exception = assertThrows(Cfir2ChirConversionException::class.java) {
+            convertSingleFunction(function)
+        }
+        assertTrue(exception.message.orEmpty().contains("this receiver has no ABI parameter"))
     }
 
     /**
@@ -510,11 +565,12 @@ class Cfir2ChirCoverageTest {
      */
     @Test
     fun `lowers member field read into jvm getfield with abi attributes`() {
+        val boxSymbol = CfirClassSymbol(classId("Box"))
         val boxType = ConeClassLikeType(ConeClassLikeLookupTagImpl(classId("Box")))
-        val valueField = field("value", ConePrimitiveType.INT32, mutable = true)
+        val valueField = memberField(boxSymbol, "value", ConePrimitiveType.INT32, mutable = true)
         val reader = memberFunction(
             name = "readValue",
-            receiverType = boxType,
+            owner = boxSymbol,
             body = buildNamedAccessExpression {
                 coneTypeOrNull = ConePrimitiveType.INT32
                 calleeReference = buildResolvedNamedReference {
@@ -524,14 +580,14 @@ class Cfir2ChirCoverageTest {
                 dispatchReceiver = buildThisReceiverExpression {
                     coneTypeOrNull = boxType
                     calleeReference = buildThisReference {
-                        boundSymbol = CfirClassSymbol(classId("Box"))
+                        boundSymbol = boxSymbol
                         isImplicit = true
                     }
                 }
             },
         )
         val box = buildClass {
-            commonClassLikeDeclaration("Box", CfirClassSymbol(classId("Box")))
+            commonClassLikeDeclaration("Box", boxSymbol)
             declarations += valueField
             declarations += reader
         }
@@ -560,11 +616,12 @@ class Cfir2ChirCoverageTest {
      */
     @Test
     fun `lowers member field write into jvm putfield`() {
+        val boxSymbol = CfirClassSymbol(classId("Box"))
         val boxType = ConeClassLikeType(ConeClassLikeLookupTagImpl(classId("Box")))
-        val valueField = field("value", ConePrimitiveType.INT32, mutable = true)
+        val valueField = memberField(boxSymbol, "value", ConePrimitiveType.INT32, mutable = true)
         val writer = memberFunction(
             name = "writeValue",
-            receiverType = boxType,
+            owner = boxSymbol,
             body = buildAssignment {
                 coneTypeOrNull = ConePrimitiveType.UNIT
                 lValue = buildNamedAccessExpression {
@@ -576,7 +633,7 @@ class Cfir2ChirCoverageTest {
                     dispatchReceiver = buildThisReceiverExpression {
                         coneTypeOrNull = boxType
                         calleeReference = buildThisReference {
-                            boundSymbol = CfirClassSymbol(classId("Box"))
+                            boundSymbol = boxSymbol
                             isImplicit = true
                         }
                     }
@@ -585,7 +642,7 @@ class Cfir2ChirCoverageTest {
             },
         )
         val box = buildClass {
-            commonClassLikeDeclaration("Box", CfirClassSymbol(classId("Box")))
+            commonClassLikeDeclaration("Box", boxSymbol)
             declarations += valueField
             declarations += writer
         }
@@ -706,16 +763,15 @@ class Cfir2ChirCoverageTest {
     }
 
     /**
-     * 验证成员函数体内的 super 接收者会降级为名为 `this` 的局部值引用
-     * （与 this 降级共用 JVM slot 0 绑定），而不是保留为占位操作。
+     * 验证所属类的实例成员能够降低父类视图的 super 接收者。
      */
     @Test
-    fun `lowers super receiver in member function into this local value`() {
-        val boxType = ConeClassLikeType(ConeClassLikeLookupTagImpl(classId("Box")))
+    fun `lowers super receiver through the current ABI parameter`() {
+        val boxSymbol = CfirClassSymbol(classId("Box"))
         val baseType = ConeClassLikeType(ConeClassLikeLookupTagImpl(classId("Base")))
         val superUser = memberFunction(
             name = "useSuper",
-            receiverType = boxType,
+            owner = boxSymbol,
             body = buildSuperReceiverExpression {
                 coneTypeOrNull = baseType
                 calleeReference = buildSuperReference {
@@ -723,61 +779,108 @@ class Cfir2ChirCoverageTest {
                 }
             },
         )
+        val base = buildClass {
+            commonClassLikeDeclaration("Base", CfirClassSymbol(classId("Base")))
+            status = CfirDeclarationStatusImpl().apply { isOpen = true }
+        }
+        val box = buildClass {
+            commonClassLikeDeclaration("Box", boxSymbol)
+            superTypeRefs += typeRef(baseType)
+            declarations += superUser
+        }
 
-        val module = convertModule(superUser)
-        val chirUser = module.declarations
+        val module = convertModule(base, box)
+        val chirUser = module.declarations.filterIsInstance<ChirClassDeclaration>().single { it.name == "Box" }
+            .memberDeclarations
             .filterIsInstance<ChirFunctionDeclaration>()
             .single { it.name == "useSuper" }
 
-        // super 已不再是占位操作，而是名为 this 的局部值引用。
         assertTrue(Cfir2ChirOperation.CFIR_SUPER_RECEIVER.canonicalName !in chirUser.otherOperations())
+        val receiverCast = chirUser.blocks.flatMap { it.expressions }.filterIsInstance<ChirOtherExpression>()
+            .single { it.operation == ChirOtherOperation.CANGJIE_TYPE_CAST_NA.canonicalName }
+        assertEquals(chirUser.parameters.first().semanticId, receiverCast.operands.single().semanticId)
+        assertEquals(
+            ChirResolvedTypeRef(
+                ChirRefType(ChirResolvedTypeRef(ChirClassType(classId("Base").toChirTypeDeclarationId())), mutable = true),
+            ),
+            receiverCast.resultType,
+        )
+    }
+
+    /** 没有实例形参的函数不能使用 super 接收者。 */
+    @Test
+    fun `rejects super receiver outside member function`() {
+        val baseType = ConeClassLikeType(ConeClassLikeLookupTagImpl(classId("Base")))
+        val function = functionReturningExpression(
+            name = "staticSuper",
+            returnType = ConePrimitiveType.INT32,
+            expression = buildSuperReceiverExpression {
+                coneTypeOrNull = baseType
+                calleeReference = buildSuperReference {
+                    superTypeRef = typeRef(baseType)
+                }
+            },
+        )
+
+        val exception = assertThrows(Cfir2ChirConversionException::class.java) {
+            convertSingleFunction(function)
+        }
+        assertTrue(exception.message.orEmpty().contains("this receiver has no ABI parameter"))
     }
 
     /**
-     * 验证引用类型 smart cast 会降级为带 jvm.type ABI 的 `jvm.checkcast`，
-     * 数值类型 smart cast 保留为占位操作。
+     * 验证稳定参数从父类窄化到子类时保留原参数身份，并生成目标类的 checkcast。
      */
     @Test
     fun `lowers reference smart cast into jvm checkcast`() {
-        val anyType = ConeClassLikeType(ConeClassLikeLookupTagImpl(classId("Any")))
+        val baseSymbol = CfirClassSymbol(classId("Base"))
+        val baseType = ConeClassLikeType(ConeClassLikeLookupTagImpl(baseSymbol.classId))
         val boxType = ConeClassLikeType(ConeClassLikeLookupTagImpl(classId("Box")))
-        val referenceCast = memberFunctionReturningExpression(
-            name = "referenceCast",
-            receiverType = boxType,
-            expression = buildSmartCastExpression {
+        val functionName = Name.identifier("referenceCast")
+        val functionSymbol = CfirNamedFunctionSymbol(CallableId(PackageName, functionName))
+        val parameterName = Name.identifier("value")
+        val parameter = buildValueParameter {
+            moduleData = TestModuleData
+            resolvePhase = CfirResolvePhase.BODY_RESOLVE
+            origin = CfirDeclarationOrigin.Synthetic.Default
+            attributes = CfirDeclarationAttributes.EMPTY
+            isLocal = false
+            isNamed = false
+            containingDeclarationSymbol = functionSymbol
+            symbol = CfirValueParameterSymbol(CallableId(PackageName, parameterName))
+            name = parameterName
+            returnTypeRef = typeRef(baseType)
+        }
+        val referenceCast = buildNamedFunction {
+            commonNamedFunctionDeclaration(functionSymbol)
+            name = functionName
+            valueParameters += parameter
+            returnTypeRef = typeRef(boxType)
+            body = blockOf(boxType, buildSmartCastExpression {
                 coneTypeOrNull = boxType
-                originalExpression = buildThisReceiverExpression {
-                    coneTypeOrNull = anyType
-                    calleeReference = buildThisReference {
-                        boundSymbol = CfirClassSymbol(classId("Any"))
-                        isImplicit = false
+                originalExpression = buildNamedAccessExpression {
+                    coneTypeOrNull = baseType
+                    calleeReference = buildResolvedNamedReference {
+                        name = parameterName
+                        resolvedSymbol = parameter.symbol
                     }
                 }
                 smartcastType = typeRef(boxType)
                 upperTypesFromSmartCast = listOf(boxType)
                 lowerTypesFromSmartCast = emptyList()
                 smartcastStability = CfirSmartcastStability.STABLE_VALUE
-            },
-        )
-        val primitiveCast = functionReturningExpression(
-            name = "primitiveCast",
-            returnType = ConePrimitiveType.INT64,
-            expression = buildSmartCastExpression {
-                coneTypeOrNull = ConePrimitiveType.INT64
-                originalExpression = intLiteral(1)
-                smartcastType = typeRef(ConePrimitiveType.INT64)
-                upperTypesFromSmartCast = listOf(ConePrimitiveType.INT64)
-                lowerTypesFromSmartCast = listOf(ConePrimitiveType.INT32)
-                smartcastStability = CfirSmartcastStability.STABLE_VALUE
-            },
-        )
-
-        val module = convertModule(referenceCast, primitiveCast)
-        val functionsByName = module.declarations
-            .filterIsInstance<ChirFunctionDeclaration>()
-            .associateBy { it.name }
-
-        val referenceCastFunction = requireNotNull(functionsByName["referenceCast"])
+            })
+        }
+        val base = buildClass {
+            commonClassDeclaration("Base", baseSymbol)
+            status = CfirDeclarationStatusImpl().apply { isOpen = true }
+        }
+        val box = buildClass {
+            commonClassDeclaration("Box", CfirClassSymbol(classId("Box")))
+            superTypeRefs += typeRef(baseType)
+        }
+        val module = convertModule(base, box, referenceCast)
+        val referenceCastFunction = module.declarations.filterIsInstance<ChirFunctionDeclaration>().single()
         val referenceOther = referenceCastFunction.blocks
             .flatMap { it.expressions }
             .filterIsInstance<ChirOtherExpression>()
@@ -786,27 +889,10 @@ class Cfir2ChirCoverageTest {
         assertTrue(
             checkCast.attributes.any { it is ChirStringAttribute && it.key == "jvm.type" && it.value == "sample/Box" },
         )
-
-        val primitiveCastFunction = requireNotNull(functionsByName["primitiveCast"])
-        assertTrue(Cfir2ChirOperation.CFIR_SMART_CAST.canonicalName in primitiveCastFunction.otherOperations())
-    }
-
-    /**
-     * 构造带 dispatch receiver、返回指定表达式值的成员函数。
-     */
-    private fun memberFunctionReturningExpression(
-        name: String,
-        receiverType: ConeSimpleCangJieType,
-        expression: CfirExpression,
-    ): CfirNamedFunction {
-        val symbol = CfirNamedFunctionSymbol(CallableId(PackageName, Name.identifier(name)))
-        return buildNamedFunction {
-            commonNamedFunctionDeclaration(symbol)
-            this.name = Name.identifier(name)
-            dispatchReceiverType = receiverType
-            returnTypeRef = typeRef(ConePrimitiveType.INT32)
-            body = blockOf(ConePrimitiveType.INT32, expression, intLiteral(0))
-        }
+        assertEquals(referenceCastFunction.parameters.single().semanticId, checkCast.operands.single().semanticId)
+        assertEquals(referenceCastFunction.returnType, checkCast.resultType)
+        val returned = referenceCastFunction.blocks.mapNotNull { it.terminator as? ChirReturnTerminator }.single()
+        assertEquals(checkCast.semanticId, returned.returnValue?.semanticId)
     }
 
     /**
@@ -818,7 +904,7 @@ class Cfir2ChirCoverageTest {
         val intArrayType = ConeVArrayType(ConePrimitiveType.INT32, size = 3)
         val function = functionReturningExpression(
             name = "intArray",
-            returnType = ConePrimitiveType.INT32,
+            returnType = intArrayType,
             expression = buildArrayLiteral {
                 coneTypeOrNull = intArrayType
                 elements += intLiteral(10)
@@ -851,6 +937,20 @@ class Cfir2ChirCoverageTest {
     @Test
     fun `lowers try catch with exception binding on unwind edges`() {
         val exceptionType = ConeClassLikeType(ConeClassLikeLookupTagImpl(classId("MyError")))
+        val functionSymbol = CfirNamedFunctionSymbol(CallableId(PackageName, Name.identifier("guarded")))
+        val failureName = Name.identifier("failure")
+        val failureParameter = buildValueParameter {
+            moduleData = TestModuleData
+            resolvePhase = CfirResolvePhase.BODY_RESOLVE
+            origin = CfirDeclarationOrigin.Synthetic.Default
+            attributes = CfirDeclarationAttributes.EMPTY
+            isLocal = false
+            symbol = CfirValueParameterSymbol(CallableId(PackageName, failureName))
+            containingDeclarationSymbol = functionSymbol
+            isNamed = false
+            name = failureName
+            returnTypeRef = typeRef(exceptionType)
+        }
         val bindingSymbol = CfirPatternBindingSymbol(
             CallableId(PackageName, Name.identifier("err")),
         )
@@ -869,14 +969,14 @@ class Cfir2ChirCoverageTest {
         val tryExpression = buildTryExpression {
             coneTypeOrNull = exceptionType
             tryBlock = buildBlock {
-                coneTypeOrNull = ConePrimitiveType.UNIT
+                coneTypeOrNull = ConePrimitiveType.NOTHING
                 statements += buildThrowExpression {
                     coneTypeOrNull = ConePrimitiveType.NOTHING
                     exception = buildNamedAccessExpression {
                         coneTypeOrNull = exceptionType
                         calleeReference = buildResolvedNamedReference {
-                            name = Name.identifier("failure")
-                            resolvedSymbol = CfirNamedFunctionSymbol(CallableId(PackageName, Name.identifier("failure")))
+                            name = failureName
+                            resolvedSymbol = failureParameter.symbol
                         }
                     }
                 }
@@ -905,11 +1005,13 @@ class Cfir2ChirCoverageTest {
                 }
             }
         }
-        val function = functionReturningExpression(
-            name = "guarded",
-            returnType = ConePrimitiveType.INT32,
-            expression = tryExpression,
-        )
+        val function = buildNamedFunction {
+            commonNamedFunctionDeclaration(functionSymbol)
+            name = Name.identifier("guarded")
+            returnTypeRef = typeRef(exceptionType)
+            valueParameters += failureParameter
+            body = blockOf(exceptionType, tryExpression)
+        }
 
         val chirFunction = convertSingleFunction(function)
 
@@ -917,8 +1019,13 @@ class Cfir2ChirCoverageTest {
         val catchBlock = chirFunction.blocks.single { it.name == "catch_0" }
         val tryBlock = chirFunction.blocks.single { it.name == "try" }
         val throwTerminator = tryBlock.terminator as ChirThrowTerminator
+        assertEquals(chirFunction.parameters.single().semanticId, throwTerminator.exceptionValue.semanticId)
         assertEquals(catchBlock.semanticId, throwTerminator.unwindTargetBlockId)
         assertEquals("err", throwTerminator.unwindExceptionBinding)
+        val dispatch = throwTerminator.catchDispatches.single()
+        assertEquals("sample.MyError", dispatch.exceptionTypeName)
+        assertEquals("err", dispatch.exceptionBinding)
+        assertEquals(catchBlock.semanticId, dispatch.catchBlockId)
         // catch 体读取绑定变量：load 的地址名即绑定名。
         val loadOperations = catchBlock.expressions
             .filterIsInstance<ChirMemoryExpression>()
@@ -935,6 +1042,20 @@ class Cfir2ChirCoverageTest {
     fun `lowers multi catch throws with typed dispatch table`() {
         val errorType = ConeClassLikeType(ConeClassLikeLookupTagImpl(classId("MyError")))
         val warnType = ConeClassLikeType(ConeClassLikeLookupTagImpl(classId("MyWarn")))
+        val functionSymbol = CfirNamedFunctionSymbol(CallableId(PackageName, Name.identifier("multiGuarded")))
+        val failureName = Name.identifier("failure")
+        val failureParameter = buildValueParameter {
+            moduleData = TestModuleData
+            resolvePhase = CfirResolvePhase.BODY_RESOLVE
+            origin = CfirDeclarationOrigin.Synthetic.Default
+            attributes = CfirDeclarationAttributes.EMPTY
+            isLocal = false
+            symbol = CfirValueParameterSymbol(CallableId(PackageName, failureName))
+            containingDeclarationSymbol = functionSymbol
+            isNamed = false
+            name = failureName
+            returnTypeRef = typeRef(errorType)
+        }
         fun catchOf(type: org.cangnova.cangjie.cfir.types.ConeSimpleCangJieType, binding: String): CfirCatch {
             val symbol = CfirPatternBindingSymbol(CallableId(PackageName, Name.identifier(binding)))
             val catchBinding = buildPatternBindingVariable {
@@ -974,11 +1095,11 @@ class Cfir2ChirCoverageTest {
                 coneTypeOrNull = ConePrimitiveType.NOTHING
                 statements += buildThrowExpression {
                     coneTypeOrNull = ConePrimitiveType.NOTHING
-                    exception = buildThisReceiverExpression {
+                    exception = buildNamedAccessExpression {
                         coneTypeOrNull = errorType
-                        calleeReference = buildThisReference {
-                            boundSymbol = CfirClassSymbol(classId("MyError"))
-                            isImplicit = false
+                        calleeReference = buildResolvedNamedReference {
+                            name = failureName
+                            resolvedSymbol = failureParameter.symbol
                         }
                     }
                 }
@@ -986,17 +1107,20 @@ class Cfir2ChirCoverageTest {
             catches += catchOf(errorType, "fatalErr")
             catches += catchOf(warnType, "warnErr")
         }
-        val function = functionReturningExpression(
-            name = "multiGuarded",
-            returnType = ConePrimitiveType.INT32,
-            expression = tryExpression,
-        )
+        val function = buildNamedFunction {
+            commonNamedFunctionDeclaration(functionSymbol)
+            name = Name.identifier("multiGuarded")
+            returnTypeRef = intTypeRef()
+            valueParameters += failureParameter
+            body = blockOf(ConePrimitiveType.INT32, tryExpression)
+        }
 
         val chirFunction = convertSingleFunction(function)
 
         val tryBlock = chirFunction.blocks.single { it.name == "try" }
         val throwTerminator = tryBlock.terminator as ChirThrowTerminator
         assertEquals(2, throwTerminator.catchDispatches.size)
+        assertEquals(chirFunction.parameters.single().semanticId, throwTerminator.exceptionValue.semanticId)
 
         val fatalDispatch = throwTerminator.catchDispatches.single { it.exceptionTypeName == "sample.MyError" }
         assertEquals("fatalErr", fatalDispatch.exceptionBinding)
@@ -1007,6 +1131,204 @@ class Cfir2ChirCoverageTest {
         assertEquals("warnErr", warnDispatch.exceptionBinding)
         val catchWarnBlock = chirFunction.blocks.single { it.semanticId == warnDispatch.catchBlockId }
         assertEquals("catch_1", catchWarnBlock.name)
+    }
+
+    /** 同一个多类型 catch 的每种类型进入同一块，绑定变量使用共同父类型。 */
+    @Test
+    fun `lowers multi-type catch into ordered entries sharing one catch block`() {
+        val firstType = ConeClassLikeType(ConeClassLikeLookupTagImpl(classId("FirstFailure")))
+        val secondType = ConeClassLikeType(ConeClassLikeLookupTagImpl(classId("SecondFailure")))
+        val thirdType = ConeClassLikeType(ConeClassLikeLookupTagImpl(classId("ThirdFailure")))
+        val commonException = ConeClassLikeType(ConeClassLikeLookupTagImpl(StdlibClassIds.Exception))
+        val firstCatch = typedCatch(
+            types = listOf(firstType, secondType),
+            bindingType = commonException,
+            bindingName = "failure",
+        )
+        val secondCatch = typedCatch(
+            types = listOf(thirdType),
+            bindingType = thirdType,
+            bindingName = "third",
+        )
+        val function = functionThrowingParameter(
+            name = "multiTypeGuarded",
+            parameterType = commonException,
+            catches = listOf(firstCatch, secondCatch),
+        )
+        fun exceptionClass(name: String) = buildClass {
+            commonClassLikeDeclaration(name, CfirClassSymbol(classId(name)))
+            superTypeRefs += typeRef(commonException)
+        }
+
+        val chirFunction = convertModule(
+            exceptionClass("FirstFailure"),
+            exceptionClass("SecondFailure"),
+            exceptionClass("ThirdFailure"),
+            function,
+        ).declarations.filterIsInstance<ChirFunctionDeclaration>().single()
+        val throwTerminator = chirFunction.blocks.single { it.name == "try" }.terminator as ChirThrowTerminator
+        val dispatches = throwTerminator.catchDispatches
+        val firstCatchBlock = chirFunction.blocks.single { it.name == "catch_0" }
+        val secondCatchBlock = chirFunction.blocks.single { it.name == "catch_1" }
+
+        assertEquals(
+            listOf("sample.FirstFailure", "sample.SecondFailure", "sample.ThirdFailure"),
+            dispatches.map { it.exceptionTypeName },
+        )
+        assertEquals(
+            listOf(firstCatchBlock.semanticId, firstCatchBlock.semanticId, secondCatchBlock.semanticId),
+            dispatches.map { it.catchBlockId },
+        )
+        assertEquals(listOf("failure", "failure", "third"), dispatches.map { it.exceptionBinding })
+        assertEquals(firstCatchBlock.semanticId, throwTerminator.unwindTargetBlockId)
+        val firstBindingLoad = firstCatchBlock.expressions.filterIsInstance<ChirMemoryExpression>()
+            .single { it.operation == "load" }
+        assertEquals(Cfir2ChirTypeMapper().mapConeTypeRef(commonException), firstBindingLoad.resultType)
+        assertEquals("failure", firstBindingLoad.address.displayName)
+        assertEquals(chirFunction.parameters.single().semanticId, throwTerminator.exceptionValue.semanticId)
+    }
+
+    /** 独立 wildcard catch 按标准库 Exception 进行匹配，没有异常变量绑定。 */
+    @Test
+    fun `lowers wildcard catch using resolved Exception type without binding`() {
+        val exceptionType = ConeClassLikeType(ConeClassLikeLookupTagImpl(StdlibClassIds.Exception))
+        val wildcardCatch = buildCatch {
+            coneTypeOrNull = ConePrimitiveType.INT32
+            pattern = buildWildcardPattern {
+                semanticTypeRef = typeRef(exceptionType)
+            }
+            body = blockOf(ConePrimitiveType.INT32, intLiteral(1))
+        }
+        val function = functionThrowingParameter(
+            name = "wildcardGuarded",
+            parameterType = exceptionType,
+            catches = listOf(wildcardCatch),
+        )
+
+        val chirFunction = convertSingleFunction(function)
+        val throwTerminator = chirFunction.blocks.single { it.name == "try" }.terminator as ChirThrowTerminator
+        val catchBlock = chirFunction.blocks.single { it.name == "catch_0" }
+        val dispatch = throwTerminator.catchDispatches.single()
+
+        assertEquals("std.core.Exception", dispatch.exceptionTypeName)
+        assertEquals(catchBlock.semanticId, dispatch.catchBlockId)
+        assertEquals(null, dispatch.exceptionBinding)
+        assertEquals(null, throwTerminator.unwindExceptionBinding)
+        assertEquals(catchBlock.semanticId, throwTerminator.unwindTargetBlockId)
+        assertTrue(catchBlock.expressions.none { it is ChirMemoryExpression })
+    }
+
+    /** 空类型头是无效的已解析 CFIR，不能被扩大为 wildcard catch。 */
+    @Test
+    fun `rejects resolved typed catch with empty exception type list`() {
+        val exceptionType = ConeClassLikeType(ConeClassLikeLookupTagImpl(StdlibClassIds.Exception))
+        val invalidCatch = typedCatch(
+            types = emptyList(),
+            bindingType = exceptionType,
+            bindingName = "invalid",
+        )
+        val function = functionThrowingParameter(
+            name = "invalidTypedCatch",
+            parameterType = exceptionType,
+            catches = listOf(invalidCatch),
+        )
+
+        val exception = assertThrows(Cfir2ChirConversionException::class.java) {
+            convertSingleFunction(function)
+        }
+        assertTrue(exception.message.orEmpty().contains("resolved catch pattern has no exception types"))
+    }
+
+    /** 类型头与异常绑定类型分开建模，覆盖多类型 catch 的共同父类型契约。 */
+    private fun typedCatch(
+        types: List<ConeClassLikeType>,
+        bindingType: ConeClassLikeType,
+        bindingName: String,
+    ): CfirCatch {
+        val name = Name.identifier(bindingName)
+        val binding = buildPatternBindingVariable {
+            moduleData = TestModuleData
+            resolvePhase = CfirResolvePhase.BODY_RESOLVE
+            origin = CfirDeclarationOrigin.Synthetic.Default
+            attributes = CfirDeclarationAttributes.EMPTY
+            isLocal = true
+            status = CfirDeclarationStatusImpl()
+            symbol = CfirPatternBindingSymbol(CallableId(PackageName, name))
+            this.name = name
+            returnTypeRef = typeRef(bindingType)
+            isVar = false
+        }
+        return buildCatch {
+            coneTypeOrNull = ConePrimitiveType.INT32
+            pattern = buildCatchPattern {
+                typeRefs += types.map { typeRef(it) }
+                semanticTypeRef = typeRef(bindingType)
+                nestedPattern = buildBindingPattern {
+                    this.name = name
+                    bindingVariable = binding
+                    semanticTypeRef = typeRef(bindingType)
+                }
+            }
+            body = blockOf(
+                ConePrimitiveType.INT32,
+                buildNamedAccessExpression {
+                    coneTypeOrNull = bindingType
+                    calleeReference = buildResolvedNamedReference {
+                        this.name = name
+                        resolvedSymbol = binding.symbol
+                    }
+                },
+                intLiteral(1),
+            )
+        }
+    }
+
+    /** try 的异常对象来自普通参数，避免在顶层函数中构造非法的 this。 */
+    private fun functionThrowingParameter(
+        name: String,
+        parameterType: ConeClassLikeType,
+        catches: List<CfirCatch>,
+    ): CfirNamedFunction {
+        val functionSymbol = CfirNamedFunctionSymbol(CallableId(PackageName, Name.identifier(name)))
+        val parameterName = Name.identifier("exception")
+        val parameter = buildValueParameter {
+            moduleData = TestModuleData
+            resolvePhase = CfirResolvePhase.BODY_RESOLVE
+            origin = CfirDeclarationOrigin.Synthetic.Default
+            attributes = CfirDeclarationAttributes.EMPTY
+            isLocal = false
+            symbol = CfirValueParameterSymbol(CallableId(PackageName, parameterName))
+            containingDeclarationSymbol = functionSymbol
+            isNamed = false
+            this.name = parameterName
+            returnTypeRef = typeRef(parameterType)
+        }
+        return buildNamedFunction {
+            commonNamedFunctionDeclaration(functionSymbol)
+            this.name = Name.identifier(name)
+            returnTypeRef = intTypeRef()
+            valueParameters += parameter
+            body = blockOf(
+                ConePrimitiveType.INT32,
+                buildTryExpression {
+                    coneTypeOrNull = ConePrimitiveType.INT32
+                    tryBlock = blockOf(
+                        ConePrimitiveType.NOTHING,
+                        buildThrowExpression {
+                            coneTypeOrNull = ConePrimitiveType.NOTHING
+                            exception = buildNamedAccessExpression {
+                                coneTypeOrNull = parameterType
+                                calleeReference = buildResolvedNamedReference {
+                                    this.name = parameterName
+                                    resolvedSymbol = parameter.symbol
+                                }
+                            }
+                        },
+                    )
+                    this.catches += catches
+                },
+            )
+        }
     }
 
     /**
@@ -1036,16 +1358,20 @@ class Cfir2ChirCoverageTest {
      */
     @Test
     fun `lowers string interpolation into build append result intrinsic sequence`() {
-        val stringType = ConeClassLikeType(ConeClassLikeLookupTagImpl(classId("String")))
-        val function = functionReturningExpression(
-            name = "greet",
-            returnType = ConePrimitiveType.INT32,
-            expression = buildStringInterpolation {
-                coneTypeOrNull = stringType
-                parts += stringLiteral("value = ")
-                parts += intLiteral(42)
-            },
-        )
+        val stringType = ConeClassLikeType(ConeClassLikeLookupTagImpl(StdlibClassIds.String))
+        val function = buildNamedFunction {
+            commonNamedFunctionDeclaration(CfirNamedFunctionSymbol(CallableId(PackageName, Name.identifier("greet"))))
+            name = Name.identifier("greet")
+            returnTypeRef = typeRef(stringType)
+            body = blockOf(
+                stringType,
+                buildStringInterpolation {
+                    coneTypeOrNull = stringType
+                    parts += stringLiteral("value = ")
+                    parts += intLiteral(42)
+                },
+            )
+        }
 
         val chirFunction = convertSingleFunction(function)
         val otherExpressions = chirFunction.blocks
@@ -1062,7 +1388,8 @@ class Cfir2ChirCoverageTest {
             assertEquals("chir.StringBuilder", append.operands.first().type.renderName)
         }
         val result = otherExpressions.single { it.operation == "chir.string_result" }
-        assertEquals("sample.String", result.resultType?.renderName)
+        assertEquals(ChirResolvedTypeRef(ChirNamedType("String")), result.resultType)
+        assertEquals(result.semanticId, (chirFunction.blocks.last().terminator as ChirReturnTerminator).returnValue?.semanticId)
     }
 
     /**
@@ -1074,7 +1401,7 @@ class Cfir2ChirCoverageTest {
         val intBoolTuple = ConeTupleType(listOf(ConePrimitiveType.INT32, ConePrimitiveType.BOOLEAN))
         val function = functionReturningExpression(
             name = "makePair",
-            returnType = ConePrimitiveType.INT32,
+            returnType = intBoolTuple,
             expression = buildTupleLiteral {
                 coneTypeOrNull = intBoolTuple
                 elements += intLiteral(7)
@@ -1108,7 +1435,9 @@ class Cfir2ChirCoverageTest {
             }
             catches += buildCatch {
                 coneTypeOrNull = intType
-                pattern = buildWildcardPattern()
+                pattern = buildWildcardPattern {
+                    semanticTypeRef = typeRef(ConeClassLikeType(ConeClassLikeLookupTagImpl(StdlibClassIds.Exception)))
+                }
                 body = buildBlock {
                     coneTypeOrNull = intType
                     statements += intLiteral(2)
@@ -1155,24 +1484,24 @@ class Cfir2ChirCoverageTest {
     private fun stringLiteral(value: String) = buildLiteralExpression {
         kind = CfirLiteralKind.STRING
         this.value = value
-        coneTypeOrNull = ConeClassLikeType(ConeClassLikeLookupTagImpl(classId("String")))
+        coneTypeOrNull = ConeClassLikeType(ConeClassLikeLookupTagImpl(StdlibClassIds.String))
     }
 
     /**
      * 构造带 dispatch receiver 与指定 body 语句的成员函数。
      *
-     * 赋值类语句不产出值，body 末尾追加 Int32 字面量 0 兜底返回。
+     * 赋值类语句不产出值，测试函数在执行待测语句后返回 Int32 常量 0。
      */
     private fun memberFunction(
         name: String,
-        receiverType: ConeSimpleCangJieType,
+        owner: CfirClassSymbol,
         body: CfirStatement,
     ): CfirNamedFunction {
-        val symbol = CfirNamedFunctionSymbol(CallableId(PackageName, Name.identifier(name)))
+        val symbol = CfirNamedFunctionSymbol(CallableId(owner.classId, Name.identifier(name)))
         return buildNamedFunction {
             commonNamedFunctionDeclaration(symbol)
             this.name = Name.identifier(name)
-            dispatchReceiverType = receiverType
+            dispatchReceiverType = ConeClassLikeType(ConeClassLikeLookupTagImpl(owner.classId))
             returnTypeRef = typeRef(ConePrimitiveType.INT32)
             this.body = buildBlock {
                 coneTypeOrNull = ConePrimitiveType.INT32
@@ -1187,14 +1516,14 @@ class Cfir2ChirCoverageTest {
      */
     private fun memberFunctionReturningInt(
         name: String,
-        receiverType: ConeSimpleCangJieType,
+        owner: CfirClassSymbol,
         value: Int,
     ): CfirNamedFunction {
-        val symbol = CfirNamedFunctionSymbol(CallableId(PackageName, Name.identifier(name)))
+        val symbol = CfirNamedFunctionSymbol(CallableId(owner.classId, Name.identifier(name)))
         return buildNamedFunction {
             commonNamedFunctionDeclaration(symbol)
             this.name = Name.identifier(name)
-            dispatchReceiverType = receiverType
+            dispatchReceiverType = ConeClassLikeType(ConeClassLikeLookupTagImpl(owner.classId))
             returnTypeRef = intTypeRef()
             body = blockOf(ConePrimitiveType.INT32, intLiteral(value))
         }
@@ -1206,9 +1535,10 @@ class Cfir2ChirCoverageTest {
     private fun memberFunctionCallingMember(
         callerName: String,
         callee: CfirNamedFunction,
-        receiverType: ConeSimpleCangJieType,
+        owner: CfirClassSymbol,
     ): CfirNamedFunction {
-        val symbol = CfirNamedFunctionSymbol(CallableId(PackageName, Name.identifier(callerName)))
+        val receiverType = ConeClassLikeType(ConeClassLikeLookupTagImpl(owner.classId))
+        val symbol = CfirNamedFunctionSymbol(CallableId(owner.classId, Name.identifier(callerName)))
         return buildNamedFunction {
             commonNamedFunctionDeclaration(symbol)
             this.name = Name.identifier(callerName)
@@ -1225,7 +1555,7 @@ class Cfir2ChirCoverageTest {
                     dispatchReceiver = buildThisReceiverExpression {
                         coneTypeOrNull = receiverType
                         calleeReference = buildThisReference {
-                            boundSymbol = CfirClassSymbol(classId("Box"))
+                            boundSymbol = owner
                             isImplicit = true
                         }
                     }
@@ -1234,6 +1564,21 @@ class Cfir2ChirCoverageTest {
                 },
             )
         }
+    }
+
+    /** 成员字段使用所属类的 callable 身份，与其所在声明树保持一致。 */
+    private fun memberField(
+        owner: CfirClassSymbol,
+        name: String,
+        type: ConePrimitiveType,
+        mutable: Boolean,
+    ): CfirFieldVariable = buildFieldVariable {
+        commonFieldVariableDeclaration(CfirFieldVariableSymbol(CallableId(owner.classId, Name.identifier(name))))
+        this.name = Name.identifier(name)
+        dispatchReceiverType = ConeClassLikeType(ConeClassLikeLookupTagImpl(owner.classId))
+        returnTypeRef = typeRef(type)
+        initializer = null
+        isVar = mutable
     }
 
     /**
@@ -1284,12 +1629,11 @@ class Cfir2ChirCoverageTest {
                     elements += intLiteral(1)
                     elements += intLiteral(2)
                 },
-                // tuple 字面量已降级为 chir.tuple_pack；这里用元素类型
-                // 不匹配的形态保留 cfir.tuple_literal 占位路径。
+                // 元组使用已解析的逐位类型布局，转换不能根据值重新排列结果类型。
                 buildTupleLiteral {
                     coneTypeOrNull = ConeTupleType(listOf(ConePrimitiveType.BOOLEAN, ConePrimitiveType.INT32))
-                    elements += intLiteral(1)
                     elements += boolLiteral(true)
+                    elements += intLiteral(1)
                 },
                 buildRangeExpression {
                     coneTypeOrNull = ConeStructType(ConeClassLikeLookupTagImpl(classId("Range")))
@@ -1340,9 +1684,10 @@ class Cfir2ChirCoverageTest {
         val tuple = chirFunction.blocks.flatMap { it.expressions }.filterIsInstance<ChirTupleExpression>().single()
         assertEquals(2, tuple.elements.size)
         assertEquals(
-            listOf(ChirResolvedTypeRef(ChirPrimitiveType.INT32), ChirResolvedTypeRef(ChirPrimitiveType.BOOL)),
+            listOf(ChirResolvedTypeRef(ChirPrimitiveType.BOOL), ChirResolvedTypeRef(ChirPrimitiveType.INT32)),
             (tuple.resultType as ChirResolvedTypeRef).type.let { (it as ChirTupleType).elementTypes },
         )
+        assertEquals(listOf("true", "1"), tuple.elements.map { (it as ChirConstantValue).literal })
         assertTrue(Cfir2ChirOperation.CFIR_RANGE.canonicalName in operations)
         assertTrue(Cfir2ChirOperation.CFIR_TYPE_CONVERSION.canonicalName in operations)
         assertTrue(Cfir2ChirOperation.CFIR_TYPE_OPERATOR.canonicalName in operations)
@@ -1643,7 +1988,11 @@ class Cfir2ChirCoverageTest {
         assertEquals(baseReceiverType, superCallExpression.arguments.first().type)
         val virtualCall = calls.single { !it.isSuperCall }
         val virtualContext = checkNotNull(virtualCall.virtualMethodContext)
-        assertEquals(baseReceiverType, virtualCall.callee.type)
+        assertEquals(baseReceiverType, checkNotNull(virtualCall.dispatchReceiver).type)
+        assertEquals(
+            ChirResolvedTypeRef(virtualContext.originalFunctionType),
+            virtualCall.callee.type,
+        )
         assertEquals(baseReceiverType, virtualContext.originalFunctionType.parameterTypes.first())
     }
 
@@ -1749,11 +2098,16 @@ class Cfir2ChirCoverageTest {
             .single()
         val virtualContext = checkNotNull(callExpression.virtualMethodContext)
 
-        assertEquals(Cfir2ChirIds.dispatchReceiverId(chirCaller.semanticId), callExpression.callee.semanticId)
+        assertEquals(
+            Cfir2ChirIds.dispatchReceiverId(chirCaller.semanticId),
+            checkNotNull(callExpression.dispatchReceiver).semanticId,
+        )
+        assertEquals(Cfir2ChirIds.callableId(target), callExpression.callee.semanticId)
         assertTrue(callExpression.arguments.isEmpty())
         assertEquals(false, callExpression.isSuperCall)
         assertEquals("value", virtualContext.sourceCodeIdentifier)
-        assertEquals(callExpression.callee.type, virtualContext.originalFunctionType.parameterTypes.first())
+        assertEquals(callExpression.dispatchReceiver?.type, virtualContext.originalFunctionType.parameterTypes.first())
+        assertEquals(ChirResolvedTypeRef(virtualContext.originalFunctionType), callExpression.callee.type)
         assertEquals(ChirResolvedTypeRef(ChirPrimitiveType.INT32), virtualContext.originalFunctionType.returnType)
     }
 
@@ -1960,6 +2314,7 @@ class Cfir2ChirCoverageTest {
             },
             buildClass {
                 commonClassDeclaration("Base", CfirClassSymbol(classId("Base")))
+                status = CfirDeclarationStatusImpl().apply { isOpen = true }
             },
             buildClass {
                 commonClassDeclaration("DrawableHolder", CfirClassSymbol(classId("DrawableHolder")))
@@ -1998,8 +2353,8 @@ class Cfir2ChirCoverageTest {
         )
 
         val struct = module.declarations.filterIsInstance<ChirStructDeclaration>().single()
-        val iface = module.declarations.filterIsInstance<ChirInterfaceDeclaration>().single { it.name == "Drawable" }
-        val childInterface = module.declarations.filterIsInstance<ChirInterfaceDeclaration>().single { it.name == "DrawableChild" }
+        val iface = module.declarations.filterIsInstance<ChirClassDeclaration>().single { it.name == "Drawable" }
+        val childInterface = module.declarations.filterIsInstance<ChirClassDeclaration>().single { it.name == "DrawableChild" }
         val drawableHolder = module.declarations.filterIsInstance<ChirClassDeclaration>().single { it.name == "DrawableHolder" }
         val base = module.declarations.filterIsInstance<ChirClassDeclaration>().single { it.name == "Base" }
         val extend = module.declarations.filterIsInstance<ChirExtendDeclaration>().single()
@@ -2011,9 +2366,11 @@ class Cfir2ChirCoverageTest {
         assertEquals(listOf("x"), struct.fieldDeclarations.map { it.name })
         assertTrue(ChirStringAttribute("cfir.kind", "interface") in iface.attributes)
         assertTrue(iface.memberDeclarations.isEmpty())
-        assertTrue(iface.definitionKind == ChirTypeDefinitionKind.INTERFACE)
+        assertTrue(iface.isInterface)
+        assertTrue(childInterface.isInterface)
+        assertEquals(ChirTypeDefinitionKind.CLASS, iface.definitionKind)
         val drawableType = ChirResolvedTypeRef(ChirClassType(classId("Drawable").toChirTypeDeclarationId()))
-        assertEquals(listOf(drawableType), childInterface.superInterfaceTypes)
+        assertEquals(listOf(drawableType), childInterface.implementedTypes)
         assertEquals(listOf(ChirResolvedTypeRef(ChirClassType(base.typeDeclarationId))), drawableHolder.superTypes)
         assertEquals(listOf(drawableType), drawableHolder.implementedTypes)
         assertEquals("sample/Point", extend.targetType.renderName)
@@ -2218,7 +2575,7 @@ class Cfir2ChirCoverageTest {
      */
     private fun functionReturningExpression(
         name: String,
-        returnType: ConePrimitiveType,
+        returnType: ConeCangJieType,
         expression: CfirExpression,
     ): CfirNamedFunction =
         functionWithBody(name, returnType, returnType, listOf(expression))
@@ -2228,8 +2585,8 @@ class Cfir2ChirCoverageTest {
      */
     private fun functionWithBody(
         name: String,
-        returnType: ConePrimitiveType,
-        bodyType: ConePrimitiveType,
+        returnType: ConeCangJieType,
+        bodyType: ConeCangJieType,
         statements: List<CfirStatement>,
     ): CfirNamedFunction {
         val symbol = CfirNamedFunctionSymbol(CallableId(PackageName, Name.identifier(name)))
@@ -2255,7 +2612,7 @@ class Cfir2ChirCoverageTest {
     /**
      * 构造带解析类型的 CFIR block。
      */
-    private fun blockOf(type: ConePrimitiveType, vararg statements: CfirStatement) = buildBlock {
+    private fun blockOf(type: ConeCangJieType, vararg statements: CfirStatement) = buildBlock {
         coneTypeOrNull = type
         this.statements += statements
     }

@@ -2,6 +2,7 @@
 
 import PackageFormat.*
 import com.google.flatbuffers.FlatBufferBuilder
+import org.cangnova.cangjie.chir.core.attribute.ChirBooleanAttribute
 import org.cangnova.cangjie.chir.core.controlflow.*
 import org.cangnova.cangjie.chir.core.declaration.ChirClassDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirFunctionDeclaration
@@ -198,6 +199,7 @@ object ChirPackageCodec {
                 hasBody = fn.entryBlockValueId != 0u,
                 genericTypeParameters = fn.genericTypeParameters,
                 isStatic = fn.isStatic,
+                attributes = if (fn.isAbstract) setOf(ChirBooleanAttribute("abstract", true)) else emptySet(),
             )
 
             val key = fn.moduleSemanticId.value to fn.moduleName
@@ -579,7 +581,8 @@ object ChirPackageCodec {
         return when (v.kind) {
             EncValueKind.Function -> {
                 val fn = v.function!!
-                val attributes = if (fn.isStatic) OfficialChirV113Attribute.STATIC.mask else 0uL
+                val attributes = (if (fn.isStatic) OfficialChirV113Attribute.STATIC.mask else 0uL) or
+                    (if (fn.isAbstract) OfficialChirV113Attribute.ABSTRACT.mask else 0uL)
                 val base = Value.createValue(
                     builder,
                     0,
@@ -1751,6 +1754,7 @@ object ChirPackageCodec {
                         entryBlockValueId = f.body,
                         genericTypeParameters = List(f.genericTypeParamsLength) { index -> typeOf(f.genericTypeParams(index)) },
                         isStatic = b.attributes and OfficialChirV113Attribute.STATIC.mask != 0uL,
+                        isAbstract = b.attributes and OfficialChirV113Attribute.ABSTRACT.mask != 0uL,
                     )
                 }
                 ValueElem.Block -> root.values(Block(), i)?.let { t ->
@@ -2787,6 +2791,7 @@ object ChirPackageCodec {
         val entryBlockValueId: UInt,
         val genericTypeParameters: List<ChirTypeRef>,
         val isStatic: Boolean,
+        val isAbstract: Boolean,
     )
 
     /**
