@@ -201,7 +201,9 @@ abstract class ValidateDocumentationTask : DefaultTask() {
                 return@forEach
             }
 
-            val targetFile = resolveLinkTarget(document, pathPart)
+            // 技术证据文档用 `path.kt:123` 标记源码行；行号不是 Windows 文件名的一部分。
+            val filePath = lineNumberLinkPattern.matchEntire(pathPart)?.groupValues?.get(1) ?: pathPart
+            val targetFile = resolveLinkTarget(document, filePath)
             if (targetFile == null || !targetFile.exists()) {
                 errors += "$documentPath: link '$rawTarget' does not resolve to a tracked document target."
                 return@forEach
@@ -300,6 +302,7 @@ abstract class ValidateDocumentationTask : DefaultTask() {
         val headingRegex = Regex("^#{1,6}\\s+(.+?)\\s*$")
         val markdownLinkPattern = Regex("(?m)(?<![!\\`])\\[[^]]+]\\(([^)\\s]+)(?:\\s+[^)]*)?\\)")
         val windowsAbsolutePathPattern = Regex("(?i)^[a-z]:[\\\\/]")
+        val lineNumberLinkPattern = Regex("^(.*):(\\d+)$")
         val absoluteWorkspacePathPattern = Regex("(?i)(?:\\b[a-z]:[\\\\/]|file://|/d:/)")
         val includePattern = Regex("include\\(\\\"([^\\\"]+)\\\"\\)")
         val catalogModulePattern = Regex("`(:[A-Za-z0-9_.:-]+)`")
