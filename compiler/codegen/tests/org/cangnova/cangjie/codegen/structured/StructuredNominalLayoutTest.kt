@@ -135,7 +135,7 @@ class StructuredNominalLayoutTest {
         val enum =
             ChirResolvedTypeRef(
                 ChirEnumType(
-                    "Choice",
+                    ChirTypeDeclarationId("sample", "Choice"),
                     if (missingCases) {
                         emptyList()
                     } else {
