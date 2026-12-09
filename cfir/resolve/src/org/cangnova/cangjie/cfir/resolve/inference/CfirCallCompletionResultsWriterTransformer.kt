@@ -79,10 +79,12 @@ import org.cangnova.cangjie.cfir.resolve.transformers.body.resolve.isPostponedIn
 import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.session.builtinTypes
 import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
+import org.cangnova.cangjie.cfir.scopes.impl.typeAliasConstructorInfo
 import org.cangnova.cangjie.cfir.symbols.CfirCallableSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirEnumConstructorSymbol
 import org.cangnova.cangjie.cfir.symbols.ConeTypeParameterTypeImpl
 import org.cangnova.cangjie.cfir.symbols.lazyResolveToPhase
+import org.cangnova.cangjie.cfir.unwrapSubstitutionOverrides
 import org.cangnova.cangjie.cfir.toCfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.types.*
 import org.cangnova.cangjie.cfir.types.builder.buildErrorTypeRef
@@ -2181,8 +2183,20 @@ class CfirCallCompletionResultsWriterTransformer(
     ): List<ConeCangJieType> {
         val declaration = candidate.symbol.cfir as? CfirCallableDeclaration ?: return emptyList()
 
-        // 写回的类型实参对应调用点语法 `f<...>`，只覆盖 callable 自有泛型。
-        return declaration.typeParameters.ownTypeParameters.map {
+        // 构造器的借用参数由原声明标识推断变量；作用域副本已替换所属类型，不能用其新参数符号写回。
+        // 沿实际 substitution override 链取得原参数，保留 SOURCE、CJO 和 LL stub 的共同声明身份。
+        val callSiteTypeParameters =
+            if (declaration is CfirConstructor) {
+                // 别名构造器拥有自己的参数序列，不能沿目标类型构造器的 override 链展开。
+                if (declaration.symbol.typeAliasConstructorInfo != null) {
+                    declaration.typeParameters
+                } else {
+                    declaration.unwrapSubstitutionOverrides().typeParameters
+                }
+            } else {
+                declaration.typeParameters.ownTypeParameters
+            }
+        return callSiteTypeParameters.map {
             val typeParameter = ConeTypeParameterTypeImpl(it.symbol.toLookupTag())
             val substitution = candidate.substitutor.substituteOrSelf(typeParameter)
             finallySubstituteOrSelf(substitution).let { substitutedType ->

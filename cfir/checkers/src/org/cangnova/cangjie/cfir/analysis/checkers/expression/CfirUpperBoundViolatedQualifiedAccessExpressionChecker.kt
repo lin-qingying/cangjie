@@ -7,7 +7,6 @@ import org.cangnova.cangjie.cfir.analysis.checkers.context.CheckerContext
 import org.cangnova.cangjie.cfir.analysis.checkers.context.accessContext
 import org.cangnova.cangjie.cfir.analysis.checkers.createGenericUseSiteSubstitutor
 import org.cangnova.cangjie.cfir.analysis.diagnostics.hasExplicitTypeArgumentConstraintMismatch
-import org.cangnova.cangjie.cfir.declarations.CfirConstructor
 import org.cangnova.cangjie.cfir.declarations.CfirTypeParameterRefsOwner
 import org.cangnova.cangjie.cfir.diagnostic.ConeConstraintSystemHasContradiction
 import org.cangnova.cangjie.cfir.diagnostic.ConeInapplicableCandidateError
@@ -120,24 +119,11 @@ object CfirUpperBoundViolatedQualifiedAccessExpressionChecker : CfirQualifiedAcc
         }
 
     /**
-     * 构造器调用的显式类型实参属于 owner class，而不是 constructor 自身。
-     * 即使候选已经是 error reference，也必须恢复 owner 的 nominal 参数以报告
-     * use-site upper-bound 违例并保留后续成员解析所需的类型。
+     * 声明模型已保存调用点的参数顺序，构造器包含所属类型的借用参数引用。
+     * 错误候选也直接消费这些引用，不能反查所属类型后重复拼接同一参数。
      */
-    context(context: CheckerContext)
-    private fun CfirBasedSymbol<*>.useSiteTypeParameters(): List<org.cangnova.cangjie.cfir.declarations.CfirTypeParameterRef> {
-        val declaration = cfir
-        if (declaration !is CfirConstructor) {
-            return (declaration as? CfirTypeParameterRefsOwner)?.typeParameters.orEmpty()
-        }
-        val ownerClassId = (this as? CfirCallableSymbol<*>)?.callableId?.classId
-            ?: return declaration.typeParameters
-        val owner = context.session.symbolProvider
-            .getClassLikeSymbolByClassId(ownerClassId)
-            ?.cfir as? CfirTypeParameterRefsOwner
-            ?: return declaration.typeParameters
-        return owner.typeParameters + declaration.typeParameters
-    }
+    private fun CfirBasedSymbol<*>.useSiteTypeParameters(): List<org.cangnova.cangjie.cfir.declarations.CfirTypeParameterRef> =
+        (cfir as? CfirTypeParameterRefsOwner)?.typeParameters.orEmpty()
 
     /** 根据显式或 dispatch receiver 类型构造 owner use-site 类型参数替换。 */
     context(context: CheckerContext)

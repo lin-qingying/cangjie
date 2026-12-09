@@ -108,6 +108,7 @@ fun main(args: Array<String>) {
                     visitAlso<CfirNamedArgumentExpression>(it)
                     visitAlso<CfirTypeConversion>(it)
                     visitAlso<CfirLetPatternExpression>(it)
+                    visitAlso<CfirResolvedQualifier>(it)
                 }
                 alias<CfirLiteralExpression>("LiteralExpressionChecker")
                 alias<CfirStringInterpolation>("StringInterpolationChecker")

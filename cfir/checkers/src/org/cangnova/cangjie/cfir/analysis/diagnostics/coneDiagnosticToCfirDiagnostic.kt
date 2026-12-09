@@ -68,6 +68,7 @@ import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.session.languageVersionSettings
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.symbols.*
+import org.cangnova.cangjie.cfir.unwrapSubstitutionOverrides
 import org.cangnova.cangjie.cfir.types.*
 import org.cangnova.cangjie.cfir.visitors.CfirVisitorVoid
 import org.cangnova.cangjie.lexer.CangJieLexer
@@ -474,10 +475,11 @@ private fun ConeConstraintSystemHasContradiction.mapSystemHasContradictionError(
         // 约束系统已经保留显式 type argument source、实际类型和替换后的声明上界，
         // 这里直接映射专用诊断。错误候选在 completion 后不保证仍以普通 qualified access
         // 形态遍历 checker，因此不能把唯一诊断责任推迟到 post-resolve checker。
-        val explicitDiagnostics = candidate.explicitTypeArgumentConstraintDiagnostics(
-            session = session,
-            fallbackSource = qualifiedAccessSource ?: source,
-        )
+        val explicitDiagnostics =
+            candidate.explicitTypeArgumentConstraintDiagnostics(
+                session = session,
+                fallbackSource = qualifiedAccessSource ?: source,
+            )
         if (explicitDiagnostics.isNotEmpty()) return explicitDiagnostics
     }
 
@@ -689,6 +691,15 @@ private fun ConeInapplicableCandidateError.mapInapplicableCandidateError(
     contradictionDiagnostic.multiLambdaBuilderInferenceDiagnostics(session, source, qualifiedAccessSource)
         .takeIf { it.isNotEmpty() }
         ?.let { return it }
+
+    if (candidate.errors.hasExplicitTypeArgumentConstraintMismatch()) {
+        val explicitDiagnostics =
+            candidate.explicitTypeArgumentConstraintDiagnostics(
+                session = session,
+                fallbackSource = qualifiedAccessSource ?: source,
+            )
+        if (explicitDiagnostics.isNotEmpty()) return explicitDiagnostics
+    }
 
     val noMatchingInvokeDiagnostic = mapNoMatchingInvokeOperatorDiagnostic(session, source, qualifiedAccessSource)
     val genericDiagnostic = (qualifiedAccessSource ?: source)?.let { diagnosticSource ->
@@ -2988,7 +2999,7 @@ private fun AbstractCallCandidate<*>.explicitTypeArgumentConstraintDiagnostics(
     session: CfirSession,
     fallbackSource: CjSourceElement?,
 ): List<CjDiagnostic> {
-    val typeParameters = explicitConstraintTypeParameters(session)
+    val typeParameters = explicitConstraintTypeParameters()
     val storage = system.asReadOnlyStorage()
     val explicitTypeSubstitutor = storage.explicitTypeArgumentsSubstitutor(session.typeContext)
     val explicitArgumentsByVariable = storage.initialConstraints.mapNotNull { constraint ->
@@ -3039,19 +3050,15 @@ private fun AbstractCallCandidate<*>.explicitTypeArgumentConstraintDiagnostics(
     return emptyList()
 }
 
-/** 返回显式 callable/constructor type arguments 对应的声明类型参数序列。 */
-private fun AbstractCallCandidate<*>.explicitConstraintTypeParameters(
-    session: CfirSession,
-): List<CfirTypeParameterRef> {
+/** 构造器的调用点参数沿实际 override 链读取，保持与所属类型推断变量的原声明身份一致。 */
+private fun AbstractCallCandidate<*>.explicitConstraintTypeParameters(): List<CfirTypeParameterRef> {
     val callable = symbol as? CfirCallableSymbol<*> ?: return emptyList()
     val declaration = callable.cfir
-    if (declaration !is CfirConstructor) return declaration.typeParameters
-
-    val ownerClassId = callable.callableId.classId ?: return declaration.typeParameters
-    val owner = session.symbolProvider.getClassLikeSymbolByClassId(ownerClassId)
-        ?.cfir as? CfirTypeParameterRefsOwner
-        ?: return declaration.typeParameters
-    return owner.typeParameters + declaration.typeParameters
+    return if (declaration is CfirConstructor && declaration.symbol.typeAliasConstructorInfo == null) {
+        declaration.unwrapSubstitutionOverrides().typeParameters
+    } else {
+        declaration.typeParameters
+    }
 }
 
 /**

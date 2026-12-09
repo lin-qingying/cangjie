@@ -233,6 +233,13 @@ class ExpressionCheckersDiagnosticComponent(
         checkers.allBasicExpressionCheckers.check(letPatternExpression, data)
     }
 
+    override fun visitResolvedQualifier(
+        resolvedQualifier: CfirResolvedQualifier,
+        data: CheckerContext,
+    ) {
+        checkers.allBasicExpressionCheckers.check(resolvedQualifier, data)
+    }
+
     override fun visitBreakExpression(breakExpression: CfirBreakExpression, data: CheckerContext) {
         checkers.allLoopJumpCheckers.check(breakExpression, data)
     }
