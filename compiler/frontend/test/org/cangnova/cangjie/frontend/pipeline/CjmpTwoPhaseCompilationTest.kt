@@ -12,7 +12,6 @@ import PackageFormat.ExprInfo
 import PackageFormat.ExprKind
 import PackageFormat.LitConstInfo
 import PackageFormat.ParamInfo
-import PackageFormat.UnaryInfo
 import PackageFormat.VarInfo
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.util.Disposer
@@ -37,7 +36,6 @@ import org.cangnova.cangjie.cfir.entrypoint.configuration.cjmpModuleDebug
 import org.cangnova.cangjie.cfir.entrypoint.configuration.cjmpModuleOptLevel
 import org.cangnova.cangjie.cfir.entrypoint.configuration.CjmpCommonPartInputResolution
 import org.cangnova.cangjie.cfir.entrypoint.configuration.configureCjmpCommonPartInputs
-import org.cangnova.cangjie.cfir.entrypoint.configuration.cjmpCommonPartInputResolution
 import org.cangnova.cangjie.cfir.entrypoint.configuration.requireCjmpCommonPartInputs
 import org.cangnova.cangjie.cfir.entrypoint.session.createCfirCjmpSettingsComponent
 import org.cangnova.cangjie.LanguageFeature
@@ -67,9 +65,7 @@ import org.cangnova.cangjie.cfir.serialization.cjo.CjoTypeMetadata
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoVariableInfo
 import org.cangnova.cangjie.cfir.serialization.cjo.CjmpCommonPartLoadGate
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoAnnotationTargetMetadata
-import org.cangnova.cangjie.cfir.serialization.cjo.CjoAnnotationArgumentMetadata
 import org.cangnova.cangjie.cfir.serialization.cjo.CjoAnnotationMetadata
-import org.cangnova.cangjie.cfir.serialization.cjo.CjoLiteralExpressionMetadata
 import org.cangnova.cangjie.cfir.session.cjmpFamilyAggregate
 import org.cangnova.cangjie.cfir.session.isCjmpSpecificCompilationEnabled
 import org.cangnova.cangjie.cfir.session.extendProvider
@@ -89,12 +85,11 @@ import org.cangnova.cangjie.config.moduleName
 import org.cangnova.cangjie.config.positionalChirInputs
 import org.cangnova.cangjie.config.useLightTree
 import org.cangnova.cangjie.config.configureLanguageVersionSettings
-import org.cangnova.cangjie.config.languageVersionSettings
 import org.cangnova.cangjie.messages.CangJieParsingBundle
 import org.cangnova.cangjie.messages.CompilerMessageSeverity
 import org.cangnova.cangjie.messages.CompilerMessageSourceLocation
 import org.cangnova.cangjie.messages.MessageCollector
-import org.cangnova.cangjie.metadata.model.Attribute
+import org.cangnova.cangjie.metadata.Attribute
 import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.name.SpecialNames
 import org.cangnova.cangjie.source.CjPsiSourceElement

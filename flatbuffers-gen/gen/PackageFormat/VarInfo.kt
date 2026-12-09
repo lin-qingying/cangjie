@@ -101,6 +101,20 @@ class VarInfo : Table() {
     fun value(obj: Table) : Table? {
         val o = __offset(14); return if (o != 0) __union(obj, o + bb_pos) else null
     }
+    val demode : Boolean
+        get() {
+            val o = __offset(16)
+            return if(o != 0) 0.toByte() != bb.get(o + bb_pos) else false
+        }
+    fun mutateDemode(demode: Boolean) : Boolean {
+        val o = __offset(16)
+        return if (o != 0) {
+            bb.put(o + bb_pos, (if(demode) 1 else 0).toByte())
+            true
+        } else {
+            false
+        }
+    }
     companion object {
         fun validateVersion() = Constants.FLATBUFFERS_25_2_10()
         fun getRootAsVarInfo(_bb: ByteBuffer): VarInfo = getRootAsVarInfo(_bb, VarInfo())
@@ -108,23 +122,25 @@ class VarInfo : Table() {
             _bb.order(ByteOrder.LITTLE_ENDIAN)
             return (obj.__assign(_bb.getInt(_bb.position()) + _bb.position(), _bb))
         }
-        fun createVarInfo(builder: FlatBufferBuilder, isVar: Boolean, isConst: Boolean, isMemberParam: Boolean, initializer: UInt, valueType: UByte, valueOffset: Int) : Int {
-            builder.startTable(6)
+        fun createVarInfo(builder: FlatBufferBuilder, isVar: Boolean, isConst: Boolean, isMemberParam: Boolean, initializer: UInt, valueType: UByte, valueOffset: Int, demode: Boolean) : Int {
+            builder.startTable(7)
             addValue(builder, valueOffset)
             addInitializer(builder, initializer)
+            addDemode(builder, demode)
             addValueType(builder, valueType)
             addIsMemberParam(builder, isMemberParam)
             addIsConst(builder, isConst)
             addIsVar(builder, isVar)
             return endVarInfo(builder)
         }
-        fun startVarInfo(builder: FlatBufferBuilder) = builder.startTable(6)
+        fun startVarInfo(builder: FlatBufferBuilder) = builder.startTable(7)
         fun addIsVar(builder: FlatBufferBuilder, isVar: Boolean) = builder.addBoolean(0, isVar, false)
         fun addIsConst(builder: FlatBufferBuilder, isConst: Boolean) = builder.addBoolean(1, isConst, false)
         fun addIsMemberParam(builder: FlatBufferBuilder, isMemberParam: Boolean) = builder.addBoolean(2, isMemberParam, false)
         fun addInitializer(builder: FlatBufferBuilder, initializer: UInt) = builder.addInt(3, initializer.toInt(), 0)
         fun addValueType(builder: FlatBufferBuilder, valueType: UByte) = builder.addByte(4, valueType.toByte(), 0)
         fun addValue(builder: FlatBufferBuilder, value: Int) = builder.addOffset(5, value, 0)
+        fun addDemode(builder: FlatBufferBuilder, demode: Boolean) = builder.addBoolean(6, demode, false)
         fun endVarInfo(builder: FlatBufferBuilder) : Int {
             val o = builder.endTable()
             return o

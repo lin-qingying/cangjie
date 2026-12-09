@@ -10,5 +10,6 @@ class BuiltInType private constructor() {
         const val CPointer: UByte = 2u
         const val CString: UByte = 3u
         const val CFunc: UByte = 4u
+        const val Copy: UByte = 5u
     }
 }

@@ -18,9 +18,9 @@ package org.cangnova.cangjie.cli
 
 import org.cangnova.cangjie.arguments.dsl.base.CangJieCompilerArguments
 import org.cangnova.cangjie.arguments.dsl.base.CangJieReleaseVersion
-import org.cangnova.cangjie.chir.core.serializer.OfficialChirV113FormatException
-import org.cangnova.cangjie.chir.core.serializer.OfficialChirV113Phase
-import org.cangnova.cangjie.chir.core.serializer.OfficialChirV113SemanticPackageDecoder
+import org.cangnova.cangjie.chir.core.serializer.OfficialStdxChirFormatException
+import org.cangnova.cangjie.chir.core.serializer.OfficialStdxChirPhase
+import org.cangnova.cangjie.chir.core.serializer.OfficialStdxChirSemanticPackageDecoder
 import org.cangnova.cangjie.arguments.description.cangjieCompilerArguments
 import org.cangnova.cangjie.cli.common.CangJieCLICompiler
 import org.cangnova.cangjie.cli.common.CliInputPathInspection
@@ -271,8 +271,8 @@ public abstract class CangJieFrontendCLICompiler<A : CommonCompilerArguments>(
             }
 
             val semanticPackage = try {
-                OfficialChirV113SemanticPackageDecoder.decode(bytes)
-            } catch (exception: OfficialChirV113FormatException) {
+                OfficialStdxChirSemanticPackageDecoder.decode(bytes)
+            } catch (exception: OfficialStdxChirFormatException) {
                 reportInputPathError(
                     configuration,
                     "cli.error.positional.cjmp.chir.invalid.file",
@@ -281,7 +281,7 @@ public abstract class CangJieFrontendCLICompiler<A : CommonCompilerArguments>(
                 )
                 return false
             }
-            if (semanticPackage.metadata.phase != OfficialChirV113Phase.RAW) {
+            if (semanticPackage.metadata.phase != OfficialStdxChirPhase.RAW) {
                 reportInputPathError(
                     configuration,
                     "cli.error.positional.cjmp.chir.phase.unsupported",

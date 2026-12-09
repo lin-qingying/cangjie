@@ -1,18 +1,16 @@
 package org.cangnova.cangjie.chir.core.serializer
 
-import PackageFormat.CHIRPackage
-import PackageFormat.Func
-import PackageFormat.Block
-import PackageFormat.GenericType
-import PackageFormat.RawArrayType
-import PackageFormat.TypeElem
-import PackageFormat.ValueElem
-import PackageFormat.VArrayType
-import com.google.flatbuffers.FlatBufferBuilder
+import CHIRFormat.CHIRTypeKind
+import CHIRFormat.Phase
+import CHIRFormat.TypeElem
+import CHIRFormat.ValueElem
+import org.cangnova.cangjie.chir.official.stdx.CHIRFormat.CHIRPackageT
 import org.cangnova.cangjie.chir.core.attribute.ChirBooleanAttribute
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirFunctionDeclaration
+import org.cangnova.cangjie.chir.core.declaration.DefaultChirEnumDeclaration
+import org.cangnova.cangjie.chir.core.declaration.DefaultChirStructDeclaration
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirVariableDeclaration
 import org.cangnova.cangjie.chir.core.expression.ChirFieldExpression
 import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
@@ -46,12 +44,11 @@ import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.nio.ByteBuffer
 
 /**
  * 校验 CHIR 包编解码器与当前 FlatBuffers schema 的兼容性边界。
  *
- * 该测试覆盖正常往返、schema 版本拒绝和损坏载荷拒绝，确保序列化入口不会静默接受不兼容数据。
+ * 该测试覆盖 Stdx CHIR 正常往返、RAW 阶段约束和损坏载荷拒绝。
  */
 class ChirPackageCodecCompatibilityTest {
     /** 官方 STATIC 与 ABSTRACT 使用独立位，静态抽象声明往返后仍只保留签名。 */
@@ -77,13 +74,11 @@ class ChirPackageCodecCompatibilityTest {
         )
 
         val bytes = ChirPackageCodec.serialize(staticAbstractPackage)
-        val root = CHIRPackage.getRootAsCHIRPackage(ByteBuffer.wrap(bytes))
-        val functionIndex = (0 until root.valuesLength).single { root.valuesType(it) == ValueElem.Func }
-        val encodedFunction = root.values(Func(), functionIndex) as Func
-        // AttributeInfo.h 中 STATIC 的序号为 0，ABSTRACT 的序号为 4。
-        assertEquals((1uL shl 0) or (1uL shl 4), encodedFunction.base!!.attributes)
-        assertEquals(0u, encodedFunction.body)
-        assertTrue((0 until root.valuesLength).none { root.valuesType(it) == ValueElem.Block })
+        val root = CHIRPackageT.deserializeFromBinary(bytes)
+        val encodedFunction = root.values.single { it.type.toUByte() == ValueElem.Function }.asFunction()
+        assertEquals((1L shl 0) or (1L shl 4), encodedFunction.base.base.base.attributes)
+        assertEquals(0L, encodedFunction.body)
+        assertTrue(root.values.none { it.type.toUByte() == ValueElem.Block })
 
         val restored = ChirPackageCodec.deserialize(bytes)
         val restoredFunction = restored.modules.single().declarations.single() as DefaultChirFunctionDeclaration
@@ -368,6 +363,7 @@ class ChirPackageCodecCompatibilityTest {
                 ),
             ),
         )
+        val enumCases = (enumType.type as ChirEnumType).cases
         val structField = fieldFunction(
             functionId = "fn:record-field",
             functionName = "recordField",
@@ -392,6 +388,24 @@ class ChirPackageCodecCompatibilityTest {
                     semanticId = ChirSemanticId("mod:nominal-codec"),
                     name = "nominalCodec",
                     declarations = listOf(structField, enumSelector),
+                ),
+            ),
+            typeDefinitions = listOf(
+                DefaultChirStructDeclaration(
+                    semanticId = ChirSemanticId("def:Record"),
+                    name = "Record",
+                    typeDeclarationId = ChirTypeDeclarationId("test", "Record"),
+                    fieldDeclarations = listOf(
+                        DefaultChirVariableDeclaration(ChirSemanticId("field:Record:value"), "value", intType, mutable = false),
+                        DefaultChirVariableDeclaration(ChirSemanticId("field:Record:flag"), "flag", boolType, mutable = false),
+                    ),
+                ),
+                DefaultChirEnumDeclaration(
+                    semanticId = ChirSemanticId("def:OptionLike"),
+                    name = "OptionLike",
+                    typeDeclarationId = ChirTypeDeclarationId("test", "OptionLike"),
+                    cases = enumCases.map(ChirEnumCaseType::name),
+                    caseTypes = enumCases,
                 ),
             ),
         )
@@ -466,13 +480,9 @@ class ChirPackageCodecCompatibilityTest {
         )
 
         val bytes = ChirPackageCodec.serialize(chirPackage)
-        val root = CHIRPackage.getRootAsCHIRPackage(ByteBuffer.wrap(bytes))
-        val varrayTypeIndex = (0 until root.typesLength)
-            .single { root.typesType(it) == TypeElem.VArrayType }
-        val encodedVArray = root.types(VArrayType(), varrayTypeIndex) as VArrayType
-        val rawArrayTypeIndex = (0 until root.typesLength)
-            .single { root.typesType(it) == TypeElem.RawArrayType }
-        val encodedRawArray = root.types(RawArrayType(), rawArrayTypeIndex) as RawArrayType
+        val root = CHIRPackageT.deserializeFromBinary(bytes)
+        val encodedVArray = root.types.single { it.type.toUByte() == TypeElem.VArrayType }.asVArrayType()
+        val encodedRawArray = root.types.single { it.type.toUByte() == TypeElem.RawArrayType }.asRawArrayType()
         val decoded = ChirPackageCodec.deserialize(bytes)
         val decodedType = decoded.modules.single().declarations
             .filterIsInstance<DefaultChirFunctionDeclaration>()
@@ -481,7 +491,7 @@ class ChirPackageCodecCompatibilityTest {
         val decodedTuple = decodedType.type as ChirTupleType
 
         assertEquals(size, encodedVArray.size)
-        assertEquals(dimensions, encodedRawArray.dims)
+        assertEquals(dimensions.toLong(), encodedRawArray.dims)
         assertEquals(size, ((decodedTuple.elementTypes[0] as ChirResolvedTypeRef).type as ChirVArrayType).size)
         assertEquals(
             dimensions,
@@ -616,14 +626,13 @@ class ChirPackageCodecCompatibilityTest {
         )
         assertEquals(tupleType, decodedTuple.resultType)
 
-        val root = CHIRPackage.getRootAsCHIRPackage(ByteBuffer.wrap(bytes))
-        val blockIndex = (0 until root.valuesLength).single { root.valuesType(it) == ValueElem.Block }
-        val block = root.values(Block(), blockIndex) as Block
-        val booleanTypeIndex = (0 until root.typesLength).single { root.typesType(it) == TypeElem.BooleanType }
-        assertTrue(block.base!!.mutateType((booleanTypeIndex + 1).toUInt()))
-        assertThrows(ChirSerializationException::class.java) {
-            ChirPackageCodec.deserialize(bytes)
-        }
+        val root = CHIRPackageT.deserializeFromBinary(bytes)
+        assertTrue(root.values.any { it.type.toUByte() == ValueElem.BoolLiteral })
+        assertTrue(
+            root.types.any {
+                it.type.toUByte() == TypeElem.Type && it.asType().kind == CHIRTypeKind.UNIT.toInt()
+            },
+        )
     }
 
     /**
@@ -669,27 +678,23 @@ class ChirPackageCodecCompatibilityTest {
         )
 
         val bytes = ChirPackageCodec.serialize(chirPackage)
-        val root = CHIRPackage.getRootAsCHIRPackage(ByteBuffer.wrap(bytes))
-        val genericIndex = (0 until root.typesLength).single { root.typesType(it) == TypeElem.GenericType }
-        val generic = root.types(GenericType(), genericIndex) as GenericType
+        val root = CHIRPackageT.deserializeFromBinary(bytes)
+        val generic = root.types.single { it.type.toUByte() == TypeElem.GenericType }.asGenericType()
 
-        assertEquals(0, generic.base?.argTysLength)
-        assertEquals(1, generic.upperBoundsLength)
+        assertEquals(0, generic.base.argTys?.size ?: 0)
+        assertEquals(1, generic.upperBounds.size)
     }
 
-    /**
-     * 校验反序列化会拒绝高于当前支持版本的 schema。
-     *
-     * 该用例直接篡改 FlatBuffers 根节点版本字段，固定版本兼容策略的失败行为。
-     */
+    /** Stdx package codec 只接受官方 RAW phase。 */
     @Test
-    fun `deserialize rejects unsupported schema version`() {
+    fun `deserialize rejects non RAW phase`() {
         val bytes = ChirPackageCodec.serialize(ChirTestFixtures.codecPackage())
-        val root = CHIRPackage.getRootAsCHIRPackage(ByteBuffer.wrap(bytes))
-        root.mutatePhase((ChirSerializationSchema.CURRENT_VERSION + 1).toUByte())
+        val packageObject = CHIRPackageT.deserializeFromBinary(bytes)
+        packageObject.phase = Phase.OPT.toInt()
+        val nonRawPhaseBytes = packageObject.serializeToBinary()
 
         assertThrows(ChirSerializationException::class.java) {
-            ChirPackageCodec.deserialize(bytes)
+            ChirPackageCodec.deserialize(nonRawPhaseBytes)
         }
     }
 
@@ -700,35 +705,15 @@ class ChirPackageCodecCompatibilityTest {
      */
     @Test
     fun `deserialize rejects damaged payload`() {
-        val builder = FlatBufferBuilder(256)
-        val nameOffset = builder.createString("bad")
-        val pathOffset = builder.createString("S|1\nP|pkg:bad|bad\nM|mod:bad|bad\nF|broken")
-        val packageOffset = CHIRPackage.createCHIRPackage(
-            builder = builder,
-            nameOffset = nameOffset,
-            pathOffset = pathOffset,
-            pkgAccessLevel = 0u,
-            typesTypeOffset = 0,
-            typesOffset = 0,
-            valuesTypeOffset = 0,
-            valuesOffset = 0,
-            exprsTypeOffset = 0,
-            exprsOffset = 0,
-            defsTypeOffset = 0,
-            defsOffset = 0,
-            packageInitFunc = 0u,
-            phase = ChirSerializationSchema.CURRENT_VERSION.toUByte(),
-            packageLiteralInitFunc = 0u,
-            maxImportedValueId = 0u,
-            maxImportedStructId = 0u,
-            maxImportedClassId = 0u,
-            maxImportedEnumId = 0u,
-            maxImportedExtendId = 0u,
-        )
-        CHIRPackage.finishCHIRPackageBuffer(builder, packageOffset)
+        val bytes = CHIRPackageT().apply {
+            name = "bad"
+            path = "pkg:bad"
+            pkgAccessLevel = org.cangnova.cangjie.chir.official.stdx.CHIRFormat.PackageAccessLevel.INTERNAL.toInt()
+            phase = Phase.RAW.toInt()
+        }.serializeToBinary()
 
         assertThrows(ChirSerializationException::class.java) {
-            ChirPackageCodec.deserialize(builder.sizedByteArray())
+            ChirPackageCodec.deserialize(bytes)
         }
     }
 

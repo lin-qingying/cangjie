@@ -42,6 +42,29 @@ class BuiltInInfo : Table() {
             false
         }
     }
+    fun body(j: Int) : UInt {
+        val o = __offset(6)
+        return if (o != 0) {
+            bb.getInt(__vector(o) + j * 4).toUInt()
+        } else {
+            0u
+        }
+    }
+    val bodyLength : Int
+        get() {
+            val o = __offset(6); return if (o != 0) __vector_len(o) else 0
+        }
+    val bodyAsByteBuffer : ByteBuffer get() = __vector_as_bytebuffer(6, 4)
+    fun bodyInByteBuffer(_bb: ByteBuffer) : ByteBuffer = __vector_in_bytebuffer(_bb, 6, 4)
+    fun mutateBody(j: Int, body: UInt) : Boolean {
+        val o = __offset(6)
+        return if (o != 0) {
+            bb.putInt(__vector(o) + j * 4, body.toInt())
+            true
+        } else {
+            false
+        }
+    }
     companion object {
         fun validateVersion() = Constants.FLATBUFFERS_25_2_10()
         fun getRootAsBuiltInInfo(_bb: ByteBuffer): BuiltInInfo = getRootAsBuiltInInfo(_bb, BuiltInInfo())
@@ -49,13 +72,24 @@ class BuiltInInfo : Table() {
             _bb.order(ByteOrder.LITTLE_ENDIAN)
             return (obj.__assign(_bb.getInt(_bb.position()) + _bb.position(), _bb))
         }
-        fun createBuiltInInfo(builder: FlatBufferBuilder, builtInType: UByte) : Int {
-            builder.startTable(1)
+        fun createBuiltInInfo(builder: FlatBufferBuilder, builtInType: UByte, bodyOffset: Int) : Int {
+            builder.startTable(2)
+            addBody(builder, bodyOffset)
             addBuiltInType(builder, builtInType)
             return endBuiltInInfo(builder)
         }
-        fun startBuiltInInfo(builder: FlatBufferBuilder) = builder.startTable(1)
+        fun startBuiltInInfo(builder: FlatBufferBuilder) = builder.startTable(2)
         fun addBuiltInType(builder: FlatBufferBuilder, builtInType: UByte) = builder.addByte(0, builtInType.toByte(), 0)
+        fun addBody(builder: FlatBufferBuilder, body: Int) = builder.addOffset(1, body, 0)
+        @kotlin.ExperimentalUnsignedTypes
+        fun createBodyVector(builder: FlatBufferBuilder, data: UIntArray) : Int {
+            builder.startVector(4, data.size, 4)
+            for (i in data.size - 1 downTo 0) {
+                builder.addInt(data[i].toInt())
+            }
+            return builder.endVector()
+        }
+        fun startBodyVector(builder: FlatBufferBuilder, numElems: Int) = builder.startVector(4, numElems, 4)
         fun endBuiltInInfo(builder: FlatBufferBuilder) : Int {
             val o = builder.endTable()
             return o
