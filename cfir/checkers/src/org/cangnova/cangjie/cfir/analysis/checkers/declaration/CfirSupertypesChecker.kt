@@ -27,6 +27,7 @@ import org.cangnova.cangjie.cfir.resolve.providers.cfirProvider
 import org.cangnova.cangjie.cfir.resolve.providers.symbolProvider
 import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.types.CfirTypeRef
+import org.cangnova.cangjie.cfir.types.CfirTypeRefOrigin
 import org.cangnova.cangjie.cfir.types.ConeCangJieType
 import org.cangnova.cangjie.cfir.types.ConeClassLikeType
 import org.cangnova.cangjie.cfir.types.ConeEnumType
@@ -179,6 +180,8 @@ object CfirSupertypesChecker : CfirClassChecker(MppCheckerKind.Platform) {
         var superClassLikeCount = 0
 
         for (superTypeRef in declaration.superTypeRefs) {
+            // 缺省 Object 是成员图的补全边，源码继承列表的顺序和父类数量只由显式父边决定。
+            if ((superTypeRef as? CfirResolvedTypeRef)?.typeUseOrigin == CfirTypeRefOrigin.COMPILER_ADDED) continue
             val classification = superTypeRef.classifyDeclaredSupertype(context.session)
             when (classification) {
                 is DeclaredSupertypeClassification.InvalidTargetKind -> {

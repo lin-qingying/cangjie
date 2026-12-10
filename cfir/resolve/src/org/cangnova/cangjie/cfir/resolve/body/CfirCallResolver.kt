@@ -3859,22 +3859,24 @@ class CfirCallResolver(
             )
         }
 
-        val classifierSubstitutor = classifierSubstitutorForCall(functionCall, classifier)
-        val explicitTypeArguments = functionCall.typeArguments.mapNotNull { typeArgument ->
-            typeArgument.coneTypeOrNull
-        }
-        val constructedTypeArguments = when {
-            functionCall.typeArguments.isNotEmpty() && explicitTypeArguments.size == functionCall.typeArguments.size ->
-                explicitTypeArguments
-
-            else -> actualDeclaration.typeParameters.map { it.symbol.constructType() }
-        }
-        val rawConstructedType = actualClassifier.constructType(constructedTypeArguments)
-        val constructedType = classifierSubstitutor.substituteOrSelf(rawConstructedType)
         val constructorScope: CfirScope = if (classifier is CfirTypeAliasSymbol) {
             classifier.cfir.scopeProvider
                 .getTypealiasConstructorScope(classifier.cfir, session, components.scopeSession)
         } else {
+            val typeParameters = actualDeclaration.typeParameters
+            val sourceTypeArguments = functionCall.typeArguments
+            val explicitTypeArguments = sourceTypeArguments.mapNotNull { it.coneTypeOrNull }
+            // 继承作用域要求 owner 的实参与声明槽位一一对应。调用现场的实参仍由候选阶段检查，
+            // 错误元数和未解析类型引用只参与候选诊断，构造器查找使用声明的参数形态。
+            val ownerTypeArguments =
+                if (sourceTypeArguments.size == typeParameters.size && explicitTypeArguments.size == sourceTypeArguments.size) {
+                    explicitTypeArguments
+                } else {
+                    typeParameters.map { it.symbol.constructType() }
+                }
+            val constructedType =
+                classifierSubstitutorForCall(functionCall, classifier)
+                    .substituteOrSelf(actualClassifier.constructType(ownerTypeArguments))
             val declaredMemberScope = session.cangjieScopeProvider.getUseSiteMemberScope(
                 classSymbol = actualClassifier as CfirClassDeclarationSymbol<*>,
                 useSiteSession = session,
