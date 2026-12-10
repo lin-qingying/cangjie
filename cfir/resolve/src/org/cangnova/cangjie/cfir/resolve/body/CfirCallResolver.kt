@@ -3859,35 +3859,37 @@ class CfirCallResolver(
             )
         }
 
-        val constructorScope: CfirScope = if (classifier is CfirTypeAliasSymbol) {
-            classifier.cfir.scopeProvider
-                .getTypealiasConstructorScope(classifier.cfir, session, components.scopeSession)
-        } else {
-            val typeParameters = actualDeclaration.typeParameters
-            val sourceTypeArguments = functionCall.typeArguments
-            val explicitTypeArguments = sourceTypeArguments.mapNotNull { it.coneTypeOrNull }
-            // 继承作用域要求 owner 的实参与声明槽位一一对应。调用现场的实参仍由候选阶段检查，
-            // 错误元数和未解析类型引用只参与候选诊断，构造器查找使用声明的参数形态。
-            val ownerTypeArguments =
-                if (sourceTypeArguments.size == typeParameters.size && explicitTypeArguments.size == sourceTypeArguments.size) {
-                    explicitTypeArguments
-                } else {
-                    typeParameters.map { it.symbol.constructType() }
-                }
-            val constructedType =
-                classifierSubstitutorForCall(functionCall, classifier)
-                    .substituteOrSelf(actualClassifier.constructType(ownerTypeArguments))
-            val declaredMemberScope = session.cangjieScopeProvider.getUseSiteMemberScope(
-                classSymbol = actualClassifier as CfirClassDeclarationSymbol<*>,
-                useSiteSession = session,
-                scopeSession = components.scopeSession,
-                ownerType = constructedType,
-                dispatchReceiverType = constructedType,
-                scopeKind = CfirClassMemberScopeKind.DECLARATION_SITE,
-                memberRequiredPhase = CfirResolvePhase.CJMP_MATCHING,
-            )
-            CfirClassSubstitutionScope(session, declaredMemberScope, constructedType)
-        }
+        val constructorScope: CfirScope =
+            if (classifier is CfirTypeAliasSymbol) {
+                classifier.cfir.scopeProvider
+                    .getTypealiasConstructorScope(classifier.cfir, session, components.scopeSession)
+            } else {
+                val typeParameters = actualDeclaration.typeParameters
+                val sourceTypeArguments = functionCall.typeArguments
+                val explicitTypeArguments = sourceTypeArguments.mapNotNull { it.coneTypeOrNull }
+                // 继承作用域要求 owner 的实参与声明槽位一一对应。调用现场的实参仍由候选阶段检查，
+                // 错误元数和未解析类型引用只参与候选诊断，构造器查找使用声明的参数形态。
+                val ownerTypeArguments =
+                    if (sourceTypeArguments.size == typeParameters.size && explicitTypeArguments.size == sourceTypeArguments.size) {
+                        explicitTypeArguments
+                    } else {
+                        typeParameters.map { it.symbol.constructType() }
+                    }
+                val constructedType =
+                    classifierSubstitutorForCall(functionCall, classifier)
+                        .substituteOrSelf(actualClassifier.constructType(ownerTypeArguments))
+                val declaredMemberScope =
+                    session.cangjieScopeProvider.getUseSiteMemberScope(
+                        classSymbol = actualClassifier as CfirClassDeclarationSymbol<*>,
+                        useSiteSession = session,
+                        scopeSession = components.scopeSession,
+                        ownerType = constructedType,
+                        dispatchReceiverType = constructedType,
+                        scopeKind = CfirClassMemberScopeKind.DECLARATION_SITE,
+                        memberRequiredPhase = CfirResolvePhase.CJMP_MATCHING,
+                    )
+                CfirClassSubstitutionScope(session, declaredMemberScope, constructedType)
+            }
         val constructorSymbols = buildList {
             constructorScope.processDeclaredConstructors(::add)
         }
