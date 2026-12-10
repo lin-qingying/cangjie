@@ -174,7 +174,7 @@ class ErrorNodeDiagnosticCollectorComponent(
      */
 
     override fun visitErrorTypeRef(errorTypeRef: CfirErrorTypeRef, data: CheckerContext) {
-        if (errorTypeRef.isPostponedLambdaReturnTypeInAmbiguousCall(data)) return
+        if (errorTypeRef.isPostponedLambdaReturnTypeInFailedCall(data)) return
 //        if (errorTypeRef.hasExpandedTypeAliasDeclarationSiteError()) return
         if (errorTypeRef.isNestedTypeAliasDeclarationSiteCascade(data)) return
         if (errorTypeRef.diagnostic.isUnresolvedCascadeAfterFailedImport(data)) return
@@ -205,11 +205,12 @@ class ErrorNodeDiagnosticCollectorComponent(
         )
     }
 
-    /** 歧义调用拥有未提交的 lambda 返回状态，不能把该 postponed 占位发布成推断失败。 */
-    private fun CfirErrorTypeRef.isPostponedLambdaReturnTypeInAmbiguousCall(context: CheckerContext): Boolean {
+    /** 歧义或参数映射失败的调用未提交 lambda 返回类型，不能将暂定类型发布成独立推断失败。 */
+    private fun CfirErrorTypeRef.isPostponedLambdaReturnTypeInFailedCall(context: CheckerContext): Boolean {
         if (diagnostic.unwrapUnreportedDuplicateDiagnostic() !== ConePostponedInferenceDiagnostic) return false
         val function = context.containingDeclarations.lastOrNull()?.cfir as? CfirAnonymousFunction ?: return false
         if (function.returnTypeRef !== this) return false
+        if (function.isInsideFailedArgumentMapping == true) return true
         return context.callsOrAssignments.any { element ->
             val callDiagnostic = (element.toReferenceOrNull() as? CfirDiagnosticHolder)?.diagnostic
             callDiagnostic?.unwrapUnreportedDuplicateDiagnostic() is ConeAmbiguityError
