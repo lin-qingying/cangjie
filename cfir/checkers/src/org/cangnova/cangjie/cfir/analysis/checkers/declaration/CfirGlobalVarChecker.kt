@@ -125,7 +125,7 @@ internal class CfirGlobalVarChecker(
             if (sourceFile(invalid.source!!) !== file) continue
             with(context) {
                 reporter.reportOn(
-                    invalid.source.firstCharacterDiagnosticSource(),
+                    invalid.source,
                     CfirErrors.GLOBAL_VAR_USED_BEFORE_INITIALIZATION,
                     invalid.name,
                     if (!definition.declaration.isOrdinaryBinding() &&
@@ -226,6 +226,7 @@ internal class CfirGlobalVarChecker(
                 .orEmpty()
         val pending = fields.mapNotNull { bySymbol[it.symbol.initializationSymbol()] }.toSet()
         val assigned = Collections.newSetFromMap(IdentityHashMap<Definition, Boolean>())
+        val fieldInitializers = Collections.newSetFromMap(IdentityHashMap<CfirAssignment, Boolean>())
         body.accept(
             object : CfirVisitorVoid() {
                 override fun visitElement(element: CfirElement) = element.acceptChildren(this)
@@ -237,6 +238,7 @@ internal class CfirGlobalVarChecker(
                             ?.initializationSymbol()
                             ?.let(bySymbol::get)
                     if (target != null && target in pending && assigned.add(target)) {
+                        fieldInitializers.add(assignment)
                         target.order = nextOrder++
                         collectUses(target, assignment.globalDependencyRightOperand())
                     } else {
@@ -246,13 +248,14 @@ internal class CfirGlobalVarChecker(
             },
         )
         definition.order = nextOrder++
-        collectUses(definition, constructor)
+        collectUses(definition, constructor, fieldInitializers)
     }
 
     /** 每个根独立 BFS；函数声明子树按原顺序遍历，只有变量/赋值的纯 lambda 保存槽不执行。 */
     private fun collectUses(
         definition: Definition,
         root: CfirElement,
+        fieldInitializers: Set<CfirAssignment> = emptySet(),
     ) {
         val queue = ArrayDeque<CfirElement>()
         val visited = Collections.newSetFromMap(IdentityHashMap<CfirElement, Boolean>())
@@ -333,7 +336,8 @@ internal class CfirGlobalVarChecker(
 
                 override fun visitAssignment(assignment: CfirAssignment) {
                     val right = assignment.globalDependencyRightOperand()
-                    if (right !is CfirAnonymousFunctionExpression) queue.add(right)
+                    // 首次字段赋值的 RHS 已属于独立字段根，不能再次归入 static init 根。
+                    if (assignment !in fieldInitializers && right !is CfirAnonymousFunctionExpression) queue.add(right)
                     val target = assignment.lValue as? CfirQualifiedAccessExpression ?: return
                     callable(target, InitializationAccessMode.WRITE_TARGET)
                 }

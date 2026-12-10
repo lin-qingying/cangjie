@@ -2,7 +2,7 @@
 
 class A {
     static init() {
-        println(B.<!USED_BEFORE_INITIALIZATION!>FLAG<!>)
+        println(B.<!GLOBAL_VAR_USED_BEFORE_INITIALIZATION!>FLAG<!>)
     }
 }
 

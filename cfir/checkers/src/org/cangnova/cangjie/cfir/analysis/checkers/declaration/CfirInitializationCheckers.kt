@@ -332,6 +332,7 @@ private class CfirInitializationFlowAnalyzer(
                 symbol = variable.symbol,
                 diagnosticName = variable.diagnosticName,
                 kind = TrackedVariableKind.STATIC_OR_GLOBAL,
+                declaringOwner = variable.declaringOwner,
             )
         }
         val staticInitThrowTerminatedOwners = linkedSetOf<ClassId>()
@@ -2141,6 +2142,13 @@ private class CfirInitializationFlowAnalyzer(
         // 读写共用已解析的物理 dispatch；不从其他实例读取当前 this 的字段 facts。
         if (instanceField && !receiverIsOurs) return state
         if (!state.isTracked(symbol) || state.isInitialized(symbol)) return state
+        val variable = state.trackedVariable(symbol)
+        val staticOwner = if (state.inStaticFieldInitializer) state.memberInitializerOwner else state.staticInitializerOwner
+        if (variable?.kind == TrackedVariableKind.STATIC_OR_GLOBAL &&
+            staticOwner != null && variable.declaringOwner !== staticOwner
+        ) {
+            return state
+        }
         if (state.shouldReportCaptureBeforeInitialization(symbol)) {
             reportCaptureBeforeInitialization(diagnosticName, source)
             return state
@@ -2294,7 +2302,7 @@ private class CfirInitializationFlowAnalyzer(
         trackedBySymbol: Map<CfirBasedSymbol<*>, StaticGlobalInitializerVariable>,
     ): InitializationState {
         val body = declaration.body ?: return initialState
-        var state = initialState
+        var state = initialState.copy(staticInitializerOwner = checkNotNull(declaration.staticOwner))
 
         state = analyzeStatements(body.statements, state)
         for (variable in trackedBySymbol.values) {
@@ -2303,7 +2311,7 @@ private class CfirInitializationFlowAnalyzer(
             variable.initialized = true
         }
 
-        return state
+        return state.copy(staticInitializerOwner = initialState.staticInitializerOwner)
     }
 
     /**
@@ -2427,7 +2435,7 @@ private class CfirInitializationFlowAnalyzer(
     ): InitializationState {
         val tupleElements = (initializer as? CfirTupleLiteral)?.elements
         if (tupleElements == null || tupleElements.size != targets.size || targets.size == 1) {
-            reportStaticGlobalReadsBeforeInitialization(
+            checkStaticGlobalInitializerReferences(
                 currentDeclaration = currentDeclaration,
                 initializer = initializer,
                 trackedBySymbol = trackedBySymbol,
@@ -2454,7 +2462,8 @@ private class CfirInitializationFlowAnalyzer(
         return bound
     }
 
-    private fun reportStaticGlobalReadsBeforeInitialization(
+    /** 初始化时序由包级 GlobalVarChecker 统一报告；这里保留初始化器中的声明前引用检查。 */
+    private fun checkStaticGlobalInitializerReferences(
         currentDeclaration: StaticGlobalInitializerDeclaration,
         initializer: CfirExpression,
         trackedBySymbol: Map<CfirBasedSymbol<*>, StaticGlobalInitializerVariable>,
@@ -2467,13 +2476,6 @@ private class CfirInitializationFlowAnalyzer(
             if (currentDeclaration.hasSameNominalOwnerAs(targetVariable)) return@checkStaticGlobalReadsInExpression true
             if (reportGlobalReferenceBeforeItsDefinition(access, targetVariable)) return@checkStaticGlobalReadsInExpression false
             if (mode == InitializationAccessMode.WRITE_TARGET) return@checkStaticGlobalReadsInExpression true
-            with(context) {
-                reporter.reportOn(
-                    access.calleeReference.source ?: access.source,
-                    CfirErrors.USED_BEFORE_INITIALIZATION,
-                    targetVariable.diagnosticName,
-                )
-            }
             false
         }
     }
@@ -3051,6 +3053,8 @@ private data class InitializationState(
      */
     val memberInitializerOwner: CfirClassDeclaration?,
 
+    /** static init 的真实声明 owner；用于静态存储事实归属，与实例 receiver 分开。 */
+    val staticInitializerOwner: CfirClassDeclaration? = null,
     /**
      * 当前是否在嵌套具名函数或匿名函数体内。
      */
@@ -3320,6 +3324,7 @@ private data class InitializationState(
     fun intersect(other: InitializationState): InitializationState {
         require(aliases == other.aliases) { "Initialization branches must retain the same actual field bindings" }
         check(functionDepth == other.functionDepth) { "Initialization flows from different functions cannot be merged" }
+        check(staticInitializerOwner === other.staticInitializerOwner) { "Static initialization owners cannot change across branches" }
         val sharedTrackedSymbols = tracked.keys.intersect(other.tracked.keys)
         return InitializationState(
             tracked = tracked.filterKeys { symbol -> symbol in sharedTrackedSymbols },
@@ -3334,6 +3339,7 @@ private data class InitializationState(
             terminationKind = terminationKind.takeIf { it == other.terminationKind },
             inMemberInitializer = inMemberInitializer && other.inMemberInitializer,
             memberInitializerOwner = commonMemberInitializerOwner(other),
+            staticInitializerOwner = staticInitializerOwner,
             inNestedFunction = inNestedFunction && other.inNestedFunction,
             functionDepth = functionDepth,
             inStaticFieldInitializer = inStaticFieldInitializer && other.inStaticFieldInitializer,
@@ -3569,7 +3575,7 @@ private fun CfirClassDeclaration.staticInitializerFieldInfos(): List<TrackedVari
         .filter { field -> this !is CfirInterface || field.status.isStatic }
         .map { field ->
             if (field.status.isStatic) {
-                field.toTrackedStaticFieldInfo()
+                field.toTrackedStaticFieldInfo(this@staticInitializerFieldInfos)
             } else {
                 field.toTrackedInstanceFieldInfo(this@staticInitializerFieldInfos)
             }
@@ -3606,6 +3612,8 @@ private data class StaticGlobalInitializerDeclaration(
      * 当前条目在 static/global 初始化顺序模型中的声明种类。
      */
     val kind: StaticGlobalInitializerKind,
+    /** static init 的实际声明，普通变量初始化根没有此上下文。 */
+    val staticOwner: CfirClassDeclaration? = null,
 )
 
 /**
@@ -3636,6 +3644,8 @@ private class StaticGlobalInitializerVariable(
      * 该变量在当前初始化顺序遍历中是否已经完成初始化。
      */
     var initialized: Boolean = false,
+    /** 实际声明 static 字段的 class-like；全局变量没有声明 owner。 */
+    val declaringOwner: CfirClassDeclaration? = null,
 )
 
 /**
@@ -3695,7 +3705,7 @@ private fun MutableList<StaticGlobalInitializerDeclaration>.collectClassLikeStat
     for (member in classLike.declarations) {
         when (member) {
             is CfirFieldVariable -> if (member.status.isStatic) {
-                add(member.toStaticGlobalInitializerDeclaration())
+                add(member.toStaticGlobalInitializerDeclaration(classLike))
             }
 
             is CfirClassDeclaration -> collectClassLikeStaticGlobalInitializerDeclarations(member)
@@ -3719,8 +3729,10 @@ private fun CfirFieldVariable.isStaticOrGlobalInitializerField(): Boolean =
 /**
  * 将字段变量转换成文件级 static/global 初始化声明条目。
  */
-private fun CfirFieldVariable.toStaticGlobalInitializerDeclaration(): StaticGlobalInitializerDeclaration {
-    return StaticGlobalInitializerDeclaration(
+private fun CfirFieldVariable.toStaticGlobalInitializerDeclaration(
+    owner: CfirClassDeclaration? = null,
+): StaticGlobalInitializerDeclaration =
+    StaticGlobalInitializerDeclaration(
         variables = listOf(
             StaticGlobalInitializerVariable(
                 symbol = symbol,
@@ -3728,6 +3740,7 @@ private fun CfirFieldVariable.toStaticGlobalInitializerDeclaration(): StaticGlob
                 nominalOwnerClassId = symbol.callableId.classId,
                 field = this,
                 sourceOffset = source?.startOffset ?: UNKNOWN_SOURCE_OFFSET,
+                declaringOwner = owner,
             )
         ),
         initializer = initializer,
@@ -3736,7 +3749,6 @@ private fun CfirFieldVariable.toStaticGlobalInitializerDeclaration(): StaticGlob
         nominalOwnerClassId = symbol.callableId.classId,
         kind = StaticGlobalInitializerKind.VARIABLE,
     )
-}
 
 /**
  * 将顶层 pattern variable 转换成文件级 static/global 初始化声明条目。
@@ -3776,6 +3788,7 @@ private fun CfirConstructor.toStaticGlobalInitializerDeclaration(owner: CfirClas
         sourceOffset = source?.startOffset ?: UNKNOWN_SOURCE_OFFSET,
         nominalOwnerClassId = owner.symbol.classId,
         kind = StaticGlobalInitializerKind.STATIC_INIT,
+        staticOwner = owner,
     )
 
 /**
@@ -3870,11 +3883,12 @@ private fun CfirFieldVariable.toTrackedInstanceFieldInfo(owner: CfirClassDeclara
 /**
  * 将 static 字段变量转换为初始化跟踪信息。
  */
-private fun CfirFieldVariable.toTrackedStaticFieldInfo(): TrackedVariableInfo =
+private fun CfirFieldVariable.toTrackedStaticFieldInfo(owner: CfirClassDeclaration): TrackedVariableInfo =
     TrackedVariableInfo(
         symbol = symbol,
         diagnosticName = name,
         kind = TrackedVariableKind.STATIC_OR_GLOBAL,
+        declaringOwner = owner,
     )
 
 /**
