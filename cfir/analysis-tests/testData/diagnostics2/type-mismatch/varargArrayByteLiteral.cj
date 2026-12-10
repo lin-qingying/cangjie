@@ -32,7 +32,7 @@ func writeNullTerminated(connection: MariaConnection, value: Array<Byte>): Unit 
     connection.socket.write()
     connection.socket.write(0x00)
     connection.socket.write(0x00, 0xFF)
-    connection.socket.write(<!CANNOT_CONVERT_LITERAL!>2<!>56)
+    connection.socket.write(<!CANNOT_CONVERT_LITERAL!>256<!>)
 }
 
 func writeAliasedBytes(connection: MariaConnection, value: HandshakeBytes, byte: HandshakeByte): Unit {
@@ -58,8 +58,8 @@ func aliasArrayControl(value: HandshakeBytes): Unit {
 }
 
 func aliasArrayRangeControl(): Unit {
-    takesAliasedArray(<!CANNOT_CONVERT_LITERAL!>2<!>56)
-    takesAliasedBytes(<!CANNOT_CONVERT_LITERAL!>2<!>56)
+    takesAliasedArray(<!CANNOT_CONVERT_LITERAL!>256<!>)
+    takesAliasedBytes(<!CANNOT_CONVERT_LITERAL!>256<!>)
 }
 
 func takesByte(value: Byte): Unit {}
@@ -77,9 +77,9 @@ func fixedByteRangeControl(): Unit {
     takesAliasedByte(<!LITERAL_NUMERIC_OVERFLOW!>256<!>)
 }
 
-// CJC 对该失败调用的主诊断范围只覆盖整数字面量首字符。
+// IDE 诊断覆盖完整字面量及其显式后缀。
 func rejectIncompatibleByteSuffix(connection: MariaConnection): Unit {
-    connection.socket.write(<!CANNOT_CONVERT_LITERAL!>0<!>u16)
+    connection.socket.write(<!CANNOT_CONVERT_LITERAL!>0u16<!>)
 }
 
 // 256 必须按各候选的期望类型检查范围；显式后缀必须保留其指定类型。
