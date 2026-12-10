@@ -27,19 +27,22 @@ import org.cangnova.cangjie.lexer.CjTokens
 import org.cangnova.cangjie.supportsCjmpDeclarationModel
 import org.cangnova.cangjie.supportsCjmpFeature
 
-/** CJMP modifier 的版本支持由 feature gate 报告；语法规则归共享 parser 所有。 */
+/** CJMP 版本门诊断定位完整修饰符 token；语法规则归共享 parser 所有。 */
 object CfirCjmpFeatureSupportChecker : CfirBasicDeclarationChecker(MppCheckerKind.Common) {
     context(context: CheckerContext, reporter: DiagnosticReporter)
     override fun check(declaration: CfirDeclaration) {
-        val hasCjmpModifier = declaration.source?.realSourceModifiers().orEmpty().any { modifier ->
-            modifier.token == CjTokens.COMMON_KEYWORD || modifier.token == CjTokens.SPECIFIC_KEYWORD ||
-                    (modifier.token == CjTokens.PLATFORM_KEYWORD &&
+        val cjmpModifier =
+            declaration.source?.realSourceModifiers().orEmpty().firstOrNull { modifier ->
+                modifier.token == CjTokens.COMMON_KEYWORD || modifier.token == CjTokens.SPECIFIC_KEYWORD ||
+                    (
+                        modifier.token == CjTokens.PLATFORM_KEYWORD &&
                             context.languageVersionSettings.supportsCjmpFeature(
                                 CjmpLanguageFeature.CommonPlatformDeclarations,
-                            ))
-        }
-        if (hasCjmpModifier && !context.languageVersionSettings.supportsCjmpDeclarationModel()) {
-            CjmpGate.requireVersionSupport(declaration.source)
+                            )
+                    )
+            } ?: return
+        if (!context.languageVersionSettings.supportsCjmpDeclarationModel()) {
+            CjmpGate.requireVersionSupport(cjmpModifier.source)
         }
     }
 }
