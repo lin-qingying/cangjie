@@ -207,9 +207,8 @@ class CangJieFileBasedDeclarationProvider private constructor(
         return declarationIndex(file).enumConstructorsByName[callableId.callableName].orEmpty()
     }
 
-    override fun getTopLevelEnumConstructorNamesInPackage(packageFqName: FqName): Set<Name> {
-        return declarationIndexInPackage(packageFqName)?.enumConstructorsByName?.keys.orEmpty()
-    }
+    override fun getTopLevelEnumConstructorNamesInPackage(packageFqName: FqName): Set<Name> =
+        declarationIndexInPackage(packageFqName)?.enumConstructorsByName?.keys.orEmpty()
 
     /**
      * 获取指定 callable id 对应顶层 callable 所在文件。
