@@ -1600,6 +1600,8 @@ open class CfirCangJieScopeProvider : CfirScopeProvider(), CfirSessionComponent 
                         owner = request.owner.forInheritedScope(),
                         lookupProvenance = lookup,
                         kind = request.parentKind,
+                        // 父边以自身类型定位声明；原 qualifier 的声明身份只属于查询起点。
+                        declarationSymbol = null,
                     ),
                     nextTypePath, requiredPhase,
                 )
