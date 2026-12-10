@@ -371,7 +371,9 @@ class CfirExtendMemberScope internal constructor(
                         val visible = createExtendDeclarationSubstitution(session, peer, pattern, destination, sources.symbols, aliasExpansion) != null
                         val memberMappings = peerInput.members.associate { member ->
                             val logical = peerInput.snapshot?.logicalOwnerFor(member) as? CfirExtend ?: peer
+                            // 成员映射与 peer 映射共用规范 owner 类型，不能把临时 alias 属性带入完成输入。
                             val logicalPattern = checkNotNull(completed.getValue(logical).targetRef.coneTypeOrNull)
+                                .fullyExpandedTypeUsingAbbreviation(session, sources.symbols, aliasExpansion)
                             val values = LinkedHashMap(prepareExtendMemberTypeMapping(session, logicalPattern, destination, sources.symbols, aliasExpansion))
                             val logicalSubstitutor = createTypeSubstitutorByTypeConstructor(values, session.typeContext, false)
                             peerInput.snapshot?.ownerTypeParameterMappingFor(member).orEmpty().forEach { (physical, target) ->
