@@ -20,7 +20,7 @@ package cjmp_p
 
 public specific class OverloadBox {
     public specific init() { }
-    <!NOT_MATCHED!>public specific func f(value: String): Unit { }<!>
+    <!NOT_MATCHED!>public specific func <!CONFLICTING_OVERLOADS!>f<!>(value: String): Unit { }<!>
 }
 
 public func callCommonOnlyOverload(box: OverloadBox): Unit {
