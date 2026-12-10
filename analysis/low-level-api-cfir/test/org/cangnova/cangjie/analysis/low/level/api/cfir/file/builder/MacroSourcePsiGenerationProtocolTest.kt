@@ -21,6 +21,8 @@ import org.cangnova.cangjie.psi.CjFile
 import org.cangnova.cangjie.psi.CjEnum
 import org.cangnova.cangjie.psi.CjEnumConstructor
 import org.cangnova.cangjie.psi.CjNamedFunction
+import org.cangnova.cangjie.psi.CjTypeAlias
+import org.cangnova.cangjie.psi.CjTypeStatement
 import org.cangnova.cangjie.test.testFramework.CjParsingTestCase
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -115,6 +117,77 @@ class MacroSourcePsiGenerationProtocolTest : CjParsingTestCase(
             expectTrue(declarationProvider.getTopLevelFunctions(originalId).isEmpty())
             expectSame(declaration, declarationProvider.getTopLevelFunctions(renamedId).single())
             expectEquals(setOf(renamedId.callableName), declarationProvider.getTopLevelCallableNamesInPackage(renamedId.packageName))
+        }
+    }
+
+    /** 分类索引保留重载和重定义，修改及 reload 后所有查询仍返回当前文件的真实 PSI。 */
+    @Test
+    fun classifiedDeclarationIndexKeepsAllEntriesAcrossEditsAndReload() {
+        val file =
+            createPsiFile(
+                "classified",
+                """
+                package sourcegeneration
+                class Box {}
+                // 重定义是负例；索引必须保留两个声明，供后续诊断检查器判断。
+                type Shared = Int64
+                type Shared = Bool
+                func target(value: Int64): Int64 { return value }
+                func target(value: Bool): Bool { return value }
+                let (left, right) = (1, 2)
+                """.trimIndent(),
+            ) as CjFile
+        val provider = CangJieFileBasedDeclarationProvider(file)
+        val packageName = FqName("sourcegeneration")
+        val aliasId = ClassId(packageName, Name.identifier("Shared"))
+        val renamedId = ClassId(packageName, Name.identifier("Updated"))
+        val boxId = ClassId(packageName, Name.identifier("Box"))
+        val targetId = CallableId(packageName, Name.identifier("target"))
+        val alias =
+            ReadAction.compute<CjTypeAlias, RuntimeException> {
+                val expectedAliases = file.declarations.filterIsInstance<CjTypeAlias>()
+                expectEquals(2, expectedAliases.size)
+                val aliases = provider.getAllTypeAliasesByClassId(aliasId).toList()
+                expectedAliases.zip(aliases).forEach { (expected, actual) -> expectSame(expected, actual) }
+                expectEquals(2, aliases.size)
+                expectSame(file.declarations.filterIsInstance<CjTypeStatement>().single(), provider.getAllClassesByClassId(boxId).single())
+                expectSame(aliases.first(), provider.getClassLikeDeclarationByClassId(aliasId))
+                expectEquals(2, provider.getTopLevelFunctions(targetId).size)
+                expectEquals(
+                    listOf("target", "left", "right").map(Name::identifier),
+                    provider.getTopLevelCallableNamesInPackage(packageName).toList(),
+                )
+                val left = CallableId(packageName, Name.identifier("left"))
+                expectEquals(1, provider.getTopLevelPatternBindings(left).size)
+                expectSame(file, provider.getTopLevelCallableFiles(left).single())
+                expectThrows(UnsupportedOperationException::class.java) {
+                    (provider.getAllTypeAliasesByClassId(aliasId) as MutableCollection<CjTypeAlias>).clear()
+                }
+                aliases.first()
+            }
+        EventQueue.invokeAndWait {
+            CommandProcessor.getInstance().executeCommand(
+                project,
+                { ApplicationManager.getApplication().runWriteAction { alias.setName("Updated") } },
+                "修改分类声明索引测试名称",
+                null,
+            )
+        }
+        ReadAction.run<RuntimeException> {
+            expectEquals(1, provider.getAllTypeAliasesByClassId(aliasId).size)
+            expectSame(alias, provider.getAllTypeAliasesByClassId(renamedId).single())
+            expectEquals(
+                setOf("Box", "Shared", "Updated").mapTo(linkedSetOf(), Name::identifier),
+                provider.getTopLevelCangJieClassLikeDeclarationNamesInPackage(packageName),
+            )
+        }
+        reload(requireNotNull(file.virtualFile))
+        ReadAction.run<RuntimeException> {
+            val fresh = provider.getAllTypeAliasesByClassId(renamedId).single()
+            expectNotSame(alias, fresh)
+            expectSame(provider.cangjieFile, fresh.containingCjFile)
+            expectEquals(1, provider.getAllTypeAliasesByClassId(aliasId).size)
+            expectEquals(2, provider.getTopLevelFunctions(targetId).size)
         }
     }
 
