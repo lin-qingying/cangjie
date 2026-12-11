@@ -52,10 +52,11 @@ tasks.withType<Test>().configureEach {
     }
 }
 
-val lltSuites = mapOf(
-    "LightTree" to "org.cangnova.cangjie.cfir.analysis.tests.CfirAnalysisLLTTestGenerated",
-    "Psi" to "org.cangnova.cangjie.cfir.analysis.tests.CfirAnalysisLLTPsiTestGenerated",
-)
+val lltSuites =
+    mapOf(
+        "LightTree" to "org.cangnova.cangjie.cfir.analysis.tests.CfirAnalysisLLTTestGenerated",
+        "Psi" to "org.cangnova.cangjie.cfir.analysis.tests.CfirAnalysisLLTPsiTestGenerated",
+    )
 val lltAtoETag = "cfirLltAtoE"
 
 projectTests {
