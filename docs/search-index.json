@@ -1,0 +1,10 @@
+---
+layout: false
+---
+{% assign documents = site.pages | where_exp: 'doc', "doc.path contains '.md'" | sort: 'path' %}
+[
+{% for doc in documents %}
+  {% assign label = doc.path | split: '/' | last | remove: '.md' %}
+  {"title": {{ doc.title | default: label | jsonify }}, "path": {{ doc.path | jsonify }}, "url": {{ doc.url | relative_url | jsonify }}}{% unless forloop.last %},{% endunless %}
+{% endfor %}
+]
