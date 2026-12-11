@@ -21,6 +21,7 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
 
     @TestMetadata("CompoundAssign")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class CompoundAssign : AbstractCfirLightTreeLlTDiagnosticsTest() {
         @Test
@@ -163,6 +164,7 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
 
     @TestMetadata("ErrMsgs")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class ErrMsgs : AbstractCfirLightTreeLlTDiagnosticsTest() {
         @Test
@@ -467,6 +469,7 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
 
     @TestMetadata("Extend")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class Extend : AbstractCfirLightTreeLlTDiagnosticsTest() {
         @Test
@@ -3343,6 +3346,7 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
 
     @TestMetadata("Extend_Positive")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class ExtendPositive : AbstractCfirLightTreeLlTDiagnosticsTest() {
         @Test
@@ -3371,6 +3375,7 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
 
     @TestMetadata("Extend_import")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class ExtendImport : AbstractCfirLightTreeLlTDiagnosticsTest() {
         @Test
@@ -5355,6 +5360,7 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
 
     @TestMetadata("accessibility")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class Accessibility : AbstractCfirLightTreeLlTDiagnosticsTest() {
         @Test
@@ -5451,6 +5457,7 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
 
     @TestMetadata("array")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class Array : AbstractCfirLightTreeLlTDiagnosticsTest() {
         @Test
@@ -5651,6 +5658,7 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
 
     @TestMetadata("assign")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class Assign : AbstractCfirLightTreeLlTDiagnosticsTest() {
         @Test
@@ -5797,6 +5805,7 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
 
     @TestMetadata("binary")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class Binary : AbstractCfirLightTreeLlTDiagnosticsTest() {
         @Test
@@ -5925,6 +5934,7 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
 
     @TestMetadata("blockexpr")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class Blockexpr : AbstractCfirLightTreeLlTDiagnosticsTest() {
         @Test
@@ -5995,6 +6005,7 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
 
     @TestMetadata("bottomType")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class BottomType : AbstractCfirLightTreeLlTDiagnosticsTest() {
         @Test
@@ -6035,6 +6046,7 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
 
     @TestMetadata("box")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class Box : AbstractCfirLightTreeLlTDiagnosticsTest() {
         @Test
@@ -6343,6 +6355,7 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
 
     @TestMetadata("call")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class Call : AbstractCfirLightTreeLlTDiagnosticsTest() {
         @Test
@@ -6899,6 +6912,7 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
 
     @TestMetadata("capture")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class Capture : AbstractCfirLightTreeLlTDiagnosticsTest() {
         @Test
@@ -6937,6 +6951,7 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
 
     @TestMetadata("class")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class Class : AbstractCfirLightTreeLlTDiagnosticsTest() {
         @Test
@@ -9959,6 +9974,7 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
 
     @TestMetadata("concurrency")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class Concurrency : AbstractCfirLightTreeLlTDiagnosticsTest() {
         @Test
@@ -10023,6 +10039,7 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
 
     @TestMetadata("conditional-compilation")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class ConditionalCompilation : AbstractCfirLightTreeLlTDiagnosticsTest() {
         @Test
@@ -10045,6 +10062,7 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
 
     @TestMetadata("const")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class Const : AbstractCfirLightTreeLlTDiagnosticsTest() {
         @Test
@@ -10067,6 +10085,7 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
 
     @TestMetadata("const_evaluation")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class ConstEvaluation : AbstractCfirLightTreeLlTDiagnosticsTest() {
         @Test
@@ -10537,6 +10556,7 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
 
     @TestMetadata("constraint_check")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class ConstraintCheck : AbstractCfirLightTreeLlTDiagnosticsTest() {
         @Test
@@ -10871,6 +10891,7 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
 
     @TestMetadata("desugar_error_report")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class DesugarErrorReport : AbstractCfirLightTreeLlTDiagnosticsTest() {
         @Test
@@ -10899,6 +10920,7 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
 
     @TestMetadata("effect")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class Effect : AbstractCfirLightTreeLlTDiagnosticsTest() {
         @Test
@@ -10927,6 +10949,7 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
 
     @TestMetadata("enum")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class Enum : AbstractCfirLightTreeLlTDiagnosticsTest() {
         @Test
@@ -11527,6 +11550,7 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
 
     @TestMetadata("exception")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class Exception : AbstractCfirLightTreeLlTDiagnosticsTest() {
         @Test
@@ -11633,6 +11657,7 @@ class CfirAnalysisLLTTestGenerated : AbstractCfirLightTreeLlTDiagnosticsTest() {
 
     @TestMetadata("extends_implements_interface_duplicated")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class ExtendsImplementsInterfaceDuplicated : AbstractCfirLightTreeLlTDiagnosticsTest() {
         @Test

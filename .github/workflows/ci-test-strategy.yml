@@ -201,6 +201,83 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # 精简 CJMP 方案的前端合入验证，覆盖共享 resolve、LL、已有 CJMP 与 LSP 关闭契约。
+  cjmp_frontend:
+    needs: [prepare_flatc]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: flatc-release-binary
+          path: flatbuffers-gen/build
+      - name: Extract and verify flatc binary
+        shell: bash
+        run: |
+          tar -xzf flatbuffers-gen/build/flatc-release.tar.gz -C flatbuffers-gen/build
+          test -x flatbuffers-gen/build/flatc/flatc
+          test "$(flatbuffers-gen/build/flatc/flatc --version)" = "flatc version 25.2.10"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.19.0"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install frontend SDK runtime dependencies
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libncurses5 libllvm14
+      - name: Set up the frontend bootstrap SDK
+        uses: ./.github/actions/setup-cangjie-sdk
+        with:
+          version: ${{ fromJSON(needs.prepare_flatc.outputs.frontend_sdk_json).version }}
+          cjc-version: ${{ fromJSON(needs.prepare_flatc.outputs.frontend_sdk_json).cjcVersion }}
+          package: ${{ fromJSON(needs.prepare_flatc.outputs.frontend_sdk_json).package }}
+          archive-type: ${{ fromJSON(needs.prepare_flatc.outputs.frontend_sdk_json).archiveType }}
+          url: ${{ fromJSON(needs.prepare_flatc.outputs.frontend_sdk_json).url }}
+          sha256: ${{ fromJSON(needs.prepare_flatc.outputs.frontend_sdk_json).sha256 }}
+          components: ${{ join(fromJSON(needs.prepare_flatc.outputs.frontend_sdk_json).components, ',') }}
+          required-components: cjc,stdlib,macro-server,macro-runtime
+          cache-enabled: ${{ inputs.sdkCacheEnabled }}
+      - name: Run CJMP frontend tests and downstream compilation
+        shell: bash
+        run: |
+          source "$CANGJIE_HOME/envsetup.sh"
+          chmod +x ./gradlew
+          ./gradlew \
+            :cfir:resolve:test \
+            :analysis:low-level-api-cfir:test \
+              --tests '*CfirTypeMemberLazyResolveTest' \
+              --tests '*CfirTypeScopeDiagnosticsTest' \
+              --tests '*CfirConstructedTypeParameterLazyResolveTest' \
+              --tests '*CfirCjmp*Test' \
+            :lsp:test \
+              --tests '*CangjieRequestExecutorLifecycleContractTest' \
+              --tests '*LspMacroFailureDiagnosticsIntegrationTest' \
+              --tests '*CangjieRequestStatisticsSeamTest' \
+              --tests '*CangjieLanguageServerLifecycleTest' \
+            :analysis:analysis-api-cfir:compileKotlin \
+            :analysis:analysis-api-standalone:compileKotlin \
+            :lsp:compileKotlin \
+            --continue --stacktrace \
+            -PciTestProfile=ordinary \
+            -Pcangjie.flatc.path="$GITHUB_WORKSPACE/flatbuffers-gen/build/flatc/flatc"
+      - name: Upload CJMP frontend test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tests-cjmp-frontend-${{ github.run_attempt }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            cfir/resolve/build/test-results/**/*.xml
+            cfir/resolve/build/reports/tests/**
+            analysis/low-level-api-cfir/build/test-results/**/*.xml
+            analysis/low-level-api-cfir/build/reports/tests/**
+            lsp/build/test-results/**/*.xml
+            lsp/build/reports/tests/**
+
   domain_tests:
     needs: [prepare_flatc]
     runs-on: ubuntu-22.04
@@ -213,8 +290,26 @@ jobs:
           - id: frontend-syntax
             task: ciFrontendSyntaxTest
             timeout_minutes: 60
-          - id: frontend-analysis
-            task: ciFrontendAnalysisTest
+          - id: frontend-analysis-api
+            task: ciFrontendAnalysisApiTest
+            timeout_minutes: 90
+          - id: frontend-cfir
+            task: ciFrontendCfirTest
+            timeout_minutes: 90
+          - id: frontend-cfir-diagnostics
+            task: :cfir:analysis-tests:diagnosticsTest
+            timeout_minutes: 90
+          - id: frontend-cfir-llt-light-tree-a-e
+            task: :cfir:analysis-tests:lltLightTreeAtoETest
+            timeout_minutes: 90
+          - id: frontend-cfir-llt-light-tree-remaining
+            task: :cfir:analysis-tests:lltLightTreeRemainingTest
+            timeout_minutes: 90
+          - id: frontend-cfir-llt-psi-a-e
+            task: :cfir:analysis-tests:lltPsiAtoETest
+            timeout_minutes: 90
+          - id: frontend-cfir-llt-psi-remaining
+            task: :cfir:analysis-tests:lltPsiRemainingTest
             timeout_minutes: 90
           - id: frontend-support
             task: ciFrontendSupportTest

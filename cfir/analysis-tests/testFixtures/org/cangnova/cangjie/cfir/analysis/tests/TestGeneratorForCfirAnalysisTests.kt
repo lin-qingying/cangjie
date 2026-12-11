@@ -36,6 +36,7 @@ import java.io.File
 object TestGeneratorForCfirAnalysisTests {
     private const val GENERATED_TESTS_OUTPUT_ROOT =
         "cfir/analysis-tests/tests-gen/org/cangnova/cangjie/cfir/analysis/tests"
+    private const val LLT_TEST_DATA_ROOT = "cfir/analysis-tests/testData/llt"
 
     /**
      * 测试套件生成模式
@@ -102,14 +103,14 @@ object TestGeneratorForCfirAnalysisTests {
         )
         generateDiagnosticsSuite(
             projectRoot = projectRoot,
-            relativeTestDataRoot = "cfir/analysis-tests/testData/llt",
+            relativeTestDataRoot = LLT_TEST_DATA_ROOT,
             outputRelativePath = "cfir/analysis-tests/tests-gen/org/cangnova/cangjie/cfir/analysis/tests/CfirAnalysisLLTTestGenerated.kt",
             generatedClassName = "CfirAnalysisLLTTestGenerated",
             baseClassName = "AbstractCfirLightTreeLlTDiagnosticsTest",
         )
         generateDiagnosticsSuite(
             projectRoot = projectRoot,
-            relativeTestDataRoot = "cfir/analysis-tests/testData/llt",
+            relativeTestDataRoot = LLT_TEST_DATA_ROOT,
             outputRelativePath = "${GENERATED_TESTS_OUTPUT_ROOT}/CfirAnalysisLLTPsiTestGenerated.kt",
             generatedClassName = "CfirAnalysisLLTPsiTestGenerated",
             baseClassName = "AbstractCfirPsiLlTDiagnosticsTest",
@@ -552,6 +553,10 @@ object TestGeneratorForCfirAnalysisTests {
         appendLine()
         appendLine("$indent@TestMetadata(\"${dir.name}\")")
         appendLine($$"$${indent}@TestDataPath(\"${'$'}PROJECT_ROOT\")")
+        // 两种 LLT 前端使用同一个目录划分，JUnit 会把一级容器的标签传给全部后代用例。
+        if (rootRel == LLT_TEST_DATA_ROOT && '/' !in relativePathFromRoot && className.first() in 'A'..'E') {
+            appendLine("$indent@org.junit.jupiter.api.Tag(\"cfirLltAtoE\")")
+        }
         appendLine("$indent@Nested")
         appendLine("${indent}inner class $className : $baseClassName() {")
         appendLine("$indent    @Test")
