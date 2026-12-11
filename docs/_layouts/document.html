@@ -55,11 +55,13 @@
         <span class="doc-path">{{ page.path | escape }}</span>
       </div>
       <article class="markdown-body">
+        {% assign page_name = page.path | split: "/" | last | remove: ".md" | replace: "-", " " | replace: "_", " " %}
+        <h1>{{ page.title | default: page_name | escape }}</h1>
         {{ content }}
       </article>
       <footer class="doc-footer">
         <span>仓颉语言前端与工具链</span>
-        <a href="https://github.com/lin-qingying/cangjie/blob/main/docs/{{ page.path | uri_escape }}" target="_blank" rel="noreferrer">查看源文件 ↗</a>
+        <a href="https://github.com/lin-qingying/cangjie/blob/main/docs/{{ page.path | replace: ' ', '%20' }}" target="_blank" rel="noreferrer">查看源文件 ↗</a>
       </footer>
     </main>
   </div>
