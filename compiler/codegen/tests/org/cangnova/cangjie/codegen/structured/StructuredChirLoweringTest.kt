@@ -1,5 +1,11 @@
 package org.cangnova.cangjie.codegen.structured
 
+import org.cangnova.cangjie.chir.core.value.ChirTypedConstant
+
+import org.cangnova.cangjie.chir.core.value.ChirConstant
+
+import org.cangnova.cangjie.codegen.resolveLlvmExecutable
+
 import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirBranchTerminator
@@ -9,6 +15,9 @@ import org.cangnova.cangjie.chir.core.declaration.DefaultChirFunctionDeclaration
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirVariableDeclaration
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
+import org.cangnova.cangjie.chir.core.expression.ChirConstantExpression
+import org.cangnova.cangjie.chir.core.expression.ChirFieldExpression
+import org.cangnova.cangjie.chir.core.expression.ChirTupleExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
 import org.cangnova.cangjie.chir.core.expression.ChirUnaryExpression
@@ -22,6 +31,7 @@ import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirRefType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.type.ChirType
+import org.cangnova.cangjie.chir.core.type.ChirTupleType
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
 import org.cangnova.cangjie.chir.core.value.ChirFunctionValue
 import org.cangnova.cangjie.chir.core.value.ChirGlobalValue
@@ -48,11 +58,50 @@ import java.util.concurrent.TimeUnit
 
 class StructuredChirLoweringTest {
     @Test
+    fun `lowers official constant and aggregate expressions by distinct value identity`() {
+        val int = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
+        val pair = ChirResolvedTypeRef(ChirTupleType(listOf(int, int)))
+        val constantResult = ChirLocalValue(ChirSemanticId("value:constant"), int, "constant")
+        val pairResult = ChirLocalValue(ChirSemanticId("value:pair"), pair, "pair")
+        val fieldResult = ChirLocalValue(ChirSemanticId("value:field"), int, "field")
+        val literal = ChirConstantValue(ChirSemanticId("literal:42"), int, ChirConstant.Integer(java.math.BigInteger.valueOf(42)))
+        val constant = ChirConstantExpression(ChirSemanticId("expr:constant"), literal, int, constantResult)
+        val tuple = ChirTupleExpression(ChirSemanticId("expr:pair"), listOf(constantResult, constantResult), pair, pairResult)
+        val field = ChirFieldExpression(ChirSemanticId("expr:field"), pairResult, listOf(1uL), int, fieldResult)
+        val block = ChirBlock(
+            ChirSemanticId("block:entry"), "entry", listOf(constant, tuple, field),
+            ChirReturnTerminator(ChirSemanticId("term:return"), fieldResult),
+        )
+        val function = DefaultChirFunctionDeclaration(
+            ChirSemanticId("fn:project"), "project", int, emptyList(), listOf(block), block.semanticId,
+        )
+        val module = ChirModule(ChirSemanticId("mod:test"), "test", listOf(function))
+        val pkg = ChirPackage(ChirSemanticId("pkg:test"), "test", listOf(module))
+        val plan = lower(pkg)
+        val instructions = plan.functions.single().blocks.single().instructions
+        assertEquals(
+            listOf(PlanOpcode.CONSTANT, PlanOpcode.ZERO_AGGREGATE, PlanOpcode.INSERT_VALUE,
+                PlanOpcode.INSERT_VALUE, PlanOpcode.EXTRACT_VALUE, PlanOpcode.RETURN),
+            instructions.map { it.opcode },
+        )
+        assertEquals(PlanOperand.Value(instructions[4].result!!), instructions.last().operands.single())
+        assertEquals(plan, LlvmModulePlanCodec.decode(LlvmModulePlanCodec.encode(plan)))
+        val invalidBlock = block.copy(expressions = listOf(constant, tuple, field.copy(path = listOf(2uL))))
+        val invalidModule = module.copy(declarations = listOf(function.copy(blocks = listOf(invalidBlock))))
+        assertThrows(CodegenLoweringException::class.java) { lower(pkg.copy(modules = listOf(invalidModule))) }
+        assumeTrue(System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true")
+        val library = System.getenv("CANGJIE_LLVM_JNI_LIBRARY_PATH")
+        if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
+        val artifacts = StructuredLlvmNative.buildModuleFromPlan(LlvmModulePlanCodec.encode(plan))
+        assertTrue(artifacts[0].toString(Charsets.UTF_8).contains("ret i32 42"))
+    }
+
+    @Test
     fun `lowers parameter and integer constant by semantic identity`() {
         val plan = lower(createPackage("+"))
         val function = plan.functions.single()
         val instructions = function.blocks.single().instructions
-        assertEquals(listOf(PlanOpcode.INTEGER_CONSTANT, PlanOpcode.ADD, PlanOpcode.RETURN), instructions.map { it.opcode })
+        assertEquals(listOf(PlanOpcode.CONSTANT, PlanOpcode.ADD, PlanOpcode.RETURN), instructions.map { it.opcode })
         assertEquals(PlanOperand.Value(PlanValueId(0)), instructions[1].operands.first())
         assertEquals(PlanOperand.Value(instructions[1].result!!), instructions.last().operands.single())
         assertEquals(plan, LlvmModulePlanCodec.decode(LlvmModulePlanCodec.encode(plan)))
@@ -168,7 +217,7 @@ class StructuredChirLoweringTest {
         val rightId = ChirSemanticId("block:right")
         val exitId = ChirSemanticId("block:exit")
         val exprId = ChirSemanticId("expr:left")
-        val one = ChirConstantValue(ChirSemanticId("const:one"), int, "1")
+        val one = ChirConstantValue(ChirSemanticId("const:one"), int, ChirConstant.Integer(java.math.BigInteger.valueOf(1L)))
         val entry =
             ChirBlock(
                 entryId,
@@ -308,9 +357,9 @@ class StructuredChirLoweringTest {
         val nextId = ChirSemanticId("expr:next")
         val cmpId = ChirSemanticId("expr:cmp")
         val current = ChirLocalValue(phiId, int, "current")
-        val zero = ChirConstantValue(ChirSemanticId("const:zero"), int, "0")
-        val one = ChirConstantValue(ChirSemanticId("const:one"), int, "1")
-        val limit = ChirConstantValue(ChirSemanticId("const:limit"), int, "4")
+        val zero = ChirConstantValue(ChirSemanticId("const:zero"), int, numberForType(primitive, 0L))
+        val one = ChirConstantValue(ChirSemanticId("const:one"), int, numberForType(primitive, 1L))
+        val limit = ChirConstantValue(ChirSemanticId("const:limit"), int, numberForType(primitive, 4L))
         val initial =
             if (invalidValue) {
                 ChirLocalValue(nextId, int, "next", attributes = setOf(ChirStringAttribute("pred", entryId.value)))
@@ -453,10 +502,10 @@ class StructuredChirLoweringTest {
         tool: String,
         vararg args: String,
     ) {
-        val executable = Path.of(llvmDir, "bin", tool)
+        val executable = Path.of(llvmDir, "bin").resolveLlvmExecutable(tool)
         assertTrue(Files.isExecutable(executable), "missing LLVM tool: $executable")
         val log = directory.resolve("tool.log")
-        val versionProcess = ProcessBuilder(Path.of(llvmDir, "bin", "llvm-config").toString(), "--version").start()
+        val versionProcess = ProcessBuilder(Path.of(llvmDir, "bin").resolveLlvmExecutable("llvm-config").toString(), "--version").start()
         assertTrue(versionProcess.waitFor(10, TimeUnit.SECONDS), "llvm-config timed out")
         assertEquals(0, versionProcess.exitValue())
         val major =
@@ -597,20 +646,20 @@ class StructuredChirLoweringTest {
             mapOf(
                 ChirPrimitiveType.FLOAT32 to
                     listOf(
-                        "-0.0" to 0x80000000L,
-                        "Infinity" to 0x7f800000L,
-                        "0x7FF8000000000000" to 0x7fc00000L,
+                        ChirConstant.Float32(0x80000000.toInt()) to 0x80000000L,
+                        ChirConstant.Float32(0x7f800000) to 0x7f800000L,
+                        ChirConstant.Float32(0x7fc00000) to 0x7fc00000L,
                     ),
                 ChirPrimitiveType.FLOAT64 to
                     listOf(
-                        "-0.0" to Long.MIN_VALUE,
-                        "Infinity" to 0x7ff0000000000000L,
-                        "0x7FF8000000000000" to 0x7ff8000000000000L,
+                        ChirConstant.Float64(Long.MIN_VALUE) to Long.MIN_VALUE,
+                        ChirConstant.Float64(0x7ff0000000000000L) to 0x7ff0000000000000L,
+                        ChirConstant.Float64(0x7ff8000000000000L) to 0x7ff8000000000000L,
                     ),
             )
         for ((primitive, literals) in cases) {
             for ((literal, expected) in literals) {
-                val plan = lower(createPackage("+", primitive, rightLiteral = literal))
+                val plan = lower(createPackage("+", primitive, rightConstant = literal))
                 val constant =
                     plan.functions
                         .single()
@@ -618,8 +667,9 @@ class StructuredChirLoweringTest {
                         .single()
                         .instructions
                         .first()
-                assertEquals(PlanOpcode.FLOAT_CONSTANT, constant.opcode)
-                assertEquals(PlanOperand.SignedInteger(expected), constant.operands.single())
+                assertEquals(PlanOpcode.CONSTANT, constant.opcode)
+                val index = (constant.operands.single() as PlanOperand.Constant).index
+                assertEquals(expected, plan.constants[index].bits)
                 assertEquals(plan, LlvmModulePlanCodec.decode(LlvmModulePlanCodec.encode(plan)))
             }
         }
@@ -631,12 +681,13 @@ class StructuredChirLoweringTest {
         val library = System.getenv("CANGJIE_LLVM_JNI_LIBRARY_PATH")
         if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
         for ((primitive, llvmType) in listOf(ChirPrimitiveType.FLOAT32 to "float", ChirPrimitiveType.FLOAT64 to "double")) {
-            for ((literal, irLiteral) in listOf(
-                "-0.0" to "-0.000000e+00",
-                "Infinity" to "0x7FF0000000000000",
-                "0x7FF8000000000000" to "0x7FF8000000000000",
-            )) {
-                val plan = lower(createPackage("+", primitive, rightLiteral = literal))
+            val constants = if (primitive == ChirPrimitiveType.FLOAT32) {
+                listOf(ChirConstant.Float32(0x80000000.toInt()), ChirConstant.Float32(0x7f800000), ChirConstant.Float32(0x7fc00000))
+            } else {
+                listOf(ChirConstant.Float64(Long.MIN_VALUE), ChirConstant.Float64(0x7ff0000000000000L), ChirConstant.Float64(0x7ff8000000000000L))
+            }
+            for ((literal, irLiteral) in constants.zip(listOf("-0.000000e+00", "0x7FF0000000000000", "0x7FF8000000000000"))) {
+                val plan = lower(createPackage("+", primitive, rightConstant = literal))
                 val ir = StructuredLlvmNative.buildModuleFromPlan(LlvmModulePlanCodec.encode(plan))[0].toString(Charsets.UTF_8)
                 assertTrue(ir.contains("fadd $llvmType %x, $irLiteral"), ir)
             }
@@ -734,6 +785,44 @@ class StructuredChirLoweringTest {
     }
 
     @Test
+    fun `semantic numeric casts use typed signedness and overflow rules`() {
+        val cases = listOf(
+            Triple("cangjie.typecast.na", ChirPrimitiveType.INT32, ChirPrimitiveType.UINT32) to PlanOpcode.BITCAST,
+            Triple("cangjie.typecast.na", ChirPrimitiveType.BOOL, ChirPrimitiveType.INT64) to PlanOpcode.ZEXT,
+            Triple("cangjie.typecast.throwing", ChirPrimitiveType.UINT32, ChirPrimitiveType.INT64) to PlanOpcode.ZEXT,
+            Triple("cangjie.typecast.wrapping", ChirPrimitiveType.INT64, ChirPrimitiveType.INT8) to PlanOpcode.TRUNC,
+            Triple("cangjie.typecast.na", ChirPrimitiveType.INT8, ChirPrimitiveType.INT64) to PlanOpcode.SEXT,
+            Triple("cangjie.typecast.na", ChirPrimitiveType.FLOAT64, ChirPrimitiveType.INT32) to PlanOpcode.FPTOSI_SAT,
+            Triple("cangjie.typecast.saturating", ChirPrimitiveType.FLOAT32, ChirPrimitiveType.UINT8) to PlanOpcode.FPTOUI_SAT,
+            Triple("cangjie.typecast.na", ChirPrimitiveType.FLOAT64, ChirPrimitiveType.BOOL) to PlanOpcode.FCMP_UNE,
+            Triple("cangjie.typecast.na", ChirPrimitiveType.INT32, ChirPrimitiveType.BOOL) to PlanOpcode.ICMP_NE,
+            Triple("cangjie.typecast.na", ChirPrimitiveType.FLOAT64, ChirPrimitiveType.FLOAT64) to PlanOpcode.BITCAST,
+        )
+        for ((cast, opcode) in cases) {
+            val (operator, source, target) = cast
+            val plan = lower(createOtherPackage(operator, source, target))
+            val ops = plan.functions.single().blocks.single().instructions.map { it.opcode }
+            assertEquals(opcode, ops[ops.size - 2], "$cast")
+            assertEquals(plan, LlvmModulePlanCodec.decode(LlvmModulePlanCodec.encode(plan)))
+        }
+        val saturated = lower(createOtherPackage("cangjie.typecast.saturating", ChirPrimitiveType.INT64, ChirPrimitiveType.UINT8))
+        val opcodes = saturated.functions.single().blocks.single().instructions.map { it.opcode }
+        assertTrue(PlanOpcode.ICMP_SLT in opcodes && PlanOpcode.ICMP_SGT in opcodes)
+        assertEquals(2, opcodes.count { it == PlanOpcode.SELECT })
+        for ((source, target) in listOf(
+            ChirPrimitiveType.INT64 to ChirPrimitiveType.UINT32,
+            ChirPrimitiveType.FLOAT64 to ChirPrimitiveType.INT32,
+        )) {
+            assertThrows(CodegenLoweringException::class.java) {
+                lower(createOtherPackage("cangjie.typecast.throwing", source, target))
+            }
+        }
+        assertThrows(CodegenLoweringException::class.java) {
+            lower(createOtherPackage("cangjie.typecast.na", ChirPrimitiveType.UINT32, ChirPrimitiveType.RUNE))
+        }
+    }
+
+    @Test
     fun `native scalar casts execute signed unsigned and negative zero cases`() {
         assumeTrue(System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true")
         val llvmDir = System.getenv("LLVM_DIR").orEmpty()
@@ -749,6 +838,20 @@ class StructuredChirLoweringTest {
                     Triple("fptosi", ChirPrimitiveType.FLOAT64, ChirPrimitiveType.INT32) to "double -7.75|i32|-7",
                     Triple("fptoui", ChirPrimitiveType.FLOAT64, ChirPrimitiveType.UINT32) to "double 4294967295.0|i32|-1",
                     Triple("bitcast", ChirPrimitiveType.FLOAT32, ChirPrimitiveType.UINT32) to "float -0.0|i32|-2147483648",
+                    Triple("cangjie.typecast.na", ChirPrimitiveType.BOOL, ChirPrimitiveType.INT64) to "i1 true|i64|1",
+                    Triple("cangjie.typecast.throwing", ChirPrimitiveType.UINT32, ChirPrimitiveType.INT64) to "i32 -1|i64|4294967295",
+                    Triple("cangjie.typecast.saturating", ChirPrimitiveType.INT64, ChirPrimitiveType.UINT8) to "i64 -1|i8|0",
+                    Triple("cangjie.typecast.saturating", ChirPrimitiveType.INT64, ChirPrimitiveType.UINT8) to "i64 256|i8|255",
+                    Triple("cangjie.typecast.saturating", ChirPrimitiveType.INT64, ChirPrimitiveType.INT8) to "i64 -129|i8|-128",
+                    Triple("cangjie.typecast.saturating", ChirPrimitiveType.UINT64, ChirPrimitiveType.INT64) to "i64 -1|i64|9223372036854775807",
+                    Triple("cangjie.typecast.saturating", ChirPrimitiveType.INT16, ChirPrimitiveType.UINT8) to "i16 42|i8|42",
+                    Triple("cangjie.typecast.na", ChirPrimitiveType.FLOAT64, ChirPrimitiveType.INT32) to "double 0x7FF8000000000000|i32|0",
+                    Triple("cangjie.typecast.na", ChirPrimitiveType.FLOAT64, ChirPrimitiveType.INT32) to "double 0x7FF0000000000000|i32|2147483647",
+                    Triple("cangjie.typecast.na", ChirPrimitiveType.FLOAT64, ChirPrimitiveType.INT32) to "double 0xFFF0000000000000|i32|-2147483648",
+                    Triple("cangjie.typecast.saturating", ChirPrimitiveType.FLOAT64, ChirPrimitiveType.UINT8) to "double -7.75|i8|0",
+                    Triple("cangjie.typecast.saturating", ChirPrimitiveType.FLOAT64, ChirPrimitiveType.UINT8) to "double 255.75|i8|255",
+                    Triple("cangjie.typecast.na", ChirPrimitiveType.FLOAT64, ChirPrimitiveType.BOOL) to "double 0x7FF8000000000000|i1|1",
+                    Triple("cangjie.typecast.na", ChirPrimitiveType.FLOAT64, ChirPrimitiveType.BOOL) to "double -0.0|i1|0",
                 )
             for ((cast, signature) in cases) {
                 val (operator, source, target) = cast
@@ -822,7 +925,7 @@ class StructuredChirLoweringTest {
         val left = ChirSemanticId("block:left")
         val right = ChirSemanticId("block:right")
         val exit = ChirSemanticId("block:exit")
-        val nil = ChirConstantValue(ChirSemanticId("const:nil"), pointer, "null")
+        val nil = ChirConstantValue(ChirSemanticId("const:nil"), pointer, ChirConstant.Null)
         val phi =
             ChirOtherExpression(
                 ChirSemanticId("expr:phi"),
@@ -939,7 +1042,7 @@ class StructuredChirLoweringTest {
             ChirMemoryExpression(
                 ChirSemanticId("expr:alloc"),
                 "alloca",
-                ChirConstantValue(ChirSemanticId("const:count"), long, "2", setOf(ChirStringAttribute("align", alignment))),
+                ChirConstantValue(ChirSemanticId("const:count"), long, ChirConstant.Integer(java.math.BigInteger.valueOf(2L)), setOf(ChirStringAttribute("align", alignment))),
                 resultType = pointer,
             )
         val first =
@@ -947,7 +1050,7 @@ class StructuredChirLoweringTest {
                 ChirSemanticId("expr:first"),
                 "gep",
                 ChirLocalValue(alloc.semanticId, pointer, "alloc"),
-                ChirConstantValue(ChirSemanticId("const:zero"), int, "0"),
+                ChirConstantValue(ChirSemanticId("const:zero"), int, ChirConstant.Integer(java.math.BigInteger.valueOf(0L))),
                 pointer,
             )
         val second =
@@ -955,7 +1058,7 @@ class StructuredChirLoweringTest {
                 ChirSemanticId("expr:second"),
                 "getelementptr.inbounds",
                 ChirLocalValue(first.semanticId, pointer, "first"),
-                ChirConstantValue(ChirSemanticId("const:one"), int, "1"),
+                ChirConstantValue(ChirSemanticId("const:one"), int, ChirConstant.Integer(java.math.BigInteger.valueOf(1L))),
                 pointer,
             )
         val address =
@@ -970,7 +1073,7 @@ class StructuredChirLoweringTest {
                 ChirSemanticId("expr:store"),
                 "store",
                 address,
-                ChirConstantValue(ChirSemanticId("const:value"), if (wrongType) long else int, "42"),
+                ChirConstantValue(ChirSemanticId("const:value"), if (wrongType) long else int, ChirConstant.Integer(java.math.BigInteger.valueOf(42L))),
             )
         val load = ChirMemoryExpression(ChirSemanticId("expr:load"), "load", address, resultType = int)
         val block =
@@ -1070,8 +1173,8 @@ class StructuredChirLoweringTest {
         val sinkSignature = ChirResolvedTypeRef(ChirFunctionType(listOf(int), void))
         val parameter = DefaultChirVariableDeclaration(ChirSemanticId("param:n"), "n", int, false)
         val n = ChirParameterValue(parameter.semanticId, int, "n", targetId)
-        val zero = ChirConstantValue(ChirSemanticId("const:zero"), int, "0")
-        val one = ChirConstantValue(ChirSemanticId("const:one"), int, "1")
+        val zero = ChirConstantValue(ChirSemanticId("const:zero"), int, ChirConstant.Integer(java.math.BigInteger.valueOf(0L)))
+        val one = ChirConstantValue(ChirSemanticId("const:one"), int, ChirConstant.Integer(java.math.BigInteger.valueOf(1L)))
         val entryId = ChirSemanticId("block:entry")
         val baseId = ChirSemanticId("block:base")
         val recurseId = ChirSemanticId("block:recurse")
@@ -1127,7 +1230,7 @@ class StructuredChirLoweringTest {
             ChirCallExpression(
                 ChirSemanticId("expr:call"),
                 ChirFunctionValue(if (unknown) ChirSemanticId("fn:missing") else targetId, signature, "not_the_symbol"),
-                listOf(ChirConstantValue(ChirSemanticId("const:four"), if (wrongType) bool else int, "4")),
+                listOf(ChirConstantValue(ChirSemanticId("const:four"), if (wrongType) bool else int, ChirConstant.Integer(java.math.BigInteger.valueOf(4L)))),
                 int,
             )
         val result = ChirLocalValue(call.semanticId, int, "call")
@@ -1253,7 +1356,7 @@ class StructuredChirLoweringTest {
                 ChirSemanticId("expr:add"),
                 "+",
                 incrementValue,
-                ChirConstantValue(ChirSemanticId("const:one"), int, "1"),
+                ChirConstantValue(ChirSemanticId("const:one"), int, ChirConstant.Integer(java.math.BigInteger.valueOf(1L))),
                 int,
             )
         val incrementBlock =
@@ -1287,7 +1390,7 @@ class StructuredChirLoweringTest {
             ChirCallExpression(
                 ChirSemanticId("expr:indirect"),
                 ChirParameterValue(callback.semanticId, if (wrongSignature) notifyType else callbackType, "callback", invokeId),
-                listOf(ChirConstantValue(ChirSemanticId("const:41"), int, "41")),
+                listOf(ChirConstantValue(ChirSemanticId("const:41"), int, ChirConstant.Integer(java.math.BigInteger.valueOf(41L)))),
                 if (wrongSignature) void else int,
             )
         val result = ChirLocalValue(call.semanticId, int, "result")
@@ -1349,7 +1452,7 @@ class StructuredChirLoweringTest {
         val plan = lower(createGlobalPackage()).copy(targetTriple = "", dataLayout = "")
         val encoded = LlvmModulePlanCodec.encode(plan)
         assertEquals(plan, LlvmModulePlanCodec.decode(encoded))
-        assertEquals(listOf(40L, 1L, 0L, Long.MIN_VALUE, null), plan.globals.map { it.initializerBits })
+        assertEquals(listOf(40L, 1L, 0L, Long.MIN_VALUE, null), plan.globals.map { it.initializerConstantIndex?.let { index -> plan.constants[index].bits } ?: it.initializerBits })
         assumeTrue(System.getenv("CANGJIE_LLVM_JNI_INTEGRATION") == "true")
         val library = System.getenv("CANGJIE_LLVM_JNI_LIBRARY_PATH")
         if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
@@ -1399,7 +1502,7 @@ class StructuredChirLoweringTest {
     @Test
     fun `rejects unknown global identity invalid initializer and invalid alignment`() {
         assertThrows(CodegenLoweringException::class.java) { lower(createGlobalPackage(unknown = true)) }
-        assertThrows(CodegenLoweringException::class.java) { lower(createGlobalPackage(initializer = "not_a_constant")) }
+        assertThrows(CodegenLoweringException::class.java) { lower(createGlobalPackage(initializer = ChirConstant.Text("not_a_constant"))) }
         assertThrows(IllegalArgumentException::class.java) { lower(createGlobalPackage(alignment = "3")) }
         val plan = lower(createGlobalPackage())
         assertThrows(IllegalArgumentException::class.java) { plan.copy(globals = plan.globals + plan.globals.first()).validate() }
@@ -1407,7 +1510,7 @@ class StructuredChirLoweringTest {
 
     private fun createGlobalPackage(
         unknown: Boolean = false,
-        initializer: String = "40",
+        initializer: ChirConstant = ChirConstant.Integer(java.math.BigInteger.valueOf(40)),
         alignment: String = "8",
     ): ChirPackage {
         val int = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
@@ -1421,10 +1524,10 @@ class StructuredChirLoweringTest {
                 int,
                 true,
                 setOf(
-                    ChirStringAttribute("initializer", initializer),
                     ChirStringAttribute("linkage", "internal"),
                     ChirStringAttribute("align", alignment),
                 ),
+                initializer = ChirTypedConstant(int, initializer),
             )
         val step =
             DefaultChirVariableDeclaration(
@@ -1432,7 +1535,8 @@ class StructuredChirLoweringTest {
                 "step",
                 int,
                 false,
-                setOf(ChirStringAttribute("initializer", "1"), ChirStringAttribute("linkage", "private")),
+                setOf(ChirStringAttribute("linkage", "private")),
+                initializer = ChirTypedConstant(int, ChirConstant.Integer(java.math.BigInteger.ONE)),
             )
         val zero =
             DefaultChirVariableDeclaration(
@@ -1448,7 +1552,7 @@ class StructuredChirLoweringTest {
                 "negative_zero",
                 double,
                 false,
-                setOf(ChirStringAttribute("initializer", "-0.0")),
+                initializer = ChirTypedConstant(double, ChirConstant.Float64((-0.0).toRawBits())),
             )
         val external = DefaultChirVariableDeclaration(ChirSemanticId("global:external"), "external_counter", int, true)
         val counterAddress = ChirGlobalValue(if (unknown) ChirSemanticId("global:missing") else counter.semanticId, ref, "wrong_counter")
@@ -1518,8 +1622,8 @@ class StructuredChirLoweringTest {
             if (operator == "select") {
                 listOf(
                     value,
-                    ChirConstantValue(ChirSemanticId("const:left"), targetType, "7"),
-                    ChirConstantValue(ChirSemanticId("const:right"), targetType, "11"),
+                    ChirConstantValue(ChirSemanticId("const:left"), targetType, numberForType(target, 7L)),
+                    ChirConstantValue(ChirSemanticId("const:right"), targetType, numberForType(target, 11L)),
                 )
             } else {
                 listOf(value)
@@ -1542,17 +1646,63 @@ class StructuredChirLoweringTest {
         return ChirPackage(ChirSemanticId("pkg:other"), "other", listOf(module))
     }
 
-    private fun lower(pkg: ChirPackage) =
+    private fun lower(pkg: ChirPackage, options: CodegenOptions = CodegenOptions()) =
         StructuredChirLowering(
-            CGContext(pkg, CodegenOptions(emitRuntimeDeclarations = false)),
+            CGContext(pkg, options),
         ).lower(pkg.modules.single())
+
+    @Test
+    fun `native integers follow the selected CJNative target width and signedness`() {
+        val targets = listOf(
+            Triple("x86_64-pc-windows-msvc", "e-p:64:64", 64),
+            Triple("aarch64-unknown-linux-gnu", "e-p:64:64", 64),
+            Triple("armv7-unknown-linux-gnueabihf", "e-p:32:32", 32),
+        )
+        for ((triple, layout, width) in targets) {
+            val options = CodegenOptions(targetTriple = triple, targetDataLayout = layout)
+            for ((primitive, opcode) in listOf(
+                ChirPrimitiveType.INT_NATIVE to PlanOpcode.SDIV,
+                ChirPrimitiveType.UINT_NATIVE to PlanOpcode.UDIV,
+            )) {
+                val plan = lower(createPackage("/", primitive, rightParameter = true), options)
+                val fn = plan.functions.single()
+                assertEquals(width, plan.types.single { it.id == fn.returnType }.bitWidth)
+                assertEquals(opcode, fn.blocks.single().instructions.first().opcode)
+                assertEquals(plan, LlvmModulePlanCodec.decode(LlvmModulePlanCodec.encode(plan)))
+            }
+        }
+        val arm = CodegenOptions(targetTriple = "armv7-unknown-linux-gnueabihf", targetDataLayout = "e-p:32:32")
+        val tooLarge = ChirConstant.Integer(java.math.BigInteger.ONE.shiftLeft(31))
+        assertThrows(CodegenLoweringException::class.java) {
+            lower(createPackage("+", ChirPrimitiveType.INT_NATIVE, rightConstant = tooLarge), arm)
+        }
+        assertEquals(32, lower(createPackage("+", ChirPrimitiveType.UINT_NATIVE, rightConstant = tooLarge), arm)
+            .types.single { it.kind == org.cangnova.cangjie.llvm.api.plan.PlanTypeKind.INTEGER }.bitWidth)
+        assertThrows(CodegenLoweringException::class.java) {
+            lower(createPackage("+", ChirPrimitiveType.INT_NATIVE), arm.copy(targetDataLayout = "e-p:64:64"))
+        }
+    }
+
+    @Test
+    fun `rejects text constants instead of decoding them in LLVM lowering`() {
+        val failure = assertThrows(CodegenLoweringException::class.java) {
+            lower(createPackage("+", rightConstant = ChirConstant.LegacyText("1")))
+        }
+        assertTrue(failure.message.orEmpty().contains("legacy payload"))
+    }
+
+    private fun numberForType(type: ChirType, number: Long): ChirConstant = when (type) {
+        ChirPrimitiveType.FLOAT32 -> ChirConstant.Float32(number.toFloat().toRawBits())
+        ChirPrimitiveType.FLOAT64 -> ChirConstant.Float64(number.toDouble().toRawBits())
+        else -> ChirConstant.Integer(java.math.BigInteger.valueOf(number))
+    }
 
     private fun createPackage(
         operator: String,
         primitive: ChirPrimitiveType = ChirPrimitiveType.INT32,
         comparison: Boolean = false,
         rightParameter: Boolean = false,
-        rightLiteral: String = "1",
+        rightConstant: ChirConstant = numberForType(primitive, 1),
     ): ChirPackage {
         val type = ChirResolvedTypeRef(primitive)
         val resultType = if (comparison) ChirResolvedTypeRef(ChirPrimitiveType.BOOL) else type
@@ -1572,7 +1722,7 @@ class StructuredChirLoweringTest {
                     if (rightParameter) {
                         ChirParameterValue(rhsId, type, "y", fnId)
                     } else {
-                        ChirConstantValue(ChirSemanticId("const:one"), type, rightLiteral)
+                        ChirConstantValue(ChirSemanticId("const:one"), type, rightConstant)
                     },
                 resultType = resultType,
             )

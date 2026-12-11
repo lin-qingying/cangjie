@@ -1,5 +1,7 @@
 package org.cangnova.cangjie.codegen.structured
 
+import org.cangnova.cangjie.codegen.resolveLlvmExecutable
+
 import org.cangnova.cangjie.chir.core.checker.DefaultChirValidator
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
@@ -92,7 +94,7 @@ class StructuredRuntimeInitializationTest {
                 """.trimIndent(),
             )
             val bin = Path.of(llvmDir, "bin")
-            val version = ProcessBuilder(bin.resolve("llvm-config").toString(), "--version").start()
+            val version = ProcessBuilder(bin.resolveLlvmExecutable("llvm-config").toString(), "--version").start()
             assertTrue(version.waitFor(10, TimeUnit.SECONDS))
             assertEquals(0, version.exitValue())
             val major =
@@ -110,7 +112,7 @@ class StructuredRuntimeInitializationTest {
             ) {
                 val log = directory.resolve("tool.log")
                 val process =
-                    ProcessBuilder(listOf(bin.resolve(tool).toString()) + pointerMode + args)
+                    ProcessBuilder(listOf(bin.resolveLlvmExecutable(tool).toString()) + pointerMode + args)
                         .redirectErrorStream(true)
                         .redirectOutput(log.toFile())
                         .start()
@@ -197,7 +199,7 @@ class StructuredRuntimeInitializationTest {
     }
 
     private fun lower(pkg: ChirPackage) =
-        StructuredChirLowering(CGContext(pkg, CodegenOptions(emitRuntimeDeclarations = false))).lower(pkg.modules.single())
+        StructuredChirLowering(CGContext(pkg, CodegenOptions())).lower(pkg.modules.single())
 
     private fun fixture(): ChirPackage {
         val first = DefaultChirVariableDeclaration(id("global:first"), "first", int, false)

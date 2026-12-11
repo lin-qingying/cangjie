@@ -167,11 +167,7 @@ class CfirLocalStorageToLlvmIntegrationTest {
                 options = CodegenOptions(
                     enabled = true,
                     validateChirBeforeLowering = true,
-                    verifyBeforeWrite = true,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         ).modules.single().ir
@@ -252,11 +248,7 @@ class CfirLocalStorageToLlvmIntegrationTest {
                 options = CodegenOptions(
                     enabled = true,
                     validateChirBeforeLowering = true,
-                    verifyBeforeWrite = true,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         )
@@ -363,11 +355,7 @@ class CfirLocalStorageToLlvmIntegrationTest {
                 options = CodegenOptions(
                     enabled = true,
                     validateChirBeforeLowering = true,
-                    verifyBeforeWrite = true,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         )
@@ -497,11 +485,7 @@ class CfirLocalStorageToLlvmIntegrationTest {
                 options = CodegenOptions(
                     enabled = true,
                     validateChirBeforeLowering = true,
-                    verifyBeforeWrite = true,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         )
@@ -614,11 +598,7 @@ class CfirLocalStorageToLlvmIntegrationTest {
                 options = CodegenOptions(
                     enabled = true,
                     validateChirBeforeLowering = true,
-                    verifyBeforeWrite = true,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         )

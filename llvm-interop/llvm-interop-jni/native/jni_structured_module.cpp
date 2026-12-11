@@ -11,8 +11,10 @@
 #include <llvm/Support/ConvertUTF.h>
 #include <llvm/IR/Function.h>
 #include <llvm/IR/IRBuilder.h>
+#include <llvm/IR/Intrinsics.h>
 #include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/Module.h>
+#include <llvm/IR/NoFolder.h>
 #include <llvm/IR/Metadata.h>
 #include <llvm/IR/Verifier.h>
 #include <llvm/Support/raw_ostream.h>
@@ -190,7 +192,7 @@ std::vector<std::pair<std::string, uint32_t>> readAttachments(PlanReader& reader
 
 PlanRecord readPlan(PlanReader& reader) {
     if (reader.readU32() != 0x434A4C50U) throw std::runtime_error("invalid LLVM module plan magic");
-    if (reader.readU32() != 25U) throw std::runtime_error("unsupported LLVM module plan version");
+    if (reader.readU32() != 26U) throw std::runtime_error("unsupported LLVM module plan version");
 
     PlanRecord plan;
     plan.name = reader.readString();
@@ -676,7 +678,10 @@ cangjie::llvm_native::StructuredModuleOwner buildModule(
             return found->second;
         };
         std::vector<std::pair<llvm::PHINode*, const PlanInstructionRecord*>> pendingPhis;
-        llvm::IRBuilder<> builder(context);
+        // Keep the structured plan's explicit SSA operations intact. The default
+        // ConstantFolder silently erases CHIR instructions whose operands happen
+        // to be constants, making diagnostics and plan-to-IR correspondence lossy.
+        llvm::IRBuilder<llvm::NoFolder> builder(context);
         for (const auto& blockRecord : functionRecord.blocks) {
             builder.SetInsertPoint(blocks.at(blockRecord.id));
             bool seenNonPhi = false;
@@ -723,7 +728,9 @@ cangjie::llvm_native::StructuredModuleOwner buildModule(
                         auto* right = resolveValue(static_cast<uint32_t>(instruction.operands[1].value), values);
                         auto* resultType = resolveType(static_cast<uint32_t>(instruction.resultType), types);
                         const bool comparison = instruction.opcode >= 12 && instruction.opcode <= 21;
-                        if (!left->getType()->isIntegerTy() || left->getType() != right->getType() ||
+                        const bool pointerEquality = (instruction.opcode == 12 || instruction.opcode == 13) &&
+                            left->getType()->isPointerTy();
+                        if ((!left->getType()->isIntegerTy() && !pointerEquality) || left->getType() != right->getType() ||
                             (comparison ? !resultType->isIntegerTy(1) : resultType != left->getType())) {
                             throw std::runtime_error("binary instruction type mismatch");
                         }
@@ -925,6 +932,20 @@ cangjie::llvm_native::StructuredModuleOwner buildModule(
                         auto* type = llvm::dyn_cast<llvm::PointerType>(resolveType(static_cast<uint32_t>(instruction.resultType), types));
                         if (!type || !instruction.operands.empty()) throw std::runtime_error("invalid null pointer");
                         result = llvm::ConstantPointerNull::get(type);
+                        break;
+                    }
+                    case 75: {
+                        if (instruction.operands.size() != 1 || instruction.operands[0].kind != 0) {
+                            throw std::runtime_error("invalid addrspacecast operand");
+                        }
+                        auto* value = resolveValue(static_cast<uint32_t>(instruction.operands[0].value), values);
+                        auto* source = llvm::dyn_cast<llvm::PointerType>(value->getType());
+                        auto* target = llvm::dyn_cast<llvm::PointerType>(
+                            resolveType(static_cast<uint32_t>(instruction.resultType), types));
+                        if (source == nullptr || target == nullptr || source->getAddressSpace() == target->getAddressSpace()) {
+                            throw std::runtime_error("invalid addrspacecast types");
+                        }
+                        result = builder.CreateAddrSpaceCast(value, target, "v" + std::to_string(instruction.result));
                         break;
                     }
                     case 60: case 61: case 62: case 63: case 64: {
@@ -1143,6 +1164,18 @@ cangjie::llvm_native::StructuredModuleOwner buildModule(
                         if (result->getType() != resolveType(static_cast<uint32_t>(instruction.resultType), types)) {
                             throw std::runtime_error("constant result type mismatch");
                         }
+                        break;
+                    }
+                    case 73: case 74: {
+                        if (instruction.operands.size() != 1 || instruction.operands[0].kind != 0)
+                            throw std::runtime_error("invalid saturating cast operand");
+                        auto* value = resolveValue(static_cast<uint32_t>(instruction.operands[0].value), values);
+                        auto* target = resolveType(static_cast<uint32_t>(instruction.resultType), types);
+                        if (!value->getType()->isFloatingPointTy() || !target->isIntegerTy())
+                            throw std::runtime_error("invalid saturating cast types");
+                        const auto intrinsic = instruction.opcode == 73 ? llvm::Intrinsic::fptosi_sat : llvm::Intrinsic::fptoui_sat;
+                        auto* callee = llvm::Intrinsic::getDeclaration(module.get(), intrinsic, {target, value->getType()});
+                        result = builder.CreateCall(callee, {value}, "v" + std::to_string(instruction.result));
                         break;
                     }
                     default: throw std::runtime_error("unknown LLVM plan opcode");

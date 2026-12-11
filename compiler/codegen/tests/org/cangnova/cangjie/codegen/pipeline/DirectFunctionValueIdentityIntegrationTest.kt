@@ -1,5 +1,7 @@
 package org.cangnova.cangjie.codegen.pipeline
 
+import org.cangnova.cangjie.codegen.resolveLlvmExecutable
+
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirFunctionDeclaration
@@ -11,12 +13,17 @@ import org.cangnova.cangjie.chir.core.model.ChirPackageMembers
 import org.cangnova.cangjie.chir.core.type.ChirFunctionType
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
+import org.cangnova.cangjie.chir.core.value.ChirConstant
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
 import org.cangnova.cangjie.chir.core.value.ChirFunctionValue
 import org.cangnova.cangjie.chir.core.value.ChirLocalValue
 import org.cangnova.cangjie.codegen.api.ChirCodegenInput
 import org.cangnova.cangjie.codegen.api.CodegenOptions
 import org.cangnova.cangjie.codegen.api.ModulePartitionMode
+import org.cangnova.cangjie.codegen.context.CGContext
+import org.cangnova.cangjie.codegen.structured.StructuredChirLowering
+import org.cangnova.cangjie.llvm.api.plan.PlanOpcode
+import org.cangnova.cangjie.llvm.api.plan.PlanOperand
 import org.junit.jupiter.api.Assertions.assertAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -31,14 +38,17 @@ class DirectFunctionValueIdentityIntegrationTest {
     @ParameterizedTest(name = "direct callee display name: {0}")
     @ValueSource(strings = ["other", "undefined_alias", "target"])
     fun `direct call resolves the emitted function by semantic ID`(displayName: String) {
-        val ir = generateCallsTarget(displayName)
-        assertTrue(ir.contains("define i32 @target()"), ir)
-        assertTrue(ir.contains("define i32 @other()"), ir)
-        assertEquals(
-            "%call_target = call i32 @target()",
-            ir.lineSequence().map(String::trim).single { it.contains(" = call ") },
-            ir,
-        )
+        val input = callsTargetInput(displayName)
+        val plan = StructuredChirLowering(CGContext(input.chirPackage, input.options))
+            .lower(input.chirPackage.modules.single())
+        val targetIndex = plan.functions.indexOfFirst { it.name == "target" }
+        val otherIndex = plan.functions.indexOfFirst { it.name == "other" }
+        assertTrue(targetIndex >= 0, plan.functions.toString())
+        assertTrue(otherIndex >= 0, plan.functions.toString())
+        val main = plan.functions.single { it.name == "main" }
+        val call = main.blocks.flatMap { it.instructions }.single { it.opcode == PlanOpcode.CALL }
+        assertEquals(PlanOperand.Function(targetIndex), call.operands.first())
+        assertTrue(targetIndex != otherIndex)
     }
 
     @ParameterizedTest(name = "LLVM O0/O2, direct callee display name: {0}")
@@ -46,8 +56,8 @@ class DirectFunctionValueIdentityIntegrationTest {
     fun `LLVM calls the target at O0 and O2 regardless of display name`(displayName: String) {
         val llvmDir = System.getenv("LLVM_DIR").orEmpty()
         assumeTrue(llvmDir.isNotBlank(), "set LLVM_DIR to run LLVM execution regressions")
-        val opt = Path.of(llvmDir, "bin", "opt")
-        val lli = Path.of(llvmDir, "bin", "lli")
+        val opt = Path.of(llvmDir, "bin").resolveLlvmExecutable("opt")
+        val lli = Path.of(llvmDir, "bin").resolveLlvmExecutable("lli")
         assertTrue(Files.isExecutable(opt) && Files.isExecutable(lli), "LLVM_DIR must contain executable opt and lli")
 
         val ir = generateCallsTarget(displayName)
@@ -71,7 +81,10 @@ class DirectFunctionValueIdentityIntegrationTest {
         }
     }
 
-    private fun generateCallsTarget(displayName: String): String {
+    private fun generateCallsTarget(displayName: String): String =
+        DefaultChirToLlvmCodeGenerator().generate(callsTargetInput(displayName)).modules.single().ir
+
+    private fun callsTargetInput(displayName: String): ChirCodegenInput {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
         fun constantFunction(name: String, result: Int): DefaultChirFunctionDeclaration = DefaultChirFunctionDeclaration(
             semanticId = ChirSemanticId("fn:$name"),
@@ -85,7 +98,7 @@ class DirectFunctionValueIdentityIntegrationTest {
                     expressions = emptyList(),
                     terminator = ChirReturnTerminator(
                         semanticId = ChirSemanticId("term:$name:return"),
-                        returnValue = ChirConstantValue(ChirSemanticId("const:$name:return"), intType, result.toString()),
+                        returnValue = ChirConstantValue(ChirSemanticId("const:$name:return"), intType, ChirConstant.Integer(java.math.BigInteger.valueOf(result.toLong()))),
                     ),
                 ),
             ),
@@ -122,8 +135,7 @@ class DirectFunctionValueIdentityIntegrationTest {
             ),
             entryBlockId = ChirSemanticId("block:main:entry"),
         )
-        return DefaultChirToLlvmCodeGenerator().generate(
-            ChirCodegenInput(
+        return ChirCodegenInput(
                 chirPackage = ChirPackage(
                     semanticId = ChirSemanticId("pkg:direct_identity"),
                     name = "direct_identity",
@@ -134,12 +146,8 @@ class DirectFunctionValueIdentityIntegrationTest {
                 options = CodegenOptions(
                     partitionMode = ModulePartitionMode.SINGLE_MODULE,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
-            ),
-        ).modules.single().ir
+            )
     }
 
     private fun runTool(tool: Path, vararg arguments: String, expectedExitCode: Int = 0, detail: String = "") {

@@ -1,5 +1,7 @@
 package org.cangnova.cangjie.codegen.structured
 
+import org.cangnova.cangjie.codegen.resolveLlvmExecutable
+
 import org.cangnova.cangjie.chir.core.type.ChirTypeDeclarationId
 
 import org.cangnova.cangjie.chir.core.type.ChirVArrayType
@@ -25,6 +27,10 @@ import org.cangnova.cangjie.chir.core.type.ChirRawArrayType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.type.ChirStructType
 import org.cangnova.cangjie.chir.core.type.ChirTupleType
+import org.cangnova.cangjie.chir.core.value.ChirConstant
+import org.cangnova.cangjie.chir.core.value.ChirTypedConstant
+import org.cangnova.cangjie.chir.core.value.ChirConstantSymbolKind
+import org.cangnova.cangjie.chir.core.type.ChirFunctionType
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
 import org.cangnova.cangjie.chir.core.value.ChirLocalValue
 import org.cangnova.cangjie.chir.core.value.ChirParameterValue
@@ -51,7 +57,7 @@ class StructuredAggregateTypeTest {
     fun `native aggregate types preserve nested layouts and recursive pointer fields`() {
         val pkg = createPackage()
         val plan = lower(pkg)
-        val node = plan.types.single { it.name == "struct.Node" }
+        val node = plan.types.single { it.name == "struct.sample_Node" }
         assertEquals(PlanTypeKind.STRUCT, node.kind)
         val fields = node.elements.map { id -> plan.types.single { it.id == id } }
         assertEquals(listOf(PlanTypeKind.INTEGER, PlanTypeKind.POINTER, PlanTypeKind.ARRAY), fields.map { it.kind })
@@ -66,12 +72,12 @@ class StructuredAggregateTypeTest {
         if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
         val artifacts = StructuredLlvmNative.buildModuleFromPlan(encoded)
         val ir = artifacts[0].toString(Charsets.UTF_8)
-        assertTrue(ir.contains("%struct.Node = type { i32, ptr, [3 x { i8, double }] }"), ir)
-        assertTrue(ir.contains("@root = global %struct.Node zeroinitializer"), ir)
-        assertTrue(ir.contains("alloca %struct.Node"), ir)
-        assertTrue(ir.contains("store %struct.Node zeroinitializer"), ir)
-        assertTrue(ir.contains("load %struct.Node"), ir)
-        assertTrue(ir.contains("ret %struct.Node"), ir)
+        assertTrue(ir.contains("%struct.sample_Node = type { i32, ptr, [3 x { i8, double }] }"), ir)
+        assertTrue(ir.contains("@root = global %struct.sample_Node zeroinitializer"), ir)
+        assertTrue(ir.contains("alloca %struct.sample_Node"), ir)
+        assertTrue(ir.contains("store %struct.sample_Node zeroinitializer"), ir)
+        assertTrue(ir.contains("load %struct.sample_Node"), ir)
+        assertTrue(ir.contains("ret %struct.sample_Node"), ir)
         assertTrue(artifacts[1].isNotEmpty())
     }
 
@@ -81,7 +87,7 @@ class StructuredAggregateTypeTest {
         assertThrows(CodegenLoweringException::class.java) { lower(createPackage(byValue = true)) }
         val plan = lower(createPackage())
         assertThrows(IllegalArgumentException::class.java) { plan.copy(types = plan.types.reversed()).validate() }
-        val struct = plan.types.single { it.name == "struct.Node" }
+        val struct = plan.types.single { it.name == "struct.sample_Node" }
         assertThrows(IllegalArgumentException::class.java) {
             plan.copy(types = plan.types.map { if (it.id == struct.id) it.copy(elements = listOf(it.id)) else it }).validate()
         }
@@ -107,13 +113,13 @@ class StructuredAggregateTypeTest {
             Files.writeString(
                 harness,
                 """
-                %struct.Node = type { i32, ptr, [3 x { i8, double }] }
-                declare %struct.Node @make_zero()
+                %struct.sample_Node = type { i32, ptr, [3 x { i8, double }] }
+                declare %struct.sample_Node @make_zero()
                 define i32 @main() {
-                  %node = call %struct.Node @make_zero()
-                  %number = extractvalue %struct.Node %node, 0
-                  %next = extractvalue %struct.Node %node, 1
-                  %nested = extractvalue %struct.Node %node, 2, 2, 1
+                  %node = call %struct.sample_Node @make_zero()
+                  %number = extractvalue %struct.sample_Node %node, 0
+                  %next = extractvalue %struct.sample_Node %node, 1
+                  %nested = extractvalue %struct.sample_Node %node, 2, 2, 1
                   %a = icmp eq i32 %number, 0
                   %b = icmp eq ptr %next, null
                   %c = fcmp oeq double %nested, 0.0
@@ -125,7 +131,7 @@ class StructuredAggregateTypeTest {
                 """.trimIndent(),
             )
             val bin = Path.of(llvmDir, "bin")
-            val version = ProcessBuilder(bin.resolve("llvm-config").toString(), "--version").start()
+            val version = ProcessBuilder(bin.resolveLlvmExecutable("llvm-config").toString(), "--version").start()
             assertTrue(version.waitFor(10, TimeUnit.SECONDS))
             assertEquals(0, version.exitValue())
             val major =
@@ -143,7 +149,7 @@ class StructuredAggregateTypeTest {
             ) {
                 val log = directory.resolve("tool.log")
                 val process =
-                    ProcessBuilder(listOf(bin.resolve(tool).toString()) + pointerMode + args)
+                    ProcessBuilder(listOf(bin.resolveLlvmExecutable(tool).toString()) + pointerMode + args)
                         .redirectErrorStream(true)
                         .redirectOutput(log.toFile())
                         .start()
@@ -214,7 +220,7 @@ class StructuredAggregateTypeTest {
                 """.trimIndent(),
             )
             val bin = Path.of(llvmDir, "bin")
-            val version = ProcessBuilder(bin.resolve("llvm-config").toString(), "--version").start()
+            val version = ProcessBuilder(bin.resolveLlvmExecutable("llvm-config").toString(), "--version").start()
             assertTrue(version.waitFor(10, TimeUnit.SECONDS))
             assertEquals(0, version.exitValue())
             val major =
@@ -232,7 +238,7 @@ class StructuredAggregateTypeTest {
             ) {
                 val log = directory.resolve("tool.log")
                 val process =
-                    ProcessBuilder(listOf(bin.resolve(tool).toString()) + pointerMode + args)
+                    ProcessBuilder(listOf(bin.resolveLlvmExecutable(tool).toString()) + pointerMode + args)
                         .redirectErrorStream(true)
                         .redirectOutput(log.toFile())
                         .start()
@@ -300,7 +306,7 @@ class StructuredAggregateTypeTest {
         val value = ChirParameterValue(valueParam.semanticId, int, "value", fn)
         val dynamic = ChirParameterValue(indexParam.semanticId, int, "index", fn)
 
-        fun c(n: Int) = ChirConstantValue(ChirSemanticId("const:$n"), int, n.toString())
+        fun c(n: Int) = ChirConstantValue(ChirSemanticId("const:$n"), int, ChirConstant.Integer(java.math.BigInteger.valueOf(n.toLong())))
         val pack = ChirOtherExpression(ChirSemanticId("expr:pack"), "chir.tuple_pack", listOf(value, c(0)), pair)
         val extract =
             ChirOtherExpression(
@@ -314,7 +320,7 @@ class StructuredAggregateTypeTest {
                 ChirSemanticId("expr:insert"),
                 "insertvalue",
                 listOf(
-                    ChirConstantValue(ChirSemanticId("const:zero"), record, "zeroinitializer"),
+                    ChirConstantValue(ChirSemanticId("const:zero"), record, ChirConstant.Zero),
                     ChirLocalValue(extract.semanticId, int, "extracted"),
                     c(1),
                     c(0),
@@ -419,7 +425,7 @@ class StructuredAggregateTypeTest {
                     """.trimIndent(),
                 )
                 val bin = Path.of(llvmDir, "bin")
-                val version = ProcessBuilder(bin.resolve("llvm-config").toString(), "--version").start()
+                val version = ProcessBuilder(bin.resolveLlvmExecutable("llvm-config").toString(), "--version").start()
                 assertTrue(version.waitFor(10, TimeUnit.SECONDS))
                 assertEquals(0, version.exitValue())
                 val major =
@@ -437,7 +443,7 @@ class StructuredAggregateTypeTest {
                 ) {
                     val log = directory.resolve("tool.log")
                     val process =
-                        ProcessBuilder(listOf(bin.resolve(tool).toString()) + pointerMode + args)
+                        ProcessBuilder(listOf(bin.resolveLlvmExecutable(tool).toString()) + pointerMode + args)
                             .redirectErrorStream(true)
                             .redirectOutput(log.toFile())
                             .start()
@@ -483,7 +489,7 @@ class StructuredAggregateTypeTest {
         )
         val invalid =
             modified(PlanOpcode.PHI) { operands ->
-                operands.map { if (it is PlanOperand.SignedInteger) PlanOperand.SignedInteger(1) else it }
+                operands.map { if (it is PlanOperand.Constant) PlanOperand.SignedInteger(1) else it }
             }
         assertThrows(IllegalArgumentException::class.java) { invalid.validate() }
         val wrongArm =
@@ -508,8 +514,8 @@ class StructuredAggregateTypeTest {
         val yes = ChirSemanticId("block:yes")
         val no = ChirSemanticId("block:no")
         val join = ChirSemanticId("block:join")
-        val zero = ChirConstantValue(ChirSemanticId("const:zero"), aggregate, "zeroinitializer")
-        val index = ChirConstantValue(ChirSemanticId("const:index"), int, "0")
+        val zero = ChirConstantValue(ChirSemanticId("const:zero"), aggregate, ChirConstant.Zero)
+        val index = ChirConstantValue(ChirSemanticId("const:index"), int, ChirConstant.Integer(java.math.BigInteger.valueOf(0L)))
         val insert = ChirOtherExpression(ChirSemanticId("expr:insert"), "insertvalue", listOf(zero, numberValue, index), aggregate)
         val phi =
             ChirOtherExpression(
@@ -557,10 +563,7 @@ class StructuredAggregateTypeTest {
 
     @Test
     fun `nonzero nested aggregate and symbol initializers execute native bitcode`() {
-        val literal =
-            "{ i32 42, ptr @later, [3 x { i8, double }] " +
-                "[{ i8, double } { i8 7, double -0.0 }, { i8, double } zeroinitializer, { i8, double } { i8 9, double 2.5 }] }"
-        val pkg = createConstantPackage(literal)
+        val pkg = createConstantPackage()
         val plan = lower(pkg).copy(targetTriple = "", dataLayout = "")
         val encoded = LlvmModulePlanCodec.encode(plan)
         assertEquals(plan, LlvmModulePlanCodec.decode(encoded))
@@ -575,7 +578,7 @@ class StructuredAggregateTypeTest {
         if (!library.isNullOrBlank()) System.setProperty("cangjie.llvm.native.library.path", library)
         val artifacts = StructuredLlvmNative.buildModuleFromPlan(encoded)
         val ir = artifacts[0].toString(Charsets.UTF_8)
-        assertTrue(ir.contains("@root = global %struct.Node { i32 42, ptr @later"), ir)
+        assertTrue(ir.contains("@root = global %struct.sample_Node { i32 42, ptr @later"), ir)
         assertTrue(ir.contains("@callback = constant ptr @make_zero"), ir)
         assertTrue(ir.contains("double -0.000000e+00"), ir)
         val directory = Files.createTempDirectory("cangjie-constant-table-")
@@ -588,20 +591,20 @@ class StructuredAggregateTypeTest {
             Files.writeString(
                 harness,
                 """
-                %struct.Node = type { i32, ptr, [3 x { i8, double }] }
-                @root = external global %struct.Node
+                %struct.sample_Node = type { i32, ptr, [3 x { i8, double }] }
+                @root = external global %struct.sample_Node
                 @callback = external constant ptr
                 define i32 @main() {
-                  %node = load %struct.Node, ptr @root
-                  %v = extractvalue %struct.Node %node, 0
-                  %p = extractvalue %struct.Node %node, 1
+                  %node = load %struct.sample_Node, ptr @root
+                  %v = extractvalue %struct.sample_Node %node, 0
+                  %p = extractvalue %struct.sample_Node %node, 1
                   %later = load i32, ptr %p
-                  %f = extractvalue %struct.Node %node, 2, 2, 1
-                  %zero = extractvalue %struct.Node %node, 2, 0, 1
+                  %f = extractvalue %struct.sample_Node %node, 2, 2, 1
+                  %zero = extractvalue %struct.sample_Node %node, 2, 0, 1
                   %bits = bitcast double %zero to i64
                   %fn = load ptr, ptr @callback
-                  %result = call %struct.Node %fn()
-                  %field = extractvalue %struct.Node %result, 0
+                  %result = call %struct.sample_Node %fn()
+                  %field = extractvalue %struct.sample_Node %result, 0
                   %a = icmp eq i32 %v, 42
                   %b = icmp eq i32 %later, 17
                   %c = fcmp oeq double %f, 2.5
@@ -617,7 +620,7 @@ class StructuredAggregateTypeTest {
                 """.trimIndent(),
             )
             val bin = Path.of(llvmDir, "bin")
-            val version = ProcessBuilder(bin.resolve("llvm-config").toString(), "--version").start()
+            val version = ProcessBuilder(bin.resolveLlvmExecutable("llvm-config").toString(), "--version").start()
             assertTrue(version.waitFor(10, TimeUnit.SECONDS))
             assertEquals(0, version.exitValue())
             val major =
@@ -635,7 +638,7 @@ class StructuredAggregateTypeTest {
             ) {
                 val log = directory.resolve("tool.log")
                 val process =
-                    ProcessBuilder(listOf(bin.resolve(tool).toString()) + pointerMode + args)
+                    ProcessBuilder(listOf(bin.resolveLlvmExecutable(tool).toString()) + pointerMode + args)
                         .redirectErrorStream(true)
                         .redirectOutput(log.toFile())
                         .start()
@@ -657,11 +660,11 @@ class StructuredAggregateTypeTest {
 
     @Test
     fun `rejects malformed aggregate literals and invalid constant dependencies`() {
-        assertThrows(CodegenLoweringException::class.java) { lower(createConstantPackage("{ i64 42 }")) }
+        assertThrows(CodegenLoweringException::class.java) { lower(createConstantPackage(malformed = true)) }
         assertThrows(CodegenLoweringException::class.java) {
-            lower(createConstantPackage("{ i32 42, ptr @missing, [3 x { i8, double }] zeroinitializer }"))
+            lower(createConstantPackage(target = ChirSemanticId("global:missing")))
         }
-        val plan = lower(createConstantPackage("{ i32 42, ptr @later, [3 x { i8, double }] zeroinitializer }"))
+        val plan = lower(createConstantPackage())
         val root = plan.globals.first().initializerConstantIndex!!
         val broken =
             plan.constants.mapIndexed { index, constant ->
@@ -670,17 +673,36 @@ class StructuredAggregateTypeTest {
         assertThrows(IllegalArgumentException::class.java) { plan.copy(constants = broken).validate() }
     }
 
-    private fun createConstantPackage(literal: String): ChirPackage {
-        val pkg = createPackage(initializer = literal)
+    private fun createConstantPackage(
+        target: ChirSemanticId = ChirSemanticId("global:later"),
+        malformed: Boolean = false,
+    ): ChirPackage {
         val int = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
+        val byte = ChirResolvedTypeRef(ChirPrimitiveType.INT8)
+        val double = ChirResolvedTypeRef(ChirPrimitiveType.FLOAT64)
+        val node = ChirResolvedTypeRef(ChirStructType(ChirTypeDeclarationId("sample", "Node")))
         val pointer = ChirResolvedTypeRef(ChirCPointerType(int))
+        val tuple = ChirResolvedTypeRef(ChirTupleType(listOf(byte, double)))
+        val array = ChirResolvedTypeRef(ChirVArrayType(tuple, 3L))
+        val callbackType = ChirResolvedTypeRef(ChirFunctionType(emptyList(), node))
+        fun integer(n: Long) = ChirConstant.Integer(java.math.BigInteger.valueOf(n))
+        fun pair(n: Long, f: Double) = ChirTypedConstant(tuple, ChirConstant.Aggregate(listOf(
+            ChirTypedConstant(byte, integer(n)),
+            ChirTypedConstant(double, ChirConstant.Float64(f.toRawBits())),
+        )))
+        val members = listOf(
+            ChirTypedConstant(int, integer(42)),
+            ChirTypedConstant(pointer, ChirConstant.SymbolAddress(target, ChirConstantSymbolKind.GLOBAL)),
+            ChirTypedConstant(array, ChirConstant.Aggregate(listOf(pair(7, -0.0), ChirTypedConstant(tuple, ChirConstant.Zero), pair(9, 2.5)))),
+        )
+        val pkg = createPackage(initializer = ChirConstant.Aggregate(if (malformed) members.take(1) else members), pointerFieldToInt = true)
         val callback =
             DefaultChirVariableDeclaration(
                 ChirSemanticId("global:callback"),
                 "callback",
-                pointer,
+                callbackType,
                 false,
-                setOf(ChirStringAttribute("initializer", "@make_zero")),
+                initializer = ChirTypedConstant(callbackType, ChirConstant.SymbolAddress(ChirSemanticId("fn:zero"), ChirConstantSymbolKind.FUNCTION)),
             )
         val later =
             DefaultChirVariableDeclaration(
@@ -688,18 +710,19 @@ class StructuredAggregateTypeTest {
                 "later",
                 int,
                 true,
-                setOf(ChirStringAttribute("initializer", "17")),
+                initializer = ChirTypedConstant(int, integer(17)),
             )
         return pkg.copy(members = pkg.members.copy(globalVariables = pkg.members.globalVariables + listOf(callback, later)))
     }
 
     private fun lower(pkg: ChirPackage) =
-        StructuredChirLowering(CGContext(pkg, CodegenOptions(emitRuntimeDeclarations = false))).lower(pkg.modules.single())
+        StructuredChirLowering(CGContext(pkg, CodegenOptions())).lower(pkg.modules.single())
 
     private fun createPackage(
         length: Int? = 3,
         byValue: Boolean = false,
-        initializer: String = "zeroinitializer",
+        initializer: ChirConstant = ChirConstant.Zero,
+        pointerFieldToInt: Boolean = false,
     ): ChirPackage {
         val int = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
         val byte = ChirResolvedTypeRef(ChirPrimitiveType.INT8)
@@ -708,7 +731,7 @@ class StructuredAggregateTypeTest {
         val ptr = ChirResolvedTypeRef(ChirCPointerType(node))
         val array = ChirResolvedTypeRef(if (length == null) ChirRawArrayType(ChirResolvedTypeRef(ChirTupleType(listOf(byte, double)))) else ChirVArrayType(ChirResolvedTypeRef(ChirTupleType(listOf(byte, double))), length.toLong()))
         val fields =
-            listOf(int, if (byValue) node else ptr, array).mapIndexed { index, type ->
+            listOf(int, if (byValue) node else if (pointerFieldToInt) ChirResolvedTypeRef(ChirCPointerType(int)) else ptr, array).mapIndexed { index, type ->
                 DefaultChirVariableDeclaration(ChirSemanticId("field:$index"), "field$index", type, true)
             }
         val declaration = DefaultChirStructDeclaration(ChirSemanticId("type:Node"), "Node", ChirTypeDeclarationId("sample", "Node"), fieldDeclarations = fields)
@@ -718,13 +741,13 @@ class StructuredAggregateTypeTest {
                 "root",
                 node,
                 true,
-                setOf(ChirStringAttribute("initializer", initializer)),
+                initializer = ChirTypedConstant(node, initializer),
             )
         val alloc =
             ChirMemoryExpression(
                 ChirSemanticId("expr:alloc"),
                 "alloca",
-                ChirConstantValue(ChirSemanticId("const:count"), int, "1"),
+                ChirConstantValue(ChirSemanticId("const:count"), int, ChirConstant.Integer(java.math.BigInteger.valueOf(1L))),
                 resultType = ptr,
             )
         val address = ChirLocalValue(alloc.semanticId, ptr, "allocation")

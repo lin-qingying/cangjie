@@ -1,6 +1,12 @@
 package org.cangnova.cangjie.chir.cfir2chir
 
 import org.cangnova.cangjie.cfir.declarations.CfirCallableDeclaration
+import org.cangnova.cangjie.cfir.declarations.CfirClassLikeDeclaration
+import org.cangnova.cangjie.cfir.resolve.toSymbol
+import org.cangnova.cangjie.cfir.session.CfirSession
+import org.cangnova.cangjie.cfir.types.ConeClassLikeType
+import org.cangnova.cangjie.chir.core.declaration.DefaultChirClassDeclaration
+import org.cangnova.cangjie.name.ClassId
 import org.cangnova.cangjie.cfir.declarations.CfirFunction
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
 import org.cangnova.cangjie.cfir.symbols.CfirClassLikeSymbol
@@ -39,7 +45,20 @@ class Cfir2ChirComponents(
      * 附加到 module 声明列表，保证函数值引用的目标真实存在。
      */
     val auxiliaryFunctions: Cfir2ChirAuxiliaryFunctionCollector = Cfir2ChirAuxiliaryFunctionCollector(),
-)
+    val externalTypeResolver: Cfir2ChirExternalTypeResolver = Cfir2ChirExternalTypeResolver.RESOLVED_SYMBOLS,
+) {
+    internal val importedHierarchy = linkedMapOf<ClassId, DefaultChirClassDeclaration>()
+    internal val resolvingHierarchy = linkedSetOf<ClassId>()
+}
+
+/** Resolve dependency declarations from the same frontend session that resolved the type. */
+fun interface Cfir2ChirExternalTypeResolver {
+    fun resolve(type: ConeClassLikeType, session: CfirSession): CfirClassLikeDeclaration?
+
+    companion object {
+        val RESOLVED_SYMBOLS = Cfir2ChirExternalTypeResolver { type, session -> type.toSymbol(session)?.cfir }
+    }
+}
 
 /** 为声明选择跨包身份；未被 actualization 覆盖的声明继续使用本地 CFIR 身份。 */
 internal fun Cfir2ChirComponents.declarationId(symbol: CfirBasedSymbol<*>): ChirSemanticId =

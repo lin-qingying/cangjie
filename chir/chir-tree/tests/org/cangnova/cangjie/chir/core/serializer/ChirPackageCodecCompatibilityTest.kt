@@ -35,6 +35,7 @@ import org.cangnova.cangjie.chir.core.type.ChirTupleType
 import org.cangnova.cangjie.chir.core.type.ChirTypeRelations
 import org.cangnova.cangjie.chir.core.type.ChirVArrayType
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
+import org.cangnova.cangjie.chir.core.value.ChirConstant
 import org.cangnova.cangjie.chir.core.value.ChirConstantKind
 import org.cangnova.cangjie.chir.core.value.ChirLocalValue
 import org.cangnova.cangjie.chir.core.value.ChirParameterValue
@@ -115,7 +116,7 @@ class ChirPackageCodecCompatibilityTest {
                 value = ChirConstantValue(
                     semanticId = ChirSemanticId("const:string-text-null"),
                     type = stringType,
-                    literal = "null",
+                    constant = ChirConstant.Text("null"),
                 ),
                 resultType = stringType,
                 resultLocalValue = ChirLocalValue(
@@ -130,7 +131,7 @@ class ChirPackageCodecCompatibilityTest {
                 value = ChirConstantValue(
                     semanticId = ChirSemanticId("const:null-literal"),
                     type = stringType,
-                    literal = "null",
+                    constant = ChirConstant.Null,
                     constantKind = ChirConstantKind.NULL,
                 ),
                 resultType = stringType,
@@ -196,13 +197,13 @@ class ChirPackageCodecCompatibilityTest {
         val debugExpression = ChirOtherExpression(
             semanticId = ChirSemanticId("expr:debug-metadata"),
             operation = "local",
-            operands = listOf(ChirConstantValue(ChirSemanticId("const:debug"), intType, "1")),
+            operands = listOf(ChirConstantValue(ChirSemanticId("const:debug"), intType, ChirConstant.Integer(java.math.BigInteger.ONE))),
             debugMetadata = ChirDebugMetadata("local", intType),
         )
         val constantExpressionId = ChirSemanticId("expr:constant-materialization")
         val constantExpression = ChirConstantExpression(
             semanticId = constantExpressionId,
-            value = ChirConstantValue(ChirSemanticId("const:materialized"), intType, "17"),
+            value = ChirConstantValue(ChirSemanticId("const:materialized"), intType, ChirConstant.Integer(java.math.BigInteger.valueOf(17))),
             resultType = intType,
             resultLocalValue = ChirLocalValue(
                 semanticId = ChirSemanticId("value:constant-materialized"),
@@ -255,7 +256,7 @@ class ChirPackageCodecCompatibilityTest {
         val expressions = listOf(
             ChirConstantExpression(
                 semanticId = floatExpressionId,
-                value = ChirConstantValue(ChirSemanticId("const:float-literal"), floatType, "-1.25e+12"),
+                value = ChirConstantValue(ChirSemanticId("const:float-literal"), floatType, ChirConstant.Float64((-1.25e+12).toRawBits())),
                 resultType = floatType,
                 resultLocalValue = ChirLocalValue(
                     semanticId = ChirSemanticId("value:float-literal"),
@@ -266,7 +267,7 @@ class ChirPackageCodecCompatibilityTest {
             ),
             ChirConstantExpression(
                 semanticId = runeExpressionId,
-                value = ChirConstantValue(ChirSemanticId("const:rune-literal"), runeType, "128512"),
+                value = ChirConstantValue(ChirSemanticId("const:rune-literal"), runeType, ChirConstant.Rune(128512)),
                 resultType = runeType,
                 resultLocalValue = ChirLocalValue(
                     semanticId = ChirSemanticId("value:rune-literal"),
@@ -521,8 +522,8 @@ class ChirPackageCodecCompatibilityTest {
                         ChirTupleExpression(
                             semanticId = tupleId,
                             elements = listOf(
-                                ChirConstantValue(ChirSemanticId("const:unit-tuple:unit"), unitType, "unit"),
-                                ChirConstantValue(ChirSemanticId("const:unit-tuple:int"), intType, "42"),
+                                ChirConstantValue(ChirSemanticId("const:unit-tuple:unit"), unitType, ChirConstant.Zero),
+                                ChirConstantValue(ChirSemanticId("const:unit-tuple:int"), intType, ChirConstant.Integer(java.math.BigInteger.valueOf(42))),
                             ),
                             resultType = tupleType,
                         ),
@@ -555,8 +556,8 @@ class ChirPackageCodecCompatibilityTest {
 
         assertEquals(
             listOf(
-                ChirConstantValue(ChirSemanticId("const:unit-tuple:unit"), unitType, "unit"),
-                ChirConstantValue(ChirSemanticId("const:unit-tuple:int"), intType, "42"),
+                ChirConstantValue(ChirSemanticId("const:unit-tuple:unit"), unitType, ChirConstant.Zero),
+                ChirConstantValue(ChirSemanticId("const:unit-tuple:int"), intType, ChirConstant.Integer(java.math.BigInteger.valueOf(42))),
             ),
             decodedTuple.elements,
         )
@@ -584,8 +585,8 @@ class ChirPackageCodecCompatibilityTest {
                         ChirTupleExpression(
                             semanticId = tupleId,
                             elements = listOf(
-                                ChirConstantValue(ChirSemanticId("const:bool-tuple:true"), boolType, "true"),
-                                ChirConstantValue(ChirSemanticId("const:bool-tuple:false"), boolType, "false"),
+                                ChirConstantValue(ChirSemanticId("const:bool-tuple:true"), boolType, ChirConstant.Bool(true)),
+                                ChirConstantValue(ChirSemanticId("const:bool-tuple:false"), boolType, ChirConstant.Bool(false)),
                             ),
                             resultType = tupleType,
                         ),
@@ -619,8 +620,8 @@ class ChirPackageCodecCompatibilityTest {
 
         assertEquals(
             listOf(
-                ChirConstantValue(ChirSemanticId("const:bool-tuple:true"), boolType, "true"),
-                ChirConstantValue(ChirSemanticId("const:bool-tuple:false"), boolType, "false"),
+                ChirConstantValue(ChirSemanticId("const:bool-tuple:true"), boolType, ChirConstant.Bool(true)),
+                ChirConstantValue(ChirSemanticId("const:bool-tuple:false"), boolType, ChirConstant.Bool(false)),
             ),
             decodedTuple.elements,
         )
@@ -708,6 +709,8 @@ class ChirPackageCodecCompatibilityTest {
         val bytes = CHIRPackageT().apply {
             name = "bad"
             path = "pkg:bad"
+            // A functionless package is valid; a nonzero dangling initializer VALUE is not.
+            packageInitFunc = 1L
             pkgAccessLevel = org.cangnova.cangjie.chir.official.stdx.CHIRFormat.PackageAccessLevel.INTERNAL.toInt()
             phase = Phase.RAW.toInt()
         }.serializeToBinary()

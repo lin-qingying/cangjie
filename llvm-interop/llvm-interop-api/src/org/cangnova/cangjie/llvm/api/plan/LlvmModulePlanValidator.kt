@@ -350,7 +350,8 @@ object LlvmModulePlanValidator {
                             PlanOpcode.NEG, PlanOpcode.BIT_NOT, PlanOpcode.LOGICAL_NOT, PlanOpcode.IDENTITY, PlanOpcode.FNEG,
                             PlanOpcode.FPTRUNC, PlanOpcode.FPEXT, PlanOpcode.SITOFP,
                             PlanOpcode.UITOFP, PlanOpcode.FPTOSI, PlanOpcode.FPTOUI,
-                            PlanOpcode.PTRTOINT, PlanOpcode.INTTOPTR,
+                            PlanOpcode.FPTOSI_SAT, PlanOpcode.FPTOUI_SAT,
+                            PlanOpcode.PTRTOINT, PlanOpcode.INTTOPTR, PlanOpcode.ADDRSPACECAST,
                             -> 1
 
                             PlanOpcode.LOAD -> 2
@@ -629,6 +630,11 @@ object LlvmModulePlanValidator {
                                     (source.kind == PlanTypeKind.FLOAT || source.kind == PlanTypeKind.DOUBLE)
                                 ) {
                                     require(resultType == operandType) { "floating identity type mismatch" }
+                                } else if (instruction.opcode == PlanOpcode.ADDRSPACECAST) {
+                                    require(
+                                        source.kind == PlanTypeKind.POINTER && target.kind == PlanTypeKind.POINTER &&
+                                            source.addressSpace != target.addressSpace,
+                                    ) { "addrspacecast requires pointers in different address spaces" }
                                 } else if (instruction.opcode == PlanOpcode.PTRTOINT || instruction.opcode == PlanOpcode.INTTOPTR) {
                                     require(
                                         if (instruction.opcode == PlanOpcode.PTRTOINT) {
@@ -647,7 +653,9 @@ object LlvmModulePlanValidator {
                                     ) {
                                         "bitcast requires scalar types of equal bit width"
                                     }
-                                } else if (instruction.opcode in PlanOpcode.FPTRUNC..PlanOpcode.FPTOUI) {
+                                } else if (instruction.opcode in PlanOpcode.FPTRUNC..PlanOpcode.FPTOUI ||
+                                    instruction.opcode in setOf(PlanOpcode.FPTOSI_SAT, PlanOpcode.FPTOUI_SAT)
+                                ) {
                                     val sourceFloat = source.kind == PlanTypeKind.FLOAT || source.kind == PlanTypeKind.DOUBLE
                                     val targetFloat = target.kind == PlanTypeKind.FLOAT || target.kind == PlanTypeKind.DOUBLE
                                     require(
@@ -655,7 +663,8 @@ object LlvmModulePlanValidator {
                                             PlanOpcode.FPTRUNC -> source.kind == PlanTypeKind.DOUBLE && target.kind == PlanTypeKind.FLOAT
                                             PlanOpcode.FPEXT -> source.kind == PlanTypeKind.FLOAT && target.kind == PlanTypeKind.DOUBLE
                                             PlanOpcode.SITOFP, PlanOpcode.UITOFP -> source.kind == PlanTypeKind.INTEGER && targetFloat
-                                            PlanOpcode.FPTOSI, PlanOpcode.FPTOUI -> sourceFloat && target.kind == PlanTypeKind.INTEGER
+                                            PlanOpcode.FPTOSI, PlanOpcode.FPTOUI, PlanOpcode.FPTOSI_SAT, PlanOpcode.FPTOUI_SAT ->
+                                                sourceFloat && target.kind == PlanTypeKind.INTEGER
                                             else -> false
                                         },
                                     ) { "invalid floating cast types" }
@@ -687,15 +696,21 @@ object LlvmModulePlanValidator {
                                     require(operands.all { valueTypes[it.id] == operandType }) {
                                         "integer operand type mismatch"
                                     }
-                                    require(types.getValue(operandType).kind == PlanTypeKind.INTEGER) {
-                                        "integer operation requires integer operands"
-                                    }
+                                    val operandRecord = types.getValue(operandType)
                                     if (instruction.opcode.isIntegerComparison) {
                                         val comparisonType = types.getValue(resultType)
                                         require(comparisonType.kind == PlanTypeKind.INTEGER && comparisonType.bitWidth == 1) {
                                             "integer comparison requires i1 result"
                                         }
+                                        val pointerEquality = instruction.opcode in setOf(PlanOpcode.ICMP_EQ, PlanOpcode.ICMP_NE) &&
+                                            operandRecord.kind == PlanTypeKind.POINTER
+                                        require(operandRecord.kind == PlanTypeKind.INTEGER || pointerEquality) {
+                                            "integer comparison requires integer operands, except pointer equality"
+                                        }
                                     } else {
+                                        require(operandRecord.kind == PlanTypeKind.INTEGER) {
+                                            "integer operation requires integer operands"
+                                        }
                                         require(resultType == operandType) {
                                             "integer operation result type mismatch"
                                         }

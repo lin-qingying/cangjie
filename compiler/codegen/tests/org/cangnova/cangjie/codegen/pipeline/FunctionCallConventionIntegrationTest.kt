@@ -14,6 +14,7 @@ import org.cangnova.cangjie.chir.core.model.ChirPackageMembers
 import org.cangnova.cangjie.chir.core.type.ChirFunctionType
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
+import org.cangnova.cangjie.chir.core.value.ChirConstant
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
 import org.cangnova.cangjie.chir.core.value.ChirImportedFunctionValue
 import org.cangnova.cangjie.chir.core.value.ChirLocalValue
@@ -114,9 +115,6 @@ class FunctionCallConventionIntegrationTest {
                 options = CodegenOptions(
                     validateChirBeforeLowering = true,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         )
@@ -171,7 +169,7 @@ class FunctionCallConventionIntegrationTest {
                 ChirConstantValue(
                     semanticId = ChirSemanticId("const:one"),
                     type = intType,
-                    literal = "1",
+                    constant = ChirConstant.Integer(java.math.BigInteger.valueOf(1L)),
                     attributes = setOf(ChirBooleanAttribute("noundef", enabled = true)),
                 ),
             ),
@@ -218,11 +216,7 @@ class FunctionCallConventionIntegrationTest {
                 options = CodegenOptions(
                     enabled = true,
                     validateChirBeforeLowering = true,
-                    verifyBeforeWrite = true,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         )
@@ -265,7 +259,7 @@ class FunctionCallConventionIntegrationTest {
                         returnValue = ChirConstantValue(
                             semanticId = ChirSemanticId("const:one"),
                             type = intType,
-                            literal = "1",
+                            constant = ChirConstant.Integer(java.math.BigInteger.valueOf(1L)),
                         ),
                     ),
                 ),
@@ -294,11 +288,7 @@ class FunctionCallConventionIntegrationTest {
                 options = CodegenOptions(
                     enabled = true,
                     validateChirBeforeLowering = true,
-                    verifyBeforeWrite = true,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         )

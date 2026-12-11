@@ -20,6 +20,7 @@ import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.type.ChirStructType
 import org.cangnova.cangjie.chir.core.type.ChirTypeDeclarationId
 import org.cangnova.cangjie.chir.core.type.ChirThisType
+import org.cangnova.cangjie.chir.core.value.ChirConstant
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
 import org.cangnova.cangjie.codegen.api.ChirCodegenInput
 import org.cangnova.cangjie.codegen.api.CodegenOptions
@@ -57,7 +58,7 @@ class TypeDeclarationIntegrationTest {
                     expressions = emptyList(),
                     terminator = ChirReturnTerminator(
                         semanticId = ChirSemanticId("term:empty-class-layout:return"),
-                        returnValue = ChirConstantValue(ChirSemanticId("const:empty-class-layout"), intType, "0"),
+                        returnValue = ChirConstantValue(ChirSemanticId("const:empty-class-layout"), intType, ChirConstant.Integer(java.math.BigInteger.valueOf(0L))),
                     ),
                 ),
             ),
@@ -138,7 +139,7 @@ class TypeDeclarationIntegrationTest {
                         returnValue = ChirConstantValue(
                             semanticId = ChirSemanticId("const:record"),
                             type = recordType,
-                            literal = "zeroinitializer",
+                            constant = ChirConstant.Zero,
                         ),
                     ),
                 ),
@@ -217,7 +218,7 @@ class TypeDeclarationIntegrationTest {
                         returnValue = ChirConstantValue(
                             semanticId = ChirSemanticId("const:alias"),
                             type = aliasType,
-                            literal = "zeroinitializer",
+                            constant = ChirConstant.Zero,
                         ),
                     ),
                 ),
@@ -285,7 +286,7 @@ class TypeDeclarationIntegrationTest {
                             address = ChirConstantValue(
                                 semanticId = ChirSemanticId("const:count"),
                                 type = intType,
-                                literal = "1",
+                                constant = ChirConstant.Integer(java.math.BigInteger.valueOf(1L)),
                             ),
                             resultType = intType,
                         ),
@@ -295,7 +296,7 @@ class TypeDeclarationIntegrationTest {
                         returnValue = ChirConstantValue(
                             semanticId = ChirSemanticId("const:zero"),
                             type = intType,
-                            literal = "0",
+                            constant = ChirConstant.Integer(java.math.BigInteger.valueOf(0L)),
                         ),
                     ),
                 ),
@@ -378,11 +379,7 @@ class TypeDeclarationIntegrationTest {
                 options = CodegenOptions(
                     enabled = true,
                     validateChirBeforeLowering = validateBeforeLowering,
-                    verifyBeforeWrite = true,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         )

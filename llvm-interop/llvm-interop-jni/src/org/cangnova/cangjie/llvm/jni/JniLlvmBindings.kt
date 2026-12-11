@@ -123,14 +123,6 @@ internal object JniLlvmBindings : LlvmBindings {
     override fun moduleAddGlobal(module: LlvmModuleRef, type: LlvmTypeRef, name: String): LlvmValueRef =
         LlvmValueRef(LlvmNative.moduleAddGlobal(module.address, type.address, name))
 
-    /**
-     * 在上下文中解析 LLVM assembly 文本为模块。
-     */
-    override fun moduleParseAssemblyInContext(
-        name: String,
-        assembly: String,
-        context: LlvmContextRef,
-    ): LlvmModuleRef = LlvmModuleRef(LlvmNative.moduleParseAssemblyInContext(name, assembly, context.address))
 
     /**
      * 将模块打印为 LLVM IR 文本。

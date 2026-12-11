@@ -37,6 +37,16 @@ class ChirPackageNominalTypeIndexTest {
     }
 
     @Test
+    fun `indexes module definitions and rejects duplicates across module and package ownership`() {
+        val identity = ChirTypeDeclarationId("module", "Node")
+        val node = DefaultChirClassDeclaration(ChirSemanticId("def:Node"), "Node", identity)
+        val pkg = ChirPackage(ChirSemanticId("pkg:module"), "module",
+            listOf(ChirModule(ChirSemanticId("mod:module"), "module", listOf(node))))
+        assertSame(node, pkg.nominalTypeDefinitionsById.getValue(identity))
+        assertThrows<IllegalStateException> { pkg.copy(typeDefinitions = listOf(node)).nominalTypeDefinitionsById }
+    }
+
+    @Test
     fun `rejects duplicate nominal declaration identity across package definition sets`() {
         val id = ChirTypeDeclarationId("shared", "Node")
         val local = DefaultChirClassDeclaration(

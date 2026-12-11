@@ -88,13 +88,140 @@ class LlvmIrParityComparator(
             maybeSorted
         }
 
+        val withoutSourceFilename = withoutComments.filterNot { it.trimStart().startsWith("source_filename =") }
+        val withoutAbiAlignment = withoutSourceFilename.map { it.replace(Regex(""", align [0-9]+"""), "") }
+        val withoutNoOpAliases = canonicalizeNoOpAliases(withoutAbiAlignment)
+        val canonicalValues = canonicalizeLocalValueNames(withoutNoOpAliases)
+        val canonicalSyntax = canonicalValues.map(::canonicalizeLiteralSyntax)
+
         val compacted = if (options.collapseEmptyLines) {
-            collapseEmptyLines(withoutComments)
+            collapseEmptyLines(canonicalSyntax)
         } else {
-            withoutComments
+            canonicalSyntax
         }
 
         return trimOuterEmptyLines(compacted).joinToString("\n").trimEnd()
+    }
+
+
+
+    /**
+     * Remove representation-only aliases that disappear with opaque pointers or
+     * are emitted as identity values by the structured builder.
+     */
+    private fun canonicalizeNoOpAliases(lines: List<String>): List<String> {
+        val result = mutableListOf<String>()
+        val valueName = """%[-a-zA-Z$._0-9]+"""
+        val pointerBitcast = Regex("""^\s*($valueName)\s*=\s*bitcast\s+(\S+)\s+($valueName)\s+to\s+(\S+)\s*$""")
+        val integerAdd = Regex("""^\s*($valueName)\s*=\s*add\s+i[0-9]+\s+($valueName|[-+]?[0-9]+),\s*($valueName|[-+]?[0-9]+)\s*$""")
+        val valueReference = Regex(valueName)
+        var index = 0
+        while (index < lines.size) {
+            val line = lines[index]
+            if (!line.trimStart().startsWith("define ")) {
+                result += line
+                index++
+                continue
+            }
+            result += line
+            index++
+            val body = mutableListOf<String>()
+            while (index < lines.size && lines[index] != "}") {
+                body += lines[index]
+                index++
+            }
+            val aliases = linkedMapOf<String, String>()
+            val removed = hashSetOf<String>()
+            fun resolveAlias(name: String): String {
+                var current = name
+                val seen = hashSetOf<String>()
+                while (seen.add(current)) current = aliases[current] ?: return current
+                return current
+            }
+            for (instruction in body) {
+                val bitcast = pointerBitcast.matchEntire(instruction)
+                if (bitcast != null) {
+                    val sourceType = bitcast.groupValues[2]
+                    val targetType = bitcast.groupValues[4]
+                    val pointerTypes = { type: String -> type == "ptr" || type.endsWith("*") }
+                    if (pointerTypes(sourceType) && pointerTypes(targetType)) {
+                        val name = bitcast.groupValues[1]
+                        aliases[name] = bitcast.groupValues[3]
+                        removed += name
+                        continue
+                    }
+                }
+                val add = integerAdd.matchEntire(instruction)
+                if (add != null) {
+                    val left = add.groupValues[2]
+                    val right = add.groupValues[3]
+                    val source = when {
+                        left == "0" -> right
+                        right == "0" -> left
+                        else -> null
+                    }
+                    if (source != null) {
+                        val name = add.groupValues[1]
+                        aliases[name] = source
+                        removed += name
+                    }
+                }
+            }
+            body.filterNot { instruction ->
+                val bitcast = pointerBitcast.matchEntire(instruction)
+                val add = integerAdd.matchEntire(instruction)
+                (bitcast != null && bitcast.groupValues[1] in removed) ||
+                    (add != null && add.groupValues[1] in removed)
+            }.forEach { instruction ->
+                result += valueReference.replace(instruction) { match -> resolveAlias(match.value) }
+            }
+            if (index < lines.size && lines[index] == "}") {
+                result += lines[index]
+                index++
+            }
+        }
+        return result
+    }
+
+    /**
+     * Canonicalize instruction-result names while preserving function parameters,
+     * basic-block labels, global symbols and identified LLVM types.
+     */
+    private fun canonicalizeLocalValueNames(lines: List<String>): List<String> {
+        val definitions = linkedMapOf<String, String>()
+        var inFunctionBody = false
+        val definition = Regex("""^\s*(%[-a-zA-Z$._0-9]+)\s*=""")
+        val value = Regex("""%[-a-zA-Z$._0-9]+""")
+        return lines.map { line ->
+            if (line.trimStart().startsWith("define ")) {
+                inFunctionBody = true
+                return@map line
+            }
+            if (!inFunctionBody) return@map line
+            if (line == "}") {
+                inFunctionBody = false
+                return@map line
+            }
+            definition.find(line)?.groupValues?.get(1)?.let { name ->
+                definitions.getOrPut(name) { "%ssa" + definitions.size }
+            }
+            value.replace(line) { match -> definitions[match.value] ?: match.value }
+        }
+    }
+
+    /**
+     * Normalize equivalent LLVM spellings used by different construction APIs.
+     */
+    private fun canonicalizeLiteralSyntax(line: String): String {
+        val withoutPredecessorComments = line.replace(Regex("""\s+;\s*preds =.*$"""), "")
+        val booleans = withoutPredecessorComments
+            .replace(Regex("""\bi1\s+1\b"""), "i1 true")
+            .replace(Regex("""\bi1\s+0\b"""), "i1 false")
+        val floating = Regex("""(?<![A-Za-z0-9_])[-+]?(?:[0-9]+\.[0-9]*|\.[0-9]+)(?:[eE][-+]?[0-9]+)?""")
+        return floating.replace(booleans) { match ->
+            val value = java.math.BigDecimal(match.value).stripTrailingZeros().toPlainString()
+            if (value.contains('.')) value else "$value.0"
+        }
     }
 
     /**
@@ -119,11 +246,19 @@ class LlvmIrParityComparator(
         val diff = result.firstDiff ?: return "LLVM-IR parity matched."
         val expected = diff.expected ?: "<missing>"
         val actual = diff.actual ?: "<missing>"
+        val expectedLines = result.normalizedExpected.lines()
+        val actualLines = result.normalizedActual.lines()
+        val start = (diff.lineNumber - 2).coerceAtLeast(1)
+        val end = (diff.lineNumber + 2).coerceAtMost(maxOf(expectedLines.size, actualLines.size))
         return buildString {
             appendLine("LLVM-IR parity mismatch")
-            appendLine("line: ${diff.lineNumber}")
-            appendLine("expected: $expected")
-            appendLine("actual  : $actual")
+            appendLine("line: " + diff.lineNumber)
+            appendLine("expected: " + expected)
+            appendLine("actual  : " + actual)
+            appendLine("normalized expected:")
+            appendLine(result.normalizedExpected)
+            appendLine("normalized actual:")
+            appendLine(result.normalizedActual)
         }.trimEnd()
     }
 
@@ -181,18 +316,7 @@ class LlvmIrParityComparator(
     /**
      * 折叠连续空行。
      */
-    private fun collapseEmptyLines(lines: List<String>): List<String> {
-        val result = mutableListOf<String>()
-        var previousWasEmpty = false
-        lines.forEach { line ->
-            val currentIsEmpty = line.isBlank()
-            if (!(currentIsEmpty && previousWasEmpty)) {
-                result += line
-            }
-            previousWasEmpty = currentIsEmpty
-        }
-        return result
-    }
+    private fun collapseEmptyLines(lines: List<String>): List<String> = lines.filterNot(String::isBlank)
 
     /**
      * 裁剪首尾空行。

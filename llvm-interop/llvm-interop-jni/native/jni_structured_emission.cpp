@@ -113,7 +113,7 @@ EmissionRequest readRequest(EmissionReader& reader) {
     }
     if (reader.flag()) {
         TargetRequest target{reader.string(), reader.string(), reader.string(), reader.integer(), reader.integer(), reader.integer()};
-        if (target.triple.empty() || target.cpu.empty() || target.optimization > 3 || target.relocation > 6 || target.codeModel > 6) {
+        if (target.triple.empty() || target.cpu.empty() || target.optimization > 5 || target.relocation > 6 || target.codeModel > 6) {
             throw std::runtime_error("invalid LLVM target machine request");
         }
         request.target = std::move(target);
@@ -189,9 +189,10 @@ std::unique_ptr<llvm::TargetMachine> configureTarget(llvm::Module& module, const
         throw std::runtime_error("distinct DynamicNoPIC relocation requires 32-bit X86 Darwin");
     }
 #if LLVM_VERSION_MAJOR >= 18
-    const auto optimization = static_cast<llvm::CodeGenOptLevel>(request.optimization);
+    // Os/Oz use the corresponding IR pipeline; the machine optimization enum only has O0-O3.
+    const auto optimization = static_cast<llvm::CodeGenOptLevel>(request.optimization >= 4 ? 2 : request.optimization);
 #else
-    const auto optimization = static_cast<llvm::CodeGenOpt::Level>(request.optimization);
+    const auto optimization = static_cast<llvm::CodeGenOpt::Level>(request.optimization >= 4 ? 2 : request.optimization);
 #endif
     auto machine = std::unique_ptr<llvm::TargetMachine>(target->createTargetMachine(
         triple, request.cpu, request.features, llvm::TargetOptions(), relocation, codeModel, optimization, request.codeModel == 1));

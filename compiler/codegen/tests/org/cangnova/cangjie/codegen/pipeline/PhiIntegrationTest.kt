@@ -12,10 +12,17 @@ import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.model.ChirPackage
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
+import org.cangnova.cangjie.chir.core.value.ChirConstant
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
 import org.cangnova.cangjie.chir.core.value.ChirLocalValue
 import org.cangnova.cangjie.codegen.api.ChirCodegenInput
 import org.cangnova.cangjie.codegen.api.CodegenOptions
+import org.cangnova.cangjie.codegen.context.CGContext
+import org.cangnova.cangjie.codegen.structured.StructuredChirLowering
+import org.cangnova.cangjie.llvm.api.plan.PlanOpcode
+import org.cangnova.cangjie.llvm.api.plan.PlanOperand
+import org.cangnova.cangjie.llvm.api.plan.PlanTypeKind
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -49,7 +56,7 @@ class PhiIntegrationTest {
                         condition = ChirConstantValue(
                             semanticId = ChirSemanticId("const:cond"),
                             type = i1Type,
-                            literal = "true",
+                            constant = ChirConstant.Bool(true),
                         ),
                         trueTargetBlockId = thenBlockId,
                         falseTargetBlockId = elseBlockId,
@@ -84,13 +91,13 @@ class PhiIntegrationTest {
                                 ChirConstantValue(
                                     semanticId = ChirSemanticId("const:then"),
                                     type = intType,
-                                    literal = "1",
+                                    constant = ChirConstant.Integer(java.math.BigInteger.valueOf(1L)),
                                     attributes = setOf(ChirStringAttribute("pred", thenBlockId.value)),
                                 ),
                                 ChirConstantValue(
                                     semanticId = ChirSemanticId("const:else"),
                                     type = intType,
-                                    literal = "2",
+                                    constant = ChirConstant.Integer(java.math.BigInteger.valueOf(2L)),
                                     attributes = setOf(ChirStringAttribute("pred", elseBlockId.value)),
                                 ),
                             ),
@@ -110,33 +117,40 @@ class PhiIntegrationTest {
             entryBlockId = ChirSemanticId("block:entry"),
         )
 
-        val output = DefaultChirToLlvmCodeGenerator().generate(
-            ChirCodegenInput(
-                chirPackage = ChirPackage(
-                    semanticId = ChirSemanticId("pkg:phi"),
+        val pkg = ChirPackage(
+            semanticId = ChirSemanticId("pkg:phi"),
+            name = "phi",
+            modules = listOf(
+                ChirModule(
+                    semanticId = ChirSemanticId("mod:phi"),
                     name = "phi",
-                    modules = listOf(
-                        ChirModule(
-                            semanticId = ChirSemanticId("mod:phi"),
-                            name = "phi",
-                            declarations = listOf(function),
-                        ),
-                    ),
-                ),
-                options = CodegenOptions(
-                    enabled = true,
-                    validateChirBeforeLowering = true,
-                    verifyBeforeWrite = true,
-                    emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
+                    declarations = listOf(function),
                 ),
             ),
         )
-
-        val ir = output.modules.single().ir
-        assertTrue(ir.contains("%expr_phi = phi i32 [ 1, %then ], [ 2, %else ]"), ir)
-        assertTrue(ir.contains("ret i32 %expr_phi"), ir)
+        val options = CodegenOptions(
+            enabled = true,
+            validateChirBeforeLowering = true,
+            emitBitcode = false,
+        )
+        val plan = StructuredChirLowering(CGContext(pkg, options)).lower(pkg.modules.single())
+        val lowered = plan.functions.single { it.name == "phi" }
+        val merge = lowered.blocks.single { it.name == "merge" }
+        val phi = merge.instructions.single { it.opcode == PlanOpcode.PHI }
+        val thenBlock = lowered.blocks.single { it.name == "then" }
+        val elseBlock = lowered.blocks.single { it.name == "else" }
+        val int32Type = plan.types.single { it.kind == PlanTypeKind.INTEGER && it.bitWidth == 32 }.id
+        val one = plan.constants.indexOfFirst { it.type == int32Type && it.bits == 1L }
+        val two = plan.constants.indexOfFirst { it.type == int32Type && it.bits == 2L }
+        assertTrue(one >= 0 && two >= 0, plan.constants.toString())
+        assertEquals(
+            listOf(
+                PlanOperand.Constant(one), PlanOperand.Block(thenBlock.id),
+                PlanOperand.Constant(two), PlanOperand.Block(elseBlock.id),
+            ),
+            phi.operands,
+        )
+        val returned = merge.instructions.single { it.opcode == PlanOpcode.RETURN }
+        assertEquals(PlanOperand.Value(checkNotNull(phi.result)), returned.operands.single())
     }
 }

@@ -14,11 +14,18 @@
 4. **原生所有权清晰**：LLVMContext、Module、Builder、TargetMachine 的生命周期明确管理，不公开裸指针。
 5. **LLVM C++ API 实现**：原生实现使用 LLVM C++ `IRBuilder`、`Module`、`PassBuilder` 和 `TargetMachine`；JNI 是自有窄 ABI，不向 JVM 暴露 LLVM C++ ABI。
 6. **可观测性**：保留 LLVM IR dump、验证诊断和可复现测试；文本仅用于诊断/快照，不作为生产输入。
-7. **可验证迁移**：迁移期间保留文本后端作测试对照，直至结构化路径覆盖全部生产 lowering。
+7. **唯一生产路径**：只允许结构化 lowering；不保留旧文本后端、兼容配置或回退。
 
-## 当前基线
+## 迁移前基线
 
-当前 `CGModule`、`CGFunction` 和表达式 dispatcher 在 Kotlin 中生成 LLVM IR 文本；`JniLlvmBackend` 将文本传给 JNI，原生侧通过 LLVM C API 解析 assembly，再执行验证、Pass、Bitcode/Object 发射。仓库已有 `llvm-interop-api`、`llvm-interop-jni`、句柄包装、Builder API 和部分 JNI builder 方法，但生产 codegen 仍调用 `moduleParseAssemblyInContext`，尚未形成 CHIR 到 LLVM Module 的结构化生产路径。
+迁移前 `CGModule`、`CGFunction` 和表达式 dispatcher 在 Kotlin 中生成 LLVM IR 文本；`JniLlvmBackend` 将文本传给 JNI，原生侧通过 LLVM C API 解析 assembly，再执行验证、Pass、Bitcode/Object 发射。仓库已有 `llvm-interop-api`、`llvm-interop-jni`、句柄包装、Builder API 和部分 JNI builder 方法，但生产 codegen 仍调用 `moduleParseAssemblyInContext`，尚未形成 CHIR 到 LLVM Module 的结构化生产路径。
+
+## 当前状态（结构化入口切换）
+
+- 默认 codegen 直接生成 `LlvmModulePlan` 并调用 JNI 原生构建与发射入口；不再接受 LLVM assembly 输入。
+- 已删除旧 Kotlin 文本生成器、运行时文本模板、LLVM assembly parser JNI 绑定与旧后端选择配置。
+- `.ll` 仅作为原生模块的打印输出和测试快照，不作为编译输入。全局初始值与聚合常量使用类型化常量；不解析旧 LLVM 常量表达式字符串。
+- 尚有 lowering 语义覆盖和测试迁移缺口，必须在结构化路径修复，不得恢复旧实现。
 
 ## 分阶段工作项
 
@@ -56,7 +63,7 @@
 ### W5 — 对照验证、性能与移除生产文本解析
 - 对比旧文本路径与新结构化路径的 LLVM IR/bitcode 语义和执行结果。
 - 增加真实 LLVM 工具链验证、执行回归和分阶段性能基准。
-- 结构化路径覆盖并通过验收后，将文本路径降为测试/诊断工具或删除生产入口。
+- 旧文本实现已经删除；以原生 IR 输出、历史快照、bitcode 和执行结果验证，不恢复文本生成器。
 - 验收：所有支持的 CHIR 操作均有覆盖，无未解释语义差异，性能数据可复现，生产 codegen 不再调用 LLVM assembly parser。
 
 ## 关键设计约束

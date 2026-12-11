@@ -1,5 +1,9 @@
 package org.cangnova.cangjie.codegen.pipeline
 
+import org.cangnova.cangjie.chir.core.value.ChirTypedConstant
+
+import org.cangnova.cangjie.chir.core.value.ChirConstant
+
 import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
@@ -32,13 +36,14 @@ class GlobalAndRuntimeMappingIntegrationTest {
     @Test
     fun `emits globals constants and package runtime entry mappings`() {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
+        val unitType = ChirResolvedTypeRef(ChirPrimitiveType.UNIT)
         val initFunctionId = ChirSemanticId("fn:init")
         val literalInitFunctionId = ChirSemanticId("fn:literal_init")
 
         val initFunction = DefaultChirFunctionDeclaration(
             semanticId = initFunctionId,
             name = "init",
-            returnType = intType,
+            returnType = unitType,
             parameters = emptyList(),
             blocks = listOf(
                 ChirBlock(
@@ -47,11 +52,7 @@ class GlobalAndRuntimeMappingIntegrationTest {
                     expressions = emptyList(),
                     terminator = ChirReturnTerminator(
                         semanticId = ChirSemanticId("term:init:return"),
-                        returnValue = ChirConstantValue(
-                            semanticId = ChirSemanticId("const:init"),
-                            type = intType,
-                            literal = "0",
-                        ),
+                        returnValue = null,
                     ),
                 ),
             ),
@@ -60,7 +61,7 @@ class GlobalAndRuntimeMappingIntegrationTest {
         val literalInitFunction = DefaultChirFunctionDeclaration(
             semanticId = literalInitFunctionId,
             name = "literal_init",
-            returnType = intType,
+            returnType = unitType,
             parameters = emptyList(),
             blocks = listOf(
                 ChirBlock(
@@ -69,11 +70,7 @@ class GlobalAndRuntimeMappingIntegrationTest {
                     expressions = emptyList(),
                     terminator = ChirReturnTerminator(
                         semanticId = ChirSemanticId("term:literal_init:return"),
-                        returnValue = ChirConstantValue(
-                            semanticId = ChirSemanticId("const:literal_init"),
-                            type = intType,
-                            literal = "0",
-                        ),
+                        returnValue = null,
                     ),
                 ),
             ),
@@ -106,9 +103,9 @@ class GlobalAndRuntimeMappingIntegrationTest {
                                 type = intType,
                                 mutable = false,
                                 attributes = setOf(
-                                    ChirStringAttribute("initializer", "7"),
                                     ChirStringAttribute("linkage", "internal"),
                                 ),
+                                initializer = ChirTypedConstant(intType, ChirConstant.Integer(java.math.BigInteger.valueOf(7))),
                             ),
                         ),
                         importedVariables = listOf(
@@ -127,11 +124,7 @@ class GlobalAndRuntimeMappingIntegrationTest {
                 options = CodegenOptions(
                     enabled = true,
                     validateChirBeforeLowering = true,
-                    verifyBeforeWrite = true,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         )
@@ -140,8 +133,10 @@ class GlobalAndRuntimeMappingIntegrationTest {
         assertTrue(ir.contains("@g_mut = global i32 0"), ir)
         assertTrue(ir.contains("@g_const = internal constant i32 7"), ir)
         assertTrue(ir.contains("@g_ext = external global i32"), ir)
-        assertTrue(ir.contains("@cangjie.package.init = internal constant ptr @init"), ir)
-        assertTrue(ir.contains("@cangjie.package.literal_init = internal constant ptr @literal_init"), ir)
+        assertTrue(ir.contains("@llvm.global_ctors = appending global"), ir)
+        val dispatcher = ir.substringAfter("define internal void @cangjie.module.initialize()")
+        assertTrue(dispatcher.indexOf("call void @literal_init()") in 0 until dispatcher.indexOf("call void @init()"), ir)
+        assertTrue(dispatcher.contains("call void @init()"), ir)
     }
 
     /**
@@ -167,11 +162,7 @@ class GlobalAndRuntimeMappingIntegrationTest {
                     options = CodegenOptions(
                         enabled = true,
                         validateChirBeforeLowering = false,
-                        verifyBeforeWrite = true,
                         emitBitcode = false,
-                        emitComments = false,
-                        emitModuleHeader = false,
-                        emitRuntimeDeclarations = false,
                     ),
                 ),
             )
@@ -205,7 +196,7 @@ class GlobalAndRuntimeMappingIntegrationTest {
                             semanticId = ChirSemanticId("expr:store-official-global"),
                             operation = "store",
                             address = ChirGlobalValue(globalId, pointerType, "_CNat10MS_PER_SECE"),
-                            value = ChirConstantValue(ChirSemanticId("const:global-value"), intType, "1"),
+                            value = ChirConstantValue(ChirSemanticId("const:global-value"), intType, ChirConstant.Integer(java.math.BigInteger.valueOf(1L))),
                         ),
                         ChirMemoryExpression(
                             semanticId = ChirSemanticId("expr:store-official-imported-global"),
@@ -215,12 +206,12 @@ class GlobalAndRuntimeMappingIntegrationTest {
                                 pointerType,
                                 "_CNat11EXTERNAL_VARV",
                             ),
-                            value = ChirConstantValue(ChirSemanticId("const:imported-global-value"), intType, "2"),
+                            value = ChirConstantValue(ChirSemanticId("const:imported-global-value"), intType, ChirConstant.Integer(java.math.BigInteger.valueOf(2L))),
                         ),
                     ),
                     terminator = ChirReturnTerminator(
                         semanticId = ChirSemanticId("term:return-official-globals"),
-                        returnValue = ChirConstantValue(ChirSemanticId("const:return-official-globals"), intType, "0"),
+                        returnValue = ChirConstantValue(ChirSemanticId("const:return-official-globals"), intType, ChirConstant.Integer(java.math.BigInteger.valueOf(0L))),
                     ),
                 ),
             ),
@@ -261,11 +252,7 @@ class GlobalAndRuntimeMappingIntegrationTest {
                 options = CodegenOptions(
                     enabled = true,
                     validateChirBeforeLowering = true,
-                    verifyBeforeWrite = true,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         )

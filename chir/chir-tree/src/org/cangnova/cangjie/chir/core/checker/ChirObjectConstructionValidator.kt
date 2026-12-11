@@ -17,6 +17,7 @@ internal object ChirObjectConstructionValidator {
         val declarations = pkg.allDeclarations
         val types = declarations.filterIsInstance<ChirCustomTypeDeclaration>().associateBy { it.semanticId }
         val functions = declarations.filterIsInstance<ChirFunctionDeclaration>().associateBy { it.semanticId }
+        val importedOwners = pkg.importedTypeDefinitions.mapTo(hashSetOf()) { it.semanticId }
         val unit = ChirResolvedTypeRef(ChirPrimitiveType.UNIT)
         val handles = functions.values.flatMap { it.blocks }.flatMap { it.expressions }
             .filterIsInstance<ChirObjectAllocateExpression>().mapTo(hashSetOf()) { it.semanticId }
@@ -32,8 +33,9 @@ internal object ChirObjectConstructionValidator {
             for (allocation in allocations) {
                 val owner = types[allocation.allocatedTypeId]
                 val type = (allocation.instanceType as? ChirResolvedTypeRef)?.type
-                if (!((owner is ChirClassDeclaration && type is ChirClassType) ||
-                        (owner is ChirStructDeclaration && type is ChirStructType))) {
+                val nominal = if (type is ChirRefType) (type.referencedType as? ChirResolvedTypeRef)?.type else type
+                if (!((owner is ChirClassDeclaration && nominal is ChirClassType && owner.typeDeclarationId == nominal.declarationId) ||
+                        (owner is ChirStructDeclaration && type is ChirStructType && owner.typeDeclarationId == type.declarationId))) {
                     error(allocation.semanticId, "allocation requires class or struct storage of the corresponding kind")
                 }
             }
@@ -44,7 +46,8 @@ internal object ChirObjectConstructionValidator {
                 if (allocation == null || target == null || owner == null ||
                     target.constructedTypeId != allocation.allocatedTypeId ||
                     target !in owner.effectiveMemberDeclarations() ||
-                    target.returnType != unit || target.blocks.isEmpty() ||
+                    target.returnType != unit || (target.blocks.isEmpty() && !(target.isImported && !target.hasBody &&
+                        target.entryBlockId == null && target.constructedTypeId in importedOwners)) ||
                     construct.resultType != allocation.instanceType ||
                     target.parameters.map { it.type } != construct.arguments.map { it.type }
                 ) {

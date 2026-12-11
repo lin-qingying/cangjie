@@ -68,7 +68,7 @@ class StructuredTypedConstantTest {
     }
 
     private fun lower(pkg: ChirPackage) =
-        StructuredChirLowering(CGContext(pkg, CodegenOptions(emitRuntimeDeclarations = false))).lower(pkg.modules.single())
+        StructuredChirLowering(CGContext(pkg, CodegenOptions())).lower(pkg.modules.single())
 
     private fun fixture(
         wrongType: Boolean = false,

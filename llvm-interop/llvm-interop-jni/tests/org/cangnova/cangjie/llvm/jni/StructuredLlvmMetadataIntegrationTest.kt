@@ -76,7 +76,7 @@ class StructuredLlvmMetadataIntegrationTest {
         checkIr(ir)
         val bitcode = dir.resolve("metadata.bc")
         Files.write(bitcode, artifacts[1])
-        val llvm = Path.of(requireNotNull(System.getenv("CANGJIE_LLVM_JNI_TOOLCHAIN_HOME")), "bin", "llvm-dis")
+        val llvm = Path.of(requireNotNull(System.getenv("CANGJIE_LLVM_JNI_TOOLCHAIN_HOME")), "bin").resolveLlvmExecutable("llvm-dis")
         val major = requireNotNull(System.getenv("CANGJIE_LLVM_JNI_EXPECTED_MAJOR_VERSION")).toInt()
         val command =
             listOf(llvm.toString()) + (if (major == 14) listOf("-opaque-pointers") else emptyList()) +

@@ -1,5 +1,7 @@
 package org.cangnova.cangjie.codegen.pipeline
 
+import org.cangnova.cangjie.codegen.resolveLlvmExecutable
+
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirFunctionDeclaration
@@ -9,10 +11,15 @@ import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.model.ChirPackage
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
+import org.cangnova.cangjie.chir.core.value.ChirConstant
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
 import org.cangnova.cangjie.chir.core.value.ChirLocalValue
 import org.cangnova.cangjie.codegen.api.ChirCodegenInput
 import org.cangnova.cangjie.codegen.api.CodegenOptions
+import org.cangnova.cangjie.codegen.context.CGContext
+import org.cangnova.cangjie.codegen.structured.StructuredChirLowering
+import org.cangnova.cangjie.llvm.api.plan.PlanOpcode
+import org.cangnova.cangjie.llvm.api.plan.PlanOperand
 import org.junit.jupiter.api.Assertions.assertAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -27,10 +34,15 @@ class LocalValueIdentityIntegrationTest {
     @ParameterizedTest(name = "return display name: {0}")
     @ValueSource(strings = ["expr_second", "undefined_alias", "expr_first"])
     fun `return operand resolves its producer by semantic ID`(displayName: String) {
-        val ir = generateReturnsFirst(displayName)
-        assertTrue(ir.contains("%expr_first = add i32 17, 25"), ir)
-        assertTrue(ir.contains("%expr_second = add i32 100, 23"), ir)
-        assertEquals("ret i32 %expr_first", ir.lineSequence().map(String::trim).single { it.startsWith("ret ") }, ir)
+        val input = returnsFirstInput(displayName)
+        val plan = StructuredChirLowering(CGContext(input.chirPackage, input.options))
+            .lower(input.chirPackage.modules.single())
+        val main = plan.functions.single { it.name == "main" }
+        val instructions = main.blocks.flatMap { it.instructions }
+        val additions = instructions.filter { it.opcode == PlanOpcode.ADD }
+        assertEquals(2, additions.size)
+        val returned = instructions.single { it.opcode == PlanOpcode.RETURN }
+        assertEquals(PlanOperand.Value(checkNotNull(additions.first().result)), returned.operands.single())
     }
 
     @ParameterizedTest(name = "LLVM O0/O2, return display name: {0}")
@@ -38,8 +50,8 @@ class LocalValueIdentityIntegrationTest {
     fun `LLVM returns the first producer at O0 and O2 regardless of display name`(displayName: String) {
         val llvmDir = System.getenv("LLVM_DIR").orEmpty()
         assumeTrue(llvmDir.isNotBlank(), "set LLVM_DIR to run LLVM execution regressions")
-        val opt = Path.of(llvmDir, "bin", "opt")
-        val lli = Path.of(llvmDir, "bin", "lli")
+        val opt = Path.of(llvmDir, "bin").resolveLlvmExecutable("opt")
+        val lli = Path.of(llvmDir, "bin").resolveLlvmExecutable("lli")
         assertTrue(Files.isExecutable(opt) && Files.isExecutable(lli), "LLVM_DIR must contain executable opt and lli")
 
         val ir = generateReturnsFirst(displayName)
@@ -63,13 +75,16 @@ class LocalValueIdentityIntegrationTest {
         }
     }
 
-    private fun generateReturnsFirst(displayName: String): String {
+    private fun generateReturnsFirst(displayName: String): String =
+        DefaultChirToLlvmCodeGenerator().generate(returnsFirstInput(displayName)).modules.single().ir
+
+    private fun returnsFirstInput(displayName: String): ChirCodegenInput {
         val type = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
         fun add(name: String, left: Int, right: Int): ChirBinaryExpression = ChirBinaryExpression(
             semanticId = ChirSemanticId("expr:$name"),
             operator = "+",
-            left = ChirConstantValue(ChirSemanticId("const:$name:left"), type, left.toString()),
-            right = ChirConstantValue(ChirSemanticId("const:$name:right"), type, right.toString()),
+            left = ChirConstantValue(ChirSemanticId("const:$name:left"), type, ChirConstant.Integer(java.math.BigInteger.valueOf(left.toLong()))),
+            right = ChirConstantValue(ChirSemanticId("const:$name:right"), type, ChirConstant.Integer(java.math.BigInteger.valueOf(right.toLong()))),
             resultType = type,
         )
 
@@ -93,8 +108,7 @@ class LocalValueIdentityIntegrationTest {
             ),
             entryBlockId = ChirSemanticId("block:entry"),
         )
-        return DefaultChirToLlvmCodeGenerator().generate(
-            ChirCodegenInput(
+        return ChirCodegenInput(
                 chirPackage = ChirPackage(
                     semanticId = ChirSemanticId("pkg:identity"),
                     name = "identity",
@@ -102,12 +116,8 @@ class LocalValueIdentityIntegrationTest {
                 ),
                 options = CodegenOptions(
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
-            ),
-        ).modules.single().ir
+            )
     }
 
     private fun runTool(tool: Path, vararg arguments: String, expectedExitCode: Int = 0, detail: String = "") {

@@ -1,5 +1,7 @@
 package org.cangnova.cangjie.codegen.pipeline
 
+import org.cangnova.cangjie.codegen.resolveLlvmExecutable
+
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
 import org.cangnova.cangjie.chir.core.declaration.ChirFunctionDeclaration
@@ -11,6 +13,8 @@ import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.model.ChirPackage
 import org.cangnova.cangjie.chir.core.serializer.ChirPackageCodec
+import org.cangnova.cangjie.chir.core.serializer.DefaultOfficialStdxChirPackageImporter
+import org.cangnova.cangjie.chir.core.serializer.OfficialStdxChirSemanticPackageDecoder
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.value.ChirLocalValue
@@ -18,7 +22,6 @@ import org.cangnova.cangjie.chir.core.value.ChirParameterValue
 import org.cangnova.cangjie.codegen.api.ChirCodegenInput
 import org.cangnova.cangjie.codegen.api.CodegenOptions
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.params.ParameterizedTest
@@ -29,7 +32,7 @@ import java.nio.file.Path
 
 class SerializedNegationIntegrationTest {
     // 官方 UnaryExprDispatcher.cpp 的 HandleNegExpression：原生 NEG 按操作数类型选择 FNeg / Neg。
-    @ParameterizedTest(name = "{0}, metadata omitted: {2}")
+    @ParameterizedTest(name = "{0}, codec identity metadata omitted: {2}")
     @MethodSource("negationCases")
     fun `serialized native NEG lowers to floating or integer negation`(
         primitive: ChirPrimitiveType,
@@ -38,20 +41,20 @@ class SerializedNegationIntegrationTest {
     ) {
         val ir = generateNegation(primitive, withoutOperationMetadata)
         val instruction = if (primitive == ChirPrimitiveType.INT32) "sub i32 0," else "fneg $llvmType"
-        assertTrue(ir.contains("%expr_result = $instruction %operand"), ir)
+        assertTrue(ir.lineSequence().any { it.contains(" = $instruction %operand") }, ir)
     }
 
-    @ParameterizedTest(name = "LLVM19 {0}, metadata omitted: {2}")
+    @ParameterizedTest(name = "LLVM {0}, codec identity metadata omitted: {2}")
     @MethodSource("negationCases")
-    fun `LLVM19 executes decoded negation at O0 and O2 preserving signed zero`(
+    fun `LLVM executes decoded negation at O0 and O2 preserving signed zero`(
         primitive: ChirPrimitiveType,
         llvmType: String,
         withoutOperationMetadata: Boolean,
     ) {
         val llvmDir = System.getenv("LLVM_DIR").orEmpty()
-        assumeTrue(llvmDir.isNotBlank(), "set LLVM_DIR to run LLVM19 execution regressions")
-        val opt = Path.of(llvmDir, "bin", "opt")
-        val lli = Path.of(llvmDir, "bin", "lli")
+        assumeTrue(llvmDir.isNotBlank(), "set LLVM_DIR to run LLVM execution regressions")
+        val opt = Path.of(llvmDir, "bin").resolveLlvmExecutable("opt")
+        val lli = Path.of(llvmDir, "bin").resolveLlvmExecutable("lli")
         listOf(opt, lli).forEach { tool ->
             assertTrue(Files.isExecutable(tool), "LLVM_DIR must contain executable opt and lli")
         }
@@ -66,7 +69,7 @@ class SerializedNegationIntegrationTest {
             runTool(opt, "-passes=verify", "-disable-output", source.toString())
             runTool(opt, "-passes=default<O2>", "-verify-each", "-S", source.toString(), "-o", optimized.toString())
             listOf(source, optimized).forEach { input ->
-                runTool(lli, input.toString(), detail = "$primitive, metadata omitted: $withoutOperationMetadata (${input.fileName})\n$ir")
+                runTool(lli, input.toString(), detail = "$primitive, codec identity metadata omitted: $withoutOperationMetadata (${input.fileName})\n$ir")
             }
         } finally {
             Files.deleteIfExists(source)
@@ -155,47 +158,32 @@ class SerializedNegationIntegrationTest {
             name = "negation",
             modules = listOf(ChirModule(ChirSemanticId("mod:negation"), "negation", listOf(function))),
         )
-        // 两种有效操作都会序列化为原生 NEG；对照用例保留显式 neg / fneg metadata。
+        // Stdx Neg encodes the operation in the native kind; only repository identity metadata is optional.
         val encoded = ChirPackageCodec.serialize(chirPackage)
-        assertTrue(encoded.toString(Charsets.ISO_8859_1).contains(",op:${operator.canonicalName}"))
-        val payload = if (withoutOperationMetadata) withoutOperatorMetadata(encoded, operator.canonicalName) else encoded
-        if (withoutOperationMetadata) assertFalse(payload.toString(Charsets.ISO_8859_1).contains(",op:"))
-        val decoded = ChirPackageCodec.deserialize(payload)
+        val decoded = if (withoutOperationMetadata) {
+            DefaultOfficialStdxChirPackageImporter().importPackage(
+                OfficialStdxChirSemanticPackageDecoder.decode(encoded), chirPackage.semanticId,
+            )
+        } else {
+            ChirPackageCodec.deserialize(encoded)
+        }
         val decodedFunction = decoded.modules.single().declarations.single() as ChirFunctionDeclaration
         val decodedBlock = decodedFunction.blocks.single()
         val decodedExpression = decodedBlock.expressions.single() as ChirUnaryExpression
-        assertEquals(expression.semanticId, decodedExpression.semanticId)
+        if (!withoutOperationMetadata) assertEquals(expression.semanticId, decodedExpression.semanticId)
         assertEquals(type, decodedExpression.resultType)
         assertEquals(type, decodedExpression.operand.type)
         assertEquals(parameter.semanticId, decodedExpression.operand.semanticId)
         assertEquals(expression.semanticId, (decodedBlock.terminator as ChirReturnTerminator).returnValue?.semanticId)
-        if (!withoutOperationMetadata) assertEquals(operator.canonicalName, decodedExpression.operator)
+        assertEquals(operator.canonicalName, decodedExpression.operator)
         return DefaultChirToLlvmCodeGenerator().generate(
             ChirCodegenInput(
                 chirPackage = decoded,
                 options = CodegenOptions(
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         ).modules.single().ir
-    }
-
-    // 沿用右移回归的移除方式：保持 FlatBuffer 长度、offset、NEG kind 和表达式 ID，只填充包 ID。
-    private fun withoutOperatorMetadata(bytes: ByteArray, operator: String): ByteArray {
-        val marker = ",op:$operator".encodeToByteArray()
-        val index = (0..bytes.size - marker.size).single { offset ->
-            marker.indices.all { i -> bytes[offset + i] == marker[i] }
-        }
-        val prefix = "pkg:negation|".encodeToByteArray()
-        val pathStart = (0..index - prefix.size).single { offset ->
-            prefix.indices.all { i -> bytes[offset + i] == prefix[i] }
-        }
-        bytes.copyInto(bytes, pathStart + marker.size, pathStart, index)
-        bytes.fill('x'.code.toByte(), pathStart, pathStart + marker.size)
-        return bytes
     }
 
     private fun runTool(tool: Path, vararg arguments: String, detail: String = ""): String {

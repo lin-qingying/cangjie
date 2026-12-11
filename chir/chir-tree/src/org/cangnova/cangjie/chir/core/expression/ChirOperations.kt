@@ -343,6 +343,9 @@ data class ChirIntrinsicKind(val schemaCode: UShort) {
         get() = "official.intrinsic.$schemaCode"
 
     companion object {
+        /** Official Stdx intrinsic used to materialize the address of a global variable. */
+        val INOUT_PARAM = ChirIntrinsicKind(38u.toUShort())
+
         /** Stdx CHIR 与当前 CHIR schema 中 ARRAY_BUILT_IN_COPY_TO 的官方枚举值。 */
         val ARRAY_BUILT_IN_COPY_TO = ChirIntrinsicKind(7u)
 

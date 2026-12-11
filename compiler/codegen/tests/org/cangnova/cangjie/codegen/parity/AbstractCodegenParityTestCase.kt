@@ -1,5 +1,9 @@
 package org.cangnova.cangjie.codegen.parity
 
+import org.cangnova.cangjie.chir.core.value.ChirTypedConstant
+
+import org.cangnova.cangjie.chir.core.value.ChirConstant
+
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirBranchTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirConditionalBranchTerminator
@@ -104,11 +108,7 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
                     chirPackage = chirPackage,
                     options = CodegenOptions(
                         enabled = true,
-                        verifyBeforeWrite = true,
                         emitBitcode = false,
-                        emitComments = false,
-                        emitModuleHeader = false,
-                        emitRuntimeDeclarations = false,
                     ),
                 ),
             )
@@ -177,7 +177,7 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
                         returnValue = ChirConstantValue(
                             semanticId = ChirSemanticId("const:return"),
                             type = intType,
-                            literal = literal,
+                            constant = ChirConstant.Integer(literal.toBigInteger()),
                         ),
                     ),
                 ),
@@ -222,7 +222,7 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
                         condition = ChirConstantValue(
                             semanticId = ChirSemanticId("const:cond"),
                             type = i1Type,
-                            literal = "true",
+                            constant = ChirConstant.Bool(true),
                         ),
                         trueTargetBlockId = thenBlockId,
                         falseTargetBlockId = elseBlockId,
@@ -257,13 +257,13 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
                                 ChirConstantValue(
                                     semanticId = ChirSemanticId("const:one"),
                                     type = intType,
-                                    literal = "1",
+                                    constant = ChirConstant.Integer(java.math.BigInteger.valueOf(1L)),
                                     attributes = setOf(org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute("pred", thenBlockId.value)),
                                 ),
                                 ChirConstantValue(
                                     semanticId = ChirSemanticId("const:two"),
                                     type = intType,
-                                    literal = "2",
+                                    constant = ChirConstant.Integer(java.math.BigInteger.valueOf(2L)),
                                     attributes = setOf(org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute("pred", elseBlockId.value)),
                                 ),
                             ),
@@ -314,7 +314,7 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
         val callExpr = ChirCallExpression(
             semanticId = ChirSemanticId("expr:call"),
             callee = ChirImportedFunctionValue(
-                semanticId = ChirSemanticId("imported:ext_add"),
+                semanticId = ChirSemanticId("fn:ext_add"),
                 type = ChirResolvedTypeRef(
                     ChirFunctionType(
                         parameterTypes = listOf(intType),
@@ -328,7 +328,7 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
                 ChirConstantValue(
                     semanticId = ChirSemanticId("const:one"),
                     type = intType,
-                    literal = "1",
+                    constant = ChirConstant.Integer(java.math.BigInteger.valueOf(1L)),
                 ),
             ),
             resultType = intType,
@@ -391,7 +391,7 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
                         exceptionValue = ChirConstantValue(
                             semanticId = ChirSemanticId("const:exc"),
                             type = ptrType,
-                            literal = "null",
+                            constant = ChirConstant.Null,
                         ),
                         unwindTargetBlockId = unwindBlock,
                     ),
@@ -405,7 +405,7 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
                         returnValue = ChirConstantValue(
                             semanticId = ChirSemanticId("const:ret"),
                             type = intType,
-                            literal = "0",
+                            constant = ChirConstant.Integer(java.math.BigInteger.valueOf(0L)),
                         ),
                     ),
                 ),
@@ -420,12 +420,13 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
      */
     private fun buildRuntimeGlobalsFixturePackage(packageName: String, moduleName: String, functionName: String): ChirPackage {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
+        val unitType = ChirResolvedTypeRef(ChirPrimitiveType.UNIT)
         val initId = ChirSemanticId("fn:init")
         val literalInitId = ChirSemanticId("fn:literal_init")
         val initFunction = DefaultChirFunctionDeclaration(
             semanticId = initId,
             name = "init",
-            returnType = intType,
+            returnType = unitType,
             parameters = emptyList(),
             blocks = listOf(
                 ChirBlock(
@@ -434,11 +435,7 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
                     expressions = emptyList(),
                     terminator = ChirReturnTerminator(
                         semanticId = ChirSemanticId("term:init:return"),
-                        returnValue = ChirConstantValue(
-                            semanticId = ChirSemanticId("const:init"),
-                            type = intType,
-                            literal = "0",
-                        ),
+                        returnValue = null,
                     ),
                 ),
             ),
@@ -447,7 +444,7 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
         val literalInitFunction = DefaultChirFunctionDeclaration(
             semanticId = literalInitId,
             name = "literal_init",
-            returnType = intType,
+            returnType = unitType,
             parameters = emptyList(),
             blocks = listOf(
                 ChirBlock(
@@ -456,11 +453,7 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
                     expressions = emptyList(),
                     terminator = ChirReturnTerminator(
                         semanticId = ChirSemanticId("term:literal:return"),
-                        returnValue = ChirConstantValue(
-                            semanticId = ChirSemanticId("const:literal"),
-                            type = intType,
-                            literal = "0",
-                        ),
+                        returnValue = null,
                     ),
                 ),
             ),
@@ -481,7 +474,7 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
                         returnValue = ChirConstantValue(
                             semanticId = ChirSemanticId("const:ret"),
                             type = intType,
-                            literal = "0",
+                            constant = ChirConstant.Integer(java.math.BigInteger.valueOf(0L)),
                         ),
                     ),
                 ),
@@ -511,7 +504,7 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
                         name = "g_const",
                         type = intType,
                         mutable = false,
-                        attributes = setOf(org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute("initializer", "7")),
+                        initializer = ChirTypedConstant(intType, ChirConstant.Integer(java.math.BigInteger.valueOf(7))),
                     ),
                 ),
             ),
@@ -539,8 +532,8 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
                         ChirBinaryExpression(
                             semanticId = ChirSemanticId("expr:cmp"),
                             operator = "fgt",
-                            left = ChirConstantValue(ChirSemanticId("const:left"), f64, "1.5"),
-                            right = ChirConstantValue(ChirSemanticId("const:right"), f64, "0.5"),
+                            left = ChirConstantValue(ChirSemanticId("const:left"), f64, ChirConstant.Float64((1.5).toRawBits())),
+                            right = ChirConstantValue(ChirSemanticId("const:right"), f64, ChirConstant.Float64((0.5).toRawBits())),
                             resultType = bool,
                         ),
                     ),
@@ -582,7 +575,7 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
                                 ChirConstantValue(
                                     semanticId = ChirSemanticId("const:one"),
                                     type = i32,
-                                    literal = "1",
+                                    constant = ChirConstant.Integer(java.math.BigInteger.valueOf(1L)),
                                 ),
                             ),
                             resultType = i64,
@@ -634,20 +627,20 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
                         ChirMemoryExpression(
                             semanticId = ChirSemanticId("expr:alloca"),
                             operation = "alloca",
-                            address = ChirConstantValue(ChirSemanticId("const:count"), i64, "1"),
+                            address = ChirConstantValue(ChirSemanticId("const:count"), i64, ChirConstant.Integer(java.math.BigInteger.valueOf(1L))),
                             resultType = ptrI32,
                         ),
                         ChirMemoryExpression(
                             semanticId = ChirSemanticId("expr:store"),
                             operation = "store",
                             address = allocaLocal,
-                            value = ChirConstantValue(ChirSemanticId("const:value"), i32, "7"),
+                            value = ChirConstantValue(ChirSemanticId("const:value"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(7L))),
                         ),
                         ChirMemoryExpression(
                             semanticId = ChirSemanticId("expr:gep"),
                             operation = "getelementptr.inbounds",
                             address = allocaLocal,
-                            value = ChirConstantValue(ChirSemanticId("const:index"), i32, "0"),
+                            value = ChirConstantValue(ChirSemanticId("const:index"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(0L))),
                             resultType = ptrI32,
                         ),
                         ChirMemoryExpression(
@@ -696,7 +689,7 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
         val call = ChirCallExpression(
             semanticId = ChirSemanticId("expr:call"),
             callee = ChirImportedFunctionValue(
-                semanticId = ChirSemanticId("imported:ext_fast"),
+                semanticId = ChirSemanticId("fn:ext_fast"),
                 type = ChirResolvedTypeRef(
                     ChirFunctionType(parameterTypes = listOf(i32), returnType = i32),
                 ),
@@ -706,7 +699,7 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
                     org.cangnova.cangjie.chir.core.attribute.ChirBooleanAttribute("tail", enabled = true),
                 ),
             ),
-            arguments = listOf(ChirConstantValue(ChirSemanticId("const:one"), i32, "1")),
+            arguments = listOf(ChirConstantValue(ChirSemanticId("const:one"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(1L)))),
             resultType = i32,
         )
         val caller = DefaultChirFunctionDeclaration(
@@ -766,7 +759,7 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
                             operand = ChirConstantValue(
                                 semanticId = ChirSemanticId("const:one"),
                                 type = i32,
-                                literal = "1",
+                                constant = ChirConstant.Integer(java.math.BigInteger.valueOf(1L)),
                             ),
                             resultType = i32,
                         ),
@@ -809,17 +802,17 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
                                 ChirConstantValue(
                                     semanticId = ChirSemanticId("const:cond"),
                                     type = i1,
-                                    literal = "true",
+                                    constant = ChirConstant.Bool(true),
                                 ),
                                 ChirConstantValue(
                                     semanticId = ChirSemanticId("const:lhs"),
                                     type = i32,
-                                    literal = "1",
+                                    constant = ChirConstant.Integer(java.math.BigInteger.valueOf(1L)),
                                 ),
                                 ChirConstantValue(
                                     semanticId = ChirSemanticId("const:rhs"),
                                     type = i32,
-                                    literal = "2",
+                                    constant = ChirConstant.Integer(java.math.BigInteger.valueOf(2L)),
                                 ),
                             ),
                             resultType = i32,
@@ -859,43 +852,43 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
                         ChirBinaryExpression(
                             semanticId = ChirSemanticId("expr:and"),
                             operator = "and",
-                            left = ChirConstantValue(ChirSemanticId("const:and_lhs"), i32, "6"),
-                            right = ChirConstantValue(ChirSemanticId("const:and_rhs"), i32, "3"),
+                            left = ChirConstantValue(ChirSemanticId("const:and_lhs"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(6L))),
+                            right = ChirConstantValue(ChirSemanticId("const:and_rhs"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(3L))),
                             resultType = i32,
                         ),
                         ChirBinaryExpression(
                             semanticId = ChirSemanticId("expr:xor"),
                             operator = "xor",
                             left = ChirLocalValue(ChirSemanticId("expr:and"), i32, "expr_and"),
-                            right = ChirConstantValue(ChirSemanticId("const:xor_rhs"), i32, "1"),
+                            right = ChirConstantValue(ChirSemanticId("const:xor_rhs"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(1L))),
                             resultType = i32,
                         ),
                         ChirBinaryExpression(
                             semanticId = ChirSemanticId("expr:shl"),
                             operator = "shl",
                             left = ChirLocalValue(ChirSemanticId("expr:xor"), i32, "expr_xor"),
-                            right = ChirConstantValue(ChirSemanticId("const:shl_rhs"), i64, "1"),
+                            right = ChirConstantValue(ChirSemanticId("const:shl_rhs"), i64, ChirConstant.Integer(java.math.BigInteger.valueOf(1L))),
                             resultType = i32,
                         ),
                         ChirBinaryExpression(
                             semanticId = ChirSemanticId("expr:lshr"),
                             operator = "lshr",
                             left = ChirLocalValue(ChirSemanticId("expr:shl"), i32, "expr_shl"),
-                            right = ChirConstantValue(ChirSemanticId("const:lshr_rhs"), i64, "1"),
+                            right = ChirConstantValue(ChirSemanticId("const:lshr_rhs"), i64, ChirConstant.Integer(java.math.BigInteger.valueOf(1L))),
                             resultType = i32,
                         ),
                         ChirBinaryExpression(
                             semanticId = ChirSemanticId("expr:or"),
                             operator = "or",
                             left = ChirLocalValue(ChirSemanticId("expr:lshr"), i32, "expr_lshr"),
-                            right = ChirConstantValue(ChirSemanticId("const:or_rhs"), i32, "8"),
+                            right = ChirConstantValue(ChirSemanticId("const:or_rhs"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(8L))),
                             resultType = i32,
                         ),
                         ChirBinaryExpression(
                             semanticId = ChirSemanticId("expr:ashr"),
                             operator = "ashr",
-                            left = ChirConstantValue(ChirSemanticId("const:ashr_lhs"), i32, "-8"),
-                            right = ChirConstantValue(ChirSemanticId("const:ashr_rhs"), i64, "1"),
+                            left = ChirConstantValue(ChirSemanticId("const:ashr_lhs"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(-8L))),
+                            right = ChirConstantValue(ChirSemanticId("const:ashr_rhs"), i64, ChirConstant.Integer(java.math.BigInteger.valueOf(1L))),
                             resultType = i32,
                         ),
                         ChirBinaryExpression(
@@ -943,7 +936,7 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
                         ChirMemoryExpression(
                             semanticId = ChirSemanticId("expr:alloca"),
                             operation = "alloca",
-                            address = ChirConstantValue(ChirSemanticId("const:count"), i64, "1"),
+                            address = ChirConstantValue(ChirSemanticId("const:count"), i64, ChirConstant.Integer(java.math.BigInteger.valueOf(1L))),
                             resultType = ptrI32,
                         ),
                         ChirOtherExpression(
@@ -1007,7 +1000,7 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
                             operand = ChirConstantValue(
                                 semanticId = ChirSemanticId("const:true"),
                                 type = i1,
-                                literal = "true",
+                                constant = ChirConstant.Bool(true),
                             ),
                             resultType = i1,
                         ),
@@ -1046,15 +1039,15 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
                         ChirBinaryExpression(
                             semanticId = ChirSemanticId("expr:udiv"),
                             operator = "udiv",
-                            left = ChirConstantValue(ChirSemanticId("const:lhs"), i32, "9"),
-                            right = ChirConstantValue(ChirSemanticId("const:rhs"), i32, "2"),
+                            left = ChirConstantValue(ChirSemanticId("const:lhs"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(9L))),
+                            right = ChirConstantValue(ChirSemanticId("const:rhs"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(2L))),
                             resultType = i32,
                         ),
                         ChirBinaryExpression(
                             semanticId = ChirSemanticId("expr:urem"),
                             operator = "urem",
-                            left = ChirConstantValue(ChirSemanticId("const:lhs2"), i32, "9"),
-                            right = ChirConstantValue(ChirSemanticId("const:rhs2"), i32, "2"),
+                            left = ChirConstantValue(ChirSemanticId("const:lhs2"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(9L))),
+                            right = ChirConstantValue(ChirSemanticId("const:rhs2"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(2L))),
                             resultType = i32,
                         ),
                         ChirBinaryExpression(
@@ -1068,7 +1061,7 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
                             semanticId = ChirSemanticId("expr:cmp"),
                             operator = "uge",
                             left = ChirLocalValue(ChirSemanticId("expr:add"), i32, "expr_add"),
-                            right = ChirConstantValue(ChirSemanticId("const:cmp"), i32, "5"),
+                            right = ChirConstantValue(ChirSemanticId("const:cmp"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(5L))),
                             resultType = i1,
                         ),
                     ),
@@ -1107,7 +1100,7 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
                         ChirOtherExpression(
                             semanticId = ChirSemanticId("expr:sitofp"),
                             operation = "sitofp",
-                            operands = listOf(ChirConstantValue(ChirSemanticId("const:int"), i32, "3")),
+                            operands = listOf(ChirConstantValue(ChirSemanticId("const:int"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(3L)))),
                             resultType = f32,
                         ),
                         ChirOtherExpression(
@@ -1156,7 +1149,7 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
                         ChirUnaryExpression(
                             semanticId = ChirSemanticId("expr:not"),
                             operator = "bitnot",
-                            operand = ChirConstantValue(ChirSemanticId("const:v"), i32, "10"),
+                            operand = ChirConstantValue(ChirSemanticId("const:v"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(10L))),
                             resultType = i32,
                         ),
                         ChirUnaryExpression(
@@ -1207,13 +1200,13 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
         val call = ChirCallExpression(
             semanticId = ChirSemanticId("expr:call_void"),
             callee = ChirImportedFunctionValue(
-                semanticId = ChirSemanticId("imported:ext_log"),
+                semanticId = ChirSemanticId("fn:ext_log"),
                 type = ChirResolvedTypeRef(
                     ChirFunctionType(parameterTypes = listOf(i32), returnType = unit),
                 ),
                 name = "ext_log",
             ),
-            arguments = listOf(ChirConstantValue(ChirSemanticId("const:one"), i32, "1")),
+            arguments = listOf(ChirConstantValue(ChirSemanticId("const:one"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(1L)))),
             resultType = unit,
         )
         val caller = DefaultChirFunctionDeclaration(
@@ -1231,7 +1224,7 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
                         returnValue = ChirConstantValue(
                             semanticId = ChirSemanticId("const:zero"),
                             type = i32,
-                            literal = "0",
+                            constant = ChirConstant.Integer(java.math.BigInteger.valueOf(0L)),
                         ),
                     ),
                 ),
@@ -1272,21 +1265,21 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
                         ChirMemoryExpression(
                             semanticId = ChirSemanticId("expr:alloca"),
                             operation = "alloca",
-                            address = ChirConstantValue(ChirSemanticId("const:count"), i64, "1"),
+                            address = ChirConstantValue(ChirSemanticId("const:count"), i64, ChirConstant.Integer(java.math.BigInteger.valueOf(1L))),
                             resultType = ptrI32,
                         ),
                         ChirMemoryExpression(
                             semanticId = ChirSemanticId("expr:gep"),
                             operation = "getelementptr inbounds",
                             address = ChirLocalValue(ChirSemanticId("expr:alloca"), ptrI32, "expr_alloca"),
-                            value = ChirConstantValue(ChirSemanticId("const:index"), i32, "0"),
+                            value = ChirConstantValue(ChirSemanticId("const:index"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(0L))),
                             resultType = ptrI32,
                         ),
                         ChirMemoryExpression(
                             semanticId = ChirSemanticId("expr:store"),
                             operation = "store",
                             address = ChirLocalValue(ChirSemanticId("expr:gep"), ptrI32, "expr_gep"),
-                            value = ChirConstantValue(ChirSemanticId("const:value"), i32, "11"),
+                            value = ChirConstantValue(ChirSemanticId("const:value"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(11L))),
                         ),
                         ChirMemoryExpression(
                             semanticId = ChirSemanticId("expr:load"),
@@ -1323,93 +1316,93 @@ abstract class AbstractCodegenParityTestCase : TestCase() {
             ChirUnaryExpression(
                 semanticId = ChirSemanticId("expr:neg"),
                 operator = "neg",
-                operand = ChirConstantValue(ChirSemanticId("const:neg"), i32, "3"),
+                operand = ChirConstantValue(ChirSemanticId("const:neg"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(3L))),
                 resultType = i32,
             ),
             ChirUnaryExpression(
                 semanticId = ChirSemanticId("expr:fneg"),
                 operator = "fneg",
-                operand = ChirConstantValue(ChirSemanticId("const:fneg"), f64, "1.0"),
+                operand = ChirConstantValue(ChirSemanticId("const:fneg"), f64, ChirConstant.Float64((1.0).toRawBits())),
                 resultType = f64,
             ),
             ChirUnaryExpression(
                 semanticId = ChirSemanticId("expr:not"),
                 operator = "bitnot",
-                operand = ChirConstantValue(ChirSemanticId("const:not"), i32, "0"),
+                operand = ChirConstantValue(ChirSemanticId("const:not"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(0L))),
                 resultType = i32,
             ),
             ChirUnaryExpression(
                 semanticId = ChirSemanticId("expr:lnot"),
                 operator = "lnot",
-                operand = ChirConstantValue(ChirSemanticId("const:lnot"), i1, "true"),
+                operand = ChirConstantValue(ChirSemanticId("const:lnot"), i1, ChirConstant.Bool(true)),
                 resultType = i1,
             ),
             ChirBinaryExpression(
                 semanticId = ChirSemanticId("expr:add"),
                 operator = "add",
-                left = ChirConstantValue(ChirSemanticId("const:add_l"), i32, "1"),
-                right = ChirConstantValue(ChirSemanticId("const:add_r"), i32, "2"),
+                left = ChirConstantValue(ChirSemanticId("const:add_l"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(1L))),
+                right = ChirConstantValue(ChirSemanticId("const:add_r"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(2L))),
                 resultType = i32,
             ),
             ChirBinaryExpression(
                 semanticId = ChirSemanticId("expr:udiv"),
                 operator = "udiv",
-                left = ChirConstantValue(ChirSemanticId("const:udiv_l"), i32, "8"),
-                right = ChirConstantValue(ChirSemanticId("const:udiv_r"), i32, "2"),
+                left = ChirConstantValue(ChirSemanticId("const:udiv_l"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(8L))),
+                right = ChirConstantValue(ChirSemanticId("const:udiv_r"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(2L))),
                 resultType = i32,
             ),
             ChirBinaryExpression(
                 semanticId = ChirSemanticId("expr:eq"),
                 operator = "eq",
-                left = ChirConstantValue(ChirSemanticId("const:eq_l"), i32, "1"),
-                right = ChirConstantValue(ChirSemanticId("const:eq_r"), i32, "1"),
+                left = ChirConstantValue(ChirSemanticId("const:eq_l"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(1L))),
+                right = ChirConstantValue(ChirSemanticId("const:eq_r"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(1L))),
                 resultType = i1,
             ),
             ChirBinaryExpression(
                 semanticId = ChirSemanticId("expr:ult"),
                 operator = "ult",
-                left = ChirConstantValue(ChirSemanticId("const:ult_l"), i32, "1"),
-                right = ChirConstantValue(ChirSemanticId("const:ult_r"), i32, "2"),
+                left = ChirConstantValue(ChirSemanticId("const:ult_l"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(1L))),
+                right = ChirConstantValue(ChirSemanticId("const:ult_r"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(2L))),
                 resultType = i1,
             ),
             ChirBinaryExpression(
                 semanticId = ChirSemanticId("expr:fgt"),
                 operator = "fgt",
-                left = ChirConstantValue(ChirSemanticId("const:fgt_l"), f64, "2.0"),
-                right = ChirConstantValue(ChirSemanticId("const:fgt_r"), f64, "1.0"),
+                left = ChirConstantValue(ChirSemanticId("const:fgt_l"), f64, ChirConstant.Float64((2.0).toRawBits())),
+                right = ChirConstantValue(ChirSemanticId("const:fgt_r"), f64, ChirConstant.Float64((1.0).toRawBits())),
                 resultType = i1,
             ),
             ChirOtherExpression(
                 semanticId = ChirSemanticId("expr:zext"),
                 operation = "zext",
-                operands = listOf(ChirConstantValue(ChirSemanticId("const:zext"), i32, "1")),
+                operands = listOf(ChirConstantValue(ChirSemanticId("const:zext"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(1L)))),
                 resultType = i64,
             ),
             ChirOtherExpression(
                 semanticId = ChirSemanticId("expr:trunc"),
                 operation = "trunc",
-                operands = listOf(ChirConstantValue(ChirSemanticId("const:trunc"), i64, "9")),
+                operands = listOf(ChirConstantValue(ChirSemanticId("const:trunc"), i64, ChirConstant.Integer(java.math.BigInteger.valueOf(9L)))),
                 resultType = i32,
             ),
             ChirOtherExpression(
                 semanticId = ChirSemanticId("expr:sitofp"),
                 operation = "sitofp",
-                operands = listOf(ChirConstantValue(ChirSemanticId("const:sitofp"), i32, "7")),
+                operands = listOf(ChirConstantValue(ChirSemanticId("const:sitofp"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(7L)))),
                 resultType = f32,
             ),
             ChirOtherExpression(
                 semanticId = ChirSemanticId("expr:fptosi"),
                 operation = "fptosi",
-                operands = listOf(ChirConstantValue(ChirSemanticId("const:fptosi"), f32, "7.0")),
+                operands = listOf(ChirConstantValue(ChirSemanticId("const:fptosi"), f32, ChirConstant.Float32((7.0f).toRawBits()))),
                 resultType = i32,
             ),
             ChirOtherExpression(
                 semanticId = ChirSemanticId("expr:select"),
                 operation = "select",
                 operands = listOf(
-                    ChirConstantValue(ChirSemanticId("const:sel_c"), i1, "true"),
-                    ChirConstantValue(ChirSemanticId("const:sel_l"), i32, "5"),
-                    ChirConstantValue(ChirSemanticId("const:sel_r"), i32, "6"),
+                    ChirConstantValue(ChirSemanticId("const:sel_c"), i1, ChirConstant.Bool(true)),
+                    ChirConstantValue(ChirSemanticId("const:sel_l"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(5L))),
+                    ChirConstantValue(ChirSemanticId("const:sel_r"), i32, ChirConstant.Integer(java.math.BigInteger.valueOf(6L))),
                 ),
                 resultType = i32,
             ),

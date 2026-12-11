@@ -11,6 +11,7 @@ import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.model.ChirPackage
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
+import org.cangnova.cangjie.chir.core.value.ChirConstant
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
 import org.cangnova.cangjie.chir.core.value.ChirLocalValue
 import org.cangnova.cangjie.chir.core.value.ChirParameterValue
@@ -46,12 +47,12 @@ class BinaryOperatorAliasIntegrationTest {
                             left = ChirConstantValue(
                                 semanticId = ChirSemanticId("const:a"),
                                 type = intType,
-                                literal = "1",
+                                constant = ChirConstant.Integer(java.math.BigInteger.valueOf(1L)),
                             ),
                             right = ChirConstantValue(
                                 semanticId = ChirSemanticId("const:b"),
                                 type = intType,
-                                literal = "2",
+                                constant = ChirConstant.Integer(java.math.BigInteger.valueOf(2L)),
                             ),
                             resultType = intType,
                         ),
@@ -66,7 +67,7 @@ class BinaryOperatorAliasIntegrationTest {
                             right = ChirConstantValue(
                                 semanticId = ChirSemanticId("const:c"),
                                 type = intType,
-                                literal = "5",
+                                constant = ChirConstant.Integer(java.math.BigInteger.valueOf(5L)),
                             ),
                             resultType = boolType,
                         ),
@@ -100,11 +101,7 @@ class BinaryOperatorAliasIntegrationTest {
                 options = CodegenOptions(
                     enabled = true,
                     validateChirBeforeLowering = true,
-                    verifyBeforeWrite = true,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         )
@@ -155,11 +152,7 @@ class BinaryOperatorAliasIntegrationTest {
                 options = CodegenOptions(
                     enabled = true,
                     validateChirBeforeLowering = true,
-                    verifyBeforeWrite = true,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         )

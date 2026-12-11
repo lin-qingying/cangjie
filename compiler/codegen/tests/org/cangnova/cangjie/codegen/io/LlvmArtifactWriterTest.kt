@@ -27,7 +27,7 @@ class LlvmArtifactWriterTest {
                 LlvmModuleArtifact(
                     name = "sample-module",
                     ir = "define i32 @main() {\n  ret i32 0\n}",
-                    functions = emptyList(),
+
                     bitcode = byteArrayOf(0x42, 0x43),
                     objectCode = byteArrayOf(0x7F, 0x45),
                 ),
@@ -58,7 +58,7 @@ class LlvmArtifactWriterTest {
                 LlvmModuleArtifact(
                     name = "mod:with space",
                     ir = "define void @f() { ret void }",
-                    functions = emptyList(),
+
                     bitcode = byteArrayOf(),
                 ),
             ),
@@ -80,7 +80,7 @@ class LlvmArtifactWriterTest {
                 LlvmModuleArtifact(
                     name = "missing-bitcode",
                     ir = "define void @f() { ret void }",
-                    functions = emptyList(),
+
                     bitcode = null,
                 ),
             ),
@@ -102,7 +102,7 @@ class LlvmArtifactWriterTest {
                 LlvmModuleArtifact(
                     name = "sample-module",
                     ir = "define void @f() { ret void }",
-                    functions = emptyList(),
+
                     bitcode = byteArrayOf(0x42),
                 ),
             ),
@@ -126,7 +126,7 @@ class LlvmArtifactWriterTest {
                 LlvmModuleArtifact(
                     name = "missing-object",
                     ir = "define void @f() { ret void }",
-                    functions = emptyList(),
+
                     bitcode = null,
                     objectCode = null,
                 ),

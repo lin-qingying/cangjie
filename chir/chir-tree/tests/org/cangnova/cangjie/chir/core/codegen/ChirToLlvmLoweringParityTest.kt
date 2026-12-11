@@ -14,10 +14,12 @@ import org.cangnova.cangjie.chir.core.expression.ChirUnaryExpression
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.model.ChirPackage
+import org.cangnova.cangjie.chir.core.model.ChirPackageMembers
 import org.cangnova.cangjie.chir.core.type.ChirCPointerType
 import org.cangnova.cangjie.chir.core.type.ChirFunctionType
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
+import org.cangnova.cangjie.chir.core.value.ChirConstant
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
 import org.cangnova.cangjie.chir.core.value.ChirImportedFunctionValue
 import org.cangnova.cangjie.chir.core.value.ChirLocalValue
@@ -60,7 +62,7 @@ class ChirToLlvmLoweringParityTest {
                         returnValue = ChirConstantValue(
                             semanticId = ChirSemanticId("const:zero"),
                             type = intType,
-                            literal = "0",
+                            constant = ChirConstant.Integer(java.math.BigInteger.valueOf(0L)),
                         ),
                     ),
                 ),
@@ -86,6 +88,9 @@ class ChirToLlvmLoweringParityTest {
         )
 
         val expected = """
+; ModuleID = 'simple.merged'
+source_filename = "simple.merged"
+
 define i32 @main() {
 entry:
   ret i32 0
@@ -126,6 +131,16 @@ entry:
             type = ChirResolvedTypeRef(ChirFunctionType(parameterTypes = listOf(intType), returnType = intType)),
             name = "helper",
         )
+        val helperDeclaration = DefaultChirFunctionDeclaration(
+            semanticId = helper.semanticId,
+            name = helper.name,
+            returnType = intType,
+            parameters = listOf(DefaultChirVariableDeclaration(ChirSemanticId("param:helper"), "value", intType, mutable = false)),
+            blocks = emptyList(),
+            entryBlockId = null,
+            hasBody = false,
+            isImported = true,
+        )
 
         val function = DefaultChirFunctionDeclaration(
             semanticId = functionId,
@@ -153,7 +168,7 @@ entry:
                         ChirMemoryExpression(
                             semanticId = ChirSemanticId("expr:alloca"),
                             operation = "alloca",
-                            address = ChirConstantValue(ChirSemanticId("const:size"), i64Type, "1"),
+                            address = ChirConstantValue(ChirSemanticId("const:size"), i64Type, ChirConstant.Integer(java.math.BigInteger.valueOf(1L))),
                             resultType = ptrIntType,
                         ),
                         ChirMemoryExpression(
@@ -224,6 +239,7 @@ entry:
                             declarations = listOf(function),
                         ),
                     ),
+                    members = ChirPackageMembers(importedFunctions = listOf(helperDeclaration)),
                 ),
                 options = testOptions(),
             ),
@@ -231,18 +247,18 @@ entry:
 
         val ir = output.modules.single().ir
         assertTrue(ir.contains("define i32 @pipeline(i32 %a, i32 %b, i1 %flag) {"), ir)
-        assertTrue(ir.contains("  %expr_neg = sub i32 0, %a"), ir)
-        assertTrue(ir.contains("  %expr_mul = mul i32 %a, %b"), ir)
-        assertTrue(ir.contains("  %expr_alloca = alloca i32, i64 1"), ir)
-        assertTrue(ir.contains("  store i32 %a, ptr %expr_alloca"), ir)
-        assertTrue(ir.contains("  %expr_load = load i32, ptr %expr_alloca"), ir)
-        assertTrue(ir.contains("  %expr_call = call i32 @helper(i32 %expr_load)"), ir)
-        assertTrue(ir.contains("  %expr_select = select i1 %flag, i32 %a, i32 %b"), ir)
+        assertTrue(ir.contains("  %v3 = sub i32 0, %a"), ir)
+        assertTrue(ir.contains("  %v4 = mul i32 %a, %b"), ir)
+        assertTrue(ir.contains("  %v5 = alloca i32, i64 1, align 4"), ir)
+        assertTrue(ir.contains("  store i32 %a, ptr %v5, align 4"), ir)
+        assertTrue(ir.contains("  %v6 = load i32, ptr %v5, align 4"), ir)
+        assertTrue(ir.contains("  %v7 = call i32 @helper(i32 %v6)"), ir)
+        assertTrue(ir.contains("  %v8 = select i1 %flag, i32 %a, i32 %b"), ir)
         assertTrue(ir.contains("  br i1 %flag, label %then, label %else"), ir)
         assertTrue(ir.contains("then:"), ir)
-        assertTrue(ir.contains("  ret i32 %expr_select"), ir)
+        assertTrue(ir.contains("  ret i32 %v8"), ir)
         assertTrue(ir.contains("else:"), ir)
-        assertTrue(ir.contains("  ret i32 %expr_call"), ir)
+        assertTrue(ir.contains("  ret i32 %v7"), ir)
     }
 
     /**
@@ -317,7 +333,7 @@ entry:
                                 ChirConstantValue(
                                     semanticId = ChirSemanticId("const:one"),
                                     type = intType,
-                                    literal = "1",
+                                    constant = ChirConstant.Integer(java.math.BigInteger.valueOf(1L)),
                                 ),
                             ),
                             resultType = intType,
@@ -328,7 +344,7 @@ entry:
                         returnValue = ChirConstantValue(
                             semanticId = ChirSemanticId("const:zero"),
                             type = intType,
-                            literal = "0",
+                            constant = ChirConstant.Integer(java.math.BigInteger.valueOf(0L)),
                         ),
                     ),
                 ),
@@ -354,7 +370,7 @@ entry:
                 ),
             )
         }
-        assertTrue(error.message?.contains("missing required 'pred' attribute") == true, error.message)
+        assertTrue(error.message?.contains("missing or ambiguous PHI predecessor") == true, error.message)
     }
 
     /**
@@ -364,11 +380,7 @@ entry:
      */
     private fun testOptions() = CodegenOptions(
         enabled = true,
-        verifyBeforeWrite = true,
         emitBitcode = false,
-        emitComments = false,
-        emitModuleHeader = false,
-        emitRuntimeDeclarations = false,
     )
 
     /**

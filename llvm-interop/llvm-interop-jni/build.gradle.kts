@@ -63,6 +63,7 @@ val llvmLinkerArgs =
     }
 
 nativeCompile {
+    compiler.set(providers.gradleProperty("llvm.compiler").orElse(providers.environmentVariable("CANGJIE_LLVM_HOST_CC")))
     sourceDir("native")
     compilerArgs.add("-std=c++17")
     linkerArgs.addAll(llvmLinkerArgs)

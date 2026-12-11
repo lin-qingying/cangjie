@@ -8,13 +8,12 @@ import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.model.ChirPackage
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
+import org.cangnova.cangjie.chir.core.value.ChirConstant
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
 import org.cangnova.cangjie.codegen.api.ChirCodegenInput
 import org.cangnova.cangjie.codegen.api.CodegenOptions
-import org.cangnova.cangjie.codegen.api.LlvmBackendKind
-import org.cangnova.cangjie.codegen.backend.JniLlvmBackend
-import org.cangnova.cangjie.codegen.backend.LlvmBackendEmissionOptions
-import org.cangnova.cangjie.llvm.api.LlvmTargetMachines
+import org.cangnova.cangjie.llvm.jni.LlvmNative
+import org.cangnova.cangjie.codegen.api.writeLlvmArtifacts
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -96,14 +95,10 @@ class JniBackendEndToEndIntegrationTest {
             ChirCodegenInput(
                 chirPackage = chirPackage,
                 options = CodegenOptions(
+                    requiredLlvmMajorVersion = expectedNativeMajorVersion,
                     enabled = true,
-                    llvmBackendKind = LlvmBackendKind.JNI,
-                    failOnUnavailable = true,
                     emitLoweringTrace = true,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         )
@@ -112,20 +107,16 @@ class JniBackendEndToEndIntegrationTest {
             ChirCodegenInput(
                 chirPackage = chirPackage,
                 options = CodegenOptions(
+                    requiredLlvmMajorVersion = expectedNativeMajorVersion,
                     enabled = true,
-                    llvmBackendKind = LlvmBackendKind.JNI,
-                    failOnUnavailable = true,
                     emitLoweringTrace = true,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         )
 
-        assertTrue(jniOutputFirst.loweringTrace.any { it == "backend=jni" }, jniOutputFirst.loweringTrace.joinToString("\n"))
-        assertTrue(jniOutputSecond.loweringTrace.any { it == "backend=jni" }, jniOutputSecond.loweringTrace.joinToString("\n"))
+        assertTrue(jniOutputFirst.loweringTrace.any { it == "backend=structured-jni" }, jniOutputFirst.loweringTrace.joinToString("\n"))
+        assertTrue(jniOutputSecond.loweringTrace.any { it == "backend=structured-jni" }, jniOutputSecond.loweringTrace.joinToString("\n"))
         assertEquals(1, jniOutputFirst.modules.size)
         assertEquals(1, jniOutputSecond.modules.size)
         assertEquals(jniOutputSecond.modules.single().ir, jniOutputFirst.modules.single().ir)
@@ -141,13 +132,8 @@ class JniBackendEndToEndIntegrationTest {
                 chirPackage = simpleReturnPackage(),
                 options = CodegenOptions(
                     enabled = true,
-                    llvmBackendKind = LlvmBackendKind.JNI,
-                    failOnUnavailable = true,
                     emitBitcode = true,
                     requiredLlvmMajorVersion = expectedNativeMajorVersion,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         )
@@ -164,37 +150,27 @@ class JniBackendEndToEndIntegrationTest {
      * 验证 JNI 后端可以从生成的 CHIR LLVM IR 写出 object file。
      */
     @Test
-    fun `jni backend emits object file from generated chir llvm ir`() {
+    fun `structured pipeline writes native object artifact without reparsing`() {
         val output = DefaultChirToLlvmCodeGenerator().generate(
             ChirCodegenInput(
                 chirPackage = simpleReturnPackage(),
                 options = CodegenOptions(
-                    enabled = true,
-                    llvmBackendKind = LlvmBackendKind.JNI,
-                    failOnUnavailable = true,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
+                    emitObjectCode = true,
+                    requiredLlvmMajorVersion = expectedNativeMajorVersion,
+                    targetTriple = LlvmNative.targetDefaultTriple(),
                 ),
             ),
         )
-
-        val backend = JniLlvmBackend()
-        backend.initialize()
-        LlvmTargetMachines.initializeAll()
-        val targetTriple = LlvmTargetMachines.defaultTriple()
-        val outputPath = Files.createTempFile("cangjie-codegen-", ".o")
-        val module = output.modules.single()
-        backend.emitObjectFile(
-            module.name,
-            module.ir,
-            LlvmBackendEmissionOptions(targetTriple = targetTriple),
-            outputPath.toString(),
-        )
-
-        assertTrue(Files.exists(outputPath))
-        assertTrue(Files.size(outputPath) > 0)
+        val directory = Files.createTempDirectory("cangjie-structured-object-")
+        try {
+            val path = output.writeLlvmArtifacts(directory, emitBitcode = false, emitObjectCode = true).single().objectPath!!
+            assertTrue(Files.size(path) > 0)
+            assertTrue(Files.readAllBytes(path).contentEquals(output.modules.single().objectCode!!))
+        } finally {
+            Files.list(directory).use { files -> files.forEach { Files.deleteIfExists(it) } }
+            Files.deleteIfExists(directory)
+        }
     }
 
     /**
@@ -202,25 +178,18 @@ class JniBackendEndToEndIntegrationTest {
      */
     @Test
     fun `jni codegen pipeline emits object code bytes`() {
-        JniLlvmBackend().initialize()
-        LlvmTargetMachines.initializeAll()
-        val targetTriple = LlvmTargetMachines.defaultTriple()
+        val targetTriple = LlvmNative.targetDefaultTriple()
 
         val output = DefaultChirToLlvmCodeGenerator().generate(
             ChirCodegenInput(
                 chirPackage = simpleReturnPackage(),
                 options = CodegenOptions(
                     enabled = true,
-                    llvmBackendKind = LlvmBackendKind.JNI,
-                    failOnUnavailable = true,
                     emitBitcode = false,
                     emitObjectCode = true,
                     requiredLlvmMajorVersion = expectedNativeMajorVersion,
                     optimizeLlvmModule = true,
                     targetTriple = targetTriple,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         )
@@ -249,7 +218,7 @@ class JniBackendEndToEndIntegrationTest {
                         returnValue = ChirConstantValue(
                             semanticId = ChirSemanticId("const:forty-two"),
                             type = intType,
-                            literal = "42",
+                            constant = ChirConstant.Integer(java.math.BigInteger.valueOf(42L)),
                         ),
                     ),
                 ),

@@ -246,34 +246,5 @@ class LlvmNativeIntegrationTest {
         }
     }
 
-    /**
-     * 验证直接 JNI 桥接可以解析 LLVM assembly 并生成 bitcode。
-     */
-    @Test
-    fun `can parse llvm assembly and emit bitcode`() {
-        assertTrue(LlvmNative.isAvailable, LlvmNative.loadDiagnostics)
-        var context = 0L
-        var module = 0L
-        try {
-            context = LlvmNative.contextCreate()
-            val llvmIr = """
-                define i32 @main() {
-                entry:
-                  ret i32 42
-                }
-            """.trimIndent()
-            module = LlvmNative.moduleParseAssemblyInContext("parse_test", llvmIr, context)
-            assertNotEquals(0L, module)
-            LlvmNative.moduleVerify(module)
-            val bitcode = LlvmNative.writeBitcodeToMemoryBuffer(module)
-            assertTrue(bitcode.size >= 4)
-        } finally {
-            if (module != 0L) {
-                LlvmNative.moduleDispose(module)
-            }
-            if (context != 0L) {
-                LlvmNative.contextDispose(context)
-            }
-        }
-    }
+
 }

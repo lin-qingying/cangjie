@@ -1,5 +1,9 @@
 package org.cangnova.cangjie.codegen.pipeline
 
+import org.cangnova.cangjie.chir.core.value.ChirTypedConstant
+
+import org.cangnova.cangjie.chir.core.value.ChirConstant
+
 import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
@@ -175,11 +179,7 @@ class PackageMembersEmissionIntegrationTest {
                 options = CodegenOptions(
                     enabled = true,
                     validateChirBeforeLowering = true,
-                    verifyBeforeWrite = true,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         )
@@ -224,7 +224,7 @@ class PackageMembersEmissionIntegrationTest {
                                 ChirConstantValue(
                                     semanticId = ChirSemanticId("const:external-member-receiver"),
                                     type = arrayType,
-                                    literal = "null",
+                                    constant = ChirConstant.Zero,
                                 ),
                             ),
                             resultType = unitType,
@@ -252,11 +252,7 @@ class PackageMembersEmissionIntegrationTest {
                 options = CodegenOptions(
                     enabled = true,
                     validateChirBeforeLowering = true,
-                    verifyBeforeWrite = true,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         )
@@ -389,11 +385,7 @@ class PackageMembersEmissionIntegrationTest {
                 options = CodegenOptions(
                     enabled = true,
                     validateChirBeforeLowering = true,
-                    verifyBeforeWrite = true,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         )
@@ -426,11 +418,7 @@ class PackageMembersEmissionIntegrationTest {
                     enabled = true,
                     partitionMode = partitionMode,
                     validateChirBeforeLowering = true,
-                    verifyBeforeWrite = true,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         ).modules
@@ -458,7 +446,7 @@ class PackageMembersEmissionIntegrationTest {
                         name = "pkg_value",
                         type = intType,
                         mutable = true,
-                        attributes = setOf(ChirStringAttribute("initializer", "1")),
+                        initializer = ChirTypedConstant(intType, ChirConstant.Integer(java.math.BigInteger.ONE)),
                     ),
                 ),
                 globalFunctions = listOf(simpleFunction("pkg_init", "7", intType, initId)),
@@ -506,7 +494,7 @@ class PackageMembersEmissionIntegrationTest {
                         returnValue = ChirConstantValue(
                             semanticId = ChirSemanticId("const:$name:return"),
                             type = intType,
-                            literal = literal,
+                            constant = ChirConstant.Integer(literal.toBigInteger()),
                         ),
                     ),
                 ),

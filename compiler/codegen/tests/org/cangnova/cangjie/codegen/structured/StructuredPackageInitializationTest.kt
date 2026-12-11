@@ -1,5 +1,7 @@
 package org.cangnova.cangjie.codegen.structured
 
+import org.cangnova.cangjie.codegen.resolveLlvmExecutable
+
 import org.cangnova.cangjie.chir.core.type.ChirTypeDeclarationId
 
 import org.cangnova.cangjie.chir.core.checker.DefaultChirValidator
@@ -132,7 +134,7 @@ class StructuredPackageInitializationTest {
             val linked = directory.resolve("linked.bc")
             val optimized = directory.resolve("optimized.bc")
             val bin = Path.of(System.getenv("LLVM_DIR"), "bin")
-            val version = ProcessBuilder(bin.resolve("llvm-config").toString(), "--version").start()
+            val version = ProcessBuilder(bin.resolveLlvmExecutable("llvm-config").toString(), "--version").start()
             assertTrue(version.waitFor(10, TimeUnit.SECONDS))
             assertEquals(0, version.exitValue())
             val major = version.inputStream.bufferedReader().use { it.readText() }.trim().substringBefore('.').toInt()
@@ -140,7 +142,7 @@ class StructuredPackageInitializationTest {
 
             fun run(tool: String, expected: Int = 0, vararg args: String) {
                 val log = directory.resolve("tool.log")
-                val process = ProcessBuilder(listOf(bin.resolve(tool).toString()) + pointerMode + args)
+                val process = ProcessBuilder(listOf(bin.resolveLlvmExecutable(tool).toString()) + pointerMode + args)
                     .redirectErrorStream(true).redirectOutput(log.toFile()).start()
                 try {
                     assertTrue(process.waitFor(30, TimeUnit.SECONDS), "$tool timed out")
@@ -163,7 +165,7 @@ class StructuredPackageInitializationTest {
     }
 
     private fun lowering(pkg: ChirPackage) =
-        StructuredChirLowering(CGContext(pkg, CodegenOptions(emitRuntimeDeclarations = false)))
+        StructuredChirLowering(CGContext(pkg, CodegenOptions()))
 
     private fun constant(name: String, n: Long) =
         ChirConstantValue(id("const:$name"), int, ChirConstant.Integer(BigInteger.valueOf(n)))

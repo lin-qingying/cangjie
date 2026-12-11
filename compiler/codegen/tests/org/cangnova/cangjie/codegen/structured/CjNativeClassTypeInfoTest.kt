@@ -1,5 +1,7 @@
 package org.cangnova.cangjie.codegen.structured
 
+import org.cangnova.cangjie.codegen.resolveLlvmExecutable
+
 import org.cangnova.cangjie.chir.core.type.ChirTypeDeclarationId
 
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirClassDeclaration
@@ -192,7 +194,7 @@ class CjNativeClassTypeInfoTest {
     private fun calculate(
         pkg: ChirPackage,
         dataLayout: String,
-    ) = StructuredChirLowering(CGContext(pkg, CodegenOptions(emitRuntimeDeclarations = false, targetDataLayout = dataLayout)))
+    ) = StructuredChirLowering(CGContext(pkg, CodegenOptions(targetDataLayout = dataLayout)))
         .calculateClassTypeInfoCandidates()
 
     private fun requireNative() {
@@ -254,7 +256,6 @@ class CjNativeClassTypeInfoTest {
             )
         val options =
             CodegenOptions(
-                emitRuntimeDeclarations = false,
                 targetDataLayout = target,
                 targetTriple = "x86_64-unknown-linux-gnu",
             )
@@ -425,7 +426,10 @@ class CjNativeClassTypeInfoTest {
             }
             // JNI 物化库的 LLVM 14 工具链与执行回归使用的 LLVM 19 分开配置。
             System.getenv("CANGJIE_LLVM_JNI_TOOLCHAIN_HOME")?.takeIf { it.isNotBlank() }?.let {
-                verify(Path.of(it, "bin", "llvm-dis").toString(), "-opaque-pointers", bc.toString(), "-o", "-")
+                val major = requireNotNull(System.getenv("CANGJIE_LLVM_JNI_EXPECTED_MAJOR_VERSION")).toInt()
+                val flags = if (major == 14) listOf("-opaque-pointers") else emptyList()
+                val command = listOf(Path.of(it, "bin").resolveLlvmExecutable("llvm-dis").toString()) + flags + listOf(bc.toString(), "-o", "-")
+                verify(*command.toTypedArray())
             }
             System.getenv("CANGJIE_SDK_ABI_PROBE_HOME")?.takeIf { it.isNotBlank() }?.let {
                 val sdk = Path.of(it).toAbsolutePath()
@@ -507,7 +511,6 @@ class CjNativeClassTypeInfoTest {
             )
         val options =
             CodegenOptions(
-                emitRuntimeDeclarations = false,
                 targetDataLayout = "e-p:64:64-p1:64:64-i64:64",
                 targetTriple = "x86_64-unknown-linux-gnu",
             )
@@ -533,7 +536,6 @@ class CjNativeClassTypeInfoTest {
         val pkg = ChirPackage(id("pkg:empty"), "empty", emptyList())
         val options =
             CodegenOptions(
-                emitRuntimeDeclarations = false,
                 targetDataLayout = "e-p:64:64-p1:64:64-i64:64",
                 targetTriple = "x86_64-unknown-linux-gnu",
             )

@@ -126,6 +126,8 @@ import org.cangnova.cangjie.cfir.types.ConeTupleType
 import org.cangnova.cangjie.cfir.types.ConeTypeAliasType
 import org.cangnova.cangjie.cfir.types.ConeVArrayType
 import org.cangnova.cangjie.cfir.types.PrimitiveTypeKind
+import org.cangnova.cangjie.cfir.types.BuiltinPrimitiveOperatorSignature
+import org.cangnova.cangjie.cfir.references.builder.buildResolvedBuiltinOperatorReference
 import org.cangnova.cangjie.cfir.types.StdlibClassIds
 import org.cangnova.cangjie.cfir.types.builder.buildResolvedTypeRef
 import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
@@ -1167,7 +1169,15 @@ class Cfir2ChirCoverageTest {
         val firstType = ConeClassLikeType(ConeClassLikeLookupTagImpl(classId("FirstFailure")))
         val secondType = ConeClassLikeType(ConeClassLikeLookupTagImpl(classId("SecondFailure")))
         val thirdType = ConeClassLikeType(ConeClassLikeLookupTagImpl(classId("ThirdFailure")))
-        val commonException = ConeClassLikeType(ConeClassLikeLookupTagImpl(StdlibClassIds.Exception))
+        // The synthetic test has no stdlib session. Supply a resolved dependency symbol,
+        // exactly as a loaded library declaration is supplied by a fixed lookup tag.
+        val exceptionSymbol = CfirClassSymbol(StdlibClassIds.Exception, useFixedSymbolLookupTag = true)
+        val dependency = buildClass {
+            commonClassLikeDeclaration("Exception", exceptionSymbol)
+            origin = CfirDeclarationOrigin.Library
+            declarations += field("fixtureCode", ConePrimitiveType.INT32, mutable = true)
+        }
+        val commonException = ConeClassLikeType(exceptionSymbol.toLookupTag())
         val firstCatch = typedCatch(
             types = listOf(firstType, secondType),
             bindingType = commonException,
@@ -1188,12 +1198,17 @@ class Cfir2ChirCoverageTest {
             superTypeRefs += typeRef(commonException)
         }
 
-        val chirFunction = convertModule(
-            exceptionClass("FirstFailure"),
-            exceptionClass("SecondFailure"),
-            exceptionClass("ThirdFailure"),
-            function,
-        ).declarations.filterIsInstance<ChirFunctionDeclaration>().single()
+        val source = fileWith(exceptionClass("FirstFailure"), exceptionClass("SecondFailure"), exceptionClass("ThirdFailure"), function)
+        val pkg = DefaultCfir2ChirConverter().convert(listOf(source))
+        val imported = pkg.importedTypeDefinitions.single() as ChirClassDeclaration
+        assertEquals(StdlibClassIds.Exception.toChirTypeDeclarationId(), imported.typeDeclarationId)
+        assertEquals(Cfir2ChirIds.declarationId(dependency.symbol), imported.semanticId)
+        assertEquals("fixtureCode", imported.memberDeclarations.single().name)
+        val module = pkg.modules.single()
+        assertTrue(module.declarations.filterIsInstance<ChirClassDeclaration>().all { it.directSuperclassId == imported.semanticId })
+        val validationReport = DefaultChirValidator().validatePackage(pkg)
+        assertTrue(!validationReport.hasErrors, validationReport.issues.toString())
+        val chirFunction = module.declarations.filterIsInstance<ChirFunctionDeclaration>().single()
         val throwTerminator = chirFunction.blocks.single { it.name == "try" }.terminator as ChirThrowTerminator
         val dispatches = throwTerminator.catchDispatches
         val firstCatchBlock = chirFunction.blocks.single { it.name == "catch_0" }
@@ -1214,6 +1229,49 @@ class Cfir2ChirCoverageTest {
         assertEquals(Cfir2ChirTypeMapper().mapConeTypeRef(commonException), firstBindingLoad.resultType)
         assertEquals("failure", firstBindingLoad.address.displayName)
         assertEquals(chirFunction.parameters.single().semanticId, throwTerminator.exceptionValue.semanticId)
+    }
+
+    @Test
+    fun `imports resolved external hierarchy and constructor signatures without compiling dependency bodies`() {
+        val symbol = CfirClassSymbol(StdlibClassIds.Exception, useFixedSymbolLookupTag = true)
+        val parentType = ConeClassLikeType(symbol.toLookupTag())
+        val parentCtor = constructorFor(parentType)
+        val parent = buildClass {
+            commonClassLikeDeclaration("Exception", symbol)
+            origin = CfirDeclarationOrigin.Library
+            declarations += parentCtor
+        }
+        val childId = classId("ExternalChild")
+        val childType = ConeClassLikeType(ConeClassLikeLookupTagImpl(childId))
+        val childCtor = constructorFor(childType)
+        val child = buildClass {
+            commonClassLikeDeclaration("ExternalChild", CfirClassSymbol(childId))
+            superTypeRefs += typeRef(parentType)
+            declarations += childCtor
+        }
+        val input = listOf(fileWith(child))
+        val pkg = DefaultCfir2ChirConverter().convert(input)
+        val dependency = pkg.importedTypeDefinitions.single() as ChirClassDeclaration
+        val importedCtor = dependency.memberDeclarations.filterIsInstance<ChirFunctionDeclaration>().single()
+        val local = pkg.modules.single().declarations.filterIsInstance<ChirClassDeclaration>().single()
+        val localCtor = local.memberDeclarations.filterIsInstance<ChirFunctionDeclaration>().single()
+        assertEquals(Cfir2ChirIds.declarationId(parent.symbol), dependency.semanticId)
+        assertEquals(dependency.semanticId, local.directSuperclassId)
+        assertEquals(dependency.semanticId, importedCtor.constructedTypeId)
+        assertTrue(importedCtor.isImported && !importedCtor.hasBody && importedCtor.blocks.isEmpty())
+        assertEquals(importedCtor.semanticId, localCtor.blocks.flatMap { it.expressions }
+            .filterIsInstance<ChirSuperConstructorCallExpression>().single().constructor)
+        assertTrue(!DefaultChirValidator().validatePackage(pkg).hasErrors)
+        assertEquals(pkg, ChirPackageCodec.deserialize(ChirPackageCodec.serialize(pkg)))
+
+        val missing = assertThrows(Cfir2ChirConversionException::class.java) {
+            DefaultCfir2ChirConverter(externalTypeResolver = Cfir2ChirExternalTypeResolver { _, _ -> null }).convert(input)
+        }
+        assertTrue(missing.message.orEmpty().contains("dependency declaration is unavailable"))
+        val wrong = assertThrows(Cfir2ChirConversionException::class.java) {
+            DefaultCfir2ChirConverter(externalTypeResolver = Cfir2ChirExternalTypeResolver { _, _ -> child }).convert(input)
+        }
+        assertTrue(wrong.message.orEmpty().contains("identity or kind mismatch"))
     }
 
     /** 独立 wildcard catch 按标准库 Exception 进行匹配，没有异常变量绑定。 */
@@ -3011,7 +3069,11 @@ class Cfir2ChirCoverageTest {
     private fun intAdd(left: CfirExpression, right: CfirExpression) = buildFunctionCall {
         coneTypeOrNull = ConePrimitiveType.INT32
         origin = CfirFunctionCallOrigin.Operator
-        calleeReference = buildNamedReference { name = Name.identifier("*operator_plus") }
+        // CFIR-to-CHIR consumes resolved builtin identities, not unresolved operator spellings.
+        calleeReference = buildResolvedBuiltinOperatorReference {
+            name = Name.identifier("*operator_plus")
+            signature = BuiltinPrimitiveOperatorSignature(name, PrimitiveTypeKind.INT32, listOf(PrimitiveTypeKind.INT32), PrimitiveTypeKind.INT32)
+        }
         explicitReceiver = left
         argumentList = buildArgumentList { arguments += right }
     }
