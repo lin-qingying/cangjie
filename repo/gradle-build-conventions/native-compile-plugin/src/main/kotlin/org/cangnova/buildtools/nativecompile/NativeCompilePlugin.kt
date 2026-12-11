@@ -69,6 +69,12 @@ open class NativeCompileExtension
          */
         val llvmDir: Property<String> = objects.property(String::class.java)
 
+        /** Optional host C++ compiler, independent of the LLVM SDK being linked. */
+        val compiler: Property<String> = objects.property(String::class.java)
+
+        /** MSVC CRT used by the selected SDK (official release archives use DLL CRT). */
+        val msvcRuntime: Property<String> = objects.property(String::class.java).convention("dll")
+
         /**
          * LLVM 不存在时是否跳过原生编译任务。
          */
@@ -151,6 +157,13 @@ abstract class NativeCompileTask
         @get:Optional
         abstract val llvmDir: Property<String>
 
+        @get:Input
+        @get:Optional
+        abstract val hostCompiler: Property<String>
+
+        @get:Input
+        abstract val msvcRuntime: Property<String>
+
         /**
          * 任务产出的平台共享库文件。
          */
@@ -183,7 +196,12 @@ abstract class NativeCompileTask
                 throw GradleException("LLVM development libraries not found")
             }
 
-            val compiler = ToolchainResolver.resolveCompiler(llvmRoot, platform)
+            val compiler = ToolchainResolver.resolveCompiler(llvmRoot, platform, hostCompiler.orNull)
+            val msvc = platform.os == "windows" && ToolchainResolver.isMsvcTarget(compiler)
+            val runtime = msvcRuntime.get()
+            if (msvc && runtime !in setOf("dll", "dll_dbg", "static", "static_dbg")) {
+                throw GradleException("Unsupported llvm.msvc.runtime: $runtime")
+            }
             val sharedLinkFlags = ToolchainResolver.resolveSharedLinkFlags(compiler, platform)
             val llvmInclude = File(llvmRoot, "include")
             val includeArgs =
@@ -198,6 +216,7 @@ abstract class NativeCompileTask
             val compileBaseArgs =
                 buildList {
                     addAll(platform.compileFlags)
+                    if (msvc) add("-fms-runtime-lib=$runtime")
                     addAll(definitions.get().sorted().map { "-D$it" })
                     add("-D${platform.macroName}=1")
                     addAll(compilerArgs.get())
@@ -228,7 +247,7 @@ abstract class NativeCompileTask
                     null
                 }
             val llvmStaticLibs =
-                if (platform.os == "windows" && sharedLinkFlags.contains("-shared")) {
+                if (platform.os == "windows" && !msvc) {
                     File(llvmRoot, "lib")
                         .listFiles()
                         ?.asSequence()
@@ -241,7 +260,14 @@ abstract class NativeCompileTask
                     emptyList()
                 }
 
-            if (platform.os == "windows" && llvmImportLibrary == null && llvmStaticLibs.isEmpty()) {
+            val msvcStaticLinkArgs =
+                if (msvc) {
+                    resolveMsvcLlvmLibraries(llvmRoot)
+                } else {
+                    emptyList()
+                }
+
+            if (platform.os == "windows" && msvcStaticLinkArgs.isEmpty() && llvmImportLibrary == null && llvmStaticLibs.isEmpty()) {
                 throw GradleException(
                     "LLVM C API link library not found; expected LLVM-C.lib or libLLVM*.a under ${llvmRoot.absolutePath}",
                 )
@@ -253,16 +279,23 @@ abstract class NativeCompileTask
                     *(
                         buildList {
                             addAll(sharedLinkFlags)
+                            // The GNU-style Clang driver otherwise adds libcmt even when the objects select /MD.
+                            // Let the COFF objects carry the matching CRT default-library directives.
+                            if (msvc) add("-nostdlib")
                             addAll(linkerArgs.get())
                             addAll(llvmLibDirs)
                             addAll(objects.map { it.absolutePath })
-                            llvmImportLibrary?.let { add(it.absolutePath) }
-                            if (llvmStaticLibs.isNotEmpty()) {
+                            if (msvcStaticLinkArgs.isNotEmpty()) {
+                                // The native backend uses both the C and C++ LLVM APIs. Link a single static LLVM instance.
+                                addAll(msvcStaticLinkArgs)
+                            } else if (llvmStaticLibs.isNotEmpty()) {
                                 add("-Wl,--start-group")
                                 addAll(llvmStaticLibs)
                                 add("-Wl,--end-group")
                                 // LLVM static archives on MinGW require explicit system libs at the end.
                                 addAll(listOf("-lwinpthread", "-lole32", "-luuid", "-lpsapi"))
+                            } else {
+                                llvmImportLibrary?.let { add(it.absolutePath) }
                             }
                             add("-o")
                             add(output.absolutePath)
@@ -270,6 +303,41 @@ abstract class NativeCompileTask
                     ),
                 )
             }
+        }
+
+        /** Resolve the MSVC-format component archives, not the C-only DLL import library. */
+        private fun resolveMsvcLlvmLibraries(llvmRoot: File): List<String> {
+            val config = File(llvmRoot, "bin/llvm-config.exe")
+            require(config.isFile) { "MSVC LLVM SDK must contain bin/llvm-config.exe: " + llvmRoot.absolutePath }
+            fun query(option: String): List<String> {
+                val process = ProcessBuilder(config.absolutePath, "--link-static", option, "all").start()
+                val output = process.inputStream.bufferedReader().readText().trim()
+                val errors = process.errorStream.bufferedReader().readText().trim()
+                if (process.waitFor() != 0) {
+                    throw GradleException("llvm-config $option failed: $errors")
+                }
+                return output.split(Regex("\\s+")).filter(String::isNotBlank)
+            }
+            val libDirs = listOf(File(llvmRoot, "lib"), File(llvmRoot, "lib64"))
+            val archives = query("--libnames").map { name ->
+                libDirs.map { File(it, name) }.firstOrNull(File::isFile)?.absolutePath
+                    ?: throw GradleException("LLVM component archive not found: $name in " + llvmRoot.absolutePath)
+            }
+            require(archives.isNotEmpty()) { "llvm-config did not report LLVM component libraries" }
+            val systemLibraries = query("--system-libs").mapNotNull { name ->
+                val file = libDirs.map { File(it, name) }.firstOrNull(File::isFile)
+                when {
+                    file != null -> file.absolutePath
+                    // Some official Windows distributions advertise this optional manifest dependency
+                    // without shipping the archive. JNI does not consume the manifest library.
+                    name.equals("libxml2s.lib", ignoreCase = true) -> {
+                        logger.warn("LLVM SDK does not ship optional $name; linker will diagnose any actual references")
+                        null
+                    }
+                    else -> "-l" + name.removeSuffix(".lib")
+                }
+            }
+            return archives + systemLibraries
         }
     }
 
@@ -287,6 +355,8 @@ class NativeCompilePlugin : Plugin<Project> {
         extension.includeDir("src/main/include")
         extension.definitions.convention(setOf(platform.macroName))
         extension.llvmDir.convention(project.providers.gradleProperty("llvm.dir"))
+        extension.compiler.convention(project.providers.gradleProperty("llvm.compiler"))
+        extension.msvcRuntime.convention(project.providers.gradleProperty("llvm.msvc.runtime").orElse("dll"))
 
         project.tasks.register("nativeCompile", NativeCompileTask::class.java) {
             group = "build"
@@ -299,6 +369,8 @@ class NativeCompilePlugin : Plugin<Project> {
             outputName.set(extension.outputName)
             skipWhenLlvmMissing.set(extension.skipWhenLlvmMissing)
             llvmDir.set(extension.llvmDir)
+            hostCompiler.set(extension.compiler)
+            msvcRuntime.set(extension.msvcRuntime)
             outputFile.set(
                 project.layout.buildDirectory.file(
                     extension.outputName.map { "native/${platform.sharedLibraryFileName(it)}" },
@@ -473,7 +545,13 @@ private object ToolchainResolver {
     fun resolveCompiler(
         llvmRoot: File,
         platform: NativePlatform,
+        configuredCompiler: String?,
     ): String {
+        if (!configuredCompiler.isNullOrBlank()) {
+            val explicit = File(configuredCompiler)
+            if (explicit.isFile || existsOnPath(configuredCompiler)) return configuredCompiler
+            throw GradleException("Configured host compiler not found: $configuredCompiler")
+        }
         val executable = if (platform.os == "windows") "clang++.exe" else "clang++"
         val llvmClang = File(llvmRoot, "bin/$executable")
         if (llvmClang.exists()) return llvmClang.absolutePath
@@ -488,9 +566,15 @@ private object ToolchainResolver {
             ?: throw GradleException("No suitable C++ compiler found (tried: ${ordered.joinToString()})")
     }
 
-    /**
-     * 判断指定可执行文件是否存在于 PATH 中。
-     */
+    /** Detect the compiler ABI instead of assuming every Windows Clang uses MinGW. */
+    fun isMsvcTarget(compiler: String): Boolean {
+        val process = ProcessBuilder(compiler, "-dumpmachine").redirectErrorStream(true).start()
+        val target = process.inputStream.bufferedReader().readText().trim()
+        if (process.waitFor() != 0) throw GradleException("Cannot determine target of $compiler: $target")
+        return target.contains("msvc", ignoreCase = true)
+    }
+
+    /** Check whether the requested executable is on PATH. */
     private fun existsOnPath(executable: String): Boolean {
         val cmd =
             if (System.getProperty("os.name").lowercase().contains("win")) {

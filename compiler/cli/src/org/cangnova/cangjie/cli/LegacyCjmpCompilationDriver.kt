@@ -117,9 +117,7 @@ public class DefaultLegacyCjmpCompilationDriver(
                 chirPackage = linkedPackage,
                 options = CodegenOptions(
                     enabled = true,
-                    failOnUnavailable = true,
                     validateChirBeforeLowering = true,
-                    verifyBeforeWrite = true,
                     emitBitcode = true,
                     emitObjectCode = false,
                     optimizeLlvmModule = optimization.optimizeLlvmModule,

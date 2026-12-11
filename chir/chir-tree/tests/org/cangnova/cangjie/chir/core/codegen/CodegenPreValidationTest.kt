@@ -60,12 +60,8 @@ class CodegenPreValidationTest {
                     ),
                     options = CodegenOptions(
                         enabled = true,
-                        verifyBeforeWrite = true,
                         validateChirBeforeLowering = true,
                         emitBitcode = false,
-                        emitComments = false,
-                        emitModuleHeader = false,
-                        emitRuntimeDeclarations = false,
                     ),
                 ),
             )

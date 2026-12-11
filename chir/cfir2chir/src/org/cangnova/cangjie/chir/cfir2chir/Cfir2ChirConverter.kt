@@ -22,6 +22,7 @@ interface Cfir2ChirConverter {
 class DefaultCfir2ChirConverter(
     private val semanticIdentityProvider: Cfir2ChirSemanticIdentityProvider =
         Cfir2ChirSemanticIdentityProvider { null },
+    private val externalTypeResolver: Cfir2ChirExternalTypeResolver = Cfir2ChirExternalTypeResolver.RESOLVED_SYMBOLS,
 ) : Cfir2ChirConverter {
     /**
      * 先注册所有文件和声明 header，再逐文件转换 CHIR module。
@@ -46,7 +47,7 @@ class DefaultCfir2ChirConverter(
                 ),
             )
 
-        val components = Cfir2ChirComponents(semanticIdentityProvider = semanticIdentityProvider)
+        val components = Cfir2ChirComponents(semanticIdentityProvider = semanticIdentityProvider, externalTypeResolver = externalTypeResolver)
         val converters = orderedFiles.associateWith { Cfir2ChirFileConverter(components, packageName) }
         orderedFiles.forEach { file -> converters.getValue(file).registerFileAndDeclarations(file) }
 
@@ -100,6 +101,7 @@ class DefaultCfir2ChirConverter(
                     globalVariables = globalVariables,
                     globalFunctions = packageFunctions,
                 ),
+            importedTypeDefinitions = components.importedHierarchy.values.toList(),
             packageInitFunctionId = packageInitializer?.semanticId,
         )
     }

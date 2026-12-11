@@ -762,7 +762,7 @@ internal class Cfir2ChirFunctionBodyConverter(
                 address = ChirConstantValue(
                     semanticId = builder.nextId("alloca_count"),
                     type = ChirResolvedTypeRef(ChirPrimitiveType.INT32),
-                    literal = "1",
+                    constant = ChirConstant.Integer(BigInteger.ONE),
                 ),
                 resultType = addressValue.type,
             ),
@@ -1072,12 +1072,7 @@ internal class Cfir2ChirFunctionBodyConverter(
                 resultType = builderType,
             ),
         )
-        val builderValue =
-            ChirLocalValue(
-                semanticId = buildId,
-                type = builderType,
-                name = buildId.value,
-            )
+        val builderValue = builder.resultValueOf(buildId)
         expression.parts.forEach { part ->
             val partValue =
                 lowerExpression(part)
@@ -1454,7 +1449,7 @@ internal class Cfir2ChirFunctionBodyConverter(
             val rhsFallsThrough = builder.hasOpenCurrentBlock
             if (rhsFallsThrough) builder.terminate(ChirBranchTerminator(builder.nextId("builtin_logic_rhs_exit"), mergeId))
             builder.enterBlock(mergeId, "builtin_logic_merge")
-            val shortValue = ChirConstantValue(builder.nextElementId("builtin_logic_short", call), resultType, (!isAnd).toString())
+            val shortValue = ChirConstantValue(builder.nextElementId("builtin_logic_short", call), resultType, ChirConstant.Bool(!isAnd))
                 .withPredecessor(shortPred)
             if (!rhsFallsThrough) return shortValue
             return emitOtherValue(ChirOtherOperation.PHI, call,
@@ -1652,11 +1647,7 @@ internal class Cfir2ChirFunctionBodyConverter(
         val type = declaration.type
         return type.valueOrNull(loadId)
             ?: if (type == ChirResolvedTypeRef(ChirPrimitiveType.UNIT)) {
-                ChirLocalValue(
-                    semanticId = loadId,
-                    type = type,
-                    name = declaration.name,
-                )
+                builder.resultValueOf(loadId)
             } else {
                 throw Cfir2ChirConversionException(
                     "local variable ${declaration.name} cannot be loaded as a value",
@@ -2130,6 +2121,11 @@ internal class Cfir2ChirFunctionBodyConverter(
         }
         val tryPred = builder.currentBlockId
         val tryFallsThrough = builder.hasOpenCurrentBlock
+        // Only omit the placeholder when every protected operation is represented by explicit CFG edges.
+        // Calls, runtime operations, resources and finally require full exceptional-edge lowering.
+        val explicitDispatchOnly = expression.resources.isEmpty() && expression.handlers.isEmpty() &&
+            expression.finallyBlock == null && catchDispatchEntries.isNotEmpty() &&
+            builder.hasOnlyExplicitExceptionEdgesSince(tryBlockId)
         if (tryFallsThrough) {
             lowerFinallyBeforeContinuation(expression)
             if (builder.hasOpenCurrentBlock) {
@@ -2143,7 +2139,7 @@ internal class Cfir2ChirFunctionBodyConverter(
         }
         expression.catches.forEachIndexed { index, catch ->
             builder.enterBlock(catchBlockIds[index], "catch_$index")
-            val value = lowerCatchExpression(catch)
+            val value = lowerCatchExpression(catch, explicitDispatchOnly)
             val pred = builder.currentBlockId
             if (builder.hasOpenCurrentBlock) {
                 lowerFinallyBeforeContinuation(expression)
@@ -2163,7 +2159,7 @@ internal class Cfir2ChirFunctionBodyConverter(
         }
 
         builder.enterBlock(continuationBlockId, "try_cont")
-        emitOtherValue(
+        if (!explicitDispatchOnly) emitOtherValue(
             operation = Cfir2ChirOperation.CFIR_TRY,
             source = expression,
             operands = resourceValues,
@@ -2463,12 +2459,7 @@ internal class Cfir2ChirFunctionBodyConverter(
                 resultType = ChirResolvedTypeRef(arrayType),
             ),
         )
-        val arrayValue =
-            ChirLocalValue(
-                semanticId = allocateId,
-                type = ChirResolvedTypeRef(arrayType),
-                name = allocateId.value,
-            )
+        val arrayValue = builder.resultValueOf(allocateId)
         elements.forEachIndexed { index, element ->
             builder.emit(
                 ChirOtherExpression(
@@ -2866,9 +2857,9 @@ internal class Cfir2ChirFunctionBodyConverter(
      * （后端 handler 进入时按绑定名把栈顶异常对象存入该 slot），
      * catch 体通过既有局部变量机制读取绑定。
      */
-    private fun lowerCatchExpression(expression: CfirCatch): ChirValue? {
+    private fun lowerCatchExpression(expression: CfirCatch, explicitDispatch: Boolean = false): ChirValue? {
         bindCatchExceptionVariable(expression)
-        emitOtherValue(
+        if (!explicitDispatch) emitOtherValue(
             operation = Cfir2ChirOperation.CFIR_CATCH,
             source = expression,
             operands = emptyList(),
@@ -3228,7 +3219,7 @@ internal class Cfir2ChirFunctionBodyConverter(
             return ChirConstantValue(
                 semanticId = builder.nextElementId("unit-value", this),
                 type = type,
-                literal = "unit",
+                constant = ChirConstant.Zero,
             )
         }
         throw Cfir2ChirConversionException("$subject does not produce a CHIR value", this)
@@ -3494,11 +3485,9 @@ internal class Cfir2ChirFunctionBodyConverter(
      */
     private fun ChirTypeRef.valueOrNull(expressionId: ChirSemanticId): ChirValue? {
         if (isUnit()) return null
-        return ChirLocalValue(
-            semanticId = expressionId,
-            type = this,
-            name = expressionId.value,
-        )
+        val value = builder.resultValueOf(expressionId)
+        if (value.type != this) throw Cfir2ChirConversionException("expression result type disagrees with its SSA definition")
+        return value
     }
 
     /**
@@ -3618,6 +3607,7 @@ internal class Cfir2ChirFunctionBodyConverter(
          * 已创建的可变 block 列表。
          */
         private val blocks = mutableListOf<MutableBlock>()
+        private val expressionResults = mutableMapOf<ChirSemanticId, ChirLocalValue>()
 
         /**
          * 当前正在接收表达式或终结符的可变 block。
@@ -3671,8 +3661,16 @@ internal class Cfir2ChirFunctionBodyConverter(
          */
         fun emit(expression: ChirExpression) {
             val block = openCurrentBlock()
+            expression.resultLocalValue?.let { result ->
+                if (expressionResults.put(expression.semanticId, result) != null) {
+                    throw Cfir2ChirConversionException("duplicate expression result identity: " + expression.semanticId.value)
+                }
+            }
             block.expressions += expression
         }
+
+        fun resultValueOf(expressionId: ChirSemanticId): ChirLocalValue = expressionResults[expressionId]
+            ?: throw Cfir2ChirConversionException("missing expression result identity: " + expressionId.value)
 
         /**
          * 为当前 block 设置终结符。
@@ -3686,6 +3684,16 @@ internal class Cfir2ChirFunctionBodyConverter(
         /**
          * 冻结所有可变 block，生成不可变 CHIR block 列表。
          */
+        /** A conservative proof: no hidden throwing operations, and at least one explicit catch dispatch. */
+        fun hasOnlyExplicitExceptionEdgesSince(entry: ChirSemanticId): Boolean {
+            val start = blocks.indexOfFirst { it.semanticId == entry }
+            if (start < 0) return false
+            val region = blocks.subList(start, blocks.size)
+            return region.all { it.expressions.isEmpty() } && region.any { block ->
+                (block.terminator as? ChirThrowTerminator)?.catchDispatches?.isNotEmpty() == true
+            }
+        }
+
         fun freeze(): List<ChirBlock> =
             blocks.map { block ->
                 ChirBlock(

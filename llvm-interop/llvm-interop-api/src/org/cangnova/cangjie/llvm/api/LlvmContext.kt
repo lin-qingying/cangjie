@@ -145,14 +145,6 @@ class LlvmContext private constructor(
         return LlvmModule(moduleRef, this, bindings).also { ownedModules += it }
     }
 
-    /**
-     * 在当前上下文中解析 LLVM assembly 文本为模块。
-     */
-    fun parseModule(name: String, assembly: String): LlvmModule {
-        ensureOpen()
-        val moduleRef = bindings.moduleParseAssemblyInContext(name, assembly, ref)
-        return LlvmModule(moduleRef, this, bindings).also { ownedModules += it }
-    }
 
     /**
      * 在当前上下文中创建 IR builder，并纳入上下文生命周期管理。

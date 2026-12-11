@@ -1,6 +1,7 @@
 package org.cangnova.cangjie.chir.core.serializer
 
 import CHIRFormat.CHIRExprKind
+import CHIRFormat.FuncKind
 import CHIRFormat.CHIRTypeKind
 import CHIRFormat.IntrinsicKind
 import CHIRFormat.OverflowStrategy
@@ -11,6 +12,7 @@ import org.cangnova.cangjie.chir.core.controlflow.ChirBranchTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirConditionalBranchTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirThrowTerminator
+import org.cangnova.cangjie.chir.core.controlflow.ChirUnwindTerminator
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirFunctionDeclaration
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirClassDeclaration
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirEnumDeclaration
@@ -18,6 +20,7 @@ import org.cangnova.cangjie.chir.core.declaration.DefaultChirExtendDeclaration
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirStructDeclaration
 import org.cangnova.cangjie.chir.core.declaration.DefaultChirVariableDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirTypeDeclaration
+import org.cangnova.cangjie.chir.core.declaration.ChirDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirNominalTypeDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirTypeDefinitionKind
 import org.cangnova.cangjie.chir.core.declaration.ChirVariableDeclaration
@@ -33,6 +36,12 @@ import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
 import org.cangnova.cangjie.chir.core.expression.ChirVirtualMethodContext
 import org.cangnova.cangjie.chir.core.expression.ChirFieldExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
+import org.cangnova.cangjie.chir.core.expression.ChirGlobalInitializeExpression
+import org.cangnova.cangjie.chir.core.expression.ChirInstanceInitializeExpression
+import org.cangnova.cangjie.chir.core.expression.ChirSuperConstructorCallExpression
+import org.cangnova.cangjie.chir.core.expression.ChirThisConstructorCallExpression
+import org.cangnova.cangjie.chir.core.expression.ChirObjectConstructExpression
+import org.cangnova.cangjie.chir.core.expression.ChirObjectAllocateExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryOperation
 import org.cangnova.cangjie.chir.core.expression.ChirOverflowStrategy
 import org.cangnova.cangjie.chir.core.expression.ChirOtherOperation
@@ -44,6 +53,8 @@ import org.cangnova.cangjie.chir.core.expression.ChirTupleExpression
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
 import org.cangnova.cangjie.chir.core.model.ChirModule
 import org.cangnova.cangjie.chir.core.model.ChirPackage
+import org.cangnova.cangjie.chir.core.model.allDeclarations
+import org.cangnova.cangjie.chir.core.declaration.ChirFunctionDeclaration
 import org.cangnova.cangjie.chir.core.model.ChirPackageAccessLevel
 import org.cangnova.cangjie.chir.core.model.ChirPackageMembers
 import org.cangnova.cangjie.chir.core.serializer.OfficialStdxChirIndexedTable
@@ -74,13 +85,19 @@ import org.cangnova.cangjie.chir.core.type.ChirThisType
 import org.cangnova.cangjie.chir.core.type.ChirVArrayType
 import org.cangnova.cangjie.chir.core.type.ChirEnumCaseType
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
+import org.cangnova.cangjie.chir.core.value.ChirConstant
 import org.cangnova.cangjie.chir.core.value.ChirConstantKind
+import org.cangnova.cangjie.chir.core.value.ChirConstantSymbolKind
+import org.cangnova.cangjie.chir.core.value.ChirTypedConstant
 import org.cangnova.cangjie.chir.core.value.ChirGlobalValue
 import org.cangnova.cangjie.chir.core.value.ChirImportedFunctionValue
 import org.cangnova.cangjie.chir.core.value.ChirImportedVariableValue
 import org.cangnova.cangjie.chir.core.value.ChirLocalValue
 import org.cangnova.cangjie.chir.core.value.ChirParameterValue
 import org.cangnova.cangjie.chir.core.value.ChirFunctionValue
+import org.cangnova.cangjie.chir.core.value.ChirBlockValue
+import org.cangnova.cangjie.chir.core.value.ChirBlockGroupValue
+import org.cangnova.cangjie.chir.core.value.ChirValue
 
 /**
  * 将官方 Stdx CHIR RAW CHIR 中由 CJO/family 身份选中的函数，导入仓内 CHIR 包。
@@ -182,6 +199,21 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
         definitionSemanticIds: Map<UInt, ChirSemanticId>,
         functionModules: Map<UInt, StdxCodecModuleIdentity>,
         blockNames: Map<UInt, String>,
+        codecModules: List<StdxCodecModuleIdentity>,
+        codecPackageFunctions: Set<UInt>,
+        codecGlobalInitializers: Set<UInt>,
+        codecDefinitionMembers: Map<UInt, List<ChirSemanticId>>,
+        codecConstructors: Set<UInt>,
+        codecInstanceInitializers: Set<UInt>,
+        codecConstructionRoles: Map<UInt, StdxConstructionRole>,
+        codecOmittedNominalLayouts: Set<UInt>,
+        codecOperandUseMetadata: Map<Pair<UInt, Int>, StdxCodecOperandUseMetadata>,
+        codecResultLocalMetadata: Map<UInt, StdxCodecOperandUseMetadata>,
+        codecFunctionReturnMetadata: Map<UInt, StdxCodecOperandUseMetadata>,
+        codecExpressionOperators: Map<UInt, String>,
+        codecSymbolAddresses: Map<UInt, StdxCodecSymbolAddressMetadata>,
+        codecLoweredGlobalInitializers: Set<UInt>,
+        codecSyntheticPackageInitializer: UInt?,
     ): ChirPackage {
         val functionIdentities = semanticPackage.values.asSequence()
             .filter {
@@ -199,6 +231,21 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
             definitionSemanticIds = definitionSemanticIds,
             functionModules = functionModules,
             blockNames = blockNames,
+            codecModules = codecModules,
+            codecPackageFunctions = codecPackageFunctions,
+            codecGlobalInitializers = codecGlobalInitializers,
+            codecDefinitionMembers = codecDefinitionMembers,
+            codecConstructors = codecConstructors,
+            codecInstanceInitializers = codecInstanceInitializers,
+            codecConstructionRoles = codecConstructionRoles,
+            codecOmittedNominalLayouts = codecOmittedNominalLayouts,
+            codecOperandUseMetadata = codecOperandUseMetadata,
+            codecResultLocalMetadata = codecResultLocalMetadata,
+            codecFunctionReturnMetadata = codecFunctionReturnMetadata,
+            codecExpressionOperators = codecExpressionOperators,
+            codecSymbolAddresses = codecSymbolAddresses,
+            codecLoweredGlobalInitializers = codecLoweredGlobalInitializers,
+            codecSyntheticPackageInitializer = codecSyntheticPackageInitializer,
         ).chirPackage
     }
 
@@ -211,6 +258,21 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
         definitionSemanticIds: Map<UInt, ChirSemanticId> = emptyMap(),
         functionModules: Map<UInt, StdxCodecModuleIdentity> = emptyMap(),
         blockNames: Map<UInt, String> = emptyMap(),
+        codecModules: List<StdxCodecModuleIdentity> = emptyList(),
+        codecPackageFunctions: Set<UInt> = emptySet(),
+        codecGlobalInitializers: Set<UInt> = emptySet(),
+        codecDefinitionMembers: Map<UInt, List<ChirSemanticId>> = emptyMap(),
+        codecConstructors: Set<UInt> = emptySet(),
+        codecInstanceInitializers: Set<UInt> = emptySet(),
+        codecConstructionRoles: Map<UInt, StdxConstructionRole> = emptyMap(),
+        codecOmittedNominalLayouts: Set<UInt> = emptySet(),
+        codecOperandUseMetadata: Map<Pair<UInt, Int>, StdxCodecOperandUseMetadata> = emptyMap(),
+        codecResultLocalMetadata: Map<UInt, StdxCodecOperandUseMetadata> = emptyMap(),
+        codecFunctionReturnMetadata: Map<UInt, StdxCodecOperandUseMetadata> = emptyMap(),
+        codecExpressionOperators: Map<UInt, String> = emptyMap(),
+        codecSymbolAddresses: Map<UInt, StdxCodecSymbolAddressMetadata> = emptyMap(),
+        codecLoweredGlobalInitializers: Set<UInt> = emptySet(),
+        codecSyntheticPackageInitializer: UInt? = null,
     ): OfficialStdxChirImportedChirPackage {
         if (semanticPackage.metadata.phase != OfficialStdxChirPhase.RAW) {
             throw CjmpOfficialChirImportException(
@@ -282,6 +344,7 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
         val definitionsById = semanticPackage.definitions.associateBy(OfficialStdxChirIndexedTable::id)
         val importedFunctions = linkedMapOf<ChirSemanticId, DefaultChirFunctionDeclaration>()
 
+        val consumedConstructionRoles = hashSetOf<UInt>()
         val functionImportersById = selectedFunctions.mapValues { (_, selected) ->
             val (identity, function) = selected
             FunctionImporter(
@@ -295,6 +358,18 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
                 semanticId = identity,
                 function = function,
                 blockNames = blockNames,
+                packageInitializer = packageInitFunctionId,
+                codecGlobalInitializers = codecGlobalInitializers,
+                codecConstructors = codecConstructors,
+                codecInstanceInitializers = codecInstanceInitializers,
+                codecConstructionRoles = codecConstructionRoles,
+                consumedConstructionRoles = consumedConstructionRoles,
+                codecOmittedNominalLayouts = codecOmittedNominalLayouts,
+                codecOperandUseMetadata = codecOperandUseMetadata,
+            codecResultLocalMetadata = codecResultLocalMetadata,
+            codecFunctionReturnMetadata = codecFunctionReturnMetadata,
+            codecExpressionOperators = codecExpressionOperators,
+                codecSymbolAddresses = codecSymbolAddresses,
             )
         }
         val functionsByOfficialId = functionImportersById.mapValues { (_, importer) -> importer.import() }
@@ -304,7 +379,10 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
                 semanticPackage = semanticPackage,
                 semanticIds = semanticIds,
                 functionsByOfficialId = functionsByOfficialId,
-                functionImporters = functionImportersById,
+                codecDefinitionMembers = codecDefinitionMembers,
+                codecOmittedNominalLayouts = codecOmittedNominalLayouts,
+                codecConstructors = codecConstructors,
+                codecSymbolAddresses = codecSymbolAddresses,
             )
         } else {
             PackageDeclarations()
@@ -321,8 +399,17 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
         } else {
             functionsByOfficialId.keys
         }
+        if (!moduleFunctionIds.containsAll(codecPackageFunctions) || codecPackageFunctions.any { it in functionModules }) {
+            throw CjmpOfficialChirImportException("Stdx package-function ownership metadata is inconsistent")
+        }
+        val packageFunctionIds = codecPackageFunctions
+        val restoredInitializerIds = functions.flatMap { it.blocks }.flatMap { it.expressions }
+            .filterIsInstance<ChirGlobalInitializeExpression>().map { it.semanticId }.toSet()
+        if (codecGlobalInitializers.any { expressionId -> semanticIds.idOf(OfficialStdxChirTableDomain.EXPRESSION, expressionId) !in restoredInitializerIds }) {
+            throw CjmpOfficialChirImportException("Stdx global initializer metadata does not refer to an initialization Store")
+        }
         val defaultModuleName = "$packageName.common"
-        val modules = moduleFunctionIds
+        val importedModules = (moduleFunctionIds - packageFunctionIds)
             .groupBy { functionModules[it]?.name ?: defaultModuleName }
             .map { (moduleName, functionIds) ->
                 val metadataIds = functionIds.mapNotNull { functionModules[it]?.semanticId }.distinct()
@@ -339,21 +426,71 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
                     declarations = functionIds.map(functionsByOfficialId::getValue),
                 )
             }
-        val result = ChirPackage(
+        val moduleTypeIds = linkedSetOf<ChirSemanticId>()
+        val modules = if (codecModules.isEmpty()) importedModules else {
+            val byId = importedModules.associateBy { it.semanticId }
+            val definitions = packageDeclarations.typeDefinitions.associateBy { it.semanticId }
+            val claimed = hashSetOf<ChirSemanticId>()
+            val restoredModules = codecModules.map { module ->
+                val imported = byId[module.semanticId]
+                if (imported != null && imported.name != module.name) throw CjmpOfficialChirImportException("Stdx module name mismatch")
+                val declarations: List<ChirDeclaration> = if (module.declarationIds == null) {
+                    imported?.declarations.orEmpty()
+                } else {
+                    val availableFunctions = imported?.declarations.orEmpty().associateBy { it.semanticId }
+                    if (!module.declarationIds.containsAll(availableFunctions.keys)) throw CjmpOfficialChirImportException("Stdx module metadata omits a function")
+                    module.declarationIds.map { identity ->
+                        availableFunctions[identity] ?: definitions[identity]?.also { moduleTypeIds += identity }
+                            ?: throw CjmpOfficialChirImportException("Stdx module references missing declaration: " + identity.value)
+                    }
+                }
+                declarations.forEach { if (!claimed.add(it.semanticId)) throw CjmpOfficialChirImportException("duplicate module declaration ownership") }
+                ChirModule(module.semanticId, module.name, declarations)
+            }
+            if (importedModules.any { imported -> codecModules.none { it.semanticId == imported.semanticId } }) {
+                throw CjmpOfficialChirImportException("Stdx module ownership metadata is inconsistent")
+            }
+            restoredModules
+        }
+        val importedResult = ChirPackage(
             semanticId = packageSemanticId,
             name = packageName,
             modules = modules,
             members = ChirPackageMembers(
                 globalVariables = packageDeclarations.globalVariables,
+                globalFunctions = packageFunctionIds.map(functionsByOfficialId::getValue),
                 importedVariables = packageDeclarations.importedVariables,
                 importedFunctions = packageDeclarations.importedFunctions + importedFunctions.values,
             ),
-            typeDefinitions = packageDeclarations.typeDefinitions,
+            typeDefinitions = packageDeclarations.typeDefinitions.filterNot { it.semanticId in moduleTypeIds },
             importedTypeDefinitions = packageDeclarations.importedTypeDefinitions,
             packageInitFunctionId = packageInitFunctionId,
             packageLiteralInitFunctionId = packageLiteralInitFunctionId,
             accessLevel = accessLevel,
         )
+        if (!codecGlobalInitializers.containsAll(codecLoweredGlobalInitializers)) {
+            throw CjmpOfficialChirImportException("lowered global initializer metadata is not a subset of global initializer metadata")
+        }
+        val loweredExpressionIds = codecLoweredGlobalInitializers.map {
+            semanticIds.idOf(OfficialStdxChirTableDomain.EXPRESSION, it)
+        }.toSet()
+        val syntheticPackageInitializerId = codecSyntheticPackageInitializer?.let {
+            semanticIds.idOf(OfficialStdxChirTableDomain.VALUE, it)
+        }
+        val result = restoreLoweredGlobalInitializers(importedResult, loweredExpressionIds, syntheticPackageInitializerId)
+        val restoredConstructors = result.allDeclarations.filterIsInstance<ChirFunctionDeclaration>()
+            .filter { it.constructedTypeId != null }.map { it.semanticId }.toSet()
+        if (codecConstructors.any { id -> valuesById[id]?.let { ChirSemanticId(officialValueIdentity(it)) } !in restoredConstructors }) {
+            throw CjmpOfficialChirImportException("invalid constructor metadata reference")
+        }
+        val restoredInstanceInitializers = functions.flatMap { it.blocks }.flatMap { it.expressions }
+            .filterIsInstance<ChirInstanceInitializeExpression>().map { it.semanticId }.toSet()
+        if (codecInstanceInitializers.any { semanticIds.idOf(OfficialStdxChirTableDomain.EXPRESSION, it) !in restoredInstanceInitializers }) {
+            throw CjmpOfficialChirImportException("invalid instance initializer metadata reference")
+        }
+        if (consumedConstructionRoles != codecConstructionRoles.keys) {
+            throw CjmpOfficialChirImportException("construction metadata contains unused or missing expressions")
+        }
         val report = validator.validatePackage(result)
         if (report.hasErrors) {
             throw CjmpOfficialChirImportException(
@@ -396,6 +533,172 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
         )
     }
 
+    private fun restoreLoweredGlobalInitializers(
+        pkg: ChirPackage,
+        loweredExpressionIds: Set<ChirSemanticId>,
+        syntheticPackageInitializerId: ChirSemanticId?,
+    ): ChirPackage {
+        if (loweredExpressionIds.isEmpty()) {
+            if (syntheticPackageInitializerId != null) {
+                throw CjmpOfficialChirImportException("synthetic package initializer has no lowered global initializer")
+            }
+            return pkg
+        }
+
+        val loweredExpressions = pkg.allDeclarations.filterIsInstance<ChirFunctionDeclaration>().flatMap { function ->
+            function.blocks.flatMap { block ->
+                block.expressions.filterIsInstance<ChirGlobalInitializeExpression>()
+                    .filter { it.semanticId in loweredExpressionIds }
+                    .map { function.semanticId to it }
+            }
+        }
+        if (loweredExpressions.size != loweredExpressionIds.size ||
+            loweredExpressions.map { it.second.semanticId }.toSet() != loweredExpressionIds
+        ) {
+            throw CjmpOfficialChirImportException("lowered global initializer metadata does not match imported Store expressions")
+        }
+
+        val importedTypeIds = pkg.importedTypeDefinitions.mapTo(hashSetOf()) { it.semanticId }
+        val localStaticFields = pkg.allDeclarations.filterIsInstance<ChirVariableDeclaration>()
+            .filter { it.staticOwnerId != null && it.staticOwnerId !in importedTypeIds }
+        val initializableVariables = (pkg.members.globalVariables + localStaticFields).associateBy { it.semanticId }
+        if (initializableVariables.size != pkg.members.globalVariables.size + localStaticFields.size) {
+            throw CjmpOfficialChirImportException("duplicate package-global or static-field declaration identity")
+        }
+
+        val initializersByTarget = linkedMapOf<ChirSemanticId, ChirTypedConstant>()
+        loweredExpressions.forEach { (_, expression) ->
+            val value = expression.value as? ChirConstantValue
+                ?: throw CjmpOfficialChirImportException("lowered global initializer value is not a materialized constant")
+            if (value.constant !is ChirConstant.Aggregate && value.constant !is ChirConstant.SymbolAddress) {
+                throw CjmpOfficialChirImportException("lowered global initializer metadata references a scalar constant")
+            }
+            if (initializersByTarget.put(expression.target, ChirTypedConstant(value.type, value.constant)) != null) {
+                throw CjmpOfficialChirImportException("multiple lowered initializers target one storage declaration")
+            }
+            val target = initializableVariables[expression.target] as? DefaultChirVariableDeclaration
+                ?: throw CjmpOfficialChirImportException(
+                    "lowered initializer target is not a package global or local static field",
+                )
+            if (target.initializer != null || target.type != value.type) {
+                throw CjmpOfficialChirImportException("lowered global initializer target type or state is inconsistent")
+            }
+        }
+
+        val restoredGlobals = pkg.members.globalVariables.map { global ->
+            val initializer = initializersByTarget[global.semanticId] ?: return@map global
+            when (global) {
+                is DefaultChirVariableDeclaration -> global.copy(initializer = initializer)
+                else -> throw CjmpOfficialChirImportException("cannot restore a non-default global initializer")
+            }
+        }
+
+        val restoredStaticFieldIds = linkedSetOf<ChirSemanticId>()
+        fun restoreStaticFieldInitializer(member: ChirDeclaration): ChirDeclaration {
+            if (member !is ChirVariableDeclaration || member.staticOwnerId == null) return member
+            val initializer = initializersByTarget[member.semanticId] ?: return member
+            return when (member) {
+                is DefaultChirVariableDeclaration -> {
+                    restoredStaticFieldIds += member.semanticId
+                    member.copy(initializer = initializer)
+                }
+                else -> throw CjmpOfficialChirImportException(
+                    "cannot restore a non-default static-field initializer: " + member.semanticId.value,
+                )
+            }
+        }
+
+        fun restoreTypeInitializers(type: ChirTypeDeclaration): ChirTypeDeclaration = when (type) {
+            is DefaultChirClassDeclaration -> type.copy(
+                memberDeclarations = type.memberDeclarations.map(::restoreStaticFieldInitializer),
+            )
+            is DefaultChirStructDeclaration -> type.copy(
+                memberDeclarations = type.memberDeclarations.map(::restoreStaticFieldInitializer),
+            )
+            is DefaultChirEnumDeclaration -> type.copy(
+                memberDeclarations = type.memberDeclarations.map(::restoreStaticFieldInitializer),
+            )
+            else -> type
+        }
+
+        val globalIds = pkg.members.globalVariables.mapTo(hashSetOf()) { it.semanticId }
+        val expectedStaticFieldIds = initializersByTarget.keys - globalIds
+        val restoredTypeDefinitions = pkg.typeDefinitions.map(::restoreTypeInitializers)
+
+        val removedExpressions = linkedSetOf<ChirSemanticId>()
+        fun stripInitializers(function: ChirFunctionDeclaration): ChirFunctionDeclaration {
+            val updatedBlocks = function.blocks.map { block ->
+                val removed = block.expressions.filter { it.semanticId in loweredExpressionIds }
+                if (removed.isEmpty()) {
+                    block
+                } else {
+                    if (function !is DefaultChirFunctionDeclaration) {
+                        throw CjmpOfficialChirImportException("lowered global initializer owner is not a default function")
+                    }
+                    removedExpressions += removed.map { it.semanticId }
+                    block.copy(expressions = block.expressions.filterNot { it.semanticId in loweredExpressionIds })
+                }
+            }
+            return if (updatedBlocks == function.blocks) {
+                function
+            } else {
+                (function as? DefaultChirFunctionDeclaration)?.copy(blocks = updatedBlocks)
+                    ?: throw CjmpOfficialChirImportException("cannot restore package initializer function body")
+            }
+        }
+
+        var globalFunctions = pkg.members.globalFunctions.map(::stripInitializers)
+        val modules = pkg.modules.map { module ->
+            module.copy(
+                declarations = module.declarations.map { declaration ->
+                    when (declaration) {
+                        is ChirFunctionDeclaration -> stripInitializers(declaration)
+                        is ChirTypeDeclaration -> restoreTypeInitializers(declaration)
+                        else -> declaration
+                    }
+                },
+            )
+        }
+        if (removedExpressions != loweredExpressionIds) {
+            throw CjmpOfficialChirImportException("not all lowered global initializer expressions were removed")
+        }
+        if (restoredStaticFieldIds != expectedStaticFieldIds) {
+            throw CjmpOfficialChirImportException(
+                "not all lowered static-field initializers were restored: " +
+                    (expectedStaticFieldIds - restoredStaticFieldIds).joinToString { it.value },
+            )
+        }
+
+        var packageInitFunctionId = pkg.packageInitFunctionId
+        if (syntheticPackageInitializerId != null) {
+            if (packageInitFunctionId != syntheticPackageInitializerId) {
+                throw CjmpOfficialChirImportException("synthetic package initializer metadata disagrees with packageInitFunc")
+            }
+            val syntheticFunctions = globalFunctions.filter { it.semanticId == syntheticPackageInitializerId }
+            if (syntheticFunctions.size != 1) {
+                throw CjmpOfficialChirImportException("synthetic package initializer function is missing or duplicated")
+            }
+            val synthetic = syntheticFunctions.single() as? DefaultChirFunctionDeclaration
+                ?: throw CjmpOfficialChirImportException("synthetic package initializer is not a default function")
+            if (synthetic.blocks.size != 1 || synthetic.blocks.single().expressions.isNotEmpty() ||
+                (synthetic.blocks.single().terminator as? ChirReturnTerminator)?.returnValue != null
+            ) {
+                throw CjmpOfficialChirImportException("synthetic package initializer contains unexpected user code")
+            }
+            globalFunctions = globalFunctions.filterNot { it.semanticId == syntheticPackageInitializerId }
+            packageInitFunctionId = null
+        }
+
+        return pkg.copy(
+            typeDefinitions = restoredTypeDefinitions,
+            modules = modules,
+            members = pkg.members.copy(
+                globalVariables = restoredGlobals,
+                globalFunctions = globalFunctions,
+            ),
+            packageInitFunctionId = packageInitFunctionId,
+        )
+    }
     private data class PackageDeclarations(
         val globalVariables: List<ChirVariableDeclaration> = emptyList(),
         val importedVariables: List<ChirVariableDeclaration> = emptyList(),
@@ -408,16 +711,18 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
         semanticPackage: OfficialStdxChirSemanticPackage,
         semanticIds: OfficialStdxChirSemanticIdMap,
         functionsByOfficialId: Map<UInt, DefaultChirFunctionDeclaration>,
-        functionImporters: Map<UInt, FunctionImporter>,
+        codecDefinitionMembers: Map<UInt, List<ChirSemanticId>>,
+        codecOmittedNominalLayouts: Set<UInt>,
+        codecConstructors: Set<UInt>,
+        codecSymbolAddresses: Map<UInt, StdxCodecSymbolAddressMetadata>,
     ): PackageDeclarations {
         val valuesById = semanticPackage.values.associateBy(OfficialStdxChirIndexedTable::id)
-        val defaultTypeImporter = functionImporters.values.firstOrNull()
-            ?: throw CjmpOfficialChirImportException(
-                "Cannot map declarations without a function-scoped official type resolver",
-            )
-        fun typeImporterFor(ownerDefinitionId: UInt?): FunctionImporter =
-            ownerDefinitionId?.let { owner -> functionImporters.values.firstOrNull { it.ownerDefinitionId() == owner } }
-                ?: defaultTypeImporter
+        val typesById = semanticPackage.types.associateBy(OfficialStdxChirIndexedTable::id)
+        val definitionsById = semanticPackage.definitions.associateBy(OfficialStdxChirIndexedTable::id)
+        val resolvers = mutableMapOf<UInt?, PackageTypeResolver>()
+        fun typeImporterFor(ownerDefinitionId: UInt?): PackageTypeResolver = resolvers.getOrPut(ownerDefinitionId) {
+            PackageTypeResolver(typesById, definitionsById, "package declaration (owner=$ownerDefinitionId)", ownerDefinitionId, codecOmittedNominalLayouts)
+        }
 
         val globalVariablesById = linkedMapOf<UInt, DefaultChirVariableDeclaration>()
         val importedVariablesById = linkedMapOf<UInt, DefaultChirVariableDeclaration>()
@@ -428,19 +733,35 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
                 "declaredParent",
                 OfficialStdxChirTableDomain.DEFINITION,
             )?.takeIf { it != 0u }
-            val type = typeImporterFor(declaredParent).resolvePackageType(
+            val addressType = typeImporterFor(declaredParent).resolvePackageType(
                 base.requiredReference("type", OfficialStdxChirTableDomain.TYPE),
             )
+            val type = (addressType.typeOrNull() as? ChirRefType)?.referencedType
+                ?: throw CjmpOfficialChirImportException("GlobalVar VALUE#${indexed.id} must have reference type")
             val sourceName = indexed.table.requiredGlobalValue().requiredScalarString("srcCodeIdentifier")
             if (sourceName.isBlank()) {
                 throw CjmpOfficialChirImportException("Official CHIR ${indexed.table.schemaType} VALUE#${indexed.id} has no source name")
+            }
+            val initializerId = indexed.table.optionalReference("initializer", OfficialStdxChirTableDomain.VALUE)?.takeIf { it != 0u }
+            val initializer = initializerId?.let { literalId ->
+                if (base.hasAttribute(OfficialStdxChirAttribute.IMPORTED)) throw CjmpOfficialChirImportException("Imported global cannot have an initializer")
+                val literal = valuesById[literalId] ?: throw CjmpOfficialChirImportException("Global initializer references missing VALUE#$literalId")
+                if (literal.table.schemaType !in scalarLiteralTables) {
+                    throw CjmpOfficialChirImportException("Global initializer requires executable initialization lowering: "+literal.table.schemaType)
+                }
+                val literalType = typeImporterFor(declaredParent).resolvePackageType(literal.table.valueBase().requiredReference("type", OfficialStdxChirTableDomain.TYPE))
+                if (!ChirTypeRelations.areEquivalent(literalType, type)) throw CjmpOfficialChirImportException("Global initializer type mismatch")
+                ChirTypedConstant(type, decodeScalarLiteral(literal.table, literalType))
             }
             val declaration = DefaultChirVariableDeclaration(
                 semanticId = ChirSemanticId(officialValueIdentity(indexed)),
                 name = sourceName,
                 type = type,
                 mutable = base.hasAttribute(10),
-                attributes = base.toChirAttributes(),
+                attributes = base.toChirAttributes(excludeBits = (1uL shl 10) or OfficialStdxChirAttribute.IMPORTED.mask or
+                    (if (declaredParent != null) OfficialStdxChirAttribute.STATIC.mask else 0uL)),
+                initializer = initializer,
+                staticOwnerId = declaredParent?.let { semanticIds.idOf(OfficialStdxChirTableDomain.DEFINITION, it) },
             )
             val target = if (base.hasAttribute(OfficialStdxChirAttribute.IMPORTED)) {
                 importedVariablesById
@@ -455,7 +776,8 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
         val importedFunctionsById = linkedMapOf<UInt, DefaultChirFunctionDeclaration>()
         semanticPackage.values.filter { indexed ->
             indexed.table.schemaType == "Function" &&
-                indexed.table.valueBase().hasAttribute(OfficialStdxChirAttribute.IMPORTED)
+                indexed.table.valueBase().hasAttribute(OfficialStdxChirAttribute.IMPORTED) &&
+                indexed.id !in codecSymbolAddresses
         }.forEach { indexed ->
             val ownerDefinitionId = indexed.table.requiredGlobalValue().optionalReference(
                 "declaredParent",
@@ -504,17 +826,38 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
                     name = parameter.table.requiredScalarString("srcCodeIdentifier"),
                     type = resolvedParameterType,
                     mutable = parameterBase.hasAttribute(10),
-                    attributes = parameterBase.toChirAttributes(),
+                    attributes = parameterBase.toChirAttributes(excludeBits = 1uL shl 10),
                 )
             }
+            val constructedTypeId = if (indexed.id in codecConstructors) {
+                val ownerId = ownerDefinitionId ?: throw CjmpOfficialChirImportException("imported constructor has no owner")
+                val owner = definitionsById.getValue(ownerId)
+                val expectedKind = when (owner.table.schemaType) {
+                    "ClassDef" -> FuncKind.CLASS_CONSTRUCTOR
+                    "StructDef" -> FuncKind.STRUCT_CONSTRUCTOR
+                    else -> throw CjmpOfficialChirImportException("invalid imported constructor owner kind")
+                }
+                val nominalType = resolver.resolvePackageType(owner.table.requiredTable("base").requiredReference("type", OfficialStdxChirTableDomain.TYPE))
+                val receiverType = functionType.parameterTypes.firstOrNull()?.typeOrNull() as? ChirRefType
+                if (indexed.table.requiredScalarInt("funcKind").toUByte() != expectedKind || receiverType == null ||
+                    !ChirTypeRelations.areEquivalent(receiverType.referencedType, nominalType) ||
+                    functionType.returnType != ChirResolvedTypeRef(ChirPrimitiveType.UNIT) ||
+                    base.hasAttribute(OfficialStdxChirAttribute.STATIC)) {
+                    throw CjmpOfficialChirImportException("invalid imported constructor signature")
+                }
+                semanticIds.idOf(OfficialStdxChirTableDomain.DEFINITION, ownerId)
+            } else null
             importedFunctionsById[indexed.id] = DefaultChirFunctionDeclaration(
                 semanticId = ChirSemanticId(officialValueIdentity(indexed)),
                 name = indexed.table.requiredGlobalValue().requiredScalarString("srcCodeIdentifier"),
                 returnType = functionType.returnType,
-                parameters = parameters,
+                parameters = if (constructedTypeId != null) parameters.drop(1) else parameters,
                 blocks = emptyList(),
                 entryBlockId = null,
-                attributes = base.toChirAttributes(),
+                attributes = if (base.hasAttribute(OfficialStdxChirAttribute.ABSTRACT))
+                    base.toChirAttributes(excludeBits = OfficialStdxChirAttribute.IMPORTED.mask or OfficialStdxChirAttribute.STATIC.mask or OfficialStdxChirAttribute.ABSTRACT.mask) + ChirBooleanAttribute("abstract", true)
+                    else base.toChirAttributes(excludeBits = OfficialStdxChirAttribute.IMPORTED.mask or OfficialStdxChirAttribute.STATIC.mask),
+                constructedTypeId = constructedTypeId,
                 hasBody = false,
                 isImported = true,
                 genericTypeParameters = genericTypeParameters,
@@ -549,22 +892,27 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
                         "Official DEFINITION#${definition.id} instanceMemberVars[$index] is not a MemberVarInfo",
                     )
                 DefaultChirVariableDeclaration(
-                    semanticId = semanticIds.syntheticId(
+                    semanticId = if (definition.id in codecDefinitionMembers) {
+                        ChirSemanticId(field.requiredScalarString("rawMangledName"))
+                    } else semanticIds.syntheticId(
                         OfficialStdxChirTableDomain.DEFINITION,
                         "member-var:${definition.id}:$index",
                     ),
                     name = field.requiredScalarString("name"),
                     type = resolver.resolvePackageType(field.requiredReference("type", OfficialStdxChirTableDomain.TYPE)),
                     mutable = field.hasAttribute(10),
-                    attributes = field.toChirAttributes(),
+                    attributes = field.toChirAttributes(excludeBits = 1uL shl 10),
                 )
             }
             val staticFields = customDefinition.requiredReferences(
                 "staticMemberVars",
                 OfficialStdxChirTableDomain.VALUE,
             ).map { valueId ->
-                variablesByValueId[valueId]
-                    ?: throw CjmpOfficialChirImportException(
+                variablesByValueId[valueId]?.also { field ->
+                    if (field.staticOwnerId != semanticIds.idOf(OfficialStdxChirTableDomain.DEFINITION, definition.id)) {
+                        throw CjmpOfficialChirImportException("static variable ownership mismatch at VALUE#$valueId")
+                    }
+                } ?: throw CjmpOfficialChirImportException(
                         "Official DEFINITION#${definition.id} references missing static variable VALUE#$valueId",
                     )
             }
@@ -577,9 +925,16 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
                         "Official DEFINITION#${definition.id} references missing method VALUE#$valueId",
                     )
             }
-            val memberDeclarations = instanceFields + staticFields + memberFunctions
+            val unorderedMembers = instanceFields + staticFields + memberFunctions
+            val memberDeclarations = codecDefinitionMembers[definition.id]?.let { order ->
+                val byIdentity = unorderedMembers.associateBy { it.semanticId }
+                if (byIdentity.size != unorderedMembers.size || order.toSet() != byIdentity.keys) {
+                    throw CjmpOfficialChirImportException("Stdx member order does not match definition #${definition.id}")
+                }
+                order.map(byIdentity::getValue)
+            } ?: unorderedMembers
             val name = customDefinition.requiredScalarString("srcCodeIdentifier")
-            val attributes = customDefinition.toChirAttributes()
+            val attributes = customDefinition.toChirAttributes(excludeBits = OfficialStdxChirAttribute.IMPORTED.mask)
             val declaration: ChirTypeDeclaration = when (definition.table.schemaType) {
                 "ClassDef" -> {
                     val superclassId = definition.table.optionalReference(
@@ -601,6 +956,12 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
                         attributes = attributes,
                         typeParameterTypes = formalTypeParameters,
                         isInterface = !definition.table.requiredScalarBoolean("isClass"),
+                        directSuperclassId = superclassId?.let { typeId ->
+                            val parentType = typesById[typeId]?.table?.findNestedTable("CustomType")
+                                ?: throw CjmpOfficialChirImportException("Superclass has no custom type definition")
+                            val parentDefinition = parentType.requiredReference("customTypeDef", OfficialStdxChirTableDomain.DEFINITION)
+                            semanticIds.idOf(OfficialStdxChirTableDomain.DEFINITION, parentDefinition)
+                        },
                     )
                 }
                 "StructDef" -> DefaultChirStructDeclaration(
@@ -679,7 +1040,7 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
     private fun customTypeDeclarationId(customDefinition: OfficialStdxChirSemanticTable): ChirTypeDeclarationId {
         val packageName = customDefinition.requiredScalarString("packageName")
         val name = customDefinition.requiredScalarString("srcCodeIdentifier")
-        if (packageName.isBlank() || name.isBlank()) {
+        if (name.isBlank()) {
             throw CjmpOfficialChirImportException("Official CHIR custom type definition has no qualified source identity")
         }
         return ChirTypeDeclarationId(packageName, name)
@@ -783,6 +1144,391 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
         }
     }
 
+    /** Types belong to the package/definition graph, not to an arbitrary function. */
+    private class PackageTypeResolver(
+        private val typesById: Map<UInt, OfficialStdxChirIndexedTable>,
+        private val definitionsById: Map<UInt, OfficialStdxChirIndexedTable>,
+        private val scope: String,
+        private val ownerDefinition: UInt?,
+        private val omittedNominalLayouts: Set<UInt>,
+    ) {
+        private val resolvedTypes = mutableMapOf<UInt, ChirTypeRef>()
+        private val resolvingTypes = mutableSetOf<UInt>()
+
+        private fun resolveType(typeId: UInt): ChirTypeRef {
+            if (typeId == 0u) fail("$scope references the invalid TYPE#0")
+            resolvedTypes[typeId]?.let { return it }
+            if (!resolvingTypes.add(typeId)) return recursiveTypeReference(typeId)
+            try {
+                val indexed = typesById[typeId] ?: fail("$scope references missing TYPE#$typeId")
+                val type = indexed.table.findNestedTable("Type")
+                    ?: fail("official TYPE#$typeId has no CHIR Type base table")
+                val kind = type.requiredScalarInt("kind").toUByte()
+                val arguments = type.requiredReferences("argTys", OfficialStdxChirTableDomain.TYPE)
+                    .map(::resolveType)
+                val resolved = when (kind) {
+                    CHIRTypeKind.UNIT -> ChirResolvedTypeRef(ChirPrimitiveType.UNIT)
+                    CHIRTypeKind.BOOLEAN -> ChirResolvedTypeRef(ChirPrimitiveType.BOOL)
+                    CHIRTypeKind.INT8 -> ChirResolvedTypeRef(ChirPrimitiveType.INT8)
+                    CHIRTypeKind.INT16 -> ChirResolvedTypeRef(ChirPrimitiveType.INT16)
+                    CHIRTypeKind.INT32 -> ChirResolvedTypeRef(ChirPrimitiveType.INT32)
+                    CHIRTypeKind.INT64 -> ChirResolvedTypeRef(ChirPrimitiveType.INT64)
+                    CHIRTypeKind.INT_NATIVE -> ChirResolvedTypeRef(ChirPrimitiveType.INT_NATIVE)
+                    CHIRTypeKind.UINT8 -> ChirResolvedTypeRef(ChirPrimitiveType.UINT8)
+                    CHIRTypeKind.UINT16 -> ChirResolvedTypeRef(ChirPrimitiveType.UINT16)
+                    CHIRTypeKind.UINT32 -> ChirResolvedTypeRef(ChirPrimitiveType.UINT32)
+                    CHIRTypeKind.UINT64 -> ChirResolvedTypeRef(ChirPrimitiveType.UINT64)
+                    CHIRTypeKind.UINT_NATIVE -> ChirResolvedTypeRef(ChirPrimitiveType.UINT_NATIVE)
+                    CHIRTypeKind.FLOAT16 -> ChirResolvedTypeRef(ChirPrimitiveType.FLOAT16)
+                    CHIRTypeKind.FLOAT32 -> ChirResolvedTypeRef(ChirPrimitiveType.FLOAT32)
+                    CHIRTypeKind.FLOAT64 -> ChirResolvedTypeRef(ChirPrimitiveType.FLOAT64)
+                    CHIRTypeKind.RUNE -> ChirResolvedTypeRef(ChirPrimitiveType.RUNE)
+                    CHIRTypeKind.NOTHING -> ChirResolvedTypeRef(ChirPrimitiveType.NOTHING)
+                    CHIRTypeKind.VOID -> ChirResolvedTypeRef(ChirPrimitiveType.VOID)
+                    CHIRTypeKind.TUPLE -> ChirResolvedTypeRef(ChirTupleType(arguments))
+                    CHIRTypeKind.STRUCT -> ChirResolvedTypeRef(
+                        ChirStructType(
+                            declarationId = customTypeDeclarationId(indexed, typeId, "StructDef"),
+                            fieldTypes = if (typeId in omittedNominalLayouts) emptyList() else customTypeFieldTypes(indexed, typeId, arguments),
+                            typeArguments = arguments,
+                        ),
+                    )
+                    CHIRTypeKind.CLASS -> ChirResolvedTypeRef(
+                        ChirClassType(
+                            declarationId = customTypeDeclarationId(indexed, typeId, "ClassDef"),
+                            fieldTypes = if (typeId in omittedNominalLayouts) emptyList() else customTypeFieldTypes(indexed, typeId, arguments),
+                            typeArguments = arguments,
+                        ),
+                    )
+                    CHIRTypeKind.ENUM -> ChirResolvedTypeRef(
+                        ChirEnumType(
+                            declarationId = customTypeDeclarationId(indexed, typeId, "EnumDef"),
+                            cases = enumCases(indexed, typeId, arguments),
+                            typeArguments = arguments,
+                            nonExhaustive = enumIsNonExhaustive(indexed, typeId),
+                        ),
+                    )
+                    CHIRTypeKind.GENERIC -> {
+                        val genericType = indexed.table.findNestedTable("GenericType")
+                            ?: fail("official TYPE#$typeId has no GenericType metadata")
+                        ChirResolvedTypeRef(
+                            ChirGenericType(
+                                identifier = genericType.requiredScalarString("srcCodeIdentifier"),
+                                upperBounds = genericType.requiredReferences(
+                                    "upperBounds",
+                                    OfficialStdxChirTableDomain.TYPE,
+                                ).map(::resolveType),
+                                semanticIdentity = genericType.requiredScalarString("identifier"),
+                            ),
+                        )
+                    }
+                    CHIRTypeKind.FUNC -> {
+                        val funcType = indexed.table.findNestedTable("FuncType")
+                            ?: fail("official TYPE#$typeId has no FuncType metadata")
+                        val isCFunctionType = funcType.requiredScalarBoolean("isCfuncType")
+                        val hasVarArg = funcType.requiredScalarBoolean("hasVarArg")
+                        val returnType = arguments.lastOrNull()
+                            ?: fail("official TYPE#$typeId function type has no return type")
+                        ChirResolvedTypeRef(
+                            ChirFunctionType(
+                                parameterTypes = arguments.dropLast(1),
+                                returnType = returnType,
+                                isCFunctionType = isCFunctionType,
+                                hasVarArg = hasVarArg,
+                            ),
+                        )
+                    }
+                    CHIRTypeKind.RAWARRAY -> {
+                        val rawArrayType = indexed.table.findNestedTable("RawArrayType")
+                            ?: fail("official TYPE#$typeId has no RawArrayType metadata")
+                        val elementType = arguments.singleOrNull()
+                            ?: fail("official TYPE#$typeId raw array must have one element type")
+                        val dimensions = rawArrayType.requiredScalarUInt("dims")
+                        if (dimensions == 0u) fail("official TYPE#$typeId raw array has zero dimensions")
+                        ChirResolvedTypeRef(ChirRawArrayType(elementType, dimensions))
+                    }
+                    CHIRTypeKind.VARRAY -> {
+                        val varrayType = indexed.table.findNestedTable("VArrayType")
+                            ?: fail("official TYPE#$typeId has no VArrayType metadata")
+                        val elementType = arguments.singleOrNull()
+                            ?: fail("official TYPE#$typeId VArray must have one element type")
+                        val size = varrayType.requiredScalarLong("size")
+                        if (size < 0L) {
+                            fail("official TYPE#$typeId VArray has unsupported size $size")
+                        }
+                        ChirResolvedTypeRef(ChirVArrayType(elementType, size))
+                    }
+                    CHIRTypeKind.C_POINTER -> ChirResolvedTypeRef(
+                        ChirCPointerType(
+                            arguments.singleOrNull()
+                                ?: fail("official TYPE#$typeId C pointer must have one pointee type"),
+                        ),
+                    )
+                    CHIRTypeKind.C_STRING -> ChirResolvedTypeRef(ChirCStringType)
+                    CHIRTypeKind.REFTYPE -> {
+                        val referredType = arguments.singleOrNull()
+                            ?: fail("official TYPE#$typeId reference type must have one argument")
+                        ChirResolvedTypeRef(ChirRefType(referredType, mutable = true))
+                    }
+                    CHIRTypeKind.BOXTYPE -> ChirResolvedTypeRef(
+                        ChirBoxType(
+                            arguments.singleOrNull()
+                                ?: fail("official TYPE#$typeId box type must have one element type"),
+                        ),
+                    )
+                    CHIRTypeKind.THIS -> {
+                        if (arguments.isNotEmpty()) fail("official TYPE#$typeId this type cannot have arguments")
+                        ChirResolvedTypeRef(ChirThisType(ownerTypeName(typeId)))
+                    }
+                    else -> fail("Official CHIR type kind $kind at TYPE#$typeId has no repository CHIR mapping")
+                }
+                resolvedTypes[typeId] = resolved
+                return resolved
+            } finally {
+                resolvingTypes.remove(typeId)
+            }
+        }
+
+        private fun recursiveTypeReference(typeId: UInt): ChirTypeRef {
+            val indexedType = typesById[typeId]
+                ?: fail("$scope references missing recursive TYPE#$typeId")
+            val type = indexedType.table.findNestedTable("Type")
+                ?: fail("recursive official TYPE#$typeId has no CHIR Type base table")
+            val kind = type.requiredScalarInt("kind").toUByte()
+            val arguments = type.requiredReferences("argTys", OfficialStdxChirTableDomain.TYPE)
+                .map(::resolveType)
+            return when (kind) {
+                CHIRTypeKind.STRUCT -> ChirResolvedTypeRef(
+                    ChirStructType(
+                        declarationId = customTypeDeclarationId(indexedType, typeId, "StructDef"),
+                        typeArguments = arguments,
+                    ),
+                )
+                CHIRTypeKind.CLASS -> ChirResolvedTypeRef(
+                    ChirClassType(
+                        declarationId = customTypeDeclarationId(indexedType, typeId, "ClassDef"),
+                        typeArguments = arguments,
+                    ),
+                )
+                CHIRTypeKind.ENUM -> ChirResolvedTypeRef(
+                    ChirEnumType(
+                        declarationId = customTypeDeclarationId(indexedType, typeId, "EnumDef"),
+                        typeArguments = arguments,
+                        nonExhaustive = enumIsNonExhaustive(indexedType, typeId),
+                    ),
+                )
+                CHIRTypeKind.GENERIC -> {
+                    val genericType = indexedType.table.findNestedTable("GenericType")
+                        ?: fail("recursive official TYPE#$typeId has no GenericType metadata")
+                    ChirResolvedTypeRef(
+                        ChirGenericType(
+                            identifier = genericType.requiredScalarString("srcCodeIdentifier"),
+                            semanticIdentity = genericType.requiredScalarString("identifier"),
+                        ),
+                    )
+                }
+                CHIRTypeKind.FUNC -> {
+                    val functionType = indexedType.table.findNestedTable("FuncType")
+                        ?: fail("recursive official TYPE#$typeId has no FuncType metadata")
+                    val returnType = arguments.lastOrNull()
+                        ?: fail("recursive official TYPE#$typeId function type has no return type")
+                    ChirResolvedTypeRef(
+                        ChirFunctionType(
+                            parameterTypes = arguments.dropLast(1),
+                            returnType = returnType,
+                            isCFunctionType = functionType.requiredScalarBoolean("isCfuncType"),
+                            hasVarArg = functionType.requiredScalarBoolean("hasVarArg"),
+                        ),
+                    )
+                }
+                CHIRTypeKind.REFTYPE -> ChirResolvedTypeRef(
+                    ChirRefType(
+                        referencedType = arguments.singleOrNull()
+                            ?: fail("recursive official TYPE#$typeId reference type must have one argument"),
+                        mutable = true,
+                    ),
+                )
+                CHIRTypeKind.BOXTYPE -> ChirResolvedTypeRef(
+                    ChirBoxType(
+                        arguments.singleOrNull()
+                            ?: fail("recursive official TYPE#$typeId box type must have one argument"),
+                    ),
+                )
+                else -> fail(
+                    "recursive official TYPE#$typeId has unsupported kind $kind and cannot be represented",
+                )
+            }
+        }
+
+        private fun customTypeDeclarationId(
+            indexedType: OfficialStdxChirIndexedTable,
+            typeId: UInt,
+            expectedDefinitionType: String,
+        ): ChirTypeDeclarationId {
+            val customType = indexedType.table.findNestedTable("CustomType")
+                ?: fail("official TYPE#$typeId has no CustomType table")
+            val definitionId = customType.requiredReference("customTypeDef", OfficialStdxChirTableDomain.DEFINITION)
+            val definition = definitionsById[definitionId]
+                ?: fail("official TYPE#$typeId references missing DEFINITION#$definitionId")
+            if (definition.table.schemaType != expectedDefinitionType) {
+                fail(
+                    "official TYPE#$typeId has kind ${indexedType.table.findNestedTable("Type")?.requiredScalarInt("kind")}, " +
+                        "but DEFINITION#$definitionId is ${definition.table.schemaType}",
+                )
+            }
+            val customDefinition = definition.table.requiredTable("base")
+            val definitionIdInBase = customDefinition.requiredScalarUInt("customTypeDefId")
+            if (definitionIdInBase != definitionId) {
+                fail("official TYPE#$typeId resolves to an inconsistent custom type definition")
+            }
+            val packageName = customDefinition.requiredScalarString("packageName")
+            val sourceName = customDefinition.requiredScalarString("srcCodeIdentifier")
+            if (sourceName.isBlank()) {
+                fail("official TYPE#$typeId custom type has no qualified source identity")
+            }
+            return ChirTypeDeclarationId(packageName, sourceName)
+        }
+
+        private fun ownerTypeName(typeId: UInt): String {
+            val ownerDefinitionId = ownerDefinition
+                ?: fail("official TYPE#$typeId uses this outside a declared custom type")
+            val ownerDefinition = definitionsById[ownerDefinitionId]
+                ?: fail("$scope references missing owner DEFINITION#$ownerDefinitionId")
+            if (ownerDefinition.table.schemaType !in setOf("ClassDef", "EnumDef", "StructDef", "ExtendDef")) {
+                fail(
+                    "$scope this owner DEFINITION#$ownerDefinitionId is " +
+                        ownerDefinition.table.schemaType,
+                )
+            }
+            val customDefinition = ownerDefinition.table.requiredTable("base")
+            val packageName = customDefinition.requiredScalarString("packageName")
+            val sourceName = customDefinition.requiredScalarString("srcCodeIdentifier")
+            if (packageName.isBlank() || sourceName.isBlank()) {
+                fail("$scope this owner has no qualified source identity")
+            }
+            return "$packageName.$sourceName"
+        }
+
+        private fun customTypeFieldTypes(
+            indexedType: OfficialStdxChirIndexedTable,
+            typeId: UInt,
+            actualTypeArguments: List<ChirTypeRef>,
+        ): List<ChirTypeRef> {
+            val customType = indexedType.table.findNestedTable("CustomType")
+                ?: fail("official TYPE#$typeId has no CustomType table")
+            val definitionId = customType.requiredReference("customTypeDef", OfficialStdxChirTableDomain.DEFINITION)
+            val definition = definitionsById[definitionId]
+                ?: fail("official TYPE#$typeId references missing DEFINITION#$definitionId")
+            val customDefinition = definition.table.requiredTable("base")
+            val memberTypes = customDefinition.sequence("instanceMemberVars").mapIndexed { index, memberValue ->
+                val member = (memberValue as? OfficialStdxChirSemanticValue.Table)?.value
+                    ?: fail("official DEFINITION#$definitionId instanceMemberVars[$index] is not a MemberVarInfo")
+                val fieldTypeId = member.requiredReference("type", OfficialStdxChirTableDomain.TYPE)
+                resolveType(fieldTypeId)
+            }
+            return ChirTypeRelations.instantiateMemberTypes(
+                formalTypeParameters = customTypeFormalParameters(definitionId, customDefinition),
+                actualTypeArguments = actualTypeArguments,
+                memberTypes = memberTypes,
+            )
+        }
+
+        private fun enumCases(
+            indexedType: OfficialStdxChirIndexedTable,
+            typeId: UInt,
+            actualTypeArguments: List<ChirTypeRef>,
+        ): List<ChirEnumCaseType> {
+            val customType = indexedType.table.findNestedTable("CustomType")
+                ?: fail("official TYPE#$typeId has no CustomType table")
+            val definitionId = customType.requiredReference("customTypeDef", OfficialStdxChirTableDomain.DEFINITION)
+            val definition = definitionsById[definitionId]
+                ?: fail("official TYPE#$typeId references missing DEFINITION#$definitionId")
+            val customDefinition = definition.table.requiredTable("base")
+            val formalTypeParameters = customTypeFormalParameters(definitionId, customDefinition)
+            val constructors = when (val value = definition.table.fields["ctors"]) {
+                null, OfficialStdxChirSemanticValue.NullValue -> emptyList()
+                is OfficialStdxChirSemanticValue.Sequence -> value.values
+                else -> fail("official DEFINITION#$definitionId ctors is not a sequence")
+            }
+            return constructors.mapIndexed { index, constructorValue ->
+                val constructor = (constructorValue as? OfficialStdxChirSemanticValue.Table)?.value
+                    ?: fail("official DEFINITION#$definitionId ctors[$index] is not an EnumCtorInfo")
+                val functionTypeId = constructor.requiredReference("funcType", OfficialStdxChirTableDomain.TYPE)
+                val functionType = resolveType(functionTypeId).typeOrNull() as? ChirFunctionType
+                    ?: fail("official DEFINITION#$definitionId ctors[$index] does not reference a function type")
+                ChirEnumCaseType(
+                    name = constructor.requiredScalarString("srcCodeName"),
+                    payloadTypes = ChirTypeRelations.instantiateMemberTypes(
+                        formalTypeParameters = formalTypeParameters,
+                        actualTypeArguments = actualTypeArguments,
+                        memberTypes = functionType.parameterTypes,
+                    ),
+                )
+            }
+        }
+
+        private fun enumIsNonExhaustive(indexedType: OfficialStdxChirIndexedTable, typeId: UInt): Boolean {
+            val customType = indexedType.table.findNestedTable("CustomType")
+                ?: fail("official TYPE#$typeId has no CustomType table")
+            val definitionId = customType.requiredReference("customTypeDef", OfficialStdxChirTableDomain.DEFINITION)
+            val definition = definitionsById[definitionId]
+                ?: fail("official TYPE#$typeId references missing DEFINITION#$definitionId")
+            if (definition.table.schemaType != "EnumDef") {
+                fail("official TYPE#$typeId references ${definition.table.schemaType}, expected EnumDef")
+            }
+            return definition.table.requiredScalarBoolean("nonExhaustive")
+        }
+
+        private fun customTypeFormalParameters(
+            definitionId: UInt,
+            customDefinition: OfficialStdxChirSemanticTable,
+        ): List<ChirTypeRef> {
+            val genericDefinitionId = customDefinition.optionalReference(
+                "genericDecl",
+                OfficialStdxChirTableDomain.DEFINITION,
+            )?.takeIf { it != 0u } ?: definitionId
+
+            val genericDefinition = definitionsById[genericDefinitionId]
+                ?: fail("official DEFINITION#$definitionId references missing declaration DEFINITION#$genericDefinitionId")
+            val genericTypeId = genericDefinition.table.requiredTable("base")
+                .requiredReference("type", OfficialStdxChirTableDomain.TYPE)
+            val genericType = typesById[genericTypeId]
+                ?: fail("official generic DEFINITION#$genericDefinitionId references missing TYPE#$genericTypeId")
+            val genericTypeBase = genericType.table.findNestedTable("Type")
+                ?: fail("official generic TYPE#$genericTypeId has no CHIR Type base table")
+            return genericTypeBase.requiredReferences("argTys", OfficialStdxChirTableDomain.TYPE)
+                .map(::resolveType)
+        }
+
+        fun resolvePackageType(typeId: UInt): ChirTypeRef = resolveType(typeId)
+
+        fun resolveFormalTypeParameters(
+            definitionId: UInt,
+            customDefinition: OfficialStdxChirSemanticTable,
+        ): List<ChirTypeRef> = customTypeFormalParameters(definitionId, customDefinition)
+
+        fun resolveEnumCaseTypes(
+            definition: OfficialStdxChirIndexedTable,
+            formalTypeParameters: List<ChirTypeRef>,
+        ): List<ChirEnumCaseType> = definition.table.sequence("ctors").mapIndexed { index, value ->
+            val constructor = (value as? OfficialStdxChirSemanticValue.Table)?.value
+                ?: fail("official DEFINITION#${definition.id} ctors[$index] is not an EnumCtorInfo")
+            val functionTypeId = constructor.requiredReference("funcType", OfficialStdxChirTableDomain.TYPE)
+            val functionType = resolveType(functionTypeId).typeOrNull() as? ChirFunctionType
+                ?: fail("official DEFINITION#${definition.id} ctors[$index] does not reference a function type")
+            ChirEnumCaseType(
+                name = constructor.requiredScalarString("srcCodeName"),
+                payloadTypes = ChirTypeRelations.instantiateMemberTypes(
+                    formalTypeParameters = formalTypeParameters,
+                    actualTypeArguments = formalTypeParameters,
+                    memberTypes = functionType.parameterTypes,
+                ),
+            )
+        }
+
+        private fun fail(message: String): Nothing = throw CjmpOfficialChirImportException(message)
+    }
+
     private class FunctionImporter(
         private val semanticIds: OfficialStdxChirSemanticIdMap,
         private val valuesById: Map<UInt, OfficialStdxChirIndexedTable>,
@@ -794,14 +1540,28 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
         private val semanticId: ChirSemanticId,
         private val function: OfficialStdxChirIndexedTable,
         private val blockNames: Map<UInt, String>,
+        private val packageInitializer: ChirSemanticId?,
+        private val codecGlobalInitializers: Set<UInt>,
+        private val codecConstructors: Set<UInt>,
+        private val codecInstanceInitializers: Set<UInt>,
+        private val codecConstructionRoles: Map<UInt, StdxConstructionRole>,
+        private val consumedConstructionRoles: MutableSet<UInt>,
+        private val codecOmittedNominalLayouts: Set<UInt>,
+        private val codecOperandUseMetadata: Map<Pair<UInt, Int>, StdxCodecOperandUseMetadata>,
+        private val codecResultLocalMetadata: Map<UInt, StdxCodecOperandUseMetadata>,
+        private val codecFunctionReturnMetadata: Map<UInt, StdxCodecOperandUseMetadata>,
+        private val codecExpressionOperators: Map<UInt, String>,
+        private val codecSymbolAddresses: Map<UInt, StdxCodecSymbolAddressMetadata>,
     ) {
         private val baseValue = function.table.valueBase()
-        private val resolvedTypes = mutableMapOf<UInt, ChirTypeRef>()
-        private val resolvingTypes = mutableSetOf<UInt>()
+        private val typeResolver = PackageTypeResolver(typesById, definitionsById, "function ${semanticId.value}", ownerDefinitionId(), codecOmittedNominalLayouts)
         private val parameterDeclarations: List<DefaultChirVariableDeclaration>
         private val genericTypeParameters: List<ChirTypeRef>
         private val functionType: ChirFunctionType
         private val returnSlotId: UInt
+        private val constructedTypeId: ChirSemanticId?
+        private val constructorReceiverId: UInt?
+        private val materializedConstants = linkedMapOf<UInt, ChirConstantValue>()
 
         init {
             genericTypeParameters = function.table.requiredReferences(
@@ -823,6 +1583,26 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
                         "${functionType.parameterTypes.size} parameters",
                 )
             }
+            val isConstructor = function.id in codecConstructors
+            constructorReceiverId = if (isConstructor) parameterIds.firstOrNull()
+                ?: fail("constructor has no explicit receiver parameter") else null
+            constructedTypeId = if (isConstructor) {
+                val ownerId = ownerDefinitionId() ?: fail("constructor has no nominal owner")
+                val owner = definitionsById[ownerId] ?: fail("constructor owner does not exist")
+                val expectedKind = when (owner.table.schemaType) {
+                    "ClassDef" -> FuncKind.CLASS_CONSTRUCTOR
+                    "StructDef" -> FuncKind.STRUCT_CONSTRUCTOR
+                    else -> fail("constructor owner is not a class or struct")
+                }
+                if (function.table.requiredScalarInt("funcKind").toUByte() != expectedKind ||
+                    functionType.returnType != ChirResolvedTypeRef(ChirPrimitiveType.UNIT) ||
+                    baseValue.hasAttribute(OfficialStdxChirAttribute.STATIC)) fail("invalid constructor function kind or signature")
+                val nominalType = resolveType(owner.table.requiredTable("base").requiredReference("type", OfficialStdxChirTableDomain.TYPE))
+                val receiverType = functionType.parameterTypes.first().typeOrNull() as? ChirRefType
+                    ?: fail("constructor receiver must be a reference")
+                if (!ChirTypeRelations.areEquivalent(receiverType.referencedType, nominalType)) fail("constructor receiver has wrong nominal type")
+                semanticIds.idOf(OfficialStdxChirTableDomain.DEFINITION, ownerId)
+            } else null
             parameterDeclarations = parameterIds.mapIndexed { index, parameterId ->
                 val parameter = valuesById[parameterId]?.takeIf { it.table.schemaType == "Parameter" }
                     ?: fail("function parameter VALUE#$parameterId is not an official Parameter")
@@ -903,12 +1683,14 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
                 fail("function ${semanticId.value} contains a reachable block without a terminator")
             }
             val blocks = blockIds.map(::importBlock)
+            validateBlockPredecessors(blockIds, blocks)
             return DefaultChirFunctionDeclaration(
                 semanticId = semanticId,
                 name = function.table.requiredGlobalValue().requiredScalarString("srcCodeIdentifier"),
                 returnType = functionType.returnType,
-                parameters = parameterDeclarations,
+                parameters = if (constructedTypeId != null) parameterDeclarations.drop(1) else parameterDeclarations,
                 blocks = blocks,
+                constructedTypeId = constructedTypeId,
                 entryBlockId = valueId(entryBlockId),
                 attributes = baseValue.toChirAttributes(),
                 genericTypeParameters = genericTypeParameters,
@@ -920,6 +1702,7 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
             val indexedBlock = valuesById[blockId]?.takeIf { it.table.schemaType == "Block" }
                 ?: fail("function ${semanticId.value} references non-block VALUE#$blockId")
             val expressions = indexedBlock.table.requiredReferences("exprs", OfficialStdxChirTableDomain.EXPRESSION)
+            val predecessorIds = indexedBlock.table.requiredReferences("predecessors", OfficialStdxChirTableDomain.VALUE)
             val coreExpressions = mutableListOf<org.cangnova.cangjie.chir.core.expression.ChirExpression>()
             var terminator: org.cangnova.cangjie.chir.core.controlflow.ChirTerminator? = null
             expressions.forEachIndexed { index, expressionId ->
@@ -929,6 +1712,13 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
                 val base = expression.expressionBase()
                 val kind = base.requiredScalarInt("kind").toUByte()
                 if (terminator != null) fail("function ${semanticId.value} has an expression after its terminator")
+                val constructionRole = codecConstructionRoles[expressionId]
+                if (constructionRole != null) {
+                    if (!consumedConstructionRoles.add(expressionId)) fail("duplicate construction expression")
+                    importConstructionStep(expression, constructionRole, expressions.getOrNull(index - 1), expressions.getOrNull(index + 1))
+                        ?.let(coreExpressions::add)
+                    return@forEachIndexed
+                }
 
                 when (kind) {
                     CHIRExprKind.Goto -> {
@@ -946,7 +1736,7 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
                         }
                         terminator = ChirConditionalBranchTerminator(
                             semanticId = expressionId(expressionId),
-                            condition = resolveValue(operands[0]),
+                            condition = resolveOperand(expressionId, 0, operands[0]),
                             trueTargetBlockId = valueId(operands[1]),
                             falseTargetBlockId = valueId(operands[2]),
                         )
@@ -963,7 +1753,7 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
                         }
                         terminator = ChirThrowTerminator(
                             semanticId = expressionId(expressionId),
-                            exceptionValue = resolveValue(operands[0]),
+                            exceptionValue = resolveOperand(expressionId, 0, operands[0]),
                             unwindTargetBlockId = operands.getOrNull(1)?.let(::valueId),
                         )
                     }
@@ -971,7 +1761,7 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
                         "function ${semanticId.value} has unsupported MultiBranch terminator EXPRESSION#$expressionId",
                     )
                     else -> when (expression.table.schemaType) {
-                        "Debug" -> coreExpressions += importDebug(expression)
+                        "Debug" -> coreExpressions += importDebug(expression, predecessorIds)
                         "UnaryExpressionBase" -> coreExpressions += importUnary(expression)
                         "BinaryExpressionBase" -> coreExpressions += importBinary(expression)
                         "Tuple" -> coreExpressions += importTuple(expression)
@@ -1012,6 +1802,178 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
                 expressions = coreExpressions,
                 terminator = terminator,
             )
+        }
+
+        private fun importConstructionStep(
+            expression: OfficialStdxChirIndexedTable,
+            role: StdxConstructionRole,
+            previousId: UInt?,
+            nextId: UInt?,
+        ): ChirExpression? {
+            val id = expression.id
+            val base = expression.expressionBase()
+            val operands = base.requiredReferences("operands", OfficialStdxChirTableDomain.VALUE)
+            fun kind(expected: UByte) = verifyExpressionKind(expression, expected, id)
+            fun result(): ChirLocalValue = readResultLocal(base, id) ?: fail("construction step has no result VALUE")
+            fun noResult() {
+                if (readResultLocal(base, id) != null) fail("constructor Apply unexpectedly returns a value")
+            }
+            fun constructorCall(call: OfficialStdxChirIndexedTable): Pair<ChirCallExpression, UInt> {
+                val ids = call.expressionBase().requiredReferences("operands", OfficialStdxChirTableDomain.VALUE)
+                val callee = ids.firstOrNull() ?: fail("constructor call has no target")
+                if (callee !in codecConstructors) fail("constructor call target is not a repository constructor")
+                val callValue = importApply(call)
+                val receiverId = ids.getOrNull(1) ?: fail("constructor call has no receiver")
+                if (callValue.resultType != ChirResolvedTypeRef(ChirPrimitiveType.UNIT) || callValue.resultLocalValue != null ||
+                    callValue.instantiatedTypeArguments.isNotEmpty()) fail("invalid constructor Apply signature")
+                return callValue to receiverId
+            }
+            fun ownerOfConstructor(callee: UInt): UInt =
+                valuesById.getValue(callee).table.requiredGlobalValue()
+                    .requiredReference("declaredParent", OfficialStdxChirTableDomain.DEFINITION)
+            fun allocatedOwner(allocated: OfficialStdxChirIndexedTable): UInt {
+                val typeId = allocated.table.requiredReference("allocatedType", OfficialStdxChirTableDomain.TYPE)
+                return typesById.getValue(typeId).table.findNestedTable("CustomType")
+                    ?.requiredReference("customTypeDef", OfficialStdxChirTableDomain.DEFINITION)
+                    ?: fail("construction allocation has no nominal owner")
+            }
+            return when (role) {
+                StdxConstructionRole.AGGREGATE_CONSTANT -> {
+                    val output = result()
+                    val type = output.type
+                    val expected = when (val aggregate = type.typeOrNull()) {
+                        is ChirTupleType -> { kind(CHIRExprKind.Tuple); aggregate.elementTypes }
+                        is ChirVArrayType -> {
+                            kind(CHIRExprKind.VArrayExpr)
+                            if (aggregate.size != operands.size.toLong()) fail("materialized VArray length mismatch")
+                            List(operands.size) { aggregate.elementType }
+                        }
+                        is ChirStructType -> {
+                            kind(CHIRExprKind.Tuple)
+                            // The type resolver may intentionally omit redundant layout fields.
+                            val definition = definitionsById.values.singleOrNull {
+                                val definitionBase = it.table.requiredTable("base")
+                                definitionBase.requiredScalarString("packageName") == aggregate.declarationId.packageName &&
+                                    definitionBase.requiredScalarString("srcCodeIdentifier") == aggregate.declarationId.declarationName
+                            } ?: fail("materialized struct has no definition")
+                            definition.table.requiredTable("base").sequence("instanceMemberVars").map { item ->
+                                val field = (item as? OfficialStdxChirSemanticValue.Table)?.value
+                                    ?: fail("materialized struct field is not a table")
+                                resolveType(field.requiredReference("type", OfficialStdxChirTableDomain.TYPE))
+                            }
+                        }
+                        else -> fail("materialized constant has non-aggregate type")
+                    }
+                    val resultType = resolveType(base.requiredReference("resultTy", OfficialStdxChirTableDomain.TYPE))
+                    if (!ChirTypeRelations.areEquivalent(resultType, type) || output.associatedExpressionId != expressionId(id)) {
+                        fail("materialized aggregate result type or backlink mismatch")
+                    }
+                    val elements = operands.mapIndexed { index, operand ->
+                        val value = resolveOperand(id, index, operand) as? ChirConstantValue
+                            ?: fail("materialized aggregate element is not a scalar or previously materialized constant")
+                        ChirTypedConstant(value.type, value.constant)
+                    }
+                    if (elements.map { it.type } != expected) fail("materialized aggregate element type or count mismatch")
+                    val outputId = base.requiredReference("resultLocalVar", OfficialStdxChirTableDomain.VALUE)
+                    if (materializedConstants.put(outputId, ChirConstantValue(output.semanticId, type, ChirConstant.Aggregate(elements))) != null) {
+                        fail("duplicate materialized aggregate VALUE")
+                    }
+                    null
+                }
+                StdxConstructionRole.SYMBOL_ADDRESS_GLOBAL -> {
+                    kind(CHIRExprKind.Intrinsic)
+                    val intrinsic = expression.table.findNestedTable("IntrinsicBase") ?: fail("global symbol address has no IntrinsicBase")
+                    if (intrinsic.requiredScalarInt("intrinsicKind").toUShort() != ChirIntrinsicKind.INOUT_PARAM.schemaCode || operands.size != 1) {
+                        fail("global symbol address is not an INOUT_PARAM operation")
+                    }
+                    val globalId = operands.single()
+                    val global = valuesById[globalId]?.takeIf { it.table.schemaType == "GlobalVar" }
+                        ?: fail("global symbol address operand is not a GlobalVar")
+                    val resultId = base.requiredReference("resultLocalVar", OfficialStdxChirTableDomain.VALUE)
+                    val metadata = codecSymbolAddresses[resultId]
+                        ?: fail("global symbol address result has no symbol identity metadata")
+                    if (metadata.kind != ChirConstantSymbolKind.GLOBAL || metadata.target != valueId(globalId)) {
+                        fail("global symbol address metadata disagrees with its operand")
+                    }
+                    val pointer = result().type.typeOrNull() as? ChirCPointerType ?: fail("global symbol address result is not a CPointer")
+                    val address = resolveType(global.table.valueBase().requiredReference("type", OfficialStdxChirTableDomain.TYPE)).typeOrNull() as? ChirRefType
+                        ?: fail("global symbol address operand has no reference type")
+                    if (!ChirTypeRelations.areEquivalent(pointer.pointeeType, address.referencedType)) {
+                        fail("global symbol address pointee type mismatch")
+                    }
+                    null
+                }
+                StdxConstructionRole.ALLOCATE_REFERENCE, StdxConstructionRole.ALLOCATE_VALUE -> {
+                    kind(CHIRExprKind.Allocate)
+                    if (operands.isNotEmpty()) fail("construction allocation has operands")
+                    val allocatedType = resolveType(expression.table.requiredReference("allocatedType", OfficialStdxChirTableDomain.TYPE))
+                    val storage = result()
+                    val ref = storage.type.typeOrNull() as? ChirRefType ?: fail("construction storage is not a reference")
+                    if (!ChirTypeRelations.areEquivalent(ref.referencedType, allocatedType)) fail("allocation storage type mismatch")
+                    val owner = semanticIds.idOf(OfficialStdxChirTableDomain.DEFINITION, allocatedOwner(expression))
+                    val instanceType = if (role == StdxConstructionRole.ALLOCATE_REFERENCE) storage.type else allocatedType
+                    ChirObjectAllocateExpression(expressionId(id), owner, instanceType)
+                }
+                StdxConstructionRole.CONSTRUCTOR_APPLY -> {
+                    kind(CHIRExprKind.Apply)
+                    if (nextId?.let(codecConstructionRoles::get) != StdxConstructionRole.CONSTRUCT_RESULT) fail("constructor Apply must be followed by its result projection")
+                    noResult()
+                    null
+                }
+                StdxConstructionRole.CONSTRUCT_RESULT -> {
+                    val callId = previousId ?: fail("construction has no preceding Apply")
+                    if (codecConstructionRoles[callId] != StdxConstructionRole.CONSTRUCTOR_APPLY) fail("construction result has no constructor Apply")
+                    val callTable = expressionsById.getValue(callId)
+                    val (call, receiverId) = constructorCall(callTable)
+                    if (call.isSuperCall || operands.singleOrNull() != receiverId) fail("construction result refers to different storage")
+                    val storage = valuesById.getValue(receiverId).table
+                    if (storage.schemaType != "LocalVar") fail("construction receiver is not allocated storage")
+                    val allocationId = storage.requiredReference("associatedExpr", OfficialStdxChirTableDomain.EXPRESSION)
+                    val allocationRole = codecConstructionRoles[allocationId]
+                    if (allocationRole !in setOf(StdxConstructionRole.ALLOCATE_REFERENCE, StdxConstructionRole.ALLOCATE_VALUE)) fail("construction receiver is not an allocation result")
+                    val allocation = expressionsById.getValue(allocationId)
+                    if (ownerOfConstructor(callTable.expressionBase().requiredReferences("operands", OfficialStdxChirTableDomain.VALUE).first()) != allocatedOwner(allocation)) fail("constructor owner differs from allocation")
+                    val allocatedType = resolveType(allocation.table.requiredReference("allocatedType", OfficialStdxChirTableDomain.TYPE))
+                    val output = result()
+                    val expectedType = if (allocationRole == StdxConstructionRole.ALLOCATE_REFERENCE) {
+                        kind(CHIRExprKind.StaticCast)
+                        resolveValue(receiverId).type
+                    } else {
+                        kind(CHIRExprKind.Load)
+                        allocatedType
+                    }
+                    if (!ChirTypeRelations.areEquivalent(output.type, expectedType) || output.semanticId != expressionId(id)) fail("construction result type or identity mismatch")
+                    ChirObjectConstructExpression(expressionId(id), expressionId(allocationId), call.callee.semanticId, call.arguments.drop(1), output.type)
+                }
+                StdxConstructionRole.SUPER_CAST -> {
+                    kind(CHIRExprKind.StaticCast)
+                    if (constructedTypeId == null || operands.singleOrNull() != constructorReceiverId ||
+                        nextId?.let(codecConstructionRoles::get) != StdxConstructionRole.DELEGATE) fail("invalid super constructor receiver cast")
+                    val next = expressionsById.getValue(requireNotNull(nextId))
+                    val castResultId = base.requiredReference("resultLocalVar", OfficialStdxChirTableDomain.VALUE)
+                    if (next.expressionBase().requiredReferences("operands", OfficialStdxChirTableDomain.VALUE).getOrNull(1) != castResultId) fail("super call does not consume receiver cast")
+                    result()
+                    null
+                }
+                StdxConstructionRole.DELEGATE -> {
+                    kind(CHIRExprKind.Apply)
+                    if (constructedTypeId == null) fail("constructor delegation outside constructor")
+                    val (call, receiverId) = constructorCall(expression)
+                    val ownerId = ownerDefinitionId() ?: fail("delegating constructor has no owner")
+                    val targetOwner = ownerOfConstructor(operands.first())
+                    if (call.isSuperCall) {
+                        val parentTypeId = definitionsById.getValue(ownerId).table.requiredReference("superClass", OfficialStdxChirTableDomain.TYPE)
+                        val parent = typesById.getValue(parentTypeId).table.findNestedTable("CustomType")
+                            ?.requiredReference("customTypeDef", OfficialStdxChirTableDomain.DEFINITION)
+                        if (parent != targetOwner || previousId?.let(codecConstructionRoles::get) != StdxConstructionRole.SUPER_CAST ||
+                            expressionsById.getValue(requireNotNull(previousId)).expressionBase().requiredReference("resultLocalVar", OfficialStdxChirTableDomain.VALUE) != receiverId) fail("invalid direct super constructor delegation")
+                        ChirSuperConstructorCallExpression(expressionId(id), call.callee.semanticId, call.arguments.drop(1))
+                    } else {
+                        if (receiverId != constructorReceiverId || targetOwner != ownerId) fail("invalid this constructor delegation")
+                        ChirThisConstructorCallExpression(expressionId(id), call.callee.semanticId, call.arguments.drop(1))
+                    }
+                }
+            }
         }
 
         private fun isTerminatorExpression(expression: OfficialStdxChirIndexedTable): Boolean =
@@ -1087,7 +2049,7 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
                 address = ChirConstantValue(
                     semanticId = ChirSemanticId("${semanticId.value}:alloca-count:${expressionId}"),
                     type = ChirResolvedTypeRef(ChirPrimitiveType.INT32),
-                    literal = "1",
+                    constant = ChirConstant.Integer(java.math.BigInteger.ONE),
                 ),
                 resultType = resultType,
                 resultLocalValue = resultLocalValue,
@@ -1102,7 +2064,7 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
             val expression = indexedExpression.expressionBase()
             val sizeId = expression.requiredReferences("operands", OfficialStdxChirTableDomain.VALUE).singleOrNull()
                 ?: fail("RAWARRAY_ALLOCATE EXPRESSION#$expressionId must have one size operand")
-            val size = resolveValue(sizeId)
+            val size = resolveOperand(expressionId, 0, sizeId)
             val elementType = resolveType(
                 indexedExpression.table.requiredReference("elementType", OfficialStdxChirTableDomain.TYPE),
             )
@@ -1148,13 +2110,13 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
             val operands = expression.requiredReferences("operands", OfficialStdxChirTableDomain.VALUE)
             val rawArrayId = operands.firstOrNull()
                 ?: fail("RAW_ARRAY_LITERAL_INIT EXPRESSION#$expressionId has no destination array")
-            val rawArray = resolveValue(rawArrayId)
+            val rawArray = resolveOperand(expressionId, 0, rawArrayId)
             val rawArrayType = when (val type = rawArray.type.typeOrNull()) {
                 is ChirRawArrayType -> type
                 is ChirRefType -> type.referencedType.typeOrNull() as? ChirRawArrayType
                 else -> null
             } ?: fail("RAW_ARRAY_LITERAL_INIT EXPRESSION#$expressionId destination is not a raw array")
-            val elements = operands.drop(1).map(::resolveValue)
+            val elements = operands.drop(1).mapIndexed { index, valueId -> resolveOperand(expressionId, index + 1, valueId) }
             elements.forEachIndexed { index, element ->
                 if (!ChirTypeRelations.areEquivalent(rawArrayType.elementType, element.type)) {
                     fail("RAW_ARRAY_LITERAL_INIT EXPRESSION#$expressionId element $index has an incompatible type")
@@ -1184,7 +2146,7 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
             verifyExpressionKind(indexedExpression, CHIRExprKind.RawArrayInitByValue, expressionId)
             val expression = indexedExpression.expressionBase()
             val operands = expression.requiredReferences("operands", OfficialStdxChirTableDomain.VALUE)
-                .map(::resolveValue)
+                .mapIndexed { index, valueId -> resolveOperand(expressionId, index, valueId) }
             val rawArray = operands.firstOrNull()
                 ?: fail("RAW_ARRAY_INIT_BY_VALUE EXPRESSION#$expressionId has no destination array")
             val rawArrayType = when (val type = rawArray.type.typeOrNull()) {
@@ -1224,14 +2186,14 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
             )
         }
 
-        private fun importStore(indexedExpression: OfficialStdxChirIndexedTable): ChirMemoryExpression {
+        private fun importStore(indexedExpression: OfficialStdxChirIndexedTable): ChirExpression {
             val expressionId = indexedExpression.id
             verifyExpressionKind(indexedExpression, CHIRExprKind.Store, expressionId)
             val expression = indexedExpression.expressionBase()
             val operands = expression.requiredReferences("operands", OfficialStdxChirTableDomain.VALUE)
             if (operands.size != 2) fail("STORE EXPRESSION#$expressionId must have value and destination operands")
-            val storedValue = resolveValue(operands[0])
-            val address = resolveValue(operands[1])
+            val storedValue = resolveOperand(expressionId, 0, operands[0])
+            val address = resolveOperand(expressionId, 1, operands[1])
             val addressType = address.type.typeOrNull() as? ChirRefType
                 ?: fail("STORE EXPRESSION#$expressionId destination is not a reference value")
             if (!ChirTypeRelations.isAssignable(storedValue.type, addressType.referencedType)) {
@@ -1249,17 +2211,23 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
             ) {
                 fail("STORE EXPRESSION#$expressionId resultTy is not Unit")
             }
+            if (expressionId in codecGlobalInitializers) {
+                if (semanticId != packageInitializer || address !is ChirGlobalValue || declaredResultTypeId != null || resultLocalValue != null) {
+                    fail("invalid global initialization STORE EXPRESSION#$expressionId")
+                }
+                return ChirGlobalInitializeExpression(expressionId(expressionId), address.semanticId, storedValue)
+            }
             return ChirMemoryExpression(
                 semanticId = expressionId(expressionId),
                 operation = "store",
                 address = address,
                 value = storedValue,
-                resultType = unitType,
+                resultType = resultLocalValue?.type,
                 resultLocalValue = resultLocalValue,
             )
         }
 
-        private fun importStoreElementByName(indexedExpression: OfficialStdxChirIndexedTable): ChirMemoryExpression {
+        private fun importStoreElementByName(indexedExpression: OfficialStdxChirIndexedTable): ChirExpression {
             val expressionId = indexedExpression.id
             verifyExpressionKind(indexedExpression, CHIRExprKind.StoreElementByName, expressionId)
             val expression = indexedExpression.expressionBase()
@@ -1267,8 +2235,8 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
             if (operands.size != 2) {
                 fail("STORE_ELEMENT_BY_NAME EXPRESSION#$expressionId must have value and location operands")
             }
-            val storedValue = resolveValue(operands[0])
-            val location = resolveValue(operands[1])
+            val storedValue = resolveOperand(expressionId, 0, operands[0])
+            val location = resolveOperand(expressionId, 1, operands[1])
             if (location.type.typeOrNull() !is ChirRefType) {
                 fail("STORE_ELEMENT_BY_NAME EXPRESSION#$expressionId location is not a reference value")
             }
@@ -1282,6 +2250,21 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
                 ?.takeIf { it != 0u }
             if (declaredResultTypeId != null && !ChirTypeRelations.areEquivalent(resolveType(declaredResultTypeId), unitType)) {
                 fail("STORE_ELEMENT_BY_NAME EXPRESSION#$expressionId resultTy is not Unit")
+            }
+            if (expressionId in codecInstanceInitializers) {
+                val ownerId = ownerDefinitionId() ?: fail("instance initialization has no owner")
+                if (constructedTypeId == null || operands[1] != constructorReceiverId || resultLocalValue != null || memberNames.size != 1) {
+                    fail("invalid constructor instance initialization EXPRESSION#$expressionId")
+                }
+                val owner = definitionsById.getValue(ownerId).table.requiredTable("base")
+                val field = owner.sequence("instanceMemberVars").mapNotNull {
+                    (it as? OfficialStdxChirSemanticValue.Table)?.value
+                }.singleOrNull { it.requiredScalarString("name") == memberNames.single() }
+                    ?: fail("instance initializer has no uniquely declared field")
+                val fieldType = resolveType(field.requiredReference("type", OfficialStdxChirTableDomain.TYPE))
+                if (!ChirTypeRelations.areEquivalent(fieldType, storedValue.type)) fail("instance initializer type mismatch")
+                return ChirInstanceInitializeExpression(expressionId(expressionId),
+                    ChirSemanticId(field.requiredScalarString("rawMangledName")), storedValue)
             }
             return ChirMemoryExpression(
                 semanticId = expressionId(expressionId),
@@ -1311,7 +2294,7 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
             return ChirMemoryExpression(
                 semanticId = expressionId(expressionId),
                 operation = ChirMemoryOperation.GET_ELEMENT_PTR.canonicalName,
-                address = resolveValue(baseId),
+                address = resolveOperand(expressionId, 0, baseId),
                 resultType = resultType,
                 resultLocalValue = resultLocal,
             )
@@ -1335,7 +2318,7 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
             return ChirMemoryExpression(
                 semanticId = expressionId(expressionId),
                 operation = ChirMemoryOperation.GET_ELEMENT_BY_NAME.canonicalName,
-                address = resolveValue(baseId),
+                address = resolveOperand(expressionId, 0, baseId),
                 resultType = resultType,
                 memberNames = names,
                 resultLocalValue = resultLocal,
@@ -1348,7 +2331,7 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
             val expression = indexedExpression.expressionBase()
             val operands = expression.requiredReferences("operands", OfficialStdxChirTableDomain.VALUE)
             if (operands.size != 1) fail("LOAD EXPRESSION#$expressionId must have one address operand")
-            val address = resolveValue(operands.single())
+            val address = resolveOperand(expressionId, 0, operands.single())
             val addressType = address.type.typeOrNull() as? ChirRefType
                 ?: fail("LOAD EXPRESSION#$expressionId operand is not a reference value")
             val resultLocalValue = readResultLocal(expression, expressionId)
@@ -1380,7 +2363,7 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
             if (operands.size != 1) fail("CONSTANT EXPRESSION#$expressionId must have one literal operand")
             val resultLocal = readResultLocal(expression, expressionId)
                 ?: fail("CONSTANT EXPRESSION#$expressionId has no result LocalVar")
-            val literal = resolveValue(operands.single()) as? ChirConstantValue
+            val literal = resolveOperand(expressionId, 0, operands.single()) as? ChirConstantValue
                 ?: fail("CONSTANT EXPRESSION#$expressionId operand is not an importable literal")
             val declaredResultTypeId = expression.optionalReference("resultTy", OfficialStdxChirTableDomain.TYPE)
                 ?.takeIf { it != 0u }
@@ -1401,7 +2384,7 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
             )
         }
 
-        private fun importDebug(indexedExpression: OfficialStdxChirIndexedTable): org.cangnova.cangjie.chir.core.expression.ChirOtherExpression {
+        private fun importDebug(indexedExpression: OfficialStdxChirIndexedTable, blockPredecessors: List<UInt>): org.cangnova.cangjie.chir.core.expression.ChirOtherExpression {
             val expressionId = indexedExpression.id
             verifyExpressionKind(indexedExpression, CHIRExprKind.Debug, expressionId)
             val expression = indexedExpression.expressionBase()
@@ -1421,6 +2404,21 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
                 ?.takeIf { it != 0u }
                 ?.let(::resolveType)
             val operation = codecMetadata?.operation ?: sourceCodeIdentifier
+            val operands = operandIds.mapIndexed { index, valueId -> resolveOperand(expressionId, index, valueId) }.let { values ->
+                if (operation != "phi") values else {
+                    if (values.isEmpty() || values.size != blockPredecessors.size) fail("PHI EXPRESSION#$expressionId operand count disagrees with Block.predecessors")
+                    values.mapIndexed { index, value ->
+                        val predecessor = valueId(blockPredecessors[index])
+                        val existing = value.attributes.filterIsInstance<ChirStringAttribute>().filter { it.key == "pred" }
+                        if (existing.size > 1 || existing.singleOrNull()?.value?.let { it != predecessor.value } == true) {
+                            fail("PHI EXPRESSION#$expressionId operand $index has a conflicting predecessor")
+                        }
+                        if (existing.isNotEmpty()) value else value.withUseMetadata(
+                            StdxCodecOperandUseMetadata(value.attributes + ChirStringAttribute("pred", predecessor.value), value.annotations, value.userIds, value.displayName, (value as? ChirLocalValue)?.associatedExpressionId, (value as? ChirLocalValue)?.isReturnValue, (value as? ChirConstantValue)?.constantKind),
+                        )
+                    }
+                }
+            }
             val debugMetadata = when {
                 codecMetadata?.sourceCodeIdentifier != null -> ChirDebugMetadata(
                     sourceCodeIdentifier = codecMetadata.sourceCodeIdentifier,
@@ -1432,7 +2430,7 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
             return org.cangnova.cangjie.chir.core.expression.ChirOtherExpression(
                 semanticId = expressionId(expressionId),
                 operation = operation,
-                operands = operandIds.map(::resolveValue),
+                operands = operands,
                 resultType = resultType,
                 resultLocalValue = resultLocal,
                 debugMetadata = debugMetadata,
@@ -1506,7 +2504,7 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
             val callTargetIndex = if (virtualMethodContext == null) 0 else 1
             val calleeValueId = operands.getOrNull(callTargetIndex)
                 ?: fail("APPLY EXPRESSION#$expressionId has no callee operand")
-            val encodedCallTarget = resolveValue(calleeValueId)
+            val encodedCallTarget = resolveOperand(expressionId, callTargetIndex, calleeValueId)
             val functionType = virtualMethodContext?.originalFunctionType
                 ?: encodedCallTarget.type.requireFunctionType(
                     "callee of ${indexedExpression.table.schemaType.uppercase()} EXPRESSION#$expressionId",
@@ -1523,7 +2521,9 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
                     name = virtualMethodContext.sourceCodeIdentifier,
                 )
             }
-            val arguments = operands.drop(callTargetIndex + 1).map(::resolveValue)
+            val arguments = operands.drop(callTargetIndex + 1).mapIndexed { index, valueId ->
+                resolveOperand(expressionId, callTargetIndex + 1 + index, valueId)
+            }
             val argumentParameterTypes = if (virtualMethodContext == null) {
                 buildList {
                     functionType.receiverType?.let(::add)
@@ -1702,7 +2702,7 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
             val kind = expression.requiredScalarInt("kind").toUByte()
             val operandIds = expression.requiredReferences("operands", OfficialStdxChirTableDomain.VALUE)
             if (operandIds.size != 1) fail("unary EXPRESSION#$expressionId must have one operand")
-            val operand = resolveValue(operandIds.single())
+            val operand = resolveOperand(expressionId, 0, operandIds.single())
             val operandType = operand.type.typeOrNull()
             val resultTypeId = expression.requiredReference("resultTy", OfficialStdxChirTableDomain.TYPE)
             val resultType = resolveType(resultTypeId)
@@ -1717,9 +2717,11 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
                 "unary EXPRESSION#$expressionId",
             )
             val resultLocalValue = validateResultLocal(expression, expressionId, resultType)
+            val operatorName = codecExpressionOperators[expressionId] ?: operator.canonicalName
+            if (ChirUnaryOperator.parse(operatorName) != operator) fail("unary EXPRESSION#$expressionId operator metadata disagrees with its Stdx kind")
             return ChirUnaryExpression(
                 semanticId = expressionId(expressionId),
-                operator = operator.canonicalName,
+                operator = operatorName,
                 operand = operand,
                 resultType = resultType,
                 resultLocalValue = resultLocalValue,
@@ -1733,8 +2735,8 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
             val kind = expression.requiredScalarInt("kind").toUByte()
             val operandIds = expression.requiredReferences("operands", OfficialStdxChirTableDomain.VALUE)
             if (operandIds.size != 2) fail("binary EXPRESSION#$expressionId must have two operands")
-            val left = resolveValue(operandIds[0])
-            val right = resolveValue(operandIds[1])
+            val left = resolveOperand(expressionId, 0, operandIds[0])
+            val right = resolveOperand(expressionId, 1, operandIds[1])
             val operandType = left.type.typeOrNull()
             if (kind == CHIRExprKind.Exp) {
                 val leftType = left.type.typeOrNull()
@@ -1813,6 +2815,8 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
                 CHIRExprKind.NotEqual -> if (operandType in FLOAT_TYPES) ChirBinaryOperator.FLOAT_NOT_EQUAL else ChirBinaryOperator.NOT_EQUAL
                 else -> fail("official binary expression kind $kind at EXPRESSION#$expressionId has no repository CHIR mapping")
             }
+            val operatorName = codecExpressionOperators[expressionId] ?: operator.canonicalName
+            if (ChirBinaryOperator.parse(operatorName) != operator) fail("binary EXPRESSION#$expressionId operator metadata disagrees with its Stdx kind")
             val overflowStrategy = importOverflowStrategy(
                 indexedExpression.table.requiredScalarInt("overflowStrategy").toUByte(),
                 "binary EXPRESSION#$expressionId",
@@ -1820,7 +2824,7 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
             val resultLocalValue = validateResultLocal(expression, expressionId, resultType)
             return ChirBinaryExpression(
                 semanticId = expressionId(expressionId),
-                operator = operator.canonicalName,
+                operator = operatorName,
                 left = left,
                 right = right,
                 resultType = resultType,
@@ -1842,7 +2846,7 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
             verifyExpressionKind(indexedExpression, CHIRExprKind.Tuple, expressionId)
             val expression = indexedExpression.expressionBase()
             val elements = expression.requiredReferences("operands", OfficialStdxChirTableDomain.VALUE)
-                .map(::resolveValue)
+                .mapIndexed { index, valueId -> resolveOperand(expressionId, index, valueId) }
             val resultTypeId = expression.requiredReference("resultTy", OfficialStdxChirTableDomain.TYPE)
             val resultType = resolveType(resultTypeId)
             val resultLocalValue = validateResultLocal(expression, expressionId, resultType)
@@ -1866,7 +2870,7 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
             val resultLocalValue = validateResultLocal(expression, expressionId, resultType)
             return ChirFieldExpression(
                 semanticId = expressionId(expressionId),
-                base = resolveValue(operands.single()),
+                base = resolveOperand(expressionId, 0, operands.single()),
                 path = path,
                 resultType = resultType,
                 resultLocalValue = resultLocalValue,
@@ -1885,7 +2889,7 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
             }
 
             val baseValueId = operands.single()
-            val base = resolveValue(baseValueId)
+            val base = resolveOperand(expressionId, 0, baseValueId)
             val path = resolveFieldPathByName(baseValueId, memberNames, expressionId)
             val resultType = resolveType(expression.requiredReference("resultTy", OfficialStdxChirTableDomain.TYPE))
             val projected = ChirTypeRelations.projectFieldType(base.type, path)
@@ -1928,7 +2932,7 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
             return ChirOtherExpression(
                 semanticId = expressionId(expressionId),
                 operation = operation.canonicalName,
-                operands = listOf(resolveValue(operand)),
+                operands = listOf(resolveOperand(expressionId, 0, operand)),
                 resultType = resultType,
                 resultLocalValue = resultLocalValue,
             )
@@ -2004,7 +3008,7 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
             if (associatedExpressionId != null && associatedExpressionId != 0u && associatedExpressionId != officialExpressionId) {
                 fail("EXPRESSION#$officialExpressionId is not the associated expression of VALUE#$resultLocalId")
             }
-            return ChirLocalValue(
+            val restored = ChirLocalValue(
                 semanticId = valueId(resultLocalId),
                 type = localType,
                 name = resultLocal.table.requiredScalarString("srcCodeIdentifier"),
@@ -2013,6 +3017,7 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
                     ?.let(::expressionId),
                 isReturnValue = resultLocal.table.requiredScalarBoolean("isRetVal"),
             )
+            return codecResultLocalMetadata[officialExpressionId]?.let { restored.withUseMetadata(it) as? ChirLocalValue } ?: restored
         }
 
         private fun validateResultLocal(
@@ -2038,7 +3043,7 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
                 val chirIntrinsicKind = ChirIntrinsicKind(intrinsicKind)
                 val expression = indexedExpression.expressionBase()
                 val operands = expression.requiredReferences("operands", OfficialStdxChirTableDomain.VALUE)
-                    .map(::resolveValue)
+                    .mapIndexed { index, valueId -> resolveOperand(expressionId, index, valueId) }
                 val funcCall = indexedExpression.table.findNestedTable("FuncCall")
                     ?: fail("INTRINSIC EXPRESSION#$expressionId has no FuncCall base")
                 val typeArguments = funcCall.requiredReferences(
@@ -2124,7 +3129,7 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
                     ChirConstantValue(
                         semanticId = ChirSemanticId("${expressionId(expressionId).value}:context"),
                         type = pointerType,
-                        literal = "null",
+                        constant = ChirConstant.Null,
                     ),
                 ),
                 resultType = unitType,
@@ -2149,6 +3154,11 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
                 return ChirReturnTerminator(expressionId(expressionId))
             }
             val returnSlot = resolveValue(returnSlotId)
+            val returnedValue = codecFunctionReturnMetadata[function.id]?.let { returnSlot.withUseMetadata(it) } ?: returnSlot
+            // An already constructed reference is a direct return value, not an address slot.
+            if (ChirTypeRelations.areEquivalent(returnedValue.type, functionType.returnType)) {
+                return ChirReturnTerminator(expressionId(expressionId), returnedValue)
+            }
             return when (val slotType = returnSlot.type.typeOrNull()) {
                 is ChirRefType -> {
                     if (!ChirTypeRelations.areEquivalent(slotType.referencedType, functionType.returnType)) {
@@ -2187,7 +3197,32 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
             }
         }
 
-        private fun resolveValue(valueId: UInt): org.cangnova.cangjie.chir.core.value.ChirValue {
+        private fun resolveOperand(expressionId: UInt, operandIndex: Int, valueId: UInt): ChirValue {
+            val value = resolveValue(valueId)
+            val metadata = codecOperandUseMetadata[expressionId to operandIndex] ?: return value
+            return value.withUseMetadata(metadata)
+        }
+
+        private fun ChirValue.withUseMetadata(metadata: StdxCodecOperandUseMetadata): ChirValue = when (this) {
+            is ChirLocalValue -> copy(name = metadata.displayName ?: name, attributes = metadata.attributes, annotations = metadata.annotations, userIds = metadata.userIds,
+                associatedExpressionId = metadata.associatedExpressionId, isReturnValue = metadata.isReturnValue ?: isReturnValue)
+            is ChirConstantValue -> copy(attributes = metadata.attributes, annotations = metadata.annotations, userIds = metadata.userIds, constantKind = metadata.constantKind ?: constantKind)
+            is ChirParameterValue -> copy(name = metadata.displayName ?: name, attributes = metadata.attributes, annotations = metadata.annotations, userIds = metadata.userIds)
+            is ChirGlobalValue -> copy(name = metadata.displayName ?: name, attributes = metadata.attributes, annotations = metadata.annotations, userIds = metadata.userIds)
+            is ChirImportedFunctionValue -> copy(name = metadata.displayName ?: name, attributes = metadata.attributes, annotations = metadata.annotations, userIds = metadata.userIds)
+            is ChirImportedVariableValue -> copy(name = metadata.displayName ?: name, attributes = metadata.attributes, annotations = metadata.annotations, userIds = metadata.userIds)
+            is ChirFunctionValue -> copy(name = metadata.displayName ?: name, attributes = metadata.attributes, annotations = metadata.annotations, userIds = metadata.userIds)
+            is ChirBlockValue -> copy(name = metadata.displayName ?: name, attributes = metadata.attributes, annotations = metadata.annotations, userIds = metadata.userIds)
+            is ChirBlockGroupValue -> copy(name = metadata.displayName ?: name, attributes = metadata.attributes, annotations = metadata.annotations, userIds = metadata.userIds)
+        }
+
+        private fun resolveValue(valueId: UInt): ChirValue {
+            codecSymbolAddresses[valueId]?.let { metadata ->
+                val indexed = valuesById[valueId] ?: fail("symbol-address metadata references missing VALUE#$valueId")
+                val type = resolveType(indexed.table.valueBase().requiredReference("type", OfficialStdxChirTableDomain.TYPE))
+                return ChirConstantValue(valueId(valueId), type, ChirConstant.SymbolAddress(metadata.target, metadata.kind))
+            }
+            materializedConstants[valueId]?.let { return it }
             val indexed = valuesById[valueId]
                 ?: fail("function ${semanticId.value} references missing VALUE#$valueId")
             val value = indexed.table.valueBase()
@@ -2219,13 +3254,13 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
                 "GlobalVar" -> if (value.hasAttribute(OfficialStdxChirAttribute.IMPORTED)) {
                     ChirImportedVariableValue(
                         ChirSemanticId(officialValueIdentity(indexed)),
-                        type,
+                        ChirResolvedTypeRef((type.typeOrNull() as? ChirRefType ?: fail("GlobalVar must have reference type")).copy(mutable = value.hasAttribute(10))),
                         indexed.table.requiredGlobalValue().requiredScalarString("srcCodeIdentifier"),
                     )
                 } else {
                     ChirGlobalValue(
                         ChirSemanticId(officialValueIdentity(indexed)),
-                        type,
+                        ChirResolvedTypeRef((type.typeOrNull() as? ChirRefType ?: fail("GlobalVar must have reference type")).copy(mutable = value.hasAttribute(10))),
                         indexed.table.requiredGlobalValue().requiredScalarString("srcCodeIdentifier"),
                     )
                 }
@@ -2246,275 +3281,45 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
                         )
                     }
                 }
-                "IntLiteral" -> ChirConstantValue(
+                in scalarLiteralTables -> ChirConstantValue(
                     semanticId = valueId(valueId),
                     type = type,
-                    literal = integerLiteral(indexed.table, type),
-                )
-                "StringLiteral" -> ChirConstantValue(
-                    semanticId = valueId(valueId),
-                    type = type,
-                    literal = indexed.table.requiredScalarString("val"),
-                )
-                "BoolLiteral" -> {
-                    val literal = indexed.table.requiredScalarBoolean("val")
-                    ChirConstantValue(
-                        semanticId = valueId(valueId),
-                        type = type,
-                        literal = literal.toString(),
-                    )
-                }
-                "FloatLiteral" -> ChirConstantValue(
-                    semanticId = valueId(valueId),
-                    type = type,
-                    literal = indexed.table.requiredScalarDouble("val").toString(),
-                )
-                "RuneLiteral" -> ChirConstantValue(
-                    semanticId = valueId(valueId),
-                    type = type,
-                    literal = indexed.table.requiredScalarUInt("val").toString(),
-                )
-                "UnitLiteral" -> ChirConstantValue(
-                    semanticId = valueId(valueId),
-                    type = type,
-                    literal = "unit",
-                )
-                "NullLiteral" -> ChirConstantValue(
-                    semanticId = valueId(valueId),
-                    type = type,
-                    literal = "null",
-                    constantKind = ChirConstantKind.NULL,
+                    constant = decodeScalarLiteral(indexed.table, type),
+                    constantKind = if (indexed.table.schemaType == "NullLiteral") ChirConstantKind.NULL else ChirConstantKind.UNSPECIFIED,
                 )
                 else -> fail("Official CHIR ${indexed.table.schemaType} value VALUE#$valueId has no repository CHIR lowering")
             }
         }
 
-        private fun integerLiteral(
-            literal: OfficialStdxChirSemanticTable,
-            type: ChirTypeRef,
-        ): String {
-            val raw = literal.requiredScalarLong("val").toULong()
-            return when ((type.typeOrNull() as? ChirPrimitiveType)) {
-                ChirPrimitiveType.INT8 -> raw.toByte().toString()
-                ChirPrimitiveType.INT16 -> raw.toShort().toString()
-                ChirPrimitiveType.INT32 -> raw.toInt().toString()
-                ChirPrimitiveType.INT64,
-                ChirPrimitiveType.INT_NATIVE,
-                -> raw.toLong().toString()
-                ChirPrimitiveType.UINT8 -> (raw and UByte.MAX_VALUE.toULong()).toString()
-                ChirPrimitiveType.UINT16 -> (raw and UShort.MAX_VALUE.toULong()).toString()
-                ChirPrimitiveType.UINT32 -> (raw and UInt.MAX_VALUE.toULong()).toString()
-                ChirPrimitiveType.UINT64,
-                ChirPrimitiveType.UINT_NATIVE,
-                -> raw.toString()
-                else -> fail("Official CHIR integer literal has a non-integer type ${type.renderName}")
+        private fun validateBlockPredecessors(blockIds: List<UInt>, blocks: List<ChirBlock>) {
+            val expected = blockIds.associateWith { linkedSetOf<UInt>() }.toMutableMap()
+            val idBySemantic = blocks.mapIndexed { index, block -> block.semanticId to blockIds[index] }.toMap()
+            fun successors(block: ChirBlock): List<ChirSemanticId> = when (val terminator = block.terminator) {
+                is ChirBranchTerminator -> listOf(terminator.targetBlockId)
+                is ChirConditionalBranchTerminator -> listOf(terminator.trueTargetBlockId, terminator.falseTargetBlockId).distinct()
+                is ChirUnwindTerminator -> listOf(terminator.targetBlockId)
+                is ChirThrowTerminator -> (listOfNotNull(terminator.unwindTargetBlockId) + terminator.catchDispatches.map { it.catchBlockId }).distinct()
+                else -> emptyList()
+            }
+            blocks.forEach { block ->
+                val sourceId = idBySemantic[block.semanticId] ?: fail("imported block has no official identity")
+                successors(block).forEach { target ->
+                    val targetId = idBySemantic[target] ?: fail("control-flow edge targets missing block $target")
+                    expected.getValue(targetId) += sourceId
+                }
+            }
+            blockIds.forEachIndexed { index, blockId ->
+                val declared = valuesById.getValue(blockId).table.requiredReferences("predecessors", OfficialStdxChirTableDomain.VALUE)
+                val hasPhi = blocks[index].expressions.any { it is ChirOtherExpression && ChirOtherOperation.parse(it.operation) == ChirOtherOperation.PHI }
+                if (hasPhi || declared.isNotEmpty()) {
+                    if (declared.distinct().size != declared.size || declared.toSet() != expected.getValue(blockId)) {
+                        fail("Block VALUE#$blockId predecessor table disagrees with its control-flow graph")
+                    }
+                }
             }
         }
 
-        private fun resolveType(typeId: UInt): ChirTypeRef {
-            if (typeId == 0u) fail("function ${semanticId.value} references the invalid TYPE#0")
-            resolvedTypes[typeId]?.let { return it }
-            if (!resolvingTypes.add(typeId)) return recursiveTypeReference(typeId)
-            try {
-                val indexed = typesById[typeId] ?: fail("function ${semanticId.value} references missing TYPE#$typeId")
-                val type = indexed.table.findNestedTable("Type")
-                    ?: fail("official TYPE#$typeId has no CHIR Type base table")
-                val kind = type.requiredScalarInt("kind").toUByte()
-                val arguments = type.requiredReferences("argTys", OfficialStdxChirTableDomain.TYPE)
-                    .map(::resolveType)
-                val resolved = when (kind) {
-                    CHIRTypeKind.UNIT -> ChirResolvedTypeRef(ChirPrimitiveType.UNIT)
-                    CHIRTypeKind.BOOLEAN -> ChirResolvedTypeRef(ChirPrimitiveType.BOOL)
-                    CHIRTypeKind.INT8 -> ChirResolvedTypeRef(ChirPrimitiveType.INT8)
-                    CHIRTypeKind.INT16 -> ChirResolvedTypeRef(ChirPrimitiveType.INT16)
-                    CHIRTypeKind.INT32 -> ChirResolvedTypeRef(ChirPrimitiveType.INT32)
-                    CHIRTypeKind.INT64 -> ChirResolvedTypeRef(ChirPrimitiveType.INT64)
-                    CHIRTypeKind.INT_NATIVE -> ChirResolvedTypeRef(ChirPrimitiveType.INT_NATIVE)
-                    CHIRTypeKind.UINT8 -> ChirResolvedTypeRef(ChirPrimitiveType.UINT8)
-                    CHIRTypeKind.UINT16 -> ChirResolvedTypeRef(ChirPrimitiveType.UINT16)
-                    CHIRTypeKind.UINT32 -> ChirResolvedTypeRef(ChirPrimitiveType.UINT32)
-                    CHIRTypeKind.UINT64 -> ChirResolvedTypeRef(ChirPrimitiveType.UINT64)
-                    CHIRTypeKind.UINT_NATIVE -> ChirResolvedTypeRef(ChirPrimitiveType.UINT_NATIVE)
-                    CHIRTypeKind.FLOAT16 -> ChirResolvedTypeRef(ChirPrimitiveType.FLOAT16)
-                    CHIRTypeKind.FLOAT32 -> ChirResolvedTypeRef(ChirPrimitiveType.FLOAT32)
-                    CHIRTypeKind.FLOAT64 -> ChirResolvedTypeRef(ChirPrimitiveType.FLOAT64)
-                    CHIRTypeKind.RUNE -> ChirResolvedTypeRef(ChirPrimitiveType.RUNE)
-                    CHIRTypeKind.NOTHING -> ChirResolvedTypeRef(ChirPrimitiveType.NOTHING)
-                    CHIRTypeKind.VOID -> ChirResolvedTypeRef(ChirPrimitiveType.VOID)
-                    CHIRTypeKind.TUPLE -> ChirResolvedTypeRef(ChirTupleType(arguments))
-                    CHIRTypeKind.STRUCT -> ChirResolvedTypeRef(
-                        ChirStructType(
-                            declarationId = customTypeDeclarationId(indexed, typeId, "StructDef"),
-                            fieldTypes = customTypeFieldTypes(indexed, typeId, arguments),
-                            typeArguments = arguments,
-                        ),
-                    )
-                    CHIRTypeKind.CLASS -> ChirResolvedTypeRef(
-                        ChirClassType(
-                            declarationId = customTypeDeclarationId(indexed, typeId, "ClassDef"),
-                            fieldTypes = customTypeFieldTypes(indexed, typeId, arguments),
-                            typeArguments = arguments,
-                        ),
-                    )
-                    CHIRTypeKind.ENUM -> ChirResolvedTypeRef(
-                        ChirEnumType(
-                            declarationId = customTypeDeclarationId(indexed, typeId, "EnumDef"),
-                            cases = enumCases(indexed, typeId, arguments),
-                            typeArguments = arguments,
-                            nonExhaustive = enumIsNonExhaustive(indexed, typeId),
-                        ),
-                    )
-                    CHIRTypeKind.GENERIC -> {
-                        val genericType = indexed.table.findNestedTable("GenericType")
-                            ?: fail("official TYPE#$typeId has no GenericType metadata")
-                        ChirResolvedTypeRef(
-                            ChirGenericType(
-                                identifier = genericType.requiredScalarString("srcCodeIdentifier"),
-                                upperBounds = genericType.requiredReferences(
-                                    "upperBounds",
-                                    OfficialStdxChirTableDomain.TYPE,
-                                ).map(::resolveType),
-                                semanticIdentity = genericType.requiredScalarString("identifier"),
-                            ),
-                        )
-                    }
-                    CHIRTypeKind.FUNC -> {
-                        val funcType = indexed.table.findNestedTable("FuncType")
-                            ?: fail("official TYPE#$typeId has no FuncType metadata")
-                        val isCFunctionType = funcType.requiredScalarBoolean("isCfuncType")
-                        val hasVarArg = funcType.requiredScalarBoolean("hasVarArg")
-                        val returnType = arguments.lastOrNull()
-                            ?: fail("official TYPE#$typeId function type has no return type")
-                        ChirResolvedTypeRef(
-                            ChirFunctionType(
-                                parameterTypes = arguments.dropLast(1),
-                                returnType = returnType,
-                                isCFunctionType = isCFunctionType,
-                                hasVarArg = hasVarArg,
-                            ),
-                        )
-                    }
-                    CHIRTypeKind.RAWARRAY -> {
-                        val rawArrayType = indexed.table.findNestedTable("RawArrayType")
-                            ?: fail("official TYPE#$typeId has no RawArrayType metadata")
-                        val elementType = arguments.singleOrNull()
-                            ?: fail("official TYPE#$typeId raw array must have one element type")
-                        val dimensions = rawArrayType.requiredScalarUInt("dims")
-                        if (dimensions == 0u) fail("official TYPE#$typeId raw array has zero dimensions")
-                        ChirResolvedTypeRef(ChirRawArrayType(elementType, dimensions))
-                    }
-                    CHIRTypeKind.VARRAY -> {
-                        val varrayType = indexed.table.findNestedTable("VArrayType")
-                            ?: fail("official TYPE#$typeId has no VArrayType metadata")
-                        val elementType = arguments.singleOrNull()
-                            ?: fail("official TYPE#$typeId VArray must have one element type")
-                        val size = varrayType.requiredScalarLong("size")
-                        if (size < 0L) {
-                            fail("official TYPE#$typeId VArray has unsupported size $size")
-                        }
-                        ChirResolvedTypeRef(ChirVArrayType(elementType, size))
-                    }
-                    CHIRTypeKind.C_POINTER -> ChirResolvedTypeRef(
-                        ChirCPointerType(
-                            arguments.singleOrNull()
-                                ?: fail("official TYPE#$typeId C pointer must have one pointee type"),
-                        ),
-                    )
-                    CHIRTypeKind.C_STRING -> ChirResolvedTypeRef(ChirCStringType)
-                    CHIRTypeKind.REFTYPE -> {
-                        val referredType = arguments.singleOrNull()
-                            ?: fail("official TYPE#$typeId reference type must have one argument")
-                        ChirResolvedTypeRef(ChirRefType(referredType, mutable = true))
-                    }
-                    CHIRTypeKind.BOXTYPE -> ChirResolvedTypeRef(
-                        ChirBoxType(
-                            arguments.singleOrNull()
-                                ?: fail("official TYPE#$typeId box type must have one element type"),
-                        ),
-                    )
-                    CHIRTypeKind.THIS -> {
-                        if (arguments.isNotEmpty()) fail("official TYPE#$typeId this type cannot have arguments")
-                        ChirResolvedTypeRef(ChirThisType(functionOwnerTypeName(typeId)))
-                    }
-                    else -> fail("Official CHIR type kind $kind at TYPE#$typeId has no repository CHIR mapping")
-                }
-                resolvedTypes[typeId] = resolved
-                return resolved
-            } finally {
-                resolvingTypes.remove(typeId)
-            }
-        }
-
-        private fun recursiveTypeReference(typeId: UInt): ChirTypeRef {
-            val indexedType = typesById[typeId]
-                ?: fail("function ${semanticId.value} references missing recursive TYPE#$typeId")
-            val type = indexedType.table.findNestedTable("Type")
-                ?: fail("recursive official TYPE#$typeId has no CHIR Type base table")
-            val kind = type.requiredScalarInt("kind").toUByte()
-            val arguments = type.requiredReferences("argTys", OfficialStdxChirTableDomain.TYPE)
-                .map(::resolveType)
-            return when (kind) {
-                CHIRTypeKind.STRUCT -> ChirResolvedTypeRef(
-                    ChirStructType(
-                        declarationId = customTypeDeclarationId(indexedType, typeId, "StructDef"),
-                        typeArguments = arguments,
-                    ),
-                )
-                CHIRTypeKind.CLASS -> ChirResolvedTypeRef(
-                    ChirClassType(
-                        declarationId = customTypeDeclarationId(indexedType, typeId, "ClassDef"),
-                        typeArguments = arguments,
-                    ),
-                )
-                CHIRTypeKind.ENUM -> ChirResolvedTypeRef(
-                    ChirEnumType(
-                        declarationId = customTypeDeclarationId(indexedType, typeId, "EnumDef"),
-                        typeArguments = arguments,
-                        nonExhaustive = enumIsNonExhaustive(indexedType, typeId),
-                    ),
-                )
-                CHIRTypeKind.GENERIC -> {
-                    val genericType = indexedType.table.findNestedTable("GenericType")
-                        ?: fail("recursive official TYPE#$typeId has no GenericType metadata")
-                    ChirResolvedTypeRef(
-                        ChirGenericType(
-                            identifier = genericType.requiredScalarString("srcCodeIdentifier"),
-                            semanticIdentity = genericType.requiredScalarString("identifier"),
-                        ),
-                    )
-                }
-                CHIRTypeKind.FUNC -> {
-                    val functionType = indexedType.table.findNestedTable("FuncType")
-                        ?: fail("recursive official TYPE#$typeId has no FuncType metadata")
-                    val returnType = arguments.lastOrNull()
-                        ?: fail("recursive official TYPE#$typeId function type has no return type")
-                    ChirResolvedTypeRef(
-                        ChirFunctionType(
-                            parameterTypes = arguments.dropLast(1),
-                            returnType = returnType,
-                            isCFunctionType = functionType.requiredScalarBoolean("isCfuncType"),
-                            hasVarArg = functionType.requiredScalarBoolean("hasVarArg"),
-                        ),
-                    )
-                }
-                CHIRTypeKind.REFTYPE -> ChirResolvedTypeRef(
-                    ChirRefType(
-                        referencedType = arguments.singleOrNull()
-                            ?: fail("recursive official TYPE#$typeId reference type must have one argument"),
-                        mutable = true,
-                    ),
-                )
-                CHIRTypeKind.BOXTYPE -> ChirResolvedTypeRef(
-                    ChirBoxType(
-                        arguments.singleOrNull()
-                            ?: fail("recursive official TYPE#$typeId box type must have one argument"),
-                    ),
-                )
-                else -> fail(
-                    "recursive official TYPE#$typeId has unsupported kind $kind and cannot be represented",
-                )
-            }
-        }
+        private fun resolveType(typeId: UInt): ChirTypeRef = typeResolver.resolvePackageType(typeId)
 
         private fun verifyExpressionKind(
             indexedExpression: OfficialStdxChirIndexedTable,
@@ -2523,175 +3328,6 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
         ) {
             val actual = indexedExpression.expressionBase().requiredScalarInt("kind").toUByte()
             if (actual != expected) fail("official ${indexedExpression.table.schemaType} EXPRESSION#$expressionId has kind $actual")
-        }
-
-        private fun customTypeDeclarationId(
-            indexedType: OfficialStdxChirIndexedTable,
-            typeId: UInt,
-            expectedDefinitionType: String,
-        ): ChirTypeDeclarationId {
-            val customType = indexedType.table.findNestedTable("CustomType")
-                ?: fail("official TYPE#$typeId has no CustomType table")
-            val definitionId = customType.requiredReference("customTypeDef", OfficialStdxChirTableDomain.DEFINITION)
-            val definition = definitionsById[definitionId]
-                ?: fail("official TYPE#$typeId references missing DEFINITION#$definitionId")
-            if (definition.table.schemaType != expectedDefinitionType) {
-                fail(
-                    "official TYPE#$typeId has kind ${indexedType.table.findNestedTable("Type")?.requiredScalarInt("kind")}, " +
-                        "but DEFINITION#$definitionId is ${definition.table.schemaType}",
-                )
-            }
-            val customDefinition = definition.table.requiredTable("base")
-            val definitionIdInBase = customDefinition.requiredScalarUInt("customTypeDefId")
-            if (definitionIdInBase != definitionId) {
-                fail("official TYPE#$typeId resolves to an inconsistent custom type definition")
-            }
-            val packageName = customDefinition.requiredScalarString("packageName")
-            val sourceName = customDefinition.requiredScalarString("srcCodeIdentifier")
-            if (packageName.isBlank() || sourceName.isBlank()) {
-                fail("official TYPE#$typeId custom type has no qualified source identity")
-            }
-            return ChirTypeDeclarationId(packageName, sourceName)
-        }
-
-        private fun functionOwnerTypeName(typeId: UInt): String {
-            val ownerDefinitionId = function.table.requiredGlobalValue().optionalReference(
-                "declaredParent",
-                OfficialStdxChirTableDomain.DEFINITION,
-            )?.takeIf { it != 0u }
-                ?: fail("official TYPE#$typeId uses this outside a declared custom type")
-            val ownerDefinition = definitionsById[ownerDefinitionId]
-                ?: fail("function ${semanticId.value} references missing owner DEFINITION#$ownerDefinitionId")
-            if (ownerDefinition.table.schemaType !in setOf("ClassDef", "EnumDef", "StructDef", "ExtendDef")) {
-                fail(
-                    "function ${semanticId.value} this owner DEFINITION#$ownerDefinitionId is " +
-                        ownerDefinition.table.schemaType,
-                )
-            }
-            val customDefinition = ownerDefinition.table.requiredTable("base")
-            val packageName = customDefinition.requiredScalarString("packageName")
-            val sourceName = customDefinition.requiredScalarString("srcCodeIdentifier")
-            if (packageName.isBlank() || sourceName.isBlank()) {
-                fail("function ${semanticId.value} this owner has no qualified source identity")
-            }
-            return "$packageName.$sourceName"
-        }
-
-        private fun customTypeFieldTypes(
-            indexedType: OfficialStdxChirIndexedTable,
-            typeId: UInt,
-            actualTypeArguments: List<ChirTypeRef>,
-        ): List<ChirTypeRef> {
-            val customType = indexedType.table.findNestedTable("CustomType")
-                ?: fail("official TYPE#$typeId has no CustomType table")
-            val definitionId = customType.requiredReference("customTypeDef", OfficialStdxChirTableDomain.DEFINITION)
-            val definition = definitionsById[definitionId]
-                ?: fail("official TYPE#$typeId references missing DEFINITION#$definitionId")
-            val customDefinition = definition.table.requiredTable("base")
-            val memberTypes = customDefinition.sequence("instanceMemberVars").mapIndexed { index, memberValue ->
-                val member = (memberValue as? OfficialStdxChirSemanticValue.Table)?.value
-                    ?: fail("official DEFINITION#$definitionId instanceMemberVars[$index] is not a MemberVarInfo")
-                val fieldTypeId = member.requiredReference("type", OfficialStdxChirTableDomain.TYPE)
-                resolveType(fieldTypeId)
-            }
-            return ChirTypeRelations.instantiateMemberTypes(
-                formalTypeParameters = customTypeFormalParameters(definitionId, customDefinition),
-                actualTypeArguments = actualTypeArguments,
-                memberTypes = memberTypes,
-            )
-        }
-
-        private fun enumCases(
-            indexedType: OfficialStdxChirIndexedTable,
-            typeId: UInt,
-            actualTypeArguments: List<ChirTypeRef>,
-        ): List<ChirEnumCaseType> {
-            val customType = indexedType.table.findNestedTable("CustomType")
-                ?: fail("official TYPE#$typeId has no CustomType table")
-            val definitionId = customType.requiredReference("customTypeDef", OfficialStdxChirTableDomain.DEFINITION)
-            val definition = definitionsById[definitionId]
-                ?: fail("official TYPE#$typeId references missing DEFINITION#$definitionId")
-            val customDefinition = definition.table.requiredTable("base")
-            val formalTypeParameters = customTypeFormalParameters(definitionId, customDefinition)
-            val constructors = when (val value = definition.table.fields["ctors"]) {
-                null, OfficialStdxChirSemanticValue.NullValue -> emptyList()
-                is OfficialStdxChirSemanticValue.Sequence -> value.values
-                else -> fail("official DEFINITION#$definitionId ctors is not a sequence")
-            }
-            return constructors.mapIndexed { index, constructorValue ->
-                val constructor = (constructorValue as? OfficialStdxChirSemanticValue.Table)?.value
-                    ?: fail("official DEFINITION#$definitionId ctors[$index] is not an EnumCtorInfo")
-                val functionTypeId = constructor.requiredReference("funcType", OfficialStdxChirTableDomain.TYPE)
-                val functionType = resolveType(functionTypeId).typeOrNull() as? ChirFunctionType
-                    ?: fail("official DEFINITION#$definitionId ctors[$index] does not reference a function type")
-                ChirEnumCaseType(
-                    name = constructor.requiredScalarString("srcCodeName"),
-                    payloadTypes = ChirTypeRelations.instantiateMemberTypes(
-                        formalTypeParameters = formalTypeParameters,
-                        actualTypeArguments = actualTypeArguments,
-                        memberTypes = functionType.parameterTypes,
-                    ),
-                )
-            }
-        }
-
-        private fun enumIsNonExhaustive(indexedType: OfficialStdxChirIndexedTable, typeId: UInt): Boolean {
-            val customType = indexedType.table.findNestedTable("CustomType")
-                ?: fail("official TYPE#$typeId has no CustomType table")
-            val definitionId = customType.requiredReference("customTypeDef", OfficialStdxChirTableDomain.DEFINITION)
-            val definition = definitionsById[definitionId]
-                ?: fail("official TYPE#$typeId references missing DEFINITION#$definitionId")
-            if (definition.table.schemaType != "EnumDef") {
-                fail("official TYPE#$typeId references ${definition.table.schemaType}, expected EnumDef")
-            }
-            return definition.table.requiredScalarBoolean("nonExhaustive")
-        }
-
-        private fun customTypeFormalParameters(
-            definitionId: UInt,
-            customDefinition: OfficialStdxChirSemanticTable,
-        ): List<ChirTypeRef> {
-            val genericDefinitionId = customDefinition.optionalReference(
-                "genericDecl",
-                OfficialStdxChirTableDomain.DEFINITION,
-            )?.takeIf { it != 0u } ?: definitionId
-
-            val genericDefinition = definitionsById[genericDefinitionId]
-                ?: fail("official DEFINITION#$definitionId references missing declaration DEFINITION#$genericDefinitionId")
-            val genericTypeId = genericDefinition.table.requiredTable("base")
-                .requiredReference("type", OfficialStdxChirTableDomain.TYPE)
-            val genericType = typesById[genericTypeId]
-                ?: fail("official generic DEFINITION#$genericDefinitionId references missing TYPE#$genericTypeId")
-            val genericTypeBase = genericType.table.findNestedTable("Type")
-                ?: fail("official generic TYPE#$genericTypeId has no CHIR Type base table")
-            return genericTypeBase.requiredReferences("argTys", OfficialStdxChirTableDomain.TYPE)
-                .map(::resolveType)
-        }
-
-        fun resolvePackageType(typeId: UInt): ChirTypeRef = resolveType(typeId)
-
-        fun resolveFormalTypeParameters(
-            definitionId: UInt,
-            customDefinition: OfficialStdxChirSemanticTable,
-        ): List<ChirTypeRef> = customTypeFormalParameters(definitionId, customDefinition)
-
-        fun resolveEnumCaseTypes(
-            definition: OfficialStdxChirIndexedTable,
-            formalTypeParameters: List<ChirTypeRef>,
-        ): List<ChirEnumCaseType> = definition.table.sequence("ctors").mapIndexed { index, value ->
-            val constructor = (value as? OfficialStdxChirSemanticValue.Table)?.value
-                ?: fail("official DEFINITION#${definition.id} ctors[$index] is not an EnumCtorInfo")
-            val functionTypeId = constructor.requiredReference("funcType", OfficialStdxChirTableDomain.TYPE)
-            val functionType = resolveType(functionTypeId).typeOrNull() as? ChirFunctionType
-                ?: fail("official DEFINITION#${definition.id} ctors[$index] does not reference a function type")
-            ChirEnumCaseType(
-                name = constructor.requiredScalarString("srcCodeName"),
-                payloadTypes = ChirTypeRelations.instantiateMemberTypes(
-                    formalTypeParameters = formalTypeParameters,
-                    actualTypeArguments = formalTypeParameters,
-                    memberTypes = functionType.parameterTypes,
-                ),
-            )
         }
 
         fun ownerDefinitionId(): UInt? = function.table.requiredGlobalValue().optionalReference(
@@ -2734,6 +3370,49 @@ class DefaultOfficialStdxChirPackageImporter : OfficialStdxChirPackageImporter {
             ChirPrimitiveType.INT64,
             ChirPrimitiveType.INT_NATIVE,
         )
+    }
+}
+
+private val scalarLiteralTables = setOf("IntLiteral", "StringLiteral", "BoolLiteral", "FloatLiteral", "RuneLiteral", "UnitLiteral", "NullLiteral")
+
+private fun decodeScalarLiteral(table: OfficialStdxChirSemanticTable, type: ChirTypeRef): ChirConstant = when (table.schemaType) {
+    "IntLiteral" -> ChirConstant.Integer(integerLiteral(table, type).toBigInteger())
+    "StringLiteral" -> ChirConstant.Text(table.requiredScalarString("val"))
+    "BoolLiteral" -> ChirConstant.Bool(table.requiredScalarBoolean("val"))
+    "FloatLiteral" -> floatingConstant(table.requiredScalarDouble("val"), type)
+    "RuneLiteral" -> ChirConstant.Rune(table.requiredScalarUInt("val").toInt())
+    "UnitLiteral" -> ChirConstant.Zero
+    "NullLiteral" -> if (type.typeOrNull() is ChirCPointerType || type.typeOrNull() == ChirCStringType) ChirConstant.Null else ChirConstant.Zero
+    else -> throw CjmpOfficialChirImportException("unsupported scalar literal table "+table.schemaType)
+}
+
+private fun floatingConstant(raw: Double, type: ChirTypeRef): ChirConstant =
+    when (type.typeOrNull()) {
+        ChirPrimitiveType.FLOAT16 -> ChirConstant.Float16.fromDouble(raw)
+        ChirPrimitiveType.FLOAT32 -> ChirConstant.Float32(raw.toFloat().toRawBits())
+        ChirPrimitiveType.FLOAT64 -> ChirConstant.Float64(raw.toRawBits())
+        else -> throw CjmpOfficialChirImportException("Official CHIR floating literal has a non-floating type ${type.renderName}")
+    }
+
+private fun integerLiteral(
+    literal: OfficialStdxChirSemanticTable,
+    type: ChirTypeRef,
+): String {
+    val raw = literal.requiredScalarLong("val").toULong()
+    return when ((type.typeOrNull() as? ChirPrimitiveType)) {
+        ChirPrimitiveType.INT8 -> raw.toByte().toString()
+        ChirPrimitiveType.INT16 -> raw.toShort().toString()
+        ChirPrimitiveType.INT32 -> raw.toInt().toString()
+        ChirPrimitiveType.INT64,
+        ChirPrimitiveType.INT_NATIVE,
+        -> raw.toLong().toString()
+        ChirPrimitiveType.UINT8 -> (raw and UByte.MAX_VALUE.toULong()).toString()
+        ChirPrimitiveType.UINT16 -> (raw and UShort.MAX_VALUE.toULong()).toString()
+        ChirPrimitiveType.UINT32 -> (raw and UInt.MAX_VALUE.toULong()).toString()
+        ChirPrimitiveType.UINT64,
+        ChirPrimitiveType.UINT_NATIVE,
+        -> raw.toString()
+        else -> throw CjmpOfficialChirImportException("Official CHIR integer literal has a non-integer type ${type.renderName}")
     }
 }
 
@@ -2933,8 +3612,8 @@ private fun OfficialStdxChirSemanticTable.hasAttribute(bitIndex: Int): Boolean =
 private fun OfficialStdxChirSemanticTable.hasAttribute(attribute: OfficialStdxChirAttribute): Boolean =
     attributeBits() and attribute.mask != 0uL
 
-private fun OfficialStdxChirSemanticTable.toChirAttributes(): Set<ChirAttribute> {
-    val bits = attributeBits()
+private fun OfficialStdxChirSemanticTable.toChirAttributes(excludeBits: ULong = 0uL): Set<ChirAttribute> {
+    val bits = attributeBits() and excludeBits.inv()
     if (bits == 0uL) return emptySet()
     return buildSet {
         add(ChirStringAttribute(OFFICIAL_CHIR_ATTRIBUTE_BITS, bits.toString()))

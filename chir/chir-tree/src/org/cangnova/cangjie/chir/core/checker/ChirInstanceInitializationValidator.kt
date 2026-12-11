@@ -31,6 +31,9 @@ internal object ChirInstanceInitializationValidator {
             .filter { it is ChirClassDeclaration || it is ChirStructDeclaration }
             .associateBy { it.semanticId }
         val functions = declarations.filterIsInstance<ChirFunctionDeclaration>().associateBy { it.semanticId }
+        val importedOwners = pkg.importedTypeDefinitions.mapTo(hashSetOf()) { it.semanticId }
+        fun importedConstructor(function: ChirFunctionDeclaration): Boolean = function.isImported && !function.hasBody &&
+            function.blocks.isEmpty() && function.entryBlockId == null && function.constructedTypeId in importedOwners
         val delegationEdges = linkedMapOf<ChirSemanticId, ChirSemanticId>()
         val unit = ChirResolvedTypeRef(ChirPrimitiveType.UNIT)
 
@@ -60,8 +63,10 @@ internal object ChirInstanceInitializationValidator {
                 owner.effectiveMemberDeclarations().any { it == function } &&
                 function.returnType == unit &&
                 function.blocks.isNotEmpty()
-            if (function.constructedTypeId != null && !validConstructor) {
-                error(function.semanticId, "constructor must be an executable Unit function directly owned by its constructed class or struct")
+            val validImportedConstructor = owner != null && owner.effectiveMemberDeclarations().any { it == function } &&
+                function.returnType == unit && !function.isStatic && importedConstructor(function)
+            if (function.constructedTypeId != null && !validConstructor && !validImportedConstructor) {
+                error(function.semanticId, "constructor must be an executable Unit function or an imported signature directly owned by its constructed class or struct")
             }
             val members = owner?.effectiveMemberDeclarations().orEmpty()
             val fields = members.filterIsInstance<ChirVariableDeclaration>().associateBy { it.semanticId }
@@ -94,7 +99,7 @@ internal object ChirInstanceInitializationValidator {
                 if (!validConstructor || target == null || targetOwner == null ||
                     target.constructedTypeId != targetOwnerId ||
                     target !in targetOwner.effectiveMemberDeclarations() ||
-                    target.returnType != unit || target.blocks.isEmpty() ||
+                    target.returnType != unit || (target.blocks.isEmpty() && !importedConstructor(target)) ||
                     target.parameters.map { it.type } != call.arguments.map { it.type }
                 ) {
                     error(call.semanticId, "constructor delegation requires an executable constructor of the correct owner with matching arguments")

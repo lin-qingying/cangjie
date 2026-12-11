@@ -44,6 +44,20 @@ class StructuredLlvmEmissionIntegrationTest {
         }.toInt()
     }
 
+    private val windows = System.getProperty("os.name").startsWith("Windows", ignoreCase = true)
+    private val hostTriple: String get() = LlvmNative.targetDefaultTriple()
+
+    private fun linkAndRun(dir: Path, objectFile: Path) {
+        val driver = dir.resolve("driver.c")
+        Files.writeString(driver, "int sum(int, int); int main(void) { return sum(17, 25); }\n")
+        val exe = dir.resolve(if (windows) "program.exe" else "program")
+        val sdkBin = Path.of(requireNotNull(System.getenv("CANGJIE_LLVM_JNI_TOOLCHAIN_HOME")), "bin")
+        val compiler = System.getenv("CANGJIE_LLVM_HOST_CC")?.takeIf(String::isNotBlank)
+            ?: if (windows) sdkBin.resolveLlvmExecutable("clang").toString() else "cc"
+        run(dir, 0, compiler, driver.toString(), objectFile.toString(), "-o", exe.toString())
+        run(dir, 42, exe.toString())
+    }
+
     private fun plan(): LlvmModulePlan {
         val type = PlanType(PlanTypeId(0), PlanTypeKind.INTEGER, 32)
         val instructions =
@@ -110,9 +124,9 @@ class StructuredLlvmEmissionIntegrationTest {
         val major = requireNative()
         val target =
             LlvmTargetMachineOptions(
-                "x86_64-unknown-linux-gnu",
-                cpu = "x86-64",
-                features = "+sse2",
+                hostTriple,
+                cpu = "generic",
+                features = "",
                 optimizationLevel = level,
                 relocationMode = LlvmRelocationMode.PIC,
                 codeModel = LlvmCodeModel.SMALL,
@@ -133,21 +147,26 @@ class StructuredLlvmEmissionIntegrationTest {
         artifacts.writeBitcodeFile(bc)
         artifacts.writeObjectFile(obj)
         val llvm = Path.of(requireNotNull(System.getenv("CANGJIE_LLVM_JNI_TOOLCHAIN_HOME")), "bin")
-        val version = run(dir, 0, llvm.resolve("llvm-dis").toString(), "--version")
+        val version = run(dir, 0, llvm.resolveLlvmExecutable("llvm-dis").toString(), "--version")
         assertTrue(version.contains("LLVM version $major."), version)
         // LLVM 14 的 bitcode 读取器需要显式启用 opaque pointer；LLVM 19 已移除此开关。
         val disCommand =
-            listOf(llvm.resolve("llvm-dis").toString()) +
+            listOf(llvm.resolveLlvmExecutable("llvm-dis").toString()) +
                 (if (major == 14) listOf("-opaque-pointers") else emptyList()) + listOf(bc.toString(), "-o", "-")
         val ir = run(dir, 0, *disCommand.toTypedArray())
         assertTrue(ir.contains("define i32 @sum"), ir)
-        val objectInfo = run(dir, 0, llvm.resolve("llvm-readobj").toString(), "--file-headers", "--symbols", obj.toString())
-        assertTrue(objectInfo.contains("elf64-x86-64") && objectInfo.contains("Name: sum"), objectInfo)
-        val driver = dir.resolve("driver.c")
-        Files.writeString(driver, "int sum(int, int); int main(void) { return sum(17, 25); }\n")
-        val exe = dir.resolve("program")
-        run(dir, 0, "cc", driver.toString(), obj.toString(), "-o", exe.toString())
-        run(dir, 42, exe.toString())
+        val objectInfo = run(dir, 0, llvm.resolveLlvmExecutable("llvm-readobj").toString(), "--file-headers", "--symbols", obj.toString())
+        val objectKind = when {
+            windows -> "COFF-"
+            hostTriple.contains("apple") -> "Mach-O"
+            else -> "elf"
+        }
+        assertTrue(
+            objectInfo.contains(objectKind, ignoreCase = true) &&
+                (objectInfo.contains("Name: sum") || objectInfo.contains("Name: _sum")),
+            objectInfo,
+        )
+        linkAndRun(dir, obj)
     }
 
     @Test
@@ -155,7 +174,7 @@ class StructuredLlvmEmissionIntegrationTest {
         @TempDir dir: Path,
     ) {
         val major = requireNative()
-        val readobj = Path.of(requireNotNull(System.getenv("CANGJIE_LLVM_JNI_TOOLCHAIN_HOME")), "bin", "llvm-readobj")
+        val readobj = Path.of(requireNotNull(System.getenv("CANGJIE_LLVM_JNI_TOOLCHAIN_HOME")), "bin").resolveLlvmExecutable("llvm-readobj")
         for ((triple, format, symbol) in listOf(
             Triple("aarch64-unknown-linux-gnu", "elf64-littleaarch64", "sum"),
             Triple("x86_64-pc-windows-msvc", "COFF-x86-64", "sum"),
@@ -324,7 +343,7 @@ class StructuredLlvmEmissionIntegrationTest {
                 LlvmStructuredModuleEmissionOptions(
                     major,
                     LlvmTargetMachineOptions(
-                        "x86_64-unknown-linux-gnu",
+                        hostTriple,
                         relocationMode = LlvmRelocationMode.STATIC,
                         codeModel = model,
                     ),
@@ -334,11 +353,7 @@ class StructuredLlvmEmissionIntegrationTest {
             )
         val objectFile = dir.resolve("model.o")
         artifacts.writeObjectFile(objectFile)
-        val driver = dir.resolve("driver.c")
-        Files.writeString(driver, "int sum(int, int); int main(void) { return sum(17, 25); }\n")
-        val exe = dir.resolve("program")
-        run(dir, 0, "cc", driver.toString(), objectFile.toString(), "-o", exe.toString())
-        run(dir, 42, exe.toString())
+        linkAndRun(dir, objectFile)
     }
 
     @ParameterizedTest
@@ -364,7 +379,7 @@ class StructuredLlvmEmissionIntegrationTest {
             )
         val objectFile = dir.resolve("aarch64.o")
         artifacts.writeObjectFile(objectFile)
-        val readobj = Path.of(requireNotNull(System.getenv("CANGJIE_LLVM_JNI_TOOLCHAIN_HOME")), "bin", "llvm-readobj")
+        val readobj = Path.of(requireNotNull(System.getenv("CANGJIE_LLVM_JNI_TOOLCHAIN_HOME")), "bin").resolveLlvmExecutable("llvm-readobj")
         val info = run(dir, 0, readobj.toString(), "--file-headers", "--symbols", objectFile.toString())
         assertTrue(info.contains("elf64-littleaarch64") && info.contains("Name: sum"), info)
     }

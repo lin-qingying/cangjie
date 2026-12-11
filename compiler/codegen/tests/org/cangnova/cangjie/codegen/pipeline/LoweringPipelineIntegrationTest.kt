@@ -33,6 +33,7 @@ import org.cangnova.cangjie.chir.core.type.ChirStructType
 import org.cangnova.cangjie.chir.core.type.ChirTypeDeclarationId
 import org.cangnova.cangjie.chir.core.declaration.ChirTypeDeclaration
 import org.cangnova.cangjie.chir.core.type.ChirTypeRef
+import org.cangnova.cangjie.chir.core.value.ChirConstant
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
 import org.cangnova.cangjie.chir.core.value.ChirConstantKind
 import org.cangnova.cangjie.chir.core.value.ChirFunctionValue
@@ -43,6 +44,7 @@ import org.cangnova.cangjie.codegen.api.CodegenOptions
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.cangnova.cangjie.codegen.diagnostics.CodegenLoweringException
 import org.junit.jupiter.api.assertThrows
 
 private const val GENERIC_TYPE_INFO_RUNTIME_SYMBOL = "CJ_MCC_GetOrCreateTypeInfo"
@@ -56,7 +58,7 @@ class LoweringPipelineIntegrationTest {
     fun `lowers string literals as official aggregate constants`() {
         val stringId = ChirTypeDeclarationId("std.core", "String")
         val stringType = ChirResolvedTypeRef(ChirStructType(stringId))
-        val literal = ChirConstantValue(ChirSemanticId("const:string-literal"), stringType, "hello")
+        val literal = ChirConstantValue(ChirSemanticId("const:string-literal"), stringType, ChirConstant.Text("hello"))
         val function = DefaultChirFunctionDeclaration(
             semanticId = ChirSemanticId("fn:string-literal"),
             name = "stringLiteral",
@@ -195,8 +197,8 @@ class LoweringPipelineIntegrationTest {
             semanticId = tupleId,
             elements = listOf(
                 ChirParameterValue(bytes.semanticId, byteArrayType, bytes.name, functionId),
-                ChirConstantValue(ChirSemanticId("const:string-tuple-abi:start"), intType, "0"),
-                ChirConstantValue(ChirSemanticId("const:string-tuple-abi:length"), intType, "0"),
+                ChirConstantValue(ChirSemanticId("const:string-tuple-abi:start"), intType, ChirConstant.Integer(java.math.BigInteger.valueOf(0L))),
+                ChirConstantValue(ChirSemanticId("const:string-tuple-abi:length"), intType, ChirConstant.Integer(java.math.BigInteger.valueOf(0L))),
             ),
             resultType = stringType,
         )
@@ -355,7 +357,7 @@ class LoweringPipelineIntegrationTest {
                         returnValue = ChirConstantValue(
                             semanticId = ChirSemanticId("const:$id"),
                             type = stringType,
-                            literal = "null",
+                            constant = if (constantKind == ChirConstantKind.NULL) ChirConstant.Zero else ChirConstant.Text("null"),
                             constantKind = constantKind,
                         ),
                     ),
@@ -389,7 +391,7 @@ class LoweringPipelineIntegrationTest {
                     expressions = emptyList(),
                     terminator = ChirReturnTerminator(
                         semanticId = ChirSemanticId("term:typed-null:return"),
-                        returnValue = ChirConstantValue(ChirSemanticId("const:typed-null"), intType, "null"),
+                        returnValue = ChirConstantValue(ChirSemanticId("const:typed-null"), intType, ChirConstant.Zero),
                     ),
                 ),
             ),
@@ -870,7 +872,7 @@ class LoweringPipelineIntegrationTest {
                         returnValue = ChirConstantValue(
                             semanticId = ChirSemanticId("const:generic-type-info:sink:return"),
                             type = unitType,
-                            literal = "unit",
+                            constant = ChirConstant.Zero,
                         ),
                     ),
                 ),
@@ -925,7 +927,7 @@ class LoweringPipelineIntegrationTest {
                         returnValue = ChirConstantValue(
                             semanticId = ChirSemanticId("const:generic-type-info:caller:return"),
                             type = unitType,
-                            literal = "unit",
+                            constant = ChirConstant.Zero,
                         ),
                     ),
                 ),
@@ -1380,17 +1382,14 @@ class LoweringPipelineIntegrationTest {
                 options = CodegenOptions(
                     enabled = true,
                     validateChirBeforeLowering = true,
-                    verifyBeforeWrite = true,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         )
 
         val ir = output.modules.single().ir
-        assertTrue(ir.contains("select i1 true, i64 %value, i64 %value"), ir)
+        assertTrue(ir.contains("ret i64 %value"), ir)
+        assertTrue(!ir.contains("trunc i64") && !ir.contains("sext i64") && !ir.contains("zext i64"), ir)
     }
 
     /**
@@ -1478,11 +1477,7 @@ class LoweringPipelineIntegrationTest {
                 options = CodegenOptions(
                     enabled = true,
                     validateChirBeforeLowering = true,
-                    verifyBeforeWrite = true,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         )
@@ -1534,7 +1529,7 @@ class LoweringPipelineIntegrationTest {
                 parameter.name,
                 ownerFunctionId = ChirSemanticId("fn:member-path"),
             ),
-            value = ChirConstantValue(ChirSemanticId("const:member-path:enabled"), boolType, "true"),
+            value = ChirConstantValue(ChirSemanticId("const:member-path:enabled"), boolType, ChirConstant.Bool(true)),
             resultType = unitType,
             memberNames = listOf("enabled"),
         )
@@ -1607,21 +1602,23 @@ class LoweringPipelineIntegrationTest {
                 options = CodegenOptions(
                     enabled = true,
                     validateChirBeforeLowering = true,
-                    verifyBeforeWrite = true,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         )
 
         val ir = output.modules.single().ir
-        assertTrue(ir.contains("getelementptr %struct.pkg_Outer, ptr %record, i32 0, i32 0"), ir)
-        assertTrue(ir.contains("getelementptr %struct.pkg_Inner"), ir)
+        // The native builder projects the whole declared field path in one typed GEP.
+        assertTrue(ir.contains("getelementptr inbounds %struct.pkg_Outer, ptr %record, i32 0, i32 0, i32 0"), ir)
         assertTrue(ir.contains("load i32, ptr"), ir)
-        assertTrue(ir.contains("getelementptr %struct.pkg_Outer, ptr %record, i32 0, i32 1"), ir)
-        assertTrue(ir.contains("store i1 1, ptr"), ir)
+        assertTrue(ir.contains("getelementptr inbounds %struct.pkg_Outer, ptr %record, i32 0, i32 1"), ir)
+        assertTrue(ir.contains("store i1 true, ptr"), ir)
+        val missingField = read.copy(memberNames = listOf("inner", "missing"))
+        val badFunction = function.copy(blocks = listOf(function.blocks.single().copy(expressions = listOf(missingField, store))))
+        val invalid = input.copy(modules = listOf(input.modules.single().copy(declarations = listOf(badFunction))))
+        assertThrows<CodegenLoweringException> {
+            DefaultChirToLlvmCodeGenerator().generate(ChirCodegenInput(invalid, CodegenOptions(emitBitcode = false)))
+        }
     }
 
     /**
@@ -1636,8 +1633,8 @@ class LoweringPipelineIntegrationTest {
         val tupleExpression = ChirTupleExpression(
             semanticId = tupleId,
             elements = listOf(
-                ChirConstantValue(ChirSemanticId("const:tuple:first"), intType, "7"),
-                ChirConstantValue(ChirSemanticId("const:tuple:second"), boolType, "true"),
+                ChirConstantValue(ChirSemanticId("const:tuple:first"), intType, ChirConstant.Integer(java.math.BigInteger.valueOf(7L))),
+                ChirConstantValue(ChirSemanticId("const:tuple:second"), boolType, ChirConstant.Bool(true)),
             ),
             resultType = tupleType,
         )
@@ -1675,11 +1672,7 @@ class LoweringPipelineIntegrationTest {
                 options = CodegenOptions(
                     enabled = true,
                     validateChirBeforeLowering = true,
-                    verifyBeforeWrite = true,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         )
@@ -1718,7 +1711,7 @@ class LoweringPipelineIntegrationTest {
         val alloca = ChirMemoryExpression(
             semanticId = allocaId,
             operation = "alloca",
-            address = ChirConstantValue(ChirSemanticId("const:unit:count"), intType, "1"),
+            address = ChirConstantValue(ChirSemanticId("const:unit:count"), intType, ChirConstant.Integer(java.math.BigInteger.valueOf(1L))),
             resultType = unitPointerType,
         )
         val address = ChirLocalValue(allocaId, unitPointerType, "unitSlot")
@@ -1726,7 +1719,7 @@ class LoweringPipelineIntegrationTest {
             semanticId = ChirSemanticId("expr:unit:store"),
             operation = "store",
             address = address,
-            value = ChirConstantValue(ChirSemanticId("const:unit:value"), unitType, "zeroinitializer"),
+            value = ChirConstantValue(ChirSemanticId("const:unit:value"), unitType, ChirConstant.Zero),
         )
         val load = ChirMemoryExpression(
             semanticId = loadId,
@@ -1739,7 +1732,7 @@ class LoweringPipelineIntegrationTest {
             semanticId = firstTupleId,
             elements = listOf(
                 loadValue,
-                ChirConstantValue(ChirSemanticId("const:unit:first-int"), intType, "7"),
+                ChirConstantValue(ChirSemanticId("const:unit:first-int"), intType, ChirConstant.Integer(java.math.BigInteger.valueOf(7L))),
             ),
             resultType = tupleType,
         )
@@ -1753,7 +1746,7 @@ class LoweringPipelineIntegrationTest {
             semanticId = fieldTupleId,
             elements = listOf(
                 ChirLocalValue(fieldId, unitType, "projectedUnit"),
-                ChirConstantValue(ChirSemanticId("const:unit:field-int"), intType, "8"),
+                ChirConstantValue(ChirSemanticId("const:unit:field-int"), intType, ChirConstant.Integer(java.math.BigInteger.valueOf(8L))),
             ),
             resultType = tupleType,
         )
@@ -1770,7 +1763,7 @@ class LoweringPipelineIntegrationTest {
                     expressions = emptyList(),
                     terminator = ChirReturnTerminator(
                         semanticId = ChirSemanticId("term:unit-return:return"),
-                        returnValue = ChirConstantValue(ChirSemanticId("const:unit:return"), unitType, "unit"),
+                        returnValue = ChirConstantValue(ChirSemanticId("const:unit:return"), unitType, ChirConstant.Zero),
                     ),
                 ),
             ),
@@ -1790,7 +1783,7 @@ class LoweringPipelineIntegrationTest {
             semanticId = callTupleId,
             elements = listOf(
                 ChirLocalValue(callId, unitType, "calledUnit"),
-                ChirConstantValue(ChirSemanticId("const:unit:call-int"), intType, "9"),
+                ChirConstantValue(ChirSemanticId("const:unit:call-int"), intType, ChirConstant.Integer(java.math.BigInteger.valueOf(9L))),
             ),
             resultType = tupleType,
         )
@@ -1828,26 +1821,25 @@ class LoweringPipelineIntegrationTest {
                 options = CodegenOptions(
                     enabled = true,
                     validateChirBeforeLowering = true,
-                    verifyBeforeWrite = true,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         )
 
         val ir = output.modules.single().ir
-        assertTrue(ir.contains("%cangjie.unit = type { }"), ir)
+        assertTrue(Regex("%cangjie\\.unit = type \\{\\s*}").containsMatchIn(ir), ir)
         assertTrue(ir.contains("define { %cangjie.unit, i32 } @unitAggregate()"), ir)
         assertTrue(ir.contains("define void @unitReturn()"), ir)
         assertTrue(ir.contains("alloca %cangjie.unit"), ir)
         assertTrue(ir.contains("store %cangjie.unit zeroinitializer"), ir)
         assertTrue(ir.contains("load %cangjie.unit"), ir)
-        assertTrue(ir.contains("extractvalue { %cangjie.unit, i32 } %expr_unit_first_tuple, 0"), ir)
-        assertTrue(ir.contains("%expr_unit_field_tuple.intermediate.0 = insertvalue { %cangjie.unit, i32 } undef, %cangjie.unit %expr_unit_field, 0"), ir)
+        val fieldProjection = Regex("(%[A-Za-z0-9_.]+) = extractvalue \\{ %cangjie\\.unit, i32 } %[A-Za-z0-9_.]+, 0").find(ir)
+        assertTrue(fieldProjection != null, ir)
+        val fieldValue = checkNotNull(fieldProjection).groupValues[1]
+        assertTrue(ir.contains("insertvalue { %cangjie.unit, i32 } zeroinitializer, %cangjie.unit $fieldValue, 0"), ir)
         assertTrue(ir.contains("call void @unitReturn()"), ir)
-        assertTrue(ir.contains("%expr_unit_call_tuple.intermediate.0 = insertvalue { %cangjie.unit, i32 } undef, %cangjie.unit zeroinitializer, 0"), ir)
+        // The native IRBuilder folds the final Unit/Int32 aggregate to a constant.
+        assertTrue(ir.contains("ret { %cangjie.unit, i32 } { %cangjie.unit zeroinitializer, i32 9 }"), ir)
         assertTrue(!ir.contains("{ void, i32 }"), ir)
         assertTrue(ir.contains("ret void"), ir)
     }
@@ -1903,11 +1895,7 @@ class LoweringPipelineIntegrationTest {
                 options = CodegenOptions(
                     enabled = true,
                     validateChirBeforeLowering = true,
-                    verifyBeforeWrite = true,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         )
@@ -1935,8 +1923,8 @@ class LoweringPipelineIntegrationTest {
         val tuple = ChirTupleExpression(
             semanticId = tupleId,
             elements = listOf(
-                ChirConstantValue(ChirSemanticId("const:field:first"), intType, "7"),
-                ChirConstantValue(ChirSemanticId("const:field:second"), boolType, "true"),
+                ChirConstantValue(ChirSemanticId("const:field:first"), intType, ChirConstant.Integer(java.math.BigInteger.valueOf(7L))),
+                ChirConstantValue(ChirSemanticId("const:field:second"), boolType, ChirConstant.Bool(true)),
             ),
             resultType = tupleType,
         )
@@ -1980,11 +1968,7 @@ class LoweringPipelineIntegrationTest {
                 options = CodegenOptions(
                     enabled = true,
                     validateChirBeforeLowering = true,
-                    verifyBeforeWrite = true,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         )
@@ -2006,12 +1990,8 @@ class LoweringPipelineIntegrationTest {
                 options = CodegenOptions(
                     enabled = true,
                     emitLoweringTrace = true,
-                    verifyBeforeWrite = true,
                     validateChirBeforeLowering = true,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         )
@@ -2035,11 +2015,7 @@ class LoweringPipelineIntegrationTest {
                         enabled = true,
                         validateChirBeforeLowering = false,
                         emitLoweringTrace = true,
-                        verifyBeforeWrite = true,
                         emitBitcode = false,
-                        emitComments = false,
-                        emitModuleHeader = false,
-                        emitRuntimeDeclarations = false,
                     ),
                 ),
             )
@@ -2068,7 +2044,7 @@ class LoweringPipelineIntegrationTest {
                         returnValue = ChirConstantValue(
                             semanticId = ChirSemanticId("const:zero"),
                             type = intType,
-                            literal = "0",
+                            constant = ChirConstant.Integer(java.math.BigInteger.valueOf(0L)),
                         ),
                     ),
                 ),
@@ -2145,7 +2121,7 @@ class LoweringPipelineIntegrationTest {
         val allocation = ChirOtherExpression(
             semanticId = allocationId,
             operation = ChirOtherOperation.RAW_ARRAY_ALLOCATE.canonicalName,
-            operands = listOf(ChirConstantValue(ChirSemanticId("const:rawarray:length"), lengthType, "-1")),
+            operands = listOf(ChirConstantValue(ChirSemanticId("const:rawarray:length"), lengthType, ChirConstant.Integer(java.math.BigInteger.valueOf(-1L)))),
             resultType = arrayType,
         )
         val function = DefaultChirFunctionDeclaration(
@@ -2181,9 +2157,6 @@ class LoweringPipelineIntegrationTest {
                 ),
                 options = CodegenOptions(
                     emitBitcode = false,
-                    verifyBeforeWrite = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
                 ),
             ),
         )
@@ -2218,11 +2191,7 @@ class LoweringPipelineIntegrationTest {
             options = CodegenOptions(
                 enabled = true,
                 validateChirBeforeLowering = true,
-                verifyBeforeWrite = true,
                 emitBitcode = false,
-                emitComments = false,
-                emitModuleHeader = false,
-                emitRuntimeDeclarations = false,
             ),
         ),
     ).modules.single().ir

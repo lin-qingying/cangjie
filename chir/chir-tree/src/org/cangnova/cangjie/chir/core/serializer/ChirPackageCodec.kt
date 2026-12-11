@@ -23,6 +23,21 @@ object ChirPackageCodec {
                 definitionSemanticIds = pathMetadata?.definitionSemanticIds.orEmpty(),
                 functionModules = pathMetadata?.functionModules.orEmpty(),
                 blockNames = pathMetadata?.blockNames.orEmpty(),
+                codecModules = pathMetadata?.modules.orEmpty(),
+                codecPackageFunctions = pathMetadata?.packageFunctions.orEmpty(),
+                codecGlobalInitializers = pathMetadata?.globalInitializers.orEmpty(),
+                codecDefinitionMembers = pathMetadata?.definitionMembers.orEmpty(),
+                codecConstructors = pathMetadata?.constructors.orEmpty(),
+                codecInstanceInitializers = pathMetadata?.instanceInitializers.orEmpty(),
+                codecConstructionRoles = pathMetadata?.constructionRoles.orEmpty(),
+                codecOmittedNominalLayouts = pathMetadata?.omittedNominalLayouts.orEmpty(),
+                codecOperandUseMetadata = pathMetadata?.operandUseMetadata.orEmpty(),
+                codecResultLocalMetadata = pathMetadata?.resultLocalMetadata.orEmpty(),
+                codecFunctionReturnMetadata = pathMetadata?.functionReturnMetadata.orEmpty(),
+                codecExpressionOperators = pathMetadata?.expressionOperators.orEmpty(),
+                codecSymbolAddresses = pathMetadata?.symbolAddresses.orEmpty(),
+                codecLoweredGlobalInitializers = pathMetadata?.loweredGlobalInitializers.orEmpty(),
+                codecSyntheticPackageInitializer = pathMetadata?.syntheticPackageInitializer,
             )
         } catch (exception: ChirSerializationException) {
             throw exception

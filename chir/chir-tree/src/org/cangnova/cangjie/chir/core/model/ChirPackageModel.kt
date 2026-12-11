@@ -118,7 +118,7 @@ data class ChirPackage(
      */
     val nominalTypeDefinitionsById: Map<ChirTypeDeclarationId, ChirNominalTypeDeclaration> by lazy {
         buildMap {
-            (typeDefinitions + importedTypeDefinitions).filterIsInstance<ChirNominalTypeDeclaration>().forEach { definition ->
+            allDeclarations.filterIsInstance<ChirNominalTypeDeclaration>().forEach { definition ->
                 check(put(definition.typeDeclarationId, definition) == null) {
                     "duplicate nominal type declaration identity ${definition.typeDeclarationId.qualifiedName} in package $name"
                 }

@@ -1,5 +1,7 @@
 package org.cangnova.cangjie.codegen.pipeline
 
+import org.cangnova.cangjie.codegen.resolveLlvmExecutable
+
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirBranchTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
@@ -13,6 +15,7 @@ import org.cangnova.cangjie.chir.core.model.ChirPackage
 import org.cangnova.cangjie.chir.core.type.ChirFunctionType
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
+import org.cangnova.cangjie.chir.core.value.ChirConstant
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
 import org.cangnova.cangjie.chir.core.value.ChirFunctionValue
 import org.cangnova.cangjie.chir.core.value.ChirLocalValue
@@ -35,8 +38,8 @@ class FunctionLocalNamespaceIntegrationTest {
     fun `distinct CHIR identities verify and execute at O0 and O2`(scenario: String) {
         val llvmDir = System.getenv("LLVM_DIR").orEmpty()
         assumeTrue(llvmDir.isNotBlank(), "set LLVM_DIR to run LLVM execution regressions")
-        val opt = Path.of(llvmDir, "bin", "opt")
-        val lli = Path.of(llvmDir, "bin", "lli")
+        val opt = Path.of(llvmDir, "bin").resolveLlvmExecutable("opt")
+        val lli = Path.of(llvmDir, "bin").resolveLlvmExecutable("lli")
         assertTrue(Files.isExecutable(opt) && Files.isExecutable(lli), "LLVM_DIR must contain executable opt and lli")
 
         val ir = generateModule(scenario)
@@ -72,7 +75,7 @@ class FunctionLocalNamespaceIntegrationTest {
             type = type,
             mutable = false,
         )
-        fun constant(id: String, value: Int) = ChirConstantValue(ChirSemanticId(id), type, value.toString())
+        fun constant(id: String, value: Int) = ChirConstantValue(ChirSemanticId(id), type, ChirConstant.Integer(java.math.BigInteger.valueOf(value.toLong())))
         fun local(id: ChirSemanticId) = ChirLocalValue(id, type, "display_alias")
 
         val first = ChirBinaryExpression(
@@ -159,9 +162,6 @@ class FunctionLocalNamespaceIntegrationTest {
                 ),
                 options = CodegenOptions(
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         ).modules.single().ir

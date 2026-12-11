@@ -34,6 +34,22 @@ llvm-interop/
 
 若找不到 LLVM 开发库，任务会跳过并输出告警，不阻断 Kotlin 编译。
 
+### Windows（MSVC ABI）
+
+完整 LLVM SDK 需提供 `include/llvm-c/Core.h`、`include/llvm/`、`bin/llvm-config.exe` 和 LLVM C++ 组件静态库（`LLVM*.lib`）。仅安装 Clang 或 `LLVM-C.dll` 不足以构建结构化 JNI 后端。
+
+当 SDK 自带 Clang 与本机 Visual Studio 不兼容时，可用 `-Pllvm.compiler` 单独指定宿主 Clang C++ 驱动，而不更换 LLVM SDK：
+
+```powershell
+.\gradlew.bat :llvm-interop:llvm-interop-jni:aggregateNativeArtifacts `
+  "-Pllvm.dir=<LLVM SDK>" `
+  "-Pllvm.compiler=<clang++.exe>"
+```
+
+MSVC ABI 构建默认使用 DLL CRT（`/MD`）。自行构建的 SDK 可通过 `-Pllvm.msvc.runtime=static`（`/MT`）、`dll_dbg` 或 `static_dbg` 指定与 SDK 一致的 CRT。原生后端的 LLVM C/C++ API 应链接到同一套 LLVM 组件库。
+
+集成测试还需 `opt.exe`、`lli.exe`、`llvm-config.exe` 等工具。`CANGJIE_LLVM_JNI_EXPECTED_MAJOR_VERSION` 应为实际链接的 LLVM SDK 主版本，而非宿主 Clang 版本。
+
 ## 运行 JNI 集成测试
 
 通过 Gradle 运行 `test` 时集成测试自动启用：构建脚本使 Test 任务依赖 `aggregateNativeArtifacts`（先编译原生库），并设置系统属性 `cangjie.llvm.jni.integration=true` 与 `cangjie.native.home=<build 目录>`。

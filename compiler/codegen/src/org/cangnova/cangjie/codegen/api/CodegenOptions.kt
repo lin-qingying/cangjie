@@ -53,21 +53,9 @@ data class CodegenOptions(
      */
     val partitionMode: ModulePartitionMode = ModulePartitionMode.SINGLE_MODULE,
     /**
-     * 使用的 LLVM 后端实现种类。
-     */
-    val llvmBackendKind: LlvmBackendKind = LlvmBackendKind.JNI,
-    /**
-     * LLVM 后端不可用时是否立即失败。
-     */
-    val failOnUnavailable: Boolean = false,
-    /**
      * 需要的 LLVM 主版本号。
      */
-    val requiredLlvmMajorVersion: Int = 18,
-    /**
-     * 写出产物前是否执行 verifier。
-     */
-    val verifyBeforeWrite: Boolean = true,
+    val requiredLlvmMajorVersion: Int = 19,
     /**
      * lowering 前是否校验 CHIR 控制流和类型契约。
      */
@@ -85,18 +73,6 @@ data class CodegenOptions(
      */
     val emitObjectCode: Boolean = false,
     /**
-     * 是否在 LLVM IR 中保留注释行。
-     */
-    val emitComments: Boolean = true,
-    /**
-     * 是否在 LLVM IR 中生成模块头部信息。
-     */
-    val emitModuleHeader: Boolean = true,
-    /**
-     * 是否生成运行时符号声明。
-     */
-    val emitRuntimeDeclarations: Boolean = true,
-    /**
      * 是否让 LLVM 对模块执行优化。
      */
     val optimizeLlvmModule: Boolean = false,
@@ -107,7 +83,7 @@ data class CodegenOptions(
     /**
      * LLVM target triple。
      */
-    val targetTriple: String = "unknown-cangjie",
+    val targetTriple: String = "",
     /**
      * LLVM target data layout 字符串。
      */

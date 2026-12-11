@@ -25,6 +25,7 @@ import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirVArrayType
 import org.cangnova.cangjie.chir.core.type.ChirRefType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
+import org.cangnova.cangjie.chir.core.type.ChirStructType
 import org.cangnova.cangjie.chir.core.type.ChirTupleType
 import org.cangnova.cangjie.chir.core.type.ChirTypeRef
 import org.cangnova.cangjie.chir.core.value.ChirConstant
@@ -106,6 +107,26 @@ class ChirConstantValidatorTest {
             pkg(typed(row, ChirConstant.Aggregate(listOf(values.first(), typed(double, ChirConstant.Float64(0)))))),
             "INVALID_TYPED_CONSTANT",
         )
+    }
+
+    @Test
+    fun `resolves aggregate fields by package-qualified declaration identity`() {
+        val leftId = ChirTypeDeclarationId("left", "Record")
+        val rightId = ChirTypeDeclarationId("right", "Record")
+        val left = DefaultChirStructDeclaration(
+            ChirSemanticId("type:left"), "Record", leftId,
+            fieldDeclarations = listOf(DefaultChirVariableDeclaration(ChirSemanticId("field:left"), "value", int, false)),
+        )
+        val right = DefaultChirStructDeclaration(
+            ChirSemanticId("type:right"), "Record", rightId,
+            fieldDeclarations = listOf(DefaultChirVariableDeclaration(ChirSemanticId("field:right"), "value", double, false)),
+        )
+        val valid = typed(ChirResolvedTypeRef(ChirStructType(leftId)), ChirConstant.Aggregate(listOf(typed(int, integer(42)))))
+        val validPackage = pkg(valid).copy(typeDefinitions = listOf(left, right))
+        assertTrue(ChirConstantValidator.validate(validPackage).isEmpty())
+        val invalid = valid.copy(type = ChirResolvedTypeRef(ChirStructType(rightId)))
+        val invalidPackage = pkg(invalid).copy(typeDefinitions = listOf(left, right))
+        assertTrue(ChirConstantValidator.validate(invalidPackage).any { it.code == "INVALID_TYPED_CONSTANT" })
     }
 
     @Test

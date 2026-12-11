@@ -195,7 +195,7 @@ class ClassFieldLayoutsTest {
                 DefaultChirClassDeclaration(emptyId, "Empty", ChirTypeDeclarationId("sample", "Empty")))),
         ))
         fun calculate(layout: String) =
-            StructuredChirLowering(CGContext(pkg, CodegenOptions(emitRuntimeDeclarations = false, targetDataLayout = layout)))
+            StructuredChirLowering(CGContext(pkg, CodegenOptions(targetDataLayout = layout)))
                 .calculateClassPayloadLayouts()
         val wide = calculate("e-p:64:64-p1:64:64-i64:64")
         val large = wide.layouts.getValue(leafId)
@@ -220,7 +220,7 @@ class ClassFieldLayoutsTest {
         // layouts are separately calculated for each target.
         val roundTrip = ChirPackageCodec.deserialize(ChirPackageCodec.serialize(pkg))
         val restored = StructuredChirLowering(CGContext(roundTrip,
-            CodegenOptions(emitRuntimeDeclarations = false, targetDataLayout = wide.dataLayout))).calculateClassPayloadLayouts()
+            CodegenOptions(targetDataLayout = wide.dataLayout))).calculateClassPayloadLayouts()
         assertEquals(wide, restored)
     }
 
@@ -231,19 +231,17 @@ class ClassFieldLayoutsTest {
         val module = ChirModule(id("mod:types"), "types", listOf(base.copy(memberDeclarations = listOf(unknown))))
         val pkg = ChirPackage(id("pkg:sample"), "sample", listOf(module))
         assertThrows(CodegenLoweringException::class.java) {
-            StructuredChirLowering(CGContext(pkg, CodegenOptions(emitRuntimeDeclarations = false))).calculateClassPayloadLayouts()
+            StructuredChirLowering(CGContext(pkg, CodegenOptions())).calculateClassPayloadLayouts()
         }
         assertThrows(CodegenLoweringException::class.java) {
-            StructuredChirLowering(CGContext(pkg, CodegenOptions(emitRuntimeDeclarations = false,
-                targetDataLayout = "e-p:64:64"))).calculateClassPayloadLayouts()
+            StructuredChirLowering(CGContext(pkg, CodegenOptions(targetDataLayout = "e-p:64:64"))).calculateClassPayloadLayouts()
         }
         val imported = pkg.copy(modules = listOf(module.copy(declarations = listOf(child))), importedTypeDefinitions = listOf(base))
         assertThrows(CodegenLoweringException::class.java) {
-            StructuredChirLowering(CGContext(imported, CodegenOptions(emitRuntimeDeclarations = false,
-                targetDataLayout = "e-p:64:64"))).calculateClassPayloadLayouts()
+            StructuredChirLowering(CGContext(imported, CodegenOptions(targetDataLayout = "e-p:64:64"))).calculateClassPayloadLayouts()
         }
     }
 
     private fun lower(pkg: ChirPackage, module: ChirModule) =
-        StructuredChirLowering(CGContext(pkg, CodegenOptions(emitRuntimeDeclarations = false))).lower(module)
+        StructuredChirLowering(CGContext(pkg, CodegenOptions())).lower(module)
 }

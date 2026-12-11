@@ -16,6 +16,7 @@ import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirRefType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.type.ChirTypeDeclarationId
+import org.cangnova.cangjie.chir.core.value.ChirConstant
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
 import org.cangnova.cangjie.chir.core.value.ChirLocalValue
 import org.cangnova.cangjie.chir.core.value.ChirParameterValue
@@ -62,7 +63,7 @@ class TypeContractIntegrationTest {
                                     value = ChirConstantValue(
                                         semanticId = ChirSemanticId("const:int"),
                                         type = intType,
-                                        literal = "1",
+                                        constant = ChirConstant.Integer(java.math.BigInteger.valueOf(1L)),
                                     ),
                                     resultType = anyReferenceType,
                                     resultLocalValue = resultLocal,
@@ -107,7 +108,7 @@ class TypeContractIntegrationTest {
                                 returnValue = ChirConstantValue(
                                     semanticId = ChirSemanticId("const:true"),
                                     type = boolType,
-                                    literal = "true",
+                                    constant = ChirConstant.Bool(true),
                                 ),
                             ),
                         ),
@@ -146,12 +147,12 @@ class TypeContractIntegrationTest {
                                     left = ChirConstantValue(
                                         semanticId = ChirSemanticId("const:left"),
                                         type = intType,
-                                        literal = "1",
+                                        constant = ChirConstant.Integer(java.math.BigInteger.valueOf(1L)),
                                     ),
                                     right = ChirConstantValue(
                                         semanticId = ChirSemanticId("const:right"),
                                         type = intType,
-                                        literal = "2",
+                                        constant = ChirConstant.Integer(java.math.BigInteger.valueOf(2L)),
                                     ),
                                     resultType = boolType,
                                 ),
@@ -161,7 +162,7 @@ class TypeContractIntegrationTest {
                                 returnValue = ChirConstantValue(
                                     semanticId = ChirSemanticId("const:zero"),
                                     type = intType,
-                                    literal = "0",
+                                    constant = ChirConstant.Integer(java.math.BigInteger.valueOf(0L)),
                                 ),
                             ),
                         ),
@@ -198,7 +199,7 @@ class TypeContractIntegrationTest {
                                 condition = ChirConstantValue(
                                     semanticId = ChirSemanticId("const:one"),
                                     type = intType,
-                                    literal = "1",
+                                    constant = ChirConstant.Integer(java.math.BigInteger.valueOf(1L)),
                                 ),
                                 trueTargetBlockId = ChirSemanticId("block:then"),
                                 falseTargetBlockId = ChirSemanticId("block:else"),
@@ -278,7 +279,7 @@ class TypeContractIntegrationTest {
                                 exceptionValue = ChirConstantValue(
                                     semanticId = ChirSemanticId("const:null"),
                                     type = exceptionType,
-                                    literal = "null",
+                                    constant = ChirConstant.Null,
                                 ),
                                 unwindTargetBlockId = ChirSemanticId("block:missing"),
                             ),
@@ -312,11 +313,7 @@ class TypeContractIntegrationTest {
                 options = CodegenOptions(
                     enabled = true,
                     validateChirBeforeLowering = false,
-                    verifyBeforeWrite = true,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         )
@@ -335,7 +332,7 @@ class TypeContractIntegrationTest {
                 returnValue = ChirConstantValue(
                     semanticId = ChirSemanticId("const:$id:zero"),
                     type = intType,
-                    literal = "0",
+                    constant = ChirConstant.Integer(java.math.BigInteger.valueOf(0L)),
                 ),
             ),
         )

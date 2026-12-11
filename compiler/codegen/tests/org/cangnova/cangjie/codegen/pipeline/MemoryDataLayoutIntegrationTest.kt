@@ -11,6 +11,7 @@ import org.cangnova.cangjie.chir.core.model.ChirPackage
 import org.cangnova.cangjie.chir.core.type.ChirCPointerType
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
+import org.cangnova.cangjie.chir.core.value.ChirConstant
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
 import org.cangnova.cangjie.chir.core.value.ChirLocalValue
 import org.cangnova.cangjie.codegen.api.ChirCodegenInput
@@ -59,7 +60,7 @@ class MemoryDataLayoutIntegrationTest {
                             address = ChirConstantValue(
                                 semanticId = ChirSemanticId("const:count"),
                                 type = i64Type,
-                                literal = "1",
+                                constant = ChirConstant.Integer(java.math.BigInteger.valueOf(1L)),
                                 attributes = setOf(ChirStringAttribute("align", "16")),
                             ),
                             resultType = ptrIntType,
@@ -71,7 +72,7 @@ class MemoryDataLayoutIntegrationTest {
                             value = ChirConstantValue(
                                 semanticId = ChirSemanticId("const:forty_two"),
                                 type = intType,
-                                literal = "42",
+                                constant = ChirConstant.Integer(java.math.BigInteger.valueOf(42L)),
                             ),
                         ),
                         ChirMemoryExpression(
@@ -87,7 +88,7 @@ class MemoryDataLayoutIntegrationTest {
                             value = ChirConstantValue(
                                 semanticId = ChirSemanticId("const:index"),
                                 type = intType,
-                                literal = "0",
+                                constant = ChirConstant.Integer(java.math.BigInteger.valueOf(0L)),
                             ),
                             resultType = ptrIntType,
                         ),
@@ -117,11 +118,7 @@ class MemoryDataLayoutIntegrationTest {
                 options = CodegenOptions(
                     enabled = true,
                     validateChirBeforeLowering = true,
-                    verifyBeforeWrite = true,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
             ),
         )

@@ -1,5 +1,11 @@
 package org.cangnova.cangjie.codegen.pipeline
 
+import org.cangnova.cangjie.chir.core.value.ChirTypedConstant
+
+import org.cangnova.cangjie.chir.core.value.ChirConstant
+
+import org.cangnova.cangjie.codegen.resolveLlvmExecutable
+
 import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
@@ -18,6 +24,10 @@ import org.cangnova.cangjie.chir.core.value.ChirLocalValue
 import org.cangnova.cangjie.codegen.api.ChirCodegenInput
 import org.cangnova.cangjie.codegen.api.CodegenOptions
 import org.cangnova.cangjie.codegen.api.ModulePartitionMode
+import org.cangnova.cangjie.codegen.context.CGContext
+import org.cangnova.cangjie.codegen.structured.StructuredChirLowering
+import org.cangnova.cangjie.llvm.api.plan.PlanOpcode
+import org.cangnova.cangjie.llvm.api.plan.PlanOperand
 import org.junit.jupiter.api.Assertions.assertAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -32,14 +42,20 @@ class GlobalValueIdentityIntegrationTest {
     @ParameterizedTest(name = "global load display name: {0}")
     @ValueSource(strings = ["other", "undefined_alias", "target"])
     fun `global load resolves the emitted global variable by semantic ID`(displayName: String) {
-        val ir = generateLoadsTarget(displayName)
-        assertTrue(ir.contains("@target = global i32 42"), ir)
-        assertTrue(ir.contains("@other = global i32 123"), ir)
-        assertEquals(
-            "%load_target = load i32, ptr @target",
-            ir.lineSequence().map(String::trim).single { it.contains(" = load ") },
-            ir,
-        )
+        val input = loadsTargetInput(displayName)
+        val plan = StructuredChirLowering(CGContext(input.chirPackage, input.options))
+            .lower(input.chirPackage.modules.single())
+        val targetIndex = plan.globals.indexOfFirst { it.name == "target" }
+        val otherIndex = plan.globals.indexOfFirst { it.name == "other" }
+        assertTrue(targetIndex >= 0, plan.globals.toString())
+        assertTrue(otherIndex >= 0, plan.globals.toString())
+        val main = plan.functions.single { it.name == "main" }
+        val instructions = main.blocks.flatMap { it.instructions }
+        val globalAddress = instructions.single { it.opcode == PlanOpcode.GLOBAL_ADDRESS }
+        assertEquals(PlanOperand.Global(targetIndex), globalAddress.operands.single())
+        val load = instructions.single { it.opcode == PlanOpcode.LOAD }
+        assertEquals(PlanOperand.Value(checkNotNull(globalAddress.result)), load.operands.first())
+        assertTrue(targetIndex != otherIndex)
     }
 
     @ParameterizedTest(name = "LLVM O0/O2, global load display name: {0}")
@@ -47,8 +63,8 @@ class GlobalValueIdentityIntegrationTest {
     fun `LLVM loads the target global at O0 and O2 regardless of display name`(displayName: String) {
         val llvmDir = System.getenv("LLVM_DIR").orEmpty()
         assumeTrue(llvmDir.isNotBlank(), "set LLVM_DIR to run LLVM execution regressions")
-        val opt = Path.of(llvmDir, "bin", "opt")
-        val lli = Path.of(llvmDir, "bin", "lli")
+        val opt = Path.of(llvmDir, "bin").resolveLlvmExecutable("opt")
+        val lli = Path.of(llvmDir, "bin").resolveLlvmExecutable("lli")
         assertTrue(Files.isExecutable(opt) && Files.isExecutable(lli), "LLVM_DIR must contain executable opt and lli")
 
         val ir = generateLoadsTarget(displayName)
@@ -72,7 +88,10 @@ class GlobalValueIdentityIntegrationTest {
         }
     }
 
-    private fun generateLoadsTarget(displayName: String): String {
+    private fun generateLoadsTarget(displayName: String): String =
+        DefaultChirToLlvmCodeGenerator().generate(loadsTargetInput(displayName)).modules.single().ir
+
+    private fun loadsTargetInput(displayName: String): ChirCodegenInput {
         val intType = ChirResolvedTypeRef(ChirPrimitiveType.INT32)
         val intRefType = ChirResolvedTypeRef(ChirRefType(intType, mutable = true))
         fun globalVariable(name: String, initialValue: Int): DefaultChirVariableDeclaration = DefaultChirVariableDeclaration(
@@ -80,7 +99,7 @@ class GlobalValueIdentityIntegrationTest {
             name = name,
             type = intType,
             mutable = true,
-            attributes = setOf(ChirStringAttribute("initializer", initialValue.toString())),
+            initializer = ChirTypedConstant(intType, ChirConstant.Integer(java.math.BigInteger.valueOf(initialValue.toLong()))),
         )
 
         val target = globalVariable("target", 42)
@@ -113,8 +132,7 @@ class GlobalValueIdentityIntegrationTest {
             ),
             entryBlockId = ChirSemanticId("block:main:entry"),
         )
-        return DefaultChirToLlvmCodeGenerator().generate(
-            ChirCodegenInput(
+        return ChirCodegenInput(
                 chirPackage = ChirPackage(
                     semanticId = ChirSemanticId("pkg:global_identity"),
                     name = "global_identity",
@@ -125,12 +143,8 @@ class GlobalValueIdentityIntegrationTest {
                 options = CodegenOptions(
                     partitionMode = ModulePartitionMode.SINGLE_MODULE,
                     emitBitcode = false,
-                    emitComments = false,
-                    emitModuleHeader = false,
-                    emitRuntimeDeclarations = false,
                 ),
-            ),
-        ).modules.single().ir
+            )
     }
 
     private fun runTool(tool: Path, vararg arguments: String, expectedExitCode: Int = 0, detail: String = "") {

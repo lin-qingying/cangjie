@@ -193,6 +193,12 @@ enum class PlanOpcode {
     EXTRACT_VALUE,
     INSERT_VALUE,
     CONSTANT,
+    /** LLVM saturating floating-to-integer intrinsics, including NaN and infinities. */
+    FPTOSI_SAT,
+    FPTOUI_SAT,
+
+    /** Convert between LLVM pointer address spaces without changing the pointee. */
+    ADDRSPACECAST,
     ;
 
     val isIntegerComparison: Boolean

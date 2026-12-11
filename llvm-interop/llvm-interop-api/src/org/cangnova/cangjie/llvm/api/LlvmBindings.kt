@@ -130,10 +130,7 @@ interface LlvmBindings {
      * 向模块添加全局变量。
      */
     fun moduleAddGlobal(module: LlvmModuleRef, type: LlvmTypeRef, name: String): LlvmValueRef = unsupported()
-    /**
-     * 在上下文中解析 LLVM assembly 为模块。
-     */
-    fun moduleParseAssemblyInContext(name: String, assembly: String, context: LlvmContextRef): LlvmModuleRef = unsupported()
+
     /**
      * 将模块打印为 LLVM IR 文本。
      */

@@ -36,6 +36,7 @@ import org.cangnova.cangjie.cfir.types.CfirResolvedTypeRef
 import org.cangnova.cangjie.cfir.types.ConeAnyType
 import org.cangnova.cangjie.cfir.types.ConeClassLikeType
 import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
+import org.cangnova.cangjie.chir.core.attribute.ChirBooleanAttribute
 import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
 import org.cangnova.cangjie.chir.core.declaration.ChirVariableDeclaration
@@ -188,7 +189,7 @@ internal class Cfir2ChirFileConverter(
 
             is CfirClassDeclaration -> {
                 val ownerId = components.declarationId(declaration.symbol)
-                if (declaration is CfirClass || declaration is CfirStruct) {
+                if (declaration is CfirClass || declaration is CfirStruct || declaration is CfirInterface) {
                     storage.registerConstructibleType(declaration)
                 }
                 var constructorIndex = 0
@@ -375,7 +376,10 @@ internal class Cfir2ChirFileConverter(
                 typeDeclarationId = declaration.symbol.classId.toChirTypeDeclarationId(),
                 typeParameters = declaration.typeParameters.map { it.name.asString() },
                 typeParameterTypes = typeMapper.mapTypeParameters(declaration.typeParameters),
-                implementedTypes = declaration.superTypeRefs.map(typeMapper::mapHierarchyTypeRef),
+                implementedTypes = declaration.superTypeRefs.map { ref ->
+                    resolveHierarchyEdge(ref, declaration)
+                    typeMapper.mapHierarchyTypeRef(ref)
+                },
                 memberDeclarations = declaration.declarations.mapNotNull(::convertMemberDeclaration),
                 attributes = setOf(ChirStringAttribute("cfir.kind", "interface")),
                 isInterface = true,
@@ -397,7 +401,10 @@ internal class Cfir2ChirFileConverter(
                     typeParameters = declaration.typeParameters.map { it.name.asString() },
                     typeParameterTypes = typeMapper.mapTypeParameters(declaration.typeParameters),
                     superTypes = superclassTypeRefs.map(typeMapper::mapHierarchyTypeRef),
-                    implementedTypes = implementedTypeRefs.map(typeMapper::mapHierarchyTypeRef),
+                    implementedTypes = implementedTypeRefs.map { ref ->
+                        resolveHierarchyEdge(ref, declaration)
+                        typeMapper.mapHierarchyTypeRef(ref)
+                    },
                     memberDeclarations = convertConstructibleMembers(declaration),
                     directSuperclassId = directSuperclass(declaration)?.let { components.declarationId(it.symbol) },
                 )
@@ -525,13 +532,96 @@ internal class Cfir2ChirFileConverter(
             when {
                 type == ConeAnyType -> null
                 type is ConeClassLikeType && type.isInterface -> null
-                type is ConeClassLikeType -> storage.constructibleType(type.classId) as? CfirClass
-                    ?: throw Cfir2ChirConversionException("superclass must be available as a CHIR class declaration: ${type.classId}", owner)
+                type is ConeClassLikeType -> resolveHierarchyEdge(ref, owner) as? CfirClass
+                    ?: throw Cfir2ChirConversionException("superclass must resolve to a concrete class declaration: ${type.classId}", owner)
                 else -> throw Cfir2ChirConversionException("unsupported concrete superclass type", owner)
             }
         }
         if (parents.size > 1) throw Cfir2ChirConversionException("multiple concrete superclasses", owner)
         return parents.singleOrNull()
+    }
+
+    /**
+     * Import dependency hierarchy declarations, never a fabricated empty class inferred from a name.
+     * Register callable signatures and field storage, without lowering dependency bodies.
+     */
+    private fun resolveHierarchyEdge(ref: org.cangnova.cangjie.cfir.types.CfirTypeRef, owner: CfirClassLikeDeclaration): CfirClassLikeDeclaration? {
+        val type = (ref as? CfirResolvedTypeRef)?.coneType
+            ?: throw Cfir2ChirConversionException("unresolved hierarchy type", owner)
+        if (type == ConeAnyType) return null
+        if (type !is ConeClassLikeType) throw Cfir2ChirConversionException("unsupported hierarchy type", owner)
+        val classId = type.classId
+        if (classId in components.resolvingHierarchy) throw Cfir2ChirConversionException("cyclic external hierarchy: $classId", owner)
+        storage.constructibleType(classId)?.let { existing ->
+            if (type.isInterface != (existing is CfirInterface)) throw Cfir2ChirConversionException("hierarchy type kind mismatch: $classId", owner)
+            return existing
+        }
+        val external = components.externalTypeResolver.resolve(type, owner.moduleData.session)
+            ?: throw Cfir2ChirConversionException("superclass or interface dependency declaration is unavailable: $classId", owner)
+        if (external.symbol.classId != classId || external !is CfirClass && external !is CfirInterface ||
+            type.isInterface != (external is CfirInterface)) {
+            throw Cfir2ChirConversionException("external hierarchy declaration identity or kind mismatch: $classId", owner)
+        }
+        components.resolvingHierarchy += classId
+        try {
+            storage.registerConstructibleType(external)
+            val ownerId = components.declarationId(external.symbol)
+            val edges = external.superTypeRefs.filter { (it as? CfirResolvedTypeRef)?.coneType != ConeAnyType }
+            val (interfaces, concrete) = edges.partition(typeMapper::isInterfaceHierarchyType)
+            if (concrete.size > 1 || external is CfirInterface && concrete.isNotEmpty()) {
+                throw Cfir2ChirConversionException("invalid external hierarchy: $classId", external)
+            }
+            val parent = concrete.singleOrNull()?.let { resolveHierarchyEdge(it, external) as? CfirClass
+                ?: throw Cfir2ChirConversionException("invalid external superclass: $classId", external) }
+            interfaces.forEach { resolveHierarchyEdge(it, external) }
+            var constructorIndex = 0
+            fun importFunction(function: CfirFunction): DefaultChirFunctionDeclaration {
+                val constructor = function is CfirConstructor
+                registerFunctionHeader(function, external.symbol,
+                    constructorId = if (constructor) Cfir2ChirIds.generatedId("constructor", ownerId, constructorIndex++) else null,
+                    constructedTypeId = if (constructor) ownerId else null)
+                val header = storage.getFunctionHeader(function.symbol)
+                val declaration = DefaultChirFunctionDeclaration(
+                    semanticId = header.semanticId, name = header.name, returnType = header.returnType,
+                    parameters = header.abiParameters, blocks = emptyList(), entryBlockId = null,
+                    attributes = if (header.isAbstract) setOf(ChirBooleanAttribute("abstract", true)) else emptySet(),
+                    constructedTypeId = header.constructedTypeId, hasBody = false, isImported = true,
+                    genericTypeParameters = header.genericTypeParameters, isStatic = header.isStatic,
+                )
+                storage.registerFunction(function.symbol, declaration)
+                return declaration
+            }
+            val members = buildList<ChirDeclaration> {
+                external.declarations.forEach { member ->
+                    when (member) {
+                        is CfirFieldVariable -> {
+                            registerVariableHeader(member, ownerId)
+                            add(storage.getVariableOrNull(member.symbol)!!.declaration)
+                        }
+                        is CfirConstructor -> if (!member.status.isStatic) add(importFunction(member)) else Unit
+                        is CfirFunction -> add(importFunction(member))
+                        is CfirProperty -> {
+                            member.getter?.let { add(importFunction(it)) }
+                            member.setter?.let { add(importFunction(it)) }
+                        }
+                        else -> Unit // Nested declarations are imported independently when referenced.
+                    }
+                }
+            }
+            components.importedHierarchy[classId] = DefaultChirClassDeclaration(
+                semanticId = ownerId, name = external.name.asString(), typeDeclarationId = classId.toChirTypeDeclarationId(),
+                typeParameters = external.typeParameters.map { it.name.asString() },
+                typeParameterTypes = typeMapper.mapTypeParameters(external.typeParameters),
+                superTypes = concrete.map(typeMapper::mapHierarchyTypeRef),
+                implementedTypes = interfaces.map(typeMapper::mapHierarchyTypeRef),
+                directSuperclassId = parent?.let { components.declarationId(it.symbol) },
+                memberDeclarations = members,
+                isInterface = external is CfirInterface,
+            )
+            return external
+        } finally {
+            components.resolvingHierarchy.remove(classId)
+        }
     }
 
     /** Lower ordinary functions. Constructors require an explicit owning type. */

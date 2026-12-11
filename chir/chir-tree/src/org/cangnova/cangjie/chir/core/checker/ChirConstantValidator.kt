@@ -16,6 +16,9 @@ import org.cangnova.cangjie.chir.core.declaration.ChirStructDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirVariableDeclaration
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
+import org.cangnova.cangjie.chir.core.expression.ChirConstantExpression
+import org.cangnova.cangjie.chir.core.expression.ChirFieldExpression
+import org.cangnova.cangjie.chir.core.expression.ChirTupleExpression
 import org.cangnova.cangjie.chir.core.expression.ChirGlobalInitializeExpression
 import org.cangnova.cangjie.chir.core.expression.ChirInstanceInitializeExpression
 import org.cangnova.cangjie.chir.core.expression.ChirConstructorDelegationExpression
@@ -36,6 +39,7 @@ import org.cangnova.cangjie.chir.core.type.ChirRawArrayType
 import org.cangnova.cangjie.chir.core.type.ChirRefType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
 import org.cangnova.cangjie.chir.core.type.ChirStructType
+import org.cangnova.cangjie.chir.core.type.ChirTypeDeclarationId
 import org.cangnova.cangjie.chir.core.type.ChirTupleType
 import org.cangnova.cangjie.chir.core.type.ChirType
 import org.cangnova.cangjie.chir.core.type.ChirVArrayType
@@ -132,6 +136,9 @@ object ChirConstantValidator {
                                     is ChirBinaryExpression -> listOf(expression.left, expression.right)
                                     is ChirMemoryExpression -> listOfNotNull(expression.address, expression.value)
                                     is ChirCallExpression -> listOf(expression.callee) + expression.arguments
+                                    is ChirConstantExpression -> listOf(expression.value)
+                                    is ChirTupleExpression -> expression.elements
+                                    is ChirFieldExpression -> listOf(expression.base)
                                     is ChirOtherExpression -> expression.operands
                                     else -> emptyList()
                                 }
@@ -160,7 +167,7 @@ object ChirConstantValidator {
     ) {
         val issues = mutableListOf<ChirValidationIssue>()
         private val functions = declarations.filterIsInstance<ChirFunctionDeclaration>().associateBy { it.semanticId }
-        private val structs = declarations.filterIsInstance<ChirStructDeclaration>().groupBy { it.name }
+        private val structs = declarations.filterIsInstance<ChirStructDeclaration>().groupBy { it.typeDeclarationId }
 
         fun error(
             id: ChirSemanticId,
@@ -267,6 +274,7 @@ object ChirConstantValidator {
                 return
             }
             val type = (value.type as? ChirResolvedTypeRef)?.type
+            if (type == ChirPrimitiveType.UNIT && value.constant == ChirConstant.Zero) return
             if (type == null || type in setOf(ChirPrimitiveType.VOID, ChirPrimitiveType.UNIT, ChirPrimitiveType.NOTHING)) {
                 invalid("constant requires a resolved value type")
                 return
@@ -311,6 +319,7 @@ object ChirConstantValidator {
 
                 is ChirConstant.Text -> {
                     if (type != ChirCStringType &&
+                        !(type is ChirStructType && type.declarationId == ChirTypeDeclarationId("std.core", "String") && type.typeArguments.isEmpty()) &&
                         !(type is ChirNamedType && type.renderName in setOf("String", "std.core.String") && type.typeArguments.isEmpty())
                     ) {
                         invalid("text payload requires String or CString")
@@ -354,7 +363,7 @@ object ChirConstantValidator {
                             }
 
                             is ChirStructType -> {
-                                val declared = structs[type.name]?.singleOrNull()?.fieldDeclarations?.map { it.type }
+                                val declared = structs[type.declarationId]?.singleOrNull()?.fieldDeclarations?.map { it.type }
                                 if (type.typeArguments.isNotEmpty() || (declared == null && type.fieldTypes.isEmpty()) ||
                                     (declared != null && type.fieldTypes.isNotEmpty() && declared != type.fieldTypes)
                                 ) {

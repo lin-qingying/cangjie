@@ -104,10 +104,8 @@ internal class ClassFieldLayouts(
 
     private fun resolveDeclaration(type: ChirClassType, source: ChirSemanticId): ChirClassDeclaration {
         if (type.typeArguments.isNotEmpty()) fail(source, "generic class reference requires specialization")
-        val matches = classes.values.filter {
-            type.name == it.name || (packageName.isNotBlank() && type.name == "$packageName.${it.name}")
-        }
-        return matches.singleOrNull() ?: fail(source, "unknown or ambiguous class reference ${type.name}")
+        val matches = classes.values.filter { it.typeDeclarationId == type.declarationId }
+        return matches.singleOrNull() ?: fail(source, "unknown or ambiguous class reference " + type.declarationId.qualifiedName)
     }
 
     private fun fail(id: ChirSemanticId, reason: String): Nothing =

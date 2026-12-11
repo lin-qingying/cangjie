@@ -7,6 +7,7 @@ import org.cangnova.cangjie.chir.core.controlflow.ChirBlock
 import org.cangnova.cangjie.chir.core.controlflow.ChirBranchTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirConditionalBranchTerminator
 import org.cangnova.cangjie.chir.core.controlflow.ChirReturnTerminator
+import org.cangnova.cangjie.chir.core.controlflow.ChirThrowTerminator
 import org.cangnova.cangjie.chir.core.declaration.ChirClassDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirEnumDeclaration
 import org.cangnova.cangjie.chir.core.declaration.ChirFunctionDeclaration
@@ -16,6 +17,9 @@ import org.cangnova.cangjie.chir.core.declaration.ChirVariableDeclaration
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirBinaryOperator
 import org.cangnova.cangjie.chir.core.expression.ChirCallExpression
+import org.cangnova.cangjie.chir.core.expression.ChirConstantExpression
+import org.cangnova.cangjie.chir.core.expression.ChirFieldExpression
+import org.cangnova.cangjie.chir.core.expression.ChirTupleExpression
 import org.cangnova.cangjie.chir.core.expression.ChirGlobalInitializeExpression
 import org.cangnova.cangjie.chir.core.expression.ChirInstanceInitializeExpression
 import org.cangnova.cangjie.chir.core.expression.ChirObjectAllocateExpression
@@ -24,8 +28,10 @@ import org.cangnova.cangjie.chir.core.expression.ChirConstructorDelegationExpres
 import org.cangnova.cangjie.chir.core.expression.ChirThisConstructorCallExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirMemoryOperation
+import org.cangnova.cangjie.chir.core.expression.ChirIntrinsicKind
 import org.cangnova.cangjie.chir.core.expression.ChirOtherExpression
 import org.cangnova.cangjie.chir.core.expression.ChirOtherOperation
+import org.cangnova.cangjie.chir.core.expression.ChirOverflowStrategy
 import org.cangnova.cangjie.chir.core.expression.ChirUnaryExpression
 import org.cangnova.cangjie.chir.core.expression.ChirUnaryOperator
 import org.cangnova.cangjie.chir.core.identity.ChirSemanticId
@@ -59,6 +65,7 @@ import org.cangnova.cangjie.chir.core.value.ChirValue
 import org.cangnova.cangjie.codegen.context.CGContext
 import org.cangnova.cangjie.codegen.diagnostics.CodegenLoweringException
 import org.cangnova.cangjie.codegen.ir.sanitizeIdentifier
+import org.cangnova.cangjie.codegen.ir.llvmSymbolIdentity
 import org.cangnova.cangjie.codegen.types.llvmNominalTypeName
 import org.cangnova.cangjie.llvm.api.plan.LlvmModulePlan
 import org.cangnova.cangjie.llvm.api.plan.PlanBlock
@@ -93,7 +100,7 @@ internal class StructuredChirLowering(
         if (dataLayout.isBlank()) unsupported(pkg.semanticId, "class payload requires explicit target DataLayout")
         val imported = pkg.importedTypeDefinitions.mapTo(hashSetOf()) { it.semanticId }
         val declarations = pkg.allDeclarations.filterIsInstance<ChirTypeDeclaration>().distinctBy { it.semanticId }
-        val types = TypeTable(declarations, pkg.name)
+        val types = TypeTable(declarations, pkg.name, context.options.targetTriple, context.options.targetDataLayout)
         val shapes = declarations.filterIsInstance<ChirClassDeclaration>()
             .filter { it.semanticId !in imported }
             .map { types.prepareClassPayload(it.semanticId, imported) }
@@ -132,9 +139,6 @@ internal class StructuredChirLowering(
             unsupported(it.nodeId ?: pkg.semanticId, it.message)
         }
         val members = pkg.members
-        if (context.options.emitRuntimeDeclarations) {
-            unsupported(module.semanticId, "package declarations or runtime ABI")
-        }
         val declarations = module.declarations
         if (declarations.any {
                 it !is ChirFunctionDeclaration && it !is ChirTypeDeclaration
@@ -206,7 +210,7 @@ internal class StructuredChirLowering(
                 }
             }
         }
-        val types = TypeTable(typeDeclarations, pkg.name)
+        val types = TypeTable(typeDeclarations, pkg.name, context.options.targetTriple, context.options.targetDataLayout)
         val structOwners = typeDeclarations.filterIsInstance<ChirStructDeclaration>().associateBy { it.semanticId }
         localConstructors.forEach { constructor ->
             val owner = structOwners[constructor.constructedTypeId] ?: unsupported(constructor.semanticId, "missing struct constructor owner")
@@ -230,7 +234,7 @@ internal class StructuredChirLowering(
                 }
             if (type != null) types.resolve(ChirResolvedTypeRef(type), it.semanticId)
         }
-        val definitions = functions.distinctBy { it.semanticId }
+        val definitions = functions.distinctBy { it.semanticId }.filter { it.hasBody && !it.isImported }
         val entries =
             if (emitPackageDefinitions) {
                 listOfNotNull(pkg.packageLiteralInitFunctionId, pkg.packageInitFunctionId).distinct()
@@ -246,7 +250,7 @@ internal class StructuredChirLowering(
             ).associateBy { it.semanticId }
         val entryTargets =
             entries.map { id ->
-                localFunctions[id] ?: unsupported(id, "missing package initialization function")
+                localFunctions[id] ?: unsupported(id, "missing package initialization function cangjie.package.init: " + id.value)
             }
         // The package partition may reference an initializer defined in a different module.
         val externalEntries =
@@ -254,7 +258,10 @@ internal class StructuredChirLowering(
                 .filter { target -> definitions.none { it.semanticId == target.semanticId } }
                 .distinctBy { it.semanticId }
         val externalConstructors = localConstructors.filter { target -> definitions.none { it.semanticId == target.semanticId } }
-        val imports = (members.importedFunctions + externalEntries + externalConstructors).distinctBy { it.semanticId }
+        val definitionIds = definitions.mapTo(hashSetOf()) { it.semanticId }
+        val imports = (members.importedFunctions + localFunctions.values + externalEntries + externalConstructors + functions)
+            .distinctBy { it.semanticId }
+            .filter { it.semanticId !in definitionIds }
         val all = definitions + imports
         if (all.map { it.semanticId }.distinct().size != all.size) unsupported(module.semanticId, "duplicate function identity")
         val symbols = all.mapIndexed { index, declaration -> declaration.semanticId to FunctionSymbol(index, declaration) }.toMap()
@@ -267,11 +274,6 @@ internal class StructuredChirLowering(
         val constants =
             ConstantTable(
                 types,
-                all.mapIndexed { index, fn -> functionName(fn, fn in imports) to index }.toMap(),
-                globals
-                    .mapIndexed { index, variable ->
-                        globalName(variable, variable in members.importedVariables) to index
-                    }.toMap(),
                 symbols.mapValues { it.value.index },
                 globalSymbols.mapValues { it.value.index },
             )
@@ -316,7 +318,7 @@ internal class StructuredChirLowering(
                 (byte.toInt() and 0xff).toString(16).padStart(2, '0')
             }
         } else {
-            sanitizeIdentifier(function.name, if (imported) "imported_fn" else "fn")
+            llvmSymbolIdentity(function.name, function.semanticId)
         }
 
     /**
@@ -362,7 +364,7 @@ internal class StructuredChirLowering(
                 (byte.toInt() and 0xff).toString(16).padStart(2, '0')
             }
         } else {
-            sanitizeIdentifier(variable.name, if (imported) "imported_global" else "global")
+            llvmSymbolIdentity(variable.name, variable.semanticId)
         }
 
     private fun lowerGlobal(
@@ -376,7 +378,7 @@ internal class StructuredChirLowering(
         val id = variable.semanticId
         val attributes = variable.attributes.filterIsInstance<ChirStringAttribute>()
         if (attributes.size != variable.attributes.size ||
-            attributes.any { it.key !in setOf("initializer", "linkage", "visibility", "align") } ||
+            attributes.any { it.key !in setOf("linkage", "visibility", "align") } ||
             attributes.map { it.key }.distinct().size != attributes.size
         ) {
             unsupported(id, "global attributes")
@@ -414,31 +416,14 @@ internal class StructuredChirLowering(
                 alignment = alignment,
             )
         }
-        val literal = attrs["initializer"]
         val typed = variable.initializer
-        if (typed != null && (typed.type != variable.type || literal != null)) unsupported(id, "conflicting typed initializer")
-        if (imported && (literal != null || typed != null)) unsupported(id, "initializer on imported global")
-        if (!imported && !runtimeInitialized && literal == null && typed == null &&
-            types.kind(type) in setOf(PlanTypeKind.ARRAY, PlanTypeKind.STRUCT)
-        ) {
-            unsupported(id, "aggregate global requires an explicit initializer")
+        if (typed != null && typed.type != variable.type) unsupported(id, "typed initializer type mismatch")
+        if (imported && typed != null) unsupported(id, "initializer on imported global")
+        if (!imported && !runtimeInitialized && typed == null && types.kind(type) in setOf(PlanTypeKind.ARRAY, PlanTypeKind.STRUCT)) {
+            unsupported(id, "aggregate global requires an explicit initializer of a concrete type")
         }
-        val constantIndex =
-            if (typed != null) {
-                constants.lowerTyped(typed, id)
-            } else if (!imported && literal != null && constants.requiresTable(type, literal)) {
-                constants.parse(type, literal, id)
-            } else {
-                null
-            }
-        val initializer =
-            if (imported || constantIndex != null) {
-                null
-            } else if (literal == null || literal == "zeroinitializer") {
-                0L
-            } else {
-                types.constantBits(ChirConstantValue(id, variable.type, literal), type)
-            }
+        val constantIndex = typed?.let { constants.lowerTyped(it, id) }
+        val initializer = if (imported || constantIndex != null) null else 0L
         return PlanGlobal(
             globalName(variable, imported),
             type,
@@ -454,6 +439,8 @@ internal class StructuredChirLowering(
     private class TypeTable(
         declarations: List<ChirTypeDeclaration>,
         private val packageName: String,
+        private val targetTriple: String,
+        private val targetDataLayout: String,
     ) {
         private val types = linkedMapOf<Any, PlanType>()
         private val structDeclarations = declarations.filterIsInstance<ChirStructDeclaration>()
@@ -499,7 +486,7 @@ internal class StructuredChirLowering(
                     is ChirTupleType -> type.elementTypes.forEach { validateField(it, fieldId) }
                     is ChirStructType -> {
                         val owner = structDeclarations.singleOrNull {
-                            type.name == it.name || (packageName.isNotBlank() && type.name == "$packageName.${it.name}")
+                            type.declarationId == it.typeDeclarationId
                         } ?: unsupported(fieldId, "payload struct requires a canonical declaration")
                         if (owner.semanticId in imported || type.typeArguments.isNotEmpty() ||
                             owner.typeParameters.isNotEmpty() || owner.attributes.isNotEmpty() ||
@@ -530,6 +517,48 @@ internal class StructuredChirLowering(
         fun structLayout(owner: ChirStructDeclaration, id: ChirSemanticId): PlanTypeId =
             resolve(ChirResolvedTypeRef(ChirStructType(owner.typeDeclarationId, owner.fieldDeclarations.map { it.type })), id)
 
+        private fun isRuntimeStringType(ref: ChirTypeRef): Boolean {
+            val type = (ref as? ChirResolvedTypeRef)?.type as? ChirStructType ?: return false
+            return type.declarationId.packageName == "std.core" && type.declarationId.declarationName == "String"
+        }
+
+        fun isRuntimeStringBackingArrayField(ownerType: ChirTypeRef, index: Int, fieldType: ChirTypeRef): Boolean =
+            isRuntimeStringType(ownerType) && index == 0 &&
+                (fieldType as? ChirResolvedTypeRef)?.type is ChirRawArrayType
+
+        fun aggregateElementStorageType(
+            ownerType: ChirTypeRef,
+            index: Int,
+            fieldType: ChirTypeRef,
+            id: ChirSemanticId,
+        ): PlanTypeId =
+            if (isRuntimeStringBackingArrayField(ownerType, index, fieldType)) pointer(addressSpace = 1)
+            else resolve(fieldType, id)
+
+        fun aggregateSourceElement(ownerType: ChirTypeRef, index: Int, id: ChirSemanticId): ChirTypeRef =
+            when (val type = (ownerType as? ChirResolvedTypeRef)?.type) {
+                is ChirTupleType -> type.elementTypes.getOrNull(index)
+                is ChirVArrayType -> type.elementType.takeIf { index in 0..Int.MAX_VALUE }
+                is ChirStructType -> {
+                    type.fieldTypes.getOrNull(index) ?: structDeclarations.singleOrNull {
+                        it.typeDeclarationId == type.declarationId
+                    }?.fieldDeclarations?.getOrNull(index)?.type
+                }
+                else -> null
+            } ?: unsupported(id, "aggregate source element is missing")
+
+        fun structField(ref: ChirTypeRef, name: String, id: ChirSemanticId): Pair<Int, ChirVariableDeclaration> {
+            val type = (ref as? ChirResolvedTypeRef)?.type as? ChirStructType
+                ?: unsupported(id, "named field path crosses a non-struct value")
+            val owner = structDeclarations.singleOrNull { it.typeDeclarationId == type.declarationId }
+                ?: unsupported(id, "named field path requires a canonical struct declaration")
+            if (!matchesStruct(owner, ref)) unsupported(id, "named field path has incompatible struct layout")
+            val matches = owner.fieldDeclarations.withIndex().filter { it.value.name == name }
+            val field = matches.singleOrNull() ?: unsupported(id, "missing or ambiguous named struct field $name")
+            if (field.value.staticOwnerId != null || field.value.attributes.isNotEmpty()) unsupported(id, "named field requires plain instance storage")
+            return field.index to field.value
+        }
+
         fun matchesStruct(owner: ChirStructDeclaration, type: ChirTypeRef): Boolean {
             val struct = (type as? ChirResolvedTypeRef)?.type as? ChirStructType ?: return false
             return struct.typeArguments.isEmpty() &&
@@ -552,10 +581,26 @@ internal class StructuredChirLowering(
             elements: List<PlanTypeId>,
             id: ChirSemanticId,
         ): PlanTypeId {
-            val normalized = name.removePrefix("%")
+            val normalized = name
             val previous = types.values.firstOrNull { it.name == normalized }
             if (previous != null && previous.elements != elements) unsupported(id, "conflicting nominal layout $name")
             return aggregate(PlanTypeKind.STRUCT, elements, normalized)
+        }
+
+        private fun nativeIntegerWidth(id: ChirSemanticId): Int {
+            // Match CJNative CGPrimitiveType::GenLLVMType: x86_64/AArch64 = 64, ARM32 = 32.
+            val architecture = targetTriple.substringBefore('-').ifBlank { System.getProperty("os.arch", "") }.lowercase()
+            val archWidth = when {
+                architecture in setOf("x86_64", "amd64", "aarch64", "aarch64_be", "arm64", "arm64e") -> 64
+                architecture == "arm" || architecture == "armeb" || architecture.startsWith("armv") || architecture.startsWith("thumb") -> 32
+                else -> unsupported(id, "IntNative/UIntNative on unsupported architecture $architecture")
+            }
+            val pointerWidth = targetDataLayout.split('-').firstOrNull { it.startsWith("p:") || it.startsWith("p0:") }
+                ?.substringAfter(':')?.substringBefore(':')?.toIntOrNull()
+            if (pointerWidth != null && pointerWidth != archWidth) {
+                unsupported(id, "native integer target and DataLayout pointer width disagree")
+            }
+            return archWidth
         }
 
         fun resolve(
@@ -563,6 +608,7 @@ internal class StructuredChirLowering(
             id: ChirSemanticId,
         ): PlanTypeId {
             val primitive = (ref as? ChirResolvedTypeRef)?.type
+            if (primitive == ChirPrimitiveType.UNIT) return aggregate(PlanTypeKind.STRUCT, emptyList(), "cangjie.unit")
             when (primitive) {
                 is ChirVArrayType -> {
                     val length = primitive.size
@@ -570,7 +616,7 @@ internal class StructuredChirLowering(
                     return aggregate(PlanTypeKind.ARRAY, listOf(resolve(primitive.elementType, id)), length = length.toInt())
                 }
 
-                is ChirRawArrayType -> unsupported(id, "dynamic RawArray requires runtime allocation ABI")
+                is ChirRawArrayType -> return pointer()
 
                 is ChirTupleType -> {
                     return aggregate(PlanTypeKind.STRUCT, primitive.elementTypes.map { resolve(it, id) })
@@ -623,15 +669,18 @@ internal class StructuredChirLowering(
                     try {
                         val declared = owner?.fieldDeclarations?.map { it.type }
                         val fields = if (primitive.fieldTypes.isEmpty() && declared != null) declared else primitive.fieldTypes
-                        val elements = fields.map { resolve(it, id) }
+                        val ownerType = ChirResolvedTypeRef(primitive)
+                        val elements = fields.mapIndexed { index, field ->
+                            aggregateElementStorageType(ownerType, index, field, id)
+                        }
                         if (declared != null &&
-                            declared.map { resolve(it, id) } != elements
+                            declared.mapIndexed { index, field -> aggregateElementStorageType(ownerType, index, field, id) } != elements
                         ) {
                             unsupported(id, "conflicting struct layout $name")
                         }
-                        val prior = types.values.firstOrNull { it.name == name.removePrefix("%") }
+                        val prior = types.values.firstOrNull { it.name == name }
                         if (prior != null && prior.elements != elements) unsupported(id, "conflicting struct layout $name")
-                        return aggregate(PlanTypeKind.STRUCT, elements, name.removePrefix("%"))
+                        return aggregate(PlanTypeKind.STRUCT, elements, name)
                     } finally {
                         resolving.remove(name)
                     }
@@ -661,12 +710,13 @@ internal class StructuredChirLowering(
             }
             val width =
                 when (primitive) {
-                    ChirPrimitiveType.UNIT, ChirPrimitiveType.VOID -> 0
+                    ChirPrimitiveType.VOID -> 0
                     ChirPrimitiveType.BOOL -> 1
                     ChirPrimitiveType.INT8, ChirPrimitiveType.UINT8 -> 8
                     ChirPrimitiveType.INT16, ChirPrimitiveType.UINT16 -> 16
                     ChirPrimitiveType.INT32, ChirPrimitiveType.UINT32, ChirPrimitiveType.RUNE -> 32
                     ChirPrimitiveType.INT64, ChirPrimitiveType.UINT64 -> 64
+                    ChirPrimitiveType.INT_NATIVE, ChirPrimitiveType.UINT_NATIVE -> nativeIntegerWidth(id)
                     else -> unsupported(id, "type $ref")
                 }
             return types
@@ -674,6 +724,9 @@ internal class StructuredChirLowering(
                     PlanType(PlanTypeId(types.size), if (width == 0) PlanTypeKind.VOID else PlanTypeKind.INTEGER, width)
                 }.id
         }
+
+        fun abiReturn(ref: ChirTypeRef, id: ChirSemanticId): PlanTypeId =
+            resolve(if (ref == ChirResolvedTypeRef(ChirPrimitiveType.UNIT)) ChirResolvedTypeRef(ChirPrimitiveType.VOID) else ref, id)
 
         fun pointer(addressSpace: Int = 0): PlanTypeId =
             types.getOrPut(PlanTypeKind.POINTER to addressSpace) {
@@ -701,79 +754,12 @@ internal class StructuredChirLowering(
                 else -> types.values.single { it.id == id }.bitWidth
             }
 
-        private fun integerLiteral(
-            value: ChirConstantValue,
-            type: PlanTypeId,
-        ): Long {
-            val width = width(type)
-            if (width == 0) unsupported(value.semanticId, "void constant")
-            val literalText =
-                when (value.literal.lowercase()) {
-                    "true" -> if (width == 1) "1" else unsupported(value.semanticId, "boolean literal type")
-                    "false" -> if (width == 1) "0" else unsupported(value.semanticId, "boolean literal type")
-                    else -> value.literal
-                }
-            val integer = literalText.toBigIntegerOrNull() ?: unsupported(value.semanticId, "integer literal $literalText")
-            if (integer.bitLength() > width || (integer.signum() < 0 && integer.bitLength() >= width)) {
-                unsupported(value.semanticId, "integer literal out of range")
-            }
-            val literal = integer.toLong()
-            return literal
-        }
 
-        /** Transport IEEE 754 bits, not a decimal string, across JNI. LLVM hex literals use double encoding. */
-        private fun floatingLiteral(
-            value: ChirConstantValue,
-            type: PlanTypeId,
-        ): Long {
-            val text = value.literal
-            val isFloat32 = kind(type) == PlanTypeKind.FLOAT
-            if (text.startsWith("0x", ignoreCase = true) && !text.contains('p', ignoreCase = true)) {
-                val bits =
-                    text.substring(2).toULongOrNull(16)?.toLong()
-                        ?: unsupported(value.semanticId, "invalid floating hex literal $text")
-                val double = Double.fromBits(bits)
-                return if (isFloat32) double.toFloat().toRawBits().toLong() and 0xffffffffL else bits
-            }
-            return if (isFloat32) {
-                val number = text.toFloatOrNull() ?: unsupported(value.semanticId, "invalid Float32 literal $text")
-                number.toRawBits().toLong() and 0xffffffffL
-            } else {
-                val number = text.toDoubleOrNull() ?: unsupported(value.semanticId, "invalid Float64 literal $text")
-                number.toRawBits()
-            }
-        }
-
-        fun constantBits(
-            value: ChirConstantValue,
-            type: PlanTypeId,
-        ): Long =
-            when (kind(type)) {
-                PlanTypeKind.ARRAY, PlanTypeKind.STRUCT -> {
-                    if (value.literal != "zeroinitializer") unsupported(value.semanticId, "nonzero aggregate constant")
-                    0L
-                }
-
-                PlanTypeKind.POINTER -> {
-                    if (!value.literal.equals("null", ignoreCase = true)) unsupported(value.semanticId, "non-null pointer constant")
-                    0L
-                }
-
-                PlanTypeKind.FLOAT, PlanTypeKind.DOUBLE -> {
-                    floatingLiteral(value, type)
-                }
-
-                else -> {
-                    integerLiteral(value, type)
-                }
-            }
     }
 
-    /** Restricted typed literal grammar for legacy CHIR string initializers, not an LLVM IR parser. */
+    /** Typed constant graph. All symbol references use declaration identities. */
     private class ConstantTable(
         private val types: TypeTable,
-        private val functions: Map<String, Int>,
-        private val globals: Map<String, Int>,
         private val functionIds: Map<ChirSemanticId, Int>,
         private val globalIds: Map<ChirSemanticId, Int>,
     ) {
@@ -806,9 +792,10 @@ internal class StructuredChirLowering(
             fun bits(number: Long): Int = intern(PlanConstant(type, PlanConstantKind.BITS, number), id)
             return when (constant) {
                 is ChirConstant.Integer -> {
-                    if (kind != PlanTypeKind.INTEGER || constant.value.bitLength() > record.bitWidth ||
-                        (constant.value.signum() < 0 && constant.value.bitLength() >= record.bitWidth)
-                    ) {
+                    val unsigned = (value.type as? ChirResolvedTypeRef)?.type in unsignedTypes
+                    val outOfRange = if (unsigned) constant.value.signum() < 0 || constant.value.bitLength() > record.bitWidth
+                        else constant.value.bitLength() >= record.bitWidth
+                    if (kind != PlanTypeKind.INTEGER || outOfRange) {
                         unsupported(id, "typed integer constant out of range or wrong type")
                     }
                     bits(constant.value.toLong())
@@ -887,131 +874,7 @@ internal class StructuredChirLowering(
             }
         }
 
-        fun requiresTable(
-            type: PlanTypeId,
-            literal: String,
-        ): Boolean =
-            when (types.kind(type)) {
-                PlanTypeKind.ARRAY, PlanTypeKind.STRUCT -> literal.trim() != "zeroinitializer"
-                PlanTypeKind.POINTER -> literal.trim().startsWith("@")
-                else -> false
-            }
 
-        fun parse(
-            type: PlanTypeId,
-            text: String,
-            id: ChirSemanticId,
-        ): Int {
-            if (text.length > 1_000_000) unsupported(id, "constant literal too large")
-            val tokens = Regex("[^\\s,{}\\[\\]]+|[,{}\\[\\]]").findAll(text).map { it.value }.toList()
-            var cursor = 0
-
-            fun take(): String = tokens.getOrNull(cursor++) ?: unsupported(id, "truncated constant literal")
-
-            fun expect(token: String) {
-                if (take() != token) unsupported(id, "expected constant token $token")
-            }
-
-            fun typeTokens(
-                ref: PlanTypeId,
-                depth: Int,
-            ) {
-                if (depth > 64) unsupported(id, "constant type nesting")
-                val record = types.record(ref)
-                when (record.kind) {
-                    PlanTypeKind.INTEGER -> {
-                        expect("i${record.bitWidth}")
-                    }
-
-                    PlanTypeKind.FLOAT -> {
-                        expect("float")
-                    }
-
-                    PlanTypeKind.DOUBLE -> {
-                        expect("double")
-                    }
-
-                    PlanTypeKind.POINTER -> {
-                        expect("ptr")
-                    }
-
-                    PlanTypeKind.ARRAY -> {
-                        expect("[")
-                        expect(record.arrayLength.toString())
-                        expect("x")
-                        typeTokens(record.elements.single(), depth + 1)
-                        expect("]")
-                    }
-
-                    PlanTypeKind.STRUCT -> {
-                        if (record.name != null) {
-                            expect("%${record.name}")
-                        } else {
-                            expect("{")
-                            record.elements.forEachIndexed { i, child ->
-                                if (i != 0) expect(",")
-                                typeTokens(child, depth + 1)
-                            }
-                            expect("}")
-                        }
-                    }
-
-                    else -> {
-                        unsupported(id, "constant type")
-                    }
-                }
-            }
-
-            fun intern(value: PlanConstant): Int =
-                indices.getOrPut(value) {
-                    if (entries.size >= 1_000_000) unsupported(id, "constant table too large")
-                    entries.add(value)
-                    entries.lastIndex
-                }
-
-            fun read(
-                ref: PlanTypeId,
-                depth: Int,
-            ): Int {
-                if (depth > 64) unsupported(id, "constant nesting")
-                val record = types.record(ref)
-                val token = take()
-                if (token == "zeroinitializer") return intern(PlanConstant(ref, PlanConstantKind.BITS))
-                if (record.kind == PlanTypeKind.ARRAY || record.kind == PlanTypeKind.STRUCT) {
-                    val array = record.kind == PlanTypeKind.ARRAY
-                    if (token != if (array) "[" else "{") unsupported(id, "aggregate literal delimiter")
-                    val count = if (array) record.arrayLength else record.elements.size
-                    if (count > tokens.size) unsupported(id, "aggregate literal element count")
-                    val children =
-                        List(count) { index ->
-                            if (index != 0) expect(",")
-                            val child = if (array) record.elements.single() else record.elements[index]
-                            typeTokens(child, depth + 1)
-                            read(child, depth + 1)
-                        }
-                    expect(if (array) "]" else "}")
-                    return intern(PlanConstant(ref, PlanConstantKind.AGGREGATE, references = children))
-                }
-                if (record.kind == PlanTypeKind.POINTER && token.startsWith("@")) {
-                    val name = token.drop(1)
-                    val function = functions[name]
-                    val global = globals[name]
-                    if (function != null && global == null) {
-                        return intern(PlanConstant(ref, PlanConstantKind.FUNCTION_ADDRESS, references = listOf(function)))
-                    }
-                    if (global != null && function == null) {
-                        return intern(PlanConstant(ref, PlanConstantKind.GLOBAL_ADDRESS, references = listOf(global)))
-                    }
-                    unsupported(id, "unknown or ambiguous constant symbol $name")
-                }
-                // The existing scalar decoder uses the resolved plan type, not the source type.
-                val bits = types.constantBits(ChirConstantValue(id, ChirResolvedTypeRef(ChirPrimitiveType.VOID), token), ref)
-                return intern(PlanConstant(ref, PlanConstantKind.BITS, bits))
-            }
-            val result = read(type, 0)
-            if (cursor != tokens.size) unsupported(id, "trailing constant literal tokens")
-            return result
-        }
     }
 
     private data class GlobalSymbol(
@@ -1041,12 +904,13 @@ internal class StructuredChirLowering(
         private var receiver: PlanValueId? = null
         private val instructions = mutableListOf<PlanInstruction>()
         private val values = mutableMapOf<ChirSemanticId, Pair<PlanValueId, PlanTypeId>>()
+        private val expressionResults = mutableMapOf<ChirSemanticId, Pair<PlanValueId, PlanTypeId>>()
         private val sourceTypes = mutableMapOf<ChirSemanticId, ChirTypeRef>()
         private var nextValue = 0
 
         fun lower(imported: Boolean): PlanFunction {
             if (function.attributes.isNotEmpty()) unsupported(function.semanticId, "function attributes")
-            val returnType = types.resolve(function.returnType, function.semanticId)
+            val returnType = types.abiReturn(function.returnType, function.semanticId)
             val receiverParameter = receiverOwner?.let {
                 if (types.containsManagedReference(types.structLayout(it, function.semanticId))) {
                     unsupported(function.semanticId, "struct constructor storage containing managed references requires GC support")
@@ -1090,14 +954,21 @@ internal class StructuredChirLowering(
                         continue
                     }
                     if (expression is ChirMemoryExpression &&
-                        ChirMemoryOperation.parse(expression.operation) == ChirMemoryOperation.STORE
+                        ChirMemoryOperation.parse(expression.operation) == ChirMemoryOperation.STORE &&
+                        (expression.resultType != ChirResolvedTypeRef(ChirPrimitiveType.UNIT) || expression.resultLocalValue == null)
                     ) {
                         continue
                     }
                     val type = expression.resultType ?: unsupported(expression.semanticId, "expression without result")
                     val loweredType = types.resolve(type, expression.semanticId)
-                    if (expression is ChirCallExpression && types.kind(loweredType) == PlanTypeKind.VOID) continue
-                    define(expression.semanticId, loweredType, type)
+                    if (expression is ChirCallExpression && (types.kind(loweredType) == PlanTypeKind.VOID ||
+                        (type == ChirResolvedTypeRef(ChirPrimitiveType.UNIT) && expression.resultLocalValue == null))) continue
+                    val local = expression.resultLocalValue ?: unsupported(expression.semanticId, "missing expression result value")
+                    if (local.type != type) unsupported(expression.semanticId, "expression result identity type mismatch")
+                    val result = define(local.semanticId, loweredType, type)
+                    if (expressionResults.put(expression.semanticId, result to loweredType) != null) {
+                        unsupported(expression.semanticId, "duplicate expression identity")
+                    }
                 }
             }
             val blocks =
@@ -1140,6 +1011,12 @@ internal class StructuredChirLowering(
                     when (val terminator = block.terminator) {
                         is ChirBranchTerminator -> listOf(terminator.targetBlockId)
                         is ChirConditionalBranchTerminator -> listOf(terminator.trueTargetBlockId, terminator.falseTargetBlockId)
+                        is ChirThrowTerminator -> {
+                            val target = terminator.unwindTargetBlockId
+                                ?: unsupported(terminator.semanticId, "throw unwind target is missing")
+                            if (target !in blocks) unsupported(terminator.semanticId, "throw unwind target $target missing")
+                            listOf(target)
+                        }
                         is ChirReturnTerminator -> emptyList()
                         null -> unsupported(block.semanticId, "missing reachable terminator")
                         else -> unsupported(terminator.semanticId, "terminator ${terminator::class.simpleName}")
@@ -1202,6 +1079,60 @@ internal class StructuredChirLowering(
                     lowerUnary(expression)
                     continue
                 }
+                if (expression is ChirConstantExpression) {
+                    val (result, type) = expressionResults.getValue(expression.semanticId)
+                    if (expression.value.type != expression.resultType) {
+                        unsupported(expression.semanticId, "constant expression without a value conversion")
+                    }
+                    if (expression.value.attributes.isNotEmpty()) {
+                        unsupported(expression.semanticId, "constant expression attributes")
+                    }
+                    val index = constants.lowerTyped(ChirTypedConstant(expression.value.type, expression.value.constant), expression.semanticId)
+                    instructions += PlanInstruction(result, type, PlanOpcode.CONSTANT, listOf(PlanOperand.Constant(index)))
+                    continue
+                }
+                if (expression is ChirTupleExpression) {
+                    val (result, type) = expressionResults.getValue(expression.semanticId)
+                    emitAggregate(expression.semanticId, result, type, expression.elements, expression.resultType)
+                    continue
+                }
+                if (expression is ChirFieldExpression) {
+                    val (result, type) = expressionResults.getValue(expression.semanticId)
+                    var current = types.record(types.resolve(expression.base.type, expression.semanticId))
+                    var currentSourceType = expression.base.type
+                    var runtimeAddressSpaceCast = false
+                    if (expression.path.isEmpty()) unsupported(expression.semanticId, "empty aggregate projection")
+                    val indices = expression.path.map { rawIndex ->
+                        if (rawIndex > Int.MAX_VALUE.toULong()) unsupported(expression.semanticId, "aggregate projection index")
+                        val index = rawIndex.toInt()
+                        val sourceElement = types.aggregateSourceElement(currentSourceType, index, expression.semanticId)
+                        val child = types.aggregateElementStorageType(currentSourceType, index, sourceElement, expression.semanticId)
+                        if (current.kind == PlanTypeKind.STRUCT) {
+                            if (current.elements.getOrNull(index) != child) unsupported(expression.semanticId, "aggregate projection storage layout mismatch")
+                        } else if (current.kind == PlanTypeKind.ARRAY) {
+                            if (index >= current.arrayLength || current.elements.single() != child) unsupported(expression.semanticId, "aggregate projection out of bounds")
+                        } else {
+                            unsupported(expression.semanticId, "aggregate projection out of bounds")
+                        }
+                        runtimeAddressSpaceCast = types.isRuntimeStringBackingArrayField(currentSourceType, index, sourceElement)
+                        current = types.record(child)
+                        currentSourceType = sourceElement
+                        PlanOperand.SignedInteger(rawIndex.toLong())
+                    }
+                    if (current.id == type) {
+                        instructions += PlanInstruction(result, type, PlanOpcode.EXTRACT_VALUE, listOf(operand(expression.base)) + indices)
+                    } else {
+                        val source = types.record(current.id)
+                        val target = types.record(type)
+                        if (!runtimeAddressSpaceCast || source.kind != PlanTypeKind.POINTER || target.kind != PlanTypeKind.POINTER ||
+                            source.addressSpace == target.addressSpace
+                        ) unsupported(expression.semanticId, "aggregate projection type mismatch")
+                        val extracted = PlanValueId(nextValue++)
+                        instructions += PlanInstruction(extracted, current.id, PlanOpcode.EXTRACT_VALUE, listOf(operand(expression.base)) + indices)
+                        instructions += PlanInstruction(result, type, PlanOpcode.ADDRSPACECAST, listOf(PlanOperand.Value(extracted)))
+                    }
+                    continue
+                }
                 if (expression is ChirOtherExpression) {
                     if (ChirOtherOperation.parse(expression.operation) == ChirOtherOperation.PHI) {
                         lowerPhi(expression, blockIds)
@@ -1246,14 +1177,26 @@ internal class StructuredChirLowering(
                     }
                 val type = types.resolve(expression.resultType, expression.semanticId)
                 val rightType = types.resolve(expression.right.type, expression.right.semanticId)
-                if (types.width(leftType) == 0 || leftType != rightType ||
-                    (if (opcode.isIntegerComparison || opcode.isFloatComparison) types.width(type) != 1 else type != leftType)
-                ) {
-                    unsupported(expression.semanticId, "binary operation type mismatch")
+                val shift = opcode in setOf(PlanOpcode.SHL, PlanOpcode.ASHR, PlanOpcode.LSHR)
+                val shiftCountNeedsTruncation = shift && leftType != rightType &&
+                    expression.right.type == ChirResolvedTypeRef(ChirPrimitiveType.INT64) &&
+                    types.kind(leftType) == PlanTypeKind.INTEGER && types.width(leftType) < 64
+                if (types.width(leftType) == 0 || (leftType != rightType && !shiftCountNeedsTruncation)) {
+                    unsupported(expression.semanticId, "binary operand type mismatch")
+                }
+                if (if (opcode.isIntegerComparison || opcode.isFloatComparison) types.width(type) != 1 else type != leftType) {
+                    unsupported(expression.semanticId, "binary result type mismatch")
                 }
                 val left = operand(expression.left)
-                val right = operand(expression.right)
-                val result = values.getValue(expression.semanticId).first
+                val rawRight = operand(expression.right)
+                val right = if (shiftCountNeedsTruncation) {
+                    val converted = PlanValueId(nextValue++)
+                    instructions += PlanInstruction(converted, leftType, PlanOpcode.TRUNC, listOf(rawRight))
+                    PlanOperand.Value(converted)
+                } else {
+                    rawRight
+                }
+                val result = expressionResults.getValue(expression.semanticId).first
                 instructions += PlanInstruction(result, type, opcode, listOf(left, right))
             }
             when (val terminator = block.terminator) {
@@ -1273,7 +1216,7 @@ internal class StructuredChirLowering(
 
                 is ChirConditionalBranchTerminator -> {
                     if (types.width(types.resolve(terminator.condition.type, terminator.semanticId)) != 1) {
-                        unsupported(terminator.semanticId, "conditional branch requires boolean")
+                        unsupported(terminator.semanticId, "conditional branch condition type mismatch (requires boolean)")
                     }
                     instructions +=
                         PlanInstruction(
@@ -1312,7 +1255,7 @@ internal class StructuredChirLowering(
             }
 
         private fun lowerUnary(expression: ChirUnaryExpression) {
-            val (result, type) = values.getValue(expression.semanticId)
+            val (result, type) = expressionResults.getValue(expression.semanticId)
             val opcode =
                 when (ChirUnaryOperator.parse(expression.operator)) {
                     ChirUnaryOperator.INT_NEG -> PlanOpcode.NEG
@@ -1359,7 +1302,7 @@ internal class StructuredChirLowering(
 
         private fun lowerConstruction(expression: ChirObjectConstructExpression) {
             val allocation = allocations[expression.allocation] ?: unsupported(expression.semanticId, "unknown construction handle")
-            val (result, type) = values.getValue(expression.semanticId)
+            val (result, type) = expressionResults.getValue(expression.semanticId)
             if (!types.matchesStruct(allocation.owner, expression.resultType) || type != allocation.type) {
                 unsupported(expression.semanticId, "constructed value type mismatch")
             }
@@ -1424,9 +1367,9 @@ internal class StructuredChirLowering(
                 unsupported(expression.semanticId, "call signature mismatch")
             }
             val parameterTypes = signature.parameterTypes.map { types.resolve(it, expression.semanticId) }
-            val returnType = types.resolve(signature.returnType, expression.semanticId)
+            val returnType = types.abiReturn(signature.returnType, expression.semanticId)
             val args = expression.arguments.map(::operand)
-            val definition = values[expression.semanticId]
+            val definition = expressionResults[expression.semanticId]
             val direct = callee is ChirFunctionValue || callee is ChirImportedFunctionValue
             val operands =
                 if (direct) {
@@ -1435,13 +1378,18 @@ internal class StructuredChirLowering(
                     listOf(operand(callee), PlanOperand.Type(returnType)) +
                         parameterTypes.zip(args).flatMap { (type, argument) -> listOf(PlanOperand.Type(type), argument) }
                 }
+            val returnsVoid = types.kind(returnType) == PlanTypeKind.VOID
             instructions +=
                 PlanInstruction(
-                    definition?.first,
-                    definition?.second,
+                    if (returnsVoid) null else definition?.first,
+                    if (returnsVoid) null else definition?.second,
                     if (direct) PlanOpcode.CALL else PlanOpcode.INDIRECT_CALL,
                     operands,
                 )
+            if (returnsVoid && definition != null) {
+                if (signature.returnType != ChirResolvedTypeRef(ChirPrimitiveType.UNIT)) unsupported(expression.semanticId, "void call value")
+                instructions += PlanInstruction(definition.first, definition.second, PlanOpcode.ZERO_AGGREGATE, emptyList())
+            }
         }
 
         private fun lowerMemory(expression: ChirMemoryExpression) {
@@ -1461,7 +1409,7 @@ internal class StructuredChirLowering(
                 unsupported(id, "invalid alignment")
             }
 
-            fun element(ref: ChirTypeRef): PlanTypeId {
+            fun element(ref: ChirTypeRef, allowManagedAggregate: Boolean = false): PlanTypeId {
                 val pointee =
                     when (val resolved = (ref as? ChirResolvedTypeRef)?.type) {
                         is ChirCPointerType -> resolved.pointeeType
@@ -1470,11 +1418,13 @@ internal class StructuredChirLowering(
                     }
                 val type = types.resolve(pointee, id)
                 if (types.kind(type) == PlanTypeKind.VOID) unsupported(id, "void memory element")
-                if (types.containsManagedReference(type)) unsupported(id, "managed reference memory requires GC root or barrier support")
+                if (!allowManagedAggregate && types.containsManagedReference(type)) {
+                    unsupported(id, "managed reference memory requires GC root or barrier support")
+                }
                 return type
             }
 
-            val definition = values[id]
+            val definition = expressionResults[id]
             val result = definition?.first
             val resultType = definition?.second
             val alignmentOperand = PlanOperand.SignedInteger(align)
@@ -1499,7 +1449,8 @@ internal class StructuredChirLowering(
                     ChirMemoryOperation.STORE -> {
                         val stored = value ?: unsupported(id, "missing store value")
                         if (element(address.type) != types.resolve(stored.type, id)) unsupported(id, "store type mismatch")
-                        if (expression.resultType?.let { types.kind(types.resolve(it, id)) != PlanTypeKind.VOID } == true) {
+                        if (expression.resultType != null && expression.resultType != ChirResolvedTypeRef(ChirPrimitiveType.VOID) &&
+                            expression.resultType != ChirResolvedTypeRef(ChirPrimitiveType.UNIT)) {
                             unsupported(id, "store result type")
                         }
                         PlanInstruction(
@@ -1510,8 +1461,63 @@ internal class StructuredChirLowering(
                         )
                     }
 
-                    ChirMemoryOperation.GET_ELEMENT_BY_NAME, ChirMemoryOperation.STORE_ELEMENT_BY_NAME ->
-                        unsupported(id, "named member access requires native object/field ABI")
+                    ChirMemoryOperation.GET_ELEMENT_BY_NAME, ChirMemoryOperation.STORE_ELEMENT_BY_NAME -> {
+                        val write = operation == ChirMemoryOperation.STORE_ELEMENT_BY_NAME
+                        val root = when (val ref = (address.type as? ChirResolvedTypeRef)?.type) {
+                            is ChirCPointerType -> ref.pointeeType
+                            is ChirRefType -> ref.referencedType
+                            else -> unsupported(id, "named member access requires reference to struct storage")
+                        }
+                        if (expression.memberNames.isEmpty()) unsupported(id, "empty member path")
+                        val rootLayout = element(address.type, allowManagedAggregate = true)
+                        var fieldOwnerType = root
+                        var fieldType = root
+                        var leafType: PlanTypeId? = null
+                        var runtimeAddressSpaceCast = false
+                        val indices = expression.memberNames.map { name ->
+                            val (index, field) = types.structField(fieldOwnerType, name, id)
+                            val stringBackingField = types.isRuntimeStringBackingArrayField(fieldOwnerType, index, field.type)
+                            if (write && !field.mutable && !stringBackingField) {
+                                unsupported(id, "write to immutable struct field $name")
+                            }
+                            fieldType = field.type
+                            leafType = types.aggregateElementStorageType(fieldOwnerType, index, field.type, id)
+                            runtimeAddressSpaceCast = stringBackingField
+                            fieldOwnerType = field.type
+                            PlanOperand.SignedInteger(index.toLong())
+                        }
+                        val storageType = leafType ?: unsupported(id, "empty member path")
+                        if (types.containsManagedReference(storageType) && !runtimeAddressSpaceCast) {
+                            unsupported(id, "managed member access requires GC support")
+                        }
+                        if (write) {
+                            if (value == null || value.type != fieldType || expression.resultType != ChirResolvedTypeRef(ChirPrimitiveType.UNIT)) {
+                                unsupported(id, "named member store type mismatch")
+                            }
+                        } else if (value != null || expression.resultType != fieldType || resultType != types.resolve(fieldType, id)) {
+                            unsupported(id, "named member load type mismatch")
+                        }
+                        val pointer = PlanValueId(nextValue++)
+                        instructions += PlanInstruction(
+                            pointer, types.pointer(), PlanOpcode.INBOUNDS_GEP,
+                            listOf(PlanOperand.Type(rootLayout), operand(address, true), integer(0)) + indices,
+                        )
+                        if (write) {
+                            val stored = if (runtimeAddressSpaceCast) {
+                                operandAsStorageType(requireNotNull(value), storageType, id)
+                            } else {
+                                operand(requireNotNull(value), true)
+                            }
+                            PlanInstruction(null, null, PlanOpcode.STORE,
+                                listOf(PlanOperand.Value(pointer), stored, alignmentOperand))
+                        } else if (runtimeAddressSpaceCast) {
+                            val loaded = PlanValueId(nextValue++)
+                            instructions += PlanInstruction(loaded, storageType, PlanOpcode.LOAD, listOf(PlanOperand.Value(pointer), alignmentOperand))
+                            PlanInstruction(result, resultType, PlanOpcode.ADDRSPACECAST, listOf(PlanOperand.Value(loaded)))
+                        } else {
+                            PlanInstruction(result, resultType, PlanOpcode.LOAD, listOf(PlanOperand.Value(pointer), alignmentOperand))
+                        }
+                    }
                     ChirMemoryOperation.GET_ELEMENT_PTR, ChirMemoryOperation.GET_ELEMENT_PTR_INBOUNDS -> {
                         val index = value ?: unsupported(id, "missing GEP index")
                         val element = element(address.type)
@@ -1528,6 +1534,9 @@ internal class StructuredChirLowering(
                     }
                 }
             instructions += instruction
+            if (operation in setOf(ChirMemoryOperation.STORE, ChirMemoryOperation.STORE_ELEMENT_BY_NAME) && definition != null) {
+                instructions += PlanInstruction(definition.first, definition.second, PlanOpcode.ZERO_AGGREGATE, emptyList())
+            }
         }
 
         private fun constantIndex(value: ChirValue): Long {
@@ -1548,10 +1557,6 @@ internal class StructuredChirLowering(
                         }
                     }
 
-                    is ChirConstant.LegacyText -> {
-                        constant.text.toLongOrNull() ?: unsupported(value.semanticId, "invalid aggregate index")
-                    }
-
                     else -> {
                         unsupported(value.semanticId, "invalid aggregate index")
                     }
@@ -1560,31 +1565,78 @@ internal class StructuredChirLowering(
             return index
         }
 
+        private fun operandAsStorageType(value: ChirValue, targetType: PlanTypeId, id: ChirSemanticId): PlanOperand.Value {
+            val sourceType = types.resolve(value.type, id)
+            if (sourceType == targetType) return operand(value, true)
+            val source = types.record(sourceType)
+            val target = types.record(targetType)
+            if (source.kind != PlanTypeKind.POINTER || target.kind != PlanTypeKind.POINTER ||
+                source.addressSpace == target.addressSpace
+            ) unsupported(id, "runtime field pointer address-space conversion is invalid")
+            val cast = PlanValueId(nextValue++)
+            instructions += PlanInstruction(cast, targetType, PlanOpcode.ADDRSPACECAST, listOf(operand(value, true)))
+            return PlanOperand.Value(cast)
+        }
+
+        private fun emitAggregate(
+            id: ChirSemanticId,
+            result: PlanValueId,
+            type: PlanTypeId,
+            operands: List<ChirValue>,
+            sourceAggregateType: ChirTypeRef? = null,
+        ) {
+            val record = types.record(type)
+            val elementTypes = operands.mapIndexed { index, value ->
+                sourceAggregateType?.let { types.aggregateElementStorageType(it, index, value.type, id) }
+                    ?: types.resolve(value.type, id)
+            }
+            val matches = when (record.kind) {
+                PlanTypeKind.STRUCT -> record.elements == elementTypes
+                PlanTypeKind.ARRAY -> record.arrayLength == operands.size &&
+                    operands.indices.all { elementTypes[it] == record.elements.single() }
+                else -> false
+            }
+            if (!matches) unsupported(id, "aggregate construction element types")
+            var current = if (operands.isEmpty()) result else PlanValueId(nextValue++)
+            instructions += PlanInstruction(current, type, PlanOpcode.ZERO_AGGREGATE, emptyList())
+            operands.forEachIndexed { index, value ->
+                val next = if (index == operands.lastIndex) result else PlanValueId(nextValue++)
+                val actual = types.resolve(value.type, id)
+                val expected = elementTypes[index]
+                val stored = if (actual == expected) {
+                    operand(value)
+                } else {
+                    val source = types.record(actual)
+                    val target = types.record(expected)
+                    if (sourceAggregateType == null || !types.isRuntimeStringBackingArrayField(sourceAggregateType, index, value.type) ||
+                        source.kind != PlanTypeKind.POINTER || target.kind != PlanTypeKind.POINTER ||
+                        source.addressSpace == target.addressSpace
+                    ) unsupported(id, "aggregate element ABI type mismatch")
+                    val cast = PlanValueId(nextValue++)
+                    instructions += PlanInstruction(cast, expected, PlanOpcode.ADDRSPACECAST, listOf(operand(value)))
+                    PlanOperand.Value(cast)
+                }
+                instructions += PlanInstruction(
+                    next, type, PlanOpcode.INSERT_VALUE,
+                    listOf(PlanOperand.Value(current), stored, PlanOperand.SignedInteger(index.toLong())),
+                )
+                current = next
+            }
+        }
+
         private fun lowerAggregate(
             expression: ChirOtherExpression,
             operation: ChirOtherOperation,
         ) {
             val id = expression.semanticId
-            val (result, type) = values.getValue(id)
+            val (result, type) = expressionResults.getValue(id)
             val operands = expression.operands
             if (operation == ChirOtherOperation.TUPLE_PACK) {
                 val tuple =
                     (expression.resultType as? ChirResolvedTypeRef)?.type as? ChirTupleType
                         ?: unsupported(id, "tuple_pack requires tuple result")
                 if (tuple.elementTypes != operands.map { it.type }) unsupported(id, "tuple_pack element type mismatch")
-                var current = if (operands.isEmpty()) result else PlanValueId(nextValue++)
-                instructions += PlanInstruction(current, type, PlanOpcode.ZERO_AGGREGATE, emptyList())
-                operands.forEachIndexed { index, value ->
-                    val next = if (index == operands.lastIndex) result else PlanValueId(nextValue++)
-                    instructions +=
-                        PlanInstruction(
-                            next,
-                            type,
-                            PlanOpcode.INSERT_VALUE,
-                            listOf(PlanOperand.Value(current), operand(value), PlanOperand.SignedInteger(index.toLong())),
-                        )
-                    current = next
-                }
+                emitAggregate(id, result, type, operands, expression.resultType)
                 return
             }
             if (operation == ChirOtherOperation.INDEXED_GEP || operation == ChirOtherOperation.INDEXED_INBOUNDS_GEP) {
@@ -1644,10 +1696,127 @@ internal class StructuredChirLowering(
             instructions += PlanInstruction(result, type, if (insert) PlanOpcode.INSERT_VALUE else PlanOpcode.EXTRACT_VALUE, args + indices)
         }
 
+        /**
+         * Numeric CHIR casts are semantic operations, not LLVM instruction spellings.
+         * Resolve source signedness and overflow mode before choosing structured opcodes.
+         */
+        private fun lowerNumericCast(expression: ChirOtherExpression, strategy: ChirOverflowStrategy) {
+            val id = expression.semanticId
+            val (result, target) = expressionResults.getValue(id)
+            val value = expression.operands.singleOrNull() ?: unsupported(id, "numeric cast operand count")
+            val source = types.resolve(value.type, id)
+            val sourcePrimitive = (value.type as? ChirResolvedTypeRef)?.type as? ChirPrimitiveType
+            val targetPrimitive = (expression.resultType as? ChirResolvedTypeRef)?.type as? ChirPrimitiveType
+            if (sourcePrimitive == null || targetPrimitive == null ||
+                types.kind(source) !in setOf(PlanTypeKind.INTEGER, PlanTypeKind.FLOAT, PlanTypeKind.DOUBLE) ||
+                types.kind(target) !in setOf(PlanTypeKind.INTEGER, PlanTypeKind.FLOAT, PlanTypeKind.DOUBLE)
+            ) {
+                unsupported(id, "non-numeric semantic cast requires its runtime/type ABI")
+            }
+            val sourceFloat = types.isFloat(source)
+            val targetFloat = types.isFloat(target)
+            val sourceUnsigned = sourcePrimitive in unsignedTypes || sourcePrimitive in setOf(ChirPrimitiveType.BOOL, ChirPrimitiveType.RUNE)
+            val targetUnsigned = targetPrimitive in unsignedTypes || targetPrimitive == ChirPrimitiveType.BOOL
+            var input = operand(value)
+
+            fun emit(type: PlanTypeId, opcode: PlanOpcode, args: List<PlanOperand>): PlanOperand.Value {
+                val temporary = PlanValueId(nextValue++)
+                instructions += PlanInstruction(temporary, type, opcode, args)
+                return PlanOperand.Value(temporary)
+            }
+
+            fun finish(opcode: PlanOpcode, args: List<PlanOperand>) {
+                instructions += PlanInstruction(result, target, opcode, args)
+            }
+
+            if (targetPrimitive == ChirPrimitiveType.RUNE) {
+                if (sourcePrimitive != ChirPrimitiveType.RUNE) unsupported(id, "Rune cast requires Unicode scalar validation")
+                finish(PlanOpcode.BITCAST, listOf(input))
+                return
+            }
+            if (targetPrimitive == ChirPrimitiveType.BOOL && sourcePrimitive != ChirPrimitiveType.BOOL) {
+                val zero = emit(source, if (sourceFloat) PlanOpcode.FLOAT_CONSTANT else PlanOpcode.INTEGER_CONSTANT,
+                    listOf(PlanOperand.SignedInteger(0)))
+                finish(if (sourceFloat) PlanOpcode.FCMP_UNE else PlanOpcode.ICMP_NE, listOf(input, zero))
+                return
+            }
+            if (sourceFloat && targetFloat) {
+                // A same-width bitcast reuses the SSA value without altering signed zero or NaN bits.
+                finish(when {
+                    source == target -> PlanOpcode.BITCAST
+                    types.width(source) < types.width(target) -> PlanOpcode.FPEXT
+                    else -> PlanOpcode.FPTRUNC
+                }, listOf(input))
+                return
+            }
+            if (!sourceFloat && targetFloat) {
+                finish(if (sourceUnsigned) PlanOpcode.UITOFP else PlanOpcode.SITOFP, listOf(input))
+                return
+            }
+            if (sourceFloat) {
+                if (strategy in setOf(ChirOverflowStrategy.THROWING, ChirOverflowStrategy.CHECKED)) {
+                    unsupported(id, "checked floating-to-integer cast requires exception/overflow ABI")
+                }
+                // CJNative uses the saturating LLVM intrinsic for non-throwing float-to-integer conversions.
+                finish(if (targetUnsigned) PlanOpcode.FPTOUI_SAT else PlanOpcode.FPTOSI_SAT, listOf(input))
+                return
+            }
+
+            val sourceWidth = types.width(source)
+            val targetWidth = types.width(target)
+            fun bounds(width: Int, unsigned: Boolean): Pair<java.math.BigInteger, java.math.BigInteger> {
+                val limit = java.math.BigInteger.ONE.shiftLeft(if (unsigned) width else width - 1)
+                return (if (unsigned) java.math.BigInteger.ZERO else limit.negate()) to limit.subtract(java.math.BigInteger.ONE)
+            }
+            val (sourceMin, sourceMax) = bounds(sourceWidth, sourceUnsigned)
+            val (targetMin, targetMax) = bounds(targetWidth, targetUnsigned)
+            val needsLower = sourceMin < targetMin
+            val needsUpper = sourceMax > targetMax
+            if ((needsLower || needsUpper) && strategy in setOf(ChirOverflowStrategy.THROWING, ChirOverflowStrategy.CHECKED)) {
+                unsupported(id, "checked integer cast requires exception/overflow ABI")
+            }
+            if (strategy == ChirOverflowStrategy.SATURATING) {
+                val boolType = types.resolve(ChirResolvedTypeRef(ChirPrimitiveType.BOOL), id)
+                fun clamp(bound: java.math.BigInteger, compare: PlanOpcode) {
+                    val constant = emit(source, PlanOpcode.INTEGER_CONSTANT, listOf(PlanOperand.SignedInteger(bound.toLong())))
+                    val outside = emit(boolType, compare, listOf(input, constant))
+                    input = emit(source, PlanOpcode.SELECT, listOf(outside, constant, input))
+                }
+                if (needsLower) clamp(targetMin, if (sourceUnsigned) PlanOpcode.ICMP_ULT else PlanOpcode.ICMP_SLT)
+                if (needsUpper) clamp(targetMax, if (sourceUnsigned) PlanOpcode.ICMP_UGT else PlanOpcode.ICMP_SGT)
+            }
+            finish(when {
+                sourceWidth == targetWidth -> PlanOpcode.BITCAST
+                sourceWidth > targetWidth -> PlanOpcode.TRUNC
+                sourceUnsigned -> PlanOpcode.ZEXT
+                else -> PlanOpcode.SEXT
+            }, listOf(input))
+        }
+
         private fun lowerOther(expression: ChirOtherExpression) {
-            val (result, type) = values.getValue(expression.semanticId)
+            val (result, type) = expressionResults.getValue(expression.semanticId)
             if (expression.attributes.isNotEmpty()) unsupported(expression.semanticId, "other expression attributes")
+            if (expression.intrinsicKind == ChirIntrinsicKind.RAW_ARRAY_REFEQ) {
+                if (expression.operands.size != 2 ||
+                    expression.operands[0].type != expression.operands[1].type ||
+                    (expression.operands[0].type as? ChirResolvedTypeRef)?.type !is ChirRawArrayType ||
+                    types.kind(type) != PlanTypeKind.INTEGER || types.width(type) != 1
+                ) {
+                    unsupported(expression.semanticId, "RAW_ARRAY_REFEQ requires two matching RawArray references and a Bool result")
+                }
+                instructions += PlanInstruction(
+                    result,
+                    type,
+                    PlanOpcode.ICMP_EQ,
+                    expression.operands.map(::operand),
+                )
+                return
+            }
             val operation = ChirOtherOperation.parse(expression.operation)
+            operation?.typeCastOverflowStrategy?.let {
+                lowerNumericCast(expression, it)
+                return
+            }
             if (operation in
                 setOf(
                     ChirOtherOperation.TUPLE_PACK,
@@ -1693,7 +1862,7 @@ internal class StructuredChirLowering(
             expression: ChirOtherExpression,
             blockIds: Map<ChirSemanticId, PlanBlockId>,
         ) {
-            val (result, type) = values.getValue(expression.semanticId)
+            val (result, type) = expressionResults.getValue(expression.semanticId)
             if (types.kind(type) == PlanTypeKind.VOID || expression.attributes.isNotEmpty()) {
                 unsupported(expression.semanticId, "PHI type or attributes")
             }
@@ -1713,15 +1882,9 @@ internal class StructuredChirLowering(
                     val operand =
                         when (value) {
                             is ChirConstantValue -> {
-                                if (value.constant !is ChirConstant.LegacyText) {
-                                    PlanOperand.Constant(
-                                        constants.lowerTyped(ChirTypedConstant(value.type, value.constant), value.semanticId),
-                                    )
-                                } else if (constants.requiresTable(type, value.literal)) {
-                                    PlanOperand.Constant(constants.parse(type, value.literal, value.semanticId))
-                                } else {
-                                    PlanOperand.SignedInteger(types.constantBits(value, type))
-                                }
+                                PlanOperand.Constant(
+                                    constants.lowerTyped(ChirTypedConstant(value.type, value.constant), value.semanticId),
+                                )
                             }
 
                             is ChirLocalValue, is ChirParameterValue -> {
@@ -1742,6 +1905,14 @@ internal class StructuredChirLowering(
             returnType: PlanTypeId,
         ) {
             val value = terminator.returnValue
+            if (function.returnType == ChirResolvedTypeRef(ChirPrimitiveType.UNIT)) {
+                if (value != null) {
+                    if (value.type != function.returnType) unsupported(terminator.semanticId, "Unit return value type mismatch")
+                    operand(value)
+                }
+                instructions += PlanInstruction(null, null, PlanOpcode.RETURN_VOID, emptyList())
+                return
+            }
             if ((value == null && types.kind(returnType) != PlanTypeKind.VOID) ||
                 (
                     value != null && (
@@ -1751,7 +1922,7 @@ internal class StructuredChirLowering(
                     )
                 )
             ) {
-                unsupported(terminator.semanticId, "return type mismatch")
+                unsupported(terminator.semanticId, "return value type mismatch")
             }
             val operands = if (value == null) emptyList() else listOf(operand(value))
             instructions += PlanInstruction(null, null, if (value == null) PlanOpcode.RETURN_VOID else PlanOpcode.RETURN, operands)
@@ -1776,7 +1947,11 @@ internal class StructuredChirLowering(
             if (value is ChirParameterValue && value.ownerFunctionId != function.semanticId) {
                 unsupported(value.semanticId, "parameter from another function")
             }
-            val definition = values[value.semanticId] ?: unsupported(value.semanticId, "undefined SSA value")
+            val definition = values[value.semanticId] ?: if (value is ChirParameterValue) {
+                unsupported(value.semanticId, "parameter is not declared in function")
+            } else {
+                unsupported(value.semanticId, "undefined SSA value")
+            }
             if (definition.second != type) unsupported(value.semanticId, "SSA type mismatch")
             val source = sourceTypes.getValue(value.semanticId)
             if ((
@@ -1806,35 +1981,8 @@ internal class StructuredChirLowering(
                 when (value) {
                     is ChirConstantValue -> {
                         val result = PlanValueId(nextValue++)
-                        if (value.constant !is ChirConstant.LegacyText) {
-                            val index = constants.lowerTyped(ChirTypedConstant(value.type, value.constant), value.semanticId)
-                            instructions += PlanInstruction(result, type, PlanOpcode.CONSTANT, listOf(PlanOperand.Constant(index)))
-                            return PlanOperand.Value(result)
-                        }
-                        if (constants.requiresTable(type, value.literal)) {
-                            val index = constants.parse(type, value.literal, value.semanticId)
-                            instructions += PlanInstruction(result, type, PlanOpcode.CONSTANT, listOf(PlanOperand.Constant(index)))
-                            return PlanOperand.Value(result)
-                        }
-                        val literal = types.constantBits(value, type)
-                        instructions +=
-                            PlanInstruction(
-                                result,
-                                type,
-                                when (types.kind(type)) {
-                                    PlanTypeKind.ARRAY, PlanTypeKind.STRUCT -> PlanOpcode.ZERO_AGGREGATE
-                                    PlanTypeKind.POINTER -> PlanOpcode.NULL_POINTER
-                                    PlanTypeKind.FLOAT, PlanTypeKind.DOUBLE -> PlanOpcode.FLOAT_CONSTANT
-                                    else -> PlanOpcode.INTEGER_CONSTANT
-                                },
-                                if (types.kind(type) in
-                                    setOf(PlanTypeKind.POINTER, PlanTypeKind.ARRAY, PlanTypeKind.STRUCT)
-                                ) {
-                                    emptyList()
-                                } else {
-                                    listOf(PlanOperand.SignedInteger(literal))
-                                },
-                            )
+                        val index = constants.lowerTyped(ChirTypedConstant(value.type, value.constant), value.semanticId)
+                        instructions += PlanInstruction(result, type, PlanOpcode.CONSTANT, listOf(PlanOperand.Constant(index)))
                         result
                     }
 
@@ -1879,6 +2027,7 @@ internal class StructuredChirLowering(
                 ChirPrimitiveType.UINT16,
                 ChirPrimitiveType.UINT32,
                 ChirPrimitiveType.UINT64,
+                ChirPrimitiveType.UINT_NATIVE,
             )
 
         fun unsupported(

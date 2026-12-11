@@ -1,5 +1,7 @@
 package org.cangnova.cangjie.codegen.structured
 
+import org.cangnova.cangjie.codegen.resolveLlvmExecutable
+
 import org.cangnova.cangjie.chir.core.type.ChirTypeDeclarationId
 
 import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
@@ -107,7 +109,7 @@ class StructuredStructConstructionTest {
     }
 
     private fun lower(pkg: ChirPackage, module: ChirModule, definitions: Boolean = true): LlvmModulePlan =
-        StructuredChirLowering(CGContext(pkg, CodegenOptions(emitRuntimeDeclarations = false)))
+        StructuredChirLowering(CGContext(pkg, CodegenOptions()))
             .lower(module, definitions)
 
     private fun fixture(missingField: Boolean = false, wrongType: Boolean = false): ChirPackage {
@@ -172,14 +174,24 @@ class StructuredStructConstructionTest {
             ChirBlock(exit, "exit", emptyList(), ChirReturnTerminator(id("term:exit"), local("sum"))),
         )
         val main = DefaultChirFunctionDeclaration(id("fn:main"), "main", int, emptyList(), blocks, entry)
+        val declarations = listOf(owner) + if (wrongType) listOf(
+            DefaultChirStructDeclaration(
+                id("type:Other"), "Other", ChirTypeDeclarationId("sample", "Other"),
+                fieldDeclarations = listOf(
+                    DefaultChirVariableDeclaration(id("field:Other:x"), "x", int, false),
+                    DefaultChirVariableDeclaration(id("field:Other:y"), "y", int, false),
+                ),
+            ),
+        ) else emptyList()
         val pkg = ChirPackage(
             id("pkg:sample"), "sample",
-            listOf(ChirModule(id("mod:types"), "types", listOf(owner)), ChirModule(id("mod:main"), "main", listOf(main))),
+            listOf(ChirModule(id("mod:types"), "types", declarations), ChirModule(id("mod:main"), "main", listOf(main))),
         )
         if (!missingField && !wrongType) {
             val report = DefaultChirValidator().validatePackage(pkg)
             assertFalse(report.hasErrors, report.issues.toString())
         }
+        if (wrongType) return pkg
         return ChirPackageCodec.deserialize(ChirPackageCodec.serialize(pkg)).also { assertEquals(pkg, it) }
     }
 
@@ -198,14 +210,14 @@ class StructuredStructConstructionTest {
                 directory.resolve("input-$index.bc").also { Files.write(it, artifacts[1]) }.toString()
             }
             val bin = Path.of(System.getenv("LLVM_DIR"), "bin")
-            val version = ProcessBuilder(bin.resolve("llvm-config").toString(), "--version").start()
+            val version = ProcessBuilder(bin.resolveLlvmExecutable("llvm-config").toString(), "--version").start()
             assertTrue(version.waitFor(10, TimeUnit.SECONDS))
             assertEquals(0, version.exitValue())
             val major = version.inputStream.bufferedReader().use { it.readText() }.trim().substringBefore('.').toInt()
             val flags = if (major == 14) listOf("-opaque-pointers") else emptyList()
             fun run(tool: String, expected: Int, vararg args: String) {
                 val log = directory.resolve("tool.log")
-                val process = ProcessBuilder(listOf(bin.resolve(tool).toString()) + flags + args)
+                val process = ProcessBuilder(listOf(bin.resolveLlvmExecutable(tool).toString()) + flags + args)
                     .redirectErrorStream(true).redirectOutput(log.toFile()).start()
                 try {
                     assertTrue(process.waitFor(30, TimeUnit.SECONDS), "$tool timed out")

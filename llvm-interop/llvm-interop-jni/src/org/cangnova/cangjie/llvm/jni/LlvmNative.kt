@@ -64,7 +64,6 @@ object LlvmNative {
     @JvmStatic external fun moduleAddFunction(module: Long, name: String, functionType: Long): Long
     @JvmStatic external fun moduleAddGlobal(module: Long, type: Long, name: String): Long
     @JvmStatic external fun functionAppendBasicBlock(function: Long, name: String): Long
-    @JvmStatic external fun moduleParseAssemblyInContext(name: String, assembly: String, context: Long): Long
     @JvmStatic external fun modulePrintToString(module: Long): String
     @JvmStatic external fun moduleVerify(module: Long)
     @JvmStatic external fun moduleRunPasses(module: Long, passPipeline: String, targetMachine: Long)

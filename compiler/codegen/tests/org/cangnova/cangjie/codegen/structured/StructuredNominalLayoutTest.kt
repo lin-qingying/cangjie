@@ -1,5 +1,7 @@
 package org.cangnova.cangjie.codegen.structured
 
+import org.cangnova.cangjie.codegen.resolveLlvmExecutable
+
 import org.cangnova.cangjie.chir.core.type.ChirTypeDeclarationId
 
 import org.cangnova.cangjie.chir.core.attribute.ChirStringAttribute
@@ -23,6 +25,7 @@ import org.cangnova.cangjie.chir.core.type.ChirEnumType
 import org.cangnova.cangjie.chir.core.type.ChirPrimitiveType
 import org.cangnova.cangjie.chir.core.type.ChirRefType
 import org.cangnova.cangjie.chir.core.type.ChirResolvedTypeRef
+import org.cangnova.cangjie.chir.core.value.ChirConstant
 import org.cangnova.cangjie.chir.core.value.ChirConstantValue
 import org.cangnova.cangjie.chir.core.value.ChirGlobalValue
 import org.cangnova.cangjie.chir.core.value.ChirLocalValue
@@ -78,7 +81,7 @@ class StructuredNominalLayoutTest {
                 """.trimIndent(),
             )
             val bin = Path.of(llvmDir, "bin")
-            val version = ProcessBuilder(bin.resolve("llvm-config").toString(), "--version").start()
+            val version = ProcessBuilder(bin.resolveLlvmExecutable("llvm-config").toString(), "--version").start()
             assertTrue(version.waitFor(10, TimeUnit.SECONDS))
             assertEquals(0, version.exitValue())
             val major =
@@ -96,7 +99,7 @@ class StructuredNominalLayoutTest {
             ) {
                 val log = directory.resolve("tool.log")
                 val process =
-                    ProcessBuilder(listOf(bin.resolve(tool).toString()) + pointerMode + args)
+                    ProcessBuilder(listOf(bin.resolveLlvmExecutable(tool).toString()) + pointerMode + args)
                         .redirectErrorStream(true)
                         .redirectOutput(log.toFile())
                         .start()
@@ -124,7 +127,7 @@ class StructuredNominalLayoutTest {
     }
 
     private fun lower(pkg: ChirPackage) =
-        StructuredChirLowering(CGContext(pkg, CodegenOptions(emitRuntimeDeclarations = false))).lower(pkg.modules.single())
+        StructuredChirLowering(CGContext(pkg, CodegenOptions())).lower(pkg.modules.single())
 
     private fun fixture(
         payload: Boolean = false,
@@ -159,7 +162,7 @@ class StructuredNominalLayoutTest {
             )
         val choice = DefaultChirEnumDeclaration(ChirSemanticId("type:Choice"), "Choice", ChirTypeDeclarationId("sample", "Choice"), cases = listOf("A", "B"))
 
-        fun c(n: Int) = ChirConstantValue(ChirSemanticId("const:$n"), int, n.toString())
+        fun c(n: Int) = ChirConstantValue(ChirSemanticId("const:$n"), int, ChirConstant.Integer(java.math.BigInteger.valueOf(n.toLong())))
         val global =
             DefaultChirVariableDeclaration(
                 ChirSemanticId("global:record"),
