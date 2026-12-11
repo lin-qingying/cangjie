@@ -20,6 +20,34 @@
 
 提供 LSP 测试共用的辅助。
 
+## CJMP 源码模块图
+
+`initializationOptions.multiModuleOption` 中，每个模块可提供 `cjmp_mode`（`NONE`、`COMMON`、`SPECIFIC`）和 `depends_on`（refinement 父模块名列表）。`requires` 表达普通依赖，`depends_on` 表达 common/specific 层级；两种依赖分别进入模块模型。
+
+```json
+{
+  "multiModuleOption": {
+    "file:///workspace/base": {
+      "name": "base-definitions",
+      "cjmp_mode": "COMMON",
+      "source_sets": {
+        "main": { "source_roots": ["file:///workspace/base/src"] }
+      }
+    },
+    "file:///workspace/native": {
+      "name": "native-implementation",
+      "cjmp_mode": "SPECIFIC",
+      "depends_on": ["base-definitions"],
+      "source_sets": {
+        "main": { "source_roots": ["file:///workspace/native/src"] }
+      }
+    }
+  }
+}
+```
+
+角色属于模块，不由机器目标平台决定。未指定角色时，模块模型根据 refinement 图确定角色；显式 `NONE` 保持关闭。模块数据绑定角色快照，LL 会话直接消费同一事实。refinement 层级按拓扑顺序提供，未知或歧义父模块、self-edge 和环会在模块图发布前被拒绝。
+
 ## 与 IDE 的关系
 
 `:lsp` 是**仓颉端**的 Language Server 实现（如果未来需要把仓颉前端作为 LSP server 暴露给其它编辑器）；

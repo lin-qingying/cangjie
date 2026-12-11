@@ -25,9 +25,9 @@
 - **永久关闭原则**：代码落地 + 新增针对性单测通过 + PR 相关前端/LL/序列化 CI 绿即**永久关闭**；后续回归由自动化 CI 兜底，**绝不**因 HEAD SHA 变化而将已关闭项倒退回 `OPEN`。
 - **按风险分级审查**：仅涉及 `resolve`/`providers`/跨模块公共接口架构变更时对照 Kotlin K2 与官方源码复核；常规缺陷修复、测试/编译修复直接编码验证。
 
-## 3. 原 70 项审查条目最终处置（62 项已关闭/退场，仅保留少量有界缺口）
+## 3. 原 70 项审查条目最终处置（63 项已关闭/退场，仅保留少量有界缺口）
 
-### 3.1 正式关闭 / 退场（62 项）
+### 3.1 正式关闭 / 退场（63 项）
 
 | 分组 | 条目 ID | 数量 | 关闭依据 |
 | --- | --- | ---: | --- |
@@ -36,6 +36,7 @@
 | 剥离后端/CLI/多 alpha 后关闭 | `H6` | 1 | CJO 读取格式版本与 common 输入门已在 PR #20 落地；CHIR/LLVM 后端与 CLI 写出不纳入。 |
 | 核心已落地或非 CJMP 扩张 | `D5`, `E12`, `G3` | 3 | `D5` 声明级 override 已合入（`050e7ee99`）且属通用重构；`E12` 分层调度已落地；`G3` standalone（`a35c5d7a`）与 LSP（`800343b7`）文件归属均已修复并通过定向测试。 |
 | 合并视图已落地（仅留 10 分钟快速核查） | `C3` | 1 | 2026-10 已改为消费合并成员图（194/194）；彻底剥离 11-13 附加的 `CheckFunctionLinkage`/SOURCE 扩张，仅在下节快速确认无真实 CJMP 重定义残留。 |
+| 阶段二已合入 | `G5` | 1 | PR #23 已合入 `b4ddfbfe1`：共享成员作用域配置、LL `This`/类体遮蔽测试和相关 CJMP/稳定 SDK/质量 CI 均已通过。 |
 
 ### 3.2 唯一活跃任务清单
 
@@ -47,13 +48,13 @@
   - 已修复 `:code-insight:highlighting`、`:lsp`、`:analysis:decompiled:decompiler-to-psi`、`:cfir:analysis-tests` 5 处编译错误（`CodeQL` 已转绿）；
   - 已修复 `FrontendMacroConstructionExecutionTest`、`CjmpTwoPhaseCompilationTest`、`ArraySizeStubsLibraryExtendTest`、`AnalysisApiCfirDiagnosticsTest.decompiledLibraryAliasUseSites`（7 项 SDK 兼容/钉扎测试全部转绿）；
   - 已清理全 PR 846 个变动 Kotlin 文件的改动行 `ktlint` 违规至 0，并修复 `check_ktlint_diff.py` 多行解析问题。
-- [ ] 待本轮 CI 终态后核对剩余非后端域测试（`frontend-syntax` / `frontend-support` / `middleware` / `sdk_required`），处理完真实回归后合入 `main`。
+- [x] PR #20 已合入 `main`（`e86f3e35d`）；后续按阶段二的有界任务推进。
 
 #### 阶段二：剩余有界小任务（合入 PR #20 后逐项独立小 PR 推进）
 
 | 优先级 | ID | 唯一保留范围（严格有界） | 完成标准 |
 | --- | --- | --- | --- |
-| 1 | **`G5`** | `LLCfirTypeLazyResolver` 复用 `CfirTypeResolveTransformer` 共享成员作用域配置，删除手抄 `buildConfiguration` 副本与 `ClassId` 反查，修复 LL 下 `This` 返回类型与类体遮蔽。 | 删除副本 + 新增 LL `This`/类体遮蔽单测 + 相关 CI 绿。 |
+| 1 | **`G5`（已关闭）** | `LLCfirTypeLazyResolver` 复用 `CfirTypeResolveTransformer` 共享成员作用域配置，删除手抄 `buildConfiguration` 副本与 `ClassId` 反查，修复 LL 下 `This` 返回类型与类体遮蔽。 | 已满足完成标准并合入 PR #23（`b4ddfbfe1`），不因后续 HEAD 变化重新验收。 |
 | 2 | **`G1`** | 生产 LL 会话从 `CaModule` 获取 CJMP 角色，在 standalone / LSP provider 接入 `dependsOn` 边（不含 CLI/宏/constructor 泛化扩张）。 | 新增 1 个 standalone/LSP 多模块（common + specific）集成测试通过 + 相关 CI 绿。 |
 | 3 | **`E8` + `E9` + `F4`** | 三个小型 Core CJMP 修复（可合 1 个 PR）：`E8` 泛型约束比较传入存储的外层类型参数映射；`E9` `CfirCommonSpecificExtendChecker` 复用 `CfirRedeclarationPresenter` 按签名判重；`F4` 模块同一性改用 `CfirModuleData` 判等（不做 49 版本 DAG 考古）。 | 3 项各自最小正反例单测通过 + 相关 CI 绿。 |
 | 4 | **`C4`** | 清点并删除仍残留的零散 CJMP 遮蔽后置过滤或函数引用绕过，统一经 `CfirCjmpActualizingScope` 处理。 | 无残余散落过滤 + 函数引用/precollected 单测通过 + 相关 CI 绿。 |

@@ -66,7 +66,6 @@ import org.cangnova.cangjie.cfir.symbols.CfirDummyCompilerLazyDeclarationResolve
 import org.cangnova.cangjie.cfir.symbols.CfirLazyDeclarationResolver
 import org.cangnova.cangjie.psi.CjCodeFragment
 import org.cangnova.cangjie.psi.CjFile
-import org.cangnova.cangjie.platform.isMultiPlatform
 import java.io.File
 import org.cangnova.cangjie.utils.exceptions.errorWithAttachment
 import org.cangnova.cangjie.utils.exceptions.requireWithAttachment
@@ -469,6 +468,7 @@ internal abstract class LLCfirAbstractSessionFactory(protected val project: Proj
             registerIdeComponents(project, languageVersionSettings)
             register(CfirLazyDeclarationResolver::class, CfirDummyCompilerLazyDeclarationResolver)
             registerCommonComponents(languageVersionSettings)
+            registerCjmpModuleSettings()
             registerCommonComponentsAfterExtensionsAreConfigured()
             /*
              * 二进制库 session 虽然不做源码 lazy resolve，但库反序列化声明的
@@ -826,31 +826,19 @@ internal abstract class LLCfirAbstractSessionFactory(protected val project: Proj
         sourceModuleData: LLCfirModuleData,
     ) {
         val dependsOnModules = module.transitiveDependsOnDependencies
-        val commonPartLibraries = dependsOnModules.filterIsInstance<CaLibraryModule>()
-            .filter { it.cjmpCommonPartCjoPaths.isNotEmpty() }
-        // 模式来自持久模块配置；未指定时按真实 refinement 图推导，不把目标架构等同于编译角色。
-        val mode = when (module.cjmpCompilationMode) {
-            CaCjmpCompilationMode.NONE -> CfirCjmpMode.NONE
-            CaCjmpCompilationMode.COMMON -> CfirCjmpMode.COMMON
-            CaCjmpCompilationMode.SPECIFIC -> CfirCjmpMode.SPECIFIC
-            null -> when {
-                module.directDependsOnDependencies.isNotEmpty() -> CfirCjmpMode.SPECIFIC
-                module.targetPlatform.isMultiPlatform() || projectStructureProvider.getImplementingModules(module).isNotEmpty() ->
-                    CfirCjmpMode.COMMON
-                else -> CfirCjmpMode.NONE
-            }
-        }
-        val commonPartInputs = CjmpCommonPartInputs.from(
-            commonPartLibraries.flatMap { library ->
-                library.cjmpCommonPartCjoPaths.map { path ->
-                    CjmpCommonPartInput(path.toAbsolutePath().normalize().toString(), chirPath = null)
-                }
-            },
-        )
-        register(
-            CfirCjmpSettingsComponent::class,
-            CfirCjmpSettingsComponent(commonPartInputs = commonPartInputs, explicitMode = mode),
-        )
+        val commonPartLibraries =
+            dependsOnModules
+                .filterIsInstance<CaLibraryModule>()
+                .filter { it.cjmpCommonPartCjoPaths.isNotEmpty() }
+        val commonPartInputs =
+            CjmpCommonPartInputs.from(
+                commonPartLibraries.flatMap { library ->
+                    library.cjmpCommonPartCjoPaths.map { path ->
+                        CjmpCommonPartInput(path.toAbsolutePath().normalize().toString(), chirPath = null)
+                    }
+                },
+            )
+        registerCjmpModuleSettings(commonPartInputs)
 
         val moduleDataWithFilters = linkedMapOf<CfirModuleData, LibraryPathFilter>()
         val regularDependencies = (module.directRegularDependencies + module.directFriendDependencies)
@@ -897,6 +885,14 @@ internal abstract class LLCfirAbstractSessionFactory(protected val project: Proj
         )
     }
 
+    /** 所有 LL session 从已绑定的模块角色快照装配 CJMP 设置，源码入口再补充 common CJO 输入。 */
+    private fun LLCfirSession.registerCjmpModuleSettings(commonPartInputs: CjmpCommonPartInputs = CjmpCommonPartInputs.EMPTY) {
+        register(
+            CfirCjmpSettingsComponent::class,
+            CfirCjmpSettingsComponent(commonPartInputs = commonPartInputs, explicitMode = llCfirModuleData.cjmpMode),
+        )
+    }
+
     /**
      * 注册所有 session 类型共享的 IDE 与 CFIR 公共组件。
      */
@@ -907,6 +903,7 @@ internal abstract class LLCfirAbstractSessionFactory(protected val project: Proj
     ) {
         registerIdeComponents(project, languageVersionSettings)
         registerCommonComponents(languageVersionSettings)
+        registerCjmpModuleSettings()
         register(
             CfirPreludeSettingsComponent::class, CfirPreludeSettingsComponent(
                 languageVersionSettings.getFlag(

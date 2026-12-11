@@ -43,6 +43,10 @@ interface CaDanglingFileModule : CaSourceModule {
      */
     val contextModule: CaModule
 
+    /** 游离文件不是独立编译单元，显式 CJMP 配置来自上下文模块。 */
+    override val cjmpCompilationMode: CaCjmpCompilationMode?
+        get() = contextModule.cjmpCompilationMode
+
     /**
      * 控制游离文件在解析非局部声明时优先走自身还是上下文模块。
      */

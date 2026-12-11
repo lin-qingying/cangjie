@@ -50,6 +50,11 @@ class CaStandaloneProjectStructure(
      */
     override val allModules: List<CaModule>,
 ) : CangJieStaticProjectStructureProvider(), CaModuleProvider, CaModificationTracker, CaSessionInvalidationService, CaResolutionScopeProvider {
+    init {
+        // 发布平台模块图前，通过模块模型的统一拓扑闭包验证完整 refinement 层级。
+        allModules.forEach { it.transitiveDependsOnDependencies }
+    }
+
     /**
      * Standalone 模块图必须显式绑定到唯一的 IntelliJ Project。
      */
