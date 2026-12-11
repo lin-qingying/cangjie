@@ -8,7 +8,9 @@ import org.gradle.api.tasks.testing.junitplatform.JUnitPlatformOptions
 val ciTestProjectGroups =
     linkedMapOf(
         "ciFrontendSyntaxTest" to "frontend-syntax",
-        "ciFrontendAnalysisTest" to "frontend-analysis",
+        "ciFrontendAnalysisApiTest" to "frontend-analysis-api",
+        "ciFrontendCfirTest" to "frontend-cfir",
+        "ciFrontendCfirAnalysisTest" to "frontend-cfir-analysis",
         "ciFrontendSupportTest" to "frontend-support",
         "ciBackendIrTest" to "backend-ir",
         "ciBackendCodegenTest" to "backend-codegen",
@@ -28,8 +30,12 @@ fun ciTestDomain(projectPath: String): String =
         listOf(":lsp", ":macro", ":compiler:plugin", ":gradle-queue-cli")
             .any { projectPath == it || projectPath.startsWith("$it:") } -> "middleware"
 
-        listOf(":analysis", ":cfir", ":resolution.common")
-            .any { projectPath == it || projectPath.startsWith("$it:") } -> "frontend-analysis"
+        projectPath == ":analysis" || projectPath.startsWith(":analysis:") -> "frontend-analysis-api"
+
+        projectPath == ":cfir:analysis-tests" -> "frontend-cfir-analysis"
+
+        listOf(":cfir", ":resolution.common")
+            .any { projectPath == it || projectPath.startsWith("$it:") } -> "frontend-cfir"
 
         listOf(":psi", ":compiler:frontend", ":compiler:frontend-arguments-generator", ":compiler:arguments")
             .any { projectPath == it || projectPath.startsWith("$it:") } -> "frontend-syntax"
@@ -48,6 +54,12 @@ ciTestProjectGroups.forEach { (taskName, domain) ->
                 dependsOn(selectedProject.tasks.matching { it.name == "test" })
             }
     }
+}
+
+tasks.register("ciFrontendAnalysisTest") {
+    group = "verification"
+    description = "Run all frontend analysis and CFIR test groups."
+    dependsOn("ciFrontendAnalysisApiTest", "ciFrontendCfirTest", "ciFrontendCfirAnalysisTest")
 }
 
 val verifyCiTestGroups =

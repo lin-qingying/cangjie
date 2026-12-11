@@ -41,15 +41,44 @@ sourceSets {
     "testFixtures" { projectDefault() }
 }
 
+tasks.withType<Test>().configureEach {
+    group = "verification"
+    // CFIR 批量分析会在同一 test worker 中累积分析状态，需要独立配置测试 JVM 堆大小。
+    maxHeapSize = "2g"
+    workingDir = rootDir
+    val updateTestData = System.getProperty("update.test.data")
+    if (updateTestData != null) {
+        systemProperty("update.test.data", updateTestData)
+    }
+}
+
+val lltSuites = mapOf(
+    "LightTree" to "org.cangnova.cangjie.cfir.analysis.tests.CfirAnalysisLLTTestGenerated",
+    "Psi" to "org.cangnova.cangjie.cfir.analysis.tests.CfirAnalysisLLTPsiTestGenerated",
+)
+val lltAtoETag = "cfirLltAtoE"
+
 projectTests {
-    testTask(jUnitMode = JUnitMode.JUnit5) {
-        // 全量 LLT 会在同一 test worker 中累计 8000 余项编译器分析状态；Gradle 默认测试堆
-        // 已连续两次在结果 XML 全部写出后耗尽。显式配置模块级测试堆，保证全量验证能正常收尾。
-        maxHeapSize = "2g"
-        workingDir = rootDir
-        val updateTestData = System.getProperty("update.test.data")
-        if (updateTestData != null) {
-            systemProperty("update.test.data", updateTestData)
+    testTask(jUnitMode = JUnitMode.JUnit5)
+
+    testTask("diagnosticsTest", jUnitMode = JUnitMode.JUnit5, skipInLocalBuild = false) {
+        description = "Run CFIR analysis tests outside the generated LLT suites."
+        filter {
+            lltSuites.values.forEach { suite -> excludeTestsMatching("$suite*") }
+        }
+    }
+
+    lltSuites.forEach { (frontend, suite) ->
+        // JUnit 标签随嵌套容器传递。两组按同一个标签正反过滤，外层方法也会归入其中一组。
+        testTask("llt${frontend}AtoETest", jUnitMode = JUnitMode.JUnit5, skipInLocalBuild = false) {
+            description = "Run the $frontend LLT nested suites starting with A through E."
+            filter { includeTestsMatching("$suite*") }
+            useJUnitPlatform { includeTags(lltAtoETag) }
+        }
+        testTask("llt${frontend}RemainingTest", jUnitMode = JUnitMode.JUnit5, skipInLocalBuild = false) {
+            description = "Run the remaining $frontend LLT tests."
+            filter { includeTestsMatching("$suite*") }
+            useJUnitPlatform { excludeTags(lltAtoETag) }
         }
     }
 

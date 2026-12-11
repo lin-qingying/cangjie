@@ -21,6 +21,7 @@ class CfirAnalysisLLTPsiTestGenerated : AbstractCfirPsiLlTDiagnosticsTest() {
 
     @TestMetadata("CompoundAssign")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class CompoundAssign : AbstractCfirPsiLlTDiagnosticsTest() {
         @Test
@@ -163,6 +164,7 @@ class CfirAnalysisLLTPsiTestGenerated : AbstractCfirPsiLlTDiagnosticsTest() {
 
     @TestMetadata("ErrMsgs")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class ErrMsgs : AbstractCfirPsiLlTDiagnosticsTest() {
         @Test
@@ -467,6 +469,7 @@ class CfirAnalysisLLTPsiTestGenerated : AbstractCfirPsiLlTDiagnosticsTest() {
 
     @TestMetadata("Extend")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class Extend : AbstractCfirPsiLlTDiagnosticsTest() {
         @Test
@@ -3343,6 +3346,7 @@ class CfirAnalysisLLTPsiTestGenerated : AbstractCfirPsiLlTDiagnosticsTest() {
 
     @TestMetadata("Extend_Positive")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class ExtendPositive : AbstractCfirPsiLlTDiagnosticsTest() {
         @Test
@@ -3371,6 +3375,7 @@ class CfirAnalysisLLTPsiTestGenerated : AbstractCfirPsiLlTDiagnosticsTest() {
 
     @TestMetadata("Extend_import")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class ExtendImport : AbstractCfirPsiLlTDiagnosticsTest() {
         @Test
@@ -5355,6 +5360,7 @@ class CfirAnalysisLLTPsiTestGenerated : AbstractCfirPsiLlTDiagnosticsTest() {
 
     @TestMetadata("accessibility")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class Accessibility : AbstractCfirPsiLlTDiagnosticsTest() {
         @Test
@@ -5451,6 +5457,7 @@ class CfirAnalysisLLTPsiTestGenerated : AbstractCfirPsiLlTDiagnosticsTest() {
 
     @TestMetadata("array")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class Array : AbstractCfirPsiLlTDiagnosticsTest() {
         @Test
@@ -5651,6 +5658,7 @@ class CfirAnalysisLLTPsiTestGenerated : AbstractCfirPsiLlTDiagnosticsTest() {
 
     @TestMetadata("assign")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class Assign : AbstractCfirPsiLlTDiagnosticsTest() {
         @Test
@@ -5797,6 +5805,7 @@ class CfirAnalysisLLTPsiTestGenerated : AbstractCfirPsiLlTDiagnosticsTest() {
 
     @TestMetadata("binary")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class Binary : AbstractCfirPsiLlTDiagnosticsTest() {
         @Test
@@ -5925,6 +5934,7 @@ class CfirAnalysisLLTPsiTestGenerated : AbstractCfirPsiLlTDiagnosticsTest() {
 
     @TestMetadata("blockexpr")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class Blockexpr : AbstractCfirPsiLlTDiagnosticsTest() {
         @Test
@@ -5995,6 +6005,7 @@ class CfirAnalysisLLTPsiTestGenerated : AbstractCfirPsiLlTDiagnosticsTest() {
 
     @TestMetadata("bottomType")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class BottomType : AbstractCfirPsiLlTDiagnosticsTest() {
         @Test
@@ -6035,6 +6046,7 @@ class CfirAnalysisLLTPsiTestGenerated : AbstractCfirPsiLlTDiagnosticsTest() {
 
     @TestMetadata("box")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class Box : AbstractCfirPsiLlTDiagnosticsTest() {
         @Test
@@ -6343,6 +6355,7 @@ class CfirAnalysisLLTPsiTestGenerated : AbstractCfirPsiLlTDiagnosticsTest() {
 
     @TestMetadata("call")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class Call : AbstractCfirPsiLlTDiagnosticsTest() {
         @Test
@@ -6899,6 +6912,7 @@ class CfirAnalysisLLTPsiTestGenerated : AbstractCfirPsiLlTDiagnosticsTest() {
 
     @TestMetadata("capture")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class Capture : AbstractCfirPsiLlTDiagnosticsTest() {
         @Test
@@ -6937,6 +6951,7 @@ class CfirAnalysisLLTPsiTestGenerated : AbstractCfirPsiLlTDiagnosticsTest() {
 
     @TestMetadata("class")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class Class : AbstractCfirPsiLlTDiagnosticsTest() {
         @Test
@@ -9959,6 +9974,7 @@ class CfirAnalysisLLTPsiTestGenerated : AbstractCfirPsiLlTDiagnosticsTest() {
 
     @TestMetadata("concurrency")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class Concurrency : AbstractCfirPsiLlTDiagnosticsTest() {
         @Test
@@ -10023,6 +10039,7 @@ class CfirAnalysisLLTPsiTestGenerated : AbstractCfirPsiLlTDiagnosticsTest() {
 
     @TestMetadata("conditional-compilation")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class ConditionalCompilation : AbstractCfirPsiLlTDiagnosticsTest() {
         @Test
@@ -10045,6 +10062,7 @@ class CfirAnalysisLLTPsiTestGenerated : AbstractCfirPsiLlTDiagnosticsTest() {
 
     @TestMetadata("const")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class Const : AbstractCfirPsiLlTDiagnosticsTest() {
         @Test
@@ -10067,6 +10085,7 @@ class CfirAnalysisLLTPsiTestGenerated : AbstractCfirPsiLlTDiagnosticsTest() {
 
     @TestMetadata("const_evaluation")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class ConstEvaluation : AbstractCfirPsiLlTDiagnosticsTest() {
         @Test
@@ -10537,6 +10556,7 @@ class CfirAnalysisLLTPsiTestGenerated : AbstractCfirPsiLlTDiagnosticsTest() {
 
     @TestMetadata("constraint_check")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class ConstraintCheck : AbstractCfirPsiLlTDiagnosticsTest() {
         @Test
@@ -10871,6 +10891,7 @@ class CfirAnalysisLLTPsiTestGenerated : AbstractCfirPsiLlTDiagnosticsTest() {
 
     @TestMetadata("desugar_error_report")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class DesugarErrorReport : AbstractCfirPsiLlTDiagnosticsTest() {
         @Test
@@ -10899,6 +10920,7 @@ class CfirAnalysisLLTPsiTestGenerated : AbstractCfirPsiLlTDiagnosticsTest() {
 
     @TestMetadata("effect")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class Effect : AbstractCfirPsiLlTDiagnosticsTest() {
         @Test
@@ -10927,6 +10949,7 @@ class CfirAnalysisLLTPsiTestGenerated : AbstractCfirPsiLlTDiagnosticsTest() {
 
     @TestMetadata("enum")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class Enum : AbstractCfirPsiLlTDiagnosticsTest() {
         @Test
@@ -11527,6 +11550,7 @@ class CfirAnalysisLLTPsiTestGenerated : AbstractCfirPsiLlTDiagnosticsTest() {
 
     @TestMetadata("exception")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class Exception : AbstractCfirPsiLlTDiagnosticsTest() {
         @Test
@@ -11633,6 +11657,7 @@ class CfirAnalysisLLTPsiTestGenerated : AbstractCfirPsiLlTDiagnosticsTest() {
 
     @TestMetadata("extends_implements_interface_duplicated")
     @TestDataPath("${'$'}PROJECT_ROOT")
+    @org.junit.jupiter.api.Tag("cfirLltAtoE")
     @Nested
     inner class ExtendsImplementsInterfaceDuplicated : AbstractCfirPsiLlTDiagnosticsTest() {
         @Test

@@ -290,8 +290,26 @@ jobs:
           - id: frontend-syntax
             task: ciFrontendSyntaxTest
             timeout_minutes: 60
-          - id: frontend-analysis
-            task: ciFrontendAnalysisTest
+          - id: frontend-analysis-api
+            task: ciFrontendAnalysisApiTest
+            timeout_minutes: 90
+          - id: frontend-cfir
+            task: ciFrontendCfirTest
+            timeout_minutes: 90
+          - id: frontend-cfir-diagnostics
+            task: :cfir:analysis-tests:diagnosticsTest
+            timeout_minutes: 90
+          - id: frontend-cfir-llt-light-tree-a-e
+            task: :cfir:analysis-tests:lltLightTreeAtoETest
+            timeout_minutes: 90
+          - id: frontend-cfir-llt-light-tree-remaining
+            task: :cfir:analysis-tests:lltLightTreeRemainingTest
+            timeout_minutes: 90
+          - id: frontend-cfir-llt-psi-a-e
+            task: :cfir:analysis-tests:lltPsiAtoETest
+            timeout_minutes: 90
+          - id: frontend-cfir-llt-psi-remaining
+            task: :cfir:analysis-tests:lltPsiRemainingTest
             timeout_minutes: 90
           - id: frontend-support
             task: ciFrontendSupportTest
