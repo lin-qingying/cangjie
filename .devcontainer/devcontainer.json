@@ -9,7 +9,7 @@
     "LLVM_DIR": "/usr/lib/llvm-14",
     "ORG_GRADLE_PROJECT_llvm.dir": "/usr/lib/llvm-14"
   },
-  "postCreateCommand": "chmod +x ./gradlew && ./gradlew help --no-daemon",
+  "postCreateCommand": "bash ./gradlew help --no-daemon",
   "customizations": {
     "vscode": {
       "extensions": [
