@@ -93,7 +93,7 @@ class SourceContainerDiagnosticQueryTest :
                 mainFile to
                     listOf(
                         ExpectedDiagnostic(first, CfirErrors.UNDEFINED_VARIABLE),
-                        ExpectedDiagnostic(first, CfirErrors.GLOBAL_VAR_USED_BEFORE_INITIALIZATION, highlightLength = 1),
+                        ExpectedDiagnostic(first, CfirErrors.GLOBAL_VAR_USED_BEFORE_INITIALIZATION),
                         ExpectedDiagnostic(unrelated, CfirErrors.UNRESOLVED_REFERENCE),
                     ),
             ),
@@ -124,8 +124,8 @@ class SourceContainerDiagnosticQueryTest :
             mapOf(
                 mainFile to
                     listOf(
-                        ExpectedDiagnostic(second, CfirErrors.GLOBAL_VAR_USED_BEFORE_INITIALIZATION, highlightLength = 1),
-                        ExpectedDiagnostic(fourth, CfirErrors.GLOBAL_VAR_USED_BEFORE_INITIALIZATION, highlightLength = 1),
+                        ExpectedDiagnostic(second, CfirErrors.GLOBAL_VAR_USED_BEFORE_INITIALIZATION),
+                        ExpectedDiagnostic(fourth, CfirErrors.GLOBAL_VAR_USED_BEFORE_INITIALIZATION),
                     ),
             ),
             targetFirst,
@@ -185,8 +185,7 @@ class SourceContainerDiagnosticQueryTest :
     }
 
     /**
-     * 官方生成 I/G 后按相同主范围保存一条；公有 API 的 I 全名与 G 首字符范围不同，保留两条。
-     * 不把 CLI 保存层的合并误解为静态依赖边不存在。
+     * 公有 API 保留两类独立诊断，并均覆盖完整标识符；CLI 的主范围去重不改变静态依赖事实。
      */
     @ParameterizedTest(name = "target first: {0}")
     @ValueSource(booleans = [false, true])
@@ -201,7 +200,7 @@ class SourceContainerDiagnosticQueryTest :
                 mainFile to
                     listOf(
                         ExpectedDiagnostic(second, CfirErrors.USED_BEFORE_INITIALIZATION),
-                        ExpectedDiagnostic(second, CfirErrors.GLOBAL_VAR_USED_BEFORE_INITIALIZATION, highlightLength = 1),
+                        ExpectedDiagnostic(second, CfirErrors.GLOBAL_VAR_USED_BEFORE_INITIALIZATION),
                     ),
             ),
             targetFirst,
