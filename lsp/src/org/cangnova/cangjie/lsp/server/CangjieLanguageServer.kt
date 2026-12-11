@@ -312,8 +312,9 @@ class CangjieLanguageServer(
     /**
      * 关闭已经初始化的服务端上下文。
      *
-     * 未初始化时不会反向触发环境创建，关闭过程保证幂等。
+     * 未初始化时不会反向触发环境创建；并发关闭调用须等待同一资源释放过程完成。
      */
+    @Synchronized
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
         if (serverContextLazy.isInitialized()) {

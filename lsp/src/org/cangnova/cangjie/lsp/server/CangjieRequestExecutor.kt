@@ -4,6 +4,7 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.ThreadFactory
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -108,14 +109,20 @@ class CangjieRequestExecutor(
     }
 
     /**
-     * 关闭请求执行器并取消仍在队列中的任务。
+     * 取消排队任务并等待正在执行的请求退出，返回后才能释放请求使用的分析资源。
      */
     override fun close() {
+        check(Thread.currentThread() !== workerThread) {
+            "Cannot close the LSP request executor from its worker"
+        }
         val pending = synchronized(lifecycleLock) {
             executor.shutdownNow()
             pendingFutures.toList().also { pendingFutures.clear() }
         }
         // shutdownNow 只返回未运行任务，不能完成 supplyAsync 的 future；所有等待方必须收到取消。
         pending.forEach { it.cancel(true) }
+        check(executor.awaitTermination(30, TimeUnit.SECONDS)) {
+            "LSP request worker did not terminate before analysis resources were disposed"
+        }
     }
 }

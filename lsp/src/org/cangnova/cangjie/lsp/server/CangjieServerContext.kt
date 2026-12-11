@@ -291,11 +291,11 @@ class CangjieServerContext(
     /**
      * 关闭 analysis facade、请求执行器和 LSP 环境。
      *
-     * 关闭顺序保证上层语义资源先释放，再释放承载它们的执行器和平台环境。
+     * 先停止并等待请求线程退出，再释放语义资源与平台环境，避免诊断收集访问已释放的会话。
      */
     override fun close() {
-        analysisFacade.close()
         requestExecutor.close()
+        analysisFacade.close()
         environment.close()
     }
 }

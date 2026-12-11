@@ -1,5 +1,6 @@
 package org.cangnova.cangjie.lsp.server
 
+import org.cangnova.cangjie.analysis.low.level.api.cfir.diagnostics.DiagnosticCollectionFailures
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -7,13 +8,49 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
 import java.util.concurrent.CancellationException
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicInteger
 
 /** 直接使用真实产品执行器验证队列收尾，不替换 server/engine 或模拟语义结果。 */
 @Timeout(10)
 class CangjieRequestExecutorLifecycleContractTest {
+    @Test
+    fun `shutdown waits for active diagnostic collection cleanup`() {
+        val started = CountDownLatch(1)
+        val interrupted = CountDownLatch(1)
+        val finishCleanup = CountDownLatch(1)
+        val executor = CangjieRequestExecutor()
+        val closingExecutor = Executors.newSingleThreadExecutor()
+        try {
+            executor.executeNotification {
+                DiagnosticCollectionFailures.withCollection {
+                    started.countDown()
+                    try {
+                        finishCleanup.await()
+                    } catch (_: InterruptedException) {
+                        // 诊断取消仍要完成批次收尾；控制此边界以验证 close 不能提前返回。
+                        interrupted.countDown()
+                        finishCleanup.await()
+                    }
+                }
+            }
+            assertTrue(started.await(5, TimeUnit.SECONDS))
+            val closing = closingExecutor.submit { executor.close() }
+            assertTrue(interrupted.await(5, TimeUnit.SECONDS))
+            assertThrows(TimeoutException::class.java) { closing.get(100, TimeUnit.MILLISECONDS) }
+            finishCleanup.countDown()
+            closing.get(5, TimeUnit.SECONDS)
+            DiagnosticCollectionFailures.clearAll()
+        } finally {
+            finishCleanup.countDown()
+            closingExecutor.shutdownNow()
+            executor.close()
+        }
+    }
+
     @Test
     fun `shutdown completes queued notification futures`() {
         val started = CountDownLatch(1)
