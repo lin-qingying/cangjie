@@ -160,10 +160,12 @@ class CfirTypeResolveTransformer(
     }
     /** 单个类型引用解析器，负责把具体 `CfirTypeRef` 转为 resolved type ref。 */
     private val typeResolverTransformer = CfirSpecificTypeResolverTransformer(session)
-    /** 当前 use-site 文件，供 low-level TYPES 和导入 scope 构造复用。 */
-    private var currentFile: CfirFile? = null
-    /** 当前 low-level 指定解析路径中的外围 class-like 栈。 */
-    private val classDeclarationsStack: ArrayDeque<CfirClassLikeDeclaration> = ArrayDeque()
+
+    /** eager 遍历和 LL 指定解析共用的当前词法类型配置。 */
+    private var currentConfiguration = CfirTypeResolutionConfiguration.EMPTY
+
+    /** 最近容器进入类体前的配置，供容器自身类型参数的上界解析使用。 */
+    private var configurationBeforeClassScopes = CfirTypeResolutionConfiguration.EMPTY
 
     /**
      * 在完整 TYPES 遍历前解析文件内所有声明的类型参数上界。
@@ -173,7 +175,7 @@ class CfirTypeResolveTransformer(
      */
     fun preResolveTypeParameterBounds(file: CfirFile) {
         withFileScope(file) {
-            val configuration = buildConfiguration(file)
+            val configuration = currentConfiguration
             for (declaration in file.declarations) {
                 preResolveTypeParameterBounds(declaration, configuration)
             }
@@ -186,14 +188,20 @@ class CfirTypeResolveTransformer(
         data: CfirTypeResolutionConfiguration,
     ) {
         val owner = declaration as? CfirTypeParameterRefsOwner
-        val nestedConfiguration = if (owner != null) {
-            data
-                .withTopContainer(declaration)
-                .withAdditionalTypeParameters(owner.typeParameters.filterIsInstance<CfirTypeParameter>())
-                .also { configuration -> resolveTypeParameterBounds(owner, configuration) }
-        } else {
-            data
-        }
+        val nestedConfiguration =
+            if (owner != null) {
+                val configuration =
+                    if (declaration is CfirClassLikeDeclaration) {
+                        classHeaderConfiguration(declaration, data)
+                    } else {
+                        data
+                            .withTopContainer(declaration)
+                            .withAdditionalTypeParameters(owner.typeParameters.filterIsInstance<CfirTypeParameter>())
+                    }
+                configuration.also { resolveTypeParameterBounds(owner, it) }
+            } else {
+                data
+            }
 
         if (declaration is CfirTypeAlias) {
             declaration.transformExpandedTypeRef(this, nestedConfiguration)
@@ -222,7 +230,7 @@ class CfirTypeResolveTransformer(
     override fun transformFile(file: CfirFile, data: CfirTypeResolutionConfiguration): CfirFile {
         checkSessionConsistency(file)
         return withFileScope(file) {
-            super.transformFile(file, buildConfiguration(file))
+            super.transformFile(file, currentConfiguration)
         }
     }
 
@@ -271,9 +279,7 @@ class CfirTypeResolveTransformer(
         declaration: CfirClassDeclaration,
         data: CfirTypeResolutionConfiguration,
     ) {
-        val configuration = data
-            .withTopContainer(declaration)
-            .withAdditionalTypeParameters(declaration.typeParametersForResolution())
+        val configuration = classHeaderConfiguration(declaration, data)
         resolveTypeParameterBounds(declaration, configuration)
         declaration.transformSuperTypeRefs(this, configuration)
         declaration.transformAnnotations(this, configuration)
@@ -281,10 +287,27 @@ class CfirTypeResolveTransformer(
         // 成员会遮蔽外层类型名（`public var WrappedJob: Job` 的 `Job` 报 not_a_type）。父类型
         // 与父类型成员不参与该层——官方由 `ProcessStructDeclBody` 在独立路径处理。父类型本身
         // 的 ref 已在上一步用未扩充的 configuration 解析，不受该作用域影响。
-        declaration.transformDeclarations(
-            this,
-            configuration.withEnclosingClassBodyScopes(listOf(declaration)),
-        )
+        withClassScopes(declaration, configuration) {
+            declaration.transformDeclarations(this, currentConfiguration)
+        }
+    }
+
+    /** 类头只继承外层类体，当前类的成员名称在进入类体后才参与查找。 */
+    private fun classHeaderConfiguration(
+        declaration: CfirClassLikeDeclaration,
+        data: CfirTypeResolutionConfiguration,
+    ): CfirTypeResolutionConfiguration {
+        val configuration =
+            data
+                .withTopContainer(declaration)
+                .withAdditionalTypeParameters(declaration.typeParametersForResolution())
+        return if (declaration is CfirClassDeclaration) {
+            configuration.withContainingClassDeclarations(
+                listOf(declaration) + data.containingClassDeclarations.filterNot { it === declaration },
+            )
+        } else {
+            configuration
+        }
     }
 
     /**
@@ -292,7 +315,9 @@ class CfirTypeResolveTransformer(
      */
     override fun transformExtend(extend: CfirExtend, data: CfirTypeResolutionConfiguration): CfirExtend {
         val configuration = transformExtendHeader(extend, data)
-        extend.transformDeclarations(this, configuration)
+        withExtendScopes(extend, configuration) {
+            extend.transformDeclarations(this, currentConfiguration)
+        }
         bumpPhase(extend)
         return extend
     }
@@ -302,9 +327,7 @@ class CfirTypeResolveTransformer(
         extend: CfirExtend,
         data: CfirTypeResolutionConfiguration,
     ): CfirTypeResolutionConfiguration {
-        var configuration = data
-            .withTopContainer(extend)
-            .withAdditionalTypeParameters(extend.typeParameters)
+        var configuration = extendHeaderConfiguration(extend, data)
         resolveTypeParameterBounds(extend, configuration)
         extend.transformExtendedTypeRef(this, configuration)
         extend.exposeExtendedTypeAssumptionBounds()
@@ -313,6 +336,15 @@ class CfirTypeResolveTransformer(
         extend.transformAnnotations(this, configuration)
         return configuration
     }
+
+    /** extend 的类型参数上界先于目标类型与成员的 This 语境建立。 */
+    private fun extendHeaderConfiguration(
+        extend: CfirExtend,
+        data: CfirTypeResolutionConfiguration,
+    ): CfirTypeResolutionConfiguration =
+        data
+            .withTopContainer(extend)
+            .withAdditionalTypeParameters(extend.typeParameters)
 
     /**
      * 解析普通命名函数声明头。
@@ -704,43 +736,96 @@ class CfirTypeResolveTransformer(
      * 统一建立当前 use-site file 上下文，供 low-level TYPES 指定解析复用。
      */
     fun <R> withFileScope(file: CfirFile, action: () -> R): R {
-        val previousFile = currentFile
-        currentFile = file
-        return try {
+        return withScopeCleanup {
+            currentConfiguration =
+                CfirTypeResolutionConfiguration.EMPTY
+                    .withTopContainer(file)
+                    .withUseSiteFile(file)
+                    .withScopes(session.createFileLookupScopes(file, scopeSession).typeResolutionScopes)
+            configurationBeforeClassScopes = currentConfiguration
             action()
-        } finally {
-            currentFile = previousFile
         }
     }
 
     /**
      * 对齐 Kotlin `withClassDeclarationCleanup`：
-     * 维护外围 class-like 声明栈，保证 designated lazy resolve 的类型配置与主干一致。
+     * 保存并恢复外围 class-like 声明身份，保证 designated lazy resolve 的类型配置与主干一致。
      */
     fun <R> withClassDeclarationCleanup(classLike: CfirClassLikeDeclaration, action: () -> R): R {
-        classDeclarationsStack.addLast(classLike)
-        return try {
+        return withScopeCleanup {
+            if (classLike is CfirClassDeclaration) {
+                currentConfiguration =
+                    currentConfiguration.withContainingClassDeclarations(
+                        listOf(classLike) + currentConfiguration.containingClassDeclarations.filterNot { it === classLike },
+                    )
+            }
             action()
-        } finally {
-            classDeclarationsStack.removeLast()
         }
     }
 
     /**
      * 对齐 Kotlin `withScopeCleanup`。
      *
-     * 仓颉当前类型解析配置是值对象拼装，没有 Kotlin FIR 那套持久化 scope 栈状态，
-     * 因而这里主要承担结构对齐与未来扩展挂载点职责。
+     * 保存不可变配置快照，确保嵌套容器退出及取消解析时恢复外层词法作用域。
      */
-    fun <R> withScopeCleanup(action: () -> R): R = action()
+    fun <R> withScopeCleanup(action: () -> R): R {
+        val previousConfiguration = currentConfiguration
+        val previousConfigurationBeforeClassScopes = configurationBeforeClassScopes
+        return try {
+            action()
+        } finally {
+            currentConfiguration = previousConfiguration
+            configurationBeforeClassScopes = previousConfigurationBeforeClassScopes
+        }
+    }
 
     /**
      * 对齐 Kotlin `withClassScopes`：
      * 在当前 file / 外围 class 语境下执行 action，但不在这里递归改写 nested declarations。
      */
     fun <R> withClassScopes(classLike: CfirClassLikeDeclaration, action: () -> R): R {
-        return withClassDeclarationCleanup(classLike, action)
+        return withClassScopes(classLike, classHeaderConfiguration(classLike, currentConfiguration), action)
     }
+
+    /** 全量遍历与 LL 使用同一类体配置，声明身份由 withClassDeclarationCleanup 独立管理。 */
+    private fun <R> withClassScopes(
+        classLike: CfirClassLikeDeclaration,
+        configuration: CfirTypeResolutionConfiguration,
+        action: () -> R,
+    ): R =
+        withScopeCleanup {
+            configurationBeforeClassScopes = configuration
+            currentConfiguration =
+                if (classLike is CfirClassDeclaration) {
+                    configuration.withEnclosingClassBodyScopes(listOf(classLike))
+                } else {
+                    configuration
+                }
+            action()
+        }
+
+    /** LL 进入 extend 成员时复用主干的类型参数及 This 配置，不在容器锁下遍历成员。 */
+    fun <R> withExtendScopes(
+        extend: CfirExtend,
+        action: () -> R,
+    ): R {
+        val configuration =
+            extendHeaderConfiguration(extend, currentConfiguration)
+                .withThisTypeContext(thisTypeContextForExtend(extend))
+        return withExtendScopes(extend, configuration, action)
+    }
+
+    /** extend 自身上界保留进入成员前的配置，成员返回类型使用已解析的扩展目标。 */
+    private fun <R> withExtendScopes(
+        extend: CfirExtend,
+        configuration: CfirTypeResolutionConfiguration,
+        action: () -> R,
+    ): R =
+        withScopeCleanup {
+            configurationBeforeClassScopes = configuration.withThisTypeContext(currentConfiguration.thisTypeContext)
+            currentConfiguration = configuration.withTopContainer(extend)
+            action()
+        }
 
     /**
      * 对齐 Kotlin `transformClassTypeParameters + resolveClassTypes`：
@@ -751,7 +836,7 @@ class CfirTypeResolveTransformer(
             ensureImplicitDefaultConstructorIfNeeded(classLike)
         }
 
-        val configuration = buildConfiguration(classLike)
+        val configuration = classHeaderConfiguration(classLike, currentConfiguration)
         transformClassTypeParameters(classLike, configuration)
         withScopeCleanup {
             classLike.transformAnnotations(this, configuration)
@@ -765,9 +850,7 @@ class CfirTypeResolveTransformer(
         classLike: CfirClassLikeDeclaration,
         data: CfirTypeResolutionConfiguration,
     ) {
-        val configuration = data
-            .withTopContainer(classLike)
-            .withAdditionalTypeParameters(classLike.typeParametersForResolution())
+        val configuration = classHeaderConfiguration(classLike, data)
         resolveTypeParameterBounds(classLike, configuration)
     }
 
@@ -776,43 +859,17 @@ class CfirTypeResolveTransformer(
      * 其成员声明由各自 designated target 在独立锁下推进。
      */
     fun resolveExtendTypes(extend: CfirExtend) {
-        transformExtendHeader(extend, buildConfiguration(extend))
+        transformExtendHeader(extend, currentConfiguration)
     }
 
-    /** 为指定声明建立与整文件遍历一致的外围类型语境；外围声明按外到内排列。 */
-    fun resolveDesignatedDeclarationTypes(
-        target: CfirDeclaration,
-        containingFile: CfirFile?,
-        containingDeclarations: List<CfirDeclaration>,
-    ) {
-        val owner = containingDeclarations.lastOrNull { it is CfirClassLikeDeclaration || it is CfirExtend }
-        val topContainer = if (target is CfirCallableDeclaration) owner ?: containingFile else target
-        var configuration = CfirTypeResolutionConfiguration.EMPTY.withTopContainer(topContainer)
-        if (containingFile != null) {
-            configuration = configuration.withUseSiteFile(containingFile)
-                .withScopes(session.createFileLookupScopes(containingFile, scopeSession).typeResolutionScopes)
-        }
-        val classes = containingDeclarations.filterIsInstance<CfirClass>()
-        if (classes.isNotEmpty()) configuration = configuration.withContainingClassDeclarations(classes)
-        for (container in containingDeclarations) {
-            configuration = when (container) {
-                is CfirClassLikeDeclaration -> configuration.withAdditionalTypeParameters(container.typeParametersForResolution())
-                is CfirExtend -> configuration.withAdditionalTypeParameters(container.typeParameters)
-                else -> configuration
-            }
-        }
-        // 类自身的类型参数属于类头；只有外层类体参与查找，不能提前加入该类自己的成员。
-        val bodyOwners = if (target is CfirTypeParameter && containingDeclarations.lastOrNull() is CfirClassLikeDeclaration) {
-            containingDeclarations.dropLast(1)
-        } else containingDeclarations
-        configuration = configuration.withEnclosingClassBodyScopes(
-            bodyOwners.filterIsInstance<CfirClassDeclaration>().asReversed(),
-        )
-        // extend 自身类型参数的上界先于 extended type 解析，不能提前使用其 This 语境。
-        val isExtendHeaderParameter = target is CfirTypeParameter && containingDeclarations.lastOrNull() === owner
-        if (owner is CfirExtend && !isExtendHeaderParameter) {
-            configuration = configuration.withThisTypeContext(thisTypeContextForExtend(owner))
-        }
+    /** 指定声明直接消费 transformer 的词法配置，LL 不再重建外围成员作用域。 */
+    fun resolveDeclarationTypes(target: CfirDeclaration) {
+        val owner = currentConfiguration.topContainer
+        val isContainerTypeParameter =
+            target is CfirTypeParameter &&
+                (owner is CfirClassLikeDeclaration || owner is CfirExtend) &&
+                target.containingDeclarationSymbol === owner.symbol
+        val configuration = if (isContainerTypeParameter) configurationBeforeClassScopes else currentConfiguration
         target.accept(this, configuration)
     }
 
@@ -961,7 +1018,7 @@ class CfirTypeResolveTransformer(
      */
     fun resolveFileTypes(file: CfirFile) {
         withFileScope(file) {
-            file.transformAnnotations(this, buildConfiguration(file))
+            file.transformAnnotations(this, currentConfiguration)
         }
     }
 
@@ -999,29 +1056,6 @@ class CfirTypeResolveTransformer(
      */
     private fun buildConstructedTypeForConstructorOwner(owner: CfirClassLikeDeclaration): ConeCangJieType {
         return owner.constructorOwnerType()
-    }
-
-    /**
-     * 基于当前文件和外围 class-like 栈构造类型解析配置。
-     */
-    private fun buildConfiguration(topContainer: CfirDeclaration): CfirTypeResolutionConfiguration {
-        var configuration = CfirTypeResolutionConfiguration.EMPTY.withTopContainer(topContainer)
-
-        currentFile?.let { file ->
-            configuration = configuration
-                .withUseSiteFile(file)
-                .withScopes(session.createFileLookupScopes(file, scopeSession).typeResolutionScopes)
-        }
-
-        val containingClasses = classDeclarationsStack.filterIsInstance<CfirClass>()
-        if (containingClasses.isNotEmpty()) {
-            configuration = configuration.withContainingClassDeclarations(containingClasses)
-            for (containingClass in containingClasses) {
-                configuration = configuration.withAdditionalTypeParameters(containingClass.typeParameters)
-            }
-        }
-
-        return configuration
     }
 
     /**

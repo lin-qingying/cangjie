@@ -110,7 +110,7 @@ private class LLCfirTypeTargetResolver(target: LLCfirResolveTarget) : LLCfirTarg
                 transformer.resolveExtendTypes(cfirExtend)
             }
         }
-        action()
+        transformer.withExtendScopes(cfirExtend, action)
     }
 
     /**
@@ -165,11 +165,7 @@ private class LLCfirTypeTargetResolver(target: LLCfirResolveTarget) : LLCfirTarg
             is CfirCallableDeclaration,
             is CfirTypeParameter,
             is CfirValueParameter,
-                -> transformer.resolveDesignatedDeclarationTypes(
-                    target,
-                    containingDeclarations.lastOrNull { it is CfirFile } as? CfirFile ?: resolveTarget.cfirFile,
-                    containingDeclarations,
-                )
+            -> transformer.resolveDeclarationTypes(target)
             else -> errorWithAttachment("Unknown declaration ${target::class.simpleName}") {
                 withCfirEntry("declaration", target)
             }
