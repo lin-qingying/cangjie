@@ -8,7 +8,7 @@
   <title>{% if page.title and page.title != site.title %}{{ page.title | escape }} · {% endif %}{{ site.title | escape }}</title>
   {% assign asset_version = site.time | date: '%s' %}
   <link rel="stylesheet" href="{{ '/assets/docs.css' | relative_url }}?v={{ asset_version }}">
-  <script src="{{ '/assets/docs.js' | relative_url }}?v={{ asset_version }}" defer></script>
+  <script src="{{ '/assets/site.js' | relative_url }}?v={{ asset_version }}" defer></script>
 </head>
 <body data-baseurl="{{ site.baseurl | escape }}">
   <a class="skip" href="#main">跳转到正文</a>
@@ -20,19 +20,12 @@
         <a href="{{ '/README.zh-CN.html' | relative_url }}"{% if page.url != '/' %} aria-current="true"{% endif %}>文档</a>
       </nav>
       <div class="top-actions">
-        <button type="button" class="search-open" data-search-open hidden><span>搜索<span class="search-extra">文档</span></span><kbd>/</kbd></button>
+        <div id="search-root"></div>
         <a class="repo-link" href="https://github.com/lin-qingying/cangjie">GitHub <span aria-hidden="true">↗</span></a>
       </div>
     </div>
   </header>
   {{ content }}
   <footer class="site-footer"><div class="wide"><span>Cangjie · 仓颉语言工具链</span><a href="https://github.com/lin-qingying/cangjie">项目源码 ↗</a></div></footer>
-  <dialog class="search-dialog" aria-labelledby="search-title">
-    <div class="search-head"><h2 id="search-title">搜索文档</h2><button type="button" data-search-close aria-label="关闭搜索">关闭</button></div>
-    <label class="sr-only" for="site-search">文档标题或路径</label>
-    <input id="site-search" type="search" placeholder="输入文档标题或路径" autocomplete="off">
-    <p class="search-status" aria-live="polite"></p>
-    <ol class="search-results"></ol>
-  </dialog>
 </body>
 </html>

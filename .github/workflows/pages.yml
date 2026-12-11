@@ -1,35 +1,43 @@
 name: Deploy Cangjie Pages
 
 on:
-  push:
-    branches:
-      - main
-      - codex/cangjie-pages-preview-20261211
-    paths:
-      - "docs/**"
-      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: github-pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      pages: read
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout source
+      - name: Checkout main at the selected commit
         uses: actions/checkout@v6
         with:
+          ref: ${{ github.sha }}
           submodules: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: website
+      - name: Build React components
+        run: npm run build
+        working-directory: website
       - name: Configure Pages
         uses: actions/configure-pages@v5
-      - name: Build Markdown documentation with Jekyll
+      - name: Build the site with Jekyll
         uses: actions/jekyll-build-pages@v1
         with:
           source: ./docs
@@ -40,11 +48,14 @@ jobs:
           path: ./_site
 
   deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
