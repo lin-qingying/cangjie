@@ -1,0 +1,38 @@
+---
+layout: site
+---
+{% assign documents = site.pages | where_exp: 'doc', "doc.path contains '.md'" | sort: 'path' %}
+{% assign name = page.path | split: '/' | last | remove: '.md' | replace: '-', ' ' %}
+<div class="wide docs-grid">
+  <aside class="docs-sidebar">
+    <details class="directory" open>
+      <summary>文档目录</summary>
+      <nav aria-label="文档目录">
+        <a class="directory-home" href="{{ '/README.zh-CN.html' | relative_url }}"{% if page.path == 'README.zh-CN.md' %} aria-current="page"{% endif %}>文档索引</a>
+        {% assign groups = '项目文档,语言教程' | split: ',' %}
+        {% for group in groups %}
+          <h2>{{ group }}</h2>
+          <ul>
+          {% for doc in documents %}
+            {% if doc.path == 'README.zh-CN.md' %}{% continue %}{% endif %}
+            {% assign folder = doc.path | split: '/' | first %}
+            {% if group == '项目文档' and folder == 'cangjie-tutorial' %}{% continue %}{% endif %}
+            {% if group == '语言教程' and folder != 'cangjie-tutorial' %}{% continue %}{% endif %}
+            {% assign label = doc.path | split: '/' | last | remove: '.md' | replace: '-', ' ' %}
+            <li><a href="{{ doc.url | relative_url }}"{% if page.url == doc.url %} aria-current="page"{% endif %}>{{ doc.title | default: label | escape }}</a></li>
+          {% endfor %}
+          </ul>
+        {% endfor %}
+      </nav>
+    </details>
+  </aside>
+  <main id="main" class="doc-main" data-source-path="{{ page.path | escape }}">
+    <nav class="breadcrumbs" aria-label="当前位置"><a href="{{ '/' | relative_url }}">首页</a><span aria-hidden="true">/</span><a href="{{ '/README.zh-CN.html' | relative_url }}">文档</a>{% if page.path contains 'cangjie-tutorial/' %}<span aria-hidden="true">/</span><a href="{{ '/cangjie-tutorial/README.html' | relative_url }}">语言教程</a>{% endif %}</nav>
+    <article class="markdown-body">
+      <h1>{{ page.title | default: name | escape }}</h1>
+      {{ content }}
+    </article>
+    <div class="doc-footer"><a href="https://github.com/lin-qingying/cangjie/blob/main/docs/{{ page.path | replace: ' ', '%20' | escape }}">查看 Markdown 源文件 ↗</a><a href="#main">返回顶部 ↑</a></div>
+  </main>
+  <aside class="page-outline" id="outline-root" hidden></aside>
+</div>

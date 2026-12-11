@@ -1,0 +1,12 @@
+---
+layout: false
+---
+{% assign documents = site.pages | where_exp: 'doc', "doc.path contains '.md'" | sort: 'path' %}
+[
+{% for doc in documents %}
+  {% assign label = doc.path | split: '/' | last | remove: '.md' %}
+  {% assign aliases = '' %}
+  {% if doc.path contains 'cjfir-compiler-stages' %}{% assign aliases = '编译阶段 前端流程 CFIR' %}{% endif %}
+  {"aliases": {{ aliases | jsonify }}, "title": {{ doc.title | default: label | jsonify }}, "path": {{ doc.path | jsonify }}, "url": {{ doc.url | relative_url | jsonify }}}{% unless forloop.last %},{% endunless %}
+{% endfor %}
+]

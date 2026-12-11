@@ -1,0 +1,39 @@
+---
+layout: site
+title: 仓颉语言工具链
+---
+<main id="main" class="wide home">
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <p class="tag"><span aria-hidden="true"></span> 开源项目 · Kotlin/JVM</p>
+      <h1 id="hero-title">仓颉语言<br>前端与工具链</h1>
+      <p>从源码解析、CFIR 语义分析到 Analysis API 和 LSP，为编译器、IDE 与编辑器提供共用的语言基础设施。</p>
+      <div class="hero-actions">
+        <a class="button primary" href="{{ '/README.zh-CN.html' | relative_url }}">阅读项目文档 <span aria-hidden="true">→</span></a>
+        <a class="button secondary" href="https://github.com/lin-qingying/cangjie">查看 GitHub <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+    <div class="architecture">
+      <div class="diagram-head"><strong>前端处理流程</strong><code>.cj → Analysis API</code></div>
+      <ol aria-label="源码到语言服务">
+        <li><code>.cj</code><div><strong>仓颉源码</strong><small>源文件与项目结构</small></div></li>
+        <li><code>PSI</code><div><strong>语法解析</strong><small>PSI / LightTree</small></div></li>
+        <li><code>CFIR</code><div><strong>语义分析</strong><small>符号、类型与诊断</small></div></li>
+        <li><code>API</code><div><strong>语言服务</strong><small>Analysis API / LSP</small></div></li>
+      </ol>
+      <a href="{{ '/project-architecture-diagram.zh-CN.html' | relative_url }}">查看项目架构 <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+
+  <section class="entry-section" aria-labelledby="entry-title">
+    <div class="section-head"><h2 id="entry-title">浏览文档</h2><a href="{{ '/README.zh-CN.html' | relative_url }}">完整文档目录 →</a></div>
+    <div class="entry-grid">
+      <a href="{{ '/cjfir-compiler-stages.zh-CN.html' | relative_url }}"><strong>编译阶段</strong><span>了解语法解析、CFIR 和各阶段的职责。</span><b aria-hidden="true">↗</b></a>
+      <a href="{{ '/module-catalog.html' | relative_url }}"><strong>模块目录</strong><span>查找 Gradle 模块及其对应的子系统。</span><b aria-hidden="true">↗</b></a>
+      <a href="{{ '/cangjie-tutorial/README.html' | relative_url }}"><strong>仓颉语言教程</strong><span>从表达式、类型和集合开始学习仓颉。</span><b aria-hidden="true">↗</b></a>
+      <a href="{{ '/intellij-ide.zh-CN.html' | relative_url }}"><strong>IntelliJ Platform</strong><span>查看插件工程、构建和前端工件接入方式。</span><b aria-hidden="true">↗</b></a>
+      <a href="{{ '/deveco.zh-CN.html' | relative_url }}"><strong>DevEco Studio</strong><span>查看独立宿主的工具链接入方式。</span><b aria-hidden="true">↗</b></a>
+      <a href="{{ '/cangjie_features.html' | relative_url }}"><strong>语言特性参考</strong><span>按主题查阅仓颉语言特性。</span><b aria-hidden="true">↗</b></a>
+    </div>
+  </section>
+</main>
