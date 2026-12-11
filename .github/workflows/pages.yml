@@ -29,10 +29,15 @@ jobs:
           submodules: false
       - name: Configure Pages
         uses: actions/configure-pages@v5
+      - name: Build Markdown documentation with Jekyll
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./docs
+          destination: ./_site
       - name: Upload site
         uses: actions/upload-pages-artifact@v4
         with:
-          path: docs
+          path: ./_site
 
   deploy:
     environment:
