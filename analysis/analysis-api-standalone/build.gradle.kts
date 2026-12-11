@@ -35,6 +35,7 @@ dependencies {
 
     testImplementation(project(":analysis:analysis-api"))
     testImplementation(project(":analysis:analysis-api-standalone"))
+    testImplementation(project(":analysis:low-level-api-cfir"))
     testImplementation(testFixtures(project(":analysis:analysis-api-cfir")))
     testImplementation(testFixtures(project(":analysis:analysis-api-impl-base")))
     testImplementation(testFixtures(project(":analysis:analysis-test-framework")))

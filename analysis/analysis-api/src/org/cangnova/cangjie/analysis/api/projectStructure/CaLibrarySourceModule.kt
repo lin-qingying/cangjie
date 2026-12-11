@@ -23,6 +23,10 @@ interface CaLibrarySourceModule : CaModule {
      */
     val binaryLibraryModule: CaLibraryModule
 
+    /** 库源码视图继承二进制库的显式 CJMP 编译配置。 */
+    override val cjmpCompilationMode: CaCjmpCompilationMode?
+        get() = binaryLibraryModule.cjmpCompilationMode
+
     /**
      * 源码根集合(PSI 视角),例如源码 `.zip`、目录等。
      */

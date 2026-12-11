@@ -252,11 +252,15 @@ jobs:
               --tests '*CfirTypeScopeDiagnosticsTest' \
               --tests '*CfirConstructedTypeParameterLazyResolveTest' \
               --tests '*CfirCjmp*Test' \
+            :analysis:analysis-api-standalone:test \
+              --tests '*StandaloneCjmpModuleGraphTest' \
             :lsp:test \
               --tests '*CangjieRequestExecutorLifecycleContractTest' \
               --tests '*LspMacroFailureDiagnosticsIntegrationTest' \
               --tests '*CangjieRequestStatisticsSeamTest' \
               --tests '*CangjieLanguageServerLifecycleTest' \
+              --tests '*LspCjmpModuleGraphIntegrationTest' \
+              --tests '*LspCjmpProjectConfigurationTest' \
             :analysis:analysis-api-cfir:compileKotlin \
             :analysis:analysis-api-standalone:compileKotlin \
             :lsp:compileKotlin \
@@ -275,6 +279,8 @@ jobs:
             cfir/resolve/build/reports/tests/**
             analysis/low-level-api-cfir/build/test-results/**/*.xml
             analysis/low-level-api-cfir/build/reports/tests/**
+            analysis/analysis-api-standalone/build/test-results/**/*.xml
+            analysis/analysis-api-standalone/build/reports/tests/**
             lsp/build/test-results/**/*.xml
             lsp/build/reports/tests/**
 

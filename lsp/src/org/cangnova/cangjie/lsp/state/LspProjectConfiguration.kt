@@ -2,6 +2,7 @@ package org.cangnova.cangjie.lsp.state
 
 import com.google.gson.Gson
 import com.google.gson.JsonElement
+import org.cangnova.cangjie.analysis.api.projectStructure.CaCjmpCompilationMode
 import org.eclipse.lsp4j.InitializeParams
 import org.eclipse.lsp4j.WorkspaceFolder
 import java.io.File
@@ -140,6 +141,8 @@ data class LspProjectConfiguration(
                     sourceRootUris = sourceRootUris.ifEmpty { listOf(moduleRootUri) },
                     packageSearchPaths = packageSearchPaths,
                     requiredModuleNames = parseRequiredModuleNames(moduleMap),
+                    dependsOnModuleNames = parseDependsOnModuleNames(moduleMap),
+                    cjmpCompilationMode = parseCjmpCompilationMode(moduleMap["cjmp_mode"]),
                 )
             }
         }
@@ -156,6 +159,26 @@ data class LspProjectConfiguration(
                 .mapNotNull { it as? String }
                 .filter { it.isNotBlank() }
                 .distinct()
+        }
+
+        /** `depends_on` 是 refinement 父模块名列表，与普通 `requires` 依赖分开建图。 */
+        private fun parseDependsOnModuleNames(moduleMap: Map<*, *>): List<String> {
+            val value = moduleMap["depends_on"] ?: return emptyList()
+            require(value is List<*>) { "depends_on must be a list of workspace module names" }
+            return value
+                .map { name ->
+                    require(name is String && name.isNotBlank()) { "depends_on must contain non-blank module names" }
+                    name
+                }.distinct()
+        }
+
+        /** 持久角色只接受 NONE/COMMON/SPECIFIC，错误配置不能静默变成普通模块。 */
+        private fun parseCjmpCompilationMode(value: Any?): CaCjmpCompilationMode? {
+            if (value == null) return null
+            require(value is String) { "cjmp_mode must be NONE, COMMON or SPECIFIC" }
+            return requireNotNull(CaCjmpCompilationMode.entries.singleOrNull { it.name.equals(value, ignoreCase = true) }) {
+                "Unknown cjmp_mode: $value"
+            }
         }
 
         /**
@@ -262,6 +285,10 @@ data class LspWorkspaceModuleDefinition(
      * 只有建立模块依赖边，`import <包名>` 才能跨模块解析。
      */
     val requiredModuleNames: List<String> = emptyList(),
+    /** 当前模块 refinement 父模块名，来自 initializationOptions 中的 `depends_on`。 */
+    val dependsOnModuleNames: List<String> = emptyList(),
+    /** 当前模块的持久 CJMP 角色，来自 initializationOptions 中的 `cjmp_mode`。 */
+    val cjmpCompilationMode: CaCjmpCompilationMode? = null,
 )
 
 /**

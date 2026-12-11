@@ -29,6 +29,7 @@ import org.cangnova.cangjie.analysis.api.platform.projectStructure.CaProjectStru
 import org.cangnova.cangjie.analysis.api.platform.projectStructure.CangJieModuleDependentsProviderBase
 import org.cangnova.cangjie.analysis.api.platform.projectStructure.CangJieProjectStructureProviderBase
 import org.cangnova.cangjie.analysis.api.platform.restrictedAnalysis.CaRestrictedAnalysisService
+import org.cangnova.cangjie.analysis.api.projectStructure.CaCjmpCompilationMode
 import org.cangnova.cangjie.analysis.api.projectStructure.CaDanglingFileModule
 import org.cangnova.cangjie.analysis.api.projectStructure.CaDanglingFileResolutionMode
 import org.cangnova.cangjie.analysis.api.projectStructure.CaLibraryModule
@@ -515,6 +516,7 @@ class AnalysisApiLspProjectStructureState(
                         name = definition.name,
                         psiRoots = sourceFiles,
                         sourceRootPaths = sourceRootPaths,
+                        cjmpCompilationMode = definition.cjmpCompilationMode,
                     )
                 WorkspaceModuleEntry(
                     definition = definition,
@@ -532,6 +534,7 @@ class AnalysisApiLspProjectStructureState(
         // 建立模块依赖边：`requires` 声明的是其它工作区模块（源码依赖各自成模块）。
         // 没有依赖边时，`import <包名>` 只能按二进制搜索路径解析，纯源码依赖必然 UNRESOLVED。
         val modulesByName = entries.associateBy { entry -> entry.module.name }
+        val refinementTargetsByName = entries.groupBy { it.module.name }
         for (entry in entries) {
             for (requiredName in entry.definition.requiredModuleNames) {
                 val target = modulesByName[requiredName] ?: continue
@@ -539,6 +542,18 @@ class AnalysisApiLspProjectStructureState(
                     entry.module.directRegularDependencies += target.module
                 }
             }
+            for (parentName in entry.definition.dependsOnModuleNames) {
+                val parent =
+                    checkNotNull(refinementTargetsByName[parentName]?.singleOrNull()) {
+                        "Unknown or ambiguous depends_on module `$parentName` for `${entry.module.name}`"
+                    }
+                check(parent.module !== entry.module) { "A module cannot depend_on itself: ${entry.module.name}" }
+                entry.module.directDependsOnDependencies += parent.module
+            }
+        }
+        for (entry in entries) {
+            // 与 standalone 一样，由模块模型统一排序并验证完整层级，不能发布带环的图。
+            entry.module.transitiveDependsOnDependencies
         }
 
         return entries
@@ -797,6 +812,8 @@ internal class CaLspSourceModule(
      * 该源码模块的规范化源码根路径。
      */
     private val sourceRootPaths: List<Path>,
+    /** 模块定义中的持久 CJMP 角色，每次工作区模块重建都重新从定义读取。 */
+    override val cjmpCompilationMode: CaCjmpCompilationMode? = null,
 ) : CaModuleBase(),
     CaSourceModule {
     /**

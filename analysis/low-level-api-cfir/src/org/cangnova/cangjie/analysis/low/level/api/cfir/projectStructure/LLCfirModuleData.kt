@@ -1,7 +1,9 @@
-
+@file:OptIn(org.cangnova.cangjie.analysis.api.CaPlatformInterface::class)
 
 package org.cangnova.cangjie.analysis.low.level.api.cfir.projectStructure
 
+import org.cangnova.cangjie.analysis.api.platform.projectStructure.CangJieProjectStructureProvider
+import org.cangnova.cangjie.analysis.api.projectStructure.CaCjmpCompilationMode
 import org.cangnova.cangjie.analysis.api.projectStructure.CaLibrarySourceModule
 import org.cangnova.cangjie.analysis.api.projectStructure.CaModule
 import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirSession
@@ -9,12 +11,12 @@ import org.cangnova.cangjie.analysis.low.level.api.cfir.sessions.LLCfirSessionCa
 import org.cangnova.cangjie.cfir.CfirElementWithResolveState
 import org.cangnova.cangjie.cfir.common.CfirModuleData
 import org.cangnova.cangjie.cfir.common.CfirPlatform
-import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.common.moduleData
+import org.cangnova.cangjie.cfir.session.CfirCjmpMode
+import org.cangnova.cangjie.cfir.session.CfirSession
 import org.cangnova.cangjie.cfir.symbols.CfirBasedSymbol
 import org.cangnova.cangjie.name.Name
 import org.cangnova.cangjie.platform.TargetPlatform
-import org.cangnova.cangjie.platform.isCommon
 
 /**
  * 从带解析状态的 CFIR 元素取得低阶 CFIR module data。
@@ -44,6 +46,14 @@ val CfirBasedSymbol<*>.llCfirModuleData: LLCfirModuleData
  * The [CfirModuleData] for CFIR elements managed by the Analysis API. In Analysis API mode, all CFIR elements must have [LLCfirModuleData].
  */
 open class LLCfirModuleData internal constructor(val caModule: CaModule) : CfirModuleData() {
+    /** 绑定模块时捕获角色快照，旧 session 的元数据不会随平台后续换图而变化。 */
+    internal val cjmpMode: CfirCjmpMode =
+        when (CangJieProjectStructureProvider.getInstance(caModule.project).getCjmpCompilationMode(caModule)) {
+            CaCjmpCompilationMode.NONE -> CfirCjmpMode.NONE
+            CaCjmpCompilationMode.COMMON -> CfirCjmpMode.COMMON
+            CaCjmpCompilationMode.SPECIFIC -> CfirCjmpMode.SPECIFIC
+        }
+
     constructor(session: LLCfirSession) : this(session.caModule) {
         bindSession(session)
     }
@@ -89,10 +99,10 @@ open class LLCfirModuleData internal constructor(val caModule: CaModule) : CfirM
         get() = targetPlatform.toCfirPlatform()
 
     /**
-     * 当前模块是否为 common 平台模块。
+     * 当前模块是否承担 CJMP common 编译角色，native common 模块也必须保留该身份。
      */
     override val isCommon: Boolean
-        get() = targetPlatform.isCommon()
+        get() = cjmpMode == CfirCjmpMode.COMMON
 
     /**
      * 与该 module data 绑定的低阶 CFIR session。

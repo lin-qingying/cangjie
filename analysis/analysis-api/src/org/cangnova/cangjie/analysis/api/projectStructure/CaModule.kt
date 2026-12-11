@@ -19,6 +19,15 @@ import org.cangnova.cangjie.platform.TargetPlatform
  */
 interface CaModule {
     /**
+     * 模块显式配置的 CJMP 编译角色，独立于机器目标平台。
+     *
+     * null 表示未指定，由平台模块的 refinement 图确定；显式 NONE 保持关闭。
+     * 配置属于模块，不能随着弱缓存中的 session 回收而消失。
+     */
+    val cjmpCompilationMode: CaCjmpCompilationMode?
+        get() = null
+
+    /**
      * 当前模块直接声明的常规依赖。
      *
      * 该列表**不**做传递闭包,也不包含当前模块自身。
@@ -115,19 +124,40 @@ interface CaModule {
 }
 
 /**
- * 递归收集所有传递性的 `dependsOn` 依赖,保持插入顺序去重。
+ * 收集完整 refinement 层级并进行稳定拓扑排序，近层优先且拒绝环。
+ *
+ * 深度优先遍历不能保证菱形图中两个直接父模块都先于共同祖先；这里按入度逐层发布，
+ * 同层沿用直接依赖的声明顺序。普通与 friend 依赖不参与 refinement 层级。
  */
 private fun CaModule.collectTransitiveDependsOnDependencies(): List<CaModule> {
-    val result = linkedSetOf<CaModule>()
-
-    fun visit(module: CaModule) {
-        module.directDependsOnDependencies.forEach { dependency ->
-            if (result.add(dependency)) {
-                visit(dependency)
-            }
+    val edges = linkedMapOf<CaModule, List<CaModule>>()
+    val discovered = mutableListOf(this)
+    var discoveredIndex = 0
+    while (discoveredIndex < discovered.size) {
+        val module = discovered[discoveredIndex++]
+        if (module in edges) continue
+        val dependencies = module.directDependsOnDependencies.distinct()
+        edges[module] = dependencies
+        discovered.addAll(dependencies)
+    }
+    val incoming = edges.keys.associateWith { 0 }.toMutableMap()
+    for (dependencies in edges.values) {
+        for (dependency in dependencies) {
+            incoming[dependency] = incoming.getValue(dependency) + 1
         }
     }
-
-    visit(this)
-    return result.toList()
+    val pending = edges.keys.filterTo(mutableListOf()) { incoming.getValue(it) == 0 }
+    val sorted = mutableListOf<CaModule>()
+    var index = 0
+    while (index < pending.size) {
+        val module = pending[index++]
+        sorted += module
+        for (dependency in edges.getValue(module)) {
+            val remaining = incoming.getValue(dependency) - 1
+            incoming[dependency] = remaining
+            if (remaining == 0) pending += dependency
+        }
+    }
+    check(sorted.size == edges.size) { "Cyclic dependsOn hierarchy for $moduleDescription" }
+    return sorted.filterNot { it == this }
 }

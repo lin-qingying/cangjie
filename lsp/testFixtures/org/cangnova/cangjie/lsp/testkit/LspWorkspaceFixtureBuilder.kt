@@ -1,5 +1,6 @@
 package org.cangnova.cangjie.lsp.testkit
 
+import org.cangnova.cangjie.analysis.api.projectStructure.CaCjmpCompilationMode
 import org.eclipse.lsp4j.ClientCapabilities
 import org.eclipse.lsp4j.InitializeParams
 import org.eclipse.lsp4j.WorkspaceFolder
@@ -48,15 +49,20 @@ class LspWorkspaceFixtureBuilder {
         outputRelativePath: String = "target",
         packageSearchPaths: List<String> = emptyList(),
         requiredModuleNames: List<String> = emptyList(),
+        dependsOnModuleNames: List<String> = emptyList(),
+        cjmpCompilationMode: CaCjmpCompilationMode? = null,
     ): LspWorkspaceFixtureBuilder {
-        modules[normalizeRelative(rootRelativePath)] = ModuleSpec(
-            name = name,
-            rootRelativePath = normalizeRelative(rootRelativePath),
-            sourceRoots = sourceRoots.map(::normalizeRelative),
-            outputRelativePath = normalizeRelative(outputRelativePath),
-            packageSearchPaths = packageSearchPaths,
-            requiredModuleNames = requiredModuleNames,
-        )
+        modules[normalizeRelative(rootRelativePath)] =
+            ModuleSpec(
+                name = name,
+                rootRelativePath = normalizeRelative(rootRelativePath),
+                sourceRoots = sourceRoots.map(::normalizeRelative),
+                outputRelativePath = normalizeRelative(outputRelativePath),
+                packageSearchPaths = packageSearchPaths,
+                requiredModuleNames = requiredModuleNames,
+                dependsOnModuleNames = dependsOnModuleNames,
+                cjmpCompilationMode = cjmpCompilationMode,
+            )
         return this
     }
 
@@ -304,6 +310,10 @@ class LspWorkspaceFixture internal constructor(
                         mapOf("path" to moduleRootPathsByName.getValue(requiredName).toUri().toString())
                     }
                 }
+                if (module.dependsOnModuleNames.isNotEmpty()) {
+                    definition["depends_on"] = module.dependsOnModuleNames
+                }
+                module.cjmpCompilationMode?.let { definition["cjmp_mode"] = it.name }
                 moduleRoot.toUri().toString() to definition
             }
         } else if (workspaceFolders.isEmpty()) {
@@ -346,6 +356,10 @@ internal data class ModuleSpec(
      * 该模块依赖的其它工作区模块名称。
      */
     val requiredModuleNames: List<String>,
+    /** 模块 refinement 父模块名称，按生产配置写入 `depends_on`。 */
+    val dependsOnModuleNames: List<String>,
+    /** 模块持久编译角色，按生产配置写入 `cjmp_mode`。 */
+    val cjmpCompilationMode: CaCjmpCompilationMode?,
 )
 
 

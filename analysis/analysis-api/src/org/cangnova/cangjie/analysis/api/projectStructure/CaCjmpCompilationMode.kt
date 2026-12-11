@@ -1,7 +1,7 @@
 package org.cangnova.cangjie.analysis.api.projectStructure
 
 /**
- * 源码模块显式声明的 CJMP 编译角色，独立于目标架构和语言版本。
+ * 模块显式声明的 CJMP 编译角色，独立于目标架构和语言版本。
  * 平台/standalone 配置持有该事实，每次前端 session 重建都从模块输入读取。
  */
 enum class CaCjmpCompilationMode {

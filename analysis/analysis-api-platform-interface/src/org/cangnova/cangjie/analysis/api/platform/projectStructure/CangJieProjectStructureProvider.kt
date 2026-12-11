@@ -7,6 +7,9 @@ import com.intellij.psi.PsiElement
 import com.intellij.psi.PsiFileSystemItem
 import org.cangnova.cangjie.LanguageVersionSettingsImpl
 import org.cangnova.cangjie.analysis.api.CaPlatformInterface
+import org.cangnova.cangjie.analysis.api.projectStructure.CaCjmpCompilationMode
+import org.cangnova.cangjie.analysis.api.projectStructure.CaDanglingFileModule
+import org.cangnova.cangjie.analysis.api.projectStructure.CaLibrarySourceModule
 import org.cangnova.cangjie.analysis.api.projectStructure.CaModule
 import org.cangnova.cangjie.analysis.api.projectStructure.CaNotUnderContentRootModule
 
@@ -111,6 +114,32 @@ interface CangJieProjectStructureProvider {
      * 返回实现指定模块的模块列表。
      */
     fun getImplementingModules(module: CaModule): List<CaModule>
+
+    /**
+     * 查询模块的 CJMP 编译角色，供 session 和模块元数据共享。
+     *
+     * 显式配置优先；未配置的模块只按真实 refinement 边确定角色。
+     * 同时有父模块和实现模块时属于 SPECIFIC，目标架构组合不参与角色判定。
+     * 游离文件和库源码视图继承实际编译单元的角色，保持独立模块身份。
+     */
+    fun getCjmpCompilationMode(module: CaModule): CaCjmpCompilationMode =
+        when (module) {
+            is CaDanglingFileModule -> {
+                getCjmpCompilationMode(module.contextModule)
+            }
+
+            is CaLibrarySourceModule -> {
+                getCjmpCompilationMode(module.binaryLibraryModule)
+            }
+
+            else -> {
+                module.cjmpCompilationMode ?: when {
+                    module.directDependsOnDependencies.isNotEmpty() -> CaCjmpCompilationMode.SPECIFIC
+                    getImplementingModules(module).isNotEmpty() -> CaCjmpCompilationMode.COMMON
+                    else -> CaCjmpCompilationMode.NONE
+                }
+            }
+        }
 
     /**
      * Project-global [LanguageVersionSettings] for source modules lacking explicit settings
