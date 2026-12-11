@@ -56,9 +56,8 @@ import java.util.stream.Stream
  *
  * 权威为 compiler/frontend/testData/forward-initialization/native/manifest.json、
  * 原 diagnostics.json 和固定 N=14276740ffec1262b81b6b5236b1d840af270b37 源码。
- * GlobalVarChecker 558–577 的 G 只标记引用首字节；工厂采用 DEFAULT，producer 提供
- * 显式首字符 offset sourceAnchor。InitializationChecker 的 U/I 独立存在。
- * I 保留本仓 REFERENCED_NAME_BY_QUALIFIED 合同，原 native point 另行完整核对，不能混成同一范围。
+ * 官方 GlobalVarChecker 558–577 的 G 锚在引用首字符。前端的 U/I/G 均覆盖完整引用名，
+ * I 保留 REFERENCED_NAME_BY_QUALIFIED 合同。官方范围由 native JSON 单独完整核对。
  * 05 只有无位置 CHIR 文件环错误，前端应为零诊断；本测试不推进后端或制造 Sema 错误。
  *
  * 期望工厂、完整参数、原文及范围独立写定，再核对 native JSON，绝不从实际 CFIR 反推期望。
@@ -431,7 +430,7 @@ class CfirForwardInitializationSourceLifecycleTest {
             Span(
                 nativeSpan.line,
                 referenceColumn,
-                referenceColumn + if (kind == Kind.G) 1 else used.length,
+                referenceColumn + used.length,
             )
 
         fun nativeKey(): NativeKey = NativeKey(kind.nativeName, "error", file, nativeSpan, message)
